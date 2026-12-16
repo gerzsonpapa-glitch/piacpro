@@ -3872,3 +3872,4 @@ header a,header button{color:#1c1c1e!important}
 section{margin:3rem 0}
 footer{padding:4rem 1.25rem}
 @media(max-width:768px){h1{font-size:2.4rem}main{padding:1rem}}
+input[type="search"]{border-radius:999px!important;padding:1rem 1.25rem}
