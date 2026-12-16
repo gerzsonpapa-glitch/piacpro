@@ -37,7 +37,7 @@ export default function HomeLivePulseBar() {
             <>
               <strong>{stats.listings.toLocaleString('hu-HU')}</strong> aktív hirdetés
               {stats.listingsToday > 0 && (
-                <> · <strong className="text-sky-300">{stats.listingsToday}</strong> új ma</>
+                <> · <strong className="text-emerald-300">{stats.listingsToday}</strong> új ma</>
               )}
               {stats.jobs > 0 && (
                 <> · <strong>{stats.jobs.toLocaleString('hu-HU')}</strong> állás</>

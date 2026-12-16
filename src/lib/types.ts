@@ -13,7 +13,7 @@ export const TRUST_LEVEL_LABELS: Record<TrustLevel, string> = {
 export const TRUST_LEVEL_COLORS: Record<TrustLevel, string> = {
   0: 'text-zinc-500',
   1: 'text-zinc-400',
-  2: 'text-blue-400',
+  2: 'text-emerald-400',
   3: 'text-[#35a37c]',
   4: 'text-amber-400',
   5: 'text-[#35a37c]',

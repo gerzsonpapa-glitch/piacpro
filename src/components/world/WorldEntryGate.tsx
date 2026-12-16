@@ -44,13 +44,13 @@ export default function WorldEntryGate({ onEnter }: { onEnter: () => void }) {
               <Sparkles className="w-9 h-9 text-[#0e6b4f]" />
             </motion.div>
 
-            <p className="text-[10px] font-black tracking-[0.35em] uppercase text-cyan-400/80 mb-4">
+            <p className="text-[10px] font-black tracking-[0.35em] uppercase text-emerald-400/80 mb-4">
               PiacPro · Digitális Ökoszisztéma
             </p>
             <h1 className="text-2xl sm:text-4xl font-black text-white leading-tight mb-4">
               Egyetlen platform.
               <br />
-              <span className="bg-gradient-to-r from-[#0e6b4f] via-cyan-400 to-purple-400 bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-[#0e6b4f] via-emerald-400 to-amber-400 bg-clip-text text-transparent">
                 Minden lehetőség.
               </span>
               <br />

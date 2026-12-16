@@ -115,7 +115,7 @@ const conditionLabels: Record<string, string> = {
 
 const statusConfig: Record<string, { label: string; className: string; icon: React.ElementType }> = {
   active: { label: 'Aktív', className: 'glass-pill-active text-[#d4af37]', icon: CheckCircle },
-  sold: { label: 'Elkelt', className: 'bg-blue-500/15 border border-blue-500/30 text-blue-300', icon: CheckCircle },
+  sold: { label: 'Elkelt', className: 'bg-emerald-500/15 border border-emerald-500/30 text-emerald-300', icon: CheckCircle },
   ended: { label: 'Lezárult', className: 'bg-zinc-500/15 border border-zinc-500/30 text-zinc-400', icon: XCircle },
   deleted: { label: 'Törölve', className: 'bg-red-500/15 border border-red-500/30 text-red-400', icon: XCircle },
 };
@@ -420,7 +420,7 @@ export default function ListingDetailPage() {
                 </button>
                 {listing.status === 'sold' && (
                   <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
-                    <span className="text-blue-300 font-bold text-3xl border-4 border-blue-400 px-6 py-3 rounded-2xl rotate-[-15deg] uppercase tracking-wider">Elkelt</span>
+                    <span className="text-emerald-300 font-bold text-3xl border-4 border-emerald-400 px-6 py-3 rounded-2xl rotate-[-15deg] uppercase tracking-wider">Elkelt</span>
                   </div>
                 )}
                 {images.length > 1 && (
@@ -561,8 +561,8 @@ export default function ListingDetailPage() {
                         setShowShareMenu(false);
                       }}
                       className="w-full flex items-center gap-3 px-4 py-3 hover:bg-white/5 transition-colors text-sm text-zinc-300 hover:text-zinc-100">
-                      <div className="w-7 h-7 rounded-lg bg-blue-600/20 flex items-center justify-center flex-shrink-0">
-                        <Facebook className="w-4 h-4 text-blue-400" />
+                      <div className="w-7 h-7 rounded-lg bg-emerald-600/20 flex items-center justify-center flex-shrink-0">
+                        <Facebook className="w-4 h-4 text-emerald-400" />
                       </div>
                       Facebook
                     </button>
@@ -636,7 +636,7 @@ export default function ListingDetailPage() {
                       await supabase.from('listings').update({ status: 'sold', sold_at: new Date().toISOString() }).eq('id', listing.id);
                       setListing((p) => p ? { ...p, status: 'sold' } : p);
                     }}
-                      className="flex items-center justify-center gap-1.5 px-3 py-2.5 bg-blue-500/10 border border-blue-500/20 text-blue-400 rounded-xl text-sm font-medium hover:bg-blue-500/20 transition-colors">
+                      className="flex items-center justify-center gap-1.5 px-3 py-2.5 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 rounded-xl text-sm font-medium hover:bg-emerald-500/20 transition-colors">
                       <Star className="w-4 h-4" />Elkelt
                     </button>
                   )}

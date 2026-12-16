@@ -4,7 +4,7 @@ import { formatPrice, formatRelativeTime, getOptimizedImageUrl } from '../lib/ut
 import type { Listing } from '../lib/types';
 
 const statusLabel: Record<string, { text: string; cls: string }> = {
-  sold: { text: 'Elkelt', cls: 'bg-blue-500/20 text-blue-300 border-blue-500/30' },
+  sold: { text: 'Elkelt', cls: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30' },
   ended: { text: 'Lezárult', cls: 'bg-zinc-500/20 text-zinc-400 border-zinc-500/30' },
 };
 

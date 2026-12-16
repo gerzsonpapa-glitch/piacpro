@@ -37,8 +37,8 @@ export default function SystemIdentityMenu({
         className="world-identity-trigger flex items-center gap-1.5 pl-1.5 pr-2 py-1.5 rounded-2xl transition-all hover:bg-white/[0.06]"
         aria-label="Rendszer menü"
       >
-        <div className="w-8 h-8 rounded-xl flex items-center justify-center bg-gradient-to-br from-cyan-500/20 to-purple-500/20 border border-white/10">
-          <User className="w-4 h-4 text-cyan-300" />
+        <div className="w-8 h-8 rounded-xl flex items-center justify-center bg-gradient-to-br from-emerald-500/20 to-amber-500/20 border border-white/10">
+          <User className="w-4 h-4 text-emerald-300" />
         </div>
         <ChevronDown className={`w-3.5 h-3.5 text-zinc-500 transition-transform hidden sm:block ${open ? 'rotate-180' : ''}`} />
       </button>

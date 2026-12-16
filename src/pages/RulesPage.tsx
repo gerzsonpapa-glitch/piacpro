@@ -23,7 +23,7 @@ const sections = [
   {
     icon: ScrollText,
     title: 'Hirdetések szabályai',
-    color: 'text-blue-400',
+    color: 'text-emerald-400',
     items: [
       'Csak valódi, saját tulajdonodban lévő tárgyakat hirdethetsz.',
       'A hirdetés szövege és képei pontosan kell tükrözzék az eladott terméket.',
@@ -100,7 +100,7 @@ const sections = [
   {
     icon: Megaphone,
     title: 'Álláshirdetések és munkakeresők',
-    color: 'text-sky-400',
+    color: 'text-emerald-400',
     items: [
       'Álláshirdetést bárki feladhat (munkáltató és magánszemély egyaránt).',
       'Álláskereső hirdetés (munkát kereső) szintén feladható.',
@@ -111,7 +111,7 @@ const sections = [
   {
     icon: MessageCircle,
     title: 'Üzenetküldés és chat',
-    color: 'text-cyan-400',
+    color: 'text-emerald-400',
     items: [
       'Üzenetet hirdetéshez, bolthoz, termelői termékhez, felajánláshoz, adománygyűjtőhöz, vagy felhasználóhoz közvetlenül is lehet küldeni.',
       'Az üzenetrendszer valós idejű — az új üzenetek azonnal megjelennek.',
@@ -243,15 +243,15 @@ export default function RulesPage() {
         </h2>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
           {[
-            { icon: ScrollText,  label: 'Hirdetések',        color: 'text-blue-400',    bg: 'bg-blue-500/8' },
+            { icon: ScrollText,  label: 'Hirdetések',        color: 'text-emerald-400',    bg: 'bg-emerald-500/8' },
             { icon: Hammer,      label: 'Árverések',         color: 'text-amber-400',   bg: 'bg-amber-500/8' },
             { icon: Heart,       label: 'Adománygyűjtés',   color: 'text-rose-400',    bg: 'bg-rose-500/8' },
             { icon: HandHeart,   label: 'Felajánlások',      color: 'text-[#35a37c]',    bg: 'bg-[#0e6b4f]/8' },
             { icon: Store,       label: 'Webshopok',         color: 'text-orange-400',  bg: 'bg-orange-500/8' },
             { icon: Tractor,     label: 'Termelők',          color: 'text-lime-400',    bg: 'bg-lime-500/8' },
-            { icon: Megaphone,   label: 'Álláspiac',         color: 'text-sky-400',     bg: 'bg-sky-500/8' },
+            { icon: Megaphone,   label: 'Álláspiac',         color: 'text-emerald-400',     bg: 'bg-emerald-500/8' },
             { icon: Shield,      label: 'Védelem',           color: 'text-[#35a37c]', bg: 'bg-[#0e6b4f]/8' },
-            { icon: MessageCircle, label: 'Chat',            color: 'text-cyan-400',    bg: 'bg-cyan-500/8' },
+            { icon: MessageCircle, label: 'Chat',            color: 'text-emerald-400',    bg: 'bg-emerald-500/8' },
             { icon: Trophy,      label: 'Rangrendszer',      color: 'text-amber-400',   bg: 'bg-amber-500/8' },
           ].map(({ icon: Icon, label, color, bg }) => (
             <div key={label} className={`flex items-center gap-2 px-3 py-2.5 rounded-xl ${bg}`}>

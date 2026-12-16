@@ -44,7 +44,7 @@ const CATEGORIES: Category[] = [
     label: 'Gyermekjövő',
     short: 'Gyermek megtakarítás, tanulmány, induló tőke.',
     bullets: ['Gyermek megtakarítás', 'Tanulmányi célok', 'Induló tőke', 'Családi pénzügyi tervezés'],
-    color: 'text-sky-400', accent: 'bg-sky-500/20 border-sky-500/30',
+    color: 'text-emerald-400', accent: 'bg-emerald-500/20 border-emerald-500/30',
   },
   {
     key: 'vagyon', icon: TrendingUp,
@@ -72,14 +72,14 @@ const CATEGORIES: Category[] = [
     label: 'KKV megoldások',
     short: 'Vállalkozói biztosítás, cégvédelem.',
     bullets: ['Vállalkozásvédelem', 'Cégbiztosítás', 'Üzleti kockázatkezelés', 'Stabil működés'],
-    color: 'text-blue-400', accent: 'bg-blue-500/20 border-blue-500/30',
+    color: 'text-emerald-400', accent: 'bg-emerald-500/20 border-emerald-500/30',
   },
   {
     key: 'vagyonvedelem', icon: Lock,
     label: 'Vagyonvédelem',
     short: 'Lakás, ingatlan és értékek biztosítása.',
     bullets: ['Lakásbiztosítás', 'Ingatlanvédelem', 'Értékvédelem', 'Kockázatcsökkentés'],
-    color: 'text-violet-400', accent: 'bg-violet-500/20 border-violet-500/30',
+    color: 'text-amber-400', accent: 'bg-amber-500/20 border-amber-500/30',
   },
   {
     key: 'elethelyzet', icon: Heart,
@@ -93,14 +93,14 @@ const CATEGORIES: Category[] = [
     label: 'Online gépjármű biztosítás',
     short: 'Gyors KGFB kötés online.',
     bullets: ['KGFB kötés', 'Gyors online ügyintézés', 'Járművédelem'],
-    color: 'text-cyan-400', accent: 'bg-cyan-500/20 border-cyan-500/30',
+    color: 'text-emerald-400', accent: 'bg-emerald-500/20 border-emerald-500/30',
   },
   {
     key: 'gepjarmu_asszisztencia', icon: Car,
     label: 'Online gépjármű asszisztencia',
     short: 'Út közbeni segítség, műszaki asszisztencia.',
     bullets: ['Út közbeni segítség', 'Baleseti támogatás', 'Műszaki asszisztencia'],
-    color: 'text-indigo-400', accent: 'bg-indigo-500/20 border-indigo-500/30',
+    color: 'text-emerald-400', accent: 'bg-emerald-500/20 border-emerald-500/30',
   },
   {
     key: 'utasbiztositas', icon: Globe,

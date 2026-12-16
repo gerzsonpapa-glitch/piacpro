@@ -95,7 +95,7 @@ const conditionLabels: Record<string, string> = {
 const statusConfig = {
   active: { label: 'Aktív', cls: 'bg-[#0e6b4f]/15 border border-[#0e6b4f]/30 text-[#d4af37]', icon: CheckCircle },
   ended: { label: 'Lezárult', cls: 'bg-zinc-500/15 border border-zinc-500/30 text-zinc-400', icon: XCircle },
-  sold: { label: 'Elkelt', cls: 'bg-blue-500/15 border border-blue-500/30 text-blue-300', icon: CheckCircle },
+  sold: { label: 'Elkelt', cls: 'bg-emerald-500/15 border border-emerald-500/30 text-emerald-300', icon: CheckCircle },
   cancelled: { label: 'Visszavont', cls: 'bg-red-500/15 border border-red-500/30 text-red-400', icon: XCircle },
 };
 
@@ -572,7 +572,7 @@ export default function AuctionDetailPage() {
 
             {/* Seller banner — auction ended */}
             {(auction.status === 'ended' || auction.status === 'sold') && isOwner && (
-              <div className="bg-blue-500/10 border border-blue-500/20 text-blue-300 px-4 py-3 rounded-xl text-sm flex items-center gap-2">
+              <div className="bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 px-4 py-3 rounded-xl text-sm flex items-center gap-2">
                 <CheckCircle className="w-4 h-4" />
                 {auction.winner_id ? 'Az aukció lezárult — vedd fel a kapcsolatot a nyertessel.' : 'Az aukció lejárt — nem volt nyertes.'}
               </div>

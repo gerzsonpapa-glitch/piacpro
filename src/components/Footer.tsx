@@ -16,7 +16,7 @@ const RANK_LEVELS = [
     req: 'Regisztráció után automatikusan',
   },
   {
-    level: 2, name: 'Aktív', color: 'text-blue-400', bg: 'bg-blue-500/10 border-blue-500/20',
+    level: 2, name: 'Aktív', color: 'text-emerald-400', bg: 'bg-emerald-500/10 border-emerald-500/20',
     desc: 'Rendszeres részvétel a piacon. Értékelések gyűjtése, sikeres tranzakciók.',
     req: '5+ tranzakció, 3+ értékelés',
   },
@@ -67,7 +67,7 @@ const FEATURES = [
   {
     icon: Briefcase,
     title: 'Álláskeresés',
-    color: 'text-sky-400',
+    color: 'text-emerald-400',
     points: [
       'Álláshirdetések feladása cégeknek és vállalkozóknak',
       'Munkakeresési hirdetések — mutasd meg magad a munkáltatóknak',
@@ -127,7 +127,7 @@ const FEATURES = [
   {
     icon: MessageCircle,
     title: 'Üzenetküldés',
-    color: 'text-blue-400',
+    color: 'text-emerald-400',
     points: [
       'Valós idejű chat eladóval/vevővel',
       'Automatikus értesítés új üzenetnél',
@@ -138,7 +138,7 @@ const FEATURES = [
   {
     icon: MessageCircle,
     title: 'Közösségi Fórum',
-    color: 'text-sky-400',
+    color: 'text-emerald-400',
     points: [
       'Kategóriák: Általános, Kérdések, Piactér tippek, Ötletek, Hirdetések',
       'Téma létrehozása, válaszolás, idézés (reply-to)',
@@ -331,7 +331,7 @@ export default function Footer() {
             {/* FAQ */}
             <div>
               <h2 className="text-base font-bold text-zinc-100 mb-4 flex items-center gap-2">
-                <Package className="w-5 h-5 text-sky-400" />
+                <Package className="w-5 h-5 text-emerald-400" />
                 Gyakran ismételt kérdések
               </h2>
               <div className="glass rounded-2xl px-5">
@@ -464,14 +464,14 @@ export default function Footer() {
                 <ul className="space-y-1.5">
                   <li>
                     <a href="https://www.facebook.com/groups/391889140975247" target="_blank" rel="noopener noreferrer"
-                      className="flex items-center gap-1.5 text-zinc-500 hover:text-blue-400 text-sm transition-colors">
+                      className="flex items-center gap-1.5 text-zinc-500 hover:text-emerald-400 text-sm transition-colors">
                       <Users className="w-3.5 h-3.5 flex-shrink-0" />
                       <span>Adok-veszek <span className="text-zinc-600">(19 ezer tag)</span></span>
                     </a>
                   </li>
                   <li>
                     <a href="https://www.facebook.com/groups/175432696584567" target="_blank" rel="noopener noreferrer"
-                      className="flex items-center gap-1.5 text-zinc-500 hover:text-blue-400 text-sm transition-colors">
+                      className="flex items-center gap-1.5 text-zinc-500 hover:text-emerald-400 text-sm transition-colors">
                       <Users className="w-3.5 h-3.5 flex-shrink-0" />
                       <span>Állás hirdetések <span className="text-zinc-600">(40 ezer tag)</span></span>
                     </a>

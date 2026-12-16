@@ -137,7 +137,7 @@ export default function InlineDevEditor() {
         }}
       >
         <div className="flex items-center justify-between gap-2">
-          <p className="text-sm font-semibold text-violet-300">{meta.label}</p>
+          <p className="text-sm font-semibold text-amber-300">{meta.label}</p>
           <button type="button" onClick={close} className="p-1.5 text-zinc-500 hover:text-zinc-200">
             <X className="w-4 h-4" />
           </button>
@@ -152,7 +152,7 @@ export default function InlineDevEditor() {
               placeholder="URL vagy feltöltés után automatikus"
               className="w-full px-3 py-2 glass-input rounded-xl text-sm text-zinc-100"
             />
-            <label className="flex items-center justify-center gap-2 py-3 rounded-xl border border-dashed border-violet-500/40 cursor-pointer hover:bg-violet-500/10">
+            <label className="flex items-center justify-center gap-2 py-3 rounded-xl border border-dashed border-amber-500/40 cursor-pointer hover:bg-amber-500/10">
               {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
               <span className="text-sm text-zinc-300">Kép feltöltése</span>
               <input type="file" accept="image/*" className="hidden" onChange={onImageFile} disabled={uploading} />

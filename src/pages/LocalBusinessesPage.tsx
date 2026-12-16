@@ -27,10 +27,10 @@ const TYPE_ICONS: Record<BusinessType, React.ComponentType<{ className?: string 
 const TYPE_COLORS: Record<BusinessType, string> = {
   producer: 'text-[#35a37c] bg-[#0e6b4f]/10 border-[#0e6b4f]/20',
   craftsman: 'text-amber-400 bg-amber-500/10 border-amber-500/20',
-  shop: 'text-blue-400 bg-blue-500/10 border-blue-500/20',
+  shop: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20',
   service: 'text-[#35a37c] bg-[#0e6b4f]/10 border-teal-500/20',
   family: 'text-rose-400 bg-rose-500/10 border-rose-500/20',
-  specialist: 'text-sky-400 bg-sky-500/10 border-sky-500/20',
+  specialist: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20',
 };
 
 const ALL_TYPES: BusinessType[] = ['producer', 'craftsman', 'shop', 'service', 'family', 'specialist'];

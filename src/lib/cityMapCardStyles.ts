@@ -175,7 +175,7 @@ export function getBuildingCardPresentation(
           border: `1px solid ${hexToRgba(color, 0.5)}`,
         },
         labelClass: `${baseLabel} text-[11px]`,
-        sublabelClass: `${baseSub} text-[9px] text-cyan-200/70`,
+        sublabelClass: `${baseSub} text-[9px] text-emerald-200/70`,
         iconSvgClass: 'w-5 h-5',
         cardPadding: 'px-3.5 py-3 gap-3',
       };

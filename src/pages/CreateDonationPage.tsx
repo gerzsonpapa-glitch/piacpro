@@ -74,7 +74,7 @@ export default function CreateDonationPage() {
         <div>
           <h1 className="text-2xl font-bold">Trust szint szükséges</h1>
           <p className="text-zinc-400 mt-3 leading-relaxed">
-            Adománygyűjtési kampány indításához legalább <strong className="text-blue-400">Megbízható</strong> szintű fiókra van szükség (Trust szint 2+).
+            Adománygyűjtési kampány indításához legalább <strong className="text-emerald-400">Megbízható</strong> szintű fiókra van szükség (Trust szint 2+).
           </p>
           <p className="text-zinc-500 text-sm mt-2">
             A te szinted jelenleg: <strong className="text-zinc-300">Trust {userTrust}</strong>

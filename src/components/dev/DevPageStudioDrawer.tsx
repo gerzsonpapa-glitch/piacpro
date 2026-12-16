@@ -97,8 +97,8 @@ export default function DevPageStudioDrawer({ open, onClose }: { open: boolean; 
           </div>
         </section>
 
-        <section className="rounded-xl border border-violet-500/20 bg-violet-500/5 p-3 space-y-2">
-          <p className="text-xs text-violet-200 font-semibold flex items-center gap-1.5">
+        <section className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-3 space-y-2">
+          <p className="text-xs text-amber-200 font-semibold flex items-center gap-1.5">
             <MapPin className="w-3.5 h-3.5" />
             Főoldal térkép — Pro szerkesztő
           </p>
@@ -118,7 +118,7 @@ export default function DevPageStudioDrawer({ open, onClose }: { open: boolean; 
           <button
             type="button"
             onClick={() => { navigate('/admin?tab=developer'); onClose(); }}
-            className="w-full py-2 rounded-xl text-xs font-semibold border border-violet-500/30 text-violet-200 hover:bg-violet-500/10"
+            className="w-full py-2 rounded-xl text-xs font-semibold border border-amber-500/30 text-amber-200 hover:bg-amber-500/10"
           >
             Teljes weboldal-szerkesztő
           </button>

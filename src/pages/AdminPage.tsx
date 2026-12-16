@@ -30,7 +30,7 @@ const DEFAULT_SCAM_KEYWORDS = [
 
 const LEVEL_COLORS: Record<number, string> = {
   1: 'text-zinc-400 bg-zinc-500/10 border-zinc-500/20',
-  2: 'text-blue-400 bg-blue-500/10 border-blue-500/20',
+  2: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20',
   3: 'text-[#35a37c] bg-[#0e6b4f]/10 border-teal-500/20',
   4: 'text-[#35a37c] bg-[#0e6b4f]/10 border-[#0e6b4f]/20',
   5: 'text-amber-400 bg-amber-500/10 border-amber-500/20',
@@ -689,8 +689,8 @@ export default function AdminPage() {
       {/* ── Gyors státusz ───────────────────────────────────────────── */}
       <div className="world-control-room-panel glass rounded-2xl p-4 flex items-center justify-between flex-wrap gap-3">
         <div className="flex items-center gap-3">
-          <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${isSuperAdmin ? 'bg-amber-500/15 border border-amber-500/25' : 'bg-cyan-500/15 border border-cyan-500/25'}`}>
-            <Shield className={`w-5 h-5 ${isSuperAdmin ? 'text-amber-400' : 'text-cyan-400'}`} />
+          <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${isSuperAdmin ? 'bg-amber-500/15 border border-amber-500/25' : 'bg-emerald-500/15 border border-emerald-500/25'}`}>
+            <Shield className={`w-5 h-5 ${isSuperAdmin ? 'text-amber-400' : 'text-emerald-400'}`} />
           </div>
           <div>
             <div className="flex items-center gap-2">
@@ -775,8 +775,8 @@ export default function AdminPage() {
                   <StatCard icon={LayoutGrid} label="Aktív hirdetések" value={stats.listings} />
                   <StatCard icon={Gavel} label="Aktív licitek" value={stats.auctions} color="text-amber-400" />
                   <StatCard icon={Store} label="Aktív boltok" value={stats.shops} color="text-[#35a37c]" />
-                  <StatCard icon={Briefcase} label="Aktív állások" value={stats.jobs} color="text-sky-400" />
-                  <StatCard icon={UserSearch} label="Munkakeresők" value={stats.seekers} color="text-violet-400" />
+                  <StatCard icon={Briefcase} label="Aktív állások" value={stats.jobs} color="text-emerald-400" />
+                  <StatCard icon={UserSearch} label="Munkakeresők" value={stats.seekers} color="text-amber-400" />
                   <StatCard icon={Flag} label="Függő bejelentések" value={stats.reports} color="text-red-400" />
                 </div>
               </div>
@@ -868,15 +868,15 @@ export default function AdminPage() {
                   )}
                 </div>
 
-                <div className="glass rounded-2xl p-5 border border-sky-500/10">
+                <div className="glass rounded-2xl p-5 border border-emerald-500/10">
                   <SectionTitle>AI Asszisztens hozzáférés ({users.filter((u) => u.ai_access).length})</SectionTitle>
                   {users.filter((u) => u.ai_access).length === 0 ? (
                     <p className="text-zinc-600 text-sm">Még senki</p>
                   ) : (
                     <div className="flex flex-wrap gap-2">
                       {users.filter((u) => u.ai_access).map((u) => (
-                        <div key={u.id} className="inline-flex items-center gap-2 glass-pill px-3 py-1.5 rounded-xl text-sm border border-sky-500/15">
-                          <Wifi className="w-3.5 h-3.5 text-sky-400" />
+                        <div key={u.id} className="inline-flex items-center gap-2 glass-pill px-3 py-1.5 rounded-xl text-sm border border-emerald-500/15">
+                          <Wifi className="w-3.5 h-3.5 text-emerald-400" />
                           <span className="text-zinc-300">{u.full_name || u.username || u.id.slice(0, 8)}</span>
                           {isSuperAdmin && (
                             <button onClick={() => toggleAiAccess(u.id, false)} disabled={actionLoading === u.id + '-ai'}
@@ -987,7 +987,7 @@ export default function AdminPage() {
                           <td className="px-4 py-3">
                             <span className={`text-[10px] px-2 py-0.5 rounded-lg border ${
                               l.status === 'active' ? 'bg-[#0e6b4f]/10 border-[#0e6b4f]/20 text-[#35a37c]' :
-                              l.status === 'sold' ? 'bg-blue-500/10 border-blue-500/20 text-blue-400' :
+                              l.status === 'sold' ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400' :
                               'bg-zinc-500/10 border-zinc-500/20 text-zinc-400'
                             }`}>{l.status}</span>
                           </td>
@@ -1152,13 +1152,13 @@ export default function AdminPage() {
                           <td className="px-4 py-3 text-zinc-400 text-xs">{j.category}</td>
                           <td className="px-4 py-3">
                             <div className="flex items-center gap-1 text-zinc-500 text-xs">
-                              {j.remote ? <Wifi className="w-3 h-3 text-sky-400" /> : <MapPin className="w-3 h-3" />}
+                              {j.remote ? <Wifi className="w-3 h-3 text-emerald-400" /> : <MapPin className="w-3 h-3" />}
                               <span className="truncate max-w-[100px]">{j.remote ? 'Távmunka' : (j.location || '—')}</span>
                             </div>
                           </td>
                           <td className="px-4 py-3">
                             <span className={`text-[10px] px-2 py-0.5 rounded-lg border ${
-                              j.status === 'active' ? 'bg-sky-500/10 border-sky-500/20 text-sky-400' :
+                              j.status === 'active' ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400' :
                               j.status === 'closed' ? 'bg-zinc-500/10 border-zinc-500/20 text-zinc-400' :
                               'bg-red-500/10 border-red-500/20 text-red-400'
                             }`}>{j.status}</span>
@@ -1216,7 +1216,7 @@ export default function AdminPage() {
                           <td className="px-4 py-3 text-zinc-400 text-xs truncate max-w-[120px]">{s.category}</td>
                           <td className="px-4 py-3">
                             <div className="flex items-center gap-1 text-zinc-500 text-xs">
-                              {s.remote ? <Wifi className="w-3 h-3 text-sky-400" /> : <MapPin className="w-3 h-3" />}
+                              {s.remote ? <Wifi className="w-3 h-3 text-emerald-400" /> : <MapPin className="w-3 h-3" />}
                               <span className="truncate max-w-[100px]">{s.remote ? 'Távmunka' : (s.location || '—')}</span>
                             </div>
                           </td>
@@ -1426,10 +1426,10 @@ export default function AdminPage() {
               {/* Pending jobs */}
               <div>
                 <h3 className="text-sm font-bold text-zinc-300 mb-3 flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-blue-400" />
+                  <span className="w-2 h-2 rounded-full bg-emerald-400" />
                   Jóváhagyásra váró állások
                   {pendingJobs.length > 0 && (
-                    <span className="px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-400 text-xs font-bold border border-blue-500/20">
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 text-xs font-bold border border-emerald-500/20">
                       {pendingJobs.length}
                     </span>
                   )}
@@ -1588,7 +1588,7 @@ export default function AdminPage() {
                                   onClick={() => adminToggleLock(t)}
                                   disabled={actionLoading === 'lock-' + t.id}
                                   title={t.is_locked ? 'Zárolás feloldása' : 'Téma zárolása'}
-                                  className={`p-1.5 glass-pill rounded-lg transition-colors ${t.is_locked ? 'text-sky-400 hover:text-sky-200' : 'text-zinc-600 hover:text-sky-400'}`}>
+                                  className={`p-1.5 glass-pill rounded-lg transition-colors ${t.is_locked ? 'text-emerald-400 hover:text-emerald-200' : 'text-zinc-600 hover:text-emerald-400'}`}>
                                   <Lock className="w-3.5 h-3.5" />
                                 </button>
                                 <button
@@ -1634,7 +1634,7 @@ export default function AdminPage() {
 
                 const statusMeta: Record<string, { label: string; color: string; dot: string }> = {
                   open:        { label: 'Nyitott',      color: 'text-amber-400', dot: 'bg-amber-400' },
-                  in_progress: { label: 'Folyamatban',  color: 'text-sky-400',   dot: 'bg-sky-400' },
+                  in_progress: { label: 'Folyamatban',  color: 'text-emerald-400',   dot: 'bg-emerald-400' },
                   resolved:    { label: 'Megoldva',     color: 'text-[#35a37c]', dot: 'bg-emerald-400' },
                   closed:      { label: 'Lezárva',      color: 'text-zinc-500',  dot: 'bg-zinc-500' },
                   duplicate:   { label: 'Duplikált',    color: 'text-zinc-500',  dot: 'bg-zinc-600' },
@@ -1781,8 +1781,8 @@ function UserRow({ u, currentUserId, isSuperAdmin, actionLoading, onBan, onVerif
           {u.is_super_admin && <span className="text-[9px] font-bold text-amber-400 bg-amber-500/10 border border-amber-500/20 px-1.5 py-0.5 rounded-md">SZUPER</span>}
           {u.is_admin && !u.is_super_admin && <span className="text-[9px] font-bold text-red-400 bg-red-500/10 border border-red-500/20 px-1.5 py-0.5 rounded-md">ADMIN</span>}
           {u.is_shop_owner && <span className="text-[9px] font-bold text-[#35a37c] bg-[#0e6b4f]/10 border border-[#0e6b4f]/20 px-1.5 py-0.5 rounded-md flex items-center gap-0.5"><Store className="w-2.5 h-2.5" />BOLT</span>}
-          {u.ai_access && <span className="text-[9px] font-bold text-sky-400 bg-sky-500/10 border border-sky-500/20 px-1.5 py-0.5 rounded-md flex items-center gap-0.5"><Wifi className="w-2.5 h-2.5" />AI</span>}
-          {u.is_insurance_agent && <span className="text-[9px] font-bold text-blue-400 bg-blue-500/10 border border-blue-500/20 px-1.5 py-0.5 rounded-md flex items-center gap-0.5"><Shield className="w-2.5 h-2.5" />OVB</span>}
+          {u.ai_access && <span className="text-[9px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-1.5 py-0.5 rounded-md flex items-center gap-0.5"><Wifi className="w-2.5 h-2.5" />AI</span>}
+          {u.is_insurance_agent && <span className="text-[9px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-1.5 py-0.5 rounded-md flex items-center gap-0.5"><Shield className="w-2.5 h-2.5" />OVB</span>}
           {u.is_banned && <span className="text-[9px] font-bold text-red-400 bg-red-500/10 border border-red-500/20 px-1.5 py-0.5 rounded-md flex items-center gap-0.5"><Ban className="w-2.5 h-2.5" />TILTOTT</span>}
           {u.verified && <span className="text-[9px] font-bold text-[#35a37c] bg-[#0e6b4f]/10 border border-teal-500/20 px-1.5 py-0.5 rounded-md flex items-center gap-0.5"><CheckCircle className="w-2.5 h-2.5" />VER.</span>}
           {isCurrentUser && <span className="text-[9px] text-zinc-600 px-1.5 py-0.5 rounded-md bg-white/5">te</span>}
@@ -1837,12 +1837,12 @@ function UserRow({ u, currentUserId, isSuperAdmin, actionLoading, onBan, onVerif
             u.ai_access
               ? <button onClick={() => onAiAccess(u.id, false)} disabled={actionLoading === u.id + '-ai'}
                   title="AI jog elvétele"
-                  className="p-1.5 rounded-lg bg-sky-500/10 hover:bg-zinc-500/10 text-sky-400 hover:text-zinc-400 transition-colors disabled:opacity-40">
+                  className="p-1.5 rounded-lg bg-emerald-500/10 hover:bg-zinc-500/10 text-emerald-400 hover:text-zinc-400 transition-colors disabled:opacity-40">
                   <Wifi className="w-3.5 h-3.5" />
                 </button>
               : <button onClick={() => onAiAccess(u.id, true)} disabled={actionLoading === u.id + '-ai'}
                   title="AI jog adása"
-                  className="p-1.5 rounded-lg bg-zinc-500/10 hover:bg-sky-500/10 text-zinc-500 hover:text-sky-400 transition-colors disabled:opacity-40">
+                  className="p-1.5 rounded-lg bg-zinc-500/10 hover:bg-emerald-500/10 text-zinc-500 hover:text-emerald-400 transition-colors disabled:opacity-40">
                   <Wifi className="w-3.5 h-3.5" />
                 </button>
           )}
@@ -1862,12 +1862,12 @@ function UserRow({ u, currentUserId, isSuperAdmin, actionLoading, onBan, onVerif
             u.is_insurance_agent
               ? <button onClick={() => onInsuranceAgent(u.id, false)} disabled={actionLoading === u.id + '-ins'}
                   title="OVB Biztosítói jelvény elvétele"
-                  className="p-1.5 rounded-lg bg-blue-500/10 hover:bg-zinc-500/10 text-blue-400 hover:text-zinc-400 transition-colors disabled:opacity-40">
+                  className="p-1.5 rounded-lg bg-emerald-500/10 hover:bg-zinc-500/10 text-emerald-400 hover:text-zinc-400 transition-colors disabled:opacity-40">
                   <Shield className="w-3.5 h-3.5" />
                 </button>
               : <button onClick={() => onInsuranceAgent(u.id, true)} disabled={actionLoading === u.id + '-ins'}
                   title="OVB Biztosítói jelvény adása"
-                  className="p-1.5 rounded-lg bg-zinc-500/10 hover:bg-blue-500/10 text-zinc-500 hover:text-blue-400 transition-colors disabled:opacity-40">
+                  className="p-1.5 rounded-lg bg-zinc-500/10 hover:bg-emerald-500/10 text-zinc-500 hover:text-emerald-400 transition-colors disabled:opacity-40">
                   <Shield className="w-3.5 h-3.5" />
                 </button>
           )}
@@ -1893,7 +1893,7 @@ function UserRow({ u, currentUserId, isSuperAdmin, actionLoading, onBan, onVerif
 const BUG_TYPE_META: Record<string, { label: string; Icon: React.ElementType; color: string }> = {
   bug:         { label: 'Hiba',               Icon: Bug,         color: 'text-red-400' },
   suggestion:  { label: 'Fejlesztési ötlet',  Icon: Lightbulb,   color: 'text-amber-400' },
-  improvement: { label: 'Javítási javaslat',  Icon: Zap,         color: 'text-sky-400' },
+  improvement: { label: 'Javítási javaslat',  Icon: Zap,         color: 'text-emerald-400' },
   question:    { label: 'Kérdés a csapatnak', Icon: HelpCircle,  color: 'text-[#35a37c]' },
 };
 const BUG_PRIORITY_META: Record<string, { label: string; color: string }> = {

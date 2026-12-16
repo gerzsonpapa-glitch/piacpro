@@ -38,7 +38,7 @@ function ToastItem({ toast, onRemove }: { toast: Toast; onRemove: (id: string) =
   const configs: Record<ToastType, { bg: string; border: string; icon: React.ElementType; iconCls: string }> = {
     success: { bg: 'bg-[#0e6b4f]/15', border: 'border-[#0e6b4f]/30', icon: CheckCircle, iconCls: 'text-[#35a37c]' },
     error: { bg: 'bg-red-500/15', border: 'border-red-500/30', icon: AlertCircle, iconCls: 'text-red-400' },
-    info: { bg: 'bg-blue-500/15', border: 'border-blue-500/30', icon: Info, iconCls: 'text-blue-400' },
+    info: { bg: 'bg-emerald-500/15', border: 'border-emerald-500/30', icon: Info, iconCls: 'text-emerald-400' },
     outbid: { bg: 'bg-red-500/15', border: 'border-red-500/30', icon: AlertCircle, iconCls: 'text-red-400' },
     winner: { bg: 'bg-amber-500/15', border: 'border-amber-500/30', icon: Crown, iconCls: 'text-amber-400' },
     message: { bg: 'bg-[#0e6b4f]/12', border: 'border-[#0e6b4f]/25', icon: MessageCircle, iconCls: 'text-[#35a37c]' },

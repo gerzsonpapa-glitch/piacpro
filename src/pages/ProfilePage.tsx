@@ -13,7 +13,7 @@ import OnboardingChecklist from '../components/onboarding/OnboardingChecklist';
 
 const LEVEL_CONFIG: Record<number, { title: string; color: string; bg: string; border: string; icon: React.ElementType }> = {
   1: { title: 'Kezdő',      color: 'text-zinc-400',    bg: 'bg-zinc-500/10',    border: 'border-zinc-500/20',    icon: User },
-  2: { title: 'Aktív',      color: 'text-blue-400',    bg: 'bg-blue-500/10',    border: 'border-blue-500/20',    icon: TrendingUp },
+  2: { title: 'Aktív',      color: 'text-emerald-400',    bg: 'bg-emerald-500/10',    border: 'border-emerald-500/20',    icon: TrendingUp },
   3: { title: 'Tapasztalt', color: 'text-[#35a37c]',    bg: 'bg-[#0e6b4f]/10',    border: 'border-teal-500/20',    icon: Package },
   4: { title: 'Megbízható', color: 'text-[#35a37c]', bg: 'bg-[#0e6b4f]/10', border: 'border-[#0e6b4f]/20', icon: CheckCircle },
   5: { title: 'VIP',        color: 'text-amber-400',   bg: 'bg-amber-500/10',   border: 'border-amber-500/20',   icon: Award },
@@ -366,7 +366,7 @@ export default function ProfilePage() {
       {/* ── PROFILE HEADER ─────────────────────────────────────────── */}
       <div className="world-identity-card glass rounded-3xl overflow-hidden">
         {/* Cover gradient — digitális identitás */}
-        <div className="h-32 bg-gradient-to-br from-cyan-500/15 via-purple-500/10 to-transparent relative">
+        <div className="h-32 bg-gradient-to-br from-emerald-500/15 via-amber-500/10 to-transparent relative">
           <div className="absolute inset-0 bg-gradient-to-t from-[#07130f]/80 to-transparent" />
           <div className="absolute inset-0 opacity-40" style={{ background: 'radial-gradient(circle at 80% 20%, rgba(124,58,237,0.25), transparent 50%)' }} />
         </div>
@@ -670,7 +670,7 @@ export default function ProfilePage() {
                 <p className="text-xs text-zinc-500 mt-0.5">Aktív hirdetés</p>
               </div>
               <div className="glass-subtle rounded-2xl p-3 text-center">
-                <p className="text-2xl font-bold text-blue-400">{soldListings.length}</p>
+                <p className="text-2xl font-bold text-emerald-400">{soldListings.length}</p>
                 <p className="text-xs text-zinc-500 mt-0.5">Eladott</p>
               </div>
               <div className="glass-subtle rounded-2xl p-3 text-center">

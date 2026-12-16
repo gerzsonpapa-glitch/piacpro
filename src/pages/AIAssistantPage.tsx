@@ -527,8 +527,8 @@ export default function AIAssistantPage() {
               </div>
 
               {/* Info note */}
-              <div className="flex items-start gap-2 px-3 py-2.5 bg-blue-500/8 border border-blue-500/15 rounded-xl">
-                <AlertCircle className="w-3.5 h-3.5 text-blue-400 flex-shrink-0 mt-0.5" />
+              <div className="flex items-start gap-2 px-3 py-2.5 bg-emerald-500/8 border border-emerald-500/15 rounded-xl">
+                <AlertCircle className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0 mt-0.5" />
                 <p className="text-xs text-zinc-500">A "Hirdetés létrehozása" gombra kattintva az adatok előtöltve jelennek meg a hirdetésfeladó oldalon.</p>
               </div>
 

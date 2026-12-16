@@ -44,7 +44,7 @@ export default function WorldMobileDock({
           onClick={onOpenSecondary}
           className="flex-1 flex items-center justify-center gap-1 py-1.5 text-[10px] font-semibold text-zinc-500 min-h-[36px] border-l border-white/5"
         >
-          <Layers className="w-3 h-3 text-purple-400" />
+          <Layers className="w-3 h-3 text-amber-400" />
           Több
         </button>
       </div>

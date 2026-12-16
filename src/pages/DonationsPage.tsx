@@ -34,7 +34,7 @@ function ProgressBar({ current, goal }: { current: number; goal: number }) {
   return (
     <div className="w-full h-1.5 bg-white/5 rounded-full overflow-hidden">
       <div
-        className="h-full bg-gradient-to-r from-rose-500 to-pink-400 rounded-full transition-all duration-700"
+        className="h-full bg-gradient-to-r from-rose-500 to-red-400 rounded-full transition-all duration-700"
         style={{ width: `${pct}%` }}
       />
     </div>
@@ -262,7 +262,7 @@ export default function DonationsPage() {
       <div className="grid grid-cols-3 gap-3">
         {[
           { label: 'Aktív kampány', value: donations.length, icon: Target, color: 'text-rose-400' },
-          { label: 'Összegyűlt', value: `${totalRaised.toLocaleString('hu-HU')} Ft`, icon: Heart, color: 'text-pink-400' },
+          { label: 'Összegyűlt', value: `${totalRaised.toLocaleString('hu-HU')} Ft`, icon: Heart, color: 'text-red-400' },
           { label: 'Hitelesített', value: donations.filter((d) => d.is_verified).length, icon: CheckCircle2, color: 'text-[#35a37c]' },
         ].map(({ label, value, icon: Icon, color }) => (
           <div key={label} className="glass-bubble rounded-2xl p-4 text-center">
@@ -313,19 +313,19 @@ export default function DonationsPage() {
               const isOwn = user?.id === o.user_id;
               return (
                 <div key={o.id} onClick={() => navigate(`/offers/${o.id}`)} className="glass-bubble rounded-2xl p-3.5 flex items-start gap-3 group cursor-pointer hover:bg-white/3 transition-colors">
-                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${isItem ? 'bg-[#0e6b4f]/10' : 'bg-blue-500/10'}`}>
+                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${isItem ? 'bg-[#0e6b4f]/10' : 'bg-emerald-500/10'}`}>
                     {o.images?.[0]
                       ? <img src={o.images[0]} alt="" className="w-full h-full object-cover rounded-xl" />
                       : isItem
                         ? <Package className="w-4 h-4 text-[#35a37c]" />
-                        : <Wrench className="w-4 h-4 text-blue-400" />
+                        : <Wrench className="w-4 h-4 text-emerald-400" />
                     }
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-semibold text-zinc-200 line-clamp-1">{o.title}</p>
                     <p className="text-xs text-zinc-500 line-clamp-1">{o.description}</p>
                     <div className="flex items-center gap-2 mt-1 text-[10px] text-zinc-600">
-                      <span className={`px-1.5 py-0.5 rounded-md ${isItem ? 'bg-[#0e6b4f]/10 text-teal-500' : 'bg-blue-500/10 text-blue-500'}`}>
+                      <span className={`px-1.5 py-0.5 rounded-md ${isItem ? 'bg-[#0e6b4f]/10 text-teal-500' : 'bg-emerald-500/10 text-emerald-500'}`}>
                         {isItem ? 'Tárgy' : 'Szolgáltatás'}
                       </span>
                       {o.location && <span>{o.location}</span>}

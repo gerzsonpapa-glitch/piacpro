@@ -68,7 +68,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const zoneAsset = hideChrome ? null : getZoneAssetForPath(path);
   const homeBgUrl = getWorldBackgroundUrl(config);
   const useCustomHomeBg = isHome && !isBuiltinHubBackground(homeBgUrl);
-  const showZoneScreen = !!zoneAsset && !hideChrome && !useCustomHomeBg;
+  const showZoneScreen = false;
   const showCustomHomeBg = isHome && useCustomHomeBg;
   const showInlineQuickNav = user && !hideChrome;
   const wideNavCenter = isHome || showInlineQuickNav;
@@ -81,31 +81,13 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen text-zinc-100 relative" style={{ background: isHome ? '#07130f' : config.theme.background }} data-world-zone={activeZone?.id ?? 'hub'}>
 
-      <WorldGlobalBackdrop hidden={hideChrome || !!showZoneScreen || !!showCustomHomeBg || isHome} dimmed={!isHome} />
-      {showCustomHomeBg && !isHome && <WorldGlobalBackdrop dimmed={false} />}
+      
+      
       {showZoneScreen && zoneAsset && !isHome && (
         <ZoneScreenBackdrop asset={zoneAsset} dimmed />
       )}
       <WorldEffects isHome={isHome && !isImmersiveHome} />
-      {!isHome && <WorldAmbientLayer zone={activeZone} />}
-
-      {/* Oldal-specifikus háttér — zóna képernyőnél ne duplikáljuk */}
-      {(pageSkin?.bgImage || pageSkin?.bgColor) && !showZoneScreen && (
-        <div className="fixed inset-0 z-0 pointer-events-none" aria-hidden>
-          {pageSkin.bgImage && (
-            <div
-              className="absolute inset-0 bg-cover bg-center opacity-40"
-              style={{ backgroundImage: `url(${pageSkin.bgImage})` }}
-            />
-          )}
-          {pageSkin.bgColor && (
-            <div className="absolute inset-0" style={{ backgroundColor: pageSkin.bgColor, opacity: 0.5 }} />
-          )}
-          {pageSkin.overlay && (
-            <div className="absolute inset-0" style={{ background: pageSkin.overlay }} />
-          )}
-        </div>
-      )}
+      
 
       {/* Ambient glow — nem a főoldalon (tiszta városkép) */}
       {!isHome && !config.world.floatingOrbs && (

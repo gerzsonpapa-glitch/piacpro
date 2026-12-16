@@ -29,7 +29,7 @@ interface UnifiedResult {
 const TYPE_CONFIG: Record<string, { label: string; icon: React.ElementType; color: string; bg: string; path: (id: string) => string }> = {
   regular:  { label: 'Piactér',    icon: ShoppingBag, color: 'text-[#35a37c]', bg: 'bg-[#0e6b4f]/10', path: (id) => `/listing/${id}` },
   auction:  { label: 'Licit',      icon: Gavel,       color: 'text-amber-400',   bg: 'bg-amber-500/10',   path: (id) => `/auction/${id}` },
-  job:      { label: 'Állás',      icon: Briefcase,   color: 'text-blue-400',    bg: 'bg-blue-500/10',    path: (id) => `/jobs/${id}` },
+  job:      { label: 'Állás',      icon: Briefcase,   color: 'text-emerald-400',    bg: 'bg-emerald-500/10',    path: (id) => `/jobs/${id}` },
   donation: { label: 'Adomány',    icon: Heart,       color: 'text-rose-400',    bg: 'bg-rose-500/10',    path: (id) => `/donations/${id}` },
   shop:     { label: 'Bolt',       icon: Store,       color: 'text-[#35a37c]',    bg: 'bg-[#0e6b4f]/10',    path: (id) => `/shops/${id}` },
   producer: { label: 'Termelő',    icon: Leaf,        color: 'text-lime-400',    bg: 'bg-lime-500/10',    path: (id) => `/producers/${id}` },

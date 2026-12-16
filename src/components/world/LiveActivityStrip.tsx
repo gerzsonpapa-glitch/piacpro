@@ -33,7 +33,7 @@ export default function LiveActivityStrip() {
                   animate={{ opacity: 1 }}
                   className="flex items-center gap-2 flex-shrink-0 text-[11px] text-zinc-400"
                 >
-                  <Icon className="w-3 h-3 text-cyan-400/80" />
+                  <Icon className="w-3 h-3 text-emerald-400/80" />
                   <span className="text-zinc-300 max-w-[180px] truncate">{item.title}</span>
                   <span className="text-zinc-600">{formatRelativeTime(item.at)}</span>
                 </motion.div>

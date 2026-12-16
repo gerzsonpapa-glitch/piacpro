@@ -46,7 +46,7 @@ function ProgressBar({ current, goal }: { current: number; goal: number }) {
     <div className="space-y-1.5">
       <div className="w-full h-3 bg-white/5 rounded-full overflow-hidden">
         <div
-          className="h-full bg-gradient-to-r from-rose-500 to-pink-400 rounded-full transition-all duration-700"
+          className="h-full bg-gradient-to-r from-rose-500 to-red-400 rounded-full transition-all duration-700"
           style={{ width: `${pct}%` }}
         />
       </div>
@@ -79,7 +79,7 @@ function OfferCard({ offer, onClaim, onContact, onRepost, currentUserId, navigat
     active:    'bg-[#0e6b4f]/10 text-[#35a37c] border-[#0e6b4f]/20',
     claimed:   'bg-amber-500/10 text-amber-400 border-amber-500/20',
     fulfilled: 'bg-zinc-500/10 text-zinc-400 border-zinc-500/20',
-    pending:   'bg-blue-500/10 text-blue-400 border-blue-500/20',
+    pending:   'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
   };
   const statusLabels: Record<string, string> = {
     active: 'Elérhető', claimed: 'Lefoglalt', fulfilled: 'Teljesített', pending: 'Jóváhagyás alatt',
@@ -87,18 +87,18 @@ function OfferCard({ offer, onClaim, onContact, onRepost, currentUserId, navigat
 
   return (
     <div className="glass-bubble rounded-2xl p-4 flex items-start gap-3 group transition-all">
-      <div className={`w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 ${isItem ? 'bg-[#0e6b4f]/10' : 'bg-blue-500/10'}`}>
+      <div className={`w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 ${isItem ? 'bg-[#0e6b4f]/10' : 'bg-emerald-500/10'}`}>
         {offer.images?.[0]
           ? <img src={offer.images[0]} alt="" className="w-full h-full object-cover rounded-xl" />
           : isItem
             ? <Package className="w-5 h-5 text-[#35a37c]" />
-            : <Wrench className="w-5 h-5 text-blue-400" />
+            : <Wrench className="w-5 h-5 text-emerald-400" />
         }
       </div>
 
       <div className="flex-1 min-w-0 space-y-1">
         <div className="flex items-center gap-2 flex-wrap">
-          <span className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-lg border ${isItem ? 'bg-[#0e6b4f]/10 text-[#35a37c] border-teal-500/20' : 'bg-blue-500/10 text-blue-400 border-blue-500/20'}`}>
+          <span className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-lg border ${isItem ? 'bg-[#0e6b4f]/10 text-[#35a37c] border-teal-500/20' : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'}`}>
             {isItem ? <Package className="w-2.5 h-2.5" /> : <Wrench className="w-2.5 h-2.5" />}
             {isItem ? 'Tárgy' : 'Szolgáltatás'}
           </span>
@@ -465,8 +465,8 @@ export default function DonationDetailPage() {
                     || 'Ismeretlen';
                   return (
                     <div key={o.id} className="glass-bubble rounded-2xl p-3 flex items-center gap-3">
-                      <div className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 ${isItem ? 'bg-[#0e6b4f]/10' : 'bg-blue-500/10'}`}>
-                        {isItem ? <Package className="w-4 h-4 text-[#35a37c]" /> : <Wrench className="w-4 h-4 text-blue-400" />}
+                      <div className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 ${isItem ? 'bg-[#0e6b4f]/10' : 'bg-emerald-500/10'}`}>
+                        {isItem ? <Package className="w-4 h-4 text-[#35a37c]" /> : <Wrench className="w-4 h-4 text-emerald-400" />}
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-semibold text-zinc-200 truncate">{o.title}</p>

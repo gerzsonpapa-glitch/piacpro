@@ -382,7 +382,7 @@ export default function OfferDetailPage() {
           <div className="flex-1 min-w-0">
             <h1 className="text-xl font-bold text-zinc-100 leading-snug">{offer.title}</h1>
             <div className="flex items-center gap-2 mt-2 flex-wrap">
-              <span className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold border ${isItem ? 'bg-[#0e6b4f]/10 border-teal-500/20 text-[#35a37c]' : 'bg-blue-500/10 border-blue-500/20 text-blue-400'}`}>
+              <span className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold border ${isItem ? 'bg-[#0e6b4f]/10 border-teal-500/20 text-[#35a37c]' : 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'}`}>
                 {isItem ? <Package className="w-3 h-3" /> : <Wrench className="w-3 h-3" />}
                 {isItem ? 'Tárgy' : 'Szolgáltatás'}
               </span>

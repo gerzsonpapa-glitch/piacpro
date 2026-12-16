@@ -148,11 +148,11 @@ export default function DeveloperStudioTab() {
 
   return (
     <div className="space-y-5">
-      <div className="glass rounded-2xl p-5 border border-violet-500/25 bg-violet-500/5">
+      <div className="glass rounded-2xl p-5 border border-amber-500/25 bg-amber-500/5">
         <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
           <div>
             <h3 className="font-bold text-zinc-100 flex items-center gap-2 text-lg">
-              <Globe className="w-5 h-5 text-violet-400" />
+              <Globe className="w-5 h-5 text-amber-400" />
               Teljes weboldal-szerkesztő
             </h3>
             <p className="text-zinc-500 text-sm mt-1 max-w-2xl leading-relaxed">
@@ -186,7 +186,7 @@ export default function DeveloperStudioTab() {
           {sections.map((s) => (
             <button key={s.id} type="button" onClick={() => setSection(s.id)}
               className={`flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs font-medium whitespace-nowrap transition-all ${
-                section === s.id ? 'bg-violet-500/20 text-violet-300' : 'text-zinc-500 hover:text-zinc-300'
+                section === s.id ? 'bg-amber-500/20 text-amber-300' : 'text-zinc-500 hover:text-zinc-300'
               }`}>
               <s.icon className="w-3.5 h-3.5" />
               {s.label}
@@ -198,7 +198,7 @@ export default function DeveloperStudioTab() {
 
           {section === 'world' && (
             <>
-              <p className="text-[11px] uppercase tracking-widest text-violet-400/80 font-semibold">
+              <p className="text-[11px] uppercase tracking-widest text-amber-400/80 font-semibold">
                 Digitális világ — animációk és atmoszféra
               </p>
               <Toggle checked={draft.world.enabled} onChange={(v) => patch('world', { ...draft.world, enabled: v })} label="Digitális világ bekapcsolva" />
@@ -214,17 +214,17 @@ export default function DeveloperStudioTab() {
               <Field label={`Részecske szám (${draft.world.particleCount})`}>
                 <input type="range" min={8} max={100} value={draft.world.particleCount}
                   onChange={(e) => patch('world', { ...draft.world, particleCount: Number(e.target.value) })}
-                  className="w-full accent-violet-500" />
+                  className="w-full accent-amber-500" />
               </Field>
               <Field label={`Parallax erősség (${draft.world.parallaxStrength})`}>
                 <input type="range" min={0} max={3} step={0.1} value={draft.world.parallaxStrength}
                   onChange={(e) => patch('world', { ...draft.world, parallaxStrength: Number(e.target.value) })}
-                  className="w-full accent-violet-500" />
+                  className="w-full accent-amber-500" />
               </Field>
               <Field label={`Rács átlátszóság (${draft.world.gridOpacity})`}>
                 <input type="range" min={0} max={1} step={0.05} value={draft.world.gridOpacity}
                   onChange={(e) => patch('world', { ...draft.world, gridOpacity: Number(e.target.value) })}
-                  className="w-full accent-violet-500" />
+                  className="w-full accent-amber-500" />
               </Field>
               <Field label="Részecske szín">
                 <input type="color" value={draft.world.particleColor}
@@ -234,12 +234,12 @@ export default function DeveloperStudioTab() {
               <Field label={`Telítettség (${draft.world.globalSaturation})`}>
                 <input type="range" min={0.5} max={2} step={0.05} value={draft.world.globalSaturation}
                   onChange={(e) => patch('world', { ...draft.world, globalSaturation: Number(e.target.value) })}
-                  className="w-full accent-violet-500" />
+                  className="w-full accent-amber-500" />
               </Field>
               <Field label={`Kontraszt (${draft.world.globalContrast})`}>
                 <input type="range" min={0.8} max={1.5} step={0.05} value={draft.world.globalContrast}
                   onChange={(e) => patch('world', { ...draft.world, globalContrast: Number(e.target.value) })}
-                  className="w-full accent-violet-500" />
+                  className="w-full accent-amber-500" />
               </Field>
             </>
           )}
@@ -301,10 +301,10 @@ export default function DeveloperStudioTab() {
 
           {section === 'hero' && (
             <>
-              <p className="text-[11px] uppercase tracking-widest text-violet-400/80 font-semibold">
+              <p className="text-[11px] uppercase tracking-widest text-amber-400/80 font-semibold">
                 Főoldal skin — A/B (URL marad: /)
               </p>
-              <div className="rounded-xl border border-violet-500/20 bg-violet-500/5 p-4 space-y-3">
+              <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-4 space-y-3">
                 <p className="text-xs text-zinc-500 leading-relaxed">
                   8 különböző kezdőlap — mindegyik ugyanazokra a zónákra visz, csak a kinézet más.
                   Az épület-skin-eknél a gomb maga az épület (zóna kép a homlokzaton).
@@ -317,7 +317,7 @@ export default function DeveloperStudioTab() {
                       onClick={() => patch('home', { ...(draft.home ?? DEFAULT_SITE_CONFIG.home), variant: opt.id })}
                       className={`px-3 py-2.5 rounded-xl text-xs font-semibold border transition-colors text-left ${
                         normalizeHomeVariant(draft.home?.variant) === opt.id
-                          ? 'bg-violet-500/25 text-violet-100 border-violet-400/40'
+                          ? 'bg-amber-500/25 text-amber-100 border-amber-400/40'
                           : 'border-zinc-700 text-zinc-400 hover:text-zinc-200'
                       }`}
                     >
@@ -328,7 +328,7 @@ export default function DeveloperStudioTab() {
                 </div>
                 {homeVariantSupportsMenuStyle(normalizeHomeVariant(draft.home?.variant)) && (
                   <div className="pt-2 border-t border-white/5">
-                    <p className="text-[10px] uppercase tracking-widest text-cyan-400/70 font-semibold mb-2">
+                    <p className="text-[10px] uppercase tracking-widest text-emerald-400/70 font-semibold mb-2">
                       Fantasy navigáció
                     </p>
                     <div className="flex flex-wrap gap-2">
@@ -342,7 +342,7 @@ export default function DeveloperStudioTab() {
                           onClick={() => patch('home', { ...(draft.home ?? DEFAULT_SITE_CONFIG.home), menuStyle: opt.id })}
                           className={`px-3 py-2 rounded-xl text-xs font-semibold border transition-colors ${
                             (draft.home?.menuStyle ?? 'rail') === opt.id
-                              ? 'bg-cyan-500/20 text-cyan-100 border-cyan-400/35'
+                              ? 'bg-emerald-500/20 text-emerald-100 border-emerald-400/35'
                               : 'border-zinc-700 text-zinc-400 hover:text-zinc-200'
                           }`}
                         >
@@ -504,7 +504,7 @@ export default function DeveloperStudioTab() {
                     <div className="p-3 space-y-1">
                       <p className="text-sm font-bold text-zinc-200">{z.label}</p>
                       <p className="text-[10px] text-zinc-600 font-mono">{z.static.jpg}</p>
-                      {z.loop?.webp && <p className="text-[10px] text-cyan-600/80">Loop: {z.loop.webp}</p>}
+                      {z.loop?.webp && <p className="text-[10px] text-emerald-600/80">Loop: {z.loop.webp}</p>}
                     </div>
                   </div>
                 ))}
@@ -592,7 +592,7 @@ export default function DeveloperStudioTab() {
               <Field label={`Mélység blur (${draft.world.depthBlur}px)`}>
                 <input type="range" min={0} max={80} value={draft.world.depthBlur}
                   onChange={(e) => patch('world', { ...draft.world, depthBlur: Number(e.target.value) })}
-                  className="w-full accent-violet-500" />
+                  className="w-full accent-amber-500" />
               </Field>
             </>
           )}

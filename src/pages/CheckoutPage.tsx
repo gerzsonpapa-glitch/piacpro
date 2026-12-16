@@ -187,9 +187,9 @@ export default function CheckoutPage() {
                       </span>
                     </button>
                     {active && (
-                      <div className="mx-1 -mt-1 mb-1 px-4 py-2.5 bg-blue-500/8 border border-blue-500/20 rounded-b-2xl flex items-start gap-2">
-                        <span className="text-blue-400 mt-0.5 flex-shrink-0 text-xs">i</span>
-                        <p className="text-xs text-blue-300/80 leading-relaxed">{opt.note}</p>
+                      <div className="mx-1 -mt-1 mb-1 px-4 py-2.5 bg-emerald-500/8 border border-emerald-500/20 rounded-b-2xl flex items-start gap-2">
+                        <span className="text-emerald-400 mt-0.5 flex-shrink-0 text-xs">i</span>
+                        <p className="text-xs text-emerald-300/80 leading-relaxed">{opt.note}</p>
                       </div>
                     )}
                   </div>

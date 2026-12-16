@@ -31,7 +31,7 @@ const CATEGORY_ICONS: Record<string, React.ComponentType<{ className?: string }>
 
 const CATEGORY_COLORS: Record<string, { pill: string; text: string; bg: string; border: string }> = {
   emerald: { pill: 'text-[#35a37c] bg-[#0e6b4f]/10 border-[#0e6b4f]/20', text: 'text-[#35a37c]', bg: 'bg-[#0e6b4f]/10', border: 'border-[#0e6b4f]/20' },
-  sky:     { pill: 'text-sky-400 bg-sky-500/10 border-sky-500/20',             text: 'text-sky-400',     bg: 'bg-sky-500/10',     border: 'border-sky-500/20' },
+  sky:     { pill: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20',             text: 'text-emerald-400',     bg: 'bg-emerald-500/10',     border: 'border-emerald-500/20' },
   amber:   { pill: 'text-amber-400 bg-amber-500/10 border-amber-500/20',       text: 'text-amber-400',   bg: 'bg-amber-500/10',   border: 'border-amber-500/20' },
   teal:    { pill: 'text-[#35a37c] bg-[#0e6b4f]/10 border-teal-500/20',          text: 'text-[#35a37c]',    bg: 'bg-[#0e6b4f]/10',    border: 'border-teal-500/20' },
   rose:    { pill: 'text-rose-400 bg-rose-500/10 border-rose-500/20',          text: 'text-rose-400',    bg: 'bg-rose-500/10',    border: 'border-rose-500/20' },
@@ -48,13 +48,13 @@ const REACTIONS: { type: ReactionType; icon: React.ComponentType<{ className?: s
 const BUG_TYPES: { value: BugReportType; label: string; icon: React.ComponentType<{ className?: string }>; color: string }[] = [
   { value: 'bug',         label: 'Hiba',               icon: Bug,           color: 'text-red-400 bg-red-500/10 border-red-500/20' },
   { value: 'suggestion',  label: 'Fejlesztési ötlet',  icon: Lightbulb,     color: 'text-amber-400 bg-amber-500/10 border-amber-500/20' },
-  { value: 'improvement', label: 'Javítási javaslat',  icon: Zap,           color: 'text-sky-400 bg-sky-500/10 border-sky-500/20' },
+  { value: 'improvement', label: 'Javítási javaslat',  icon: Zap,           color: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20' },
   { value: 'question',    label: 'Kérdés a csapatnak', icon: HelpCircle,    color: 'text-[#35a37c] bg-[#0e6b4f]/10 border-teal-500/20' },
 ];
 
 const BUG_STATUSES: Record<string, { label: string; color: string }> = {
   open:        { label: 'Nyitott',      color: 'text-amber-400 bg-amber-500/10 border-amber-500/20' },
-  in_progress: { label: 'Folyamatban', color: 'text-sky-400 bg-sky-500/10 border-sky-500/20' },
+  in_progress: { label: 'Folyamatban', color: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20' },
   resolved:    { label: 'Megoldva',    color: 'text-[#35a37c] bg-[#0e6b4f]/10 border-[#0e6b4f]/20' },
   closed:      { label: 'Lezárva',     color: 'text-zinc-500 bg-zinc-500/10 border-zinc-500/20' },
   duplicate:   { label: 'Duplikált',   color: 'text-zinc-500 bg-zinc-500/10 border-zinc-500/20' },
