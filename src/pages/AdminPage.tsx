@@ -680,7 +680,7 @@ export default function AdminPage() {
         compact
         actions={
           <button onClick={loadAll} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all hover:scale-[1.02]"
-            style={{ background: 'rgba(34,211,238,0.12)', border: '1px solid rgba(34,211,238,0.35)', color: '#22D3EE' }}>
+            style={{ background: 'rgba(34,211,238,0.12)', border: '1px solid rgba(34,211,238,0.35)', color: '#35a37c' }}>
             <RefreshCw className="w-3.5 h-3.5" />Frissítés
           </button>
         }

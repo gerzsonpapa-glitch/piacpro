@@ -8,9 +8,9 @@ export default function WorldLiveStatsSidebar() {
 
   const rows = [
     { label: 'aktív hirdetés', value: stats.listings, accent: '#0e6b4f' },
-    { label: 'új hirdetés ma', value: stats.listingsToday, accent: '#38BDF8' },
-    { label: 'aktív licit', value: stats.auctions, accent: '#A855F7' },
-    { label: 'nyitott állás', value: stats.jobs, accent: '#FBBF24' },
+    { label: 'új hirdetés ma', value: stats.listingsToday, accent: '#35a37c' },
+    { label: 'aktív licit', value: stats.auctions, accent: '#8a6d3b' },
+    { label: 'nyitott állás', value: stats.jobs, accent: '#d4af37' },
   ];
 
   return (

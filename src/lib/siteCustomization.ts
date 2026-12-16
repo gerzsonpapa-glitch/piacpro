@@ -238,7 +238,7 @@ export const DEFAULT_SITE_CONFIG: SiteCustomizationConfig = {
   },
   theme: {
     accent: '#0e6b4f',
-    accentSecondary: '#00A67E',
+    accentSecondary: '#0e6b4f',
     background: '#07130f',
     surface: '#0d1b2a',
     gradientTop: 'rgba(14,107,79,0.05)',

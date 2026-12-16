@@ -3,9 +3,9 @@ import { useRouter } from '../../lib/router';
 
 const INTENTS = [
   { id: 'buy', label: 'Vásárolok', icon: ShoppingCart, path: '/search', color: '#0e6b4f' },
-  { id: 'sell', label: 'Eladok', icon: Package, path: '/create', color: '#38BDF8' },
+  { id: 'sell', label: 'Eladok', icon: Package, path: '/create', color: '#35a37c' },
   { id: 'job', label: 'Állást keresek', icon: Briefcase, path: '/jobs', color: '#60A5FA' },
-  { id: 'business', label: 'Boltom van', icon: Store, path: '/uzleti', color: '#FBBF24' },
+  { id: 'business', label: 'Boltom van', icon: Store, path: '/uzleti', color: '#d4af37' },
 ] as const;
 
 type HomeIntentBarVariant = 'default' | 'sidebar' | 'dock';

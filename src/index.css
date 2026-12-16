@@ -1057,7 +1057,7 @@ body.piac-dev-edit-active header button:not([data-piac-edit]) {
 }
 
 .piac-city-search-btn {
-  background: linear-gradient(135deg, #0e6b4f, #00A67E);
+  background: linear-gradient(135deg, #0e6b4f, #0e6b4f);
   box-shadow: 0 4px 16px rgba(0, 200, 150, 0.25);
 }
 
@@ -1254,8 +1254,8 @@ body.piac-dev-edit-active header button:not([data-piac-edit]) {
 /* ═══ IMMERSIVE WORLD SYSTEM ═══ */
 :root {
   --world-bg: #07130f;
-  --world-cyan: #06B6D4;
-  --world-purple: #A855F7;
+  --world-cyan: #35a37c;
+  --world-purple: #8a6d3b;
   --world-neon: #0e6b4f;
 }
 
@@ -1309,7 +1309,7 @@ body {
 }
 
 .world-entry-cta {
-  background: linear-gradient(135deg, #0e6b4f 0%, #06B6D4 50%, #A855F7 100%);
+  background: linear-gradient(135deg, #0e6b4f 0%, #35a37c 50%, #8a6d3b 100%);
   box-shadow: 0 0 40px rgba(14,107,79,0.35), 0 0 80px rgba(124,58,237,0.2);
 }
 
@@ -2462,7 +2462,7 @@ body.piac-dev-edit-active .piac-chat-anchor {
   justify-content: center;
   border-radius: 9999px;
   border: 1px solid rgba(0, 230, 118, 0.35);
-  background: linear-gradient(135deg, #0e6b4f, #00A67E);
+  background: linear-gradient(135deg, #0e6b4f, #0e6b4f);
   color: #07130f;
   transition: transform 0.15s, opacity 0.15s;
   flex-shrink: 0;
@@ -3781,7 +3781,7 @@ html[data-piac-home-variant='fantasy'] .home-header-quick-nav {
 }
 
 /* PiacPro egységes minőségi alap */
-:root { --piac-accent:#0e6b4f; --piac-gold:#d4af37; --piac-bg:#060d16; --piac-surface:#0a1420; }
+:root { --piac-accent:#0e6b4f; --piac-gold:#d4af37; --piac-bg:#07130f; --piac-surface:#0d1f18; }
 html { scroll-behavior:smooth; }
 body { background:var(--piac-bg); text-rendering:optimizeLegibility; }
 ::selection { background:rgba(14,107,79,.35); }
@@ -3790,3 +3790,14 @@ button, a, input, select, textarea { -webkit-tap-highlight-color:transparent; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration:.01ms !important; transition-duration:.01ms !important; scroll-behavior:auto !important; }
 }
+
+/* PiacPro prémium magyar arculat */
+body{background:radial-gradient(900px 500px at 15% -10%,rgba(14,107,79,.20),transparent 60%),radial-gradient(700px 420px at 90% 0,rgba(155,34,38,.10),transparent 55%),#07130f;color:#f5f0e6;font-family:Inter,system-ui,sans-serif}
+h1,h2,h3{letter-spacing:-.025em}
+button{transition:transform .18s ease,background-color .18s ease,border-color .18s ease,box-shadow .18s ease}
+button:hover{transform:translateY(-1px)}
+button:active{transform:translateY(0) scale(.99)}
+input,select,textarea{border-radius:.9rem}
+::selection{background:rgba(212,175,55,.35);color:#fff}
+:focus-visible{outline:2px solid #d4af37;outline-offset:3px}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-track{background:#07130f}::-webkit-scrollbar-thumb{background:#0b3d2e;border-radius:99px;border:2px solid #07130f}::-webkit-scrollbar-thumb:hover{background:#0e6b4f}

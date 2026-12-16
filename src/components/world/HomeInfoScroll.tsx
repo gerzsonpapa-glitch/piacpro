@@ -17,19 +17,19 @@ const BENEFITS = [
     icon: Zap,
     title: 'Minden egy helyen',
     text: 'Hirdetés, licit, állás, adomány, termelők és helyi boltok — nem kell tíz külön oldal.',
-    color: '#FBBF24',
+    color: '#d4af37',
   },
   {
     icon: Users,
     title: 'Magyar közösség',
     text: 'Magyar nyelvű piactér, ahol helyiek adnak el, vesznek és segítenek egymásnak.',
-    color: '#38BDF8',
+    color: '#35a37c',
   },
   {
     icon: Heart,
     title: 'Ingyenes indulás',
     text: 'Regisztráció és hirdetésfeladás díjmentes — csak azt használod, amire szükséged van.',
-    color: '#F472B6',
+    color: '#9b2226',
   },
   {
     icon: Store,
@@ -41,7 +41,7 @@ const BENEFITS = [
     icon: CheckCircle2,
     title: 'Modern élmény',
     text: 'Élő statisztikák, azonnali üzenet, PiacAI asszisztens — nem egy unalmas hirdetőoldal.',
-    color: '#A855F7',
+    color: '#8a6d3b',
   },
 ];
 
@@ -139,7 +139,7 @@ export default function HomeInfoScroll({
                 type="button"
                 onClick={() => navigate('/register')}
                 className="px-7 py-3 rounded-xl font-bold text-sm text-[#07130f]"
-                style={{ background: 'linear-gradient(135deg, #0e6b4f, #00A67E)', boxShadow: '0 0 24px rgba(14,107,79,0.35)' }}
+                style={{ background: 'linear-gradient(135deg, #0e6b4f, #0e6b4f)', boxShadow: '0 0 24px rgba(14,107,79,0.35)' }}
               >
                 Regisztráció — ingyenes
               </button>

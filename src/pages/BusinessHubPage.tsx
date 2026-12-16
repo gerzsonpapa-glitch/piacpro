@@ -27,7 +27,7 @@ const BUSINESS_OPTIONS = [
     path: '/vallalkozas-regisztracio',
     cta: 'Vállalkozás regisztráció',
     icon: Building2,
-    color: '#38BDF8',
+    color: '#35a37c',
   },
 ];
 

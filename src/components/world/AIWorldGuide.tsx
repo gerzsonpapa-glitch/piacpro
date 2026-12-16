@@ -122,7 +122,7 @@ export default function AIWorldGuide() {
                   type="button"
                   onClick={() => { navigate('/piac-ai'); setOpen(false); }}
                   className="w-full mt-2 py-3 rounded-2xl text-sm font-bold text-[#07130f] flex items-center justify-center gap-2 world-btn-glow"
-                  style={{ background: 'linear-gradient(135deg, #0e6b4f, #06B6D4)' }}
+                  style={{ background: 'linear-gradient(135deg, #0e6b4f, #35a37c)' }}
                 >
                   <Bot className="w-4 h-4" /> Teljes AI chat
                 </button>

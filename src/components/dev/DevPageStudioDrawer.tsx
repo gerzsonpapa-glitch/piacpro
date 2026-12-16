@@ -111,7 +111,7 @@ export default function DevPageStudioDrawer({ open, onClose }: { open: boolean; 
             type="button"
             onClick={() => { navigate('/'); onClose(); setDevModeActive(true); }}
             className="mt-1 w-full py-2 rounded-xl text-xs font-bold text-[#07130f]"
-            style={{ background: 'linear-gradient(135deg, #0e6b4f, #00A67E)' }}
+            style={{ background: 'linear-gradient(135deg, #0e6b4f, #0e6b4f)' }}
           >
             Ugrás a várostérképre
           </button>
