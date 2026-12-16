@@ -3857,3 +3857,9 @@ header{background:#f7f3ec!important;color:#1c1c1e!important;border-bottom:1px so
 body,main,section{background:#f7f3ec!important}
 footer{background:#17181c!important}
 footer *{color:#f7f3ec!important}
+body{font-family:Inter,system-ui,sans-serif;font-size:16px;line-height:1.6}
+h1{font-size:clamp(2.6rem,6vw,4.8rem);line-height:1.02;font-weight:850}
+h2{font-size:clamp(1.8rem,3vw,2.6rem);line-height:1.1;font-weight:800}
+h3{font-size:1.25rem;font-weight:750}
+p{line-height:1.65}
+button{border-radius:999px!important;padding:.8rem 1.2rem}
