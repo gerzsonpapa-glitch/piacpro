@@ -33,6 +33,16 @@ export const SETTLEMENTS: Settlement[] = [
   { name: 'Dömös', county: 'Komárom-Esztergom', lat: 47.7667, lng: 18.9167 },
   { name: 'Visegrád', county: 'Pest', lat: 47.7833, lng: 18.9667 },
   { name: 'Pilisszentlélek', county: 'Komárom-Esztergom', lat: 47.7167, lng: 18.8500 },
+  { name: 'Budapest', county: 'Budapest', lat: 47.4979, lng: 19.0402 },
+  { name: 'Tatabánya', county: 'Komárom-Esztergom', lat: 47.5692, lng: 18.4048 },
+  { name: 'Komárom', county: 'Komárom-Esztergom', lat: 47.7390, lng: 18.1220 },
+  { name: 'Győr', county: 'Győr-Moson-Sopron', lat: 47.6875, lng: 17.6504 },
+  { name: 'Székesfehérvár', county: 'Fejér', lat: 47.1860, lng: 18.4221 },
+  { name: 'Veszprém', county: 'Veszprém', lat: 47.0930, lng: 17.9110 },
+  { name: 'Pécs', county: 'Baranya', lat: 46.0727, lng: 18.2323 },
+  { name: 'Szeged', county: 'Csongrád-Csanád', lat: 46.2530, lng: 20.1414 },
+  { name: 'Debrecen', county: 'Hajdú-Bihar', lat: 47.5316, lng: 21.6273 },
+  { name: 'Miskolc', county: 'Borsod-Abaúj-Zemplén', lat: 48.1035, lng: 20.7784 },
 ];
 
 export function findSettlement(name: string): Settlement | undefined {
