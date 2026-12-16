@@ -3840,3 +3840,4 @@ button{box-shadow:none!important}
 [class*="bg-[#0e6b4f]"]{background:#0e3b2e!important;color:#fff!important}
 .text-\[\#d4af37\]{color:#8a6d3b!important}
 button[class*="bg-[#0e6b4f]/20"]{background:#0e3b2e!important;color:#fff!important;border-color:#0e3b2e!important}
+body{background:linear-gradient(180deg,#e9e2d2,#ddd2ba)!important}
