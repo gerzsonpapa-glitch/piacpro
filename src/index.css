@@ -3854,3 +3854,6 @@ input,select,textarea{background:#fff!important;color:#1c1c1e!important;border:1
 a{color:#7a1f2b}
 body{background:#f7f3ec!important}
 header{background:#f7f3ec!important;color:#1c1c1e!important;border-bottom:1px solid #e2ddd2!important}
+body,main,section{background:#f7f3ec!important}
+footer{background:#17181c!important}
+footer *{color:#f7f3ec!important}
