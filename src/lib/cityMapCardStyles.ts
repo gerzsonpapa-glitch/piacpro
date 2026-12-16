@@ -44,7 +44,7 @@ function glassLike(color: string): BuildingCardPresentation {
   return {
     cardClass: 'city-card-glass city-building-card min-w-[160px] max-w-[200px]',
     buttonStyle: {
-      background: 'linear-gradient(145deg, rgba(255,255,255,0.08) 0%, rgba(7,17,31,0.55) 50%, rgba(7,17,31,0.78) 100%)',
+      background: 'linear-gradient(145deg, rgba(255,255,255,0.08) 0%, rgba(7,19,15,0.55) 50%, rgba(7,19,15,0.78) 100%)',
       backdropFilter: 'blur(22px) saturate(160%)',
       WebkitBackdropFilter: 'blur(22px) saturate(160%)',
       border: `1px solid ${hexToRgba(color, 0.32)}`,
@@ -76,7 +76,7 @@ export function getBuildingCardPresentation(
       return {
         cardClass: 'city-card-neon min-w-[172px] max-w-[220px]',
         buttonStyle: {
-          background: `linear-gradient(145deg, ${hexToRgba(color, 0.22)} 0%, rgba(7,17,31,0.88) 55%, rgba(7,17,31,0.96) 100%)`,
+          background: `linear-gradient(145deg, ${hexToRgba(color, 0.22)} 0%, rgba(7,19,15,0.88) 55%, rgba(7,19,15,0.96) 100%)`,
           backdropFilter: 'blur(18px) saturate(200%)',
           WebkitBackdropFilter: 'blur(18px) saturate(200%)',
           border: `1px solid ${color}`,
@@ -120,7 +120,7 @@ export function getBuildingCardPresentation(
       return {
         cardClass: 'city-card-bold min-w-[196px] max-w-[248px]',
         buttonStyle: {
-          background: `linear-gradient(135deg, ${hexToRgba(color, 0.32)} 0%, rgba(7,17,31,0.94) 48%, rgba(7,17,31,0.98) 100%)`,
+          background: `linear-gradient(135deg, ${hexToRgba(color, 0.32)} 0%, rgba(7,19,15,0.94) 48%, rgba(7,19,15,0.98) 100%)`,
           backdropFilter: 'blur(22px) saturate(190%)',
           WebkitBackdropFilter: 'blur(22px) saturate(190%)',
           border: `2px solid ${color}`,
@@ -225,7 +225,7 @@ export function getBuildingCardPresentation(
       return {
         cardClass: 'city-card-gradient min-w-[164px] max-w-[208px]',
         buttonStyle: {
-          background: `linear-gradient(145deg, ${hexToRgba(color, 0.35)} 0%, rgba(7,17,31,0.92) 55%, rgba(7,17,31,0.98) 100%)`,
+          background: `linear-gradient(145deg, ${hexToRgba(color, 0.35)} 0%, rgba(7,19,15,0.92) 55%, rgba(7,19,15,0.98) 100%)`,
           border: `1px solid ${hexToRgba(color, 0.38)}`,
           boxShadow: `0 12px 36px rgba(0,0,0,0.4), 0 0 24px ${hexToRgba(color, 0.15)}`,
         },
@@ -244,7 +244,7 @@ export function getBuildingCardPresentation(
       return {
         cardClass: 'city-card-royal min-w-[178px] max-w-[224px]',
         buttonStyle: {
-          background: 'linear-gradient(145deg, rgba(251,191,36,0.12) 0%, rgba(7,17,31,0.92) 45%, rgba(7,17,31,0.98) 100%)',
+          background: 'linear-gradient(145deg, rgba(251,191,36,0.12) 0%, rgba(7,19,15,0.92) 45%, rgba(7,19,15,0.98) 100%)',
           backdropFilter: 'blur(20px)',
           WebkitBackdropFilter: 'blur(20px)',
           border: `1px solid rgba(251,191,36,0.35)`,

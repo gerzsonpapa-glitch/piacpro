@@ -172,8 +172,8 @@ export default function CreateOfferPage() {
           className="p-2 glass-pill rounded-xl text-zinc-500 hover:text-zinc-200 transition-colors">
           <ArrowLeft className="w-4 h-4" />
         </button>
-        <div className="w-10 h-10 bg-teal-500/15 border border-teal-500/20 rounded-2xl flex items-center justify-center">
-          <HandHeart className="w-5 h-5 text-teal-400" />
+        <div className="w-10 h-10 bg-[#0e6b4f]/15 border border-teal-500/20 rounded-2xl flex items-center justify-center">
+          <HandHeart className="w-5 h-5 text-[#35a37c]" />
         </div>
         <div>
           <h1 className="text-xl font-bold">Felajánlok valamit</h1>
@@ -194,7 +194,7 @@ export default function CreateOfferPage() {
               <button key={v} type="button" onClick={() => setOfferType(v)}
                 className={`flex flex-col items-center gap-2.5 p-5 rounded-2xl border-2 transition-all ${
                   offerType === v
-                    ? 'border-teal-500/50 bg-teal-500/10 text-teal-300'
+                    ? 'border-teal-500/50 bg-[#0e6b4f]/10 text-[#d4af37]'
                     : 'border-white/5 glass-pill text-zinc-400 hover:text-zinc-200'
                 }`}>
                 <Icon className="w-7 h-7" />
@@ -268,7 +268,7 @@ export default function CreateOfferPage() {
                     <button key={c.value} type="button" onClick={() => setCategory(c.value)}
                       className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-sm font-medium transition-all border ${
                         active
-                          ? 'bg-teal-500/15 border-teal-500/30 text-teal-300'
+                          ? 'bg-[#0e6b4f]/15 border-teal-500/30 text-[#d4af37]'
                           : 'glass-pill border-transparent text-zinc-400 hover:text-zinc-200'
                       }`}>
                       <Icon className="w-3.5 h-3.5" />{c.label}
@@ -355,7 +355,7 @@ export default function CreateOfferPage() {
               onClick={() => setLinkToDonation((v) => !v)}
               role="switch"
               aria-checked={linkToDonation}
-              className={`relative flex-shrink-0 w-11 h-6 rounded-full transition-colors duration-200 focus:outline-none ${linkToDonation ? 'bg-teal-500' : 'bg-zinc-700'}`}
+              className={`relative flex-shrink-0 w-11 h-6 rounded-full transition-colors duration-200 focus:outline-none ${linkToDonation ? 'bg-[#0e6b4f]' : 'bg-zinc-700'}`}
             >
               <span className={`absolute top-1 left-1 w-4 h-4 rounded-full bg-white shadow transition-transform duration-200 ${linkToDonation ? 'translate-x-5' : 'translate-x-0'}`} />
             </button>
@@ -365,15 +365,15 @@ export default function CreateOfferPage() {
           {linkToDonation && (
             <div className="space-y-2">
               {selectedDonation ? (
-                <div className="flex items-center gap-3 p-3 rounded-xl bg-teal-500/10 border border-teal-500/20">
+                <div className="flex items-center gap-3 p-3 rounded-xl bg-[#0e6b4f]/10 border border-teal-500/20">
                   {selectedDonation.images?.[0] && (
                     <img src={selectedDonation.images[0]} alt="" className="w-10 h-10 rounded-lg object-cover flex-shrink-0" />
                   )}
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold text-teal-300 line-clamp-1">{selectedDonation.title}</p>
+                    <p className="text-sm font-semibold text-[#d4af37] line-clamp-1">{selectedDonation.title}</p>
                     <p className="text-xs text-zinc-500">{selectedDonation.location}</p>
                   </div>
-                  <CheckCircle2 className="w-4 h-4 text-teal-400 flex-shrink-0" />
+                  <CheckCircle2 className="w-4 h-4 text-[#35a37c] flex-shrink-0" />
                   <button type="button" onClick={() => setSelectedDonation(null)} className="text-zinc-500 hover:text-zinc-300">
                     <X className="w-4 h-4" />
                   </button>
@@ -406,18 +406,18 @@ export default function CreateOfferPage() {
         </div>
 
         {/* Info banner */}
-        <div className="flex items-start gap-3 p-4 rounded-xl bg-teal-500/10 border border-teal-500/20">
-          <CheckCircle2 className="w-5 h-5 text-teal-400 flex-shrink-0 mt-0.5" />
+        <div className="flex items-start gap-3 p-4 rounded-xl bg-[#0e6b4f]/10 border border-teal-500/20">
+          <CheckCircle2 className="w-5 h-5 text-[#35a37c] flex-shrink-0 mt-0.5" />
           <div>
-            <p className="text-teal-300 text-sm font-semibold">Azonnali közzétetel</p>
-            <p className="text-teal-400/70 text-xs mt-0.5">
+            <p className="text-[#d4af37] text-sm font-semibold">Azonnali közzétetel</p>
+            <p className="text-[#35a37c]/70 text-xs mt-0.5">
               A felajánlások ingyenesek és nem igényelnek admin jóváhagyást — azonnal megjelenik a platformon.
             </p>
           </div>
         </div>
 
         <button type="submit" disabled={loading || uploading}
-          className="w-full py-3.5 bg-teal-500/20 border border-teal-500/40 text-teal-300 font-bold rounded-2xl hover:bg-teal-500/30 transition-all hover:scale-[1.01] disabled:opacity-50 text-sm">
+          className="w-full py-3.5 bg-[#0e6b4f]/20 border border-teal-500/40 text-[#d4af37] font-bold rounded-2xl hover:bg-[#0e6b4f]/30 transition-all hover:scale-[1.01] disabled:opacity-50 text-sm">
           {loading ? 'Közzétesz...' : 'Felajánlás közzététele'}
         </button>
       </form>

@@ -230,7 +230,7 @@ export default function CreateListingPage() {
           className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-semibold transition-all duration-200 ${
             mode === 'ai'
               ? aiEligible
-                ? 'bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 shadow-sm'
+                ? 'bg-[#0e6b4f]/20 border border-[#0e6b4f]/30 text-[#d4af37] shadow-sm'
                 : 'bg-amber-500/10 border border-amber-500/20 text-amber-400 shadow-sm'
               : 'text-zinc-500 hover:text-zinc-300'
           }`}
@@ -281,14 +281,14 @@ export default function CreateListingPage() {
                   <X className="w-3 h-3 text-white" />
                 </button>
                 {i === 0 && (
-                  <span className="absolute bottom-1 left-1 text-[10px] glass-pill-active text-emerald-300 px-1.5 py-0.5 rounded-lg font-medium">
+                  <span className="absolute bottom-1 left-1 text-[10px] glass-pill-active text-[#d4af37] px-1.5 py-0.5 rounded-lg font-medium">
                     Borító
                   </span>
                 )}
               </div>
             ))}
             {imageUrls.length < 8 && (
-              <label className="aspect-square rounded-2xl glass-subtle border-2 border-dashed border-white/10 hover:border-emerald-500/40 flex flex-col items-center justify-center cursor-pointer transition-all">
+              <label className="aspect-square rounded-2xl glass-subtle border-2 border-dashed border-white/10 hover:border-[#0e6b4f]/40 flex flex-col items-center justify-center cursor-pointer transition-all">
                 <Upload className="w-6 h-6 text-zinc-500 mb-1" />
                 <span className="text-xs text-zinc-500">{uploading ? 'Feltöltés...' : 'Feltöltés'}</span>
                 <input type="file" accept="image/*" multiple onChange={handleImageUpload} className="hidden" disabled={uploading} />
@@ -313,12 +313,12 @@ export default function CreateListingPage() {
               >
                 <X className="w-3.5 h-3.5 text-white" />
               </button>
-              <span className="absolute bottom-2 left-2 text-[10px] glass-pill-active text-emerald-300 px-1.5 py-0.5 rounded-lg font-medium flex items-center gap-1">
+              <span className="absolute bottom-2 left-2 text-[10px] glass-pill-active text-[#d4af37] px-1.5 py-0.5 rounded-lg font-medium flex items-center gap-1">
                 <Play className="w-2.5 h-2.5" />Videó feltöltve
               </span>
             </div>
           ) : (
-            <label className={`flex flex-col items-center justify-center gap-2 py-8 rounded-2xl glass-subtle border-2 border-dashed border-white/10 hover:border-emerald-500/40 cursor-pointer transition-all ${uploadingVideo ? 'opacity-60 pointer-events-none' : ''}`}>
+            <label className={`flex flex-col items-center justify-center gap-2 py-8 rounded-2xl glass-subtle border-2 border-dashed border-white/10 hover:border-[#0e6b4f]/40 cursor-pointer transition-all ${uploadingVideo ? 'opacity-60 pointer-events-none' : ''}`}>
               <div className="w-12 h-12 glass-bubble rounded-2xl flex items-center justify-center">
                 <Video className="w-6 h-6 text-zinc-400" />
               </div>
@@ -378,9 +378,9 @@ export default function CreateListingPage() {
             placeholder="0 — ha ingyen adod oda, hagyd üresen"
           />
           {(price === '' || price === '0') && (
-            <div className="mt-2 flex items-start gap-2.5 px-3.5 py-3 bg-emerald-500/8 border border-emerald-500/20 rounded-xl">
-              <Gift className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" />
-              <p className="text-xs text-emerald-300 leading-relaxed">
+            <div className="mt-2 flex items-start gap-2.5 px-3.5 py-3 bg-[#0e6b4f]/8 border border-[#0e6b4f]/20 rounded-xl">
+              <Gift className="w-4 h-4 text-[#35a37c] flex-shrink-0 mt-0.5" />
+              <p className="text-xs text-[#d4af37] leading-relaxed">
                 Ha nem adsz meg árat, a hirdetés <strong>Ingyen elvihető</strong> kategóriába kerül — tökéletes, ha csak szabadulni akarsz a tárgytól.
               </p>
             </div>
@@ -393,17 +393,17 @@ export default function CreateListingPage() {
             type="button"
             onClick={() => setNegotiable((v) => !v)}
             className={`flex items-center gap-3 w-full px-4 py-3 rounded-2xl border transition-all ${
-              negotiable ? 'bg-emerald-500/10 border-emerald-500/30' : 'glass-pill border-transparent hover:border-white/10'
+              negotiable ? 'bg-[#0e6b4f]/10 border-[#0e6b4f]/30' : 'glass-pill border-transparent hover:border-white/10'
             }`}
           >
-            <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${negotiable ? 'bg-emerald-500/20' : 'glass-bubble'}`}>
-              <DollarSign className={`w-5 h-5 ${negotiable ? 'text-emerald-400' : 'text-zinc-400'}`} />
+            <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${negotiable ? 'bg-[#0e6b4f]/20' : 'glass-bubble'}`}>
+              <DollarSign className={`w-5 h-5 ${negotiable ? 'text-[#35a37c]' : 'text-zinc-400'}`} />
             </div>
             <div className="flex-1 text-left">
-              <p className={`font-medium text-sm ${negotiable ? 'text-emerald-300' : 'text-zinc-200'}`}>Alkuképes ár</p>
+              <p className={`font-medium text-sm ${negotiable ? 'text-[#d4af37]' : 'text-zinc-200'}`}>Alkuképes ár</p>
               <p className="text-xs text-zinc-500 mt-0.5">A vevők alkudozhatnak az áron</p>
             </div>
-            <div className={`w-5 h-5 rounded-full border-2 flex-shrink-0 flex items-center justify-center transition-all ${negotiable ? 'bg-emerald-500 border-emerald-500' : 'border-zinc-600'}`}>
+            <div className={`w-5 h-5 rounded-full border-2 flex-shrink-0 flex items-center justify-center transition-all ${negotiable ? 'bg-[#0e6b4f] border-[#0e6b4f]' : 'border-zinc-600'}`}>
               {negotiable && <span className="w-2 h-2 rounded-full bg-white block" />}
             </div>
           </button>
@@ -444,7 +444,7 @@ export default function CreateListingPage() {
                 type="button"
                 onClick={() => setCondition(c.value)}
                 className={`flex flex-col items-center gap-1.5 p-3 rounded-2xl text-center transition-all ${
-                  condition === c.value ? 'glass-pill-active text-emerald-300 scale-[1.02]' : 'glass-pill text-zinc-400 hover:text-zinc-200'
+                  condition === c.value ? 'glass-pill-active text-[#d4af37] scale-[1.02]' : 'glass-pill text-zinc-400 hover:text-zinc-200'
                 }`}
               >
                 <span className="text-xl">{c.emoji}</span>
@@ -509,17 +509,17 @@ export default function CreateListingPage() {
                       }
                     }}
                     className={`w-full flex items-center gap-4 p-4 rounded-2xl transition-all border ${
-                      active ? 'bg-emerald-500/10 border-emerald-500/30' : 'glass-pill border-transparent hover:border-white/10'
+                      active ? 'bg-[#0e6b4f]/10 border-[#0e6b4f]/30' : 'glass-pill border-transparent hover:border-white/10'
                     }`}
                   >
-                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${active ? 'bg-emerald-500/20' : 'glass-bubble'}`}>
-                      <Icon className={`w-5 h-5 ${active ? 'text-emerald-400' : 'text-zinc-400'}`} />
+                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${active ? 'bg-[#0e6b4f]/20' : 'glass-bubble'}`}>
+                      <Icon className={`w-5 h-5 ${active ? 'text-[#35a37c]' : 'text-zinc-400'}`} />
                     </div>
                     <div className="flex-1 text-left">
-                      <p className={`font-medium text-sm ${active ? 'text-emerald-300' : 'text-zinc-200'}`}>{opt.name}</p>
+                      <p className={`font-medium text-sm ${active ? 'text-[#d4af37]' : 'text-zinc-200'}`}>{opt.name}</p>
                       <p className="text-xs text-zinc-500 mt-0.5">{opt.price === 0 ? 'Ingyenes' : `${opt.price.toLocaleString('hu-HU')} Ft`}</p>
                     </div>
-                    <div className={`w-5 h-5 rounded-full border-2 flex-shrink-0 flex items-center justify-center transition-all ${active ? 'bg-emerald-500 border-emerald-500' : 'border-zinc-600'}`}>
+                    <div className={`w-5 h-5 rounded-full border-2 flex-shrink-0 flex items-center justify-center transition-all ${active ? 'bg-[#0e6b4f] border-[#0e6b4f]' : 'border-zinc-600'}`}>
                       {active && <span className="w-2 h-2 rounded-full bg-white block" />}
                     </div>
                   </button>
@@ -593,7 +593,7 @@ export default function CreateListingPage() {
         <button
           type="submit"
           disabled={loading || !title}
-          className="w-full py-3 glass-pill-active text-emerald-300 font-semibold rounded-xl transition-all hover:scale-[1.01] disabled:opacity-50"
+          className="w-full py-3 glass-pill-active text-[#d4af37] font-semibold rounded-xl transition-all hover:scale-[1.01] disabled:opacity-50"
         >
           {loading ? 'Közzététel...' : 'Hirdetés közzététele'}
         </button>

@@ -5,7 +5,7 @@ import { PRIMARY_WORLD_ZONES, SECONDARY_WORLD_ZONES } from '../../lib/worldZones
 
 const EXTRA_LINKS = [
   { label: 'Keresés mindenhol', path: '/search', icon: Compass, color: '#06B6D4', desc: 'Hirdetés, állás, bolt, termelő' },
-  { label: 'Hirdetés AI', path: '/create?mode=ai', icon: PenLine, color: '#0f766e', desc: 'PiacAI hirdetés (90 nap)' },
+  { label: 'Hirdetés AI', path: '/create?mode=ai', icon: PenLine, color: '#0e6b4f', desc: 'PiacAI hirdetés (90 nap)' },
   { label: 'Üzenetek', path: '/messages', icon: MessageCircle, color: '#22D3EE', desc: 'Chat és kapcsolat' },
   { label: 'Kedvencek', path: '/favorites', icon: Heart, color: '#F472B6', desc: 'Mentett hirdetések' },
 ];
@@ -25,7 +25,7 @@ export default function HomeQuickNavGrid({ compact = false }: { compact?: boolea
   return (
     <div className={compact ? 'space-y-3' : 'space-y-4'}>
       <div>
-        <p className="text-[11px] font-black uppercase tracking-[0.18em] text-[#0f766e]/90 mb-1">
+        <p className="text-[11px] font-black uppercase tracking-[0.18em] text-[#0e6b4f]/90 mb-1">
           Gyors elérés
         </p>
         <p className="text-sm text-zinc-400">Egy kattintás — bármelyik világ modul</p>
@@ -41,7 +41,7 @@ export default function HomeQuickNavGrid({ compact = false }: { compact?: boolea
               onClick={() => navigate(z.path)}
               className="home-quick-nav-card group flex items-start gap-2.5 p-3 rounded-2xl text-left transition-all hover:scale-[1.02]"
               style={{
-                background: 'rgba(7,17,31,0.45)',
+                background: 'rgba(7,19,15,0.45)',
                 border: `1px solid ${z.border}`,
                 backdropFilter: 'blur(12px)',
               }}
@@ -70,7 +70,7 @@ export default function HomeQuickNavGrid({ compact = false }: { compact?: boolea
               onClick={() => navigate(item.path)}
               className="home-quick-nav-card group flex items-start gap-2.5 p-3 rounded-2xl text-left transition-all hover:scale-[1.02]"
               style={{
-                background: 'rgba(7,17,31,0.45)',
+                background: 'rgba(7,19,15,0.45)',
                 border: `1px solid ${item.color}33`,
                 backdropFilter: 'blur(12px)',
               }}

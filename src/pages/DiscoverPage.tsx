@@ -27,11 +27,11 @@ interface UnifiedResult {
 }
 
 const TYPE_CONFIG: Record<string, { label: string; icon: React.ElementType; color: string; bg: string; path: (id: string) => string }> = {
-  regular:  { label: 'Piactér',    icon: ShoppingBag, color: 'text-emerald-400', bg: 'bg-emerald-500/10', path: (id) => `/listing/${id}` },
+  regular:  { label: 'Piactér',    icon: ShoppingBag, color: 'text-[#35a37c]', bg: 'bg-[#0e6b4f]/10', path: (id) => `/listing/${id}` },
   auction:  { label: 'Licit',      icon: Gavel,       color: 'text-amber-400',   bg: 'bg-amber-500/10',   path: (id) => `/auction/${id}` },
   job:      { label: 'Állás',      icon: Briefcase,   color: 'text-blue-400',    bg: 'bg-blue-500/10',    path: (id) => `/jobs/${id}` },
   donation: { label: 'Adomány',    icon: Heart,       color: 'text-rose-400',    bg: 'bg-rose-500/10',    path: (id) => `/donations/${id}` },
-  shop:     { label: 'Bolt',       icon: Store,       color: 'text-teal-400',    bg: 'bg-teal-500/10',    path: (id) => `/shops/${id}` },
+  shop:     { label: 'Bolt',       icon: Store,       color: 'text-[#35a37c]',    bg: 'bg-[#0e6b4f]/10',    path: (id) => `/shops/${id}` },
   producer: { label: 'Termelő',    icon: Leaf,        color: 'text-lime-400',    bg: 'bg-lime-500/10',    path: (id) => `/producers/${id}` },
   service:  { label: 'Szolgáltatás', icon: Wrench,    color: 'text-zinc-400',    bg: 'bg-zinc-500/10',    path: (id) => `/listing/${id}` },
 };
@@ -71,18 +71,18 @@ function ResultCard({ result }: { result: UnifiedResult }) {
         <div className="flex items-center gap-2 flex-wrap">
           <TypeBadge type={result.type} />
           {result.verified && (
-            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-lg bg-emerald-500/10 text-emerald-400">
+            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-lg bg-[#0e6b4f]/10 text-[#35a37c]">
               <CheckCircle2 className="w-2.5 h-2.5" />Hitelesített
             </span>
           )}
         </div>
-        <p className="text-sm font-semibold text-zinc-100 line-clamp-1 group-hover:text-emerald-300 transition-colors">
+        <p className="text-sm font-semibold text-zinc-100 line-clamp-1 group-hover:text-[#d4af37] transition-colors">
           {result.title}
         </p>
         <p className="text-xs text-zinc-500 line-clamp-2 leading-relaxed">{result.description}</p>
         <div className="flex items-center gap-3 text-xs text-zinc-600">
           {result.price != null && result.price > 0 && (
-            <span className="text-emerald-400 font-semibold">{formatPrice(result.price)}</span>
+            <span className="text-[#35a37c] font-semibold">{formatPrice(result.price)}</span>
           )}
           {result.location && (
             <span className="flex items-center gap-1"><MapPin className="w-3 h-3" />{result.location}</span>
@@ -299,14 +299,14 @@ export default function DiscoverPage() {
 
       {/* Search panel */}
       <section className="relative overflow-hidden rounded-3xl glass p-6 sm:p-8">
-        <div className="absolute -top-20 -right-20 w-72 h-72 bg-emerald-500/[0.05] rounded-full blur-[100px] pointer-events-none" />
+        <div className="absolute -top-20 -right-20 w-72 h-72 bg-[#0e6b4f]/[0.05] rounded-full blur-[100px] pointer-events-none" />
         <div className="relative">
           <div className="flex items-center gap-3 mb-5">
-            <div className="w-11 h-11 bg-emerald-500/15 border border-emerald-500/20 rounded-2xl flex items-center justify-center">
-              <Search className="w-5 h-5 text-emerald-400" />
+            <div className="w-11 h-11 bg-[#0e6b4f]/15 border border-[#0e6b4f]/20 rounded-2xl flex items-center justify-center">
+              <Search className="w-5 h-5 text-[#35a37c]" />
             </div>
             <div>
-              <p className="text-emerald-400 text-xs font-semibold uppercase tracking-widest">Keresőmező</p>
+              <p className="text-[#35a37c] text-xs font-semibold uppercase tracking-widest">Keresőmező</p>
               <h2 className="text-lg font-bold">Mit keresel?</h2>
             </div>
           </div>
@@ -330,7 +330,7 @@ export default function DiscoverPage() {
               </div>
               <button
                 type="submit"
-                className="px-5 py-3 bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 font-semibold rounded-xl hover:bg-emerald-500/30 transition-all whitespace-nowrap"
+                className="px-5 py-3 bg-[#0e6b4f]/20 border border-[#0e6b4f]/30 text-[#d4af37] font-semibold rounded-xl hover:bg-[#0e6b4f]/30 transition-all whitespace-nowrap"
               >
                 Keresés
               </button>

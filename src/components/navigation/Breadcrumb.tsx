@@ -21,7 +21,7 @@ export default function Breadcrumb({ items }: { items: BreadcrumbItem[] }) {
               <button
                 type="button"
                 onClick={() => navigate(item.path!)}
-                className="hover:text-emerald-300 transition-colors truncate max-w-[140px] sm:max-w-[200px]"
+                className="hover:text-[#d4af37] transition-colors truncate max-w-[140px] sm:max-w-[200px]"
               >
                 {item.label}
               </button>

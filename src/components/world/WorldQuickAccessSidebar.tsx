@@ -5,7 +5,7 @@ import { useRouter } from '../../lib/router';
 import { useAuth } from '../../contexts/AuthContext';
 
 const ITEMS = [
-  { id: 'create', icon: PlusCircle, label: 'Hirdetés feladása', path: '/create', color: '#0f766e' },
+  { id: 'create', icon: PlusCircle, label: 'Hirdetés feladása', path: '/create', color: '#0e6b4f' },
   { id: 'search', icon: Search, label: 'Keresés', path: '/search', color: '#06B6D4' },
   { id: 'messages', icon: MessageCircle, label: 'Üzenetek', path: '/messages', color: '#22D3EE' },
   { id: 'notifications', icon: Bell, label: 'Értesítések', path: '/messages', color: '#A78BFA' },

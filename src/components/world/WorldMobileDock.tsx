@@ -30,7 +30,7 @@ export default function WorldMobileDock({
               type="button"
               onClick={() => navigate(item.path)}
               className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 text-[10px] font-semibold min-h-[36px] ${
-                active ? 'text-emerald-300 bg-emerald-500/10' : 'text-zinc-500'
+                active ? 'text-[#d4af37] bg-[#0e6b4f]/10' : 'text-zinc-500'
               }`}
               style={active ? { color: item.color } : undefined}
             >

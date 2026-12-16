@@ -260,7 +260,7 @@ export default function ChatWidget() {
                   {conversations.length === 0 ? (
                     <div className="piac-chat-empty">
                       <div className="piac-chat-empty__icon">
-                        <MessageCircle className="w-8 h-8 text-[#0f766e]/70" />
+                        <MessageCircle className="w-8 h-8 text-[#0e6b4f]/70" />
                       </div>
                       <p className="text-zinc-300 text-sm font-semibold">Még nincs üzeneted</p>
                       <p className="text-zinc-500 text-xs mt-1 max-w-[14rem] leading-relaxed">
@@ -295,7 +295,7 @@ export default function ChatWidget() {
                 <div className="piac-chat-thread">
                   {activeConv.listing?.title && (
                     <div className="piac-chat-listing-tag">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#0f766e]">Kapcsolódó hirdetés</span>
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#0e6b4f]">Kapcsolódó hirdetés</span>
                       <p className="text-xs text-zinc-300 truncate mt-0.5">{activeConv.listing.title}</p>
                     </div>
                   )}

@@ -19,8 +19,8 @@ export default function LiveActivityStrip() {
     <div className="world-live-strip relative z-20 overflow-hidden">
       <div className="max-w-[1440px] mx-auto px-3 sm:px-4 py-2 flex items-center gap-3">
         <div className="flex items-center gap-2 flex-shrink-0">
-          <span className="world-live-dot w-2 h-2 rounded-full bg-[#0f766e]" />
-          <span className="text-[10px] font-black uppercase tracking-wider text-[#0f766e]/90">Élő</span>
+          <span className="world-live-dot w-2 h-2 rounded-full bg-[#0e6b4f]" />
+          <span className="text-[10px] font-black uppercase tracking-wider text-[#0e6b4f]/90">Élő</span>
         </div>
         <div className="flex-1 overflow-x-auto scrollbar-none flex items-center gap-4 min-w-0">
           {activity.length > 0 ? (

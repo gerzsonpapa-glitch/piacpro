@@ -70,7 +70,7 @@ export default function SystemIdentityMenu({
                   type="button"
                   onClick={() => { item.action(); setOpen(false); }}
                   className={`world-system-item w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm text-left ${
-                    path === profilePath && item.label === 'Profilom' ? 'text-[#0f766e] bg-[#0f766e]/10' : 'text-zinc-300'
+                    path === profilePath && item.label === 'Profilom' ? 'text-[#0e6b4f] bg-[#0e6b4f]/10' : 'text-zinc-300'
                   }`}
                 >
                   <item.icon className="w-4 h-4 flex-shrink-0 opacity-80" />

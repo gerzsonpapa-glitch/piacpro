@@ -58,7 +58,7 @@ function EditableField({
   return (
     <div className="space-y-1.5">
       <label className="flex items-center gap-1.5 text-xs font-medium text-zinc-400">
-        <Icon className="w-3.5 h-3.5 text-emerald-400" />
+        <Icon className="w-3.5 h-3.5 text-[#35a37c]" />
         {label}
       </label>
       {multiline ? (
@@ -244,8 +244,8 @@ export default function AIAssistantPage() {
       {/* Header */}
       <div className="glass rounded-2xl p-5">
         <div className="flex items-center gap-3">
-          <div className="w-11 h-11 bg-emerald-500/10 border border-emerald-500/20 rounded-2xl flex items-center justify-center flex-shrink-0">
-            <Sparkles className="w-6 h-6 text-emerald-400" />
+          <div className="w-11 h-11 bg-[#0e6b4f]/10 border border-[#0e6b4f]/20 rounded-2xl flex items-center justify-center flex-shrink-0">
+            <Sparkles className="w-6 h-6 text-[#35a37c]" />
           </div>
           <div>
             <h1 className="text-xl font-bold text-zinc-100">AI Hirdetés Asszisztens</h1>
@@ -261,7 +261,7 @@ export default function AIAssistantPage() {
             { icon: Tag, text: 'Tagek & kategória' },
           ].map(({ icon: Icon, text }) => (
             <div key={text} className="flex items-center gap-2 glass-bubble rounded-xl px-3 py-2">
-              <Icon className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
+              <Icon className="w-3.5 h-3.5 text-[#35a37c] flex-shrink-0" />
               <span className="text-xs text-zinc-400">{text}</span>
             </div>
           ))}
@@ -296,7 +296,7 @@ export default function AIAssistantPage() {
           {/* Image upload */}
           <div className="glass rounded-2xl p-5 space-y-3">
             <h2 className="text-sm font-semibold text-zinc-200 flex items-center gap-2">
-              <Image className="w-4 h-4 text-emerald-400" />
+              <Image className="w-4 h-4 text-[#35a37c]" />
               Képek ({images.length}/{MAX_IMAGES})
             </h2>
 
@@ -308,8 +308,8 @@ export default function AIAssistantPage() {
               onClick={() => fileInputRef.current?.click()}
               className={`relative border-2 border-dashed rounded-2xl p-6 text-center cursor-pointer transition-all duration-200 ${
                 isDragging
-                  ? 'border-emerald-400/60 bg-emerald-500/5'
-                  : 'border-zinc-700/60 hover:border-emerald-500/40 hover:bg-emerald-500/3'
+                  ? 'border-emerald-400/60 bg-[#0e6b4f]/5'
+                  : 'border-zinc-700/60 hover:border-[#0e6b4f]/40 hover:bg-[#0e6b4f]/3'
               }`}
             >
               <input
@@ -320,7 +320,7 @@ export default function AIAssistantPage() {
                 onChange={handleFileInput}
                 className="hidden"
               />
-              <Upload className={`w-8 h-8 mx-auto mb-2 transition-colors ${isDragging ? 'text-emerald-400' : 'text-zinc-600'}`} />
+              <Upload className={`w-8 h-8 mx-auto mb-2 transition-colors ${isDragging ? 'text-[#35a37c]' : 'text-zinc-600'}`} />
               <p className="text-sm text-zinc-400">
                 {isDragging ? 'Engedd el a képeket...' : 'Húzd ide a képeket, vagy kattints'}
               </p>
@@ -369,7 +369,7 @@ export default function AIAssistantPage() {
             className={`w-full py-4 rounded-2xl font-semibold text-sm transition-all flex items-center justify-center gap-2.5 disabled:opacity-60 disabled:cursor-not-allowed hover:scale-[1.01] active:scale-[0.99] ${
               !isEligible
                 ? 'bg-amber-500/10 border border-amber-500/20 text-amber-400/60'
-                : 'bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/20'
+                : 'bg-[#0e6b4f]/15 border border-[#0e6b4f]/30 text-[#d4af37] hover:bg-[#0e6b4f]/20'
             }`}
           >
             {loading ? (
@@ -396,7 +396,7 @@ export default function AIAssistantPage() {
               {['Képek elemzése...', 'Cím generálása...', 'Leírás írása...', 'Ár becslése...'].map((step, i) => (
                 <div key={step} className="flex items-center gap-2.5">
                   <div
-                    className="w-4 h-4 rounded-full border-2 border-emerald-500/30 border-t-emerald-400 animate-spin flex-shrink-0"
+                    className="w-4 h-4 rounded-full border-2 border-[#0e6b4f]/30 border-t-emerald-400 animate-spin flex-shrink-0"
                     style={{ animationDelay: `${i * 0.2}s` }}
                   />
                   <span className="text-xs text-zinc-500">{step}</span>
@@ -431,9 +431,9 @@ export default function AIAssistantPage() {
           {result && (
             <div className="space-y-3">
               {/* Success badge */}
-              <div className="flex items-center gap-2 px-3 py-2 bg-emerald-500/10 border border-emerald-500/20 rounded-xl">
-                <CheckCircle className="w-4 h-4 text-emerald-400 flex-shrink-0" />
-                <span className="text-xs text-emerald-300 font-medium">Generálás kész — szerkeszd meg az adatokat igény szerint</span>
+              <div className="flex items-center gap-2 px-3 py-2 bg-[#0e6b4f]/10 border border-[#0e6b4f]/20 rounded-xl">
+                <CheckCircle className="w-4 h-4 text-[#35a37c] flex-shrink-0" />
+                <span className="text-xs text-[#d4af37] font-medium">Generálás kész — szerkeszd meg az adatokat igény szerint</span>
               </div>
 
               {/* Title */}
@@ -484,12 +484,12 @@ export default function AIAssistantPage() {
               {/* Tags */}
               <div className="glass rounded-2xl p-4 space-y-3">
                 <label className="flex items-center gap-1.5 text-xs font-medium text-zinc-400">
-                  <Tag className="w-3.5 h-3.5 text-emerald-400" />
+                  <Tag className="w-3.5 h-3.5 text-[#35a37c]" />
                   Tagek ({editTags.length}/8)
                 </label>
                 <div className="flex flex-wrap gap-1.5">
                   {editTags.map((t) => (
-                    <span key={t} className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-500/10 border border-emerald-500/20 rounded-xl text-xs text-emerald-300">
+                    <span key={t} className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#0e6b4f]/10 border border-[#0e6b4f]/20 rounded-xl text-xs text-[#d4af37]">
                       #{t}
                       <button onClick={() => removeTag(t)} className="text-emerald-500 hover:text-red-400 transition-colors ml-0.5">
                         <X className="w-2.5 h-2.5" />
@@ -507,7 +507,7 @@ export default function AIAssistantPage() {
                       placeholder="Új tag..."
                       className="flex-1 px-3 py-2 glass-input rounded-xl text-zinc-100 placeholder-zinc-600 focus:outline-none text-xs"
                     />
-                    <button onClick={addTag} className="px-3 py-2 glass-pill-active text-emerald-300 rounded-xl text-xs transition-all hover:scale-[1.02]">
+                    <button onClick={addTag} className="px-3 py-2 glass-pill-active text-[#d4af37] rounded-xl text-xs transition-all hover:scale-[1.02]">
                       + Hozzáad
                     </button>
                   </div>
@@ -535,7 +535,7 @@ export default function AIAssistantPage() {
               {/* Create listing button */}
               <button
                 onClick={goToCreate}
-                className="w-full py-4 rounded-2xl font-semibold text-sm transition-all flex items-center justify-center gap-2.5 bg-emerald-500/20 border border-emerald-500/35 text-emerald-300 hover:bg-emerald-500/25 hover:scale-[1.01] active:scale-[0.99]"
+                className="w-full py-4 rounded-2xl font-semibold text-sm transition-all flex items-center justify-center gap-2.5 bg-[#0e6b4f]/20 border border-[#0e6b4f]/35 text-[#d4af37] hover:bg-[#0e6b4f]/25 hover:scale-[1.01] active:scale-[0.99]"
               >
                 <ArrowRight className="w-4 h-4" />
                 Hirdetés létrehozása ezekkel az adatokkal

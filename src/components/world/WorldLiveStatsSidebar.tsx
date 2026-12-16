@@ -7,7 +7,7 @@ export default function WorldLiveStatsSidebar() {
   const { stats } = useLiveWorldStats();
 
   const rows = [
-    { label: 'aktív hirdetés', value: stats.listings, accent: '#0f766e' },
+    { label: 'aktív hirdetés', value: stats.listings, accent: '#0e6b4f' },
     { label: 'új hirdetés ma', value: stats.listingsToday, accent: '#38BDF8' },
     { label: 'aktív licit', value: stats.auctions, accent: '#A855F7' },
     { label: 'nyitott állás', value: stats.jobs, accent: '#FBBF24' },
@@ -16,7 +16,7 @@ export default function WorldLiveStatsSidebar() {
   return (
     <aside className="world-stats-sidebar piac-glass-panel p-4 flex flex-col gap-3 h-fit">
       <div className="flex items-center gap-2 px-1">
-        <Activity className="w-4 h-4 text-[#0f766e]" />
+        <Activity className="w-4 h-4 text-[#0e6b4f]" />
         <p className="text-[11px] font-black uppercase tracking-wide text-zinc-200">
           Élő statisztika
         </p>
@@ -34,10 +34,10 @@ export default function WorldLiveStatsSidebar() {
       <button
         type="button"
         onClick={() => navigate('/search')}
-        className="mt-1 flex items-center justify-center gap-1.5 w-full py-2.5 rounded-xl text-[11px] font-bold text-[#07111f] transition-transform hover:scale-[1.02]"
+        className="mt-1 flex items-center justify-center gap-1.5 w-full py-2.5 rounded-xl text-[11px] font-bold text-[#07130f] transition-transform hover:scale-[1.02]"
         style={{
-          background: 'linear-gradient(135deg, #0f766e, #0f3d36)',
-          boxShadow: '0 0 20px rgba(15,118,110,0.35)',
+          background: 'linear-gradient(135deg, #0e6b4f, #0b3d2e)',
+          boxShadow: '0 0 20px rgba(14,107,79,0.35)',
         }}
       >
         Összes tartalom

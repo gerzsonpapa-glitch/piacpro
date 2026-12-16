@@ -14,8 +14,8 @@ import OnboardingChecklist from '../components/onboarding/OnboardingChecklist';
 const LEVEL_CONFIG: Record<number, { title: string; color: string; bg: string; border: string; icon: React.ElementType }> = {
   1: { title: 'Kezdő',      color: 'text-zinc-400',    bg: 'bg-zinc-500/10',    border: 'border-zinc-500/20',    icon: User },
   2: { title: 'Aktív',      color: 'text-blue-400',    bg: 'bg-blue-500/10',    border: 'border-blue-500/20',    icon: TrendingUp },
-  3: { title: 'Tapasztalt', color: 'text-teal-400',    bg: 'bg-teal-500/10',    border: 'border-teal-500/20',    icon: Package },
-  4: { title: 'Megbízható', color: 'text-emerald-400', bg: 'bg-emerald-500/10', border: 'border-emerald-500/20', icon: CheckCircle },
+  3: { title: 'Tapasztalt', color: 'text-[#35a37c]',    bg: 'bg-[#0e6b4f]/10',    border: 'border-teal-500/20',    icon: Package },
+  4: { title: 'Megbízható', color: 'text-[#35a37c]', bg: 'bg-[#0e6b4f]/10', border: 'border-[#0e6b4f]/20', icon: CheckCircle },
   5: { title: 'VIP',        color: 'text-amber-400',   bg: 'bg-amber-500/10',   border: 'border-amber-500/20',   icon: Award },
 };
 
@@ -42,7 +42,7 @@ function StarRating({ score }: { score: number }) {
 
 function BadgeDisplay({ badge }: { badge: SellerBadge }) {
   const configs = {
-    reliable:        { label: 'Megbízható eladó',      color: 'text-emerald-400', bg: 'bg-emerald-500/10 border-emerald-500/20', Icon: ShieldCheck },
+    reliable:        { label: 'Megbízható eladó',      color: 'text-[#35a37c]', bg: 'bg-[#0e6b4f]/10 border-[#0e6b4f]/20', Icon: ShieldCheck },
     neutral:         { label: 'Semleges eladó',         color: 'text-zinc-400',    bg: 'bg-zinc-500/10 border-zinc-500/20',       Icon: User },
     low_reliability: { label: 'Alacsony megbízhatóság', color: 'text-red-400',     bg: 'bg-red-500/10 border-red-500/20',         Icon: AlertTriangle },
   } as const;
@@ -80,7 +80,7 @@ function AvatarImage({ src, size = 'lg', name }: { src?: string | null; size?: '
   }
   if (initials) {
     return (
-      <div className={`${dim} glass-bubble rounded-2xl flex items-center justify-center font-bold text-emerald-400 select-none`}
+      <div className={`${dim} glass-bubble rounded-2xl flex items-center justify-center font-bold text-[#35a37c] select-none`}
         style={{ fontSize: size === 'lg' || size === 'xl' ? '1.25rem' : '0.7rem' }}>
         {initials}
       </div>
@@ -88,7 +88,7 @@ function AvatarImage({ src, size = 'lg', name }: { src?: string | null; size?: '
   }
   return (
     <div className={`${dim} glass-bubble rounded-2xl flex items-center justify-center`}>
-      <User className={`${iconDim} text-emerald-400`} />
+      <User className={`${iconDim} text-[#35a37c]`} />
     </div>
   );
 }
@@ -336,7 +336,7 @@ export default function ProfilePage() {
           </p>
         </div>
         <button onClick={() => navigate('/')}
-          className="px-6 py-3 glass-pill-active text-emerald-300 font-medium rounded-2xl text-sm hover:scale-[1.02] transition-all">
+          className="px-6 py-3 glass-pill-active text-[#d4af37] font-medium rounded-2xl text-sm hover:scale-[1.02] transition-all">
           Vissza a főoldalra
         </button>
       </div>
@@ -367,7 +367,7 @@ export default function ProfilePage() {
       <div className="world-identity-card glass rounded-3xl overflow-hidden">
         {/* Cover gradient — digitális identitás */}
         <div className="h-32 bg-gradient-to-br from-cyan-500/15 via-purple-500/10 to-transparent relative">
-          <div className="absolute inset-0 bg-gradient-to-t from-[#07111f]/80 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#07130f]/80 to-transparent" />
           <div className="absolute inset-0 opacity-40" style={{ background: 'radial-gradient(circle at 80% 20%, rgba(124,58,237,0.25), transparent 50%)' }} />
         </div>
 
@@ -391,7 +391,7 @@ export default function ProfilePage() {
 
               {/* Verified badge */}
               {profile.verified && (
-                <div className="absolute -top-1.5 -right-1.5 w-6 h-6 bg-emerald-500 rounded-full flex items-center justify-center border-2 border-[#050507]">
+                <div className="absolute -top-1.5 -right-1.5 w-6 h-6 bg-[#0e6b4f] rounded-full flex items-center justify-center border-2 border-[#050507]">
                   <ShieldCheck className="w-3.5 h-3.5 text-white" />
                 </div>
               )}
@@ -425,7 +425,7 @@ export default function ProfilePage() {
                 editing ? (
                   <>
                     <button onClick={saveProfile} disabled={saving}
-                      className="flex items-center gap-1.5 px-4 py-2 glass-pill-active text-emerald-300 text-sm font-medium rounded-xl transition-all disabled:opacity-60 hover:scale-[1.02]">
+                      className="flex items-center gap-1.5 px-4 py-2 glass-pill-active text-[#d4af37] text-sm font-medium rounded-xl transition-all disabled:opacity-60 hover:scale-[1.02]">
                       <Save className="w-4 h-4" />{saving ? 'Mentés...' : 'Mentés'}
                     </button>
                     <button onClick={cancelEditing}
@@ -436,20 +436,20 @@ export default function ProfilePage() {
                 ) : (
                   <button onClick={startEditing}
                     className="flex items-center gap-1.5 px-4 py-2 glass-pill text-zinc-300 text-sm font-medium rounded-xl hover:bg-white/10 transition-colors">
-                    <Settings className="w-4 h-4 text-emerald-400" />Profil szerkesztése
+                    <Settings className="w-4 h-4 text-[#35a37c]" />Profil szerkesztése
                   </button>
                 )
               ) : user && (
                 <button onClick={() => navigate('/messages')}
                   className="flex items-center gap-1.5 px-4 py-2 glass-pill text-zinc-300 text-sm font-medium rounded-xl hover:bg-white/10 transition-colors">
-                  <MessageCircle className="w-4 h-4 text-emerald-400" />Üzenet küldése
+                  <MessageCircle className="w-4 h-4 text-[#35a37c]" />Üzenet küldése
                 </button>
               )}
               {viewerIsInsuranceAgent && user && (
                 profile?.is_ovb_client
                   ? <button onClick={() => toggleOvbClient(false)} disabled={ovbLoading}
                       className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold transition-all disabled:opacity-50 hover:scale-[1.02]"
-                      style={{ background: 'rgba(59,130,246,0.15)', border: '1px solid rgba(59,130,246,0.3)', color: '#93c5fd' }}>
+                      style={{ background: 'rgba(155,34,38,0.15)', border: '1px solid rgba(155,34,38,0.3)', color: '#35a37c' }}>
                       <ShieldCheck className="w-4 h-4" />OVB ügyfél
                     </button>
                   : <button onClick={() => toggleOvbClient(true)} disabled={ovbLoading}
@@ -549,18 +549,18 @@ export default function ProfilePage() {
                 {/* OVB Insurance Agent banner */}
                 {profile.is_insurance_agent && (
                   <div className="mb-3 flex items-center gap-3 px-4 py-3 rounded-2xl"
-                    style={{ background: 'linear-gradient(135deg, #0f1e2e 0%, #0a1520 100%)', border: '1px solid rgba(59,130,246,0.3)' }}>
+                    style={{ background: 'linear-gradient(135deg, #0f1e2e 0%, #0a1520 100%)', border: '1px solid rgba(155,34,38,0.3)' }}>
                     <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
-                      style={{ background: 'rgba(59,130,246,0.15)', border: '1px solid rgba(59,130,246,0.25)' }}>
-                      <ShieldCheck className="w-5 h-5" style={{ color: '#60a5fa' }} />
+                      style={{ background: 'rgba(155,34,38,0.15)', border: '1px solid rgba(155,34,38,0.25)' }}>
+                      <ShieldCheck className="w-5 h-5" style={{ color: '#35a37c' }} />
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-xs font-bold uppercase tracking-widest" style={{ color: '#60a5fa' }}>
+                        <span className="text-xs font-bold uppercase tracking-widest" style={{ color: '#35a37c' }}>
                           Hitelesített biztosítási tanácsadó
                         </span>
                         <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-md"
-                          style={{ background: 'rgba(59,130,246,0.15)', border: '1px solid rgba(59,130,246,0.25)', color: '#93c5fd' }}>
+                          style={{ background: 'rgba(155,34,38,0.15)', border: '1px solid rgba(155,34,38,0.25)', color: '#35a37c' }}>
                           OVB
                         </span>
                       </div>
@@ -575,25 +575,25 @@ export default function ProfilePage() {
                 <div className="flex flex-wrap gap-2 mt-3">
                   <LevelBadge level={level} title={profile.level_title} />
                   {profile.verified && (
-                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold bg-emerald-500/10 border-emerald-500/20 text-emerald-400">
+                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold bg-[#0e6b4f]/10 border-[#0e6b4f]/20 text-[#35a37c]">
                       <ShieldCheck className="w-3.5 h-3.5" />Ellenőrzött
                     </div>
                   )}
                   {profile.is_insurance_agent && (
                     <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold"
-                      style={{ background: 'rgba(59,130,246,0.1)', borderColor: 'rgba(59,130,246,0.25)', color: '#60a5fa' }}>
+                      style={{ background: 'rgba(155,34,38,0.1)', borderColor: 'rgba(155,34,38,0.25)', color: '#35a37c' }}>
                       <ShieldCheck className="w-3.5 h-3.5" />OVB Biztosítói tanácsadó
                     </div>
                   )}
                   {profile.is_ovb_client && (
                     <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold"
-                      style={{ background: 'rgba(16,185,129,0.1)', borderColor: 'rgba(16,185,129,0.25)', color: '#34d399' }}>
+                      style={{ background: 'rgba(16,185,129,0.1)', borderColor: 'rgba(16,185,129,0.25)', color: '#35a37c' }}>
                       <ShieldCheck className="w-3.5 h-3.5" />OVB ügyfél
                     </div>
                   )}
                   {/* Online status */}
                   <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-medium ${
-                    onlineStatus === 'online'   ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400' :
+                    onlineStatus === 'online'   ? 'bg-[#0e6b4f]/10 border-[#0e6b4f]/20 text-[#35a37c]' :
                     onlineStatus === 'recently' ? 'bg-amber-500/10 border-amber-500/20 text-amber-400' :
                                                   'glass-pill text-zinc-500'
                   }`}>
@@ -614,20 +614,20 @@ export default function ProfilePage() {
                 <div className="flex flex-wrap gap-2 mt-3">
                   {profile.location && (
                     <span className="flex items-center gap-1 glass-pill px-3 py-1 rounded-lg text-xs text-zinc-400">
-                      <MapPin className="w-3 h-3 text-emerald-400" />{profile.location}
+                      <MapPin className="w-3 h-3 text-[#35a37c]" />{profile.location}
                     </span>
                   )}
                   <span className="flex items-center gap-1 glass-pill px-3 py-1 rounded-lg text-xs text-zinc-400">
-                    <Calendar className="w-3 h-3 text-emerald-400" />{formatRelativeTime(profile.created_at)} óta tag
+                    <Calendar className="w-3 h-3 text-[#35a37c]" />{formatRelativeTime(profile.created_at)} óta tag
                   </span>
                   {profile.phone && (
-                    <a href={`tel:${profile.phone}`} className="flex items-center gap-1 glass-pill px-3 py-1 rounded-lg text-xs text-zinc-400 hover:text-emerald-300 transition-colors">
-                      <Phone className="w-3 h-3 text-emerald-400" />{profile.phone}
+                    <a href={`tel:${profile.phone}`} className="flex items-center gap-1 glass-pill px-3 py-1 rounded-lg text-xs text-zinc-400 hover:text-[#d4af37] transition-colors">
+                      <Phone className="w-3 h-3 text-[#35a37c]" />{profile.phone}
                     </a>
                   )}
                   {profile.contact_email && (
-                    <a href={`mailto:${profile.contact_email}`} className="flex items-center gap-1 glass-pill px-3 py-1 rounded-lg text-xs text-zinc-400 hover:text-emerald-300 transition-colors">
-                      <Mail className="w-3 h-3 text-emerald-400" />{profile.contact_email}
+                    <a href={`mailto:${profile.contact_email}`} className="flex items-center gap-1 glass-pill px-3 py-1 rounded-lg text-xs text-zinc-400 hover:text-[#d4af37] transition-colors">
+                      <Mail className="w-3 h-3 text-[#35a37c]" />{profile.contact_email}
                     </a>
                   )}
                 </div>
@@ -649,7 +649,7 @@ export default function ProfilePage() {
                       )}
                       {(profile.positive_ratio ?? 0) > 0 && (
                         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-white/10 bg-white/5 text-xs text-zinc-400">
-                          <ThumbsUp className="w-3 h-3 text-emerald-400" />
+                          <ThumbsUp className="w-3 h-3 text-[#35a37c]" />
                           {profile.positive_ratio}% pozitív
                         </span>
                       )}
@@ -666,7 +666,7 @@ export default function ProfilePage() {
           {!editing && (
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-5 border-t border-white/5">
               <div className="glass-subtle rounded-2xl p-3 text-center">
-                <p className="text-2xl font-bold text-emerald-400">{activeListings.length}</p>
+                <p className="text-2xl font-bold text-[#35a37c]">{activeListings.length}</p>
                 <p className="text-xs text-zinc-500 mt-0.5">Aktív hirdetés</p>
               </div>
               <div className="glass-subtle rounded-2xl p-3 text-center">
@@ -716,7 +716,7 @@ export default function ProfilePage() {
             ] as { key: ListingTab; label: string; count: number }[]).map(({ key, label, count }) => (
               <button key={key} onClick={() => setListingTab(key)}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${
-                  listingTab === key ? 'glass-pill-active text-emerald-300' : 'glass-pill text-zinc-400 hover:text-zinc-200'
+                  listingTab === key ? 'glass-pill-active text-[#d4af37]' : 'glass-pill text-zinc-400 hover:text-zinc-200'
                 }`}>
                 {key === 'favorites' && <Heart className="w-3 h-3" />}
                 {label}
@@ -744,7 +744,7 @@ export default function ProfilePage() {
             </p>
             {isOwnProfile && listingTab === 'active' && (
               <button onClick={() => navigate('/create')}
-                className="mt-4 px-5 py-2 glass-pill-active text-emerald-300 text-sm font-medium rounded-xl transition-all hover:scale-[1.02]">
+                className="mt-4 px-5 py-2 glass-pill-active text-[#d4af37] text-sm font-medium rounded-xl transition-all hover:scale-[1.02]">
                 + Hirdetés feladása
               </button>
             )}
@@ -784,7 +784,7 @@ export default function ProfilePage() {
                         <div className="flex items-center gap-2">
                           <StarRating score={rating.score} />
                           {recommended === true && (
-                            <span className="flex items-center gap-0.5 text-[10px] text-emerald-400 font-medium">
+                            <span className="flex items-center gap-0.5 text-[10px] text-[#35a37c] font-medium">
                               <ThumbsUp className="w-2.5 h-2.5" />Ajánlott
                             </span>
                           )}

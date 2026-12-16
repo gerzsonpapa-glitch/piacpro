@@ -223,7 +223,7 @@ export const DEFAULT_SITE_CONFIG: SiteCustomizationConfig = {
     imageUrl: WORLD_BACKGROUND_4K,
     brightness: 1.04,
     saturation: 1.06,
-    overlayColor: '#07111f',
+    overlayColor: '#07130f',
     overlayOpacity: 0.08,
     badgeTop: 'PiacPro',
     badgeBottom: 'Főtér',
@@ -233,16 +233,16 @@ export const DEFAULT_SITE_CONFIG: SiteCustomizationConfig = {
     enabled: false,
     text: '',
     link: '',
-    background: 'rgba(15,118,110,0.15)',
-    textColor: '#0f766e',
+    background: 'rgba(14,107,79,0.15)',
+    textColor: '#0e6b4f',
   },
   theme: {
-    accent: '#0f766e',
+    accent: '#0e6b4f',
     accentSecondary: '#00A67E',
-    background: '#07111f',
+    background: '#07130f',
     surface: '#0d1b2a',
-    gradientTop: 'rgba(15,118,110,0.05)',
-    gradientBottom: 'rgba(15,118,110,0.03)',
+    gradientTop: 'rgba(14,107,79,0.05)',
+    gradientBottom: 'rgba(14,107,79,0.03)',
     glassBlur: 48,
     glassBorderOpacity: 0.18,
   },
@@ -250,7 +250,7 @@ export const DEFAULT_SITE_CONFIG: SiteCustomizationConfig = {
     enabled: true,
     particles: true,
     particleCount: 48,
-    particleColor: '#0f766e',
+    particleColor: '#0e6b4f',
     floatingOrbs: true,
     orbIntensity: 1,
     scanLines: true,
@@ -435,7 +435,7 @@ export function applySiteTheme(config: SiteCustomizationConfig) {
   root.style.setProperty('--piac-bg', t.background);
   root.style.setProperty('--piac-surface', t.surface);
   root.style.setProperty('--piac-glass-blur', `${t.glassBlur}px`);
-  root.style.setProperty('--piac-glass-border', `rgba(15,118,110,${t.glassBorderOpacity})`);
+  root.style.setProperty('--piac-glass-border', `rgba(14,107,79,${t.glassBorderOpacity})`);
   root.style.setProperty('--piac-grid-opacity', String(w.gridOpacity));
   root.style.setProperty('--piac-saturation', String(w.globalSaturation));
   root.style.setProperty('--piac-contrast', String(w.globalContrast));
@@ -482,7 +482,7 @@ export function applySiteTheme(config: SiteCustomizationConfig) {
     body::before {
       background:
         radial-gradient(ellipse 120% 60% at 15% -10%, ${t.gradientTop} 0%, transparent 55%),
-        radial-gradient(ellipse 80% 50% at 85% 10%, rgba(59,130,246,0.04) 0%, transparent 50%),
+        radial-gradient(ellipse 80% 50% at 85% 10%, rgba(155,34,38,0.04) 0%, transparent 50%),
         radial-gradient(ellipse 100% 70% at 50% 110%, ${t.gradientBottom} 0%, transparent 55%) !important;
     }
     body::after {
@@ -492,10 +492,10 @@ export function applySiteTheme(config: SiteCustomizationConfig) {
         linear-gradient(90deg, rgba(${accentRgb},0.04) 1px, transparent 1px) !important;
     }
     .glass, .glass-bubble, .glass-pill {
-      border-color: var(--piac-glass-border, rgba(15,118,110,0.18)) !important;
+      border-color: var(--piac-glass-border, rgba(14,107,79,0.18)) !important;
     }
     .glass-pill-active, .breathe-green {
-      color: var(--piac-accent, #0f766e) !important;
+      color: var(--piac-accent, #0e6b4f) !important;
     }
   `;
 }

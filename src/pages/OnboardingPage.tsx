@@ -32,7 +32,7 @@ export default function OnboardingPage() {
     return (
       <div className="min-h-[70vh] flex items-center justify-center px-4">
         <div className="w-full max-w-md glass rounded-3xl p-8 space-y-6 text-center">
-          <CheckCircle className="w-12 h-12 text-emerald-400 mx-auto" />
+          <CheckCircle className="w-12 h-12 text-[#35a37c] mx-auto" />
           <div>
             <h1 className="text-xl font-bold text-white">Első lépések</h1>
             <p className="text-sm text-zinc-400 mt-2 leading-relaxed">
@@ -42,7 +42,7 @@ export default function OnboardingPage() {
           <button
             type="button"
             onClick={() => selected && finish(selected)}
-            className="w-full py-3 rounded-xl glass-pill-active text-emerald-300 font-semibold flex items-center justify-center gap-2"
+            className="w-full py-3 rounded-xl glass-pill-active text-[#d4af37] font-semibold flex items-center justify-center gap-2"
           >
             Kezdjük! <ArrowRight className="w-4 h-4" />
           </button>
@@ -68,11 +68,11 @@ export default function OnboardingPage() {
                 type="button"
                 onClick={() => setSelected(opt.id)}
                 className={`flex items-start gap-4 p-4 rounded-2xl text-left border transition-all ${
-                  active ? 'border-emerald-500/40 bg-emerald-500/10' : 'border-white/8 bg-white/[0.03] hover:border-white/15'
+                  active ? 'border-[#0e6b4f]/40 bg-[#0e6b4f]/10' : 'border-white/8 bg-white/[0.03] hover:border-white/15'
                 }`}
               >
-                <span className={`w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 ${active ? 'bg-emerald-500/20' : 'bg-white/5'}`}>
-                  <Icon className={`w-5 h-5 ${active ? 'text-emerald-400' : 'text-zinc-400'}`} />
+                <span className={`w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 ${active ? 'bg-[#0e6b4f]/20' : 'bg-white/5'}`}>
+                  <Icon className={`w-5 h-5 ${active ? 'text-[#35a37c]' : 'text-zinc-400'}`} />
                 </span>
                 <span>
                   <span className="block font-semibold text-zinc-100">{opt.label}</span>
@@ -86,7 +86,7 @@ export default function OnboardingPage() {
           type="button"
           disabled={!selected}
           onClick={() => setStep('checklist')}
-          className="w-full py-3.5 rounded-xl font-semibold text-sm glass-pill-active text-emerald-300 disabled:opacity-40"
+          className="w-full py-3.5 rounded-xl font-semibold text-sm glass-pill-active text-[#d4af37] disabled:opacity-40"
         >
           Tovább
         </button>

@@ -139,7 +139,7 @@ export default function CreateAuctionPage() {
                   className="absolute top-1 right-1 w-6 h-6 bg-red-500/80 rounded-full flex items-center justify-center hover:bg-red-500 transition-colors">
                   <X className="w-3 h-3 text-white" />
                 </button>
-                {i === 0 && <span className="absolute bottom-1 left-1 text-[10px] glass-pill-active text-emerald-300 px-1.5 py-0.5 rounded-lg font-medium">Borító</span>}
+                {i === 0 && <span className="absolute bottom-1 left-1 text-[10px] glass-pill-active text-[#d4af37] px-1.5 py-0.5 rounded-lg font-medium">Borító</span>}
               </div>
             ))}
             {imageUrls.length < 8 && (
@@ -188,7 +188,7 @@ export default function CreateAuctionPage() {
           <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
             {BID_INCREMENTS.map((inc) => (
               <button key={inc} type="button" onClick={() => setMinIncrement(inc)}
-                className={`py-2.5 rounded-xl text-sm font-medium transition-all ${minIncrement === inc ? 'glass-pill-active text-emerald-300' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}>
+                className={`py-2.5 rounded-xl text-sm font-medium transition-all ${minIncrement === inc ? 'glass-pill-active text-[#d4af37]' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}>
                 {inc >= 1000 ? `${inc / 1000}k` : inc}
               </button>
             ))}
@@ -204,7 +204,7 @@ export default function CreateAuctionPage() {
           <div className="grid grid-cols-2 gap-3">
             {([24, 48] as const).map((h) => (
               <button key={h} type="button" onClick={() => setDurationHours(h)}
-                className={`flex flex-col items-center py-4 rounded-2xl transition-all ${durationHours === h ? 'glass-pill-active text-emerald-300' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}>
+                className={`flex flex-col items-center py-4 rounded-2xl transition-all ${durationHours === h ? 'glass-pill-active text-[#d4af37]' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}>
                 <span className="text-2xl font-bold">{h}</span>
                 <span className="text-sm">óra</span>
               </button>

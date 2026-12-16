@@ -38,10 +38,10 @@ export default function WorldEntryGate({ onEnter }: { onEnter: () => void }) {
           >
             <motion.div
               className="world-entry-logo mx-auto mb-8 w-20 h-20 rounded-full flex items-center justify-center"
-              animate={{ boxShadow: ['0 0 40px rgba(15,118,110,0.3)', '0 0 80px rgba(124,58,237,0.4)', '0 0 40px rgba(6,182,212,0.35)'] }}
+              animate={{ boxShadow: ['0 0 40px rgba(14,107,79,0.3)', '0 0 80px rgba(124,58,237,0.4)', '0 0 40px rgba(6,182,212,0.35)'] }}
               transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
             >
-              <Sparkles className="w-9 h-9 text-[#0f766e]" />
+              <Sparkles className="w-9 h-9 text-[#0e6b4f]" />
             </motion.div>
 
             <p className="text-[10px] font-black tracking-[0.35em] uppercase text-cyan-400/80 mb-4">
@@ -50,7 +50,7 @@ export default function WorldEntryGate({ onEnter }: { onEnter: () => void }) {
             <h1 className="text-2xl sm:text-4xl font-black text-white leading-tight mb-4">
               Egyetlen platform.
               <br />
-              <span className="bg-gradient-to-r from-[#0f766e] via-cyan-400 to-purple-400 bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-[#0e6b4f] via-cyan-400 to-purple-400 bg-clip-text text-transparent">
                 Minden lehetőség.
               </span>
               <br />
@@ -63,7 +63,7 @@ export default function WorldEntryGate({ onEnter }: { onEnter: () => void }) {
             <motion.button
               type="button"
               onClick={handleEnter}
-              className="world-entry-cta relative px-10 py-4 rounded-2xl text-base sm:text-lg font-black text-[#07111f] overflow-hidden"
+              className="world-entry-cta relative px-10 py-4 rounded-2xl text-base sm:text-lg font-black text-[#07130f] overflow-hidden"
               whileHover={{ scale: 1.04 }}
               whileTap={{ scale: 0.98 }}
             >
@@ -87,7 +87,7 @@ export default function WorldEntryGate({ onEnter }: { onEnter: () => void }) {
           initial={{ opacity: 1, scale: 1 }}
           animate={{ opacity: 0, scale: 1.15 }}
           transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
-          className="world-entry-gate fixed inset-0 z-[200] bg-[#07111f]"
+          className="world-entry-gate fixed inset-0 z-[200] bg-[#07130f]"
         />
       )}
     </AnimatePresence>

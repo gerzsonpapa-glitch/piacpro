@@ -90,8 +90,8 @@ export default function HowItWorksPage() {
       ]} />
 
       <div className="text-center space-y-3">
-        <div className="w-14 h-14 rounded-2xl mx-auto flex items-center justify-center bg-emerald-500/15 border border-emerald-500/25">
-          <HelpCircle className="w-7 h-7 text-emerald-400" />
+        <div className="w-14 h-14 rounded-2xl mx-auto flex items-center justify-center bg-[#0e6b4f]/15 border border-[#0e6b4f]/25">
+          <HelpCircle className="w-7 h-7 text-[#35a37c]" />
         </div>
         <h1 className="text-2xl md:text-3xl font-black text-white">Hogyan működik a PiacPro?</h1>
         <p className="text-sm text-zinc-400 leading-relaxed max-w-lg mx-auto">
@@ -100,10 +100,10 @@ export default function HowItWorksPage() {
       </div>
 
       {/* Védelem — külön kiemelt használati útmutató */}
-      <section className="glass rounded-3xl p-6 border border-emerald-500/15 space-y-5">
+      <section className="glass rounded-3xl p-6 border border-[#0e6b4f]/15 space-y-5">
         <div className="flex items-start gap-3">
-          <div className="w-11 h-11 rounded-2xl flex items-center justify-center bg-emerald-500/15 border border-emerald-500/25 flex-shrink-0">
-            <Shield className="w-5 h-5 text-emerald-400" />
+          <div className="w-11 h-11 rounded-2xl flex items-center justify-center bg-[#0e6b4f]/15 border border-[#0e6b4f]/25 flex-shrink-0">
+            <Shield className="w-5 h-5 text-[#35a37c]" />
           </div>
           <div>
             <h2 className="text-lg font-bold text-zinc-100">Védelem — pénzügyi tervezés</h2>
@@ -115,7 +115,7 @@ export default function HowItWorksPage() {
         </div>
 
         <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-emerald-400/90 mb-2">Mire jó?</p>
+          <p className="text-xs font-bold uppercase tracking-wider text-[#35a37c]/90 mb-2">Mire jó?</p>
           <ul className="space-y-1.5">
             {VEDELEM_TOPICS.map((t) => (
               <li key={t} className="flex items-start gap-2 text-sm text-zinc-400">
@@ -127,11 +127,11 @@ export default function HowItWorksPage() {
         </div>
 
         <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-emerald-400/90 mb-2">Használat lépésről lépésre</p>
+          <p className="text-xs font-bold uppercase tracking-wider text-[#35a37c]/90 mb-2">Használat lépésről lépésre</p>
           <ol className="space-y-2">
             {VEDELEM_STEPS.map((step, i) => (
               <li key={step} className="flex gap-3 text-sm text-zinc-400 leading-relaxed">
-                <span className="w-6 h-6 rounded-lg bg-emerald-500/15 text-emerald-400 text-xs font-bold flex items-center justify-center flex-shrink-0">
+                <span className="w-6 h-6 rounded-lg bg-[#0e6b4f]/15 text-[#35a37c] text-xs font-bold flex items-center justify-center flex-shrink-0">
                   {i + 1}
                 </span>
                 {step}
@@ -144,14 +144,14 @@ export default function HowItWorksPage() {
           <button
             type="button"
             onClick={() => navigate('/vedelem')}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl glass-pill-active text-emerald-300 text-sm font-medium"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl glass-pill-active text-[#d4af37] text-sm font-medium"
           >
             Védelem modul megnyitása
             <ExternalLink className="w-4 h-4" />
           </button>
           <a
             href="tel:+36206135808"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm text-zinc-400 border border-white/10 hover:text-emerald-300 transition-colors"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm text-zinc-400 border border-white/10 hover:text-[#d4af37] transition-colors"
           >
             <Phone className="w-4 h-4" />
             +36 20 613 5808
@@ -171,7 +171,7 @@ export default function HowItWorksPage() {
           return (
             <div key={item.q} className="glass rounded-2xl p-5 border border-white/5">
               <div className="flex items-start gap-3">
-                <Icon className="w-5 h-5 text-emerald-400 flex-shrink-0 mt-0.5" />
+                <Icon className="w-5 h-5 text-[#35a37c] flex-shrink-0 mt-0.5" />
                 <div>
                   <h3 className="font-semibold text-zinc-100 text-sm">{item.q}</h3>
                   <p className="text-sm text-zinc-400 mt-2 leading-relaxed">{item.a}</p>
@@ -186,14 +186,14 @@ export default function HowItWorksPage() {
         <button
           type="button"
           onClick={() => navigate('/search')}
-          className="px-5 py-3 rounded-xl glass-pill-active text-emerald-300 text-sm font-medium"
+          className="px-5 py-3 rounded-xl glass-pill-active text-[#d4af37] text-sm font-medium"
         >
           Hirdetések böngészése
         </button>
         <button
           type="button"
           onClick={() => navigate('/vedelem')}
-          className="px-5 py-3 rounded-xl glass-pill text-zinc-400 text-sm font-medium hover:text-emerald-300"
+          className="px-5 py-3 rounded-xl glass-pill text-zinc-400 text-sm font-medium hover:text-[#d4af37]"
         >
           Védelem modul
         </button>

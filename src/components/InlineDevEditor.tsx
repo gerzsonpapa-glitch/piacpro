@@ -132,7 +132,7 @@ export default function InlineDevEditor() {
       <div
         className="w-full max-w-lg rounded-2xl p-4 space-y-3 shadow-2xl pointer-events-auto"
         style={{
-          background: 'rgba(7,17,31,0.98)',
+          background: 'rgba(7,19,15,0.98)',
           border: '1px solid rgba(124,58,237,0.5)',
         }}
       >
@@ -170,7 +170,7 @@ export default function InlineDevEditor() {
           />
         ) : meta.type === 'color' ? (
           <div className="flex gap-2">
-            <input type="color" value={draft || '#0f766e'} onChange={(e) => setDraft(e.target.value)} className="w-12 h-10 rounded-lg" />
+            <input type="color" value={draft || '#0e6b4f'} onChange={(e) => setDraft(e.target.value)} className="w-12 h-10 rounded-lg" />
             <input type="text" value={draft} onChange={(e) => setDraft(e.target.value)} className="flex-1 px-3 py-2 glass-input rounded-xl text-sm" />
           </div>
         ) : (
@@ -191,7 +191,7 @@ export default function InlineDevEditor() {
           onClick={handleSave}
           disabled={saving}
           className="w-full py-2.5 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 text-zinc-900 disabled:opacity-50"
-          style={{ background: 'linear-gradient(135deg, #a78bfa, #7c3aed)' }}
+          style={{ background: 'linear-gradient(135deg, #d4af37, #8a6d3b)' }}
         >
           <Save className="w-4 h-4" />
           {saving ? 'Mentés...' : 'Mentés az élő oldalra'}

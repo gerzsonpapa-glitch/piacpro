@@ -169,8 +169,8 @@ export default function CityMapView({
       sublabel: 'Új épület',
       path: '/search',
       icon: CITY_BUILDINGS[0].icon,
-      color: '#0f766e',
-      glow: 'rgba(15,118,110,0.4)',
+      color: '#0e6b4f',
+      glow: 'rgba(14,107,79,0.4)',
       top,
       left,
       tier: 'secondary',
@@ -215,7 +215,7 @@ export default function CityMapView({
           <button
             type="button"
             onClick={() => setAddMode((v) => !v)}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-bold border backdrop-blur-md transition-all ${addMode ? 'bg-[#0f766e]/20 border-[#0f766e]/50 text-[#0f766e]' : 'bg-black/50 border-white/15 text-zinc-300'}`}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-bold border backdrop-blur-md transition-all ${addMode ? 'bg-[#0e6b4f]/20 border-[#0e6b4f]/50 text-[#0e6b4f]' : 'bg-black/50 border-white/15 text-zinc-300'}`}
           >
             <Plus className="w-3.5 h-3.5" />
             {addMode ? 'Kattints a világra…' : 'Új zóna'}

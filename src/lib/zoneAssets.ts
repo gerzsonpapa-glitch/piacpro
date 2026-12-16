@@ -50,7 +50,7 @@ export const ZONE_ASSETS: Record<ZoneAssetId, ZoneAsset> = {
     loop: { webp: Z('marketplace-loop.webp') },
     motion: 'loop-webp',
     objectPosition: 'center 40%',
-    ambientColor: '#0f766e',
+    ambientColor: '#0e6b4f',
     filter: 'saturate(1.15) brightness(1.05)',
   },
   auction: {

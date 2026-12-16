@@ -79,7 +79,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="min-h-screen text-zinc-100 relative" style={{ background: isHome ? '#07111f' : config.theme.background }} data-world-zone={activeZone?.id ?? 'hub'}>
+    <div className="min-h-screen text-zinc-100 relative" style={{ background: isHome ? '#07130f' : config.theme.background }} data-world-zone={activeZone?.id ?? 'hub'}>
 
       <WorldGlobalBackdrop hidden={hideChrome || !!showZoneScreen || !!showCustomHomeBg || isHome} dimmed={!isHome} />
       {showCustomHomeBg && !isHome && <WorldGlobalBackdrop dimmed={false} />}
@@ -110,45 +110,46 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       {/* Ambient glow — nem a főoldalon (tiszta városkép) */}
       {!isHome && !config.world.floatingOrbs && (
         <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
-          <div className="absolute -top-20 left-[10%] w-[800px] h-[500px] rounded-full blur-[180px]" style={{ background: 'rgba(15,118,110,0.032)', transform: 'rotate(-15deg)' }} />
-          <div className="absolute top-[30%] right-[5%] w-[600px] h-[400px] rounded-full blur-[160px]" style={{ background: 'rgba(59,130,246,0.025)' }} />
+          <div className="absolute -top-20 left-[10%] w-[800px] h-[500px] rounded-full blur-[180px]" style={{ background: 'rgba(14,107,79,0.032)', transform: 'rotate(-15deg)' }} />
+          <div className="absolute top-[30%] right-[5%] w-[600px] h-[400px] rounded-full blur-[160px]" style={{ background: 'rgba(155,34,38,0.025)' }} />
         </div>
       )}
 
       {/* ── NAVBAR ───────────────────────────────────────────────── */}
       <header className="sticky top-0 z-50 transition-all duration-500"
         style={navTransparent ? {
-          background: 'linear-gradient(to bottom, rgba(7,17,31,0.42) 0%, rgba(7,17,31,0.12) 70%, transparent 100%)',
+          background: 'linear-gradient(to bottom, rgba(7,19,15,0.42) 0%, rgba(7,19,15,0.12) 70%, transparent 100%)',
           borderBottom: '1px solid transparent',
         } : {
-          background: 'rgba(7,17,31,0.94)',
-          borderBottom: '1px solid rgba(15,118,110,0.1)',
+          background: 'rgba(7,19,15,0.94)',
+          borderBottom: '1px solid rgba(14,107,79,0.1)',
           backdropFilter: 'blur(48px) saturate(200%) brightness(1.02)',
           WebkitBackdropFilter: 'blur(48px) saturate(200%) brightness(1.02)',
-          boxShadow: '0 4px 40px rgba(0,0,0,0.55), 0 1px 0 rgba(15,118,110,0.06) inset',
+          boxShadow: '0 4px 40px rgba(0,0,0,0.55), 0 1px 0 rgba(14,107,79,0.06) inset',
         }}>
         {!navTransparent && (
           <div className="absolute top-0 left-0 right-0 h-[1px]"
-            style={{ background: 'linear-gradient(90deg, transparent 0%, rgba(15,118,110,0.5) 30%, rgba(15,118,110,0.9) 50%, rgba(15,118,110,0.5) 70%, transparent 100%)' }} />
+            style={{ background: 'linear-gradient(90deg, transparent 0%, rgba(14,107,79,0.5) 30%, rgba(14,107,79,0.9) 50%, rgba(14,107,79,0.5) 70%, transparent 100%)' }} />
         )}
+        <div className="h-[3px] w-full" style={{ background: 'linear-gradient(90deg,#9b2226 0 33%,#f5f0e6 33% 66%,#0e6b4f 66% 100%)' }} />
         <div className="max-w-[1440px] mx-auto px-3 sm:px-4 w-full">
         <div className="flex items-center gap-2 sm:gap-3 min-h-[52px] h-auto py-1.5 min-w-0 w-full">
 
           {/* Logo */}
           <button onClick={() => navigate('/')} className="flex items-center gap-2 hover:opacity-90 transition-opacity flex-shrink-0 group max-w-[42%] sm:max-w-none">
             <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 breathe-green overflow-hidden"
-              style={{ background: '#0f3d36', border: '1px solid rgba(201,168,106,0.55)' }}>
+              style={{ background: '#0b3d2e', border: '1px solid rgba(212,175,55,0.55)' }}>
               {config.media.logoImageUrl ? (
                 <img src={config.media.logoImageUrl} alt="" className="w-full h-full object-cover" />
               ) : (
                 <ShoppingBag className="w-5 h-5 text-[#d4af37]" />
               )}
             </div>
-            <div className="hidden sm:block leading-none min-w-0">
+            <div className="leading-none min-w-0">
               <div className="text-base lg:text-[18px] font-black tracking-tight truncate" style={{ color: '#fff' }}>
                 Piac<span style={{ color: '#d4af37' }}>Pro</span>
               </div>
-              <PiacEditable editKey="nav.brandSubtitle" as="div" className="text-[8px] lg:text-[9px] font-bold tracking-[0.12em] uppercase truncate block max-w-[140px] lg:max-w-[200px]" style={{ color: 'rgba(201,168,106,0.75)' }}>
+              <PiacEditable editKey="nav.brandSubtitle" as="div" className="text-[8px] lg:text-[9px] font-bold tracking-[0.12em] uppercase truncate block max-w-[140px] lg:max-w-[200px]" style={{ color: 'rgba(212,175,55,0.75)' }}>
                 {config.nav.brandSubtitle}
               </PiacEditable>
             </div>
@@ -159,8 +160,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             <form onSubmit={handleSearch} className={`min-w-0 ${wideNavCenter ? 'flex-1 max-w-sm lg:max-w-md' : 'w-full hidden sm:block'}`}>
               <div className={`relative flex items-center rounded-2xl overflow-hidden transition-all duration-300 piac-nav-search ${isHome ? 'piac-nav-search-hero flex' : 'piac-nav-search-compact'}`}
                 style={{
-                  background: isHome ? 'rgba(7,17,31,0.72)' : 'rgba(7,17,31,0.6)',
-                  border: `1px solid ${isHome ? 'rgba(15,118,110,0.22)' : 'rgba(255,255,255,0.08)'}`,
+                  background: isHome ? 'rgba(7,19,15,0.72)' : 'rgba(7,19,15,0.6)',
+                  border: `1px solid ${isHome ? 'rgba(14,107,79,0.22)' : 'rgba(255,255,255,0.08)'}`,
                   backdropFilter: 'blur(24px)',
                 }}>
                 <Search className={`absolute text-zinc-500 pointer-events-none ${isHome ? 'left-3 sm:left-4 w-4 h-4' : 'left-2.5 w-3.5 h-3.5'}`} />
@@ -175,8 +176,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 {isHome && (
                   <button
                     type="submit"
-                    className="absolute right-1.5 sm:right-2 w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center text-[#07111f] hover:scale-105 transition-transform"
-                    style={{ background: 'linear-gradient(135deg, #0f766e, #0f3d36)', boxShadow: '0 0 16px rgba(15,118,110,0.45)' }}
+                    className="absolute right-1.5 sm:right-2 w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center text-[#07130f] hover:scale-105 transition-transform"
+                    style={{ background: 'linear-gradient(135deg, #0e6b4f, #0b3d2e)', boxShadow: '0 0 16px rgba(14,107,79,0.45)' }}
                     aria-label="Keresés"
                   >
                     <Search className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
@@ -196,7 +197,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 <button
                   type="button"
                   onClick={() => navigate('/hogyan-mukodik')}
-                  className="hidden md:inline-flex text-xs text-zinc-500 hover:text-emerald-300 transition-colors px-2"
+                  className="hidden md:inline-flex text-xs text-zinc-500 hover:text-[#d4af37] transition-colors px-2"
                 >
                   Hogyan működik?
                 </button>
@@ -235,7 +236,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         {!isHome && (
         <div className="md:hidden px-3 pb-2">
           <form onSubmit={handleSearch} className="relative flex items-center rounded-xl"
-            style={{ background: 'rgba(7,17,31,0.7)', border: '1px solid rgba(255,255,255,0.08)' }}>
+            style={{ background: 'rgba(7,19,15,0.7)', border: '1px solid rgba(255,255,255,0.08)' }}>
             <Search className="absolute left-2.5 w-3.5 h-3.5 text-zinc-500 pointer-events-none" />
             <input type="text" value={searchQ} onChange={e => setSearchQ(e.target.value)}
               placeholder="Keresés az egész oldalon…" className="w-full bg-transparent pl-8 pr-3 py-2 text-xs text-zinc-300 placeholder-zinc-600 focus:outline-none" />
@@ -246,7 +247,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         {/* Világ hub drawer — csak 5 fő zóna + további világok */}
         {mobileOpen && !hideChrome && (
           <div className="border-t max-h-[min(85vh,640px)] overflow-y-auto"
-            style={{ background: 'rgba(7,17,31,0.98)', borderTopColor: 'rgba(6,182,212,0.15)', backdropFilter: 'blur(24px)' }}>
+            style={{ background: 'rgba(7,19,15,0.98)', borderTopColor: 'rgba(6,182,212,0.15)', backdropFilter: 'blur(24px)' }}>
             <nav className="p-4 sm:p-6 max-w-lg mx-auto">
               <WorldZoneHub
                 onNavigate={() => setMobileOpen(false)}
@@ -255,7 +256,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={() => { navigate('/hogyan-mukodik'); setMobileOpen(false); }}
-                className="w-full mt-4 py-3 rounded-2xl text-sm font-medium text-zinc-400 border border-white/10 hover:text-emerald-300 hover:border-emerald-500/25 transition-colors"
+                className="w-full mt-4 py-3 rounded-2xl text-sm font-medium text-zinc-400 border border-white/10 hover:text-[#d4af37] hover:border-[#0e6b4f]/25 transition-colors"
               >
                 Hogyan működik?
               </button>
@@ -286,7 +287,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           style={{
             background: config.announcement.background,
             color: config.announcement.textColor,
-            borderBottom: '1px solid rgba(15,118,110,0.15)',
+            borderBottom: '1px solid rgba(14,107,79,0.15)',
           }}
         >
           {config.announcement.link ? (

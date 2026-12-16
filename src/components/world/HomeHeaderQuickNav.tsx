@@ -40,7 +40,7 @@ export default function HomeHeaderQuickNav({ compact = false }: { compact?: bool
             title={item.label}
             className={`home-header-quick-nav__btn flex items-center gap-1.5 px-2 py-1.5 rounded-xl text-[10px] font-semibold whitespace-nowrap transition-colors ${
               item.match
-                ? 'bg-[#0f766e]/15 text-[#0f766e] border border-[#0f766e]/30'
+                ? 'bg-[#0e6b4f]/15 text-[#0e6b4f] border border-[#0e6b4f]/30'
                 : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.05] border border-transparent'
             }`}
           >

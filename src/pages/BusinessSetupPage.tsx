@@ -63,7 +63,7 @@ function ImageUploader({ label, value, onFile, onClear, accept = 'image/*' }: {
             </button>
           </div>
         ) : (
-          <label className="flex flex-col items-center justify-center h-24 glass-bubble rounded-2xl border border-dashed border-zinc-700 cursor-pointer hover:border-emerald-500/40 transition-colors">
+          <label className="flex flex-col items-center justify-center h-24 glass-bubble rounded-2xl border border-dashed border-zinc-700 cursor-pointer hover:border-[#0e6b4f]/40 transition-colors">
             <Camera className="w-6 h-6 text-zinc-600 mb-1" />
             <span className="text-xs text-zinc-600">Kattints a feltöltéshez</span>
             <input type="file" accept={accept} onChange={handleChange} className="hidden" />
@@ -271,7 +271,7 @@ export default function BusinessSetupPage() {
       <div className="text-center py-20 space-y-4">
         <AlertCircle className="w-10 h-10 text-zinc-600 mx-auto" />
         <p className="text-zinc-400">Bejelentkezés szükséges.</p>
-        <button onClick={() => navigate('/login')} className="glass-pill-active text-emerald-300 px-5 py-2.5 rounded-xl text-sm font-medium">
+        <button onClick={() => navigate('/login')} className="glass-pill-active text-[#d4af37] px-5 py-2.5 rounded-xl text-sm font-medium">
           Bejelentkezés
         </button>
       </div>
@@ -295,7 +295,7 @@ export default function BusinessSetupPage() {
 
       <div>
         <h1 className="text-2xl font-bold text-zinc-100 flex items-center gap-3">
-          <Store className="w-6 h-6 text-emerald-400" />
+          <Store className="w-6 h-6 text-[#35a37c]" />
           {myBusiness ? 'Vállalkozásom' : 'Vállalkozás regisztrálása'}
         </h1>
         <p className="text-zinc-500 text-sm mt-1">
@@ -308,7 +308,7 @@ export default function BusinessSetupPage() {
         <div className="flex gap-2">
           {(['info', 'apply'] as const).map((tab) => (
             <button key={tab} onClick={() => setActiveTab(tab)}
-              className={`px-4 py-2 rounded-xl text-sm font-medium transition-all ${activeTab === tab ? 'glass-pill-active text-emerald-300' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}>
+              className={`px-4 py-2 rounded-xl text-sm font-medium transition-all ${activeTab === tab ? 'glass-pill-active text-[#d4af37]' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}>
               {tab === 'info' ? 'Profil adatok' : 'Státusz / Ellenőrzés'}
             </button>
           ))}
@@ -327,10 +327,10 @@ export default function BusinessSetupPage() {
           {application ? (
             <div className="glass rounded-3xl p-6 space-y-3">
               <div className={`w-12 h-12 rounded-2xl flex items-center justify-center mx-auto ${
-                application.status === 'approved' ? 'bg-emerald-500/15' :
+                application.status === 'approved' ? 'bg-[#0e6b4f]/15' :
                 application.status === 'rejected' ? 'bg-red-500/15' : 'bg-amber-500/15'
               }`}>
-                {application.status === 'approved' ? <CheckCircle className="w-6 h-6 text-emerald-400" /> :
+                {application.status === 'approved' ? <CheckCircle className="w-6 h-6 text-[#35a37c]" /> :
                  application.status === 'rejected' ? <AlertCircle className="w-6 h-6 text-red-400" /> :
                  <Clock className="w-6 h-6 text-amber-400" />}
               </div>
@@ -365,8 +365,8 @@ export default function BusinessSetupPage() {
                   const selected = form.businessType === t;
                   return (
                     <button type="button" key={t} onClick={() => setForm({ ...form, businessType: t })}
-                      className={`flex flex-col items-start gap-2 p-3 rounded-2xl border text-left transition-all ${selected ? 'border-emerald-500/40 bg-emerald-500/5 text-emerald-300' : 'border-transparent glass-bubble text-zinc-400 hover:text-zinc-200'}`}>
-                      <Icon className={`w-5 h-5 ${selected ? 'text-emerald-400' : 'text-zinc-500'}`} />
+                      className={`flex flex-col items-start gap-2 p-3 rounded-2xl border text-left transition-all ${selected ? 'border-[#0e6b4f]/40 bg-[#0e6b4f]/5 text-[#d4af37]' : 'border-transparent glass-bubble text-zinc-400 hover:text-zinc-200'}`}>
+                      <Icon className={`w-5 h-5 ${selected ? 'text-[#35a37c]' : 'text-zinc-500'}`} />
                       <div>
                         <p className="text-xs font-semibold">{BUSINESS_TYPE_LABELS[t]}</p>
                         <p className="text-[10px] text-zinc-600 leading-snug mt-0.5">{TYPE_DESCRIPTIONS[t]}</p>
@@ -471,12 +471,12 @@ export default function BusinessSetupPage() {
           <div className="glass rounded-3xl p-5">
             <label className="flex items-center gap-3 cursor-pointer select-none">
               <div onClick={() => setForm({ ...form, isAvailableToday: !form.isAvailableToday })}
-                className={`w-11 h-6 rounded-full transition-all relative flex-shrink-0 ${form.isAvailableToday ? 'bg-emerald-500' : 'bg-zinc-700'}`}>
+                className={`w-11 h-6 rounded-full transition-all relative flex-shrink-0 ${form.isAvailableToday ? 'bg-[#0e6b4f]' : 'bg-zinc-700'}`}>
                 <span className={`absolute top-1 w-4 h-4 bg-white rounded-full shadow transition-all ${form.isAvailableToday ? 'left-6' : 'left-1'}`} />
               </div>
               <div>
                 <p className="text-sm text-zinc-300 flex items-center gap-1.5 font-medium">
-                  <Zap className="w-4 h-4 text-emerald-400" />Ma elérhető
+                  <Zap className="w-4 h-4 text-[#35a37c]" />Ma elérhető
                 </p>
                 <p className="text-xs text-zinc-600 mt-0.5">Jelzi, hogy ma nyitva vagy / elérhető vagy személyesen is</p>
               </div>
@@ -485,7 +485,7 @@ export default function BusinessSetupPage() {
 
           <div className="flex gap-3">
             <button type="submit" disabled={saving || form.name.trim().length < 2}
-              className="flex-1 py-4 glass-pill-active text-emerald-300 font-semibold rounded-2xl transition-all hover:scale-[1.01] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2">
+              className="flex-1 py-4 glass-pill-active text-[#d4af37] font-semibold rounded-2xl transition-all hover:scale-[1.01] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2">
               <Save className="w-5 h-5" />{saving ? 'Mentés...' : myBusiness ? 'Változások mentése' : 'Vállalkozás létrehozása'}
             </button>
             <button type="button" onClick={() => navigate('/helyi-vallalkozasok')}
@@ -516,7 +516,7 @@ function VerificationRequest({ onSubmit, businessType }: { onSubmit: (msg: strin
   return (
     <div className="glass rounded-3xl p-6 space-y-4">
       <h2 className="font-semibold text-zinc-100 flex items-center gap-2">
-        <CheckCircle className="w-5 h-5 text-emerald-400" />Ellenőrzés kérése
+        <CheckCircle className="w-5 h-5 text-[#35a37c]" />Ellenőrzés kérése
       </h2>
       <p className="text-zinc-500 text-sm leading-relaxed">
         Az "Ellenőrzött" jelzés növeli a hitelességet és a láthatóságot. Kérj ellenőrzést az adminisztrátoroktól.
@@ -529,7 +529,7 @@ function VerificationRequest({ onSubmit, businessType }: { onSubmit: (msg: strin
             className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm resize-none" />
         </div>
         <button type="submit" disabled={message.trim().length < 10 || sending}
-          className="w-full py-3 glass-pill-active text-emerald-300 rounded-xl font-medium text-sm disabled:opacity-40 disabled:cursor-not-allowed">
+          className="w-full py-3 glass-pill-active text-[#d4af37] rounded-xl font-medium text-sm disabled:opacity-40 disabled:cursor-not-allowed">
           {sending ? 'Küldés...' : 'Kérelem beküldése'}
         </button>
       </form>

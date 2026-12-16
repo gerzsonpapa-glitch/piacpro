@@ -66,7 +66,7 @@ function DonationCard({ donation }: { donation: Donation }) {
         )}
         <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/80 to-transparent" />
         {donation.is_verified && (
-          <div className="absolute top-3 left-3 flex items-center gap-1 bg-emerald-500/90 px-2 py-1 rounded-lg text-white text-[10px] font-bold">
+          <div className="absolute top-3 left-3 flex items-center gap-1 bg-[#0e6b4f]/90 px-2 py-1 rounded-lg text-white text-[10px] font-bold">
             <CheckCircle2 className="w-3 h-3" />Hitelesített
           </div>
         )}
@@ -263,7 +263,7 @@ export default function DonationsPage() {
         {[
           { label: 'Aktív kampány', value: donations.length, icon: Target, color: 'text-rose-400' },
           { label: 'Összegyűlt', value: `${totalRaised.toLocaleString('hu-HU')} Ft`, icon: Heart, color: 'text-pink-400' },
-          { label: 'Hitelesített', value: donations.filter((d) => d.is_verified).length, icon: CheckCircle2, color: 'text-emerald-400' },
+          { label: 'Hitelesített', value: donations.filter((d) => d.is_verified).length, icon: CheckCircle2, color: 'text-[#35a37c]' },
         ].map(({ label, value, icon: Icon, color }) => (
           <div key={label} className="glass-bubble rounded-2xl p-4 text-center">
             <Icon className={`w-5 h-5 ${color} mx-auto mb-1.5`} />
@@ -277,8 +277,8 @@ export default function DonationsPage() {
       <section className="glass rounded-3xl p-6 space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 bg-teal-500/15 border border-teal-500/20 rounded-xl flex items-center justify-center">
-              <HandHeart className="w-4 h-4 text-teal-400" />
+            <div className="w-9 h-9 bg-[#0e6b4f]/15 border border-teal-500/20 rounded-xl flex items-center justify-center">
+              <HandHeart className="w-4 h-4 text-[#35a37c]" />
             </div>
             <div>
               <h2 className="font-bold text-zinc-200">Ingyenes felajánlások</h2>
@@ -289,7 +289,7 @@ export default function DonationsPage() {
           </div>
           <button
             onClick={() => navigate('/offers/create')}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-teal-500/15 border border-teal-500/20 text-teal-400 text-xs font-semibold hover:bg-teal-500/25 transition-all"
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0e6b4f]/15 border border-teal-500/20 text-[#35a37c] text-xs font-semibold hover:bg-[#0e6b4f]/25 transition-all"
           >
             <Plus className="w-3.5 h-3.5" />Felajánlok
           </button>
@@ -301,7 +301,7 @@ export default function DonationsPage() {
             <p className="text-zinc-500 text-sm">Még nincs felajánlás — légy az első!</p>
             <button
               onClick={() => navigate('/offers/create')}
-              className="mx-auto flex items-center gap-2 px-5 py-2.5 rounded-xl bg-teal-500/15 border border-teal-500/20 text-teal-400 text-sm font-semibold hover:bg-teal-500/25 transition-all"
+              className="mx-auto flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0e6b4f]/15 border border-teal-500/20 text-[#35a37c] text-sm font-semibold hover:bg-[#0e6b4f]/25 transition-all"
             >
               <Plus className="w-4 h-4" />Felajánlok valamit ingyen
             </button>
@@ -313,11 +313,11 @@ export default function DonationsPage() {
               const isOwn = user?.id === o.user_id;
               return (
                 <div key={o.id} onClick={() => navigate(`/offers/${o.id}`)} className="glass-bubble rounded-2xl p-3.5 flex items-start gap-3 group cursor-pointer hover:bg-white/3 transition-colors">
-                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${isItem ? 'bg-teal-500/10' : 'bg-blue-500/10'}`}>
+                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${isItem ? 'bg-[#0e6b4f]/10' : 'bg-blue-500/10'}`}>
                     {o.images?.[0]
                       ? <img src={o.images[0]} alt="" className="w-full h-full object-cover rounded-xl" />
                       : isItem
-                        ? <Package className="w-4 h-4 text-teal-400" />
+                        ? <Package className="w-4 h-4 text-[#35a37c]" />
                         : <Wrench className="w-4 h-4 text-blue-400" />
                     }
                   </div>
@@ -325,7 +325,7 @@ export default function DonationsPage() {
                     <p className="text-sm font-semibold text-zinc-200 line-clamp-1">{o.title}</p>
                     <p className="text-xs text-zinc-500 line-clamp-1">{o.description}</p>
                     <div className="flex items-center gap-2 mt-1 text-[10px] text-zinc-600">
-                      <span className={`px-1.5 py-0.5 rounded-md ${isItem ? 'bg-teal-500/10 text-teal-500' : 'bg-blue-500/10 text-blue-500'}`}>
+                      <span className={`px-1.5 py-0.5 rounded-md ${isItem ? 'bg-[#0e6b4f]/10 text-teal-500' : 'bg-blue-500/10 text-blue-500'}`}>
                         {isItem ? 'Tárgy' : 'Szolgáltatás'}
                       </span>
                       {o.location && <span>{o.location}</span>}
@@ -346,7 +346,7 @@ export default function DonationsPage() {
                       <button
                         onClick={(e) => { e.stopPropagation(); handleContactOffer(o.user_id); }}
                         title="Üzenet a felajánlónak"
-                        className="p-1.5 rounded-lg bg-teal-500/10 hover:bg-teal-500/20 text-teal-500 hover:text-teal-400 transition-all"
+                        className="p-1.5 rounded-lg bg-[#0e6b4f]/10 hover:bg-[#0e6b4f]/20 text-teal-500 hover:text-[#35a37c] transition-all"
                       >
                         <MessageCircle className="w-3.5 h-3.5" />
                       </button>

@@ -21,12 +21,12 @@ const RANK_LEVELS = [
     req: '5+ tranzakció, 3+ értékelés',
   },
   {
-    level: 3, name: 'Tapasztalt', color: 'text-teal-400', bg: 'bg-teal-500/10 border-teal-500/20',
+    level: 3, name: 'Tapasztalt', color: 'text-[#35a37c]', bg: 'bg-[#0e6b4f]/10 border-teal-500/20',
     desc: 'Megbízható eladó/vevő. A közösség már ismeri és értékeli.',
     req: '20+ tranzakció, 4+ átlagos értékelés',
   },
   {
-    level: 4, name: 'Megbízható', color: 'text-emerald-400', bg: 'bg-emerald-500/10 border-emerald-500/20',
+    level: 4, name: 'Megbízható', color: 'text-[#35a37c]', bg: 'bg-[#0e6b4f]/10 border-[#0e6b4f]/20',
     desc: 'Kiemelkedő megbízhatóság. Zöld pecsét jelzi a profil hitelességét.',
     req: '50+ tranzakció, 4.5+ átlag, 3+ hónap aktivitás',
   },
@@ -41,7 +41,7 @@ const FEATURES = [
   {
     icon: ShoppingBag,
     title: 'Hirdetések',
-    color: 'text-emerald-400',
+    color: 'text-[#35a37c]',
     points: [
       'Ingyen feladható apróhirdetések bármilyen kategóriában',
       'Max 8 kép + videó feltöltése hirdetésenként',
@@ -79,7 +79,7 @@ const FEATURES = [
   {
     icon: Store,
     title: 'Boltok',
-    color: 'text-teal-400',
+    color: 'text-[#35a37c]',
     points: [
       'Saját online bolt nyitása vállalkozásoknak',
       'Egyedi bolt URL, logó, bemutatkozás, nyitvatartás',
@@ -115,7 +115,7 @@ const FEATURES = [
   {
     icon: HandHeart,
     title: 'Ingyenes felajánlások',
-    color: 'text-teal-400',
+    color: 'text-[#35a37c]',
     points: [
       'Tárgy vagy szolgáltatás felajánlása teljesen ingyenesen',
       'Felajánlás opcionálisan kapcsolható adománygyűjtő kampányhoz',
@@ -151,7 +151,7 @@ const FEATURES = [
   {
     icon: Shield,
     title: 'Védelem — Pénzügyi tervezés',
-    color: 'text-emerald-400',
+    color: 'text-[#35a37c]',
     points: [
       'Nyugdíj-előtakarékosság és hosszú távú vagyonépítés',
       'Gyermekjövő: megtakarítás, tanulmány, induló tőke',
@@ -243,7 +243,7 @@ export default function Footer() {
       <div className="border-b border-white/5 bg-white/2">
         <div className="max-w-7xl mx-auto px-4 py-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start sm:items-center gap-2 text-zinc-400 text-sm min-w-0">
-            <ScrollText className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5 sm:mt-0" />
+            <ScrollText className="w-4 h-4 text-[#35a37c] flex-shrink-0 mt-0.5 sm:mt-0" />
             <span className="leading-snug">Útmutató és funkciók — hogyan használd a PiacPro-t?</span>
           </div>
           <button
@@ -264,7 +264,7 @@ export default function Footer() {
             {/* Feature overview */}
             <div>
               <h2 className="text-base font-bold text-zinc-100 mb-6 flex items-center gap-2">
-                <Zap className="w-5 h-5 text-emerald-400" />
+                <Zap className="w-5 h-5 text-[#35a37c]" />
                 Platform funkciók
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -312,8 +312,8 @@ export default function Footer() {
 
             {/* AI feature note */}
             <div className="flex items-start gap-4 glass rounded-2xl p-5">
-              <div className="w-10 h-10 bg-emerald-500/10 border border-emerald-500/20 rounded-xl flex items-center justify-center flex-shrink-0">
-                <Sparkles className="w-5 h-5 text-emerald-400" />
+              <div className="w-10 h-10 bg-[#0e6b4f]/10 border border-[#0e6b4f]/20 rounded-xl flex items-center justify-center flex-shrink-0">
+                <Sparkles className="w-5 h-5 text-[#35a37c]" />
               </div>
               <div>
                 <h3 className="font-semibold text-zinc-100 text-sm mb-1">AI Hirdetés Asszisztens</h3>
@@ -352,10 +352,10 @@ export default function Footer() {
           <div className="col-span-2 sm:col-span-1">
             <button onClick={() => navigate('/')} className="flex items-center gap-2.5 mb-3 hover:opacity-80 transition-opacity">
               <div className="w-8 h-8 glass-bubble rounded-xl flex items-center justify-center">
-                <ShoppingBag className="w-4 h-4 text-emerald-400" />
+                <ShoppingBag className="w-4 h-4 text-[#35a37c]" />
               </div>
               <span className="text-lg font-bold tracking-tight">
-                Piac<span className="text-emerald-400">Pro</span>
+                Piac<span className="text-[#35a37c]">Pro</span>
               </span>
             </button>
             <PiacEditable editKey="footer.tagline" as="p" className="text-zinc-500 text-sm leading-relaxed">
@@ -416,13 +416,13 @@ export default function Footer() {
               </li>
               <li>
                 <button onClick={() => navigate('/hogyan-mukodik')}
-                  className="flex items-center gap-1.5 text-zinc-400 hover:text-emerald-400 text-sm transition-colors">
+                  className="flex items-center gap-1.5 text-zinc-400 hover:text-[#35a37c] text-sm transition-colors">
                   <ScrollText className="w-3.5 h-3.5" aria-hidden="true" />Hogyan működik?
                 </button>
               </li>
               <li>
                 <button onClick={() => setShowGuide(true)}
-                  className="flex items-center gap-1.5 text-zinc-400 hover:text-emerald-400 text-sm transition-colors">
+                  className="flex items-center gap-1.5 text-zinc-400 hover:text-[#35a37c] text-sm transition-colors">
                   <ScrollText className="w-3.5 h-3.5" aria-hidden="true" />Használati útmutató
                 </button>
               </li>

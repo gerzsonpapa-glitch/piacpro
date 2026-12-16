@@ -41,11 +41,11 @@ export function ImageUrlField({
         />
         <label
           className={`flex items-center justify-center w-11 h-11 rounded-xl border border-dashed cursor-pointer transition-colors ${
-            uploading ? 'border-[#0f766e]/40 opacity-60' : 'border-white/15 hover:border-[#0f766e]/40'
+            uploading ? 'border-[#0e6b4f]/40 opacity-60' : 'border-white/15 hover:border-[#0e6b4f]/40'
           }`}
         >
           {uploading ? (
-            <Loader2 className="w-4 h-4 text-[#0f766e] animate-spin" />
+            <Loader2 className="w-4 h-4 text-[#0e6b4f] animate-spin" />
           ) : (
             <Upload className="w-4 h-4 text-zinc-500" />
           )}

@@ -73,7 +73,7 @@ function PageLoader() {
     <div className="min-h-[50vh] flex items-center justify-center px-4">
       <div className="flex flex-col items-center gap-3">
         <div
-          className="w-9 h-9 rounded-full border-2 border-[#0f766e]/30 border-t-[#0f766e] animate-spin"
+          className="w-9 h-9 rounded-full border-2 border-[#0e6b4f]/30 border-t-[#0e6b4f] animate-spin"
           aria-hidden
         />
         <p className="text-sm text-zinc-500">Betöltés…</p>

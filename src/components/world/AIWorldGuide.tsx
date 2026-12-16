@@ -47,7 +47,7 @@ export default function AIWorldGuide() {
         aria-label="PiacPro AI Guide"
       >
         <Bot className="w-5 h-5 text-cyan-300" />
-        <span className="world-ai-pulse absolute top-0.5 right-0.5 w-2 h-2 rounded-full bg-[#0f766e]" />
+        <span className="world-ai-pulse absolute top-0.5 right-0.5 w-2 h-2 rounded-full bg-[#0e6b4f]" />
       </motion.button>
 
       <AnimatePresence>
@@ -121,8 +121,8 @@ export default function AIWorldGuide() {
                 <button
                   type="button"
                   onClick={() => { navigate('/piac-ai'); setOpen(false); }}
-                  className="w-full mt-2 py-3 rounded-2xl text-sm font-bold text-[#07111f] flex items-center justify-center gap-2 world-btn-glow"
-                  style={{ background: 'linear-gradient(135deg, #0f766e, #06B6D4)' }}
+                  className="w-full mt-2 py-3 rounded-2xl text-sm font-bold text-[#07130f] flex items-center justify-center gap-2 world-btn-glow"
+                  style={{ background: 'linear-gradient(135deg, #0e6b4f, #06B6D4)' }}
                 >
                   <Bot className="w-4 h-4" /> Teljes AI chat
                 </button>
