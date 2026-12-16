@@ -3820,3 +3820,13 @@ body{background:linear-gradient(180deg,#143326,#0d2419 55%,#0a1d14)!important}
 .glass-pill{background:rgba(18,38,28,.9)!important;border:1px solid rgba(212,175,55,.16)!important;color:#e9dfc9!important}
 .glass-pill-active{background:#0e6b4f!important;color:#fff!important;border:1px solid rgba(212,175,55,.45)!important}
 h1{color:#f7f2e7}
+
+/* Világos prémium arculat — elefántcsont alap, kevés zöld, arany részlet */
+body{background:#f6f1e7!important;color:#17211b!important}
+.world-zone-header,.glass,.glass-strong,.glass-bubble{background:#fffdf8!important;border:1px solid #e5d9bd!important;box-shadow:0 18px 45px rgba(60,45,20,.10)!important;color:#17211b!important}
+.glass-pill{background:#fffdf8!important;border:1px solid #ddd2b8!important;color:#24352b!important}
+.glass-pill-active{background:#0e6b4f!important;color:#fff!important}
+input,select,textarea{background:#fff!important;color:#17211b!important;border:1px solid #d8cdb2!important}
+h1,h2,h3{color:#17211b!important}
+.text-zinc-100,.text-zinc-200,.text-zinc-300{color:#24352b!important}
+.text-zinc-400,.text-zinc-500{color:#5d6b61!important}
