@@ -3812,3 +3812,5 @@ button{font-weight:700}
 a{color:#e9dfc9}
 .text-zinc-500,.text-zinc-400{color:#b7c6bb!important}
 .rounded-2xl,.rounded-3xl{box-shadow:0 18px 50px rgba(0,0,0,.28)}
+
+body{background:linear-gradient(180deg,#143326,#0d2419 55%,#0a1d14)!important}

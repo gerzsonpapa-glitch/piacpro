@@ -35,8 +35,8 @@ export default function HomePageClean() {
           <p className="text-sm font-bold uppercase tracking-[0.2em] text-[#d4af37]">🇭🇺 Magyar közösségi piactér</p>
           <h1 className="mx-auto mt-4 max-w-3xl text-4xl font-black leading-tight text-white sm:text-6xl">A magyarok piactere. Közelben, egy helyen.</h1>
           <p className="mx-auto mt-4 max-w-2xl text-base text-zinc-300 sm:text-lg">Adj el, vegyél, találj munkát, szakembert vagy helyi termelőt — egyszerűen, reklám nélkül.</p>
-          <form className="mx-auto mt-8 flex max-w-2xl gap-2 rounded-2xl bg-white p-2 shadow-2xl" onSubmit={(e) => { e.preventDefault(); navigate(`/search?q=${encodeURIComponent(query.trim())}`); }}>
-            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Mit keresel? Pl. kanapé, munka, villanyszerelő…" className="min-w-0 flex-1 px-3 text-base text-zinc-900 outline-none" />
+          <form className="mx-auto mt-8 flex max-w-2xl gap-2 rounded-2xl bg-[#12261c] p-2 border border-[#d4af37]/30 shadow-2xl" onSubmit={(e) => { e.preventDefault(); navigate(`/search?q=${encodeURIComponent(query.trim())}`); }}>
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Mit keresel? Pl. kanapé, munka, villanyszerelő…" className="min-w-0 flex-1 px-3 text-base text-white outline-none" />
             <button className="flex items-center gap-2 rounded-xl bg-[#0e6b4f] px-4 py-3 font-bold text-white"><Search className="h-5 w-5" /><span className="hidden sm:inline">Keresés</span></button>
           </form>
           <div className="mt-5 flex flex-wrap justify-center gap-3">
