@@ -77,18 +77,6 @@ const FEATURES = [
     ],
   },
   {
-    icon: Store,
-    title: 'Boltok',
-    color: 'text-[#35a37c]',
-    points: [
-      'Saját online bolt nyitása vállalkozásoknak',
-      'Egyedi bolt URL, logó, bemutatkozás, nyitvatartás',
-      'Korlátlan termék feltöltés képekkel',
-      'Kedvezmény és akciós ár beállítása',
-      'Üzenet küldés közvetlenül a boltnak',
-    ],
-  },
-  {
     icon: Leaf,
     title: 'Termelők',
     color: 'text-lime-400',
@@ -101,66 +89,14 @@ const FEATURES = [
     ],
   },
   {
-    icon: Heart,
-    title: 'Adománygyűjtés',
-    color: 'text-rose-400',
-    points: [
-      'Adománygyűjtő kampány indítása ingyenesen, bejelentkezés után',
-      'Cél összeg, képek, helyszín és leírás megadható',
-      'A kampányhoz felajánlások kapcsolhatók (tárgy, szolgáltatás)',
-      'Kampány lezárása, szerkesztése, törlése a szervező által',
-      'Hitelesített (zöld pipa) kampányok admin által ellenőrzöttek',
-    ],
-  },
-  {
-    icon: HandHeart,
-    title: 'Ingyenes felajánlások',
-    color: 'text-[#35a37c]',
-    points: [
-      'Tárgy vagy szolgáltatás felajánlása teljesen ingyenesen',
-      'Felajánlás opcionálisan kapcsolható adománygyűjtő kampányhoz',
-      'Képek feltöltése (max 3), helyszín és leírás megadható',
-      'Bárki igényelheti az "Igénylés" gombbal',
-      'A felajánló kezelheti: teljesítettnek jelöl, töröl, újraaktivál',
-    ],
-  },
-  {
     icon: MessageCircle,
     title: 'Üzenetküldés',
     color: 'text-emerald-400',
     points: [
       'Valós idejű chat eladóval/vevővel',
       'Automatikus értesítés új üzenetnél',
-      'Hirdetéshez, bolthoz, felajánláshoz, adománygyűjtőhöz kötött chat',
-      'Olvasott visszaigazolás (kék pipa)',
-    ],
-  },
-  {
-    icon: MessageCircle,
-    title: 'Közösségi Fórum',
-    color: 'text-emerald-400',
-    points: [
-      'Kategóriák: Általános, Kérdések, Piactér tippek, Ötletek, Hirdetések',
-      'Téma létrehozása, válaszolás, idézés (reply-to)',
-      'Reakciók: Tetszik, Szuper, Vicces, Hasznos',
-      'Megoldásnak jelölés — a legjobb válasz kiemelve',
-      'Szerkesztés és törlés saját hozzászólásoknál',
-      'Bug tracker & fejlesztési ötlet beküldés státuszkövetéssel',
-    ],
-  },
-  {
-    icon: Shield,
-    title: 'Védelem — Pénzügyi tervezés',
-    color: 'text-[#35a37c]',
-    points: [
-      'Nyugdíj-előtakarékosság és hosszú távú vagyonépítés',
-      'Gyermekjövő: megtakarítás, tanulmány, induló tőke',
-      'Hiteltermékek: lakáshitel, CSOK, hitelkiváltás',
-      'Életbiztosítás, vagyonvédelem, KKV megoldások',
-      'Online KGFB kötés, gépjármű asszisztencia, utasbiztosítás',
-      'Adókedvezmény és visszatérítés optimalizálás',
-      'Személyes tanácsadó: Ákom László Zsolt OVB fiókvezető',
-      'Közvetlen kapcsolatfelvétel: telefon, email, kontakt form',
+      'Hirdetéshez és vállalkozáshoz kötött chat',
+      'Olvasott visszaigazolás',
     ],
   },
 ];
@@ -185,26 +121,6 @@ const GUIDE_SECTIONS = [
   {
     title: 'Hogyan leszek Termelő?',
     content: 'A Termelők oldalon kattints a "Jelentkezés termelőnek" gombra. Töltsd ki az adatokat (név, kategóriák, telephely, bemutatkozás). Az admin jóváhagyja a kérelmet. Jóváhagyás után saját termelői profilod lesz termékek feltöltésével.',
-  },
-  {
-    title: 'Hogyan nyithatok boltot?',
-    content: 'Boltnyitáshoz admin engedély szükséges. Vedd fel a kapcsolatot az adminisztrátorral. Engedély után a "Saját boltom" menüponton keresztül hozhatod létre a boltot: add meg a nevet, leírást, logót és nyitvatartást.',
-  },
-  {
-    title: 'Hogyan indíthatok adománygyűjtő kampányt?',
-    content: 'Az "Adományok" oldalon kattints a "+ Kampány indítása" gombra. Add meg a kampány nevét, leírást, célösszeget és képeket. Alap szintű fióknál az admin jóváhagyása szükséges. Magasabb rangú (3+) felhasználók kampánya azonnal megjelenik. A kampányhoz felajánlásokat is lehet csatolni.',
-  },
-  {
-    title: 'Hogyan ajánlhatok fel valamit ingyen?',
-    content: 'Az "Adományok" oldalon kattints a "+ Felajánlok valamit" gombra. Válaszd ki, hogy tárgyat vagy szolgáltatást ajánlasz. Add meg a leírást, helyszínt, feltöltj képet (opcionális). A felajánlást bárki igényelheti, te pedig a saját felajánlásod oldalán kezelheted: teljesítettnek jelölheted, törölheted vagy visszaállíthatod aktívra.',
-  },
-  {
-    title: 'Mi a Védelem modul és mire jó?',
-    content: 'A Védelem a piactértől független pénzügyi tanácsadási modul. A főoldali torony pinre vagy a /vedelem oldalra kattintva éred el. Segít nyugdíj-, biztosítási, hitel-, gyermekjövő- és vállalkozói kérdésekben Ákom László Zsolt OVB tanácsadón keresztül. Nem helyettesíti a hirdetés-vásárlást — külön szolgáltatás, ingyenes első kapcsolatfelvétellel.',
-  },
-  {
-    title: 'Hogyan használjam a Védelem modult?',
-    content: '1. Nyisd meg a Védelem oldalt (főoldali pin vagy menü). 2. Válaszd ki élethelyzeted (pl. „Lakást vennék”) VAGY kattints egy kategóriára (nyugdíj, KGFB, életbiztosítás stb.). 3. A „Tovább” gomb az OVB tanácsadó oldalára visz. 4. Kérdésedet az oldal alján lévő űrlapon is elküldheted — telefonon vagy e-mailben válaszol a tanácsadó. Nincs kötelezettség, nincs nyomás.',
   },
 ];
 
