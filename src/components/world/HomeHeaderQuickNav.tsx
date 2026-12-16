@@ -18,7 +18,6 @@ export default function HomeHeaderQuickNav({ compact = false }: { compact?: bool
     { icon: User, label: 'Profilom', path: profilePath, match: path === profilePath },
     { icon: MessageCircle, label: 'Üzenetek', path: '/messages', badge: unreadCount, match: path === '/messages' },
     { icon: PlusCircle, label: 'Hirdetés feladása', path: '/create', match: path === '/create' },
-    { icon: Shield, label: 'Védelem', path: '/vedelem', match: path === '/vedelem' },
     ...(isAdmin
       ? [{ icon: LayoutDashboard, label: 'Admin vezérlő', path: '/admin', match: path === '/admin' }]
       : []),
@@ -41,7 +40,7 @@ export default function HomeHeaderQuickNav({ compact = false }: { compact?: bool
             title={item.label}
             className={`home-header-quick-nav__btn flex items-center gap-1.5 px-2 py-1.5 rounded-xl text-[10px] font-semibold whitespace-nowrap transition-colors ${
               item.match
-                ? 'bg-[#00C896]/15 text-[#00C896] border border-[#00C896]/30'
+                ? 'bg-[#0e6b4f]/15 text-[#0e6b4f] border border-[#0e6b4f]/30'
                 : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.05] border border-transparent'
             }`}
           >

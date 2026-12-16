@@ -172,7 +172,7 @@ function ProductForm({
             </div>
           ))}
           {images.length < 6 && (
-            <label className="aspect-square rounded-xl glass-subtle border-2 border-dashed border-white/10 hover:border-emerald-500/40 flex flex-col items-center justify-center cursor-pointer transition-all">
+            <label className="aspect-square rounded-xl glass-subtle border-2 border-dashed border-white/10 hover:border-[#0e6b4f]/40 flex flex-col items-center justify-center cursor-pointer transition-all">
               <Upload className="w-5 h-5 text-zinc-500 mb-1" />
               <span className="text-[10px] text-zinc-500">{uploading ? '...' : 'Kép'}</span>
               <input type="file" accept="image/*" onChange={uploadImage} className="hidden" disabled={uploading} />
@@ -183,7 +183,7 @@ function ProductForm({
 
       <div className="flex gap-2 pt-1">
         <button onClick={save} disabled={saving || !name || !price}
-          className="flex-1 py-2.5 glass-pill-active text-emerald-300 rounded-xl text-sm font-semibold disabled:opacity-50 flex items-center justify-center gap-2">
+          className="flex-1 py-2.5 glass-pill-active text-[#d4af37] rounded-xl text-sm font-semibold disabled:opacity-50 flex items-center justify-center gap-2">
           <Save className="w-4 h-4" />{saving ? 'Mentés...' : 'Mentés'}
         </button>
         <button onClick={onCancel} className="px-4 py-2.5 glass-pill text-zinc-400 hover:text-zinc-200 rounded-xl text-sm transition-colors">
@@ -270,7 +270,7 @@ function PromoForm({
 
       <div className="flex gap-2 pt-1">
         <button onClick={save} disabled={saving || !title}
-          className="flex-1 py-2.5 glass-pill-active text-emerald-300 rounded-xl text-sm font-semibold disabled:opacity-50 flex items-center justify-center gap-2">
+          className="flex-1 py-2.5 glass-pill-active text-[#d4af37] rounded-xl text-sm font-semibold disabled:opacity-50 flex items-center justify-center gap-2">
           <Save className="w-4 h-4" />{saving ? 'Mentés...' : 'Mentés'}
         </button>
         <button onClick={onCancel} className="px-4 py-2.5 glass-pill text-zinc-400 hover:text-zinc-200 rounded-xl text-sm transition-colors">
@@ -497,7 +497,7 @@ export default function ShopDashboardPage() {
           <p className="text-zinc-400 text-sm leading-relaxed">
             Bolt létrehozásához az adminisztrátor jóváhagyása szükséges. Vedd fel a kapcsolatot az oldal üzemeltetőjével, hogy megkapd a jogosultságot.
           </p>
-          <button onClick={() => navigate('/shops')} className="mt-2 glass-pill text-emerald-400 hover:text-emerald-300 px-5 py-2.5 rounded-xl text-sm transition-colors">
+          <button onClick={() => navigate('/shops')} className="mt-2 glass-pill text-[#35a37c] hover:text-[#d4af37] px-5 py-2.5 rounded-xl text-sm transition-colors">
             Boltok böngészése
           </button>
         </div>
@@ -512,12 +512,12 @@ export default function ShopDashboardPage() {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 glass-bubble rounded-xl flex items-center justify-center">
-            <Store className="w-5 h-5 text-emerald-400" />
+            <Store className="w-5 h-5 text-[#35a37c]" />
           </div>
           <div>
             <h1 className="text-xl font-bold">{shop ? shop.name : 'Bolt kezelése'}</h1>
             {shop && (
-              <button onClick={() => navigate(`/shops/${shop.slug}`)} className="text-xs text-emerald-400 hover:text-emerald-300 transition-colors">
+              <button onClick={() => navigate(`/shops/${shop.slug}`)} className="text-xs text-[#35a37c] hover:text-[#d4af37] transition-colors">
                 Bolt megtekintése →
               </button>
             )}
@@ -525,7 +525,7 @@ export default function ShopDashboardPage() {
         </div>
         <div className="flex items-center gap-2">
           {shop?.is_verified && (
-            <span className="flex items-center gap-1 text-xs text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-full">
+            <span className="flex items-center gap-1 text-xs text-[#d4af37] bg-[#0e6b4f]/10 border border-[#0e6b4f]/20 px-2.5 py-1 rounded-full">
               <ShieldCheck className="w-3.5 h-3.5" />Hitelesített
             </span>
           )}
@@ -546,7 +546,7 @@ export default function ShopDashboardPage() {
           { value: 'promotions', label: `Akciók (${promotions.length})`, icon: Percent },
         ] as const).map(({ value, label, icon: Icon }) => (
           <button key={value} onClick={() => setTab(value)}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${tab === value ? 'glass-pill-active text-emerald-300' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}>
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${tab === value ? 'glass-pill-active text-[#d4af37]' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}>
             <Icon className="w-4 h-4" />{label}
           </button>
         ))}
@@ -556,10 +556,10 @@ export default function ShopDashboardPage() {
       {tab === 'info' && (
         <div className="glass rounded-3xl p-6 space-y-5">
           {!shop && (
-            <div className="flex items-start gap-3 p-4 bg-emerald-500/8 border border-emerald-500/20 rounded-2xl">
-              <Sparkles className="w-5 h-5 text-emerald-400 flex-shrink-0 mt-0.5" />
+            <div className="flex items-start gap-3 p-4 bg-[#0e6b4f]/8 border border-[#0e6b4f]/20 rounded-2xl">
+              <Sparkles className="w-5 h-5 text-[#35a37c] flex-shrink-0 mt-0.5" />
               <div>
-                <p className="text-sm font-semibold text-emerald-300">Nyiss boltot ingyen!</p>
+                <p className="text-sm font-semibold text-[#d4af37]">Nyiss boltot ingyen!</p>
                 <p className="text-xs text-zinc-400 mt-0.5 leading-relaxed">
                   Saját online boltban értékesítheted a termékeid és hirdedhetsz akciókat. A bolt különálló a piactértől.
                 </p>
@@ -575,7 +575,7 @@ export default function ShopDashboardPage() {
                 <div className="w-full aspect-square max-w-[100px] rounded-2xl overflow-hidden glass-bubble flex items-center justify-center">
                   {shopLogoUrl ? <img src={shopLogoUrl} alt="" className="w-full h-full object-cover" /> : <Store className="w-8 h-8 text-zinc-600" />}
                 </div>
-                <label className="mt-2 flex items-center gap-1.5 cursor-pointer text-xs text-emerald-400 hover:text-emerald-300 transition-colors">
+                <label className="mt-2 flex items-center gap-1.5 cursor-pointer text-xs text-[#35a37c] hover:text-[#d4af37] transition-colors">
                   <Upload className="w-3.5 h-3.5" />{uploadingLogo ? 'Feltöltés...' : 'Logó feltöltése'}
                   <input type="file" accept="image/*" onChange={(e) => uploadShopImage(e, 'logo')} className="hidden" disabled={uploadingLogo} />
                 </label>
@@ -586,7 +586,7 @@ export default function ShopDashboardPage() {
               <div className="w-full aspect-[3/1] rounded-2xl overflow-hidden glass-bubble flex items-center justify-center">
                 {shopBannerUrl ? <img src={shopBannerUrl} alt="" className="w-full h-full object-cover" /> : <ImageIcon className="w-8 h-8 text-zinc-600" />}
               </div>
-              <label className="mt-2 flex items-center gap-1.5 cursor-pointer text-xs text-emerald-400 hover:text-emerald-300 transition-colors">
+              <label className="mt-2 flex items-center gap-1.5 cursor-pointer text-xs text-[#35a37c] hover:text-[#d4af37] transition-colors">
                 <Upload className="w-3.5 h-3.5" />{uploadingBanner ? 'Feltöltés...' : 'Banner feltöltése'}
                 <input type="file" accept="image/*" onChange={(e) => uploadShopImage(e, 'banner')} className="hidden" disabled={uploadingBanner} />
               </label>
@@ -659,19 +659,19 @@ export default function ShopDashboardPage() {
 
           {/* Active toggle */}
           <button type="button" onClick={() => setShopIsActive((v) => !v)}
-            className={`flex items-center gap-3 w-full px-4 py-3 rounded-2xl border transition-all ${shopIsActive ? 'bg-emerald-500/10 border-emerald-500/30' : 'glass-pill border-transparent hover:border-white/10'}`}>
-            {shopIsActive ? <Eye className="w-5 h-5 text-emerald-400" /> : <EyeOff className="w-5 h-5 text-zinc-500" />}
+            className={`flex items-center gap-3 w-full px-4 py-3 rounded-2xl border transition-all ${shopIsActive ? 'bg-[#0e6b4f]/10 border-[#0e6b4f]/30' : 'glass-pill border-transparent hover:border-white/10'}`}>
+            {shopIsActive ? <Eye className="w-5 h-5 text-[#35a37c]" /> : <EyeOff className="w-5 h-5 text-zinc-500" />}
             <div className="flex-1 text-left">
-              <p className={`font-medium text-sm ${shopIsActive ? 'text-emerald-300' : 'text-zinc-400'}`}>{shopIsActive ? 'Bolt nyilvánosan látható' : 'Bolt elrejtve'}</p>
+              <p className={`font-medium text-sm ${shopIsActive ? 'text-[#d4af37]' : 'text-zinc-400'}`}>{shopIsActive ? 'Bolt nyilvánosan látható' : 'Bolt elrejtve'}</p>
               <p className="text-xs text-zinc-500">Kapcsold ki, ha átmenetileg nem fogadsz megrendelést</p>
             </div>
-            <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all ${shopIsActive ? 'bg-emerald-500 border-emerald-500' : 'border-zinc-600'}`}>
+            <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all ${shopIsActive ? 'bg-[#0e6b4f] border-[#0e6b4f]' : 'border-zinc-600'}`}>
               {shopIsActive && <span className="w-2 h-2 rounded-full bg-white block" />}
             </div>
           </button>
 
           <button onClick={saveShop} disabled={shopSaving || !shopName || !shopSlug}
-            className="w-full py-3 glass-pill-active text-emerald-300 font-semibold rounded-xl transition-all hover:scale-[1.01] disabled:opacity-50 flex items-center justify-center gap-2">
+            className="w-full py-3 glass-pill-active text-[#d4af37] font-semibold rounded-xl transition-all hover:scale-[1.01] disabled:opacity-50 flex items-center justify-center gap-2">
             <Save className="w-4 h-4" />{shopSaving ? 'Mentés...' : shop ? 'Bolt adatainak mentése' : 'Bolt létrehozása'}
           </button>
         </div>
@@ -689,7 +689,7 @@ export default function ShopDashboardPage() {
             />
           ) : (
             <button onClick={() => setEditingProduct('new')}
-              className="w-full py-3 flex items-center justify-center gap-2 glass-pill text-zinc-300 hover:text-emerald-300 rounded-2xl border border-dashed border-white/10 hover:border-emerald-500/30 transition-all text-sm font-medium">
+              className="w-full py-3 flex items-center justify-center gap-2 glass-pill text-zinc-300 hover:text-[#d4af37] rounded-2xl border border-dashed border-white/10 hover:border-[#0e6b4f]/30 transition-all text-sm font-medium">
               <Plus className="w-4 h-4" />Új termék hozzáadása
             </button>
           )}
@@ -719,7 +719,7 @@ export default function ShopDashboardPage() {
                       {product.is_featured && <Star className="w-3.5 h-3.5 text-amber-400 flex-shrink-0" />}
                     </div>
                     <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-                      <span className="text-emerald-400 text-sm font-semibold">{formatPrice(product.price)}</span>
+                      <span className="text-[#35a37c] text-sm font-semibold">{formatPrice(product.price)}</span>
                       {product.compare_at_price && product.compare_at_price > product.price && (
                         <>
                           <span className="text-xs text-zinc-600 line-through">{formatPrice(product.compare_at_price)}</span>
@@ -752,7 +752,7 @@ export default function ShopDashboardPage() {
                       {product.is_active ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
                     </button>
                     <button onClick={() => setEditingProduct(product)}
-                      className="w-8 h-8 glass-pill rounded-xl flex items-center justify-center text-zinc-500 hover:text-emerald-400 transition-colors">
+                      className="w-8 h-8 glass-pill rounded-xl flex items-center justify-center text-zinc-500 hover:text-[#35a37c] transition-colors">
                       <Edit2 className="w-4 h-4" />
                     </button>
                     <button onClick={() => deleteProduct(product.id)}
@@ -775,13 +775,13 @@ export default function ShopDashboardPage() {
                       placeholder="%" />
                     {quickDiscountPct && !isNaN(parseFloat(quickDiscountPct)) && parseFloat(quickDiscountPct) > 0 && parseFloat(quickDiscountPct) < 100 && (
                       <span className="text-xs text-zinc-400">
-                        → <span className="text-emerald-400 font-semibold">{formatPrice(Math.round(product.price * (1 - parseFloat(quickDiscountPct) / 100)))}</span>
+                        → <span className="text-[#35a37c] font-semibold">{formatPrice(Math.round(product.price * (1 - parseFloat(quickDiscountPct) / 100)))}</span>
                         <span className="text-zinc-600 ml-1">(volt: {formatPrice(product.price)})</span>
                       </span>
                     )}
                     <div className="ml-auto flex gap-1.5">
                       <button onClick={() => applyQuickDiscount(product)}
-                        className="px-3 py-1.5 glass-pill-active text-emerald-300 rounded-xl text-xs font-medium">
+                        className="px-3 py-1.5 glass-pill-active text-[#d4af37] rounded-xl text-xs font-medium">
                         Alkalmaz
                       </button>
                       <button onClick={() => setQuickDiscountProductId(null)}
@@ -809,7 +809,7 @@ export default function ShopDashboardPage() {
             />
           ) : (
             <button onClick={() => setEditingPromo('new')}
-              className="w-full py-3 flex items-center justify-center gap-2 glass-pill text-zinc-300 hover:text-emerald-300 rounded-2xl border border-dashed border-white/10 hover:border-emerald-500/30 transition-all text-sm font-medium">
+              className="w-full py-3 flex items-center justify-center gap-2 glass-pill text-zinc-300 hover:text-[#d4af37] rounded-2xl border border-dashed border-white/10 hover:border-[#0e6b4f]/30 transition-all text-sm font-medium">
               <Plus className="w-4 h-4" />Új akció létrehozása
             </button>
           )}
@@ -844,10 +844,10 @@ export default function ShopDashboardPage() {
                 <div className="flex items-center gap-1.5 flex-shrink-0">
                   <button onClick={() => togglePromoActive(promo)} title={promo.is_active ? 'Szüneteltetés' : 'Aktiválás'}
                     className="w-8 h-8 glass-pill rounded-xl flex items-center justify-center text-zinc-500 hover:text-zinc-200 transition-colors">
-                    {promo.is_active ? <Check className="w-4 h-4 text-emerald-400" /> : <Eye className="w-4 h-4" />}
+                    {promo.is_active ? <Check className="w-4 h-4 text-[#35a37c]" /> : <Eye className="w-4 h-4" />}
                   </button>
                   <button onClick={() => setEditingPromo(promo)}
-                    className="w-8 h-8 glass-pill rounded-xl flex items-center justify-center text-zinc-500 hover:text-emerald-400 transition-colors">
+                    className="w-8 h-8 glass-pill rounded-xl flex items-center justify-center text-zinc-500 hover:text-[#35a37c] transition-colors">
                     <Edit2 className="w-4 h-4" />
                   </button>
                   <button onClick={() => deletePromo(promo.id)}
@@ -866,7 +866,7 @@ export default function ShopDashboardPage() {
         <div className="text-center py-12 glass rounded-2xl">
           <Store className="w-8 h-8 text-zinc-700 mx-auto mb-2" />
           <p className="text-zinc-500 text-sm">Előbb hozd létre a boltot a "Bolt adatai" lapon.</p>
-          <button onClick={() => setTab('info')} className="mt-3 text-sm text-emerald-400 hover:text-emerald-300">Bolt adatai →</button>
+          <button onClick={() => setTab('info')} className="mt-3 text-sm text-[#35a37c] hover:text-[#d4af37]">Bolt adatai →</button>
         </div>
       )}
     </div>

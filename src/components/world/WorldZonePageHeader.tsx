@@ -25,7 +25,7 @@ export default function WorldZonePageHeader({
   showLiveCount = true,
   variant = 'glass',
 }: {
-  zoneId: WorldZoneId | 'admin';
+  zoneId: WorldZoneId | 'admin' | 'piac-ai';
   title: string;
   subtitle?: string;
   count?: number;
@@ -37,7 +37,7 @@ export default function WorldZonePageHeader({
   /** glass = csak szöveg a zóna háttér fölött (nincs dupla kép) */
   variant?: 'glass' | 'hero';
 }) {
-  const zone = zoneId === 'admin' ? ADMIN_ZONE : getZoneById(zoneId);
+  const zone = zoneId === 'admin' || zoneId === 'piac-ai' ? ADMIN_ZONE : getZoneById(zoneId);
   const { stats } = useLiveWorldStats();
   if (!zone) return null;
 
@@ -56,7 +56,7 @@ export default function WorldZonePageHeader({
         transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
         className={`world-zone-glass-header rounded-2xl border backdrop-blur-xl ${compact ? 'p-4' : 'p-5 md:p-6'}`}
         style={{
-          background: 'rgba(7,17,31,0.55)',
+          background: 'rgba(7,19,15,0.55)',
           borderColor: `${zone.color}33`,
           boxShadow: `0 8px 32px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.04)`,
         }}
@@ -112,7 +112,7 @@ export default function WorldZonePageHeader({
       <div
         className="page-hero-overlay absolute inset-0"
         style={{
-          background: `linear-gradient(to bottom, rgba(7,17,31,0.35) 0%, rgba(7,17,31,0.15) 40%, rgba(7,17,31,0.92) 100%), ${zone.gradient}`,
+          background: `linear-gradient(to bottom, rgba(7,19,15,0.35) 0%, rgba(7,19,15,0.15) 40%, rgba(7,19,15,0.92) 100%), ${zone.gradient}`,
         }}
       />
       <div className="absolute inset-0 grid-overlay opacity-30" />

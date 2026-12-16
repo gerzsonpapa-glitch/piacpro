@@ -24,7 +24,7 @@ function ShopCard({ shop }: { shop: Shop }) {
   const { navigate } = useRouter();
 
   return (
-    <div className="group text-left w-full glass-bubble rounded-3xl overflow-hidden transition-all duration-300 border border-transparent hover:border-emerald-500/20 flex flex-col">
+    <div className="group text-left w-full glass-bubble rounded-3xl overflow-hidden transition-all duration-300 border border-transparent hover:border-[#0e6b4f]/20 flex flex-col">
       <button type="button" onClick={() => navigate(`/shops/${shop.slug}`)} className="text-left w-full">
       {/* Image / Banner — same ratio as ListingCard */}
       <div className="relative aspect-[4/3] overflow-hidden bg-zinc-900">
@@ -45,13 +45,13 @@ function ShopCard({ shop }: { shop: Shop }) {
         <div className="absolute bottom-3 left-3 w-11 h-11 rounded-xl border-2 border-zinc-700 bg-zinc-800 overflow-hidden flex items-center justify-center shadow-lg">
           {shop.logo_url
             ? <img src={shop.logo_url} alt="" className="w-full h-full object-cover" />
-            : <Store className="w-5 h-5 text-emerald-400" />
+            : <Store className="w-5 h-5 text-[#35a37c]" />
           }
         </div>
 
         {/* Verified badge top-right */}
         {shop.is_verified && (
-          <span className="absolute top-2.5 right-2.5 flex items-center gap-1 glass-strong px-2 py-1 rounded-lg text-[10px] font-semibold text-emerald-300">
+          <span className="absolute top-2.5 right-2.5 flex items-center gap-1 glass-strong px-2 py-1 rounded-lg text-[10px] font-semibold text-[#d4af37]">
             <ShieldCheck className="w-3 h-3" />Hitelesített
           </span>
         )}
@@ -64,7 +64,7 @@ function ShopCard({ shop }: { shop: Shop }) {
 
       {/* Info */}
       <div className="p-4">
-        <h3 className="font-semibold text-zinc-100 truncate group-hover:text-emerald-300 transition-colors">
+        <h3 className="font-semibold text-zinc-100 truncate group-hover:text-[#d4af37] transition-colors">
           {shop.name}
         </h3>
         {shop.description && (
@@ -85,7 +85,7 @@ function ShopCard({ shop }: { shop: Shop }) {
         <button
           type="button"
           onClick={() => navigate(`/shops/${shop.slug}`)}
-          className="w-full py-2 rounded-xl glass-bubble text-zinc-300 text-xs font-medium hover:text-emerald-400 transition-colors flex items-center justify-center gap-1.5"
+          className="w-full py-2 rounded-xl glass-bubble text-zinc-300 text-xs font-medium hover:text-[#35a37c] transition-colors flex items-center justify-center gap-1.5"
         >
           <Store className="w-3.5 h-3.5" /> Bolt megnyitása
         </button>
@@ -152,7 +152,7 @@ export default function ShopsPage() {
               <button
                 onClick={() => navigate('/my-shop')}
                 className="flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-sm transition-all hover:scale-[1.03]"
-                style={{ background: 'linear-gradient(135deg, #f59e0b, #d97706)', color: '#07111f' }}
+                style={{ background: 'linear-gradient(135deg, #c49a3a, #c49a3a)', color: '#07130f' }}
               >
                 <Store className="w-4 h-4" />
                 Saját boltom
@@ -190,7 +190,7 @@ export default function ShopsPage() {
           <button
             key={value}
             onClick={() => setCategory(category === value ? '' : value)}
-            className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${category === value ? 'bg-emerald-500/15 border border-emerald-500/30 text-emerald-300' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}
+            className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${category === value ? 'bg-[#0e6b4f]/15 border border-[#0e6b4f]/30 text-[#d4af37]' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}
           >
             {label}
           </button>
@@ -221,7 +221,7 @@ export default function ShopsPage() {
           <Store className="w-10 h-10 text-zinc-700 mx-auto mb-3" />
           <p className="text-zinc-500">{search || category ? 'Nincs találat' : 'Még nincsenek boltok'}</p>
           {(search || category) && (
-            <button onClick={() => { setSearch(''); setCategory(''); }} className="mt-3 text-sm text-emerald-400 hover:text-emerald-300">
+            <button onClick={() => { setSearch(''); setCategory(''); }} className="mt-3 text-sm text-[#35a37c] hover:text-[#d4af37]">
               Szűrők törlése
             </button>
           )}

@@ -11,25 +11,25 @@ const BENEFITS = [
     icon: Shield,
     title: 'Biztonságos és hiteles',
     text: 'Ellenőrzött profilok, értékelések és megbízhatósági rendszer — ismerd meg eladódat vagy vevődet.',
-    color: '#00E676',
+    color: '#0e6b4f',
   },
   {
     icon: Zap,
     title: 'Minden egy helyen',
     text: 'Hirdetés, licit, állás, adomány, termelők és helyi boltok — nem kell tíz külön oldal.',
-    color: '#FBBF24',
+    color: '#d4af37',
   },
   {
     icon: Users,
     title: 'Magyar közösség',
     text: 'Magyar nyelvű piactér, ahol helyiek adnak el, vesznek és segítenek egymásnak.',
-    color: '#38BDF8',
+    color: '#35a37c',
   },
   {
     icon: Heart,
     title: 'Ingyenes indulás',
     text: 'Regisztráció és hirdetésfeladás díjmentes — csak azt használod, amire szükséged van.',
-    color: '#F472B6',
+    color: '#9b2226',
   },
   {
     icon: Store,
@@ -41,7 +41,7 @@ const BENEFITS = [
     icon: CheckCircle2,
     title: 'Modern élmény',
     text: 'Élő statisztikák, azonnali üzenet, PiacAI asszisztens — nem egy unalmas hirdetőoldal.',
-    color: '#A855F7',
+    color: '#8a6d3b',
   },
 ];
 
@@ -72,7 +72,7 @@ export default function HomeInfoScroll({
       <div className="max-w-[1200px] mx-auto px-4 py-12 md:py-16 space-y-14 md:space-y-16">
         {/* Miért PiacPro */}
         <div className="text-center max-w-2xl mx-auto space-y-3">
-          <p className="text-[11px] font-black uppercase tracking-[0.2em] text-[#00C896]/90">
+          <p className="text-[11px] font-black uppercase tracking-[0.2em] text-[#0e6b4f]/90">
             Miért a PiacPro?
           </p>
           <h2 className="text-2xl md:text-3xl font-black text-white leading-tight">
@@ -90,7 +90,7 @@ export default function HomeInfoScroll({
               key={s.label}
               className="home-glass-panel rounded-2xl p-4 text-center"
             >
-              <p className="text-2xl md:text-3xl font-black text-[#00C896] tabular-nums">
+              <p className="text-2xl md:text-3xl font-black text-[#0e6b4f] tabular-nums">
                 {stats.loading ? '…' : s.value.toLocaleString('hu-HU')}
               </p>
               <p className="text-[11px] text-zinc-500 mt-1">{s.label}</p>
@@ -138,16 +138,16 @@ export default function HomeInfoScroll({
               <button
                 type="button"
                 onClick={() => navigate('/register')}
-                className="px-7 py-3 rounded-xl font-bold text-sm text-[#07111f]"
-                style={{ background: 'linear-gradient(135deg, #00C896, #00A67E)', boxShadow: '0 0 24px rgba(0,200,150,0.35)' }}
+                className="px-7 py-3 rounded-xl font-bold text-sm text-[#07130f]"
+                style={{ background: 'linear-gradient(135deg, #0e6b4f, #0e6b4f)', boxShadow: '0 0 24px rgba(14,107,79,0.35)' }}
               >
                 Regisztráció — ingyenes
               </button>
               <button
                 type="button"
                 onClick={() => navigate('/login')}
-                className="px-6 py-3 rounded-xl text-sm font-semibold text-[#00C896]"
-                style={{ border: '1px solid rgba(0,200,150,0.3)', background: 'rgba(0,200,150,0.06)' }}
+                className="px-6 py-3 rounded-xl text-sm font-semibold text-[#0e6b4f]"
+                style={{ border: '1px solid rgba(14,107,79,0.3)', background: 'rgba(14,107,79,0.06)' }}
               >
                 Bejelentkezés
               </button>

@@ -16,17 +16,17 @@ const RANK_LEVELS = [
     req: 'Regisztráció után automatikusan',
   },
   {
-    level: 2, name: 'Aktív', color: 'text-blue-400', bg: 'bg-blue-500/10 border-blue-500/20',
+    level: 2, name: 'Aktív', color: 'text-emerald-400', bg: 'bg-emerald-500/10 border-emerald-500/20',
     desc: 'Rendszeres részvétel a piacon. Értékelések gyűjtése, sikeres tranzakciók.',
     req: '5+ tranzakció, 3+ értékelés',
   },
   {
-    level: 3, name: 'Tapasztalt', color: 'text-teal-400', bg: 'bg-teal-500/10 border-teal-500/20',
+    level: 3, name: 'Tapasztalt', color: 'text-[#35a37c]', bg: 'bg-[#0e6b4f]/10 border-teal-500/20',
     desc: 'Megbízható eladó/vevő. A közösség már ismeri és értékeli.',
     req: '20+ tranzakció, 4+ átlagos értékelés',
   },
   {
-    level: 4, name: 'Megbízható', color: 'text-emerald-400', bg: 'bg-emerald-500/10 border-emerald-500/20',
+    level: 4, name: 'Megbízható', color: 'text-[#35a37c]', bg: 'bg-[#0e6b4f]/10 border-[#0e6b4f]/20',
     desc: 'Kiemelkedő megbízhatóság. Zöld pecsét jelzi a profil hitelességét.',
     req: '50+ tranzakció, 4.5+ átlag, 3+ hónap aktivitás',
   },
@@ -41,7 +41,7 @@ const FEATURES = [
   {
     icon: ShoppingBag,
     title: 'Hirdetések',
-    color: 'text-emerald-400',
+    color: 'text-[#35a37c]',
     points: [
       'Ingyen feladható apróhirdetések bármilyen kategóriában',
       'Max 8 kép + videó feltöltése hirdetésenként',
@@ -67,25 +67,13 @@ const FEATURES = [
   {
     icon: Briefcase,
     title: 'Álláskeresés',
-    color: 'text-sky-400',
+    color: 'text-emerald-400',
     points: [
       'Álláshirdetések feladása cégeknek és vállalkozóknak',
       'Munkakeresési hirdetések — mutasd meg magad a munkáltatóknak',
       'Kategóriák: fizikai munka, IT, egészségügy, oktatás, stb.',
       'Helyszín, fizetési sáv, foglalkoztatás típusa megadható',
       'Elérhetőség csak bejelentkezett felhasználóknak látható',
-    ],
-  },
-  {
-    icon: Store,
-    title: 'Boltok',
-    color: 'text-teal-400',
-    points: [
-      'Saját online bolt nyitása vállalkozásoknak',
-      'Egyedi bolt URL, logó, bemutatkozás, nyitvatartás',
-      'Korlátlan termék feltöltés képekkel',
-      'Kedvezmény és akciós ár beállítása',
-      'Üzenet küldés közvetlenül a boltnak',
     ],
   },
   {
@@ -101,66 +89,14 @@ const FEATURES = [
     ],
   },
   {
-    icon: Heart,
-    title: 'Adománygyűjtés',
-    color: 'text-rose-400',
-    points: [
-      'Adománygyűjtő kampány indítása ingyenesen, bejelentkezés után',
-      'Cél összeg, képek, helyszín és leírás megadható',
-      'A kampányhoz felajánlások kapcsolhatók (tárgy, szolgáltatás)',
-      'Kampány lezárása, szerkesztése, törlése a szervező által',
-      'Hitelesített (zöld pipa) kampányok admin által ellenőrzöttek',
-    ],
-  },
-  {
-    icon: HandHeart,
-    title: 'Ingyenes felajánlások',
-    color: 'text-teal-400',
-    points: [
-      'Tárgy vagy szolgáltatás felajánlása teljesen ingyenesen',
-      'Felajánlás opcionálisan kapcsolható adománygyűjtő kampányhoz',
-      'Képek feltöltése (max 3), helyszín és leírás megadható',
-      'Bárki igényelheti az "Igénylés" gombbal',
-      'A felajánló kezelheti: teljesítettnek jelöl, töröl, újraaktivál',
-    ],
-  },
-  {
     icon: MessageCircle,
     title: 'Üzenetküldés',
-    color: 'text-blue-400',
+    color: 'text-emerald-400',
     points: [
       'Valós idejű chat eladóval/vevővel',
       'Automatikus értesítés új üzenetnél',
-      'Hirdetéshez, bolthoz, felajánláshoz, adománygyűjtőhöz kötött chat',
-      'Olvasott visszaigazolás (kék pipa)',
-    ],
-  },
-  {
-    icon: MessageCircle,
-    title: 'Közösségi Fórum',
-    color: 'text-sky-400',
-    points: [
-      'Kategóriák: Általános, Kérdések, Piactér tippek, Ötletek, Hirdetések',
-      'Téma létrehozása, válaszolás, idézés (reply-to)',
-      'Reakciók: Tetszik, Szuper, Vicces, Hasznos',
-      'Megoldásnak jelölés — a legjobb válasz kiemelve',
-      'Szerkesztés és törlés saját hozzászólásoknál',
-      'Bug tracker & fejlesztési ötlet beküldés státuszkövetéssel',
-    ],
-  },
-  {
-    icon: Shield,
-    title: 'Védelem — Pénzügyi tervezés',
-    color: 'text-emerald-400',
-    points: [
-      'Nyugdíj-előtakarékosság és hosszú távú vagyonépítés',
-      'Gyermekjövő: megtakarítás, tanulmány, induló tőke',
-      'Hiteltermékek: lakáshitel, CSOK, hitelkiváltás',
-      'Életbiztosítás, vagyonvédelem, KKV megoldások',
-      'Online KGFB kötés, gépjármű asszisztencia, utasbiztosítás',
-      'Adókedvezmény és visszatérítés optimalizálás',
-      'Személyes tanácsadó: Ákom László Zsolt OVB fiókvezető',
-      'Közvetlen kapcsolatfelvétel: telefon, email, kontakt form',
+      'Hirdetéshez és vállalkozáshoz kötött chat',
+      'Olvasott visszaigazolás',
     ],
   },
 ];
@@ -185,26 +121,6 @@ const GUIDE_SECTIONS = [
   {
     title: 'Hogyan leszek Termelő?',
     content: 'A Termelők oldalon kattints a "Jelentkezés termelőnek" gombra. Töltsd ki az adatokat (név, kategóriák, telephely, bemutatkozás). Az admin jóváhagyja a kérelmet. Jóváhagyás után saját termelői profilod lesz termékek feltöltésével.',
-  },
-  {
-    title: 'Hogyan nyithatok boltot?',
-    content: 'Boltnyitáshoz admin engedély szükséges. Vedd fel a kapcsolatot az adminisztrátorral. Engedély után a "Saját boltom" menüponton keresztül hozhatod létre a boltot: add meg a nevet, leírást, logót és nyitvatartást.',
-  },
-  {
-    title: 'Hogyan indíthatok adománygyűjtő kampányt?',
-    content: 'Az "Adományok" oldalon kattints a "+ Kampány indítása" gombra. Add meg a kampány nevét, leírást, célösszeget és képeket. Alap szintű fióknál az admin jóváhagyása szükséges. Magasabb rangú (3+) felhasználók kampánya azonnal megjelenik. A kampányhoz felajánlásokat is lehet csatolni.',
-  },
-  {
-    title: 'Hogyan ajánlhatok fel valamit ingyen?',
-    content: 'Az "Adományok" oldalon kattints a "+ Felajánlok valamit" gombra. Válaszd ki, hogy tárgyat vagy szolgáltatást ajánlasz. Add meg a leírást, helyszínt, feltöltj képet (opcionális). A felajánlást bárki igényelheti, te pedig a saját felajánlásod oldalán kezelheted: teljesítettnek jelölheted, törölheted vagy visszaállíthatod aktívra.',
-  },
-  {
-    title: 'Mi a Védelem modul és mire jó?',
-    content: 'A Védelem a piactértől független pénzügyi tanácsadási modul. A főoldali torony pinre vagy a /vedelem oldalra kattintva éred el. Segít nyugdíj-, biztosítási, hitel-, gyermekjövő- és vállalkozói kérdésekben Ákom László Zsolt OVB tanácsadón keresztül. Nem helyettesíti a hirdetés-vásárlást — külön szolgáltatás, ingyenes első kapcsolatfelvétellel.',
-  },
-  {
-    title: 'Hogyan használjam a Védelem modult?',
-    content: '1. Nyisd meg a Védelem oldalt (főoldali pin vagy menü). 2. Válaszd ki élethelyzeted (pl. „Lakást vennék”) VAGY kattints egy kategóriára (nyugdíj, KGFB, életbiztosítás stb.). 3. A „Tovább” gomb az OVB tanácsadó oldalára visz. 4. Kérdésedet az oldal alján lévő űrlapon is elküldheted — telefonon vagy e-mailben válaszol a tanácsadó. Nincs kötelezettség, nincs nyomás.',
   },
 ];
 
@@ -243,7 +159,7 @@ export default function Footer() {
       <div className="border-b border-white/5 bg-white/2">
         <div className="max-w-7xl mx-auto px-4 py-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start sm:items-center gap-2 text-zinc-400 text-sm min-w-0">
-            <ScrollText className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5 sm:mt-0" />
+            <ScrollText className="w-4 h-4 text-[#35a37c] flex-shrink-0 mt-0.5 sm:mt-0" />
             <span className="leading-snug">Útmutató és funkciók — hogyan használd a PiacPro-t?</span>
           </div>
           <button
@@ -264,7 +180,7 @@ export default function Footer() {
             {/* Feature overview */}
             <div>
               <h2 className="text-base font-bold text-zinc-100 mb-6 flex items-center gap-2">
-                <Zap className="w-5 h-5 text-emerald-400" />
+                <Zap className="w-5 h-5 text-[#35a37c]" />
                 Platform funkciók
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -312,8 +228,8 @@ export default function Footer() {
 
             {/* AI feature note */}
             <div className="flex items-start gap-4 glass rounded-2xl p-5">
-              <div className="w-10 h-10 bg-emerald-500/10 border border-emerald-500/20 rounded-xl flex items-center justify-center flex-shrink-0">
-                <Sparkles className="w-5 h-5 text-emerald-400" />
+              <div className="w-10 h-10 bg-[#0e6b4f]/10 border border-[#0e6b4f]/20 rounded-xl flex items-center justify-center flex-shrink-0">
+                <Sparkles className="w-5 h-5 text-[#35a37c]" />
               </div>
               <div>
                 <h3 className="font-semibold text-zinc-100 text-sm mb-1">AI Hirdetés Asszisztens</h3>
@@ -331,7 +247,7 @@ export default function Footer() {
             {/* FAQ */}
             <div>
               <h2 className="text-base font-bold text-zinc-100 mb-4 flex items-center gap-2">
-                <Package className="w-5 h-5 text-sky-400" />
+                <Package className="w-5 h-5 text-emerald-400" />
                 Gyakran ismételt kérdések
               </h2>
               <div className="glass rounded-2xl px-5">
@@ -352,10 +268,10 @@ export default function Footer() {
           <div className="col-span-2 sm:col-span-1">
             <button onClick={() => navigate('/')} className="flex items-center gap-2.5 mb-3 hover:opacity-80 transition-opacity">
               <div className="w-8 h-8 glass-bubble rounded-xl flex items-center justify-center">
-                <ShoppingBag className="w-4 h-4 text-emerald-400" />
+                <ShoppingBag className="w-4 h-4 text-[#35a37c]" />
               </div>
               <span className="text-lg font-bold tracking-tight">
-                Piac<span className="text-emerald-400">Pro</span>
+                Piac<span className="text-[#35a37c]">Pro</span>
               </span>
             </button>
             <PiacEditable editKey="footer.tagline" as="p" className="text-zinc-500 text-sm leading-relaxed">
@@ -381,9 +297,7 @@ export default function Footer() {
               {[
                 { label: 'Hirdetések', path: '/search', icon: Search },
                 { label: 'Licitek', path: '/auctions', icon: Gavel },
-                { label: 'Adományok', path: '/donations', icon: Heart },
                 { label: 'Állások', path: '/jobs', icon: Briefcase },
-                { label: 'Boltok', path: '/shops', icon: Store },
                 { label: 'Termelők', path: '/producers', icon: Leaf },
                 { label: 'Hirdetés feladása', path: '/create', icon: PlusCircle },
                 { label: 'Regisztráció', path: '/register', icon: Users },
@@ -418,13 +332,13 @@ export default function Footer() {
               </li>
               <li>
                 <button onClick={() => navigate('/hogyan-mukodik')}
-                  className="flex items-center gap-1.5 text-zinc-400 hover:text-emerald-400 text-sm transition-colors">
+                  className="flex items-center gap-1.5 text-zinc-400 hover:text-[#35a37c] text-sm transition-colors">
                   <ScrollText className="w-3.5 h-3.5" aria-hidden="true" />Hogyan működik?
                 </button>
               </li>
               <li>
                 <button onClick={() => setShowGuide(true)}
-                  className="flex items-center gap-1.5 text-zinc-400 hover:text-emerald-400 text-sm transition-colors">
+                  className="flex items-center gap-1.5 text-zinc-400 hover:text-[#35a37c] text-sm transition-colors">
                   <ScrollText className="w-3.5 h-3.5" aria-hidden="true" />Használati útmutató
                 </button>
               </li>
@@ -452,13 +366,13 @@ export default function Footer() {
               <li>
                 <a href="tel:+36301725181"
                   className="flex items-center gap-1.5 text-zinc-500 hover:text-zinc-300 text-sm transition-colors">
-                  <Phone className="w-3.5 h-3.5 flex-shrink-0" />+36 30 172 5181
+                  <Phone className="w-3.5 h-3.5 flex-shrink-0" />Ügyfélszolgálat
                 </a>
               </li>
               <li>
-                <a href="mailto:gerzsonpapa@gmail.com"
+                <a href="mailto:support@piacpro.hu"
                   className="flex items-center gap-1.5 text-zinc-500 hover:text-zinc-300 text-sm transition-colors">
-                  <Mail className="w-3.5 h-3.5 flex-shrink-0" />gerzsonpapa@gmail.com
+                  <Mail className="w-3.5 h-3.5 flex-shrink-0" />support@piacpro.hu
                 </a>
               </li>
               <li className="pt-1">
@@ -466,14 +380,14 @@ export default function Footer() {
                 <ul className="space-y-1.5">
                   <li>
                     <a href="https://www.facebook.com/groups/391889140975247" target="_blank" rel="noopener noreferrer"
-                      className="flex items-center gap-1.5 text-zinc-500 hover:text-blue-400 text-sm transition-colors">
+                      className="flex items-center gap-1.5 text-zinc-500 hover:text-emerald-400 text-sm transition-colors">
                       <Users className="w-3.5 h-3.5 flex-shrink-0" />
                       <span>Adok-veszek <span className="text-zinc-600">(19 ezer tag)</span></span>
                     </a>
                   </li>
                   <li>
                     <a href="https://www.facebook.com/groups/175432696584567" target="_blank" rel="noopener noreferrer"
-                      className="flex items-center gap-1.5 text-zinc-500 hover:text-blue-400 text-sm transition-colors">
+                      className="flex items-center gap-1.5 text-zinc-500 hover:text-emerald-400 text-sm transition-colors">
                       <Users className="w-3.5 h-3.5 flex-shrink-0" />
                       <span>Állás hirdetések <span className="text-zinc-600">(40 ezer tag)</span></span>
                     </a>

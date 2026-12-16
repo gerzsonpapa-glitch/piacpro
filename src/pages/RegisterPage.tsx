@@ -40,8 +40,8 @@ export default function RegisterPage() {
       <div className="min-h-[80vh] flex items-center justify-center">
         <div className="w-full max-w-md">
           <div className="glass rounded-3xl p-8 text-center space-y-5">
-            <div className="w-16 h-16 bg-emerald-500/10 border border-emerald-500/20 rounded-2xl flex items-center justify-center mx-auto">
-              <Mail className="w-8 h-8 text-emerald-400" />
+            <div className="w-16 h-16 bg-[#0e6b4f]/10 border border-[#0e6b4f]/20 rounded-2xl flex items-center justify-center mx-auto">
+              <Mail className="w-8 h-8 text-[#35a37c]" />
             </div>
             <div>
               <h2 className="text-xl font-bold text-zinc-100 mb-2">Erősítsd meg az email címed</h2>
@@ -57,7 +57,7 @@ export default function RegisterPage() {
             </div>
             <button
               onClick={() => navigate('/login')}
-              className="w-full py-3 glass-pill-active text-emerald-300 font-semibold rounded-xl transition-all hover:scale-[1.01]"
+              className="w-full py-3 glass-pill-active text-[#d4af37] font-semibold rounded-xl transition-all hover:scale-[1.01]"
             >
               Bejelentkezés
             </button>
@@ -72,7 +72,7 @@ export default function RegisterPage() {
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
           <div className="w-14 h-14 glass-bubble rounded-2xl flex items-center justify-center mx-auto mb-4">
-            <ShoppingBag className="w-7 h-7 text-emerald-400" />
+            <ShoppingBag className="w-7 h-7 text-[#35a37c]" />
           </div>
           <h1 className="text-2xl font-bold">Csatlakozz!</h1>
           <p className="text-zinc-400 mt-1">Hozd létre a fiókod</p>
@@ -156,7 +156,7 @@ export default function RegisterPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 glass-pill-active text-emerald-300 font-semibold rounded-xl transition-all hover:scale-[1.01] disabled:opacity-50"
+            className="w-full py-3 glass-pill-active text-[#d4af37] font-semibold rounded-xl transition-all hover:scale-[1.01] disabled:opacity-50"
           >
             {loading ? 'Regisztráció...' : 'Regisztráció'}
           </button>
@@ -164,7 +164,7 @@ export default function RegisterPage() {
 
         <p className="text-center text-zinc-400 text-sm mt-6">
           Már van fiókod?{' '}
-          <button onClick={() => navigate('/login')} className="text-emerald-400 hover:text-emerald-300 font-medium">
+          <button onClick={() => navigate('/login')} className="text-[#35a37c] hover:text-[#d4af37] font-medium">
             Jelentkezz be
           </button>
         </p>

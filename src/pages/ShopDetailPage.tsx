@@ -111,7 +111,7 @@ function ShopOrderModal({
           <X className="w-4 h-4" />
         </button>
         <div className="flex items-center gap-3">
-          <ShoppingCart className="w-5 h-5 text-emerald-400" />
+          <ShoppingCart className="w-5 h-5 text-[#35a37c]" />
           <h3 className="font-bold text-zinc-100 text-lg">Megrendelés</h3>
         </div>
         <p className="text-xs text-zinc-500">Elküldöd a(z) {shop.name} boltnak:</p>
@@ -123,7 +123,7 @@ function ShopOrderModal({
                 <p className="text-[10px] text-zinc-500">{formatPrice(product.price)} / db</p>
               </div>
               <div className="text-right flex-shrink-0">
-                <p className="text-sm font-semibold text-emerald-300">{quantity} db</p>
+                <p className="text-sm font-semibold text-[#d4af37]">{quantity} db</p>
                 <p className="text-xs text-zinc-500">{formatPrice(product.price * quantity)}</p>
               </div>
             </div>
@@ -131,7 +131,7 @@ function ShopOrderModal({
         </div>
         <div className="flex items-center justify-between pt-1">
           <span className="text-sm text-zinc-400">Becsült összeg</span>
-          <span className="font-bold text-emerald-300">{formatPrice(total)}</span>
+          <span className="font-bold text-[#d4af37]">{formatPrice(total)}</span>
         </div>
         <textarea
           value={note}
@@ -143,7 +143,7 @@ function ShopOrderModal({
         <button
           onClick={send}
           disabled={sending}
-          className="w-full py-3 glass-pill-active text-emerald-300 rounded-xl font-medium text-sm hover:scale-[1.02] transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+          className="w-full py-3 glass-pill-active text-[#d4af37] rounded-xl font-medium text-sm hover:scale-[1.02] transition-all disabled:opacity-50 flex items-center justify-center gap-2"
         >
           <Send className="w-4 h-4" />
           {sending ? 'Küldés...' : 'Megrendelés elküldése'}
@@ -326,7 +326,7 @@ function ProductModal({
               )}
               <div className="flex gap-2">
                 <button onClick={savePrice} disabled={saving}
-                  className="flex-1 flex items-center justify-center gap-1.5 py-2 glass-pill-active text-emerald-300 rounded-xl text-sm font-medium transition-all disabled:opacity-60">
+                  className="flex-1 flex items-center justify-center gap-1.5 py-2 glass-pill-active text-[#d4af37] rounded-xl text-sm font-medium transition-all disabled:opacity-60">
                   <Save className="w-4 h-4" />{saving ? 'Mentés...' : 'Mentés'}
                 </button>
                 <button onClick={() => setEditingPrice(false)}
@@ -337,7 +337,7 @@ function ProductModal({
             </div>
           ) : (
             <div className="flex items-center gap-3 flex-wrap">
-              <span className={`text-2xl font-bold ${product.stock === 0 ? 'text-zinc-500' : 'text-emerald-400'}`}>
+              <span className={`text-2xl font-bold ${product.stock === 0 ? 'text-zinc-500' : 'text-[#35a37c]'}`}>
                 {formatPrice(product.price)}
               </span>
               {hasDiscount && (
@@ -389,7 +389,7 @@ function ProductModal({
             <button
               type="button"
               onClick={() => { onAddToCart(); onClose(); }}
-              className="w-full flex items-center justify-center gap-2 py-3 glass-pill-active text-emerald-300 rounded-2xl font-semibold text-sm transition-all hover:scale-[1.01]"
+              className="w-full flex items-center justify-center gap-2 py-3 glass-pill-active text-[#d4af37] rounded-2xl font-semibold text-sm transition-all hover:scale-[1.01]"
             >
               <Plus className="w-4 h-4" />
               {cartQty > 0 ? `Kosárban: ${cartQty} db — még egy?` : 'Kosárba teszem'}
@@ -399,7 +399,7 @@ function ProductModal({
             <button
               type="button"
               onClick={() => { navigate('/login'); onClose(); }}
-              className="w-full flex items-center justify-center gap-2 py-3 glass-pill text-zinc-400 hover:text-emerald-300 rounded-2xl font-semibold text-sm transition-all"
+              className="w-full flex items-center justify-center gap-2 py-3 glass-pill text-zinc-400 hover:text-[#d4af37] rounded-2xl font-semibold text-sm transition-all"
             >
               <ShoppingCart className="w-4 h-4" />
               Bejelentkezés a rendeléshez
@@ -435,7 +435,7 @@ function ProductCard({
   const outOfStock = product.stock === 0;
 
   return (
-    <div className={`glass-bubble rounded-3xl overflow-hidden transition-all duration-300 border border-transparent hover:border-emerald-500/15 flex flex-col ${inCart ? 'ring-1 ring-emerald-500/40' : ''}`}>
+    <div className={`glass-bubble rounded-3xl overflow-hidden transition-all duration-300 border border-transparent hover:border-[#0e6b4f]/15 flex flex-col ${inCart ? 'ring-1 ring-emerald-500/40' : ''}`}>
       <button type="button" onClick={onOpen} className="text-left w-full group">
         <div className="relative aspect-[4/3] overflow-hidden bg-zinc-900">
           {product.images?.[0] ? (
@@ -459,12 +459,12 @@ function ProductCard({
           )}
         </div>
         <div className="p-4">
-          <h3 className="font-semibold text-zinc-100 truncate group-hover:text-emerald-300 transition-colors">{product.name}</h3>
+          <h3 className="font-semibold text-zinc-100 truncate group-hover:text-[#d4af37] transition-colors">{product.name}</h3>
           {product.category_tag && (
             <p className="text-[10px] text-zinc-600 mt-0.5 flex items-center gap-1"><Tag className="w-2.5 h-2.5" />{product.category_tag}</p>
           )}
           <div className="flex items-baseline gap-2 mt-1.5">
-            <span className={`font-bold text-lg ${outOfStock ? 'text-zinc-500' : 'text-emerald-400'}`}>{formatPrice(product.price)}</span>
+            <span className={`font-bold text-lg ${outOfStock ? 'text-zinc-500' : 'text-[#35a37c]'}`}>{formatPrice(product.price)}</span>
             {hasDiscount && <span className="text-zinc-600 text-xs line-through">{formatPrice(product.compare_at_price!)}</span>}
           </div>
           {product.stock !== null && product.stock > 0 && product.stock <= 5 && (
@@ -475,7 +475,7 @@ function ProductCard({
       {!isOwner && !outOfStock && (
         <div className="px-4 pb-4 mt-auto">
           {!inCart ? (
-            <button type="button" onClick={onAddToCart} className="w-full py-2 rounded-xl glass text-zinc-300 hover:text-emerald-300 hover:bg-emerald-500/10 border border-white/5 hover:border-emerald-500/30 text-xs font-medium transition-all flex items-center justify-center gap-1.5">
+            <button type="button" onClick={onAddToCart} className="w-full py-2 rounded-xl glass text-zinc-300 hover:text-[#d4af37] hover:bg-[#0e6b4f]/10 border border-white/5 hover:border-[#0e6b4f]/30 text-xs font-medium transition-all flex items-center justify-center gap-1.5">
               <Plus className="w-3.5 h-3.5" /> Kosárba
             </button>
           ) : (
@@ -484,10 +484,10 @@ function ProductCard({
                 <Minus className="w-3.5 h-3.5" />
               </button>
               <div className="flex-1 text-center">
-                <span className="font-bold text-emerald-300 text-sm">{cartQty}</span>
+                <span className="font-bold text-[#d4af37] text-sm">{cartQty}</span>
                 <span className="text-zinc-500 text-xs ml-1">db</span>
               </div>
-              <button type="button" onClick={() => onChangeQty(1)} className="w-8 h-8 rounded-xl glass flex items-center justify-center text-zinc-400 hover:text-emerald-400 transition-colors flex-shrink-0">
+              <button type="button" onClick={() => onChangeQty(1)} className="w-8 h-8 rounded-xl glass flex items-center justify-center text-zinc-400 hover:text-[#35a37c] transition-colors flex-shrink-0">
                 <Plus className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -640,7 +640,7 @@ export default function ShopDetailPage() {
       <div className="text-center py-24 glass rounded-3xl">
         <Store className="w-12 h-12 text-zinc-700 mx-auto mb-3" />
         <p className="text-zinc-400 text-lg font-medium">A bolt nem található</p>
-        <button onClick={() => navigate('/shops')} className="mt-4 text-sm text-emerald-400 hover:text-emerald-300">
+        <button onClick={() => navigate('/shops')} className="mt-4 text-sm text-[#35a37c] hover:text-[#d4af37]">
           Vissza a boltokhoz
         </button>
       </div>
@@ -690,7 +690,7 @@ export default function ShopDetailPage() {
         {isOwner && (
           <button
             onClick={() => navigate('/my-shop')}
-            className="flex items-center gap-1.5 glass-pill text-zinc-400 hover:text-emerald-300 px-3.5 py-2 rounded-xl text-sm transition-colors"
+            className="flex items-center gap-1.5 glass-pill text-zinc-400 hover:text-[#d4af37] px-3.5 py-2 rounded-xl text-sm transition-colors"
           >
             <Settings className="w-4 h-4" />Kezelés
           </button>
@@ -710,14 +710,14 @@ export default function ShopDetailPage() {
             <div className="w-16 h-16 rounded-2xl border-2 border-zinc-700 bg-zinc-800 flex items-center justify-center overflow-hidden shadow-xl flex-shrink-0">
               {shop.logo_url
                 ? <img src={shop.logo_url} alt={shop.name} className="w-full h-full object-cover" />
-                : <Store className="w-7 h-7 text-emerald-400" />
+                : <Store className="w-7 h-7 text-[#35a37c]" />
               }
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-xl sm:text-2xl font-bold text-white drop-shadow">{shop.name}</h1>
                 {shop.is_verified && (
-                  <span className="flex items-center gap-1 text-[10px] text-emerald-300 bg-emerald-500/20 border border-emerald-500/30 px-2 py-0.5 rounded-full">
+                  <span className="flex items-center gap-1 text-[10px] text-[#d4af37] bg-[#0e6b4f]/20 border border-[#0e6b4f]/30 px-2 py-0.5 rounded-full">
                     <ShieldCheck className="w-3 h-3" />Hitelesített
                   </span>
                 )}
@@ -738,17 +738,17 @@ export default function ShopDetailPage() {
             </span>
           )}
           {shop.contact_email && (
-            <a href={`mailto:${shop.contact_email}`} className="flex items-center gap-1 text-xs text-zinc-500 hover:text-emerald-400 transition-colors">
+            <a href={`mailto:${shop.contact_email}`} className="flex items-center gap-1 text-xs text-zinc-500 hover:text-[#35a37c] transition-colors">
               <Mail className="w-3.5 h-3.5" />{shop.contact_email}
             </a>
           )}
           {shop.contact_phone && (
-            <a href={`tel:${shop.contact_phone}`} className="flex items-center gap-1 text-xs text-zinc-500 hover:text-emerald-400 transition-colors">
+            <a href={`tel:${shop.contact_phone}`} className="flex items-center gap-1 text-xs text-zinc-500 hover:text-[#35a37c] transition-colors">
               <Phone className="w-3.5 h-3.5" />{shop.contact_phone}
             </a>
           )}
           {shop.website && (
-            <a href={shop.website} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-xs text-emerald-400 hover:text-emerald-300 transition-colors">
+            <a href={shop.website} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-xs text-[#35a37c] hover:text-[#d4af37] transition-colors">
               <Globe className="w-3.5 h-3.5" /><ExternalLink className="w-3 h-3" />Weboldal
             </a>
           )}
@@ -818,14 +818,14 @@ export default function ShopDetailPage() {
             <div className="flex flex-wrap gap-1.5">
               <button
                 onClick={() => setSelectedTag('')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${!selectedTag ? 'bg-emerald-500/15 border border-emerald-500/30 text-emerald-300' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}
+                className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${!selectedTag ? 'bg-[#0e6b4f]/15 border border-[#0e6b4f]/30 text-[#d4af37]' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}
               >
                 Összes
               </button>
               {tags.map((tag) => (
                 <button key={tag}
                   onClick={() => setSelectedTag(selectedTag === tag ? '' : tag)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${selectedTag === tag ? 'bg-emerald-500/15 border border-emerald-500/30 text-emerald-300' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${selectedTag === tag ? 'bg-[#0e6b4f]/15 border border-[#0e6b4f]/30 text-[#d4af37]' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}
                 >
                   {tag}
                 </button>
@@ -845,7 +845,7 @@ export default function ShopDetailPage() {
         <div className="text-center py-16 glass rounded-3xl">
           <Search className="w-10 h-10 text-zinc-700 mx-auto mb-3" />
           <p className="text-zinc-500">Nincs találat</p>
-          <button onClick={() => { setSearch(''); setSelectedTag(''); }} className="mt-3 text-sm text-emerald-400 hover:text-emerald-300">
+          <button onClick={() => { setSearch(''); setSelectedTag(''); }} className="mt-3 text-sm text-[#35a37c] hover:text-[#d4af37]">
             Szűrők törlése
           </button>
         </div>
@@ -876,7 +876,7 @@ export default function ShopDetailPage() {
               if (!user) { navigate('/login'); return; }
               setShowOrderModal(true);
             }}
-            className="w-full py-3.5 px-5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-white font-semibold text-sm shadow-2xl shadow-emerald-900/50 transition-all hover:scale-[1.02] flex items-center justify-between gap-3"
+            className="w-full py-3.5 px-5 rounded-2xl bg-[#0e6b4f] hover:bg-emerald-400 text-white font-semibold text-sm shadow-2xl shadow-emerald-900/50 transition-all hover:scale-[1.02] flex items-center justify-between gap-3"
           >
             <div className="flex items-center gap-2">
               <ShoppingCart className="w-5 h-5" />

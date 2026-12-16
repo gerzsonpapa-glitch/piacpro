@@ -93,9 +93,9 @@ const conditionLabels: Record<string, string> = {
 };
 
 const statusConfig = {
-  active: { label: 'Aktív', cls: 'bg-emerald-500/15 border border-emerald-500/30 text-emerald-300', icon: CheckCircle },
+  active: { label: 'Aktív', cls: 'bg-[#0e6b4f]/15 border border-[#0e6b4f]/30 text-[#d4af37]', icon: CheckCircle },
   ended: { label: 'Lezárult', cls: 'bg-zinc-500/15 border border-zinc-500/30 text-zinc-400', icon: XCircle },
-  sold: { label: 'Elkelt', cls: 'bg-blue-500/15 border border-blue-500/30 text-blue-300', icon: CheckCircle },
+  sold: { label: 'Elkelt', cls: 'bg-emerald-500/15 border border-emerald-500/30 text-emerald-300', icon: CheckCircle },
   cancelled: { label: 'Visszavont', cls: 'bg-red-500/15 border border-red-500/30 text-red-400', icon: XCircle },
 };
 
@@ -398,7 +398,7 @@ export default function AuctionDetailPage() {
       <div className="text-center py-20">
         <Gavel className="w-12 h-12 text-zinc-700 mx-auto mb-3" />
         <p className="text-zinc-400 text-lg">Aukció nem található</p>
-        <button onClick={() => navigate('/auctions')} className="mt-4 text-emerald-400 hover:text-emerald-300">
+        <button onClick={() => navigate('/auctions')} className="mt-4 text-[#35a37c] hover:text-[#d4af37]">
           ← Vissza a licitekhez
         </button>
       </div>
@@ -506,7 +506,7 @@ export default function AuctionDetailPage() {
           {/* Bid history */}
           <div className="glass rounded-3xl p-5">
             <h3 className="font-semibold mb-4 flex items-center gap-2 text-sm">
-              <TrendingUp className="w-4 h-4 text-emerald-400" />
+              <TrendingUp className="w-4 h-4 text-[#35a37c]" />
               Licitek
               <span className="ml-auto text-zinc-600 font-normal">{bids.length} ajánlat</span>
             </h3>
@@ -514,13 +514,13 @@ export default function AuctionDetailPage() {
               <div className="space-y-2">
                 {bids.map((bid, i) => (
                   <div key={bid.id}
-                    className={`flex items-center justify-between px-4 py-3 rounded-2xl ${i === 0 ? 'bg-emerald-500/10 border border-emerald-500/20' : 'glass-subtle'}`}>
+                    className={`flex items-center justify-between px-4 py-3 rounded-2xl ${i === 0 ? 'bg-[#0e6b4f]/10 border border-[#0e6b4f]/20' : 'glass-subtle'}`}>
                     <div className="flex items-center gap-3">
                       <div className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold flex-shrink-0 ${i === 0 ? 'bg-amber-500/20 text-amber-400' : 'glass-bubble text-zinc-500'}`}>
                         {i === 0 ? <Crown className="w-3.5 h-3.5" /> : i + 1}
                       </div>
                       <div>
-                        <p className={`text-sm font-medium ${i === 0 ? 'text-emerald-300' : 'text-zinc-300'}`}>
+                        <p className={`text-sm font-medium ${i === 0 ? 'text-[#d4af37]' : 'text-zinc-300'}`}>
                           {bid.bidder?.full_name || bid.bidder?.username || 'Névtelen'}
                           {user && bid.bidder_id === user.id && (
                             <span className="ml-1.5 text-[10px] text-zinc-600 font-normal">(Te)</span>
@@ -529,7 +529,7 @@ export default function AuctionDetailPage() {
                         <p className="text-xs text-zinc-600">{formatRelativeTime(bid.created_at)}</p>
                       </div>
                     </div>
-                    <p className={`font-bold tabular-nums ${i === 0 ? 'text-emerald-400 text-base' : 'text-zinc-400 text-sm'}`}>
+                    <p className={`font-bold tabular-nums ${i === 0 ? 'text-[#35a37c] text-base' : 'text-zinc-400 text-sm'}`}>
                       {formatPrice(Number(bid.amount))}
                     </p>
                   </div>
@@ -558,7 +558,7 @@ export default function AuctionDetailPage() {
             </div>
 
             {userIsWinning && auction.status === 'active' && (
-              <div className="bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 px-3 py-2.5 rounded-xl text-sm font-medium flex items-center gap-2">
+              <div className="bg-[#0e6b4f]/10 border border-[#0e6b4f]/20 text-[#d4af37] px-3 py-2.5 rounded-xl text-sm font-medium flex items-center gap-2">
                 <Crown className="w-4 h-4" />Te vezeted a licitet!
               </div>
             )}
@@ -572,7 +572,7 @@ export default function AuctionDetailPage() {
 
             {/* Seller banner — auction ended */}
             {(auction.status === 'ended' || auction.status === 'sold') && isOwner && (
-              <div className="bg-blue-500/10 border border-blue-500/20 text-blue-300 px-4 py-3 rounded-xl text-sm flex items-center gap-2">
+              <div className="bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 px-4 py-3 rounded-xl text-sm flex items-center gap-2">
                 <CheckCircle className="w-4 h-4" />
                 {auction.winner_id ? 'Az aukció lezárult — vedd fel a kapcsolatot a nyertessel.' : 'Az aukció lejárt — nem volt nyertes.'}
               </div>
@@ -583,7 +583,7 @@ export default function AuctionDetailPage() {
                 <button
                   type="button"
                   onClick={openAuctionChat}
-                  className="w-full flex items-center justify-center gap-2 py-3 rounded-xl font-semibold text-sm bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/25 transition-colors"
+                  className="w-full flex items-center justify-center gap-2 py-3 rounded-xl font-semibold text-sm bg-[#0e6b4f]/15 border border-[#0e6b4f]/30 text-[#d4af37] hover:bg-[#0e6b4f]/25 transition-colors"
                 >
                   <MessageCircle className="w-4 h-4" />
                   {isOwner ? 'Üzenet a nyertesnek' : 'Üzenet az eladónak'}
@@ -594,7 +594,7 @@ export default function AuctionDetailPage() {
             {/* Current price */}
             <div className="glass-subtle rounded-2xl p-4">
               <p className="text-xs text-zinc-500 mb-1">Jelenlegi legmagasabb ajánlat</p>
-              <p className="text-3xl font-bold text-emerald-400 tabular-nums">{formatPrice(auction.current_price)}</p>
+              <p className="text-3xl font-bold text-[#35a37c] tabular-nums">{formatPrice(auction.current_price)}</p>
               <div className="flex items-center gap-3 mt-2 text-xs text-zinc-600">
                 <span>Kezdő ár: {formatPrice(auction.starting_price)}</span>
                 <span>·</span>
@@ -639,7 +639,7 @@ export default function AuctionDetailPage() {
                   <Gavel className="w-4 h-4 text-amber-400" />
                   {bids.length === 0 ? 'Első licit' : 'Licit leadása'}
                 </h2>
-                <span className="text-xs text-zinc-500">Min: <span className="text-emerald-400 font-semibold">{formatPrice(minNextBid)}</span></span>
+                <span className="text-xs text-zinc-500">Min: <span className="text-[#35a37c] font-semibold">{formatPrice(minNextBid)}</span></span>
               </div>
 
               {bids.length === 0 && (
@@ -709,7 +709,7 @@ export default function AuctionDetailPage() {
                 <>
                   <p className="text-zinc-400 text-sm">Licitáláshoz be kell jelentkezned</p>
                   <button onClick={() => navigate('/login')}
-                    className="w-full py-3 bg-emerald-500 hover:bg-emerald-400 text-black font-bold rounded-xl transition-colors text-sm">
+                    className="w-full py-3 bg-[#0e6b4f] hover:bg-emerald-400 text-black font-bold rounded-xl transition-colors text-sm">
                     Bejelentkezés / Regisztráció
                   </button>
                 </>
@@ -726,7 +726,7 @@ export default function AuctionDetailPage() {
                 {auction.status === 'sold' ? 'Ez az aukció lezárult és el is kelt.' : 'Ez az aukció véget ért.'}
               </p>
               {auction.winner_id && auction.winner_id === user?.id && (
-                <p className="text-emerald-400 text-sm mt-2 font-semibold">Gratulálunk — te nyerted!</p>
+                <p className="text-[#35a37c] text-sm mt-2 font-semibold">Gratulálunk — te nyerted!</p>
               )}
             </div>
           )}
@@ -759,10 +759,10 @@ export default function AuctionDetailPage() {
                     <p className="font-medium text-zinc-200 text-sm">
                       {listing.seller.full_name || listing.seller.username || 'Felhasználó'}
                     </p>
-                    {listing.seller.verified && <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />}
+                    {listing.seller.verified && <ShieldCheck className="w-3.5 h-3.5 text-[#35a37c]" />}
                   </div>
                   <p className={`text-xs ${
-                    getOnlineStatus(listing.seller.last_seen) === 'online' ? 'text-emerald-400' :
+                    getOnlineStatus(listing.seller.last_seen) === 'online' ? 'text-[#35a37c]' :
                     getOnlineStatus(listing.seller.last_seen) === 'recently' ? 'text-amber-400' : 'text-zinc-500'
                   }`}>
                     {getOnlineLabel(listing.seller.last_seen)}

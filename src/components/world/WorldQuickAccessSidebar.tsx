@@ -5,12 +5,12 @@ import { useRouter } from '../../lib/router';
 import { useAuth } from '../../contexts/AuthContext';
 
 const ITEMS = [
-  { id: 'create', icon: PlusCircle, label: 'Hirdetés feladása', path: '/create', color: '#00E676' },
-  { id: 'search', icon: Search, label: 'Keresés', path: '/discover', color: '#06B6D4' },
-  { id: 'messages', icon: MessageCircle, label: 'Üzenetek', path: '/messages', color: '#22D3EE' },
+  { id: 'create', icon: PlusCircle, label: 'Hirdetés feladása', path: '/create', color: '#0e6b4f' },
+  { id: 'search', icon: Search, label: 'Keresés', path: '/search', color: '#35a37c' },
+  { id: 'messages', icon: MessageCircle, label: 'Üzenetek', path: '/messages', color: '#35a37c' },
   { id: 'notifications', icon: Bell, label: 'Értesítések', path: '/messages', color: '#A78BFA' },
-  { id: 'favorites', icon: Heart, label: 'Kedvencek', path: '/favorites', color: '#F472B6' },
-  { id: 'profile', icon: User, label: 'Profil', path: '/profile', color: '#FBBF24' },
+  { id: 'favorites', icon: Heart, label: 'Kedvencek', path: '/favorites', color: '#9b2226' },
+  { id: 'profile', icon: User, label: 'Profil', path: '/profile', color: '#d4af37' },
 ];
 
 export default function WorldQuickAccessSidebar() {

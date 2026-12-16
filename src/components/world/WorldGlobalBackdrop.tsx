@@ -35,8 +35,8 @@ export default function WorldGlobalBackdrop({
         className="absolute inset-0"
         style={{
           background: dimmed
-            ? `linear-gradient(to bottom, rgba(7,17,31,${config.hero.overlayOpacity ?? 0.35}) 0%, rgba(7,17,31,0.72) 100%)`
-            : `linear-gradient(to top, rgba(7,17,31,0.55) 0%, transparent 18%), linear-gradient(to bottom, rgba(7,17,31,0.15) 0%, transparent 10%)`,
+            ? `linear-gradient(to bottom, rgba(7,19,15,${config.hero.overlayOpacity ?? 0.35}) 0%, rgba(7,19,15,0.72) 100%)`
+            : `linear-gradient(to top, rgba(7,19,15,0.55) 0%, transparent 18%), linear-gradient(to bottom, rgba(7,19,15,0.15) 0%, transparent 10%)`,
         }}
       />
     </div>

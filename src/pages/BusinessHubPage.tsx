@@ -27,7 +27,7 @@ const BUSINESS_OPTIONS = [
     path: '/vallalkozas-regisztracio',
     cta: 'Vállalkozás regisztráció',
     icon: Building2,
-    color: '#38BDF8',
+    color: '#35a37c',
   },
 ];
 
@@ -68,7 +68,7 @@ export default function BusinessHubPage() {
               onClick={() => navigate(opt.path)}
               className="group text-left rounded-2xl p-5 border transition-all hover:scale-[1.01]"
               style={{
-                background: 'rgba(7,17,31,0.55)',
+                background: 'rgba(7,19,15,0.55)',
                 borderColor: `${opt.color}33`,
               }}
             >
@@ -82,7 +82,7 @@ export default function BusinessHubPage() {
                 <div className="flex-1 min-w-0">
                   <h2 className="font-bold text-zinc-100 text-lg">{opt.title}</h2>
                   <p className="text-sm text-zinc-400 mt-1 leading-relaxed">{opt.desc}</p>
-                  <span className="inline-flex items-center gap-1 mt-3 text-sm font-semibold text-emerald-300 group-hover:gap-2 transition-all">
+                  <span className="inline-flex items-center gap-1 mt-3 text-sm font-semibold text-[#d4af37] group-hover:gap-2 transition-all">
                     {opt.cta} <ChevronRight className="w-4 h-4" />
                   </span>
                 </div>

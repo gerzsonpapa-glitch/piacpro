@@ -2,10 +2,10 @@ import { ShoppingCart, Package, Briefcase, Store } from 'lucide-react';
 import { useRouter } from '../../lib/router';
 
 const INTENTS = [
-  { id: 'buy', label: 'Vásárolok', icon: ShoppingCart, path: '/search', color: '#00C896' },
-  { id: 'sell', label: 'Eladok', icon: Package, path: '/create', color: '#38BDF8' },
+  { id: 'buy', label: 'Vásárolok', icon: ShoppingCart, path: '/search', color: '#0e6b4f' },
+  { id: 'sell', label: 'Eladok', icon: Package, path: '/create', color: '#35a37c' },
   { id: 'job', label: 'Állást keresek', icon: Briefcase, path: '/jobs', color: '#60A5FA' },
-  { id: 'business', label: 'Boltom van', icon: Store, path: '/uzleti', color: '#FBBF24' },
+  { id: 'business', label: 'Boltom van', icon: Store, path: '/uzleti', color: '#d4af37' },
 ] as const;
 
 type HomeIntentBarVariant = 'default' | 'sidebar' | 'dock';
@@ -22,12 +22,12 @@ export default function HomeIntentBar({ variant = 'default' }: { variant?: HomeI
       <div
         className="home-intent-bar__panel rounded-2xl px-3 py-3 sm:px-4 sm:py-3.5 border backdrop-blur-xl"
         style={{
-          background: 'rgba(7,17,31,0.78)',
-          borderColor: 'rgba(0,200,150,0.22)',
+          background: 'rgba(7,19,15,0.78)',
+          borderColor: 'rgba(14,107,79,0.22)',
           boxShadow: '0 8px 32px rgba(0,0,0,0.35)',
         }}
       >
-        <p className="home-intent-bar__heading text-[10px] sm:text-[11px] font-black uppercase tracking-[0.16em] text-emerald-400/90 mb-2 text-center sm:text-left">
+        <p className="home-intent-bar__heading text-[10px] sm:text-[11px] font-black uppercase tracking-[0.16em] text-[#35a37c]/90 mb-2 text-center sm:text-left">
           Mit szeretnél?
         </p>
         <div className="home-intent-bar__grid grid grid-cols-2 sm:grid-cols-4 gap-2">

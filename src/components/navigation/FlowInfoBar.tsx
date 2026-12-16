@@ -29,12 +29,12 @@ export default function FlowInfoBar({ variant }: { variant: FlowInfoVariant }) {
   const msg = FLOW_MESSAGES[variant];
   return (
     <div
-      className="flex items-start gap-3 rounded-2xl px-4 py-3 mb-5 border border-emerald-500/20 bg-emerald-500/8"
+      className="flex items-start gap-3 rounded-2xl px-4 py-3 mb-5 border border-[#0e6b4f]/20 bg-[#0e6b4f]/8"
       role="note"
     >
-      <Info className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" aria-hidden />
+      <Info className="w-4 h-4 text-[#35a37c] flex-shrink-0 mt-0.5" aria-hidden />
       <div className="min-w-0">
-        <p className="text-xs font-semibold text-emerald-300">{msg.title}</p>
+        <p className="text-xs font-semibold text-[#d4af37]">{msg.title}</p>
         <p className="text-xs text-zinc-400 leading-relaxed mt-0.5">{msg.text}</p>
       </div>
     </div>

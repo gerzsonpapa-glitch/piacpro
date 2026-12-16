@@ -104,7 +104,7 @@ function LocationPicker({ value, onChange }: {
   return (
     <div className="space-y-2">
       <p className="text-xs text-zinc-500 flex items-center gap-1.5">
-        <MapPin className="w-3.5 h-3.5 text-emerald-400" />
+        <MapPin className="w-3.5 h-3.5 text-[#35a37c]" />
         Helyszín
         {geocoding && <Loader2 className="w-3 h-3 animate-spin text-zinc-500 ml-1" />}
         {value.lat && value.lng && !geocoding && (
@@ -151,7 +151,7 @@ function LocationPicker({ value, onChange }: {
                   setStreetInput('');
                   geocodeAndSet(value.county, city, '', '');
                 }}
-                className="w-full text-left px-4 py-2.5 text-sm text-zinc-300 hover:bg-emerald-500/10 hover:text-emerald-300 transition-colors"
+                className="w-full text-left px-4 py-2.5 text-sm text-zinc-300 hover:bg-[#0e6b4f]/10 hover:text-[#d4af37] transition-colors"
               >
                 {city}
               </button>
@@ -183,7 +183,7 @@ function LocationPicker({ value, onChange }: {
                       setStreetSuggestions([]);
                       geocodeAndSet(value.county, value.city, street, value.housenumber);
                     }}
-                    className="w-full text-left px-4 py-2.5 text-sm text-zinc-300 hover:bg-emerald-500/10 hover:text-emerald-300 transition-colors"
+                    className="w-full text-left px-4 py-2.5 text-sm text-zinc-300 hover:bg-[#0e6b4f]/10 hover:text-[#d4af37] transition-colors"
                   >
                     {street}
                   </button>
@@ -205,9 +205,9 @@ function LocationPicker({ value, onChange }: {
 
       {/* Summary chip */}
       {value.display && (
-        <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
-          <MapPin className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
-          <span className="text-xs text-emerald-300 truncate">{value.display}</span>
+        <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-[#0e6b4f]/10 border border-[#0e6b4f]/20">
+          <MapPin className="w-3.5 h-3.5 text-[#35a37c] flex-shrink-0" />
+          <span className="text-xs text-[#d4af37] truncate">{value.display}</span>
         </div>
       )}
     </div>
@@ -339,7 +339,7 @@ function ProductCard({ product, isOwner, onEdit, onDelete, cartQty, onAddToCart,
           <p className="font-semibold text-zinc-100 text-sm leading-snug">{product.name}</p>
           {isOwner && (
             <div className="flex gap-1 flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
-              <button onClick={onEdit} className="p-1 rounded-lg glass text-zinc-400 hover:text-emerald-400 transition-colors">
+              <button onClick={onEdit} className="p-1 rounded-lg glass text-zinc-400 hover:text-[#35a37c] transition-colors">
                 <Edit2 className="w-3.5 h-3.5" />
               </button>
               <button onClick={onDelete} className="p-1 rounded-lg glass text-zinc-400 hover:text-red-400 transition-colors">
@@ -349,7 +349,7 @@ function ProductCard({ product, isOwner, onEdit, onDelete, cartQty, onAddToCart,
           )}
         </div>
         {product.price != null && (
-          <p className="text-emerald-400 font-bold text-base">
+          <p className="text-[#35a37c] font-bold text-base">
             {new Intl.NumberFormat('hu-HU').format(product.price)} Ft
             <span className="text-zinc-500 font-normal text-sm"> / {product.unit}</span>
           </p>
@@ -388,7 +388,7 @@ function ProductCard({ product, isOwner, onEdit, onDelete, cartQty, onAddToCart,
             {!inCart ? (
               <button
                 onClick={onAddToCart}
-                className="w-full py-2 rounded-xl glass text-zinc-300 hover:text-emerald-300 hover:bg-emerald-500/10 border border-white/5 hover:border-emerald-500/30 text-xs font-medium transition-all flex items-center justify-center gap-1.5"
+                className="w-full py-2 rounded-xl glass text-zinc-300 hover:text-[#d4af37] hover:bg-[#0e6b4f]/10 border border-white/5 hover:border-[#0e6b4f]/30 text-xs font-medium transition-all flex items-center justify-center gap-1.5"
               >
                 <Plus className="w-3.5 h-3.5" /> Kosárba
               </button>
@@ -401,12 +401,12 @@ function ProductCard({ product, isOwner, onEdit, onDelete, cartQty, onAddToCart,
                   <Minus className="w-3.5 h-3.5" />
                 </button>
                 <div className="flex-1 text-center">
-                  <span className="font-bold text-emerald-300 text-sm">{cartQty}</span>
+                  <span className="font-bold text-[#d4af37] text-sm">{cartQty}</span>
                   <span className="text-zinc-500 text-xs ml-1">{product.unit}</span>
                 </div>
                 <button
                   onClick={() => onChangeQty(1)}
-                  className="w-8 h-8 rounded-xl glass flex items-center justify-center text-zinc-400 hover:text-emerald-400 transition-colors flex-shrink-0"
+                  className="w-8 h-8 rounded-xl glass flex items-center justify-center text-zinc-400 hover:text-[#35a37c] transition-colors flex-shrink-0"
                 >
                   <Plus className="w-3.5 h-3.5" />
                 </button>
@@ -470,7 +470,7 @@ function OrderModal({ cart, producer, onClose, onSent }: {
           <X className="w-4 h-4" />
         </button>
         <div className="flex items-center gap-3">
-          <ShoppingCart className="w-5 h-5 text-emerald-400" />
+          <ShoppingCart className="w-5 h-5 text-[#35a37c]" />
           <h3 className="font-bold text-zinc-100 text-lg">Megrendelés</h3>
         </div>
         <p className="text-xs text-zinc-500">Elküldöd {producer.name} termelőnek:</p>
@@ -492,7 +492,7 @@ function OrderModal({ cart, producer, onClose, onSent }: {
                 </div>
               </div>
               <div className="text-right flex-shrink-0">
-                <p className="text-sm font-semibold text-emerald-300">{quantity} {product.unit}</p>
+                <p className="text-sm font-semibold text-[#d4af37]">{quantity} {product.unit}</p>
                 {product.price != null && (
                   <p className="text-xs text-zinc-500">{new Intl.NumberFormat('hu-HU').format(product.price * quantity)} Ft</p>
                 )}
@@ -504,7 +504,7 @@ function OrderModal({ cart, producer, onClose, onSent }: {
         {total > 0 && (
           <div className="flex items-center justify-between pt-1">
             <span className="text-sm text-zinc-400">Becsült összeg</span>
-            <span className="font-bold text-emerald-300">{new Intl.NumberFormat('hu-HU').format(total)} Ft</span>
+            <span className="font-bold text-[#d4af37]">{new Intl.NumberFormat('hu-HU').format(total)} Ft</span>
           </div>
         )}
 
@@ -519,7 +519,7 @@ function OrderModal({ cart, producer, onClose, onSent }: {
         <button
           onClick={send}
           disabled={sending}
-          className="w-full py-3 glass-pill-active text-emerald-300 rounded-xl font-medium text-sm hover:scale-[1.02] transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+          className="w-full py-3 glass-pill-active text-[#d4af37] rounded-xl font-medium text-sm hover:scale-[1.02] transition-all disabled:opacity-50 flex items-center justify-center gap-2"
         >
           <Send className="w-4 h-4" />
           {sending ? 'Küldés...' : 'Megrendelés elküldése'}
@@ -659,7 +659,7 @@ function ProductModal({
             ))}
             <button
               onClick={() => fileRef.current?.click()}
-              className="aspect-square rounded-xl border-2 border-dashed border-zinc-700 hover:border-emerald-500/50 flex flex-col items-center justify-center gap-1 text-zinc-600 hover:text-emerald-400 transition-colors"
+              className="aspect-square rounded-xl border-2 border-dashed border-zinc-700 hover:border-[#0e6b4f]/50 flex flex-col items-center justify-center gap-1 text-zinc-600 hover:text-[#35a37c] transition-colors"
             >
               <ImagePlus className="w-5 h-5" />
               <span className="text-[10px]">Kép hozzáadása</span>
@@ -701,7 +701,7 @@ function ProductModal({
             <input value={form.stock_quantity} onChange={(e) => setForm({ ...form, stock_quantity: e.target.value })}
               placeholder="Készlet mennyisége" type="number" min="0" step="0.1"
               className="w-full pl-4 pr-14 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none" />
-            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-emerald-400 pointer-events-none">
+            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-[#35a37c] pointer-events-none">
               {form.unit || 'kg'}
             </span>
           </div>
@@ -721,7 +721,7 @@ function ProductModal({
                 onClick={() => setForm((f) => ({ ...f, [key]: !f[key as keyof ProductFormData] }))}
                 className="text-zinc-400">
                 {form[key as keyof ProductFormData]
-                  ? <ToggleRight className="w-5 h-5 text-emerald-400" />
+                  ? <ToggleRight className="w-5 h-5 text-[#35a37c]" />
                   : <ToggleLeft className="w-5 h-5" />}
               </button>
               <span className="text-sm text-zinc-400">{label}</span>
@@ -730,7 +730,7 @@ function ProductModal({
         </div>
 
         <button onClick={save} disabled={saving}
-          className="w-full py-3 glass-pill-active text-emerald-300 rounded-xl font-medium text-sm hover:scale-[1.02] transition-all disabled:opacity-50 flex items-center justify-center gap-2">
+          className="w-full py-3 glass-pill-active text-[#d4af37] rounded-xl font-medium text-sm hover:scale-[1.02] transition-all disabled:opacity-50 flex items-center justify-center gap-2">
           <Save className="w-4 h-4" />
           {saving ? 'Mentés...' : product ? 'Változtatások mentése' : 'Termék hozzáadása'}
         </button>
@@ -877,7 +877,7 @@ function ProfileEditModal({ producer, onClose, onSaved }: {
             {CATEGORIES.map(({ key, label, icon: Icon }) => (
               <button key={key} type="button" onClick={() => toggleCategory(key)}
                 className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium transition-all ${
-                  form.categories.includes(key) ? 'glass-pill-active text-emerald-300' : 'glass-bubble text-zinc-400 hover:text-zinc-200'
+                  form.categories.includes(key) ? 'glass-pill-active text-[#d4af37]' : 'glass-bubble text-zinc-400 hover:text-zinc-200'
                 }`}>
                 <Icon className="w-3.5 h-3.5" /> {label}
               </button>
@@ -888,7 +888,7 @@ function ProfileEditModal({ producer, onClose, onSaved }: {
         <label className="flex items-center gap-3 cursor-pointer">
           <button type="button" onClick={() => setForm({ ...form, is_available_today: !form.is_available_today })}>
             {form.is_available_today
-              ? <ToggleRight className="w-6 h-6 text-emerald-400" />
+              ? <ToggleRight className="w-6 h-6 text-[#35a37c]" />
               : <ToggleLeft className="w-6 h-6 text-zinc-500" />}
           </button>
           <div>
@@ -898,7 +898,7 @@ function ProfileEditModal({ producer, onClose, onSaved }: {
         </label>
 
         <button onClick={save} disabled={saving}
-          className="w-full py-3 glass-pill-active text-emerald-300 rounded-xl font-medium text-sm hover:scale-[1.02] transition-all disabled:opacity-50 flex items-center justify-center gap-2">
+          className="w-full py-3 glass-pill-active text-[#d4af37] rounded-xl font-medium text-sm hover:scale-[1.02] transition-all disabled:opacity-50 flex items-center justify-center gap-2">
           <Save className="w-4 h-4" />
           {saving ? 'Mentés...' : 'Profil mentése'}
         </button>
@@ -1064,7 +1064,7 @@ export default function ProducerProfilePage() {
       <div className="max-w-5xl mx-auto glass rounded-3xl p-12 text-center space-y-3">
         <Leaf className="w-10 h-10 text-zinc-600 mx-auto" />
         <p className="text-zinc-400">Ez a termelői profil nem található.</p>
-        <button onClick={() => navigate('/producers')} className="text-sm text-emerald-400 hover:underline">Vissza a termelőkhöz</button>
+        <button onClick={() => navigate('/producers')} className="text-sm text-[#35a37c] hover:underline">Vissza a termelőkhöz</button>
       </div>
     );
   }
@@ -1087,7 +1087,7 @@ export default function ProducerProfilePage() {
           <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
           <div className="absolute top-4 right-4 flex gap-2">
             {producer.is_verified && (
-              <span className="text-xs px-3 py-1 rounded-full bg-emerald-500/90 text-white font-semibold flex items-center gap-1.5">
+              <span className="text-xs px-3 py-1 rounded-full bg-[#0e6b4f]/90 text-white font-semibold flex items-center gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5" /> Hitelesített
               </span>
             )}
@@ -1134,7 +1134,7 @@ export default function ProducerProfilePage() {
               ) : (
                 <button
                   onClick={startChat}
-                  className="flex items-center gap-2 px-5 py-2.5 rounded-xl glass-pill-active text-emerald-300 text-sm font-medium transition-all hover:scale-[1.02]"
+                  className="flex items-center gap-2 px-5 py-2.5 rounded-xl glass-pill-active text-[#d4af37] text-sm font-medium transition-all hover:scale-[1.02]"
                 >
                   <MessageCircle className="w-4 h-4" /> Üzenet küldése
                 </button>
@@ -1149,18 +1149,18 @@ export default function ProducerProfilePage() {
               {user ? (
                 <>
                   {producer.contact_phone && (
-                    <a href={`tel:${producer.contact_phone}`} className="flex items-center gap-1.5 text-zinc-500 hover:text-emerald-400 transition-colors">
+                    <a href={`tel:${producer.contact_phone}`} className="flex items-center gap-1.5 text-zinc-500 hover:text-[#35a37c] transition-colors">
                       <Phone className="w-3.5 h-3.5" /> {producer.contact_phone}
                     </a>
                   )}
                   {producer.contact_email && (
-                    <a href={`mailto:${producer.contact_email}`} className="flex items-center gap-1.5 text-zinc-500 hover:text-emerald-400 transition-colors">
+                    <a href={`mailto:${producer.contact_email}`} className="flex items-center gap-1.5 text-zinc-500 hover:text-[#35a37c] transition-colors">
                       <Mail className="w-3.5 h-3.5" /> {producer.contact_email}
                     </a>
                   )}
                 </>
               ) : (
-                <button onClick={() => navigate('/login')} className="flex items-center gap-1.5 text-zinc-600 hover:text-emerald-400 transition-colors text-xs">
+                <button onClick={() => navigate('/login')} className="flex items-center gap-1.5 text-zinc-600 hover:text-[#35a37c] transition-colors text-xs">
                   <Lock className="w-3.5 h-3.5" /> Bejelentkezés az elérhetőség megtekintéséhez
                 </button>
               )}
@@ -1187,13 +1187,13 @@ export default function ProducerProfilePage() {
         {!isOwner && products.length > 0 && <FlowInfoBar variant="producer" />}
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-bold text-zinc-100 flex items-center gap-2">
-            <Package className="w-5 h-5 text-emerald-400" /> Termékek
+            <Package className="w-5 h-5 text-[#35a37c]" /> Termékek
             <span className="text-sm font-normal text-zinc-500">({products.length})</span>
           </h2>
           {isOwner && (
             <button
               onClick={() => { setEditingProduct(null); setShowProductModal(true); }}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl glass-pill-active text-emerald-300 text-sm font-medium hover:scale-[1.02] transition-all"
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl glass-pill-active text-[#d4af37] text-sm font-medium hover:scale-[1.02] transition-all"
             >
               <Plus className="w-4 h-4" /> Új termék
             </button>
@@ -1209,7 +1209,7 @@ export default function ProducerProfilePage() {
             {isOwner && (
               <button
                 onClick={() => { setEditingProduct(null); setShowProductModal(true); }}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl glass-pill-active text-emerald-300 text-sm font-medium"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl glass-pill-active text-[#d4af37] text-sm font-medium"
               >
                 <Plus className="w-4 h-4" /> Termék hozzáadása
               </button>
@@ -1241,7 +1241,7 @@ export default function ProducerProfilePage() {
               if (!user) { navigate('/login'); return; }
               setShowOrderModal(true);
             }}
-            className="w-full py-3.5 px-5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-white font-semibold text-sm shadow-2xl shadow-emerald-900/50 transition-all hover:scale-[1.02] flex items-center justify-between gap-3"
+            className="w-full py-3.5 px-5 rounded-2xl bg-[#0e6b4f] hover:bg-emerald-400 text-white font-semibold text-sm shadow-2xl shadow-emerald-900/50 transition-all hover:scale-[1.02] flex items-center justify-between gap-3"
           >
             <div className="flex items-center gap-2">
               <ShoppingCart className="w-5 h-5" />

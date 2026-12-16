@@ -11,7 +11,7 @@ const sections = [
   {
     icon: Users,
     title: 'Regisztráció és fiókhasználat',
-    color: 'text-emerald-400',
+    color: 'text-[#35a37c]',
     items: [
       'A regisztrációhoz valós és érvényes adatok megadása szükséges.',
       'Egy személy csak egy fiókot hozhat létre. Duplikált fiókok törlésre kerülnek.',
@@ -23,7 +23,7 @@ const sections = [
   {
     icon: ScrollText,
     title: 'Hirdetések szabályai',
-    color: 'text-blue-400',
+    color: 'text-emerald-400',
     items: [
       'Csak valódi, saját tulajdonodban lévő tárgyakat hirdethetsz.',
       'A hirdetés szövege és képei pontosan kell tükrözzék az eladott terméket.',
@@ -63,7 +63,7 @@ const sections = [
   {
     icon: HandHeart,
     title: 'Ingyenes felajánlások',
-    color: 'text-teal-400',
+    color: 'text-[#35a37c]',
     items: [
       'Tárgyat és szolgáltatást is lehet felajánlani ingyenesen, admin jóváhagyás nélkül.',
       'A felajánlás opcionálisan kapcsolható egy adománygyűjtő kampányhoz.',
@@ -100,7 +100,7 @@ const sections = [
   {
     icon: Megaphone,
     title: 'Álláshirdetések és munkakeresők',
-    color: 'text-sky-400',
+    color: 'text-emerald-400',
     items: [
       'Álláshirdetést bárki feladhat (munkáltató és magánszemély egyaránt).',
       'Álláskereső hirdetés (munkát kereső) szintén feladható.',
@@ -111,7 +111,7 @@ const sections = [
   {
     icon: MessageCircle,
     title: 'Üzenetküldés és chat',
-    color: 'text-cyan-400',
+    color: 'text-emerald-400',
     items: [
       'Üzenetet hirdetéshez, bolthoz, termelői termékhez, felajánláshoz, adománygyűjtőhöz, vagy felhasználóhoz közvetlenül is lehet küldeni.',
       'Az üzenetrendszer valós idejű — az új üzenetek azonnal megjelennek.',
@@ -144,7 +144,7 @@ const sections = [
   {
     icon: BadgeCheck,
     title: 'Biztonságos kereskedelem',
-    color: 'text-emerald-400',
+    color: 'text-[#35a37c]',
     items: [
       'Javasolt személyes átadás nyilvános helyen.',
       'Előre ne fizess ismeretlen személynek banki átutalással.',
@@ -184,7 +184,7 @@ const sections = [
   {
     icon: Shield,
     title: 'Védelem — pénzügyi tervezés és biztosítás',
-    color: 'text-emerald-400',
+    color: 'text-[#35a37c]',
     items: [
       'A Védelem a PiacPro külön modulja: pénzügyi tanácsadás és biztosítási megoldások — nem része a hirdetés/üzenet vásárlási folyamatnak.',
       'Hivatalos partner: Ákom László Zsolt OVB fiókvezető. Nem biztosító-összehasonlító oldal — minden út egy szakértőhöz vezet.',
@@ -217,13 +217,13 @@ export default function RulesPage() {
     <div className="max-w-3xl mx-auto space-y-8">
       {/* Header */}
       <div className="glass rounded-3xl p-8 relative overflow-hidden">
-        <div className="absolute -top-20 -right-20 w-60 h-60 bg-emerald-500/5 rounded-full blur-[80px] pointer-events-none" />
+        <div className="absolute -top-20 -right-20 w-60 h-60 bg-[#0e6b4f]/5 rounded-full blur-[80px] pointer-events-none" />
         <div className="relative flex items-start gap-5">
           <div className="w-14 h-14 glass-bubble rounded-2xl flex items-center justify-center flex-shrink-0">
-            <ScrollText className="w-7 h-7 text-emerald-400" />
+            <ScrollText className="w-7 h-7 text-[#35a37c]" />
           </div>
           <div>
-            <p className="text-emerald-400 text-xs font-semibold uppercase tracking-widest mb-1">PiacPro</p>
+            <p className="text-[#35a37c] text-xs font-semibold uppercase tracking-widest mb-1">PiacPro</p>
             <h1 className="text-2xl font-bold text-zinc-100">Felhasználási szabályzat</h1>
             <p className="text-zinc-400 text-sm mt-2 leading-relaxed">
               A PiacPro egy komplex közösségi piactér: hirdetések, árverések, adománygyűjtés, felajánlások,
@@ -238,20 +238,20 @@ export default function RulesPage() {
       {/* Platform modules quick overview */}
       <div className="glass-bubble rounded-3xl p-6 space-y-4">
         <h2 className="font-semibold text-zinc-200 flex items-center gap-2">
-          <CheckCircle className="w-4 h-4 text-emerald-400" />
+          <CheckCircle className="w-4 h-4 text-[#35a37c]" />
           Mit találsz a PiacPro-n?
         </h2>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
           {[
-            { icon: ScrollText,  label: 'Hirdetések',        color: 'text-blue-400',    bg: 'bg-blue-500/8' },
+            { icon: ScrollText,  label: 'Hirdetések',        color: 'text-emerald-400',    bg: 'bg-emerald-500/8' },
             { icon: Hammer,      label: 'Árverések',         color: 'text-amber-400',   bg: 'bg-amber-500/8' },
             { icon: Heart,       label: 'Adománygyűjtés',   color: 'text-rose-400',    bg: 'bg-rose-500/8' },
-            { icon: HandHeart,   label: 'Felajánlások',      color: 'text-teal-400',    bg: 'bg-teal-500/8' },
+            { icon: HandHeart,   label: 'Felajánlások',      color: 'text-[#35a37c]',    bg: 'bg-[#0e6b4f]/8' },
             { icon: Store,       label: 'Webshopok',         color: 'text-orange-400',  bg: 'bg-orange-500/8' },
             { icon: Tractor,     label: 'Termelők',          color: 'text-lime-400',    bg: 'bg-lime-500/8' },
-            { icon: Megaphone,   label: 'Álláspiac',         color: 'text-sky-400',     bg: 'bg-sky-500/8' },
-            { icon: Shield,      label: 'Védelem',           color: 'text-emerald-400', bg: 'bg-emerald-500/8' },
-            { icon: MessageCircle, label: 'Chat',            color: 'text-cyan-400',    bg: 'bg-cyan-500/8' },
+            { icon: Megaphone,   label: 'Álláspiac',         color: 'text-emerald-400',     bg: 'bg-emerald-500/8' },
+            { icon: Shield,      label: 'Védelem',           color: 'text-[#35a37c]', bg: 'bg-[#0e6b4f]/8' },
+            { icon: MessageCircle, label: 'Chat',            color: 'text-emerald-400',    bg: 'bg-emerald-500/8' },
             { icon: Trophy,      label: 'Rangrendszer',      color: 'text-amber-400',   bg: 'bg-amber-500/8' },
           ].map(({ icon: Icon, label, color, bg }) => (
             <div key={label} className={`flex items-center gap-2 px-3 py-2.5 rounded-xl ${bg}`}>
@@ -265,7 +265,7 @@ export default function RulesPage() {
       {/* Quick summary */}
       <div className="glass-bubble rounded-3xl p-6">
         <h2 className="font-semibold text-zinc-200 mb-4 flex items-center gap-2">
-          <CheckCircle className="w-4 h-4 text-emerald-400" />
+          <CheckCircle className="w-4 h-4 text-[#35a37c]" />
           Rövid összefoglaló
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -283,9 +283,9 @@ export default function RulesPage() {
             { ok: false, text: 'Félrevezető adománygyűjtés' },
             { ok: false, text: 'Saját árverésen való licitálás' },
           ].map((item) => (
-            <div key={item.text} className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm ${item.ok ? 'bg-emerald-500/5' : 'bg-red-500/5'}`}>
+            <div key={item.text} className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm ${item.ok ? 'bg-[#0e6b4f]/5' : 'bg-red-500/5'}`}>
               {item.ok
-                ? <CheckCircle className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+                ? <CheckCircle className="w-4 h-4 text-[#35a37c] flex-shrink-0" />
                 : <XCircle className="w-4 h-4 text-red-400 flex-shrink-0" />}
               <span className={item.ok ? 'text-zinc-300' : 'text-zinc-400'}>{item.text}</span>
             </div>
@@ -325,7 +325,7 @@ export default function RulesPage() {
             Vissza a főoldalra
           </button>
           <a href="mailto:support@piacpro.hu"
-            className="px-5 py-2.5 glass-pill-active text-emerald-300 text-sm font-medium rounded-xl transition-all hover:scale-[1.02]">
+            className="px-5 py-2.5 glass-pill-active text-[#d4af37] text-sm font-medium rounded-xl transition-all hover:scale-[1.02]">
             Kapcsolatfelvétel
           </a>
         </div>

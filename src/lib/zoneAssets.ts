@@ -50,7 +50,7 @@ export const ZONE_ASSETS: Record<ZoneAssetId, ZoneAsset> = {
     loop: { webp: Z('marketplace-loop.webp') },
     motion: 'loop-webp',
     objectPosition: 'center 40%',
-    ambientColor: '#00E676',
+    ambientColor: '#0e6b4f',
     filter: 'saturate(1.15) brightness(1.05)',
   },
   auction: {
@@ -60,7 +60,7 @@ export const ZONE_ASSETS: Record<ZoneAssetId, ZoneAsset> = {
     loop: { webp: Z('auction-loop.webp') },
     motion: 'loop-webp',
     objectPosition: 'center 45%',
-    ambientColor: '#A855F7',
+    ambientColor: '#8a6d3b',
     filter: 'saturate(1.2) brightness(0.95)',
   },
   jobs: {
@@ -69,7 +69,7 @@ export const ZONE_ASSETS: Record<ZoneAssetId, ZoneAsset> = {
     static: { jpg: Z('jobs.jpg'), webp: Z('jobs.webp') },
     motion: 'css-ambient',
     objectPosition: 'center 35%',
-    ambientColor: '#38BDF8',
+    ambientColor: '#35a37c',
   },
   community: {
     id: 'community',
@@ -78,7 +78,7 @@ export const ZONE_ASSETS: Record<ZoneAssetId, ZoneAsset> = {
     loop: { webp: Z('community-loop.webp') },
     motion: 'loop-webp',
     objectPosition: 'center 42%',
-    ambientColor: '#FBBF24',
+    ambientColor: '#d4af37',
   },
   business: {
     id: 'business',
@@ -111,7 +111,7 @@ export const ZONE_ASSETS: Record<ZoneAssetId, ZoneAsset> = {
     static: { jpg: Z('admin.jpg'), webp: Z('admin.webp') },
     motion: 'css-ambient',
     objectPosition: 'center 50%',
-    ambientColor: '#22D3EE',
+    ambientColor: '#35a37c',
     filter: 'saturate(1.05) brightness(0.9)',
   },
   messages: {
@@ -120,7 +120,7 @@ export const ZONE_ASSETS: Record<ZoneAssetId, ZoneAsset> = {
     static: { jpg: Z('messages.jpg'), webp: Z('messages.webp') },
     motion: 'css-ambient',
     objectPosition: 'center 40%',
-    ambientColor: '#22D3EE',
+    ambientColor: '#35a37c',
   },
   'piac-ai': {
     id: 'piac-ai',

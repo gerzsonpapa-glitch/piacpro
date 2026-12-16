@@ -130,8 +130,8 @@ export default function CityMapHotspotEditor({
         style={{
           top: 'var(--piac-hotspot-editor-top, 3.25rem)',
           height: 'calc(100dvh - var(--piac-hotspot-editor-top, 3.25rem))',
-          background: 'rgba(7,17,31,0.98)',
-          borderLeft: '1px solid rgba(0,230,118,0.25)',
+          background: 'rgba(7,19,15,0.98)',
+          borderLeft: '1px solid rgba(14,107,79,0.25)',
         }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -149,8 +149,8 @@ export default function CityMapHotspotEditor({
         </div>
 
         <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-4 space-y-3">
-          <div className="rounded-xl border border-[#00E676]/20 bg-[#00E676]/5 p-3">
-            <label className="text-[10px] uppercase tracking-wider text-[#00E676]/80 font-bold">Élő előnézet</label>
+          <div className="rounded-xl border border-[#0e6b4f]/20 bg-[#0e6b4f]/5 p-3">
+            <label className="text-[10px] uppercase tracking-wider text-[#0e6b4f]/80 font-bold">Élő előnézet</label>
             <div className="mt-2 flex justify-center py-6 rounded-xl bg-black/30 border border-white/5 min-h-[120px] items-center">
               <CityPinVisual
                 Icon={PreviewIcon}
@@ -176,7 +176,7 @@ export default function CityMapHotspotEditor({
               <input
                 value={label}
                 onChange={(e) => setLabel(e.target.value)}
-                className="mt-1 w-full px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-sm text-zinc-200 focus:outline-none focus:border-[#00E676]/40"
+                className="mt-1 w-full px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-sm text-zinc-200 focus:outline-none focus:border-[#0e6b4f]/40"
               />
             </div>
             <div>
@@ -184,7 +184,7 @@ export default function CityMapHotspotEditor({
               <input
                 value={sublabel}
                 onChange={(e) => setSublabel(e.target.value)}
-                className="mt-1 w-full px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-sm text-zinc-200 focus:outline-none focus:border-[#00E676]/40"
+                className="mt-1 w-full px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-sm text-zinc-200 focus:outline-none focus:border-[#0e6b4f]/40"
               />
             </div>
             <div>
@@ -232,7 +232,7 @@ export default function CityMapHotspotEditor({
             <div>
               <div className="flex items-center justify-between">
                 <label className="text-[10px] uppercase tracking-wider text-zinc-500 font-bold">Finom skála</label>
-                <span className="text-[10px] font-mono text-[#00E676]">{Math.round(pinScale * 100)}%</span>
+                <span className="text-[10px] font-mono text-[#0e6b4f]">{Math.round(pinScale * 100)}%</span>
               </div>
               <input
                 type="range"
@@ -241,7 +241,7 @@ export default function CityMapHotspotEditor({
                 step={0.05}
                 value={pinScale}
                 onChange={(e) => setPinScale(Number(e.target.value))}
-                className="mt-2 w-full accent-[#00E676]"
+                className="mt-2 w-full accent-[#0e6b4f]"
               />
               <div className="flex justify-between text-[9px] text-zinc-600 mt-1">
                 <span>50%</span>
@@ -298,13 +298,13 @@ export default function CityMapHotspotEditor({
           </p>
         </div>
 
-        <div className="flex-shrink-0 flex gap-2 px-4 py-3 border-t border-white/10 bg-[#07111f]/95 backdrop-blur-md safe-area-pb">
+        <div className="flex-shrink-0 flex gap-2 px-4 py-3 border-t border-white/10 bg-[#07130f]/95 backdrop-blur-md safe-area-pb">
           <button
             type="button"
             onClick={handleSave}
             disabled={saving}
-            className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-bold text-[#07111f] disabled:opacity-50"
-            style={{ background: 'linear-gradient(135deg, #00E676, #00C853)' }}
+            className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-bold text-[#07130f] disabled:opacity-50"
+            style={{ background: 'linear-gradient(135deg, #0e6b4f, #0b3d2e)' }}
           >
             <Save className="w-4 h-4" /> {saving ? 'Mentés…' : 'Mentés'}
           </button>

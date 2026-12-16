@@ -37,21 +37,21 @@ const CATEGORIES: Category[] = [
     label: 'Nyugdíj-előtakarékosság',
     short: 'Hosszú távú megtakarítás, jövőbiztonság tervezés.',
     bullets: ['Hosszú távú megtakarítás', 'Nyugdíj kiegészítés', 'Jövőbiztonság', 'Adókedvezmény lehetőség'],
-    color: 'text-emerald-400', accent: 'bg-emerald-500/20 border-emerald-500/30',
+    color: 'text-[#35a37c]', accent: 'bg-[#0e6b4f]/20 border-[#0e6b4f]/30',
   },
   {
     key: 'gyermek', icon: Baby,
     label: 'Gyermekjövő',
     short: 'Gyermek megtakarítás, tanulmány, induló tőke.',
     bullets: ['Gyermek megtakarítás', 'Tanulmányi célok', 'Induló tőke', 'Családi pénzügyi tervezés'],
-    color: 'text-sky-400', accent: 'bg-sky-500/20 border-sky-500/30',
+    color: 'text-emerald-400', accent: 'bg-emerald-500/20 border-emerald-500/30',
   },
   {
     key: 'vagyon', icon: TrendingUp,
     label: 'Vagyon felépítése',
     short: 'Befektetési jellegű pénzügyi tervezés.',
     bullets: ['Megtakarítási lehetőségek', 'Hosszú távú vagyonépítés', 'Pénzügyi stabilitás', 'Tudatos tervezés'],
-    color: 'text-teal-400', accent: 'bg-teal-500/20 border-teal-500/30',
+    color: 'text-[#35a37c]', accent: 'bg-[#0e6b4f]/20 border-teal-500/30',
   },
   {
     key: 'hitel', icon: Home,
@@ -72,14 +72,14 @@ const CATEGORIES: Category[] = [
     label: 'KKV megoldások',
     short: 'Vállalkozói biztosítás, cégvédelem.',
     bullets: ['Vállalkozásvédelem', 'Cégbiztosítás', 'Üzleti kockázatkezelés', 'Stabil működés'],
-    color: 'text-blue-400', accent: 'bg-blue-500/20 border-blue-500/30',
+    color: 'text-emerald-400', accent: 'bg-emerald-500/20 border-emerald-500/30',
   },
   {
     key: 'vagyonvedelem', icon: Lock,
     label: 'Vagyonvédelem',
     short: 'Lakás, ingatlan és értékek biztosítása.',
     bullets: ['Lakásbiztosítás', 'Ingatlanvédelem', 'Értékvédelem', 'Kockázatcsökkentés'],
-    color: 'text-violet-400', accent: 'bg-violet-500/20 border-violet-500/30',
+    color: 'text-amber-400', accent: 'bg-amber-500/20 border-amber-500/30',
   },
   {
     key: 'elethelyzet', icon: Heart,
@@ -93,21 +93,21 @@ const CATEGORIES: Category[] = [
     label: 'Online gépjármű biztosítás',
     short: 'Gyors KGFB kötés online.',
     bullets: ['KGFB kötés', 'Gyors online ügyintézés', 'Járművédelem'],
-    color: 'text-cyan-400', accent: 'bg-cyan-500/20 border-cyan-500/30',
+    color: 'text-emerald-400', accent: 'bg-emerald-500/20 border-emerald-500/30',
   },
   {
     key: 'gepjarmu_asszisztencia', icon: Car,
     label: 'Online gépjármű asszisztencia',
     short: 'Út közbeni segítség, műszaki asszisztencia.',
     bullets: ['Út közbeni segítség', 'Baleseti támogatás', 'Műszaki asszisztencia'],
-    color: 'text-indigo-400', accent: 'bg-indigo-500/20 border-indigo-500/30',
+    color: 'text-emerald-400', accent: 'bg-emerald-500/20 border-emerald-500/30',
   },
   {
     key: 'utasbiztositas', icon: Globe,
     label: 'Online utasbiztosítás',
     short: 'Utazási védelem belföldön és külföldön.',
     bullets: ['Utazási védelem', 'Külföldi biztosítás', 'Egészség és poggyász védelem'],
-    color: 'text-teal-300', accent: 'bg-teal-500/20 border-teal-500/30',
+    color: 'text-[#d4af37]', accent: 'bg-[#0e6b4f]/20 border-teal-500/30',
   },
   {
     key: 'csatlakozas', icon: Users,
@@ -153,7 +153,7 @@ function ContactForm() {
       <div className="rounded-3xl p-10 text-center" style={{ background: '#0f1a14', border: '1px solid rgba(52,211,153,0.2)' }}>
         <div className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4"
           style={{ background: 'rgba(52,211,153,0.15)', border: '1px solid rgba(52,211,153,0.25)' }}>
-          <CheckCircle2 className="w-8 h-8" style={{ color: '#34d399' }} />
+          <CheckCircle2 className="w-8 h-8" style={{ color: '#35a37c' }} />
         </div>
         <h3 className="text-xl font-bold mb-2" style={{ color: '#f1f5f9' }}>Köszönjük a kérdést!</h3>
         <p className="text-sm leading-relaxed max-w-sm mx-auto" style={{ color: '#64748b' }}>
@@ -161,7 +161,7 @@ function ContactForm() {
         </p>
         <button onClick={() => { setSent(false); setName(''); setEmail(''); setPhone(''); setMessage(''); }}
           className="mt-6 text-sm font-semibold transition-opacity hover:opacity-70"
-          style={{ color: '#34d399' }}>
+          style={{ color: '#35a37c' }}>
           Új kérdés feltevése
         </button>
       </div>
@@ -170,7 +170,7 @@ function ContactForm() {
 
   return (
     <form onSubmit={handleSubmit} className="rounded-3xl overflow-hidden" style={{ background: '#0d1117', border: '1px solid rgba(255,255,255,0.08)' }}>
-      <div className="h-0.5" style={{ background: 'linear-gradient(90deg, transparent, #34d399 40%, #10b981 60%, transparent)' }} />
+      <div className="h-0.5" style={{ background: 'linear-gradient(90deg, transparent, #35a37c 40%, #0e6b4f 60%, transparent)' }} />
       <div className="p-7 space-y-5">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
@@ -226,7 +226,7 @@ function ContactForm() {
           <button
             type="submit" disabled={sending || !name.trim() || !message.trim()}
             className="flex-shrink-0 flex items-center gap-2 px-6 py-3 rounded-2xl text-sm font-bold transition-all hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed"
-            style={{ background: '#10b981', color: '#fff', boxShadow: '0 4px 20px rgba(16,185,129,0.25)' }}>
+            style={{ background: '#0e6b4f', color: '#fff', boxShadow: '0 4px 20px rgba(16,185,129,0.25)' }}>
             {sending ? (
               <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
             ) : (
@@ -249,7 +249,7 @@ export default function VedelemPage() {
       <div className="rounded-3xl overflow-hidden" style={{ background: 'linear-gradient(135deg, #0f1a14 0%, #0a1210 50%, #0d1a16 100%)', border: '1px solid rgba(52,211,153,0.15)' }}>
 
         {/* Top accent line */}
-        <div className="h-1 w-full" style={{ background: 'linear-gradient(90deg, transparent, #34d399 40%, #10b981 60%, transparent)' }} />
+        <div className="h-1 w-full" style={{ background: 'linear-gradient(90deg, transparent, #35a37c 40%, #0e6b4f 60%, transparent)' }} />
 
         <div className="flex flex-col lg:flex-row items-stretch">
 
@@ -275,7 +275,7 @@ export default function VedelemPage() {
             {/* Badge */}
             <div>
               <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest mb-4"
-                style={{ background: 'rgba(52,211,153,0.12)', border: '1px solid rgba(52,211,153,0.25)', color: '#34d399' }}>
+                style={{ background: 'rgba(52,211,153,0.12)', border: '1px solid rgba(52,211,153,0.25)', color: '#35a37c' }}>
                 <Shield className="w-3.5 h-3.5" />
                 Pénzügyi Védelem Központ
               </div>
@@ -283,7 +283,7 @@ export default function VedelemPage() {
               {/* Hero headline */}
               <h1 className="text-2xl sm:text-4xl font-bold leading-tight mb-2" style={{ color: '#f1f5f9' }}>
                 Védd meg azt,<br />
-                <span style={{ color: '#34d399' }}>ami igazán fontos</span>
+                <span style={{ color: '#35a37c' }}>ami igazán fontos</span>
               </h1>
               <p className="text-sm leading-relaxed max-w-md" style={{ color: '#94a3b8' }}>
                 Család, otthon, jövő és pénzügyi biztonság — személyes segítség az élethelyzeted alapján.
@@ -295,7 +295,7 @@ export default function VedelemPage() {
 
             {/* Partner info */}
             <div>
-              <p className="text-xs font-bold uppercase tracking-widest mb-1" style={{ color: '#34d399' }}>
+              <p className="text-xs font-bold uppercase tracking-widest mb-1" style={{ color: '#35a37c' }}>
                 Hivatalos pénzügyi partner
               </p>
               <h2 className="text-2xl font-bold mb-0.5" style={{ color: '#f1f5f9' }}>Ákom László Zsolt</h2>
@@ -311,13 +311,13 @@ export default function VedelemPage() {
               <a href="tel:+36206135808"
                 className="flex items-center gap-2.5 px-4 py-2.5 rounded-xl transition-all hover:scale-[1.02]"
                 style={{ background: 'rgba(52,211,153,0.1)', border: '1px solid rgba(52,211,153,0.2)', color: '#d1fae5' }}>
-                <PhoneCall className="w-4 h-4" style={{ color: '#34d399' }} />
+                <PhoneCall className="w-4 h-4" style={{ color: '#35a37c' }} />
                 <span className="text-sm font-semibold">+36 20 613 5808</span>
               </a>
               <a href="mailto:akom.laszlo@ovb.hu"
                 className="flex items-center gap-2.5 px-4 py-2.5 rounded-xl transition-all hover:scale-[1.02]"
                 style={{ background: 'rgba(56,189,248,0.1)', border: '1px solid rgba(56,189,248,0.2)', color: '#e0f2fe' }}>
-                <Mail className="w-4 h-4" style={{ color: '#38bdf8' }} />
+                <Mail className="w-4 h-4" style={{ color: '#35a37c' }} />
                 <span className="text-sm font-semibold">akom.laszlo@ovb.hu</span>
               </a>
             </div>
@@ -326,14 +326,14 @@ export default function VedelemPage() {
             <div className="flex flex-wrap gap-3">
               <a href={DEFENSE_LINKS.default} target="_blank" rel="noopener noreferrer"
                 className="flex items-center gap-2 px-6 py-3 rounded-2xl text-sm font-bold transition-all hover:scale-[1.02]"
-                style={{ background: '#10b981', color: '#fff', boxShadow: '0 4px 20px rgba(16,185,129,0.3)' }}>
+                style={{ background: '#0e6b4f', color: '#fff', boxShadow: '0 4px 20px rgba(16,185,129,0.3)' }}>
                 OVB profil megtekintése
                 <ExternalLink className="w-4 h-4" />
               </a>
               <a href={DEFENSE_LINKS.default} target="_blank" rel="noopener noreferrer"
                 className="flex items-center gap-2 px-6 py-3 rounded-2xl text-sm font-semibold transition-all hover:scale-[1.02]"
                 style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)', color: '#e2e8f0' }}>
-                <Briefcase className="w-4 h-4" style={{ color: '#34d399' }} />
+                <Briefcase className="w-4 h-4" style={{ color: '#35a37c' }} />
                 Szakértői segítség
               </a>
             </div>
@@ -408,7 +408,7 @@ export default function VedelemPage() {
       <div>
         <div className="text-center mb-6">
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest mb-3"
-            style={{ background: 'rgba(52,211,153,0.1)', border: '1px solid rgba(52,211,153,0.2)', color: '#34d399' }}>
+            style={{ background: 'rgba(52,211,153,0.1)', border: '1px solid rgba(52,211,153,0.2)', color: '#35a37c' }}>
             <MessageSquare className="w-3.5 h-3.5" />
             Kérdése van?
           </div>

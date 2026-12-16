@@ -70,7 +70,7 @@ export default function ReportModal({ listingId, userId, onClose }: ReportModalP
 
         {success ? (
           <div className="text-center py-6">
-            <CheckCircle className="w-12 h-12 text-emerald-400 mx-auto mb-3" />
+            <CheckCircle className="w-12 h-12 text-[#35a37c] mx-auto mb-3" />
             <p className="font-semibold text-zinc-200">Bejelentés elküldve</p>
             <p className="text-sm text-zinc-500 mt-1">Moderátoraink hamarosan megvizsgálják.</p>
           </div>
@@ -86,7 +86,7 @@ export default function ReportModal({ listingId, userId, onClose }: ReportModalP
                     <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${reason === r.value ? 'border-emerald-400 bg-emerald-400' : 'border-zinc-600'}`}>
                       {reason === r.value && <div className="w-2 h-2 rounded-full bg-white" />}
                     </div>
-                    <span className={`text-sm ${reason === r.value ? 'text-emerald-300' : 'text-zinc-300'}`}>{r.label}</span>
+                    <span className={`text-sm ${reason === r.value ? 'text-[#d4af37]' : 'text-zinc-300'}`}>{r.label}</span>
                   </label>
                 ))}
               </div>

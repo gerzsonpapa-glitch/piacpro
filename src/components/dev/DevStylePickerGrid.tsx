@@ -39,7 +39,7 @@ export function DevStylePickerGrid<T extends string>({
               onClick={() => onChange(opt.id)}
               className={`relative px-2.5 py-2 rounded-xl text-left text-xs border transition-all ${
                 active
-                  ? 'border-[#00E676]/50 bg-[#00E676]/10 text-[#00E676] shadow-[0_0_16px_rgba(0,230,118,0.12)]'
+                  ? 'border-[#0e6b4f]/50 bg-[#0e6b4f]/10 text-[#0e6b4f] shadow-[0_0_16px_rgba(14,107,79,0.12)]'
                   : 'border-white/10 text-zinc-400 hover:border-white/20 hover:bg-white/[0.02]'
               }`}
             >
@@ -85,7 +85,7 @@ export function DevSizePickerGrid<T extends string>({
             title={s.px ? `${s.px}px` : s.label}
             className={`flex flex-col items-center justify-center min-h-[44px] px-1 py-1.5 rounded-xl text-[9px] font-bold border transition-all ${
               value === s.id
-                ? 'border-[#00E676]/50 bg-[#00E676]/10 text-[#00E676]'
+                ? 'border-[#0e6b4f]/50 bg-[#0e6b4f]/10 text-[#0e6b4f]'
                 : 'border-white/10 text-zinc-500 hover:border-white/20'
             }`}
           >

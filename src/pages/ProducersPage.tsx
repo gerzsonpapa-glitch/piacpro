@@ -58,7 +58,7 @@ function ProducerCard({ producer, onChat }: { producer: Producer; onChat: () => 
         {/* Badges */}
         <div className="absolute top-2 left-2 flex flex-wrap gap-1">
           {producer.is_verified && (
-            <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/90 text-white font-semibold flex items-center gap-1">
+            <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#0e6b4f]/90 text-white font-semibold flex items-center gap-1">
               <CheckCircle2 className="w-2.5 h-2.5" /> Hitelesített
             </span>
           )}
@@ -99,13 +99,13 @@ function ProducerCard({ producer, onChat }: { producer: Producer; onChat: () => 
         <div className="flex gap-2 mt-auto pt-1">
           <button
             onClick={() => navigate(`/producers/${producer.id}`)}
-            className="flex-1 py-2 rounded-xl glass-bubble text-zinc-300 text-xs font-medium hover:text-emerald-400 transition-colors flex items-center justify-center gap-1.5"
+            className="flex-1 py-2 rounded-xl glass-bubble text-zinc-300 text-xs font-medium hover:text-[#35a37c] transition-colors flex items-center justify-center gap-1.5"
           >
             <Store className="w-3.5 h-3.5" /> Termelő megnyitása
           </button>
           <button
             onClick={onChat}
-            className="flex-1 py-2 rounded-xl glass-pill-active text-emerald-300 text-xs font-medium transition-all hover:scale-[1.02] flex items-center justify-center gap-1.5"
+            className="flex-1 py-2 rounded-xl glass-pill-active text-[#d4af37] text-xs font-medium transition-all hover:scale-[1.02] flex items-center justify-center gap-1.5"
           >
             <MessageCircle className="w-3.5 h-3.5" /> Chat
           </button>
@@ -199,7 +199,7 @@ export default function ProducersPage() {
         actions={
           <button
             onClick={() => navigate('/producers/apply')}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-sm transition-all hover:scale-[1.03] whitespace-nowrap glass-pill-active text-emerald-300"
+            className="flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-sm transition-all hover:scale-[1.03] whitespace-nowrap glass-pill-active text-[#d4af37]"
           >
             <Sprout className="w-4 h-4" />
             Termelői profil
@@ -211,7 +211,7 @@ export default function ProducersPage() {
       <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
         <button
           onClick={() => setActiveCategory(null)}
-          className={`flex-shrink-0 px-4 py-2 rounded-xl text-sm font-medium transition-all ${activeCategory === null ? 'glass-pill-active text-emerald-300' : 'glass-bubble text-zinc-400 hover:text-zinc-200'}`}
+          className={`flex-shrink-0 px-4 py-2 rounded-xl text-sm font-medium transition-all ${activeCategory === null ? 'glass-pill-active text-[#d4af37]' : 'glass-bubble text-zinc-400 hover:text-zinc-200'}`}
         >
           Összes
         </button>
@@ -219,7 +219,7 @@ export default function ProducersPage() {
           <button
             key={key}
             onClick={() => setActiveCategory(activeCategory === key ? null : key)}
-            className={`flex-shrink-0 flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium transition-all ${activeCategory === key ? 'glass-pill-active text-emerald-300' : 'glass-bubble text-zinc-400 hover:text-zinc-200'}`}
+            className={`flex-shrink-0 flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium transition-all ${activeCategory === key ? 'glass-pill-active text-[#d4af37]' : 'glass-bubble text-zinc-400 hover:text-zinc-200'}`}
           >
             <Icon className="w-3.5 h-3.5" />
             {label}
@@ -241,26 +241,26 @@ export default function ProducersPage() {
         </div>
         <button
           onClick={() => setFilterAvailable(!filterAvailable)}
-          className={`flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${filterAvailable ? 'glass-pill-active text-emerald-300' : 'glass-bubble text-zinc-400 hover:text-zinc-200'}`}
+          className={`flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${filterAvailable ? 'glass-pill-active text-[#d4af37]' : 'glass-bubble text-zinc-400 hover:text-zinc-200'}`}
         >
           <Clock className="w-3.5 h-3.5" /> Ma elérhető
         </button>
         <button
           onClick={() => setFilterVerified(!filterVerified)}
-          className={`flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${filterVerified ? 'glass-pill-active text-emerald-300' : 'glass-bubble text-zinc-400 hover:text-zinc-200'}`}
+          className={`flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${filterVerified ? 'glass-pill-active text-[#d4af37]' : 'glass-bubble text-zinc-400 hover:text-zinc-200'}`}
         >
           <CheckCircle2 className="w-3.5 h-3.5" /> Hitelesített
         </button>
         <div className="flex rounded-xl overflow-hidden glass-bubble">
           <button
             onClick={() => setViewMode('grid')}
-            className={`px-3 py-2.5 transition-colors ${viewMode === 'grid' ? 'text-emerald-400 bg-emerald-500/10' : 'text-zinc-500 hover:text-zinc-300'}`}
+            className={`px-3 py-2.5 transition-colors ${viewMode === 'grid' ? 'text-[#35a37c] bg-[#0e6b4f]/10' : 'text-zinc-500 hover:text-zinc-300'}`}
           >
             <Grid className="w-4 h-4" />
           </button>
           <button
             onClick={() => setViewMode('map')}
-            className={`px-3 py-2.5 transition-colors ${viewMode === 'map' ? 'text-emerald-400 bg-emerald-500/10' : 'text-zinc-500 hover:text-zinc-300'}`}
+            className={`px-3 py-2.5 transition-colors ${viewMode === 'map' ? 'text-[#35a37c] bg-[#0e6b4f]/10' : 'text-zinc-500 hover:text-zinc-300'}`}
           >
             <Map className="w-4 h-4" />
           </button>
@@ -274,13 +274,13 @@ export default function ProducersPage() {
           {(geoState === 'idle' || geoState === 'denied' || geoState === 'unsupported') && (
             <div className="flex flex-col items-center justify-center gap-5 py-16 px-6 text-center">
               <div className="relative">
-                <div className="w-20 h-20 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center">
-                  <Navigation className="w-9 h-9 text-emerald-400" />
+                <div className="w-20 h-20 rounded-full bg-[#0e6b4f]/10 border border-[#0e6b4f]/20 flex items-center justify-center">
+                  <Navigation className="w-9 h-9 text-[#35a37c]" />
                 </div>
                 {geoState === 'idle' && (
                   <span className="absolute -top-1 -right-1 flex h-4 w-4">
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-50" />
-                    <span className="relative inline-flex rounded-full h-4 w-4 bg-emerald-500" />
+                    <span className="relative inline-flex rounded-full h-4 w-4 bg-[#0e6b4f]" />
                   </span>
                 )}
               </div>
@@ -293,7 +293,7 @@ export default function ProducersPage() {
                   </div>
                   <button
                     onClick={requestLocation}
-                    className="flex items-center gap-2.5 px-6 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-white font-semibold text-sm shadow-lg shadow-emerald-900/40 transition-all hover:scale-[1.03]"
+                    className="flex items-center gap-2.5 px-6 py-3 rounded-2xl bg-[#0e6b4f] hover:bg-emerald-400 text-white font-semibold text-sm shadow-lg shadow-emerald-900/40 transition-all hover:scale-[1.03]"
                   >
                     <LocateFixed className="w-4 h-4" />
                     Helymeghatározás bekapcsolása
@@ -313,7 +313,7 @@ export default function ProducersPage() {
                   </div>
                   <button
                     onClick={requestLocation}
-                    className="flex items-center gap-2 px-5 py-2.5 rounded-xl glass-bubble text-zinc-300 hover:text-emerald-400 text-sm font-medium transition-all"
+                    className="flex items-center gap-2 px-5 py-2.5 rounded-xl glass-bubble text-zinc-300 hover:text-[#35a37c] text-sm font-medium transition-all"
                   >
                     <LocateFixed className="w-4 h-4" /> Újra megpróbálom
                   </button>
@@ -332,7 +332,7 @@ export default function ProducersPage() {
           {/* Loading */}
           {geoState === 'loading' && (
             <div className="flex flex-col items-center justify-center gap-4 py-16">
-              <div className="w-16 h-16 rounded-full border-2 border-emerald-500/30 border-t-emerald-400 animate-spin" />
+              <div className="w-16 h-16 rounded-full border-2 border-[#0e6b4f]/30 border-t-emerald-400 animate-spin" />
               <p className="text-sm text-zinc-400">Helymeghatározás folyamatban...</p>
             </div>
           )}
@@ -351,9 +351,9 @@ export default function ProducersPage() {
                 {/* Header */}
                 <div className="flex items-center justify-between flex-wrap gap-3">
                   <div className="flex items-center gap-2">
-                    <LocateFixed className="w-4 h-4 text-emerald-400" />
+                    <LocateFixed className="w-4 h-4 text-[#35a37c]" />
                     <span className="text-sm font-semibold text-zinc-200">Termelők a közeledben</span>
-                    <span className="text-xs px-2 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">{nearby.length} db</span>
+                    <span className="text-xs px-2 py-0.5 rounded-lg bg-[#0e6b4f]/15 text-[#35a37c] border border-[#0e6b4f]/20">{nearby.length} db</span>
                   </div>
                   <div className="flex items-center gap-3">
                     <span className="text-xs text-zinc-500">Sugár:</span>
@@ -361,7 +361,7 @@ export default function ProducersPage() {
                       <button
                         key={km}
                         onClick={() => setRadiusKm(km)}
-                        className={`px-3 py-1 rounded-lg text-xs font-medium transition-all ${radiusKm === km ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'glass-bubble text-zinc-500 hover:text-zinc-300'}`}
+                        className={`px-3 py-1 rounded-lg text-xs font-medium transition-all ${radiusKm === km ? 'bg-[#0e6b4f]/20 text-[#d4af37] border border-[#0e6b4f]/30' : 'glass-bubble text-zinc-500 hover:text-zinc-300'}`}
                       >
                         {km} km
                       </button>
@@ -384,7 +384,7 @@ export default function ProducersPage() {
                   <div className="py-10 text-center space-y-2">
                     <MapPin className="w-8 h-8 text-zinc-700 mx-auto" />
                     <p className="text-sm text-zinc-500">Nincs termelő {radiusKm} km-es körzetben.</p>
-                    <button onClick={() => setRadiusKm(100)} className="text-xs text-emerald-400 hover:underline">Bővítsd 100 km-re</button>
+                    <button onClick={() => setRadiusKm(100)} className="text-xs text-[#35a37c] hover:underline">Bővítsd 100 km-re</button>
                   </div>
                 ) : (
                   <div className="space-y-2">
@@ -402,18 +402,18 @@ export default function ProducersPage() {
                         </div>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <p className="font-semibold text-zinc-200 text-sm group-hover:text-emerald-300 transition-colors truncate">{p.name}</p>
-                            {p.is_verified && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />}
+                            <p className="font-semibold text-zinc-200 text-sm group-hover:text-[#d4af37] transition-colors truncate">{p.name}</p>
+                            {p.is_verified && <CheckCircle2 className="w-3.5 h-3.5 text-[#35a37c] flex-shrink-0" />}
                           </div>
                           <p className="text-xs text-zinc-500 truncate">{p.location}</p>
                         </div>
                         <div className="flex flex-col items-end gap-1 flex-shrink-0">
-                          <span className="text-sm font-bold text-emerald-400">{p.distKm < 1 ? `${Math.round(p.distKm * 1000)} m` : `${p.distKm.toFixed(1)} km`}</span>
+                          <span className="text-sm font-bold text-[#35a37c]">{p.distKm < 1 ? `${Math.round(p.distKm * 1000)} m` : `${p.distKm.toFixed(1)} km`}</span>
                           {p.is_available_today && (
                             <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-green-500/15 text-green-400 border border-green-500/20">Ma elérhető</span>
                           )}
                         </div>
-                        <ChevronRight className="w-4 h-4 text-zinc-600 group-hover:text-emerald-400 transition-colors flex-shrink-0" />
+                        <ChevronRight className="w-4 h-4 text-zinc-600 group-hover:text-[#35a37c] transition-colors flex-shrink-0" />
                       </button>
                     ))}
                   </div>

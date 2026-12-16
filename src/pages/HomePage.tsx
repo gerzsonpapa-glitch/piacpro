@@ -6,14 +6,15 @@ import {
   type HomeVariantId,
 } from '../lib/homeVariants';
 import HomePageCity from './home/HomePageCity';
+import HomePageClean from './home/HomePageClean';
 import HomePageFantasy from './home/HomePageFantasy';
 import HomePageImmersive from './home/HomePageImmersive';
 
 function renderHomeVariant(variant: HomeVariantId) {
-  if (variant === 'city') return <HomePageCity />;
+  if (variant === 'city') return <HomePageClean />;
   if (variant === 'fantasy') return <HomePageFantasy />;
   if (isBuildingSceneVariant(variant)) return <HomePageImmersive variant={variant} />;
-  return <HomePageCity />;
+  return <HomePageClean />;
 }
 
 /** `/` — fejlesztői konfig alapján 8 különböző kezdőlap skin. */

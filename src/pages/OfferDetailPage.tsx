@@ -173,9 +173,9 @@ export default function OfferDetailPage() {
   const convId = (offer as any).conversation_id as string | null;
 
   const statusMeta: Record<string, { label: string; color: string; bg: string }> = {
-    active:    { label: 'Aktív',       color: 'text-teal-400',    bg: 'bg-teal-500/10 border-teal-500/20' },
+    active:    { label: 'Aktív',       color: 'text-[#35a37c]',    bg: 'bg-[#0e6b4f]/10 border-teal-500/20' },
     claimed:   { label: 'Igényelt',    color: 'text-amber-400',   bg: 'bg-amber-500/10 border-amber-500/20' },
-    fulfilled: { label: 'Teljesített', color: 'text-emerald-400', bg: 'bg-emerald-500/10 border-emerald-500/20' },
+    fulfilled: { label: 'Teljesített', color: 'text-[#35a37c]', bg: 'bg-[#0e6b4f]/10 border-[#0e6b4f]/20' },
   };
   const st = statusMeta[offer.status] ?? statusMeta.active;
 
@@ -239,7 +239,7 @@ export default function OfferDetailPage() {
                   <button
                     onClick={handleFulfill}
                     disabled={actionLoading === 'fulfill'}
-                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/25 text-emerald-400 text-xs font-semibold hover:bg-emerald-500/25 transition-all disabled:opacity-50"
+                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0e6b4f]/15 border border-[#0e6b4f]/25 text-[#35a37c] text-xs font-semibold hover:bg-[#0e6b4f]/25 transition-all disabled:opacity-50"
                   >
                     <Check className="w-3.5 h-3.5" />
                     {actionLoading === 'fulfill' ? 'Jelölés...' : 'Átadtam — teljesítve'}
@@ -258,7 +258,7 @@ export default function OfferDetailPage() {
                       <button
                         onClick={handleRepost}
                         disabled={actionLoading === 'repost'}
-                        className="text-xs font-bold text-teal-400 hover:text-teal-300 disabled:opacity-50"
+                        className="text-xs font-bold text-[#35a37c] hover:text-[#d4af37] disabled:opacity-50"
                       >
                         {actionLoading === 'repost' ? 'Visszaállít...' : 'Igen'}
                       </button>
@@ -276,7 +276,7 @@ export default function OfferDetailPage() {
               <button
                 onClick={handleFulfill}
                 disabled={actionLoading === 'fulfill'}
-                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/20 text-emerald-400 text-xs font-semibold hover:bg-emerald-500/25 transition-all disabled:opacity-50"
+                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0e6b4f]/15 border border-[#0e6b4f]/20 text-[#35a37c] text-xs font-semibold hover:bg-[#0e6b4f]/25 transition-all disabled:opacity-50"
               >
                 <Check className="w-3.5 h-3.5" />
                 {actionLoading === 'fulfill' ? 'Jelölés...' : 'Teljesítettnek jelöl'}
@@ -294,17 +294,17 @@ export default function OfferDetailPage() {
               {!confirmRepost ? (
                 <button
                   onClick={() => setConfirmRepost(true)}
-                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-teal-500/15 border border-teal-500/20 text-teal-400 text-xs font-semibold hover:bg-teal-500/25 transition-all"
+                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0e6b4f]/15 border border-teal-500/20 text-[#35a37c] text-xs font-semibold hover:bg-[#0e6b4f]/25 transition-all"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />Újraposztolás
                 </button>
               ) : (
-                <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-teal-500/10 border border-teal-500/20">
+                <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-[#0e6b4f]/10 border border-teal-500/20">
                   <span className="text-xs text-zinc-300">Visszaállítod aktívra?</span>
                   <button
                     onClick={handleRepost}
                     disabled={actionLoading === 'repost'}
-                    className="text-xs font-bold text-teal-400 hover:text-teal-300 disabled:opacity-50"
+                    className="text-xs font-bold text-[#35a37c] hover:text-[#d4af37] disabled:opacity-50"
                   >
                     {actionLoading === 'repost' ? 'Visszaállít...' : 'Igen'}
                   </button>
@@ -382,7 +382,7 @@ export default function OfferDetailPage() {
           <div className="flex-1 min-w-0">
             <h1 className="text-xl font-bold text-zinc-100 leading-snug">{offer.title}</h1>
             <div className="flex items-center gap-2 mt-2 flex-wrap">
-              <span className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold border ${isItem ? 'bg-teal-500/10 border-teal-500/20 text-teal-400' : 'bg-blue-500/10 border-blue-500/20 text-blue-400'}`}>
+              <span className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold border ${isItem ? 'bg-[#0e6b4f]/10 border-teal-500/20 text-[#35a37c]' : 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'}`}>
                 {isItem ? <Package className="w-3 h-3" /> : <Wrench className="w-3 h-3" />}
                 {isItem ? 'Tárgy' : 'Szolgáltatás'}
               </span>
@@ -432,7 +432,7 @@ export default function OfferDetailPage() {
           <div className="flex-1 min-w-0">
             <p className="text-xs text-zinc-500 mb-0.5">Felajánló</p>
             <button onClick={() => navigate(`/profile/${offer.user_id}`)}
-              className="text-sm font-semibold text-zinc-200 hover:text-emerald-400 transition-colors">
+              className="text-sm font-semibold text-zinc-200 hover:text-[#35a37c] transition-colors">
               {offer.user.full_name || offer.user.username}
             </button>
           </div>
@@ -447,7 +447,7 @@ export default function OfferDetailPage() {
           <button
             onClick={handleClaim}
             disabled={actionLoading === 'claim'}
-            className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-teal-500/20 border border-teal-500/40 text-teal-300 hover:bg-teal-500/30 font-bold text-sm transition-all disabled:opacity-50 hover:scale-[1.01]"
+            className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-[#0e6b4f]/20 border border-teal-500/40 text-[#d4af37] hover:bg-[#0e6b4f]/30 font-bold text-sm transition-all disabled:opacity-50 hover:scale-[1.01]"
           >
             <CheckCircle2 className="w-5 h-5" />
             {actionLoading === 'claim' ? 'Igénylés folyamatban...' : 'Igénylés — szeretném ezt a felajánlást!'}
@@ -493,11 +493,11 @@ export default function OfferDetailPage() {
 
       {/* Fulfilled */}
       {offer.status === 'fulfilled' && (
-        <div className="flex items-center gap-3 p-4 rounded-2xl bg-emerald-500/8 border border-emerald-500/15">
-          <CheckCircle2 className="w-5 h-5 text-emerald-400 flex-shrink-0" />
+        <div className="flex items-center gap-3 p-4 rounded-2xl bg-[#0e6b4f]/8 border border-[#0e6b4f]/15">
+          <CheckCircle2 className="w-5 h-5 text-[#35a37c] flex-shrink-0" />
           <div>
-            <p className="text-emerald-300 font-semibold text-sm">Felajánlás teljesítve!</p>
-            <p className="text-emerald-400/70 text-xs mt-0.5">Köszönjük a segítséget a közösségnek!</p>
+            <p className="text-[#d4af37] font-semibold text-sm">Felajánlás teljesítve!</p>
+            <p className="text-[#35a37c]/70 text-xs mt-0.5">Köszönjük a segítséget a közösségnek!</p>
           </div>
           <HandHeart className="w-6 h-6 text-emerald-500/40 ml-auto flex-shrink-0" />
         </div>
@@ -508,7 +508,7 @@ export default function OfferDetailPage() {
         <div className="glass rounded-2xl p-5 text-center space-y-3">
           <p className="text-zinc-400 text-sm">Igényléshez vagy üzenetküldéshez be kell jelentkezni.</p>
           <button onClick={() => navigate('/login')}
-            className="px-6 py-2.5 rounded-xl bg-teal-500/20 border border-teal-500/30 text-teal-300 font-semibold text-sm hover:bg-teal-500/30 transition-all">
+            className="px-6 py-2.5 rounded-xl bg-[#0e6b4f]/20 border border-teal-500/30 text-[#d4af37] font-semibold text-sm hover:bg-[#0e6b4f]/30 transition-all">
             Bejelentkezés
           </button>
         </div>

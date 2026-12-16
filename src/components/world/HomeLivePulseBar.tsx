@@ -29,7 +29,7 @@ export default function HomeLivePulseBar() {
     <div ref={barRef} className="home-live-pulse-bar pointer-events-none" role="status" aria-live="polite">
       <div className="home-live-pulse-bar__inner piac-glass-panel">
         <span className="home-live-pulse-bar__dot" aria-hidden />
-        <Activity className="w-3.5 h-3.5 text-[#00E676] shrink-0" aria-hidden />
+        <Activity className="w-3.5 h-3.5 text-[#0e6b4f] shrink-0" aria-hidden />
         <span className="home-live-pulse-bar__text">
           {stats.loading ? (
             'Élő adatok betöltése…'
@@ -37,7 +37,7 @@ export default function HomeLivePulseBar() {
             <>
               <strong>{stats.listings.toLocaleString('hu-HU')}</strong> aktív hirdetés
               {stats.listingsToday > 0 && (
-                <> · <strong className="text-sky-300">{stats.listingsToday}</strong> új ma</>
+                <> · <strong className="text-emerald-300">{stats.listingsToday}</strong> új ma</>
               )}
               {stats.jobs > 0 && (
                 <> · <strong>{stats.jobs.toLocaleString('hu-HU')}</strong> állás</>

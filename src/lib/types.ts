@@ -13,10 +13,10 @@ export const TRUST_LEVEL_LABELS: Record<TrustLevel, string> = {
 export const TRUST_LEVEL_COLORS: Record<TrustLevel, string> = {
   0: 'text-zinc-500',
   1: 'text-zinc-400',
-  2: 'text-blue-400',
-  3: 'text-teal-400',
+  2: 'text-emerald-400',
+  3: 'text-[#35a37c]',
   4: 'text-amber-400',
-  5: 'text-emerald-400',
+  5: 'text-[#35a37c]',
 };
 
 export interface Profile {
@@ -69,6 +69,7 @@ export interface Producer {
   cover_url: string | null;
   avatar_url: string | null;
   location: string;
+  settlement?: string | null;
   lat: number | null;
   lng: number | null;
   is_verified: boolean;
@@ -187,6 +188,7 @@ export interface Listing {
   currency: string;
   condition: string;
   location: string;
+  settlement?: string | null;
   lat: number | null;
   lng: number | null;
   phone: string;
@@ -428,6 +430,7 @@ export interface SupportOffer {
   service_type: string | null;
   quantity: number | null;
   location: string;
+  settlement?: string | null;
   lat: number | null;
   lng: number | null;
   images: string[];
@@ -473,6 +476,7 @@ export interface LocalBusiness {
   logo_url: string | null;
   cover_url: string | null;
   location: string;
+  settlement?: string | null;
   lat: number | null;
   lng: number | null;
   categories: string[];

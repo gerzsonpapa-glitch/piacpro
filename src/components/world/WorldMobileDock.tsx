@@ -16,7 +16,6 @@ export default function WorldMobileDock({
 
   const quickSecondary = [
     { label: 'Termelők', path: '/producers', icon: Leaf, color: '#4ADE80' },
-    { label: 'Adomány', path: '/donations', icon: Heart, color: '#F472B6' },
   ];
 
   return (
@@ -31,7 +30,7 @@ export default function WorldMobileDock({
               type="button"
               onClick={() => navigate(item.path)}
               className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 text-[10px] font-semibold min-h-[36px] ${
-                active ? 'text-emerald-300 bg-emerald-500/10' : 'text-zinc-500'
+                active ? 'text-[#d4af37] bg-[#0e6b4f]/10' : 'text-zinc-500'
               }`}
               style={active ? { color: item.color } : undefined}
             >
@@ -45,7 +44,7 @@ export default function WorldMobileDock({
           onClick={onOpenSecondary}
           className="flex-1 flex items-center justify-center gap-1 py-1.5 text-[10px] font-semibold text-zinc-500 min-h-[36px] border-l border-white/5"
         >
-          <Layers className="w-3 h-3 text-purple-400" />
+          <Layers className="w-3 h-3 text-amber-400" />
           Több
         </button>
       </div>

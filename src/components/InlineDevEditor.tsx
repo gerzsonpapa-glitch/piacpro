@@ -132,12 +132,12 @@ export default function InlineDevEditor() {
       <div
         className="w-full max-w-lg rounded-2xl p-4 space-y-3 shadow-2xl pointer-events-auto"
         style={{
-          background: 'rgba(7,17,31,0.98)',
+          background: 'rgba(7,19,15,0.98)',
           border: '1px solid rgba(124,58,237,0.5)',
         }}
       >
         <div className="flex items-center justify-between gap-2">
-          <p className="text-sm font-semibold text-violet-300">{meta.label}</p>
+          <p className="text-sm font-semibold text-amber-300">{meta.label}</p>
           <button type="button" onClick={close} className="p-1.5 text-zinc-500 hover:text-zinc-200">
             <X className="w-4 h-4" />
           </button>
@@ -152,7 +152,7 @@ export default function InlineDevEditor() {
               placeholder="URL vagy feltöltés után automatikus"
               className="w-full px-3 py-2 glass-input rounded-xl text-sm text-zinc-100"
             />
-            <label className="flex items-center justify-center gap-2 py-3 rounded-xl border border-dashed border-violet-500/40 cursor-pointer hover:bg-violet-500/10">
+            <label className="flex items-center justify-center gap-2 py-3 rounded-xl border border-dashed border-amber-500/40 cursor-pointer hover:bg-amber-500/10">
               {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
               <span className="text-sm text-zinc-300">Kép feltöltése</span>
               <input type="file" accept="image/*" className="hidden" onChange={onImageFile} disabled={uploading} />
@@ -170,7 +170,7 @@ export default function InlineDevEditor() {
           />
         ) : meta.type === 'color' ? (
           <div className="flex gap-2">
-            <input type="color" value={draft || '#00d084'} onChange={(e) => setDraft(e.target.value)} className="w-12 h-10 rounded-lg" />
+            <input type="color" value={draft || '#0e6b4f'} onChange={(e) => setDraft(e.target.value)} className="w-12 h-10 rounded-lg" />
             <input type="text" value={draft} onChange={(e) => setDraft(e.target.value)} className="flex-1 px-3 py-2 glass-input rounded-xl text-sm" />
           </div>
         ) : (
@@ -191,7 +191,7 @@ export default function InlineDevEditor() {
           onClick={handleSave}
           disabled={saving}
           className="w-full py-2.5 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 text-zinc-900 disabled:opacity-50"
-          style={{ background: 'linear-gradient(135deg, #a78bfa, #7c3aed)' }}
+          style={{ background: 'linear-gradient(135deg, #d4af37, #8a6d3b)' }}
         >
           <Save className="w-4 h-4" />
           {saving ? 'Mentés...' : 'Mentés az élő oldalra'}

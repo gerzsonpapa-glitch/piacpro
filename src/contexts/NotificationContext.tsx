@@ -36,14 +36,14 @@ function ToastItem({ toast, onRemove }: { toast: Toast; onRemove: (id: string) =
   const dismiss = () => { setVisible(false); setTimeout(() => onRemove(toast.id), 300); };
 
   const configs: Record<ToastType, { bg: string; border: string; icon: React.ElementType; iconCls: string }> = {
-    success: { bg: 'bg-emerald-500/15', border: 'border-emerald-500/30', icon: CheckCircle, iconCls: 'text-emerald-400' },
+    success: { bg: 'bg-[#0e6b4f]/15', border: 'border-[#0e6b4f]/30', icon: CheckCircle, iconCls: 'text-[#35a37c]' },
     error: { bg: 'bg-red-500/15', border: 'border-red-500/30', icon: AlertCircle, iconCls: 'text-red-400' },
-    info: { bg: 'bg-blue-500/15', border: 'border-blue-500/30', icon: Info, iconCls: 'text-blue-400' },
+    info: { bg: 'bg-emerald-500/15', border: 'border-emerald-500/30', icon: Info, iconCls: 'text-emerald-400' },
     outbid: { bg: 'bg-red-500/15', border: 'border-red-500/30', icon: AlertCircle, iconCls: 'text-red-400' },
     winner: { bg: 'bg-amber-500/15', border: 'border-amber-500/30', icon: Crown, iconCls: 'text-amber-400' },
-    message: { bg: 'bg-emerald-500/12', border: 'border-emerald-500/25', icon: MessageCircle, iconCls: 'text-emerald-400' },
+    message: { bg: 'bg-[#0e6b4f]/12', border: 'border-[#0e6b4f]/25', icon: MessageCircle, iconCls: 'text-[#35a37c]' },
     auction_end: { bg: 'bg-zinc-700/60', border: 'border-zinc-500/30', icon: Gavel, iconCls: 'text-zinc-300' },
-    producer_app: { bg: 'bg-emerald-500/12', border: 'border-emerald-500/25', icon: Leaf, iconCls: 'text-emerald-400' },
+    producer_app: { bg: 'bg-[#0e6b4f]/12', border: 'border-[#0e6b4f]/25', icon: Leaf, iconCls: 'text-[#35a37c]' },
   };
 
   const cfg = configs[toast.type];
@@ -71,7 +71,7 @@ function ToastItem({ toast, onRemove }: { toast: Toast; onRemove: (id: string) =
           <p className="text-xs text-zinc-400 mt-0.5 leading-relaxed">{toast.message}</p>
         )}
         {toast.href && (
-          <p className="text-xs text-emerald-400 mt-1 flex items-center gap-0.5 font-medium">
+          <p className="text-xs text-[#35a37c] mt-1 flex items-center gap-0.5 font-medium">
             Megnyitás <ChevronRight className="w-3 h-3" />
           </p>
         )}

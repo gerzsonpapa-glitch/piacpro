@@ -169,8 +169,8 @@ export default function CityMapView({
       sublabel: 'Új épület',
       path: '/search',
       icon: CITY_BUILDINGS[0].icon,
-      color: '#00C896',
-      glow: 'rgba(0,200,150,0.4)',
+      color: '#0e6b4f',
+      glow: 'rgba(14,107,79,0.4)',
       top,
       left,
       tier: 'secondary',
@@ -215,7 +215,7 @@ export default function CityMapView({
           <button
             type="button"
             onClick={() => setAddMode((v) => !v)}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-bold border backdrop-blur-md transition-all ${addMode ? 'bg-[#00E676]/20 border-[#00E676]/50 text-[#00E676]' : 'bg-black/50 border-white/15 text-zinc-300'}`}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-bold border backdrop-blur-md transition-all ${addMode ? 'bg-[#0e6b4f]/20 border-[#0e6b4f]/50 text-[#0e6b4f]' : 'bg-black/50 border-white/15 text-zinc-300'}`}
           >
             <Plus className="w-3.5 h-3.5" />
             {addMode ? 'Kattints a világra…' : 'Új zóna'}
@@ -232,7 +232,7 @@ export default function CityMapView({
           <button
             type="button"
             data-piac-edit="hero.imageUrl"
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-bold border bg-black/50 border-violet-500/35 text-violet-200 backdrop-blur-md piac-editable"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-bold border bg-black/50 border-amber-500/35 text-amber-200 backdrop-blur-md piac-editable"
           >
             <Pencil className="w-3.5 h-3.5" />
             Háttér URL
@@ -240,7 +240,7 @@ export default function CityMapView({
           <button
             type="button"
             data-piac-edit="nav.searchPlaceholder"
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-bold border bg-black/50 border-violet-500/35 text-violet-200 backdrop-blur-md piac-editable"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-bold border bg-black/50 border-amber-500/35 text-amber-200 backdrop-blur-md piac-editable"
           >
             Kereső szöveg
           </button>

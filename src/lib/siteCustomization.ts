@@ -88,7 +88,7 @@ export interface SiteMediaConfig {
 
 import type { CityMapHotspotOverride, CityMapDefaults } from './cityMapPages';
 import { DEFAULT_CITY_MAP_DEFAULTS } from './cityMapPages';
-import { DEFAULT_HOME_WOW } from './homeWow';
+import { DEFAULT_HOME_WOW, type SiteHomeWowConfig } from './homeWow';
 import {
   normalizeHomeVariant,
   HOME_VARIANTS,
@@ -198,21 +198,21 @@ export function getWorldBackgroundSources(config: SiteCustomizationConfig): { jp
 }
 
 export const PAGE_SKIN_DEFAULTS: PageSkinConfig[] = [
-  { path: '/', label: 'Főoldal', bgImage: '/zones/hub.jpg', bgColor: '', overlay: '', title: '', subtitle: '' },
-  { path: '/search', label: 'Piactér', bgImage: '/zones/marketplace.jpg', bgColor: '', overlay: '', title: 'Piactér', subtitle: 'Hirdetések böngészése és keresés' },
-  { path: '/discover', label: 'Felfedezés', bgImage: '/zones/marketplace.jpg', bgColor: '', overlay: '', title: 'Felfedezés', subtitle: 'Globális keresés a piacon' },
-  { path: '/create', label: 'Hirdetés feladása', bgImage: '/zones/marketplace.jpg', bgColor: '', overlay: '', title: 'Új hirdetés', subtitle: '' },
-  { path: '/favorites', label: 'Kedvencek', bgImage: '/zones/marketplace.jpg', bgColor: '', overlay: '', title: 'Kedvencek', subtitle: '' },
-  { path: '/auctions', label: 'Licitek', bgImage: '/zones/auction.jpg', bgColor: '', overlay: '', title: 'Licit Csarnok', subtitle: 'Élő aukciók és licitek' },
-  { path: '/jobs', label: 'Állások', bgImage: '/zones/jobs.jpg', bgColor: '', overlay: '', title: 'Munka Negyed', subtitle: 'Álláshirdetések és jelentkezés' },
-  { path: '/donations', label: 'Adományok', bgImage: '/zones/donations.jpg', bgColor: '', overlay: '', title: 'Adomány Központ', subtitle: 'Segítség és támogatás' },
-  { path: '/forum', label: 'Fórum', bgImage: '/zones/community.jpg', bgColor: '', overlay: '', title: 'Közösségi Tér', subtitle: 'Beszélgetések és hírek' },
-  { path: '/messages', label: 'Üzenetek', bgImage: '/zones/messages.jpg', bgColor: '', overlay: '', title: 'Üzenet Torony', subtitle: 'Azonnali chat' },
-  { path: '/helyi-vallalkozasok', label: 'Helyi vállalkozások', bgImage: '/zones/business.jpg', bgColor: '', overlay: '', title: 'Boltok Utcája', subtitle: 'Helyi boltok és szolgáltatók' },
-  { path: '/shops', label: 'Boltok', bgImage: '/zones/business.jpg', bgColor: '', overlay: '', title: 'Boltok', subtitle: '' },
-  { path: '/producers', label: 'Termelők', bgImage: '/zones/producers.jpg', bgColor: '', overlay: '', title: 'Termelők Piaca', subtitle: 'Friss helyi termékek' },
-  { path: '/piac-ai', label: 'PiacAI', bgImage: '/zones/piac-ai.jpg', bgColor: '', overlay: '', title: 'PiacAI Torony', subtitle: 'Intelligens asszisztens' },
-  { path: '/admin', label: 'Admin', bgImage: '/zones/admin.jpg', bgColor: '', overlay: '', title: 'Vezérlőközpont', subtitle: 'Rendszerkezelés' },
+  { path: '/', label: 'Főoldal', bgImage: '', bgColor: '', overlay: '', title: '', subtitle: '' },
+  { path: '/search', label: 'Piactér', bgImage: '', bgColor: '', overlay: '', title: 'Piactér', subtitle: 'Hirdetések böngészése és keresés' },
+  { path: '/discover', label: 'Felfedezés', bgImage: '', bgColor: '', overlay: '', title: 'Felfedezés', subtitle: 'Globális keresés a piacon' },
+  { path: '/create', label: 'Hirdetés feladása', bgImage: '', bgColor: '', overlay: '', title: 'Új hirdetés', subtitle: '' },
+  { path: '/favorites', label: 'Kedvencek', bgImage: '', bgColor: '', overlay: '', title: 'Kedvencek', subtitle: '' },
+  { path: '/auctions', label: 'Licitek', bgImage: '', bgColor: '', overlay: '', title: 'Licit Csarnok', subtitle: 'Élő aukciók és licitek' },
+  { path: '/jobs', label: 'Állások', bgImage: '', bgColor: '', overlay: '', title: 'Munka Negyed', subtitle: 'Álláshirdetések és jelentkezés' },
+  { path: '/donations', label: 'Adományok', bgImage: '', bgColor: '', overlay: '', title: 'Adomány Központ', subtitle: 'Segítség és támogatás' },
+  { path: '/forum', label: 'Fórum', bgImage: '', bgColor: '', overlay: '', title: 'Közösségi Tér', subtitle: 'Beszélgetések és hírek' },
+  { path: '/messages', label: 'Üzenetek', bgImage: '', bgColor: '', overlay: '', title: 'Üzenet Torony', subtitle: 'Azonnali chat' },
+  { path: '/helyi-vallalkozasok', label: 'Helyi vállalkozások', bgImage: '', bgColor: '', overlay: '', title: 'Boltok Utcája', subtitle: 'Helyi boltok és szolgáltatók' },
+  { path: '/shops', label: 'Boltok', bgImage: '', bgColor: '', overlay: '', title: 'Boltok', subtitle: '' },
+  { path: '/producers', label: 'Termelők', bgImage: '', bgColor: '', overlay: '', title: 'Termelők Piaca', subtitle: 'Friss helyi termékek' },
+  { path: '/piac-ai', label: 'PiacAI', bgImage: '', bgColor: '', overlay: '', title: 'PiacAI Torony', subtitle: 'Intelligens asszisztens' },
+  { path: '/admin', label: 'Admin', bgImage: '', bgColor: '', overlay: '', title: 'Vezérlőközpont', subtitle: 'Rendszerkezelés' },
 ];
 
 export const DEFAULT_SITE_CONFIG: SiteCustomizationConfig = {
@@ -223,7 +223,7 @@ export const DEFAULT_SITE_CONFIG: SiteCustomizationConfig = {
     imageUrl: WORLD_BACKGROUND_4K,
     brightness: 1.04,
     saturation: 1.06,
-    overlayColor: '#07111f',
+    overlayColor: '#07130f',
     overlayOpacity: 0.08,
     badgeTop: 'PiacPro',
     badgeBottom: 'Főtér',
@@ -233,16 +233,16 @@ export const DEFAULT_SITE_CONFIG: SiteCustomizationConfig = {
     enabled: false,
     text: '',
     link: '',
-    background: 'rgba(0,208,132,0.15)',
-    textColor: '#00d084',
+    background: 'rgba(14,107,79,0.15)',
+    textColor: '#0e6b4f',
   },
   theme: {
-    accent: '#00C896',
-    accentSecondary: '#00A67E',
-    background: '#07111f',
+    accent: '#0e6b4f',
+    accentSecondary: '#0e6b4f',
+    background: '#07130f',
     surface: '#0d1b2a',
-    gradientTop: 'rgba(0,200,150,0.05)',
-    gradientBottom: 'rgba(0,200,150,0.03)',
+    gradientTop: 'rgba(14,107,79,0.05)',
+    gradientBottom: 'rgba(14,107,79,0.03)',
     glassBlur: 48,
     glassBorderOpacity: 0.18,
   },
@@ -250,7 +250,7 @@ export const DEFAULT_SITE_CONFIG: SiteCustomizationConfig = {
     enabled: true,
     particles: true,
     particleCount: 48,
-    particleColor: '#00d084',
+    particleColor: '#0e6b4f',
     floatingOrbs: true,
     orbIntensity: 1,
     scanLines: true,
@@ -325,7 +325,7 @@ export function mergeSiteConfig(raw: unknown): SiteCustomizationConfig {
   // Oldalak: alapértelmezett + mentett felülírások
   const pageMap = new Map((merged.pages || []).map((p) => [p.path, p]));
   merged.pages = PAGE_SKIN_DEFAULTS.map((def) => {
-    const saved = pageMap.get(def.path) || {};
+    const saved: Partial<PageSkinConfig> = pageMap.get(def.path) || {};
     const savedBg = saved.bgImage ?? '';
     const bgImage =
       !savedBg || LEGACY_WORLD_BACKGROUNDS.has(savedBg) || savedBg.includes('piacpro-')
@@ -435,7 +435,7 @@ export function applySiteTheme(config: SiteCustomizationConfig) {
   root.style.setProperty('--piac-bg', t.background);
   root.style.setProperty('--piac-surface', t.surface);
   root.style.setProperty('--piac-glass-blur', `${t.glassBlur}px`);
-  root.style.setProperty('--piac-glass-border', `rgba(0,208,132,${t.glassBorderOpacity})`);
+  root.style.setProperty('--piac-glass-border', `rgba(14,107,79,${t.glassBorderOpacity})`);
   root.style.setProperty('--piac-grid-opacity', String(w.gridOpacity));
   root.style.setProperty('--piac-saturation', String(w.globalSaturation));
   root.style.setProperty('--piac-contrast', String(w.globalContrast));
@@ -482,7 +482,7 @@ export function applySiteTheme(config: SiteCustomizationConfig) {
     body::before {
       background:
         radial-gradient(ellipse 120% 60% at 15% -10%, ${t.gradientTop} 0%, transparent 55%),
-        radial-gradient(ellipse 80% 50% at 85% 10%, rgba(59,130,246,0.04) 0%, transparent 50%),
+        radial-gradient(ellipse 80% 50% at 85% 10%, rgba(155,34,38,0.04) 0%, transparent 50%),
         radial-gradient(ellipse 100% 70% at 50% 110%, ${t.gradientBottom} 0%, transparent 55%) !important;
     }
     body::after {
@@ -492,10 +492,10 @@ export function applySiteTheme(config: SiteCustomizationConfig) {
         linear-gradient(90deg, rgba(${accentRgb},0.04) 1px, transparent 1px) !important;
     }
     .glass, .glass-bubble, .glass-pill {
-      border-color: var(--piac-glass-border, rgba(0,208,132,0.18)) !important;
+      border-color: var(--piac-glass-border, rgba(14,107,79,0.18)) !important;
     }
     .glass-pill-active, .breathe-green {
-      color: var(--piac-accent, #00d084) !important;
+      color: var(--piac-accent, #0e6b4f) !important;
     }
   `;
 }

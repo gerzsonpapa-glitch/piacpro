@@ -40,8 +40,8 @@ export default function SecondaryWorldsSheet({
           >
             <div className="flex items-center justify-between px-5 pt-5 pb-3 border-b border-white/10">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl flex items-center justify-center bg-purple-500/15 border border-purple-400/25">
-                  <Layers className="w-4 h-4 text-purple-300" />
+                <div className="w-9 h-9 rounded-xl flex items-center justify-center bg-amber-500/15 border border-amber-400/25">
+                  <Layers className="w-4 h-4 text-amber-300" />
                 </div>
                 <div>
                   <p className="text-sm font-black text-zinc-100">További világok</p>

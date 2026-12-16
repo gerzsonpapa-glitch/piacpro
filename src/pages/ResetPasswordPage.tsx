@@ -60,7 +60,7 @@ export default function ResetPasswordPage() {
     return (
       <div className="min-h-[60vh] flex items-center justify-center px-4">
         <div className="text-center max-w-md">
-          <CheckCircle className="w-12 h-12 text-emerald-400 mx-auto mb-4" />
+          <CheckCircle className="w-12 h-12 text-[#35a37c] mx-auto mb-4" />
           <h1 className="text-xl font-bold text-white mb-2">Jelszó frissítve</h1>
           <p className="text-sm text-zinc-400">Átirányítás a bejelentkezéshez…</p>
         </div>
@@ -83,7 +83,7 @@ export default function ResetPasswordPage() {
                 type={showPassword ? 'text' : 'password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-zinc-900/80 border border-white/10 text-sm text-zinc-100 focus:outline-none focus:border-emerald-500/40"
+                className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-zinc-900/80 border border-white/10 text-sm text-zinc-100 focus:outline-none focus:border-[#0e6b4f]/40"
                 autoComplete="new-password"
                 required
               />
@@ -106,7 +106,7 @@ export default function ResetPasswordPage() {
                 type={showPassword ? 'text' : 'password'}
                 value={confirm}
                 onChange={(e) => setConfirm(e.target.value)}
-                className="w-full pl-10 pr-3 py-2.5 rounded-xl bg-zinc-900/80 border border-white/10 text-sm text-zinc-100 focus:outline-none focus:border-emerald-500/40"
+                className="w-full pl-10 pr-3 py-2.5 rounded-xl bg-zinc-900/80 border border-white/10 text-sm text-zinc-100 focus:outline-none focus:border-[#0e6b4f]/40"
                 autoComplete="new-password"
                 required
               />
@@ -118,8 +118,8 @@ export default function ResetPasswordPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 rounded-xl font-bold text-sm text-[#07111f] disabled:opacity-60"
-            style={{ background: 'linear-gradient(135deg, #00E676, #00C853)' }}
+            className="w-full py-3 rounded-xl font-bold text-sm text-[#07130f] disabled:opacity-60"
+            style={{ background: 'linear-gradient(135deg, #0e6b4f, #0b3d2e)' }}
           >
             {loading ? 'Mentés…' : 'Jelszó mentése'}
           </button>
@@ -128,7 +128,7 @@ export default function ResetPasswordPage() {
         <button
           type="button"
           onClick={() => navigate('/login')}
-          className="w-full mt-4 text-sm text-zinc-500 hover:text-emerald-400 transition-colors"
+          className="w-full mt-4 text-sm text-zinc-500 hover:text-[#35a37c] transition-colors"
         >
           Vissza a bejelentkezéshez
         </button>

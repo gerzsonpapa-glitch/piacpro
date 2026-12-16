@@ -30,10 +30,10 @@ const CATEGORY_ICONS: Record<string, React.ComponentType<{ className?: string }>
 };
 
 const CATEGORY_COLORS: Record<string, { pill: string; text: string; bg: string; border: string }> = {
-  emerald: { pill: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20', text: 'text-emerald-400', bg: 'bg-emerald-500/10', border: 'border-emerald-500/20' },
-  sky:     { pill: 'text-sky-400 bg-sky-500/10 border-sky-500/20',             text: 'text-sky-400',     bg: 'bg-sky-500/10',     border: 'border-sky-500/20' },
+  emerald: { pill: 'text-[#35a37c] bg-[#0e6b4f]/10 border-[#0e6b4f]/20', text: 'text-[#35a37c]', bg: 'bg-[#0e6b4f]/10', border: 'border-[#0e6b4f]/20' },
+  sky:     { pill: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20',             text: 'text-emerald-400',     bg: 'bg-emerald-500/10',     border: 'border-emerald-500/20' },
   amber:   { pill: 'text-amber-400 bg-amber-500/10 border-amber-500/20',       text: 'text-amber-400',   bg: 'bg-amber-500/10',   border: 'border-amber-500/20' },
-  teal:    { pill: 'text-teal-400 bg-teal-500/10 border-teal-500/20',          text: 'text-teal-400',    bg: 'bg-teal-500/10',    border: 'border-teal-500/20' },
+  teal:    { pill: 'text-[#35a37c] bg-[#0e6b4f]/10 border-teal-500/20',          text: 'text-[#35a37c]',    bg: 'bg-[#0e6b4f]/10',    border: 'border-teal-500/20' },
   rose:    { pill: 'text-rose-400 bg-rose-500/10 border-rose-500/20',          text: 'text-rose-400',    bg: 'bg-rose-500/10',    border: 'border-rose-500/20' },
   red:     { pill: 'text-red-400 bg-red-500/10 border-red-500/20',             text: 'text-red-400',     bg: 'bg-red-500/10',     border: 'border-red-500/20' },
 };
@@ -48,14 +48,14 @@ const REACTIONS: { type: ReactionType; icon: React.ComponentType<{ className?: s
 const BUG_TYPES: { value: BugReportType; label: string; icon: React.ComponentType<{ className?: string }>; color: string }[] = [
   { value: 'bug',         label: 'Hiba',               icon: Bug,           color: 'text-red-400 bg-red-500/10 border-red-500/20' },
   { value: 'suggestion',  label: 'Fejlesztési ötlet',  icon: Lightbulb,     color: 'text-amber-400 bg-amber-500/10 border-amber-500/20' },
-  { value: 'improvement', label: 'Javítási javaslat',  icon: Zap,           color: 'text-sky-400 bg-sky-500/10 border-sky-500/20' },
-  { value: 'question',    label: 'Kérdés a csapatnak', icon: HelpCircle,    color: 'text-teal-400 bg-teal-500/10 border-teal-500/20' },
+  { value: 'improvement', label: 'Javítási javaslat',  icon: Zap,           color: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20' },
+  { value: 'question',    label: 'Kérdés a csapatnak', icon: HelpCircle,    color: 'text-[#35a37c] bg-[#0e6b4f]/10 border-teal-500/20' },
 ];
 
 const BUG_STATUSES: Record<string, { label: string; color: string }> = {
   open:        { label: 'Nyitott',      color: 'text-amber-400 bg-amber-500/10 border-amber-500/20' },
-  in_progress: { label: 'Folyamatban', color: 'text-sky-400 bg-sky-500/10 border-sky-500/20' },
-  resolved:    { label: 'Megoldva',    color: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20' },
+  in_progress: { label: 'Folyamatban', color: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20' },
+  resolved:    { label: 'Megoldva',    color: 'text-[#35a37c] bg-[#0e6b4f]/10 border-[#0e6b4f]/20' },
   closed:      { label: 'Lezárva',     color: 'text-zinc-500 bg-zinc-500/10 border-zinc-500/20' },
   duplicate:   { label: 'Duplikált',   color: 'text-zinc-500 bg-zinc-500/10 border-zinc-500/20' },
 };
@@ -106,7 +106,7 @@ function ReactionBar({ reactions, onReact, myReactions, threadId, replyId }: {
             onClick={() => onReact(type)}
             title={label}
             className={`flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs font-medium transition-all border ${
-              active ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300' : 'glass-pill text-zinc-500 hover:text-zinc-300'
+              active ? 'bg-[#0e6b4f]/15 border-[#0e6b4f]/30 text-[#d4af37]' : 'glass-pill text-zinc-500 hover:text-zinc-300'
             }`}
           >
             <Ic className="w-3 h-3" />{count > 0 && <span>{count}</span>}
@@ -186,7 +186,7 @@ function ForumHome({ categories, threads, onSelectCategory, onSelectThread, onNe
             <button
               onClick={onNewThread}
               className="flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-sm transition-all hover:scale-[1.03] whitespace-nowrap"
-              style={{ background: 'rgba(56,189,248,0.15)', border: '1px solid rgba(56,189,248,0.35)', color: '#7dd3fc' }}
+              style={{ background: 'rgba(56,189,248,0.15)', border: '1px solid rgba(56,189,248,0.35)', color: '#35a37c' }}
             >
               <PlusCircle className="w-4 h-4" />
               Új téma
@@ -251,11 +251,11 @@ function ForumHome({ categories, threads, onSelectCategory, onSelectThread, onNe
             <h2 className="text-sm font-semibold text-zinc-400 uppercase tracking-wider">Témák</h2>
             <div className="flex gap-1">
               <button onClick={() => setTab('fresh')}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${tab === 'fresh' ? 'glass-pill-active text-emerald-300' : 'glass-pill text-zinc-500 hover:text-zinc-300'}`}>
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${tab === 'fresh' ? 'glass-pill-active text-[#d4af37]' : 'glass-pill text-zinc-500 hover:text-zinc-300'}`}>
                 <Clock className="w-3 h-3" />Friss
               </button>
               <button onClick={() => setTab('popular')}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${tab === 'popular' ? 'glass-pill-active text-emerald-300' : 'glass-pill text-zinc-500 hover:text-zinc-300'}`}>
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${tab === 'popular' ? 'glass-pill-active text-[#d4af37]' : 'glass-pill text-zinc-500 hover:text-zinc-300'}`}>
                 <TrendingUp className="w-3 h-3" />Népszerű
               </button>
             </div>
@@ -269,7 +269,7 @@ function ForumHome({ categories, threads, onSelectCategory, onSelectThread, onNe
             <MessageCircle className="w-8 h-8 text-zinc-700 mx-auto mb-3" />
             <p className="text-zinc-500 text-sm">{search ? 'Nem található egyező téma.' : 'Még nincs téma. Legyél az első!'}</p>
             {!search && user && (
-              <button onClick={onNewThread} className="mt-3 glass-pill-active text-emerald-300 px-4 py-2 rounded-xl text-sm font-medium inline-flex items-center gap-2">
+              <button onClick={onNewThread} className="mt-3 glass-pill-active text-[#d4af37] px-4 py-2 rounded-xl text-sm font-medium inline-flex items-center gap-2">
                 <PlusCircle className="w-4 h-4" />Első téma létrehozása
               </button>
             )}
@@ -305,9 +305,9 @@ function ThreadRow({ thread, categories, onClick }: { thread: ForumThread; categ
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-center gap-2 flex-wrap min-w-0">
               {thread.is_pinned && <Pin className="w-3.5 h-3.5 text-amber-400 flex-shrink-0" />}
-              {thread.is_solved && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />}
+              {thread.is_solved && <CheckCircle2 className="w-3.5 h-3.5 text-[#35a37c] flex-shrink-0" />}
               {thread.is_locked && <Lock className="w-3.5 h-3.5 text-zinc-500 flex-shrink-0" />}
-              <h3 className="font-semibold text-zinc-200 group-hover:text-emerald-300 transition-colors text-sm line-clamp-1">{thread.title}</h3>
+              <h3 className="font-semibold text-zinc-200 group-hover:text-[#d4af37] transition-colors text-sm line-clamp-1">{thread.title}</h3>
             </div>
             {cat && (
               <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-lg border flex-shrink-0 ${col.pill}`}>
@@ -364,7 +364,7 @@ function CategoryView({ category, threads, onBack, onSelectThread, onNewThread }
           </div>
           {user && !category.is_bug_tracker && (
             <button onClick={onNewThread}
-              className="glass-pill-active text-emerald-300 px-4 py-2.5 rounded-xl text-sm font-medium hover:scale-[1.02] transition-all flex items-center gap-2 flex-shrink-0">
+              className="glass-pill-active text-[#d4af37] px-4 py-2.5 rounded-xl text-sm font-medium hover:scale-[1.02] transition-all flex items-center gap-2 flex-shrink-0">
               <PlusCircle className="w-4 h-4" />Új téma
             </button>
           )}
@@ -376,7 +376,7 @@ function CategoryView({ category, threads, onBack, onSelectThread, onNewThread }
           <MessageCircle className="w-8 h-8 text-zinc-700 mx-auto" />
           <p className="text-zinc-500 text-sm">Ebben a kategóriában még nincs téma.</p>
           {user && !category.is_bug_tracker && (
-            <button onClick={onNewThread} className="glass-pill-active text-emerald-300 px-4 py-2 rounded-xl text-sm font-medium inline-flex items-center gap-2">
+            <button onClick={onNewThread} className="glass-pill-active text-[#d4af37] px-4 py-2 rounded-xl text-sm font-medium inline-flex items-center gap-2">
               <PlusCircle className="w-4 h-4" />Első téma
             </button>
           )}
@@ -554,7 +554,7 @@ function ThreadDetail({ thread: initialThread, categories, allThreads, onBack, o
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
                 {thread.is_pinned && <span className="flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-amber-500/10 border border-amber-500/20 text-amber-400"><Pin className="w-2.5 h-2.5" />Kitűzött</span>}
-                {thread.is_solved && <span className="flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/20 text-emerald-400"><CheckCircle2 className="w-2.5 h-2.5" />Megoldva</span>}
+                {thread.is_solved && <span className="flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-[#0e6b4f]/10 border border-[#0e6b4f]/20 text-[#35a37c]"><CheckCircle2 className="w-2.5 h-2.5" />Megoldva</span>}
                 {thread.is_locked && <span className="flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-zinc-500/10 border border-zinc-500/20 text-zinc-500"><Lock className="w-2.5 h-2.5" />Zárt</span>}
               </div>
               <h1 className="text-lg md:text-xl font-bold text-zinc-100 mt-1 leading-snug">{thread.title}</h1>
@@ -592,9 +592,9 @@ function ThreadDetail({ thread: initialThread, categories, allThreads, onBack, o
             const canDelete = canEdit || isAdmin;
 
             return (
-              <div key={reply.id} className={`glass rounded-2xl p-4 ${reply.is_solution ? 'border border-emerald-500/25' : 'border border-transparent'}`}>
+              <div key={reply.id} className={`glass rounded-2xl p-4 ${reply.is_solution ? 'border border-[#0e6b4f]/25' : 'border border-transparent'}`}>
                 {reply.is_solution && (
-                  <div className="flex items-center gap-2 text-xs text-emerald-400 font-semibold mb-3 pb-2 border-b border-emerald-500/15">
+                  <div className="flex items-center gap-2 text-xs text-[#35a37c] font-semibold mb-3 pb-2 border-b border-[#0e6b4f]/15">
                     <CheckCheck className="w-4 h-4" />Elfogadott megoldás
                   </div>
                 )}
@@ -624,13 +624,13 @@ function ThreadDetail({ thread: initialThread, categories, allThreads, onBack, o
                         )}
                         {isOwner && !reply.is_solution && !thread.is_solved && (
                           <button onClick={() => markSolution(reply.id, true)}
-                            className="p-1 glass-pill rounded-lg text-zinc-600 hover:text-emerald-400 transition-colors" title="Megoldásnak jelöl">
+                            className="p-1 glass-pill rounded-lg text-zinc-600 hover:text-[#35a37c] transition-colors" title="Megoldásnak jelöl">
                             <CheckCircle2 className="w-3.5 h-3.5" />
                           </button>
                         )}
                         {isOwner && reply.is_solution && (
                           <button onClick={() => markSolution(reply.id, false)}
-                            className="p-1 glass-pill rounded-lg text-emerald-400 hover:text-zinc-400 transition-colors" title="Megoldás visszavonása">
+                            className="p-1 glass-pill rounded-lg text-[#35a37c] hover:text-zinc-400 transition-colors" title="Megoldás visszavonása">
                             <CheckCircle2 className="w-3.5 h-3.5" />
                           </button>
                         )}
@@ -654,7 +654,7 @@ function ThreadDetail({ thread: initialThread, categories, allThreads, onBack, o
                         <textarea value={editText} onChange={(e) => setEditText(e.target.value)} rows={3}
                           className="w-full px-3 py-2 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm resize-none" />
                         <div className="flex gap-2">
-                          <button onClick={() => handleEditSave(reply.id)} className="px-3 py-1.5 glass-pill-active text-emerald-300 rounded-xl text-xs font-medium">Mentés</button>
+                          <button onClick={() => handleEditSave(reply.id)} className="px-3 py-1.5 glass-pill-active text-[#d4af37] rounded-xl text-xs font-medium">Mentés</button>
                           <button onClick={() => setEditingReplyId(null)} className="px-3 py-1.5 glass-pill text-zinc-400 rounded-xl text-xs font-medium">Mégse</button>
                         </div>
                       </div>
@@ -695,7 +695,7 @@ function ThreadDetail({ thread: initialThread, categories, allThreads, onBack, o
           />
           <div className="flex justify-end">
             <button onClick={handleReply} disabled={!replyText.trim() || submitting}
-              className="flex items-center gap-2 glass-pill-active text-emerald-300 px-4 py-2.5 rounded-xl text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed hover:scale-[1.02] transition-all">
+              className="flex items-center gap-2 glass-pill-active text-[#d4af37] px-4 py-2.5 rounded-xl text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed hover:scale-[1.02] transition-all">
               <Send className="w-4 h-4" />{submitting ? 'Küldés...' : 'Válasz küldése'}
             </button>
           </div>
@@ -773,7 +773,7 @@ function NewThreadForm({ categories, defaultCategory, onBack, onCreated }: {
         <ArrowLeft className="w-4 h-4" />Vissza
       </button>
       <h1 className="text-xl font-bold text-zinc-100 flex items-center gap-2.5">
-        <PlusCircle className="w-5 h-5 text-emerald-400" />Új téma
+        <PlusCircle className="w-5 h-5 text-[#35a37c]" />Új téma
       </h1>
 
       <form onSubmit={handleSubmit} className="space-y-4">
@@ -809,7 +809,7 @@ function NewThreadForm({ categories, defaultCategory, onBack, onCreated }: {
         </div>
         <div className="flex gap-3">
           <button type="submit" disabled={!canSubmit || submitting}
-            className="flex-1 py-4 glass-pill-active text-emerald-300 font-semibold rounded-2xl hover:scale-[1.01] disabled:opacity-40 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2">
+            className="flex-1 py-4 glass-pill-active text-[#d4af37] font-semibold rounded-2xl hover:scale-[1.01] disabled:opacity-40 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2">
             <Send className="w-4 h-4" />{submitting ? 'Küldés...' : 'Téma létrehozása'}
           </button>
           <button type="button" onClick={onBack}
@@ -885,8 +885,8 @@ function BugReportForm({ onBack, onSubmitted }: { onBack: () => void; onSubmitte
 
       {/* Tab */}
       <div className="flex gap-2">
-        <button onClick={() => setView('form')} className={`px-4 py-2 rounded-xl text-sm font-medium transition-all ${view === 'form' ? 'glass-pill-active text-emerald-300' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}>Új beküldés</button>
-        <button onClick={() => setView('list')} className={`px-4 py-2 rounded-xl text-sm font-medium transition-all ${view === 'list' ? 'glass-pill-active text-emerald-300' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}>Előzményeim ({myReports.length})</button>
+        <button onClick={() => setView('form')} className={`px-4 py-2 rounded-xl text-sm font-medium transition-all ${view === 'form' ? 'glass-pill-active text-[#d4af37]' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}>Új beküldés</button>
+        <button onClick={() => setView('list')} className={`px-4 py-2 rounded-xl text-sm font-medium transition-all ${view === 'list' ? 'glass-pill-active text-[#d4af37]' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}>Előzményeim ({myReports.length})</button>
       </div>
 
       {view === 'form' ? (
@@ -929,7 +929,7 @@ function BugReportForm({ onBack, onSubmitted }: { onBack: () => void; onSubmitte
             )}
           </div>
           <button type="submit" disabled={title.trim().length < 5 || description.trim().length < 10 || submitting || !user}
-            className="w-full py-4 glass-pill-active text-emerald-300 font-semibold rounded-2xl hover:scale-[1.01] disabled:opacity-40 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2">
+            className="w-full py-4 glass-pill-active text-[#d4af37] font-semibold rounded-2xl hover:scale-[1.01] disabled:opacity-40 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2">
             <Send className="w-4 h-4" />{submitting ? 'Küldés...' : 'Beküldés'}
           </button>
           {!user && <p className="text-xs text-zinc-500 text-center">Bejelentkezés szükséges a beküldéshez.</p>}
@@ -958,7 +958,7 @@ function BugReportForm({ onBack, onSubmitted }: { onBack: () => void; onSubmitte
                   <p className="text-xs text-zinc-500 line-clamp-2">{r.description}</p>
                   {r.admin_note && (
                     <div className="flex items-start gap-2 bg-zinc-800/50 rounded-xl px-3 py-2">
-                      <Shield className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0 mt-0.5" />
+                      <Shield className="w-3.5 h-3.5 text-[#35a37c] flex-shrink-0 mt-0.5" />
                       <p className="text-xs text-zinc-400">{r.admin_note}</p>
                     </div>
                   )}
@@ -1080,7 +1080,7 @@ export default function ForumPage() {
         <AlertCircle className="w-10 h-10 text-red-400 mx-auto" />
         <p className="text-zinc-300 font-medium">Hiba a betöltés során</p>
         <p className="text-zinc-500 text-sm">{fetchError}</p>
-        <button onClick={() => fetchAll()} className="glass-pill-active text-emerald-300 px-4 py-2 rounded-xl text-sm font-medium">
+        <button onClick={() => fetchAll()} className="glass-pill-active text-[#d4af37] px-4 py-2 rounded-xl text-sm font-medium">
           Újrapróbálás
         </button>
       </div>
