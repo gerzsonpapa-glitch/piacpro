@@ -69,6 +69,7 @@ export interface Producer {
   cover_url: string | null;
   avatar_url: string | null;
   location: string;
+  settlement?: string | null;
   lat: number | null;
   lng: number | null;
   is_verified: boolean;

@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
 import { markChecklistItem } from '../lib/userOnboarding';
+import { findSettlement } from '../lib/settlements';
 
 const DELIVERY_OPTIONS = [
   {
@@ -174,6 +175,7 @@ export default function CreateListingPage() {
     setLoading(true);
     const finalPrice = parseFloat(price) || 0;
     const finalCategoryId = categoryId || null;
+    const settlement = findSettlement(locationCity.trim());
 
     const { data, error } = await supabase
       .from('listings')
@@ -185,6 +187,9 @@ export default function CreateListingPage() {
         category_id: finalCategoryId,
         condition,
         location: locationCity.trim() ? `${locationCity.trim()}, ${locationCounty}` : locationCounty,
+        settlement: settlement?.name ?? (locationCity.trim() || null),
+        lat: settlement?.lat ?? null,
+        lng: settlement?.lng ?? null,
         phone,
         contact_email: contactEmail,
         images: imageUrls,

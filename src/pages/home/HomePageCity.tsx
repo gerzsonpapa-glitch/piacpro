@@ -19,6 +19,7 @@ import HomeInfoScroll, { HomeScrollHint } from '../../components/world/HomeInfoS
 import HomeLivePulseBar from '../../components/world/HomeLivePulseBar';
 import HomeMiniTour from '../../components/world/HomeMiniTour';
 import WorldEntryGate from '../../components/world/WorldEntryGate';
+import HomeActionBar from '../../components/home/HomeActionBar';
 
 /** Klasszikus várostérképes főoldal — wow élmény + eredeti pin elrendezés mobilon. */
 export default function HomePageCity() {
@@ -111,6 +112,7 @@ export default function HomePageCity() {
         </div>
       </div>
 
+      <HomeActionBar />
       <HomeInfoScroll listings={latestListings} listingCount={listingCount} loading={loading} />
     </div>
   );

@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useSEO, SEO_PAGES } from '../lib/seo';
 import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
+import { SETTLEMENTS, distanceKm, findSettlement } from '../lib/settlements';
 
 // ── Compact dropdown ──────────────────────────────────────────────────────────
 function CompactSelect({
@@ -184,6 +185,8 @@ export default function SearchPage() {
   const [query, setQuery] = useState('');
   const [categorySlug, setCategorySlug] = useState('');
   const [locationFilter, setLocationFilter] = useState('');
+  const [nearSettlement, setNearSettlement] = useState('');
+  const [radiusKm, setRadiusKm] = useState(25);
   const [minPrice, setMinPrice] = useState('');
   const [maxPrice, setMaxPrice] = useState('');
   const [sortBy, setSortBy] = useState('newest');
@@ -198,6 +201,8 @@ export default function SearchPage() {
     setQuery(params.get('q') || '');
     setCategorySlug(params.get('category') || '');
     setLocationFilter(params.get('location') || '');
+    setNearSettlement(params.get('near') || '');
+    setRadiusKm(Number(params.get('radius') || 25));
     setSortBy(params.get('sort') || 'newest');
   }, [search]);
 
@@ -206,7 +211,7 @@ export default function SearchPage() {
       .then(({ data }) => setCategories(data || []));
   }, []);
 
-  useEffect(() => { fetchListings(); }, [query, categorySlug, locationFilter, minPrice, maxPrice, sortBy, statusFilter]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { fetchListings(); }, [query, categorySlug, locationFilter, nearSettlement, radiusKm, minPrice, maxPrice, sortBy, statusFilter]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function fetchListings() {
     setLoading(true);
@@ -244,17 +249,32 @@ export default function SearchPage() {
       default: dbQuery = dbQuery.order('created_at', { ascending: false });
     }
 
-    const { data } = await dbQuery.limit(60);
-    setListings((data || []).map(normalizeListingAuction));
+    const { data } = await dbQuery.limit(200);
+    let rows = (data || []).map(normalizeListingAuction);
+    const center = findSettlement(nearSettlement);
+    if (center) {
+      rows = rows
+        .map((listing) => {
+          const fallback = listing.settlement ? findSettlement(listing.settlement) : undefined;
+          const lat = listing.lat ?? fallback?.lat;
+          const lng = listing.lng ?? fallback?.lng;
+          const km = lat != null && lng != null ? distanceKm(center, { lat, lng }) : Number.POSITIVE_INFINITY;
+          return { listing, km };
+        })
+        .filter(({ km }) => km <= radiusKm)
+        .sort((a, b) => a.km - b.km)
+        .map(({ listing }) => listing);
+    }
+    setListings(rows.slice(0, 60));
     setLoading(false);
   }
 
   function clearFilters() {
-    setQuery(''); setCategorySlug(''); setLocationFilter('');
+    setQuery(''); setCategorySlug(''); setLocationFilter(''); setNearSettlement(''); setRadiusKm(25);
     setMinPrice(''); setMaxPrice(''); setSortBy('newest'); setStatusFilter('active');
   }
 
-  const hasActiveFilters = query || categorySlug || locationFilter || minPrice || maxPrice || statusFilter !== 'active';
+  const hasActiveFilters = query || categorySlug || locationFilter || nearSettlement || minPrice || maxPrice || statusFilter !== 'active';
 
   const selectedCountyLabel = locationFilter || '';
 
@@ -338,14 +358,18 @@ export default function SearchPage() {
           ))}
         </CompactSelect>
 
-        {/* Radius hint chip — links to location-based filter */}
-        <button
-          onClick={() => navigate('/producers')}
-          className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-sm font-medium glass-pill text-zinc-400 hover:text-emerald-300 transition-all whitespace-nowrap border border-transparent hover:border-emerald-500/20"
-        >
-          <Navigation className="w-3.5 h-3.5" />
-          Közeliek
-        </button>
+        <label className="flex items-center gap-2 rounded-xl glass-pill px-3 py-2 text-sm text-zinc-300">
+          <Navigation className="w-3.5 h-3.5 text-emerald-300" />
+          <select value={nearSettlement} onChange={(e) => setNearSettlement(e.target.value)} className="bg-transparent focus:outline-none" aria-label="Település">
+            <option value="">Közelben</option>
+            {SETTLEMENTS.map((s) => <option key={s.name} value={s.name}>{s.name}</option>)}
+          </select>
+          {nearSettlement && (
+            <select value={radiusKm} onChange={(e) => setRadiusKm(Number(e.target.value))} className="bg-transparent focus:outline-none" aria-label="Távolság">
+              {[5, 10, 25, 50].map((km) => <option key={km} value={km}>{km} km</option>)}
+            </select>
+          )}
+        </label>
 
         {/* Sort */}
         <CompactSelect
