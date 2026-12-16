@@ -3801,3 +3801,14 @@ input,select,textarea{border-radius:.9rem}
 ::selection{background:rgba(212,175,55,.35);color:#fff}
 :focus-visible{outline:2px solid #d4af37;outline-offset:3px}
 ::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-track{background:#07130f}::-webkit-scrollbar-thumb{background:#0b3d2e;border-radius:99px;border:2px solid #07130f}::-webkit-scrollbar-thumb:hover{background:#0e6b4f}
+
+/* PiacPro új prémium kezelőfelület — részletes átalakítás */
+:root{--piac-bg:#0a1a13;--piac-surface:#12261c;--piac-accent:#159a6c;--piac-gold:#d4af37}
+body{background:linear-gradient(180deg,#0c2016,#08150f 55%,#07120d);color:#f7f2e7}
+input,select,textarea{background:#12261c!important;color:#f7f2e7!important;border:1px solid rgba(212,175,55,.22)!important}
+input::placeholder,textarea::placeholder{color:#9db3a6!important}
+button{font-weight:700}
+.piaci-button-primary,[class*="bg-[#0e6b4f]"]{color:#fff!important}
+a{color:#e9dfc9}
+.text-zinc-500,.text-zinc-400{color:#b7c6bb!important}
+.rounded-2xl,.rounded-3xl{box-shadow:0 18px 50px rgba(0,0,0,.28)}
