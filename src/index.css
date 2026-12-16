@@ -3874,3 +3874,28 @@ footer{padding:4rem 1.25rem}
 @media(max-width:768px){h1{font-size:2.4rem}main{padding:1rem}}
 input[type="search"]{border-radius:999px!important;padding:1rem 1.25rem}
 .glass:hover{transform:translateY(-2px);transition:.2s}
+
+/* ── Referenciakép szerinti végleges alap (2026-12-16 esti kör) ──
+   Elefántcsont + bordó + serif. A korábbi globális szabályok
+   (main max-width, section margin, button padding) itt felülíródnak,
+   mert szétnyomták a nyitóoldal elrendezését. */
+body{background:#f7f1e7!important;color:#211d1a!important}
+main{max-width:none!important;margin:0!important;padding:0!important}
+section{margin:0!important}
+button{padding:0}
+header{background:rgba(247,241,231,.97)!important;border-bottom:1px solid #e3d5bd!important}
+header input{border:none!important;background:transparent!important;color:#211d1a!important;box-shadow:none!important}
+form input{box-shadow:none!important}
+footer{background:#f1e8d8!important;border-top:1px solid #e3d5bd!important;padding:0!important}
+footer *{color:#4a4239!important}
+footer h2,footer h3{color:#211d1a!important}
+footer a:hover{color:#7a1f2b!important}
+.glass,.glass-strong,.glass-bubble,.world-zone-header{background:#fffdf8!important;border:1px solid #e3d5bd!important;color:#211d1a!important;box-shadow:0 14px 36px rgba(90,60,30,.08)!important}
+.glass-pill{background:#fffdf8!important;border:1px solid #e3d5bd!important;color:#211d1a!important}
+.glass-pill-active{background:#7a1f2b!important;color:#fff!important;border-color:#7a1f2b!important}
+input,select,textarea{background:#fffdf8!important;color:#211d1a!important;border:1px solid #e3d5bd!important}
+input::placeholder,textarea::placeholder{color:#8a7a68!important}
+h1,h2{font-family:Georgia,'Times New Roman',serif}
+::selection{background:rgba(122,31,43,.22);color:#211d1a}
+:focus-visible{outline:2px solid #7a1f2b;outline-offset:3px}
+::selection{background:#7a1f2b;color:#fff}
