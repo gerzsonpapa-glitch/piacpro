@@ -606,6 +606,10 @@ export default function ListingDetailPage() {
               )}
             </div>
 
+            <div className="mt-4 rounded-2xl border border-[#d4af37]/25 bg-[#d4af37]/5 p-4 text-sm text-zinc-300">
+              <p className="font-bold text-[#d4af37]">Biztonságos vásárlás</p>
+              <p className="mt-1">Találkozz nyilvános helyen, nézd meg a terméket fizetés előtt, és ne utalj előre ismeretlennek.</p>
+            </div>
             {/* Owner controls */}
             {isOwner && (
               <div className="mt-4 pt-4 border-t border-white/5 space-y-2">
