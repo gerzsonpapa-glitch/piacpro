@@ -29,11 +29,11 @@ export default function HomePageClean() {
   return (
     <div className="mx-auto w-full max-w-6xl px-3 pb-16 sm:px-4">
       <section className="relative overflow-hidden rounded-[2rem] border border-white/10 bg-[#0d1f18]">
-        <img src="/zones/hub.webp" alt="" className="absolute inset-0 h-full w-full object-cover opacity-45" />
+        <div className="absolute inset-0" style={{background:'radial-gradient(600px 300px at 20% 0%,rgba(14,107,79,.55),transparent 60%),radial-gradient(500px 260px at 90% 10%,rgba(155,34,38,.28),transparent 55%),linear-gradient(160deg,#0d1f18,#07130f 70%)'}} />
         <div className="absolute inset-0 bg-gradient-to-t from-[#07130f] via-[#07130f]/75 to-transparent" />
         <div className="relative px-5 py-14 text-center sm:px-10 sm:py-20">
           <p className="text-sm font-bold uppercase tracking-[0.2em] text-[#d4af37]">🇭🇺 Magyar közösségi piactér</p>
-          <h1 className="mx-auto mt-4 max-w-3xl text-4xl font-black leading-tight text-white sm:text-6xl">Minden, ami a közeledben történik. Egy helyen.</h1>
+          <h1 className="mx-auto mt-4 max-w-3xl text-4xl font-black leading-tight text-white sm:text-6xl">A magyarok piactere. Közelben, egy helyen.</h1>
           <p className="mx-auto mt-4 max-w-2xl text-base text-zinc-300 sm:text-lg">Adj el, vegyél, találj munkát, szakembert vagy helyi termelőt — egyszerűen, reklám nélkül.</p>
           <form className="mx-auto mt-8 flex max-w-2xl gap-2 rounded-2xl bg-white p-2 shadow-2xl" onSubmit={(e) => { e.preventDefault(); navigate(`/search?q=${encodeURIComponent(query.trim())}`); }}>
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Mit keresel? Pl. kanapé, munka, villanyszerelő…" className="min-w-0 flex-1 px-3 text-base text-zinc-900 outline-none" />
