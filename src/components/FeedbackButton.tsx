@@ -41,7 +41,7 @@ export default function FeedbackButton() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="fixed bottom-20 right-3 z-40 flex items-center gap-2 rounded-full bg-[#00c896] px-4 py-3 text-sm font-bold text-[#07111f] shadow-xl sm:bottom-5"
+        className="fixed bottom-24 right-3 z-40 flex items-center gap-2 rounded-full bg-[#00c896] px-3 py-2 text-xs font-bold text-[#07111f] shadow-xl sm:bottom-5"
       >
         <Lightbulb className="h-4 w-4" /> Hiba vagy ötlet?
       </button>
