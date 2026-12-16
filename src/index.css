@@ -3901,3 +3901,4 @@ h1,h2{font-family:Georgia,'Times New Roman',serif}
 ::selection{background:#7a1f2b;color:#fff}
 /* Régi színes pöttyök elrejtése, villogó marad */
 span[class*="rounded-full"][class*="bg-"]:not([class*="animate"]){display:none!important}
+footer{padding:3rem 1rem}
