@@ -157,7 +157,7 @@ export default function BusinessSetupPage() {
       setMyBusiness(biz as LocalBusiness);
       const locParts = (biz.location || '').split(', ');
       const county = HUNGARIAN_COUNTIES.find((c) => locParts.includes(c)) || '';
-      const city = locParts.filter((p) => p !== county).join(', ');
+      const city = locParts.filter((p: string) => p !== county).join(', ');
       setForm({
         name: biz.name || '',
         tagline: biz.tagline || '',

@@ -11,6 +11,7 @@ interface AuthContextType {
   loading: boolean;
   unreadCount: number;
   refreshUnread: () => Promise<void>;
+  refreshProfile: () => Promise<void>;
   signUp: (email: string, password: string, username: string, fullName: string) => Promise<{ error: string | null; needsConfirmation: boolean }>;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
@@ -117,6 +118,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => subscription.unsubscribe();
   }, []);
 
+  const refreshProfile = useCallback(async () => {
+    const { data: { user: currentUser } } = await supabase.auth.getUser();
+    if (currentUser) await fetchProfile(currentUser.id);
+  }, []);
+
   async function fetchProfile(userId: string) {
     const { data } = await supabase
       .from('profiles')
@@ -152,7 +158,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, profile, session, loading, unreadCount, refreshUnread, signUp, signIn, signOut }}>
+    <AuthContext.Provider value={{ user, profile, session, loading, unreadCount, refreshUnread, refreshProfile, signUp, signIn, signOut }}>
       {children}
     </AuthContext.Provider>
   );

@@ -149,7 +149,7 @@ export default function DiscoverPage() {
     const want = (t: string) => wantAll || types.has(t);
 
     // Parallel queries
-    const promises: Promise<void>[] = [];
+    const promises: PromiseLike<void>[] = [];
 
     // 1. Listings (regular + auction + service)
     if (want('regular') || want('auction') || want('service')) {

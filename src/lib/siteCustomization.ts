@@ -88,7 +88,7 @@ export interface SiteMediaConfig {
 
 import type { CityMapHotspotOverride, CityMapDefaults } from './cityMapPages';
 import { DEFAULT_CITY_MAP_DEFAULTS } from './cityMapPages';
-import { DEFAULT_HOME_WOW } from './homeWow';
+import { DEFAULT_HOME_WOW, type SiteHomeWowConfig } from './homeWow';
 import {
   normalizeHomeVariant,
   HOME_VARIANTS,
@@ -325,7 +325,7 @@ export function mergeSiteConfig(raw: unknown): SiteCustomizationConfig {
   // Oldalak: alapértelmezett + mentett felülírások
   const pageMap = new Map((merged.pages || []).map((p) => [p.path, p]));
   merged.pages = PAGE_SKIN_DEFAULTS.map((def) => {
-    const saved = pageMap.get(def.path) || {};
+    const saved: Partial<PageSkinConfig> = pageMap.get(def.path) || {};
     const savedBg = saved.bgImage ?? '';
     const bgImage =
       !savedBg || LEGACY_WORLD_BACKGROUNDS.has(savedBg) || savedBg.includes('piacpro-')

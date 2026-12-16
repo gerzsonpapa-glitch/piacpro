@@ -188,6 +188,7 @@ export interface Listing {
   currency: string;
   condition: string;
   location: string;
+  settlement?: string | null;
   lat: number | null;
   lng: number | null;
   phone: string;
@@ -429,6 +430,7 @@ export interface SupportOffer {
   service_type: string | null;
   quantity: number | null;
   location: string;
+  settlement?: string | null;
   lat: number | null;
   lng: number | null;
   images: string[];
@@ -474,6 +476,7 @@ export interface LocalBusiness {
   logo_url: string | null;
   cover_url: string | null;
   location: string;
+  settlement?: string | null;
   lat: number | null;
   lng: number | null;
   categories: string[];

@@ -25,7 +25,7 @@ export default function WorldZonePageHeader({
   showLiveCount = true,
   variant = 'glass',
 }: {
-  zoneId: WorldZoneId | 'admin';
+  zoneId: WorldZoneId | 'admin' | 'piac-ai';
   title: string;
   subtitle?: string;
   count?: number;
@@ -37,7 +37,7 @@ export default function WorldZonePageHeader({
   /** glass = csak szöveg a zóna háttér fölött (nincs dupla kép) */
   variant?: 'glass' | 'hero';
 }) {
-  const zone = zoneId === 'admin' ? ADMIN_ZONE : getZoneById(zoneId);
+  const zone = zoneId === 'admin' || zoneId === 'piac-ai' ? ADMIN_ZONE : getZoneById(zoneId);
   const { stats } = useLiveWorldStats();
   if (!zone) return null;
 
