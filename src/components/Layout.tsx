@@ -113,7 +113,6 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           <div className="absolute top-0 left-0 right-0 h-[1px]"
             style={{ background: 'linear-gradient(90deg, transparent 0%, rgba(14,107,79,0.5) 30%, rgba(14,107,79,0.9) 50%, rgba(14,107,79,0.5) 70%, transparent 100%)' }} />
         )}
-        <div className="h-[3px] w-full" style={{ background: 'linear-gradient(90deg,#9b2226 0 33%,#f5f0e6 33% 66%,#0e6b4f 66% 100%)' }} />
         <div className="max-w-[1440px] mx-auto px-3 sm:px-4 w-full">
         <div className="flex items-center gap-2 sm:gap-3 min-h-[52px] h-auto py-1.5 min-w-0 w-full">
 

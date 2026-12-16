@@ -3830,3 +3830,12 @@ input,select,textarea{background:#fff!important;color:#17211b!important;border:1
 h1,h2,h3{color:#17211b!important}
 .text-zinc-100,.text-zinc-200,.text-zinc-300{color:#24352b!important}
 .text-zinc-400,.text-zinc-500{color:#5d6b61!important}
+
+/* Újragondolt prémium kinézet */
+body{background:#faf8f4!important;color:#14181a!important}
+header{background:rgba(250,248,244,.96)!important;border-bottom:1px solid #e8e0cf!important}
+footer{background:#0e3b2e!important;color:#f6f1e7!important}
+h1,h2,h3{color:#14181a!important;letter-spacing:-.03em}
+button{box-shadow:none!important}
+[class*="bg-[#0e6b4f]"]{background:#0e3b2e!important;color:#fff!important}
+.text-\[\#d4af37\]{color:#8a6d3b!important}
