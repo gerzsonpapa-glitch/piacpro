@@ -24,25 +24,25 @@ export default function ListingCard({ listing, priority = false }: { listing: Li
       className="group text-left w-full overflow-hidden relative"
       style={{
         borderRadius: '18px',
-        background: 'linear-gradient(150deg, rgba(14,107,79,0.055) 0%, rgba(10,22,38,0.8) 45%, rgba(7,19,15,0.85) 100%)',
-        border: '1px solid rgba(14,107,79,0.12)',
-        boxShadow: 'inset 0 1px 0 rgba(14,107,79,0.08), 0 2px 16px -4px rgba(0,0,0,0.55)',
+        background: '#fffdf8',
+        border: '1px solid #e3d5bd',
+        boxShadow: '0 10px 30px rgba(90,60,30,.08)',
         transition: 'all 0.3s cubic-bezier(0.22,1,0.36,1)',
       }}
       onMouseEnter={(e) => {
         const el = e.currentTarget;
         el.style.transform = 'translateY(-5px) scale(1.012)';
-        el.style.boxShadow = 'inset 0 1px 0 rgba(14,107,79,0.14), 0 24px 56px -8px rgba(0,0,0,0.75), 0 0 32px rgba(14,107,79,0.09)';
-        el.style.borderColor = 'rgba(14,107,79,0.22)';
+        el.style.boxShadow = '0 22px 48px rgba(90,60,30,.16)';
+        el.style.borderColor = '#c9a86a';
       }}
       onMouseLeave={(e) => {
         const el = e.currentTarget;
         el.style.transform = '';
         el.style.boxShadow = 'inset 0 1px 0 rgba(14,107,79,0.08), 0 2px 16px -4px rgba(0,0,0,0.55)';
-        el.style.borderColor = 'rgba(14,107,79,0.1)';
+        el.style.borderColor = '#e3d5bd';
       }}
     >
-      <div className="relative aspect-[4/3] overflow-hidden" style={{ background: 'rgba(7,19,15,0.6)' }}>
+      <div className="relative aspect-[4/3] overflow-hidden" style={{ background: '#f3e7cf' }}>
         {imageUrl ? (
           <img src={optimizedUrl} alt={listing.title}
             loading={priority ? 'eager' : 'lazy'}
@@ -60,7 +60,7 @@ export default function ListingCard({ listing, priority = false }: { listing: Li
 
         {/* Bottom gradient for text legibility */}
         <div className="absolute inset-x-0 bottom-0 h-20 pointer-events-none"
-          style={{ background: 'linear-gradient(to top, rgba(7,19,15,0.75) 0%, transparent 100%)' }} />
+          style={{ background: 'linear-gradient(to top, rgba(33,29,26,0.28) 0%, transparent 100%)' }} />
 
         {/* Status overlay */}
         {status && (
@@ -74,7 +74,7 @@ export default function ListingCard({ listing, priority = false }: { listing: Li
         {/* Auction badge */}
         {isAuction && !status && (
           <span className="absolute top-2.5 left-2.5 flex items-center gap-1 px-2 py-1 rounded-xl text-[10px] font-bold text-white"
-            style={{ background: 'rgba(168,85,247,0.9)', backdropFilter: 'blur(8px)', boxShadow: '0 0 12px rgba(168,85,247,0.5)' }}>
+            style={{ background: '#7a1f2b' }}>
             <Gavel className="w-3 h-3" />Aukció
           </span>
         )}
@@ -82,7 +82,7 @@ export default function ListingCard({ listing, priority = false }: { listing: Li
         {/* Featured badge */}
         {listing.is_featured && !status && !isAuction && (
           <span className="absolute top-2.5 left-2.5 flex items-center gap-1 px-2.5 py-1 rounded-xl text-[10px] font-bold"
-            style={{ background: 'linear-gradient(135deg, rgba(14,107,79,0.9), rgba(5,150,105,0.9))', color: '#07130f', boxShadow: '0 0 12px rgba(14,107,79,0.5)' }}>
+            style={{ background: '#7a1f2b', color: '#fff' }}>
             Kiemelt
           </span>
         )}
@@ -105,15 +105,15 @@ export default function ListingCard({ listing, priority = false }: { listing: Li
       </div>
 
       <div className="p-4">
-        <h3 className="font-semibold text-zinc-100 truncate text-sm leading-snug transition-colors duration-200"
+        <h3 className="font-semibold truncate text-[15px] leading-snug transition-colors duration-200"
           style={{ textShadow: 'none' }}
-          onMouseEnter={e => (e.currentTarget.style.color = '#0e6b4f')}
+          onMouseEnter={e => (e.currentTarget.style.color = '#7a1f2b')}
           onMouseLeave={e => (e.currentTarget.style.color = '')}>
           {listing.title}
         </h3>
         <div className="flex items-baseline gap-2 mt-1.5">
-          <p className={`font-black text-base leading-tight ${status ? 'text-zinc-600' : 'text-[#0e6b4f]'}`}
-            style={!status ? { textShadow: '0 0 20px rgba(14,107,79,0.3)' } : {}}>
+          <p className={`font-black text-lg leading-tight ${status ? 'text-zinc-600' : 'text-[#7a1f2b]'}`}
+            style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>
             {formatPrice(displayPrice)}
           </p>
           {isAuction && listing.auction && listing.auction.bid_count > 0 && (
@@ -121,7 +121,7 @@ export default function ListingCard({ listing, priority = false }: { listing: Li
           )}
           {listing.negotiable && !isAuction && (
             <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md"
-              style={{ color: '#c49a3a', background: 'rgba(245,158,11,0.12)', border: '1px solid rgba(245,158,11,0.2)' }}>
+              style={{ color: '#7a1f2b', background: '#f3e7cf', border: '1px solid #e3d5bd' }}>
               Alku
             </span>
           )}
@@ -139,7 +139,7 @@ export default function ListingCard({ listing, priority = false }: { listing: Li
 
       {/* Bottom neon accent line on hover */}
       <div className="absolute bottom-0 left-0 right-0 h-[1.5px] opacity-0 group-hover:opacity-100 transition-opacity duration-300"
-        style={{ background: 'linear-gradient(90deg, transparent, rgba(14,107,79,0.6) 50%, transparent)' }} />
+        style={{ background: 'linear-gradient(90deg, transparent, rgba(122,31,43,0.65) 50%, transparent)' }} />
     </button>
   );
 }

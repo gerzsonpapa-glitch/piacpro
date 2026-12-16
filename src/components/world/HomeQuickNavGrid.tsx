@@ -4,7 +4,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { PRIMARY_WORLD_ZONES, SECONDARY_WORLD_ZONES } from '../../lib/worldZones';
 
 const EXTRA_LINKS = [
-  { label: 'Keresés mindenhol', path: '/search', icon: Compass, color: '#35a37c', desc: 'Hirdetés, állás, bolt, termelő' },
+  { label: 'Keresés mindenhol', path: '/search', icon: Compass, color: '#35a37c', desc: 'Hirdetés, állás, termelő' },
   { label: 'Hirdetés AI', path: '/create?mode=ai', icon: PenLine, color: '#0e6b4f', desc: 'PiacAI hirdetés (90 nap)' },
   { label: 'Üzenetek', path: '/messages', icon: MessageCircle, color: '#35a37c', desc: 'Chat és kapcsolat' },
   { label: 'Kedvencek', path: '/favorites', icon: Heart, color: '#9b2226', desc: 'Mentett hirdetések' },
@@ -14,7 +14,7 @@ export default function HomeQuickNavGrid({ compact = false }: { compact?: boolea
   const { navigate } = useRouter();
   const { user } = useAuth();
 
-  const zones = [...PRIMARY_WORLD_ZONES, ...SECONDARY_WORLD_ZONES];
+  const zones = [...PRIMARY_WORLD_ZONES, ...SECONDARY_WORLD_ZONES.filter((z) => z.id !== 'donations')];
   const extras = [
     ...EXTRA_LINKS,
     ...(user
@@ -28,7 +28,7 @@ export default function HomeQuickNavGrid({ compact = false }: { compact?: boolea
         <p className="text-[11px] font-black uppercase tracking-[0.18em] text-[#0e6b4f]/90 mb-1">
           Gyors elérés
         </p>
-        <p className="text-sm text-zinc-400">Egy kattintás — bármelyik világ modul</p>
+        <p className="text-sm text-[#6b5f52]">Egy kattintás, és indulhatsz</p>
       </div>
 
       <div className={`grid gap-2.5 ${compact ? 'grid-cols-2 sm:grid-cols-3' : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4'}`}>
@@ -41,7 +41,7 @@ export default function HomeQuickNavGrid({ compact = false }: { compact?: boolea
               onClick={() => navigate(z.path)}
               className="home-quick-nav-card group flex items-start gap-2.5 p-3 rounded-2xl text-left transition-all hover:scale-[1.02]"
               style={{
-                background: 'rgba(7,19,15,0.45)',
+                background: '#fffdf8',
                 border: `1px solid ${z.border}`,
                 backdropFilter: 'blur(12px)',
               }}
@@ -53,10 +53,10 @@ export default function HomeQuickNavGrid({ compact = false }: { compact?: boolea
                 <Icon className="w-4 h-4" style={{ color: z.color }} />
               </span>
               <span className="min-w-0">
-                <span className="block text-[11px] font-black text-zinc-100 group-hover:text-white truncate">
-                  {z.emoji} {z.title}
+                <span className="block text-[11px] font-black text-[#211d1a] truncate">
+                  {z.title}
                 </span>
-                <span className="block text-[10px] text-zinc-500 line-clamp-1 mt-0.5">{z.subtitle}</span>
+                <span className="block text-[10px] text-[#6b5f52] line-clamp-1 mt-0.5">{z.subtitle}</span>
               </span>
             </button>
           );
@@ -70,7 +70,7 @@ export default function HomeQuickNavGrid({ compact = false }: { compact?: boolea
               onClick={() => navigate(item.path)}
               className="home-quick-nav-card group flex items-start gap-2.5 p-3 rounded-2xl text-left transition-all hover:scale-[1.02]"
               style={{
-                background: 'rgba(7,19,15,0.45)',
+                background: '#fffdf8',
                 border: `1px solid ${item.color}33`,
                 backdropFilter: 'blur(12px)',
               }}
@@ -82,8 +82,8 @@ export default function HomeQuickNavGrid({ compact = false }: { compact?: boolea
                 <Icon className="w-4 h-4" style={{ color: item.color }} />
               </span>
               <span className="min-w-0">
-                <span className="block text-[11px] font-black text-zinc-100 truncate">{item.label}</span>
-                <span className="block text-[10px] text-zinc-500 line-clamp-1 mt-0.5">{item.desc}</span>
+                <span className="block text-[11px] font-black text-[#211d1a] truncate">{item.label}</span>
+                <span className="block text-[10px] text-[#6b5f52] line-clamp-1 mt-0.5">{item.desc}</span>
               </span>
             </button>
           );

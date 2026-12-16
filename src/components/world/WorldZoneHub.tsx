@@ -22,8 +22,8 @@ export default function WorldZoneHub({
   return (
     <div className="space-y-4">
       <div>
-        <p className="text-[10px] font-black tracking-[0.2em] uppercase text-emerald-400/80">Fő modulok</p>
-        <p className="text-xs text-zinc-500 mt-1 leading-relaxed">Mindennapi elnevezések — kattints és indulj</p>
+        <p className="text-[10px] font-black tracking-[0.2em] uppercase text-[#7a1f2b]">Fő lehetőségek</p>
+        <p className="text-xs text-[#6b5f52] mt-1 leading-relaxed">Kattints, és indulj</p>
       </div>
 
       <div className="grid grid-cols-1 gap-3">
@@ -42,9 +42,9 @@ export default function WorldZoneHub({
       <button
         type="button"
         onClick={() => onOpenSecondary?.()}
-        className="world-more-worlds-btn w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl text-sm font-semibold text-zinc-300"
+        className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl text-sm font-semibold text-[#211d1a] bg-[#fffdf8] border border-[#e3d5bd]"
       >
-        <Layers className="w-4 h-4 text-amber-400" />
+        <Layers className="w-4 h-4 text-[#8a6d3b]" />
         További lehetőségek
       </button>
     </div>

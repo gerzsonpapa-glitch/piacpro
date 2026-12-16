@@ -213,7 +213,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
             {!hideChrome && (
               <button onClick={() => setMobileOpen(!mobileOpen)} className="p-2.5 rounded-xl hover:bg-white/[0.05] transition-all flex-shrink-0 sm:hidden" aria-label="Világ menü">
-                {mobileOpen ? <X className="w-5 h-5 text-zinc-300" /> : <Menu className="w-5 h-5 text-zinc-400" />}
+                {mobileOpen ? <X className="w-5 h-5 text-[#211d1a]" /> : <Menu className="w-5 h-5 text-[#211d1a]" />}
               </button>
             )}
           </div>
@@ -242,7 +242,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         {/* Világ hub drawer — csak 5 fő zóna + további világok */}
         {mobileOpen && !hideChrome && (
           <div className="border-t max-h-[min(85vh,640px)] overflow-y-auto"
-            style={{ background: 'rgba(7,19,15,0.98)', borderTopColor: 'rgba(6,182,212,0.15)', backdropFilter: 'blur(24px)' }}>
+            style={{ background: '#f7f1e7', borderTopColor: '#e3d5bd', backdropFilter: 'blur(24px)' }}>
             <nav className="p-4 sm:p-6 max-w-lg mx-auto">
               <WorldZoneHub
                 onNavigate={() => setMobileOpen(false)}
@@ -251,12 +251,12 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={() => { navigate('/hogyan-mukodik'); setMobileOpen(false); }}
-                className="w-full mt-4 py-3 rounded-2xl text-sm font-medium text-zinc-400 border border-white/10 hover:text-[#d4af37] hover:border-[#0e6b4f]/25 transition-colors"
+                className="w-full mt-4 py-3 rounded-2xl text-sm font-medium text-[#211d1a] bg-[#fffdf8] border border-[#e3d5bd] transition-colors"
               >
                 Hogyan működik?
               </button>
               {!user && (
-                <div className="flex gap-2 pt-6 mt-6 border-t border-white/10">
+                <div className="flex gap-2 pt-6 mt-6 border-t border-[#e3d5bd]">
                   <PiacButton variant="primary" size="md" className="flex-1" onClick={() => { navigate('/register'); setMobileOpen(false); }}>
                     Regisztráció
                   </PiacButton>

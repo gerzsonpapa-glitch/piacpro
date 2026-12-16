@@ -39,18 +39,18 @@ export default function ZonePortalCard({
       <div className="flex items-start gap-3 sm:gap-4">
         <div
           className={`${compact ? 'w-10 h-10' : 'w-12 h-12'} rounded-xl flex items-center justify-center flex-shrink-0`}
-          style={{ background: zone.bg, border: `1px solid ${zone.border}`, boxShadow: `0 0 24px ${zone.glow}` }}
+          style={{ background: zone.bg, border: `1px solid ${zone.border}`, boxShadow: `0 6px 18px ${zone.glow}` }}
         >
           <Icon className={compact ? 'w-5 h-5' : 'w-6 h-6'} style={{ color: zone.color }} />
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-sm">{zone.emoji}</span>
+            <span className="w-2 h-2 rounded-full pulse-dot flex-shrink-0" style={{ background: zone.color }} />
             <span className={`${compact ? 'text-xs' : 'text-sm'} font-black uppercase tracking-wider`} style={{ color: zone.color }}>
               {zone.title}
             </span>
           </div>
-          <p className={`${compact ? 'text-[11px]' : 'text-xs'} text-zinc-400 mt-1 leading-relaxed`}>{zone.subtitle}</p>
+          <p className={`${compact ? 'text-[11px]' : 'text-xs'} text-[#6b5f52] mt-1 leading-relaxed`}>{zone.subtitle}</p>
           {!loading && count > 0 && (
             <p className="text-[10px] font-bold mt-1.5 flex items-center gap-1.5" style={{ color: zone.color }}>
               <span className="world-live-dot w-1.5 h-1.5 rounded-full inline-block" />
@@ -58,7 +58,7 @@ export default function ZonePortalCard({
             </p>
           )}
         </div>
-        <ArrowRight className="w-4 h-4 text-zinc-600 flex-shrink-0 mt-1 opacity-60" />
+        <ArrowRight className="w-4 h-4 text-[#8a6d3b] flex-shrink-0 mt-1 opacity-80" />
       </div>
     </motion.button>
   );

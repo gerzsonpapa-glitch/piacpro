@@ -21,7 +21,7 @@ export function WorldZoneBadge({ zone, children }: { zone: WorldZone; children?:
       className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider"
       style={{ color: zone.color, background: zone.bg, border: `1px solid ${zone.border}`, boxShadow: `0 0 16px ${zone.glow}` }}
     >
-      <span>{zone.emoji}</span>
+      <span className="w-1.5 h-1.5 rounded-full pulse-dot" style={{ background: zone.color }} />
       {children ?? zone.title}
     </div>
   );

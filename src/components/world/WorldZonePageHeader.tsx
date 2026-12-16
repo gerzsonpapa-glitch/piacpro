@@ -56,9 +56,9 @@ export default function WorldZonePageHeader({
         transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
         className={`world-zone-glass-header rounded-2xl border backdrop-blur-xl ${compact ? 'p-4' : 'p-5 md:p-6'}`}
         style={{
-          background: 'rgba(7,19,15,0.55)',
+          background: 'rgba(255,253,248,0.92)',
           borderColor: `${zone.color}33`,
-          boxShadow: `0 8px 32px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.04)`,
+          boxShadow: `0 8px 32px rgba(90,60,30,0.10), inset 0 1px 0 rgba(255,255,255,0.6)`,
         }}
       >
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
@@ -69,20 +69,20 @@ export default function WorldZonePageHeader({
                 className="text-[11px] font-bold uppercase tracking-[0.18em] truncate"
                 style={{ color: zone.color }}
               >
-                {zone.emoji} {zone.title}
+                {zone.title}
               </span>
             </div>
-            <h1 className={`font-black text-white leading-tight ${compact ? 'text-xl md:text-2xl' : 'text-2xl md:text-3xl'}`}>
+            <h1 className={`font-black text-[#211d1a] leading-tight ${compact ? 'text-xl md:text-2xl' : 'text-2xl md:text-3xl'}`}>
               {title}
             </h1>
             {(subtitle || statRows.length > 0) && (
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2">
-                {subtitle && <p className="text-xs text-zinc-400">{subtitle}</p>}
+                {subtitle && <p className="text-xs text-[#6b5f52]">{subtitle}</p>}
                 {statRows.map((row) => (
-                  <div key={row.label} className="flex items-center gap-1.5 text-xs text-zinc-400">
+                  <div key={row.label} className="flex items-center gap-1.5 text-xs text-[#6b5f52]">
                     <div className="w-1.5 h-1.5 rounded-full animate-pulse flex-shrink-0" style={{ background: zone.color }} />
                     <span>
-                      <strong className="text-zinc-200 tabular-nums">
+                      <strong className="text-[#211d1a] tabular-nums">
                         {typeof row.value === 'number' ? row.value.toLocaleString('hu-HU') : row.value}
                       </strong>{' '}
                       {row.label}
@@ -122,20 +122,20 @@ export default function WorldZonePageHeader({
             <div className="flex items-center gap-2 mb-1">
               <div className="w-2 h-2 rounded-full pulse-dot" style={{ background: zone.color }} />
               <span className="text-xs font-bold uppercase tracking-[0.2em]" style={{ color: zone.color }}>
-                {zone.emoji} {zone.title}
+                {zone.title}
               </span>
             </div>
-            <h1 className={`font-black text-white leading-tight ${compact ? 'text-xl md:text-2xl' : 'text-2xl md:text-3xl'}`}>
+            <h1 className={`font-black text-[#211d1a] leading-tight ${compact ? 'text-xl md:text-2xl' : 'text-2xl md:text-3xl'}`}>
               {title}
             </h1>
             {(subtitle || statRows.length > 0) && (
               <div className="flex flex-wrap items-center gap-3 mt-1.5">
-                {subtitle && <p className="text-xs text-zinc-400">{subtitle}</p>}
+                {subtitle && <p className="text-xs text-[#6b5f52]">{subtitle}</p>}
                 {statRows.map((row) => (
-                  <div key={row.label} className="flex items-center gap-1.5 text-xs text-zinc-400">
+                  <div key={row.label} className="flex items-center gap-1.5 text-xs text-[#6b5f52]">
                     <div className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: zone.color }} />
                     <span>
-                      <strong className="text-zinc-200 tabular-nums">
+                      <strong className="text-[#211d1a] tabular-nums">
                         {typeof row.value === 'number' ? row.value.toLocaleString('hu-HU') : row.value}
                       </strong>{' '}
                       {row.label}
