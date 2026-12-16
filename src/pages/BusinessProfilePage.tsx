@@ -26,12 +26,12 @@ const TYPE_ICONS: Record<BusinessType, React.ComponentType<{ className?: string 
 };
 
 const TYPE_COLORS: Record<BusinessType, string> = {
-  producer: 'text-[#35a37c] bg-[#0e6b4f]/10 border-[#0e6b4f]/20',
+  producer: 'text-[#7a1f2b] bg-[#7a1f2b]/10 border-[#7a1f2b]/20',
   craftsman: 'text-amber-400 bg-amber-500/10 border-amber-500/20',
-  shop: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20',
-  service: 'text-[#35a37c] bg-[#0e6b4f]/10 border-teal-500/20',
+  shop: 'text-[#7a1f2b] bg-[#7a1f2b]/10 border-[#7a1f2b]/20',
+  service: 'text-[#7a1f2b] bg-[#7a1f2b]/10 border-[#7a1f2b]/20',
   family: 'text-rose-400 bg-rose-500/10 border-rose-500/20',
-  specialist: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20',
+  specialist: 'text-[#7a1f2b] bg-[#7a1f2b]/10 border-[#7a1f2b]/20',
 };
 
 function formatPrice(price: number | null, compareAt: number | null, unit: string) {
@@ -93,13 +93,13 @@ function ItemCard({ item, isOwner, onEdit, onDelete }: {
             <span className="absolute top-2 left-2 text-[10px] font-bold px-2 py-0.5 rounded-lg bg-amber-500/80 text-amber-100">Kiemelt</span>
           )}
           {item.is_fresh && (
-            <span className="absolute top-2 right-2 flex items-center gap-0.5 text-[10px] font-bold px-2 py-0.5 rounded-lg bg-[#0e6b4f]/80 text-white">
+            <span className="absolute top-2 right-2 flex items-center gap-0.5 text-[10px] font-bold px-2 py-0.5 rounded-lg bg-[#7a1f2b]/80 text-white">
               <Leaf className="w-2.5 h-2.5" />Friss
             </span>
           )}
           {isOwner && (
             <div className="absolute bottom-2 right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-              <button onClick={onEdit} className="w-7 h-7 bg-black/70 rounded-lg flex items-center justify-center text-zinc-300 hover:text-[#d4af37] transition-colors">
+              <button onClick={onEdit} className="w-7 h-7 bg-black/70 rounded-lg flex items-center justify-center text-zinc-300 hover:text-[#7a1f2b] transition-colors">
                 <Pencil className="w-3.5 h-3.5" />
               </button>
               <button onClick={onDelete} className="w-7 h-7 bg-black/70 rounded-lg flex items-center justify-center text-zinc-300 hover:text-red-400 transition-colors">
@@ -114,7 +114,7 @@ function ItemCard({ item, isOwner, onEdit, onDelete }: {
           <p className="font-medium text-zinc-200 text-sm line-clamp-2 leading-snug">{item.name}</p>
           {isOwner && item.images.length === 0 && (
             <div className="flex gap-1 flex-shrink-0">
-              <button onClick={onEdit} className="p-1 glass-pill rounded-lg text-zinc-500 hover:text-[#d4af37] transition-colors"><Pencil className="w-3 h-3" /></button>
+              <button onClick={onEdit} className="p-1 glass-pill rounded-lg text-zinc-500 hover:text-[#7a1f2b] transition-colors"><Pencil className="w-3 h-3" /></button>
               <button onClick={onDelete} className="p-1 glass-pill rounded-lg text-zinc-500 hover:text-red-400 transition-colors"><Trash2 className="w-3 h-3" /></button>
             </div>
           )}
@@ -123,7 +123,7 @@ function ItemCard({ item, isOwner, onEdit, onDelete }: {
         <div className="flex items-center justify-between">
           {priceInfo ? (
             <div className="flex items-center gap-1.5">
-              <span className="text-sm font-semibold text-[#35a37c]">{priceInfo.current}</span>
+              <span className="text-sm font-semibold text-[#7a1f2b]">{priceInfo.current}</span>
               {priceInfo.original && (
                 <>
                   <span className="text-xs text-zinc-600 line-through">{priceInfo.original}</span>
@@ -262,10 +262,10 @@ function ItemModal({ initial, onSave, onClose, businessId }: {
           </div>
           <div className="flex flex-wrap gap-3">
             {[
-              { key: 'isAvailable', label: 'Elérhető', color: 'bg-[#0e6b4f]' },
+              { key: 'isAvailable', label: 'Elérhető', color: 'bg-[#7a1f2b]' },
               { key: 'isFeatured', label: 'Kiemelt', color: 'bg-amber-500' },
               { key: 'isSeasonal', label: 'Szezonális', color: 'bg-orange-500' },
-              { key: 'isFresh', label: 'Friss', color: 'bg-[#0e6b4f]' },
+              { key: 'isFresh', label: 'Friss', color: 'bg-[#7a1f2b]' },
             ].map(({ key, label, color }) => (
               <label key={key} className="flex items-center gap-2 cursor-pointer select-none">
                 <div onClick={() => setD({ ...d, [key]: !d[key as keyof ItemFormState] })}
@@ -278,7 +278,7 @@ function ItemModal({ initial, onSave, onClose, businessId }: {
           </div>
           <div className="flex gap-2 pt-2">
             <button type="submit" disabled={!canSave || saving}
-              className="flex-1 py-3 glass-pill-active text-[#d4af37] rounded-xl font-medium text-sm disabled:opacity-40 disabled:cursor-not-allowed">
+              className="flex-1 py-3 glass-pill-active text-white rounded-xl font-medium text-sm disabled:opacity-40 disabled:cursor-not-allowed">
               {saving ? 'Mentés...' : 'Mentés'}
             </button>
             <button type="button" onClick={onClose}
@@ -334,7 +334,7 @@ function ContactModal({ business, onClose }: { business: LocalBusiness; onClose:
       <div className="glass rounded-3xl p-6 w-full max-w-md space-y-4">
         <div className="flex items-center justify-between">
           <h3 className="font-bold text-zinc-100 flex items-center gap-2">
-            <MessageCircle className="w-5 h-5 text-[#35a37c]" />Üzenet küldése
+            <MessageCircle className="w-5 h-5 text-[#7a1f2b]" />Üzenet küldése
           </h3>
           <button onClick={onClose} className="w-8 h-8 glass-pill rounded-xl flex items-center justify-center text-zinc-500 hover:text-zinc-200"><X className="w-4 h-4" /></button>
         </div>
@@ -347,7 +347,7 @@ function ContactModal({ business, onClose }: { business: LocalBusiness; onClose:
           className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm resize-none" />
         <div className="flex gap-2">
           <button onClick={handleSend} disabled={!message.trim() || sending || !user}
-            className="flex-1 py-3 glass-pill-active text-[#d4af37] rounded-xl font-medium text-sm disabled:opacity-40 flex items-center justify-center gap-2">
+            className="flex-1 py-3 glass-pill-active text-white rounded-xl font-medium text-sm disabled:opacity-40 flex items-center justify-center gap-2">
             <MessageCircle className="w-4 h-4" />{sending ? 'Küldés...' : 'Küldés'}
           </button>
           <button onClick={onClose} className="px-5 py-3 glass-pill text-zinc-400 rounded-xl font-medium text-sm hover:text-zinc-200">Mégse</button>
@@ -537,7 +537,7 @@ export default function BusinessProfilePage({ id }: { id: string }) {
           {/* Status badges */}
           <div className="absolute top-3 left-3 flex gap-1.5 flex-wrap">
             {business.is_verified && (
-              <span className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-lg bg-black/60 backdrop-blur-sm text-[#35a37c] border border-[#0e6b4f]/30">
+              <span className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-lg bg-black/60 backdrop-blur-sm text-[#7a1f2b] border border-[#7a1f2b]/30">
                 <CheckCircle className="w-3 h-3" />Ellenőrzött
               </span>
             )}
@@ -547,7 +547,7 @@ export default function BusinessProfilePage({ id }: { id: string }) {
               </span>
             )}
             {business.is_available_today && (
-              <span className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-lg bg-black/60 backdrop-blur-sm text-[#35a37c] border border-[#0e6b4f]/30">
+              <span className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-lg bg-black/60 backdrop-blur-sm text-[#7a1f2b] border border-[#7a1f2b]/30">
                 <Zap className="w-3 h-3" />Ma elérhető
               </span>
             )}
@@ -616,7 +616,7 @@ export default function BusinessProfilePage({ id }: { id: string }) {
             {!isOwner && user && (
               <button
                 onClick={() => setShowContact(true)}
-                className="flex items-center gap-2 glass-pill-active text-[#d4af37] px-4 py-2 rounded-xl text-sm font-medium hover:scale-[1.02] transition-all"
+                className="flex items-center gap-2 glass-pill-active text-white px-4 py-2 rounded-xl text-sm font-medium hover:scale-[1.02] transition-all"
               >
                 <MessageCircle className="w-4 h-4" />Kapcsolatfelvétel
               </button>
@@ -644,14 +644,14 @@ export default function BusinessProfilePage({ id }: { id: string }) {
       <div className="space-y-4">
         <div className="flex items-center justify-between gap-3">
           <h2 className="font-semibold text-zinc-200 flex items-center gap-2">
-            <Package className="w-5 h-5 text-[#35a37c]" />
+            <Package className="w-5 h-5 text-[#7a1f2b]" />
             Termékek & szolgáltatások
             <span className="text-zinc-600 font-normal text-sm">({items.length})</span>
           </h2>
           {isOwner && (
             <button
               onClick={() => setEditingItem('new')}
-              className="flex items-center gap-1.5 glass-pill-active text-[#d4af37] px-3 py-2 rounded-xl text-sm font-medium hover:scale-[1.02] transition-all"
+              className="flex items-center gap-1.5 glass-pill-active text-white px-3 py-2 rounded-xl text-sm font-medium hover:scale-[1.02] transition-all"
             >
               <PlusCircle className="w-4 h-4" />Hozzáadás
             </button>
@@ -675,7 +675,7 @@ export default function BusinessProfilePage({ id }: { id: string }) {
             </p>
             {isOwner && (
               <button onClick={() => setEditingItem('new')}
-                className="mt-3 glass-pill-active text-[#d4af37] px-4 py-2 rounded-xl text-sm font-medium hover:scale-[1.02] transition-all inline-flex items-center gap-2">
+                className="mt-3 glass-pill-active text-white px-4 py-2 rounded-xl text-sm font-medium hover:scale-[1.02] transition-all inline-flex items-center gap-2">
                 <PlusCircle className="w-4 h-4" />Első termék hozzáadása
               </button>
             )}

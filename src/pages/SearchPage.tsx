@@ -47,7 +47,7 @@ function CompactSelect({
         onClick={() => setOpen((o) => !o)}
         className={`flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all whitespace-nowrap ${
           active
-            ? 'bg-[#0e6b4f]/15 border border-[#0e6b4f]/30 text-[#d4af37]'
+            ? 'bg-[#7a1f2b]/15 border border-[#7a1f2b]/30 text-[#7a1f2b]'
             : 'glass-pill text-zinc-400 hover:text-zinc-200'
         }`}
       >
@@ -57,7 +57,7 @@ function CompactSelect({
           <span
             role="button"
             onClick={(e) => { e.stopPropagation(); onClear(); setOpen(false); }}
-            className="ml-0.5 text-emerald-500 hover:text-red-400 transition-colors"
+            className="ml-0.5 text-[#7a1f2b] hover:text-red-400 transition-colors"
           >
             <X className="w-3 h-3" />
           </span>
@@ -108,7 +108,7 @@ function CategoryPicker({
         onClick={() => setOpen((o) => !o)}
         className={`flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all whitespace-nowrap ${
           selectedSlug
-            ? 'bg-[#0e6b4f]/15 border border-[#0e6b4f]/30 text-[#d4af37]'
+            ? 'bg-[#7a1f2b]/15 border border-[#7a1f2b]/30 text-[#7a1f2b]'
             : 'glass-pill text-zinc-400 hover:text-zinc-200'
         }`}
       >
@@ -118,7 +118,7 @@ function CategoryPicker({
           <span
             role="button"
             onClick={(e) => { e.stopPropagation(); onSelect(''); setOpen(false); }}
-            className="ml-0.5 text-emerald-500 hover:text-red-400 transition-colors"
+            className="ml-0.5 text-[#7a1f2b] hover:text-red-400 transition-colors"
           >
             <X className="w-3 h-3" />
           </span>
@@ -131,7 +131,7 @@ function CategoryPicker({
         <div className="absolute left-0 top-full mt-1.5 glass-strong rounded-2xl overflow-hidden z-30 shadow-xl w-56 max-h-80 overflow-y-auto">
           <button
             onClick={() => { onSelect(''); setOpen(false); setExpandedParent(null); }}
-            className={`w-full text-left px-4 py-2.5 text-sm transition-colors ${!selectedSlug ? 'text-[#d4af37] bg-[#0e6b4f]/10' : 'text-zinc-300 hover:bg-white/5'}`}
+            className={`w-full text-left px-4 py-2.5 text-sm transition-colors ${!selectedSlug ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-zinc-300 hover:bg-white/5'}`}
           >
             Összes kategória
           </button>
@@ -146,7 +146,7 @@ function CategoryPicker({
                 <div className="flex items-center">
                   <button
                     onClick={() => { onSelect(parent.slug); setOpen(false); }}
-                    className={`flex-1 text-left px-4 py-2.5 text-sm transition-colors ${isActive ? 'text-[#d4af37] bg-[#0e6b4f]/8' : 'text-zinc-300 hover:bg-white/5'}`}
+                    className={`flex-1 text-left px-4 py-2.5 text-sm transition-colors ${isActive ? 'text-[#7a1f2b] bg-[#7a1f2b]/8' : 'text-zinc-300 hover:bg-white/5'}`}
                   >
                     {parent.name}
                   </button>
@@ -163,7 +163,7 @@ function CategoryPicker({
                   <button
                     key={child.id}
                     onClick={() => { onSelect(child.slug); setOpen(false); }}
-                    className={`w-full text-left pl-8 pr-4 py-2 text-xs transition-colors ${selectedSlug === child.slug ? 'text-[#d4af37] bg-[#0e6b4f]/10' : 'text-zinc-400 hover:bg-white/5'}`}
+                    className={`w-full text-left pl-8 pr-4 py-2 text-xs transition-colors ${selectedSlug === child.slug ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-zinc-400 hover:bg-white/5'}`}
                   >
                     {child.name}
                   </button>
@@ -292,7 +292,7 @@ export default function SearchPage() {
             <button
               onClick={() => navigate('/create')}
               className="flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-sm transition-all hover:scale-[1.03] whitespace-nowrap"
-              style={{ background: 'rgba(14,107,79,0.15)', border: '1px solid rgba(14,107,79,0.35)', color: '#0e6b4f' }}
+              style={{ background: 'rgba(14,107,79,0.15)', border: '1px solid rgba(14,107,79,0.35)', color: '#7a1f2b' }}
             >
               <Plus className="w-4 h-4" />
               Hirdetés feladása
@@ -315,12 +315,12 @@ export default function SearchPage() {
         </div>
         <button
           onClick={() => setShowFilters(!showFilters)}
-          className={`px-4 py-3 rounded-xl transition-all flex items-center gap-2 ${showFilters || hasActiveFilters ? 'glass-pill-active text-[#d4af37]' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}
+          className={`px-4 py-3 rounded-xl transition-all flex items-center gap-2 ${showFilters || hasActiveFilters ? 'glass-pill-active text-white' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}
         >
           <SlidersHorizontal className="w-5 h-5" />
           <span className="hidden sm:inline">Szűrők</span>
           {hasActiveFilters && (
-            <span className="w-2 h-2 rounded-full bg-emerald-400" />
+            <span className="w-2 h-2 rounded-full bg-[#7a1f2b]" />
           )}
         </button>
       </div>
@@ -343,7 +343,7 @@ export default function SearchPage() {
         >
           <button
             onClick={() => setLocationFilter('')}
-            className={`w-full text-left px-4 py-2.5 text-sm transition-colors ${!locationFilter ? 'text-[#d4af37] bg-[#0e6b4f]/10' : 'text-zinc-300 hover:bg-white/5'}`}
+            className={`w-full text-left px-4 py-2.5 text-sm transition-colors ${!locationFilter ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-zinc-300 hover:bg-white/5'}`}
           >
             Országos
           </button>
@@ -352,7 +352,7 @@ export default function SearchPage() {
             <button
               key={county}
               onClick={() => setLocationFilter(locationFilter === county ? '' : county)}
-              className={`w-full text-left px-4 py-2.5 text-sm transition-colors ${locationFilter === county ? 'text-[#d4af37] bg-[#0e6b4f]/10' : 'text-zinc-300 hover:bg-white/5'}`}
+              className={`w-full text-left px-4 py-2.5 text-sm transition-colors ${locationFilter === county ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-zinc-300 hover:bg-white/5'}`}
             >
               {county}
             </button>
@@ -360,7 +360,7 @@ export default function SearchPage() {
         </CompactSelect>
 
         <label className="flex items-center gap-2 rounded-xl glass-pill px-3 py-2 text-sm text-zinc-300">
-          <Navigation className="w-3.5 h-3.5 text-[#d4af37]" />
+          <Navigation className="w-3.5 h-3.5 text-[#7a1f2b]" />
           <select value={nearSettlement} onChange={(e) => setNearSettlement(e.target.value)} className="bg-transparent focus:outline-none" aria-label="Település">
             <option value="">Közelben</option>
             {SETTLEMENTS.map((s) => <option key={s.name} value={s.name}>{s.name}</option>)}
@@ -387,7 +387,7 @@ export default function SearchPage() {
             <button
               key={value}
               onClick={() => setSortBy(value)}
-              className={`w-full text-left px-4 py-2.5 text-sm transition-colors ${sortBy === value ? 'text-[#d4af37] bg-[#0e6b4f]/10' : 'text-zinc-300 hover:bg-white/5'}`}
+              className={`w-full text-left px-4 py-2.5 text-sm transition-colors ${sortBy === value ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-zinc-300 hover:bg-white/5'}`}
             >
               {label}
             </button>
@@ -409,7 +409,7 @@ export default function SearchPage() {
             <button
               key={value}
               onClick={() => setStatusFilter(value)}
-              className={`w-full text-left px-4 py-2.5 text-sm transition-colors ${statusFilter === value ? 'text-[#d4af37] bg-[#0e6b4f]/10' : 'text-zinc-300 hover:bg-white/5'}`}
+              className={`w-full text-left px-4 py-2.5 text-sm transition-colors ${statusFilter === value ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-zinc-300 hover:bg-white/5'}`}
             >
               {label}
             </button>
@@ -434,7 +434,7 @@ export default function SearchPage() {
           <div className="flex items-center justify-between">
             <h3 className="font-semibold text-sm text-zinc-200">Ár szűrő</h3>
             {hasActiveFilters && (
-              <button onClick={clearFilters} className="text-xs text-[#35a37c] hover:text-[#d4af37] flex items-center gap-1">
+              <button onClick={clearFilters} className="text-xs text-[#7a1f2b] hover:text-[#7a1f2b] flex items-center gap-1">
                 <X className="w-3 h-3" />Törlés
               </button>
             )}
@@ -493,7 +493,7 @@ export default function SearchPage() {
             <p className="text-zinc-500 text-lg">Nincs találat</p>
             <p className="text-zinc-600 text-sm mt-1">Próbálj más keresőszót vagy szűrőt</p>
             {hasActiveFilters && (
-              <button onClick={clearFilters} className="mt-4 text-sm text-[#35a37c] hover:text-[#d4af37]">
+              <button onClick={clearFilters} className="mt-4 text-sm text-[#7a1f2b] hover:text-[#7a1f2b]">
                 Szűrők törlése
               </button>
             )}

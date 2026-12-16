@@ -13,9 +13,9 @@ import OnboardingChecklist from '../components/onboarding/OnboardingChecklist';
 
 const LEVEL_CONFIG: Record<number, { title: string; color: string; bg: string; border: string; icon: React.ElementType }> = {
   1: { title: 'Kezdő',      color: 'text-zinc-400',    bg: 'bg-zinc-500/10',    border: 'border-zinc-500/20',    icon: User },
-  2: { title: 'Aktív',      color: 'text-emerald-400',    bg: 'bg-emerald-500/10',    border: 'border-emerald-500/20',    icon: TrendingUp },
-  3: { title: 'Tapasztalt', color: 'text-[#35a37c]',    bg: 'bg-[#0e6b4f]/10',    border: 'border-teal-500/20',    icon: Package },
-  4: { title: 'Megbízható', color: 'text-[#35a37c]', bg: 'bg-[#0e6b4f]/10', border: 'border-[#0e6b4f]/20', icon: CheckCircle },
+  2: { title: 'Aktív',      color: 'text-[#7a1f2b]',    bg: 'bg-[#7a1f2b]/10',    border: 'border-[#7a1f2b]/20',    icon: TrendingUp },
+  3: { title: 'Tapasztalt', color: 'text-[#7a1f2b]',    bg: 'bg-[#7a1f2b]/10',    border: 'border-[#7a1f2b]/20',    icon: Package },
+  4: { title: 'Megbízható', color: 'text-[#7a1f2b]', bg: 'bg-[#7a1f2b]/10', border: 'border-[#7a1f2b]/20', icon: CheckCircle },
   5: { title: 'VIP',        color: 'text-amber-400',   bg: 'bg-amber-500/10',   border: 'border-amber-500/20',   icon: Award },
 };
 
@@ -42,7 +42,7 @@ function StarRating({ score }: { score: number }) {
 
 function BadgeDisplay({ badge }: { badge: SellerBadge }) {
   const configs = {
-    reliable:        { label: 'Megbízható eladó',      color: 'text-[#35a37c]', bg: 'bg-[#0e6b4f]/10 border-[#0e6b4f]/20', Icon: ShieldCheck },
+    reliable:        { label: 'Megbízható eladó',      color: 'text-[#7a1f2b]', bg: 'bg-[#7a1f2b]/10 border-[#7a1f2b]/20', Icon: ShieldCheck },
     neutral:         { label: 'Semleges eladó',         color: 'text-zinc-400',    bg: 'bg-zinc-500/10 border-zinc-500/20',       Icon: User },
     low_reliability: { label: 'Alacsony megbízhatóság', color: 'text-red-400',     bg: 'bg-red-500/10 border-red-500/20',         Icon: AlertTriangle },
   } as const;
@@ -80,7 +80,7 @@ function AvatarImage({ src, size = 'lg', name }: { src?: string | null; size?: '
   }
   if (initials) {
     return (
-      <div className={`${dim} glass-bubble rounded-2xl flex items-center justify-center font-bold text-[#35a37c] select-none`}
+      <div className={`${dim} glass-bubble rounded-2xl flex items-center justify-center font-bold text-[#7a1f2b] select-none`}
         style={{ fontSize: size === 'lg' || size === 'xl' ? '1.25rem' : '0.7rem' }}>
         {initials}
       </div>
@@ -88,7 +88,7 @@ function AvatarImage({ src, size = 'lg', name }: { src?: string | null; size?: '
   }
   return (
     <div className={`${dim} glass-bubble rounded-2xl flex items-center justify-center`}>
-      <User className={`${iconDim} text-[#35a37c]`} />
+      <User className={`${iconDim} text-[#7a1f2b]`} />
     </div>
   );
 }
@@ -336,7 +336,7 @@ export default function ProfilePage() {
           </p>
         </div>
         <button onClick={() => navigate('/')}
-          className="px-6 py-3 glass-pill-active text-[#d4af37] font-medium rounded-2xl text-sm hover:scale-[1.02] transition-all">
+          className="px-6 py-3 glass-pill-active text-white font-medium rounded-2xl text-sm hover:scale-[1.02] transition-all">
           Vissza a főoldalra
         </button>
       </div>
@@ -366,7 +366,7 @@ export default function ProfilePage() {
       {/* ── PROFILE HEADER ─────────────────────────────────────────── */}
       <div className="world-identity-card glass rounded-3xl overflow-hidden">
         {/* Cover gradient — digitális identitás */}
-        <div className="h-32 bg-gradient-to-br from-emerald-500/15 via-amber-500/10 to-transparent relative">
+        <div className="h-32 bg-gradient-to-br from-[#7a1f2b]/15 via-amber-500/10 to-transparent relative">
           <div className="absolute inset-0 bg-gradient-to-t from-[#07130f]/80 to-transparent" />
           <div className="absolute inset-0 opacity-40" style={{ background: 'radial-gradient(circle at 80% 20%, rgba(124,58,237,0.25), transparent 50%)' }} />
         </div>
@@ -385,13 +385,13 @@ export default function ProfilePage() {
 
               {/* Online dot */}
               <span className={`absolute bottom-1 right-1 w-4 h-4 rounded-full border-2 border-[#050507] ${
-                onlineStatus === 'online' ? 'bg-emerald-400' :
+                onlineStatus === 'online' ? 'bg-[#7a1f2b]' :
                 onlineStatus === 'recently' ? 'bg-amber-400' : 'bg-zinc-600'
               }`} />
 
               {/* Verified badge */}
               {profile.verified && (
-                <div className="absolute -top-1.5 -right-1.5 w-6 h-6 bg-[#0e6b4f] rounded-full flex items-center justify-center border-2 border-[#050507]">
+                <div className="absolute -top-1.5 -right-1.5 w-6 h-6 bg-[#7a1f2b] rounded-full flex items-center justify-center border-2 border-[#050507]">
                   <ShieldCheck className="w-3.5 h-3.5 text-white" />
                 </div>
               )}
@@ -425,7 +425,7 @@ export default function ProfilePage() {
                 editing ? (
                   <>
                     <button onClick={saveProfile} disabled={saving}
-                      className="flex items-center gap-1.5 px-4 py-2 glass-pill-active text-[#d4af37] text-sm font-medium rounded-xl transition-all disabled:opacity-60 hover:scale-[1.02]">
+                      className="flex items-center gap-1.5 px-4 py-2 glass-pill-active text-white text-sm font-medium rounded-xl transition-all disabled:opacity-60 hover:scale-[1.02]">
                       <Save className="w-4 h-4" />{saving ? 'Mentés...' : 'Mentés'}
                     </button>
                     <button onClick={cancelEditing}
@@ -436,20 +436,20 @@ export default function ProfilePage() {
                 ) : (
                   <button onClick={startEditing}
                     className="flex items-center gap-1.5 px-4 py-2 glass-pill text-zinc-300 text-sm font-medium rounded-xl hover:bg-white/10 transition-colors">
-                    <Settings className="w-4 h-4 text-[#35a37c]" />Profil szerkesztése
+                    <Settings className="w-4 h-4 text-[#7a1f2b]" />Profil szerkesztése
                   </button>
                 )
               ) : user && (
                 <button onClick={() => navigate('/messages')}
                   className="flex items-center gap-1.5 px-4 py-2 glass-pill text-zinc-300 text-sm font-medium rounded-xl hover:bg-white/10 transition-colors">
-                  <MessageCircle className="w-4 h-4 text-[#35a37c]" />Üzenet küldése
+                  <MessageCircle className="w-4 h-4 text-[#7a1f2b]" />Üzenet küldése
                 </button>
               )}
               {viewerIsInsuranceAgent && user && (
                 profile?.is_ovb_client
                   ? <button onClick={() => toggleOvbClient(false)} disabled={ovbLoading}
                       className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold transition-all disabled:opacity-50 hover:scale-[1.02]"
-                      style={{ background: 'rgba(155,34,38,0.15)', border: '1px solid rgba(155,34,38,0.3)', color: '#35a37c' }}>
+                      style={{ background: 'rgba(155,34,38,0.15)', border: '1px solid rgba(155,34,38,0.3)', color: '#7a1f2b' }}>
                       <ShieldCheck className="w-4 h-4" />OVB ügyfél
                     </button>
                   : <button onClick={() => toggleOvbClient(true)} disabled={ovbLoading}
@@ -552,15 +552,15 @@ export default function ProfilePage() {
                     style={{ background: 'linear-gradient(135deg, #0f1e2e 0%, #0a1520 100%)', border: '1px solid rgba(155,34,38,0.3)' }}>
                     <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
                       style={{ background: 'rgba(155,34,38,0.15)', border: '1px solid rgba(155,34,38,0.25)' }}>
-                      <ShieldCheck className="w-5 h-5" style={{ color: '#35a37c' }} />
+                      <ShieldCheck className="w-5 h-5" style={{ color: '#7a1f2b' }} />
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-xs font-bold uppercase tracking-widest" style={{ color: '#35a37c' }}>
+                        <span className="text-xs font-bold uppercase tracking-widest" style={{ color: '#7a1f2b' }}>
                           Hitelesített biztosítási tanácsadó
                         </span>
                         <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-md"
-                          style={{ background: 'rgba(155,34,38,0.15)', border: '1px solid rgba(155,34,38,0.25)', color: '#35a37c' }}>
+                          style={{ background: 'rgba(155,34,38,0.15)', border: '1px solid rgba(155,34,38,0.25)', color: '#7a1f2b' }}>
                           OVB
                         </span>
                       </div>
@@ -575,30 +575,30 @@ export default function ProfilePage() {
                 <div className="flex flex-wrap gap-2 mt-3">
                   <LevelBadge level={level} title={profile.level_title} />
                   {profile.verified && (
-                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold bg-[#0e6b4f]/10 border-[#0e6b4f]/20 text-[#35a37c]">
+                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold bg-[#7a1f2b]/10 border-[#7a1f2b]/20 text-[#7a1f2b]">
                       <ShieldCheck className="w-3.5 h-3.5" />Ellenőrzött
                     </div>
                   )}
                   {profile.is_insurance_agent && (
                     <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold"
-                      style={{ background: 'rgba(155,34,38,0.1)', borderColor: 'rgba(155,34,38,0.25)', color: '#35a37c' }}>
+                      style={{ background: 'rgba(155,34,38,0.1)', borderColor: 'rgba(155,34,38,0.25)', color: '#7a1f2b' }}>
                       <ShieldCheck className="w-3.5 h-3.5" />OVB Biztosítói tanácsadó
                     </div>
                   )}
                   {profile.is_ovb_client && (
                     <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold"
-                      style={{ background: 'rgba(16,185,129,0.1)', borderColor: 'rgba(16,185,129,0.25)', color: '#35a37c' }}>
+                      style={{ background: 'rgba(16,185,129,0.1)', borderColor: 'rgba(16,185,129,0.25)', color: '#7a1f2b' }}>
                       <ShieldCheck className="w-3.5 h-3.5" />OVB ügyfél
                     </div>
                   )}
                   {/* Online status */}
                   <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-medium ${
-                    onlineStatus === 'online'   ? 'bg-[#0e6b4f]/10 border-[#0e6b4f]/20 text-[#35a37c]' :
+                    onlineStatus === 'online'   ? 'bg-[#7a1f2b]/10 border-[#7a1f2b]/20 text-[#7a1f2b]' :
                     onlineStatus === 'recently' ? 'bg-amber-500/10 border-amber-500/20 text-amber-400' :
                                                   'glass-pill text-zinc-500'
                   }`}>
                     <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${
-                      onlineStatus === 'online' ? 'bg-emerald-400 animate-pulse' :
+                      onlineStatus === 'online' ? 'bg-[#7a1f2b] animate-pulse' :
                       onlineStatus === 'recently' ? 'bg-amber-400' : 'bg-zinc-600'
                     }`} />
                     {getOnlineLabel(profile.last_seen)}
@@ -614,20 +614,20 @@ export default function ProfilePage() {
                 <div className="flex flex-wrap gap-2 mt-3">
                   {profile.location && (
                     <span className="flex items-center gap-1 glass-pill px-3 py-1 rounded-lg text-xs text-zinc-400">
-                      <MapPin className="w-3 h-3 text-[#35a37c]" />{profile.location}
+                      <MapPin className="w-3 h-3 text-[#7a1f2b]" />{profile.location}
                     </span>
                   )}
                   <span className="flex items-center gap-1 glass-pill px-3 py-1 rounded-lg text-xs text-zinc-400">
-                    <Calendar className="w-3 h-3 text-[#35a37c]" />{formatRelativeTime(profile.created_at)} óta tag
+                    <Calendar className="w-3 h-3 text-[#7a1f2b]" />{formatRelativeTime(profile.created_at)} óta tag
                   </span>
                   {profile.phone && (
-                    <a href={`tel:${profile.phone}`} className="flex items-center gap-1 glass-pill px-3 py-1 rounded-lg text-xs text-zinc-400 hover:text-[#d4af37] transition-colors">
-                      <Phone className="w-3 h-3 text-[#35a37c]" />{profile.phone}
+                    <a href={`tel:${profile.phone}`} className="flex items-center gap-1 glass-pill px-3 py-1 rounded-lg text-xs text-zinc-400 hover:text-[#7a1f2b] transition-colors">
+                      <Phone className="w-3 h-3 text-[#7a1f2b]" />{profile.phone}
                     </a>
                   )}
                   {profile.contact_email && (
-                    <a href={`mailto:${profile.contact_email}`} className="flex items-center gap-1 glass-pill px-3 py-1 rounded-lg text-xs text-zinc-400 hover:text-[#d4af37] transition-colors">
-                      <Mail className="w-3 h-3 text-[#35a37c]" />{profile.contact_email}
+                    <a href={`mailto:${profile.contact_email}`} className="flex items-center gap-1 glass-pill px-3 py-1 rounded-lg text-xs text-zinc-400 hover:text-[#7a1f2b] transition-colors">
+                      <Mail className="w-3 h-3 text-[#7a1f2b]" />{profile.contact_email}
                     </a>
                   )}
                 </div>
@@ -649,7 +649,7 @@ export default function ProfilePage() {
                       )}
                       {(profile.positive_ratio ?? 0) > 0 && (
                         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-white/10 bg-white/5 text-xs text-zinc-400">
-                          <ThumbsUp className="w-3 h-3 text-[#35a37c]" />
+                          <ThumbsUp className="w-3 h-3 text-[#7a1f2b]" />
                           {profile.positive_ratio}% pozitív
                         </span>
                       )}
@@ -666,11 +666,11 @@ export default function ProfilePage() {
           {!editing && (
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-5 border-t border-white/5">
               <div className="glass-subtle rounded-2xl p-3 text-center">
-                <p className="text-2xl font-bold text-[#35a37c]">{activeListings.length}</p>
+                <p className="text-2xl font-bold text-[#7a1f2b]">{activeListings.length}</p>
                 <p className="text-xs text-zinc-500 mt-0.5">Aktív hirdetés</p>
               </div>
               <div className="glass-subtle rounded-2xl p-3 text-center">
-                <p className="text-2xl font-bold text-emerald-400">{soldListings.length}</p>
+                <p className="text-2xl font-bold text-[#7a1f2b]">{soldListings.length}</p>
                 <p className="text-xs text-zinc-500 mt-0.5">Eladott</p>
               </div>
               <div className="glass-subtle rounded-2xl p-3 text-center">
@@ -716,7 +716,7 @@ export default function ProfilePage() {
             ] as { key: ListingTab; label: string; count: number }[]).map(({ key, label, count }) => (
               <button key={key} onClick={() => setListingTab(key)}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${
-                  listingTab === key ? 'glass-pill-active text-[#d4af37]' : 'glass-pill text-zinc-400 hover:text-zinc-200'
+                  listingTab === key ? 'glass-pill-active text-white' : 'glass-pill text-zinc-400 hover:text-zinc-200'
                 }`}>
                 {key === 'favorites' && <Heart className="w-3 h-3" />}
                 {label}
@@ -744,7 +744,7 @@ export default function ProfilePage() {
             </p>
             {isOwnProfile && listingTab === 'active' && (
               <button onClick={() => navigate('/create')}
-                className="mt-4 px-5 py-2 glass-pill-active text-[#d4af37] text-sm font-medium rounded-xl transition-all hover:scale-[1.02]">
+                className="mt-4 px-5 py-2 glass-pill-active text-white text-sm font-medium rounded-xl transition-all hover:scale-[1.02]">
                 + Hirdetés feladása
               </button>
             )}
@@ -784,7 +784,7 @@ export default function ProfilePage() {
                         <div className="flex items-center gap-2">
                           <StarRating score={rating.score} />
                           {recommended === true && (
-                            <span className="flex items-center gap-0.5 text-[10px] text-[#35a37c] font-medium">
+                            <span className="flex items-center gap-0.5 text-[10px] text-[#7a1f2b] font-medium">
                               <ThumbsUp className="w-2.5 h-2.5" />Ajánlott
                             </span>
                           )}

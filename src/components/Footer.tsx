@@ -16,17 +16,17 @@ const RANK_LEVELS = [
     req: 'Regisztráció után automatikusan',
   },
   {
-    level: 2, name: 'Aktív', color: 'text-emerald-400', bg: 'bg-emerald-500/10 border-emerald-500/20',
+    level: 2, name: 'Aktív', color: 'text-[#7a1f2b]', bg: 'bg-[#7a1f2b]/10 border-[#7a1f2b]/20',
     desc: 'Rendszeres részvétel a piacon. Értékelések gyűjtése, sikeres tranzakciók.',
     req: '5+ tranzakció, 3+ értékelés',
   },
   {
-    level: 3, name: 'Tapasztalt', color: 'text-[#35a37c]', bg: 'bg-[#0e6b4f]/10 border-teal-500/20',
+    level: 3, name: 'Tapasztalt', color: 'text-[#7a1f2b]', bg: 'bg-[#7a1f2b]/10 border-[#7a1f2b]/20',
     desc: 'Megbízható eladó/vevő. A közösség már ismeri és értékeli.',
     req: '20+ tranzakció, 4+ átlagos értékelés',
   },
   {
-    level: 4, name: 'Megbízható', color: 'text-[#35a37c]', bg: 'bg-[#0e6b4f]/10 border-[#0e6b4f]/20',
+    level: 4, name: 'Megbízható', color: 'text-[#7a1f2b]', bg: 'bg-[#7a1f2b]/10 border-[#7a1f2b]/20',
     desc: 'Kiemelkedő megbízhatóság. Zöld pecsét jelzi a profil hitelességét.',
     req: '50+ tranzakció, 4.5+ átlag, 3+ hónap aktivitás',
   },
@@ -41,7 +41,7 @@ const FEATURES = [
   {
     icon: ShoppingBag,
     title: 'Hirdetések',
-    color: 'text-[#35a37c]',
+    color: 'text-[#7a1f2b]',
     points: [
       'Ingyen feladható apróhirdetések bármilyen kategóriában',
       'Max 8 kép + videó feltöltése hirdetésenként',
@@ -67,7 +67,7 @@ const FEATURES = [
   {
     icon: Briefcase,
     title: 'Álláskeresés',
-    color: 'text-emerald-400',
+    color: 'text-[#7a1f2b]',
     points: [
       'Álláshirdetések feladása cégeknek és vállalkozóknak',
       'Munkakeresési hirdetések — mutasd meg magad a munkáltatóknak',
@@ -91,7 +91,7 @@ const FEATURES = [
   {
     icon: MessageCircle,
     title: 'Üzenetküldés',
-    color: 'text-emerald-400',
+    color: 'text-[#7a1f2b]',
     points: [
       'Valós idejű chat eladóval/vevővel',
       'Automatikus értesítés új üzenetnél',
@@ -159,7 +159,7 @@ export default function Footer() {
       <div className="border-b border-white/5 bg-white/2">
         <div className="max-w-7xl mx-auto px-4 py-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start sm:items-center gap-2 text-zinc-400 text-sm min-w-0">
-            <ScrollText className="w-4 h-4 text-[#35a37c] flex-shrink-0 mt-0.5 sm:mt-0" />
+            <ScrollText className="w-4 h-4 text-[#7a1f2b] flex-shrink-0 mt-0.5 sm:mt-0" />
             <span className="leading-snug">Útmutató és funkciók — hogyan használd a PiacPro-t?</span>
           </div>
           <button
@@ -180,7 +180,7 @@ export default function Footer() {
             {/* Feature overview */}
             <div>
               <h2 className="text-base font-bold text-zinc-100 mb-6 flex items-center gap-2">
-                <Zap className="w-5 h-5 text-[#35a37c]" />
+                <Zap className="w-5 h-5 text-[#7a1f2b]" />
                 Platform funkciók
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -228,8 +228,8 @@ export default function Footer() {
 
             {/* AI feature note */}
             <div className="flex items-start gap-4 glass rounded-2xl p-5">
-              <div className="w-10 h-10 bg-[#0e6b4f]/10 border border-[#0e6b4f]/20 rounded-xl flex items-center justify-center flex-shrink-0">
-                <Sparkles className="w-5 h-5 text-[#35a37c]" />
+              <div className="w-10 h-10 bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 rounded-xl flex items-center justify-center flex-shrink-0">
+                <Sparkles className="w-5 h-5 text-[#7a1f2b]" />
               </div>
               <div>
                 <h3 className="font-semibold text-zinc-100 text-sm mb-1">AI Hirdetés Asszisztens</h3>
@@ -247,7 +247,7 @@ export default function Footer() {
             {/* FAQ */}
             <div>
               <h2 className="text-base font-bold text-zinc-100 mb-4 flex items-center gap-2">
-                <Package className="w-5 h-5 text-emerald-400" />
+                <Package className="w-5 h-5 text-[#7a1f2b]" />
                 Gyakran ismételt kérdések
               </h2>
               <div className="glass rounded-2xl px-5">
@@ -268,10 +268,10 @@ export default function Footer() {
           <div className="col-span-2 sm:col-span-1">
             <button onClick={() => navigate('/')} className="flex items-center gap-2.5 mb-3 hover:opacity-80 transition-opacity">
               <div className="w-8 h-8 glass-bubble rounded-xl flex items-center justify-center">
-                <ShoppingBag className="w-4 h-4 text-[#35a37c]" />
+                <ShoppingBag className="w-4 h-4 text-[#7a1f2b]" />
               </div>
               <span className="text-lg font-bold tracking-tight">
-                Piac<span className="text-[#35a37c]">Pro</span>
+                Piac<span className="text-[#7a1f2b]">Pro</span>
               </span>
             </button>
             <PiacEditable editKey="footer.tagline" as="p" className="text-zinc-500 text-sm leading-relaxed">
@@ -284,7 +284,7 @@ export default function Footer() {
                 { icon: Shield, text: 'Moderálás' },
               ].map(({ icon: Icon, text }) => (
                 <span key={text} className="flex items-center gap-1 text-[10px] text-zinc-600 bg-white/4 px-2 py-1 rounded-lg">
-                  <Icon className="w-2.5 h-2.5 text-emerald-500" />{text}
+                  <Icon className="w-2.5 h-2.5 text-[#7a1f2b]" />{text}
                 </span>
               ))}
             </div>
@@ -332,13 +332,13 @@ export default function Footer() {
               </li>
               <li>
                 <button onClick={() => navigate('/hogyan-mukodik')}
-                  className="flex items-center gap-1.5 text-zinc-400 hover:text-[#35a37c] text-sm transition-colors">
+                  className="flex items-center gap-1.5 text-zinc-400 hover:text-[#7a1f2b] text-sm transition-colors">
                   <ScrollText className="w-3.5 h-3.5" aria-hidden="true" />Hogyan működik?
                 </button>
               </li>
               <li>
                 <button onClick={() => setShowGuide(true)}
-                  className="flex items-center gap-1.5 text-zinc-400 hover:text-[#35a37c] text-sm transition-colors">
+                  className="flex items-center gap-1.5 text-zinc-400 hover:text-[#7a1f2b] text-sm transition-colors">
                   <ScrollText className="w-3.5 h-3.5" aria-hidden="true" />Használati útmutató
                 </button>
               </li>
@@ -380,14 +380,14 @@ export default function Footer() {
                 <ul className="space-y-1.5">
                   <li>
                     <a href="https://www.facebook.com/groups/391889140975247" target="_blank" rel="noopener noreferrer"
-                      className="flex items-center gap-1.5 text-zinc-500 hover:text-emerald-400 text-sm transition-colors">
+                      className="flex items-center gap-1.5 text-zinc-500 hover:text-[#7a1f2b] text-sm transition-colors">
                       <Users className="w-3.5 h-3.5 flex-shrink-0" />
                       <span>Adok-veszek <span className="text-zinc-600">(19 ezer tag)</span></span>
                     </a>
                   </li>
                   <li>
                     <a href="https://www.facebook.com/groups/175432696584567" target="_blank" rel="noopener noreferrer"
-                      className="flex items-center gap-1.5 text-zinc-500 hover:text-emerald-400 text-sm transition-colors">
+                      className="flex items-center gap-1.5 text-zinc-500 hover:text-[#7a1f2b] text-sm transition-colors">
                       <Users className="w-3.5 h-3.5 flex-shrink-0" />
                       <span>Állás hirdetések <span className="text-zinc-600">(40 ezer tag)</span></span>
                     </a>

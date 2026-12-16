@@ -25,10 +25,10 @@ const DEFAULT_JOB_CATEGORY = 'Egyéb';
 const JOB_CATEGORIES_NO_ALL = (JOB_CATEGORIES as readonly string[]).filter((c) => c !== 'Összes');
 
 const JOB_TYPES: Record<string, { label: string; color: string }> = {
-  teljes:     { label: 'Teljes állás',      color: 'text-[#35a37c] bg-[#0e6b4f]/10 border-[#0e6b4f]/20' },
-  reszmunka:  { label: 'Részmunka',         color: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20' },
+  teljes:     { label: 'Teljes állás',      color: 'text-[#7a1f2b] bg-[#7a1f2b]/10 border-[#7a1f2b]/20' },
+  reszmunka:  { label: 'Részmunka',         color: 'text-[#7a1f2b] bg-[#7a1f2b]/10 border-[#7a1f2b]/20' },
   szabaduszo: { label: 'Szabadúszó',        color: 'text-amber-400 bg-amber-500/10 border-amber-500/20' },
-  gyakorlat:  { label: 'Szakmai gyakorlat', color: 'text-[#35a37c] bg-[#0e6b4f]/10 border-teal-500/20' },
+  gyakorlat:  { label: 'Szakmai gyakorlat', color: 'text-[#7a1f2b] bg-[#7a1f2b]/10 border-[#7a1f2b]/20' },
 };
 const JOB_TYPE_LIST = [
   { value: 'teljes', label: 'Teljes állás' },
@@ -68,14 +68,14 @@ function CompanyLogo({ src, name, size = 'md' }: { src?: string | null; name: st
   const initials = name.trim().split(/\s+/).map((w) => w[0]).join('').toUpperCase().slice(0, 2);
   if (initials) {
     return (
-      <div className={`${dims[size]} glass-bubble rounded-xl flex items-center justify-center flex-shrink-0 font-bold text-[#35a37c] ${textDims[size]}`}>
+      <div className={`${dims[size]} glass-bubble rounded-xl flex items-center justify-center flex-shrink-0 font-bold text-[#7a1f2b] ${textDims[size]}`}>
         {initials}
       </div>
     );
   }
   return (
     <div className={`${dims[size]} glass-bubble rounded-xl flex items-center justify-center flex-shrink-0`}>
-      <Building2 className={`${iconDims[size]} text-[#35a37c]`} />
+      <Building2 className={`${iconDims[size]} text-[#7a1f2b]`} />
     </div>
   );
 }
@@ -145,7 +145,7 @@ function ContactSeekerModal({ seekerAd, onClose }: { seekerAd: JobSeekerAd; onCl
       <div className="glass rounded-3xl p-6 w-full max-w-md space-y-4">
         <div className="flex items-center justify-between">
           <h3 className="font-bold text-zinc-100 flex items-center gap-2">
-            <MessageCircle className="w-5 h-5 text-[#35a37c]" />Jelzés az álláskeresőnek
+            <MessageCircle className="w-5 h-5 text-[#7a1f2b]" />Jelzés az álláskeresőnek
           </h3>
           <button onClick={onClose} className="w-8 h-8 glass-pill rounded-xl flex items-center justify-center text-zinc-500 hover:text-zinc-200 transition-colors">
             <X className="w-4 h-4" />
@@ -171,7 +171,7 @@ function ContactSeekerModal({ seekerAd, onClose }: { seekerAd: JobSeekerAd; onCl
           <button
             onClick={handleSend}
             disabled={!message.trim() || sending || !user}
-            className="flex-1 py-3 glass-pill-active text-[#d4af37] rounded-xl font-medium text-sm hover:scale-[1.01] transition-all disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2">
+            className="flex-1 py-3 glass-pill-active text-white rounded-xl font-medium text-sm hover:scale-[1.01] transition-all disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2">
             <Send className="w-4 h-4" />{sending ? 'Küldés...' : 'Üzenet küldése'}
           </button>
           <button onClick={onClose}
@@ -222,7 +222,7 @@ function ApplyJobModal({ job, onClose }: { job: Job; onClose: () => void }) {
       <div className="glass rounded-3xl p-6 w-full max-w-md space-y-4">
         <div className="flex items-center justify-between">
           <h3 className="font-bold text-zinc-100 flex items-center gap-2">
-            <Briefcase className="w-5 h-5 text-[#35a37c]" />Jelentkezés
+            <Briefcase className="w-5 h-5 text-[#7a1f2b]" />Jelentkezés
           </h3>
           <button onClick={onClose} className="w-8 h-8 glass-pill rounded-xl flex items-center justify-center text-zinc-500 hover:text-zinc-200 transition-colors">
             <X className="w-4 h-4" />
@@ -246,7 +246,7 @@ function ApplyJobModal({ job, onClose }: { job: Job; onClose: () => void }) {
           <button
             onClick={handleApply}
             disabled={!message.trim() || sending || !user}
-            className="flex-1 py-3 glass-pill-active text-[#d4af37] rounded-xl font-medium text-sm hover:scale-[1.01] transition-all disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+            className="flex-1 py-3 glass-pill-active text-white rounded-xl font-medium text-sm hover:scale-[1.01] transition-all disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
           >
             <Send className="w-4 h-4" />{sending ? 'Küldés...' : 'Jelentkezem'}
           </button>
@@ -319,7 +319,7 @@ function JobOfferForm({ initial, onSave, onCancel }: {
           </div>
           <div>
             <button type="button" onClick={() => logoRef.current?.click()}
-              className="text-sm text-[#35a37c] hover:text-[#d4af37] transition-colors font-medium flex items-center gap-1.5">
+              className="text-sm text-[#7a1f2b] hover:text-[#7a1f2b] transition-colors font-medium flex items-center gap-1.5">
               <Camera className="w-4 h-4" />Logó feltöltése
             </button>
             <p className="text-xs text-zinc-600 mt-0.5">JPG, PNG, WebP — max 2 MB</p>
@@ -370,11 +370,11 @@ function JobOfferForm({ initial, onSave, onCancel }: {
         </div>
         <label className="flex items-center gap-3 cursor-pointer">
           <div onClick={() => setD({ ...d, remote: !d.remote })}
-            className={`w-10 h-5 rounded-full transition-all relative flex-shrink-0 ${d.remote ? 'bg-[#0e6b4f]' : 'bg-zinc-700'}`}>
+            className={`w-10 h-5 rounded-full transition-all relative flex-shrink-0 ${d.remote ? 'bg-[#7a1f2b]' : 'bg-zinc-700'}`}>
             <span className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-all ${d.remote ? 'left-5' : 'left-0.5'}`} />
           </div>
           <span className="text-sm text-zinc-300 flex items-center gap-1.5">
-            <Wifi className="w-3.5 h-3.5 text-emerald-400" />Távmunka / otthoni munkavégzés
+            <Wifi className="w-3.5 h-3.5 text-[#7a1f2b]" />Távmunka / otthoni munkavégzés
           </span>
         </label>
       </div>
@@ -387,7 +387,7 @@ function JobOfferForm({ initial, onSave, onCancel }: {
       </div>
       <div className="glass rounded-3xl p-6 space-y-4">
         <h2 className="font-semibold text-zinc-200 text-sm flex items-center gap-2">
-          <Banknote className="w-4 h-4 text-[#35a37c]" />Fizetés (opcionális)
+          <Banknote className="w-4 h-4 text-[#7a1f2b]" />Fizetés (opcionális)
         </h2>
         <div className="grid grid-cols-2 gap-3">
           <div>
@@ -421,7 +421,7 @@ function JobOfferForm({ initial, onSave, onCancel }: {
       </div>
       <div className="flex gap-3">
         <button type="submit" disabled={!canSave || saving}
-          className="flex-1 py-4 glass-pill-active text-[#d4af37] font-semibold rounded-2xl transition-all hover:scale-[1.01] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2">
+          className="flex-1 py-4 glass-pill-active text-white font-semibold rounded-2xl transition-all hover:scale-[1.01] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2">
           <Save className="w-5 h-5" />{saving ? 'Mentés...' : 'Mentés'}
         </button>
         <button type="button" onClick={onCancel}
@@ -509,11 +509,11 @@ function JobSeekerForm({ initial, onSave, onCancel }: {
         </div>
         <label className="flex items-center gap-3 cursor-pointer">
           <div onClick={() => setD({ ...d, remote: !d.remote })}
-            className={`w-10 h-5 rounded-full transition-all relative flex-shrink-0 ${d.remote ? 'bg-[#0e6b4f]' : 'bg-zinc-700'}`}>
+            className={`w-10 h-5 rounded-full transition-all relative flex-shrink-0 ${d.remote ? 'bg-[#7a1f2b]' : 'bg-zinc-700'}`}>
             <span className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-all ${d.remote ? 'left-5' : 'left-0.5'}`} />
           </div>
           <span className="text-sm text-zinc-300 flex items-center gap-1.5">
-            <Wifi className="w-3.5 h-3.5 text-emerald-400" />Távmunkát is vállalok
+            <Wifi className="w-3.5 h-3.5 text-[#7a1f2b]" />Távmunkát is vállalok
           </span>
         </label>
       </div>
@@ -526,7 +526,7 @@ function JobSeekerForm({ initial, onSave, onCancel }: {
       </div>
       <div className="glass rounded-3xl p-6 space-y-4">
         <h2 className="font-semibold text-zinc-200 text-sm flex items-center gap-2">
-          <Banknote className="w-4 h-4 text-[#35a37c]" />Elvárt fizetés (opcionális)
+          <Banknote className="w-4 h-4 text-[#7a1f2b]" />Elvárt fizetés (opcionális)
         </h2>
         <div className="grid grid-cols-2 gap-3">
           <div>
@@ -560,7 +560,7 @@ function JobSeekerForm({ initial, onSave, onCancel }: {
       </div>
       <div className="flex gap-3">
         <button type="submit" disabled={!canSave || saving}
-          className="flex-1 py-4 glass-pill-active text-[#d4af37] font-semibold rounded-2xl transition-all hover:scale-[1.01] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2">
+          className="flex-1 py-4 glass-pill-active text-white font-semibold rounded-2xl transition-all hover:scale-[1.01] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2">
           <Save className="w-5 h-5" />{saving ? 'Mentés...' : 'Mentés'}
         </button>
         <button type="button" onClick={onCancel}
@@ -1087,12 +1087,12 @@ export default function JobsPage() {
           <ArrowLeft className="w-4 h-4" />Vissza
         </button>
         <h1 className="text-2xl font-bold mb-6 flex items-center gap-2.5">
-          <Briefcase className="w-6 h-6 text-[#35a37c]" />Állás hirdetés feladása
+          <Briefcase className="w-6 h-6 text-[#7a1f2b]" />Állás hirdetés feladása
         </h1>
         <JobOfferForm initial={emptyJob} onSave={handleJobCreate} onCancel={() => setView('list')} />
         {uploadingLogo && (
           <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center">
-            <div className="glass rounded-2xl px-6 py-4 text-[#d4af37] text-sm font-medium">Képfeltöltés...</div>
+            <div className="glass rounded-2xl px-6 py-4 text-[#7a1f2b] text-sm font-medium">Képfeltöltés...</div>
           </div>
         )}
       </div>
@@ -1115,12 +1115,12 @@ export default function JobsPage() {
           <ArrowLeft className="w-4 h-4" />Vissza
         </button>
         <h1 className="text-2xl font-bold mb-6 flex items-center gap-2.5">
-          <Pencil className="w-6 h-6 text-[#35a37c]" />Hirdetés szerkesztése
+          <Pencil className="w-6 h-6 text-[#7a1f2b]" />Hirdetés szerkesztése
         </h1>
         <JobOfferForm initial={initial} onSave={handleJobEdit} onCancel={() => { setView('list'); setEditingJob(null); }} />
         {uploadingLogo && (
           <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center">
-            <div className="glass rounded-2xl px-6 py-4 text-[#d4af37] text-sm font-medium">Képfeltöltés...</div>
+            <div className="glass rounded-2xl px-6 py-4 text-[#7a1f2b] text-sm font-medium">Képfeltöltés...</div>
           </div>
         )}
       </div>
@@ -1139,11 +1139,11 @@ export default function JobsPage() {
           <ArrowLeft className="w-4 h-4" />Vissza
         </button>
         <h1 className="text-2xl font-bold mb-6 flex items-center gap-2.5">
-          <UserSearch className="w-6 h-6 text-emerald-400" />Álláskeresési hirdetés feladása
+          <UserSearch className="w-6 h-6 text-[#7a1f2b]" />Álláskeresési hirdetés feladása
         </h1>
-        <div className="glass rounded-2xl p-4 mb-5 flex items-start gap-3 border border-emerald-500/20">
-          <div className="w-8 h-8 bg-emerald-500/15 rounded-xl flex items-center justify-center flex-shrink-0 mt-0.5">
-            <User className="w-4 h-4 text-emerald-400" />
+        <div className="glass rounded-2xl p-4 mb-5 flex items-start gap-3 border border-[#7a1f2b]/20">
+          <div className="w-8 h-8 bg-[#7a1f2b]/15 rounded-xl flex items-center justify-center flex-shrink-0 mt-0.5">
+            <User className="w-4 h-4 text-[#7a1f2b]" />
           </div>
           <div>
             <p className="text-sm text-zinc-200 font-medium">Állást keresel?</p>
@@ -1171,7 +1171,7 @@ export default function JobsPage() {
           <ArrowLeft className="w-4 h-4" />Vissza
         </button>
         <h1 className="text-2xl font-bold mb-6 flex items-center gap-2.5">
-          <Pencil className="w-6 h-6 text-emerald-400" />Álláskeresési hirdetés szerkesztése
+          <Pencil className="w-6 h-6 text-[#7a1f2b]" />Álláskeresési hirdetés szerkesztése
         </h1>
         <JobSeekerForm initial={initial} onSave={handleSeekerEdit} onCancel={() => { setView('list'); setEditingSeekerAd(null); }} />
       </div>
@@ -1201,7 +1201,7 @@ export default function JobsPage() {
               <button onClick={() => handleJobClose(selectedJob.id)} className="flex items-center gap-2 glass-pill px-4 py-2 rounded-xl text-zinc-400 hover:text-amber-300 transition-colors text-sm">
                 <CheckCircle className="w-3.5 h-3.5" />Lezárom
               </button>
-              <button onClick={() => { setEditingJob(selectedJob); setView('edit'); }} className="flex items-center gap-2 glass-pill px-4 py-2 rounded-xl text-zinc-400 hover:text-[#d4af37] transition-colors text-sm">
+              <button onClick={() => { setEditingJob(selectedJob); setView('edit'); }} className="flex items-center gap-2 glass-pill px-4 py-2 rounded-xl text-zinc-400 hover:text-[#7a1f2b] transition-colors text-sm">
                 <Pencil className="w-3.5 h-3.5" />Szerkesztés
               </button>
               <button onClick={() => setDeletingJobId(selectedJob.id)} className="flex items-center gap-2 glass-pill px-4 py-2 rounded-xl text-zinc-400 hover:text-red-400 transition-colors text-sm">
@@ -1224,7 +1224,7 @@ export default function JobsPage() {
               <div className="flex flex-wrap gap-2 mt-2">
                 <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-medium ${typeInfo.color}`}>{typeInfo.label}</span>
                 {selectedJob.remote && (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-medium text-emerald-400 bg-emerald-500/10 border-emerald-500/20">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-medium text-[#7a1f2b] bg-[#7a1f2b]/10 border-[#7a1f2b]/20">
                     <Wifi className="w-3.5 h-3.5" />Távmunka
                   </span>
                 )}
@@ -1234,7 +1234,7 @@ export default function JobsPage() {
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
             <div className="glass-bubble rounded-xl p-3">
               <p className="text-xs text-zinc-500 mb-1">Helyszín</p>
-              <p className="text-sm text-zinc-200 flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5 text-[#35a37c]" />{selectedJob.location || '—'}</p>
+              <p className="text-sm text-zinc-200 flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5 text-[#7a1f2b]" />{selectedJob.location || '—'}</p>
             </div>
             <div className="glass-bubble rounded-xl p-3">
               <p className="text-xs text-zinc-500 mb-1">Kategória</p>
@@ -1243,7 +1243,7 @@ export default function JobsPage() {
             {salary && (
               <div className="glass-bubble rounded-xl p-3">
                 <p className="text-xs text-zinc-500 mb-1">Fizetés</p>
-                <p className="text-sm text-[#35a37c] font-semibold">{salary}</p>
+                <p className="text-sm text-[#7a1f2b] font-semibold">{salary}</p>
               </div>
             )}
           </div>
@@ -1257,14 +1257,14 @@ export default function JobsPage() {
               {user ? (
                 <button
                   onClick={() => setApplyingJob(selectedJob)}
-                  className="w-full sm:w-auto flex items-center justify-center gap-2 glass-pill-active text-[#d4af37] px-5 py-3 rounded-xl font-medium text-sm hover:scale-[1.01] transition-all"
+                  className="w-full sm:w-auto flex items-center justify-center gap-2 glass-pill-active text-white px-5 py-3 rounded-xl font-medium text-sm hover:scale-[1.01] transition-all"
                 >
                   <Send className="w-4 h-4" />Jelentkezem
                 </button>
               ) : (
                 <button
                   onClick={() => navigate('/login')}
-                  className="w-full sm:w-auto flex items-center justify-center gap-2 glass-pill text-zinc-400 px-5 py-3 rounded-xl font-medium text-sm hover:text-[#d4af37] transition-colors"
+                  className="w-full sm:w-auto flex items-center justify-center gap-2 glass-pill text-zinc-400 px-5 py-3 rounded-xl font-medium text-sm hover:text-[#7a1f2b] transition-colors"
                 >
                   <Lock className="w-4 h-4" />Bejelentkezés a jelentkezéshez
                 </button>
@@ -1277,18 +1277,18 @@ export default function JobsPage() {
               {user ? (
                 <div className="flex flex-wrap gap-3">
                   {selectedJob.contact_email && (
-                    <a href={`mailto:${selectedJob.contact_email}`} className="flex items-center gap-2 glass-pill px-4 py-2.5 rounded-xl text-sm text-[#d4af37] hover:text-emerald-200 transition-colors font-medium">
+                    <a href={`mailto:${selectedJob.contact_email}`} className="flex items-center gap-2 glass-pill px-4 py-2.5 rounded-xl text-sm text-[#7a1f2b] hover:text-[#7a1f2b] transition-colors font-medium">
                       <Mail className="w-4 h-4" />{selectedJob.contact_email}
                     </a>
                   )}
                   {selectedJob.contact_phone && (
-                    <a href={`tel:${selectedJob.contact_phone}`} className="flex items-center gap-2 glass-pill px-4 py-2.5 rounded-xl text-sm text-[#d4af37] hover:text-emerald-200 transition-colors font-medium">
+                    <a href={`tel:${selectedJob.contact_phone}`} className="flex items-center gap-2 glass-pill px-4 py-2.5 rounded-xl text-sm text-[#7a1f2b] hover:text-[#7a1f2b] transition-colors font-medium">
                       <Phone className="w-4 h-4" />{selectedJob.contact_phone}
                     </a>
                   )}
                 </div>
               ) : (
-                <button onClick={() => navigate('/login')} className="flex items-center gap-2 text-sm text-zinc-500 hover:text-[#35a37c] transition-colors">
+                <button onClick={() => navigate('/login')} className="flex items-center gap-2 text-sm text-zinc-500 hover:text-[#7a1f2b] transition-colors">
                   <Lock className="w-4 h-4" /> Bejelentkezés az elérhetőség megtekintéséhez
                 </button>
               )}
@@ -1316,7 +1316,7 @@ export default function JobsPage() {
           return (
             <div className="mt-6 space-y-3">
               <div className="flex items-center gap-2">
-                <UserSearch className="w-5 h-5 text-[#35a37c]" />
+                <UserSearch className="w-5 h-5 text-[#7a1f2b]" />
                 <h2 className="font-bold text-zinc-100">
                   Munkát keresők ebben a kategóriában
                 </h2>
@@ -1333,10 +1333,10 @@ export default function JobsPage() {
                   const salary = formatSalary(s.expected_salary_min, s.expected_salary_max, s.salary_currency);
                   const typeInfo = JOB_TYPES[s.type] ?? JOB_TYPES.teljes;
                   return (
-                    <div key={s.id} className="glass-bubble rounded-2xl p-4 space-y-2.5 border border-[#0e6b4f]/10 hover:border-[#0e6b4f]/25 transition-colors">
+                    <div key={s.id} className="glass-bubble rounded-2xl p-4 space-y-2.5 border border-[#7a1f2b]/10 hover:border-[#7a1f2b]/25 transition-colors">
                       <div className="flex items-start gap-3">
-                        <div className="w-10 h-10 glass rounded-xl flex items-center justify-center flex-shrink-0 bg-[#0e6b4f]/10">
-                          <User className="w-5 h-5 text-[#35a37c]" />
+                        <div className="w-10 h-10 glass rounded-xl flex items-center justify-center flex-shrink-0 bg-[#7a1f2b]/10">
+                          <User className="w-5 h-5 text-[#7a1f2b]" />
                         </div>
                         <div className="flex-1 min-w-0">
                           <p className="font-semibold text-zinc-100 text-sm truncate">{s.title}</p>
@@ -1351,7 +1351,7 @@ export default function JobsPage() {
                           </span>
                         )}
                         {s.remote && (
-                          <span className="flex items-center gap-1 text-emerald-400">
+                          <span className="flex items-center gap-1 text-[#7a1f2b]">
                             <Wifi className="w-3 h-3" />Távmunka
                           </span>
                         )}
@@ -1361,7 +1361,7 @@ export default function JobsPage() {
                           </span>
                         )}
                         {salary && (
-                          <span className="flex items-center gap-1 text-[#35a37c] font-medium">
+                          <span className="flex items-center gap-1 text-[#7a1f2b] font-medium">
                             <Banknote className="w-3 h-3" />{salary}
                           </span>
                         )}
@@ -1376,7 +1376,7 @@ export default function JobsPage() {
                         {user && user.id !== s.user_id && (
                           <button
                             onClick={() => setContactSeekerAd(s)}
-                            className="flex items-center gap-1.5 px-3 py-2 glass-pill-active text-[#d4af37] rounded-xl text-xs font-medium transition-all hover:scale-[1.02]"
+                            className="flex items-center gap-1.5 px-3 py-2 glass-pill-active text-white rounded-xl text-xs font-medium transition-all hover:scale-[1.02]"
                           >
                             <Send className="w-3.5 h-3.5" />Kapcsolat
                           </button>
@@ -1420,7 +1420,7 @@ export default function JobsPage() {
           </button>
           {isOwn && (
             <div className="flex gap-2">
-              <button onClick={() => { setEditingSeekerAd(selectedSeekerAd); setView('seeker-edit'); }} className="flex items-center gap-2 glass-pill px-4 py-2 rounded-xl text-zinc-400 hover:text-emerald-300 transition-colors text-sm">
+              <button onClick={() => { setEditingSeekerAd(selectedSeekerAd); setView('seeker-edit'); }} className="flex items-center gap-2 glass-pill px-4 py-2 rounded-xl text-zinc-400 hover:text-[#7a1f2b] transition-colors text-sm">
                 <Pencil className="w-3.5 h-3.5" />Szerkesztés
               </button>
               <button onClick={() => setDeletingSeekerAdId(selectedSeekerAd.id)} className="flex items-center gap-2 glass-pill px-4 py-2 rounded-xl text-zinc-400 hover:text-red-400 transition-colors text-sm">
@@ -1437,7 +1437,7 @@ export default function JobsPage() {
         <div className="glass rounded-3xl p-6 md:p-8 space-y-6">
           <div className="flex items-start gap-4">
             <div className="w-16 h-16 glass-bubble rounded-2xl flex items-center justify-center flex-shrink-0">
-              <User className="w-8 h-8 text-emerald-400" />
+              <User className="w-8 h-8 text-[#7a1f2b]" />
             </div>
             <div className="flex-1 min-w-0">
               <h1 className="text-xl font-bold text-zinc-100 leading-tight">{selectedSeekerAd.title}</h1>
@@ -1447,7 +1447,7 @@ export default function JobsPage() {
               <div className="flex flex-wrap gap-2 mt-2">
                 <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-medium ${typeInfo.color}`}>{typeInfo.label}</span>
                 {selectedSeekerAd.remote && (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-medium text-emerald-400 bg-emerald-500/10 border-emerald-500/20">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-medium text-[#7a1f2b] bg-[#7a1f2b]/10 border-[#7a1f2b]/20">
                     <Wifi className="w-3.5 h-3.5" />Távmunka OK
                   </span>
                 )}
@@ -1457,16 +1457,16 @@ export default function JobsPage() {
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
             <div className="glass-bubble rounded-xl p-3">
               <p className="text-xs text-zinc-500 mb-1">Helyszín</p>
-              <p className="text-sm text-zinc-200 flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5 text-emerald-400" />{selectedSeekerAd.location || '—'}</p>
+              <p className="text-sm text-zinc-200 flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5 text-[#7a1f2b]" />{selectedSeekerAd.location || '—'}</p>
             </div>
             <div className="glass-bubble rounded-xl p-3">
               <p className="text-xs text-zinc-500 mb-1">Tapasztalat</p>
-              <p className="text-sm text-zinc-200 flex items-center gap-1.5"><GraduationCap className="w-3.5 h-3.5 text-emerald-400" />{expLabel}</p>
+              <p className="text-sm text-zinc-200 flex items-center gap-1.5"><GraduationCap className="w-3.5 h-3.5 text-[#7a1f2b]" />{expLabel}</p>
             </div>
             {salary && (
               <div className="glass-bubble rounded-xl p-3">
                 <p className="text-xs text-zinc-500 mb-1">Elvárt fizetés</p>
-                <p className="text-sm text-emerald-400 font-semibold">{salary}</p>
+                <p className="text-sm text-[#7a1f2b] font-semibold">{salary}</p>
               </div>
             )}
           </div>
@@ -1480,11 +1480,11 @@ export default function JobsPage() {
               <p className="text-xs text-zinc-500 mb-3">Ha megfelel a profilja, küldj üzenetet az álláskeresőnek a platformon keresztül.</p>
               {user ? (
                 <button onClick={() => setContactSeekerAd(selectedSeekerAd)}
-                  className="flex items-center gap-2 glass-pill-active text-[#d4af37] px-5 py-3 rounded-xl font-medium text-sm hover:scale-[1.02] transition-all">
+                  className="flex items-center gap-2 glass-pill-active text-white px-5 py-3 rounded-xl font-medium text-sm hover:scale-[1.02] transition-all">
                   <MessageCircle className="w-4 h-4" />Üzenet / Jelzés küldése
                 </button>
               ) : (
-                <button onClick={() => navigate('/login')} className="flex items-center gap-2 glass-pill-active text-[#d4af37] px-5 py-3 rounded-xl font-medium text-sm">
+                <button onClick={() => navigate('/login')} className="flex items-center gap-2 glass-pill-active text-white px-5 py-3 rounded-xl font-medium text-sm">
                   <Lock className="w-4 h-4" />Bejelentkezés a jelzéshez
                 </button>
               )}
@@ -1496,18 +1496,18 @@ export default function JobsPage() {
               {user ? (
                 <div className="flex flex-wrap gap-3">
                   {selectedSeekerAd.contact_email && (
-                    <a href={`mailto:${selectedSeekerAd.contact_email}`} className="flex items-center gap-2 glass-pill px-4 py-2.5 rounded-xl text-sm text-emerald-300 hover:text-emerald-200 transition-colors font-medium">
+                    <a href={`mailto:${selectedSeekerAd.contact_email}`} className="flex items-center gap-2 glass-pill px-4 py-2.5 rounded-xl text-sm text-[#7a1f2b] hover:text-[#7a1f2b] transition-colors font-medium">
                       <Mail className="w-4 h-4" />{selectedSeekerAd.contact_email}
                     </a>
                   )}
                   {selectedSeekerAd.contact_phone && (
-                    <a href={`tel:${selectedSeekerAd.contact_phone}`} className="flex items-center gap-2 glass-pill px-4 py-2.5 rounded-xl text-sm text-emerald-300 hover:text-emerald-200 transition-colors font-medium">
+                    <a href={`tel:${selectedSeekerAd.contact_phone}`} className="flex items-center gap-2 glass-pill px-4 py-2.5 rounded-xl text-sm text-[#7a1f2b] hover:text-[#7a1f2b] transition-colors font-medium">
                       <Phone className="w-4 h-4" />{selectedSeekerAd.contact_phone}
                     </a>
                   )}
                 </div>
               ) : (
-                <button onClick={() => navigate('/login')} className="flex items-center gap-2 text-sm text-zinc-500 hover:text-[#35a37c] transition-colors">
+                <button onClick={() => navigate('/login')} className="flex items-center gap-2 text-sm text-zinc-500 hover:text-[#7a1f2b] transition-colors">
                   <Lock className="w-4 h-4" /> Bejelentkezés az elérhetőség megtekintéséhez
                 </button>
               )}
@@ -1528,7 +1528,7 @@ export default function JobsPage() {
           return (
             <div className="mt-6 space-y-3">
               <div className="flex items-center gap-2">
-                <Briefcase className="w-5 h-5 text-emerald-400" />
+                <Briefcase className="w-5 h-5 text-[#7a1f2b]" />
                 <h2 className="font-bold text-zinc-100">
                   Állásajánlatok ebben a kategóriában
                 </h2>
@@ -1544,13 +1544,13 @@ export default function JobsPage() {
                   const salary = formatSalary(j.salary_min, j.salary_max, j.salary_currency);
                   const typeInfo = JOB_TYPES[j.type] ?? JOB_TYPES.teljes;
                   return (
-                    <div key={j.id} className="glass-bubble rounded-2xl p-4 space-y-2.5 border border-emerald-500/10 hover:border-emerald-500/25 transition-colors">
+                    <div key={j.id} className="glass-bubble rounded-2xl p-4 space-y-2.5 border border-[#7a1f2b]/10 hover:border-[#7a1f2b]/25 transition-colors">
                       <div className="flex items-start gap-3">
                         {j.logo_url ? (
                           <img src={j.logo_url} alt={j.company} className="w-10 h-10 rounded-xl object-cover flex-shrink-0" />
                         ) : (
-                          <div className="w-10 h-10 glass rounded-xl flex items-center justify-center flex-shrink-0 bg-emerald-500/10">
-                            <Building2 className="w-5 h-5 text-emerald-400" />
+                          <div className="w-10 h-10 glass rounded-xl flex items-center justify-center flex-shrink-0 bg-[#7a1f2b]/10">
+                            <Building2 className="w-5 h-5 text-[#7a1f2b]" />
                           </div>
                         )}
                         <div className="flex-1 min-w-0">
@@ -1566,12 +1566,12 @@ export default function JobsPage() {
                           </span>
                         )}
                         {j.remote && (
-                          <span className="flex items-center gap-1 text-emerald-400">
+                          <span className="flex items-center gap-1 text-[#7a1f2b]">
                             <Wifi className="w-3 h-3" />Távmunka
                           </span>
                         )}
                         {salary && (
-                          <span className="flex items-center gap-1 text-emerald-400 font-medium">
+                          <span className="flex items-center gap-1 text-[#7a1f2b] font-medium">
                             <Banknote className="w-3 h-3" />{salary}
                           </span>
                         )}
@@ -1638,18 +1638,18 @@ export default function JobsPage() {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div
           onClick={() => { setMainTab('offers'); user ? setView('create') : window.location.assign('/login'); }}
-          className="group cursor-pointer glass-bubble rounded-2xl p-5 border border-[#0e6b4f]/20 hover:border-[#0e6b4f]/40 hover:bg-[#0e6b4f]/5 transition-all hover:scale-[1.02]"
+          className="group cursor-pointer glass-bubble rounded-2xl p-5 border border-[#7a1f2b]/20 hover:border-[#7a1f2b]/40 hover:bg-[#7a1f2b]/5 transition-all hover:scale-[1.02]"
         >
-          <div className="w-12 h-12 bg-[#0e6b4f]/15 border border-[#0e6b4f]/25 rounded-2xl flex items-center justify-center mb-4 group-hover:bg-[#0e6b4f]/25 transition-colors">
-            <Briefcase className="w-6 h-6 text-[#35a37c]" />
+          <div className="w-12 h-12 bg-[#7a1f2b]/15 border border-[#7a1f2b]/25 rounded-2xl flex items-center justify-center mb-4 group-hover:bg-[#7a1f2b]/25 transition-colors">
+            <Briefcase className="w-6 h-6 text-[#7a1f2b]" />
           </div>
-          <h2 className="text-lg font-bold text-zinc-100 group-hover:text-[#d4af37] transition-colors mb-1">Munkát hirdetek</h2>
+          <h2 className="text-lg font-bold text-zinc-100 group-hover:text-[#7a1f2b] transition-colors mb-1">Munkát hirdetek</h2>
           <p className="text-zinc-500 text-sm leading-relaxed mb-4">
             Állásajánlatot adok fel, hogy a legjobb jelöltek megtaláljanak.
           </p>
           <div className="flex items-center justify-between">
             <span className="text-xs text-zinc-600">{jobs.length} aktív hirdetés</span>
-            <span className="flex items-center gap-1 text-[#35a37c] text-xs font-semibold group-hover:gap-2 transition-all">
+            <span className="flex items-center gap-1 text-[#7a1f2b] text-xs font-semibold group-hover:gap-2 transition-all">
               Hirdetés feladása <ChevronRight className="w-3.5 h-3.5" />
             </span>
           </div>
@@ -1657,18 +1657,18 @@ export default function JobsPage() {
 
         <div
           onClick={() => { setMainTab('seekers'); user ? setView('seeker-create') : window.location.assign('/login'); }}
-          className="group cursor-pointer glass-bubble rounded-2xl p-5 border border-emerald-500/20 hover:border-emerald-500/40 hover:bg-emerald-500/5 transition-all hover:scale-[1.02]"
+          className="group cursor-pointer glass-bubble rounded-2xl p-5 border border-[#7a1f2b]/20 hover:border-[#7a1f2b]/40 hover:bg-[#7a1f2b]/5 transition-all hover:scale-[1.02]"
         >
-          <div className="w-12 h-12 bg-emerald-500/15 border border-emerald-500/25 rounded-2xl flex items-center justify-center mb-4 group-hover:bg-emerald-500/25 transition-colors">
-            <UserSearch className="w-6 h-6 text-emerald-400" />
+          <div className="w-12 h-12 bg-[#7a1f2b]/15 border border-[#7a1f2b]/25 rounded-2xl flex items-center justify-center mb-4 group-hover:bg-[#7a1f2b]/25 transition-colors">
+            <UserSearch className="w-6 h-6 text-[#7a1f2b]" />
           </div>
-          <h2 className="text-lg font-bold text-zinc-100 group-hover:text-emerald-300 transition-colors mb-1">Munkát keresek</h2>
+          <h2 className="text-lg font-bold text-zinc-100 group-hover:text-[#7a1f2b] transition-colors mb-1">Munkát keresek</h2>
           <p className="text-zinc-500 text-sm leading-relaxed mb-4">
             Bemutatkozom, és várom, hogy a megfelelő munkáltató megtaláljon.
           </p>
           <div className="flex items-center justify-between">
             <span className="text-xs text-zinc-600">{seekerAds.length} álláskeresési hirdetés</span>
-            <span className="flex items-center gap-1 text-emerald-400 text-xs font-semibold group-hover:gap-2 transition-all">
+            <span className="flex items-center gap-1 text-[#7a1f2b] text-xs font-semibold group-hover:gap-2 transition-all">
               Hirdetés feladása <ChevronRight className="w-3.5 h-3.5" />
             </span>
           </div>
@@ -1681,12 +1681,12 @@ export default function JobsPage() {
           onClick={() => setMainTab('offers')}
           className={`flex-1 flex items-center justify-center gap-2.5 py-3 px-4 rounded-xl text-sm font-semibold transition-all ${
             mainTab === 'offers'
-              ? 'bg-[#0e6b4f]/15 border border-[#0e6b4f]/25 text-[#d4af37]'
+              ? 'bg-[#7a1f2b]/15 border border-[#7a1f2b]/25 text-[#7a1f2b]'
               : 'text-zinc-400 hover:text-zinc-200'
           }`}>
           <Briefcase className="w-4 h-4" />
           Munkát hirdetek
-          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${mainTab === 'offers' ? 'bg-[#0e6b4f]/20 text-[#35a37c]' : 'bg-zinc-700/60 text-zinc-500'}`}>
+          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${mainTab === 'offers' ? 'bg-[#7a1f2b]/20 text-[#7a1f2b]' : 'bg-zinc-700/60 text-zinc-500'}`}>
             {jobs.length}
           </span>
         </button>
@@ -1694,12 +1694,12 @@ export default function JobsPage() {
           onClick={() => setMainTab('seekers')}
           className={`flex-1 flex items-center justify-center gap-2.5 py-3 px-4 rounded-xl text-sm font-semibold transition-all ${
             mainTab === 'seekers'
-              ? 'bg-emerald-500/15 border border-emerald-500/25 text-emerald-300'
+              ? 'bg-[#7a1f2b]/15 border border-[#7a1f2b]/25 text-[#7a1f2b]'
               : 'text-zinc-400 hover:text-zinc-200'
           }`}>
           <UserSearch className="w-4 h-4" />
           Munkát keresek
-          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${mainTab === 'seekers' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-zinc-700/60 text-zinc-500'}`}>
+          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${mainTab === 'seekers' ? 'bg-[#7a1f2b]/20 text-[#7a1f2b]' : 'bg-zinc-700/60 text-zinc-500'}`}>
             {seekerAds.length}
           </span>
         </button>
@@ -1710,9 +1710,9 @@ export default function JobsPage() {
         <>
           {/* My own listings strip */}
           {user && jobs.some((j) => j.poster_id === user.id) && (
-            <div className="glass rounded-2xl p-4 border border-[#0e6b4f]/10">
+            <div className="glass rounded-2xl p-4 border border-[#7a1f2b]/10">
               <p className="text-xs font-semibold text-zinc-500 uppercase tracking-wide mb-3 flex items-center gap-1.5">
-                <CheckCircle className="w-3.5 h-3.5 text-[#35a37c]" />Saját álláshirdetéseim
+                <CheckCircle className="w-3.5 h-3.5 text-[#7a1f2b]" />Saját álláshirdetéseim
               </p>
               <div className="space-y-2">
                 {jobs.filter((j) => j.poster_id === user.id).map((job) => (
@@ -1720,13 +1720,13 @@ export default function JobsPage() {
                     <CompanyLogo src={job.logo_url} name={job.company} size="sm" />
                     <div className="flex-1 min-w-0">
                       <button onClick={() => openJob(job)}
-                        className="text-sm font-medium text-zinc-200 hover:text-[#d4af37] transition-colors truncate block text-left">
+                        className="text-sm font-medium text-zinc-200 hover:text-[#7a1f2b] transition-colors truncate block text-left">
                         {job.title}
                       </button>
                       <p className="text-xs text-zinc-600">{job.company}</p>
                     </div>
                     <div className="flex gap-1 flex-shrink-0">
-                      <button onClick={() => { setEditingJob(job); setView('edit'); }} className="p-1.5 glass-pill rounded-lg text-zinc-500 hover:text-[#d4af37] transition-colors">
+                      <button onClick={() => { setEditingJob(job); setView('edit'); }} className="p-1.5 glass-pill rounded-lg text-zinc-500 hover:text-[#7a1f2b] transition-colors">
                         <Pencil className="w-3.5 h-3.5" />
                       </button>
                       <button onClick={() => setDeletingJobId(job.id)} className="p-1.5 glass-pill rounded-lg text-zinc-500 hover:text-red-400 transition-colors">
@@ -1748,12 +1748,12 @@ export default function JobsPage() {
                 className="w-full pl-10 pr-4 py-3 glass-input rounded-2xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
             </div>
             <button onClick={() => setShowFilters(!showFilters)}
-              className={`flex items-center gap-2 px-4 py-3 rounded-2xl font-medium text-sm transition-all ${showFilters ? 'glass-pill-active text-[#d4af37]' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}>
+              className={`flex items-center gap-2 px-4 py-3 rounded-2xl font-medium text-sm transition-all ${showFilters ? 'glass-pill-active text-white' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}>
               <SlidersHorizontal className="w-4 h-4" /><span className="hidden sm:inline">Szűrők</span>
             </button>
             {user && (
               <button onClick={() => setView('create')}
-                className="flex items-center gap-2 px-4 py-3 glass-pill-active text-[#d4af37] rounded-2xl font-medium text-sm hover:scale-[1.02] transition-all whitespace-nowrap">
+                className="flex items-center gap-2 px-4 py-3 glass-pill-active text-white rounded-2xl font-medium text-sm hover:scale-[1.02] transition-all whitespace-nowrap">
                 <PlusCircle className="w-4 h-4" /><span className="hidden sm:inline">Feladás</span>
               </button>
             )}
@@ -1774,7 +1774,7 @@ export default function JobsPage() {
                 <div className="flex flex-wrap gap-1.5">
                   {JOB_CATEGORIES.map((cat) => (
                     <button key={cat} onClick={() => setCategory(cat)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${category === cat ? 'glass-pill-active text-[#d4af37]' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}>
+                      className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${category === cat ? 'glass-pill-active text-white' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}>
                       {cat}
                     </button>
                   ))}
@@ -1784,12 +1784,12 @@ export default function JobsPage() {
                 <p className="text-xs text-zinc-500 mb-2 font-medium">Foglalkoztatás típusa</p>
                 <div className="flex flex-wrap gap-1.5">
                   <button onClick={() => setTypeFilter('')}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${!typeFilter ? 'glass-pill-active text-[#d4af37]' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}>
+                    className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${!typeFilter ? 'glass-pill-active text-white' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}>
                     Mind
                   </button>
                   {JOB_TYPE_LIST.map((t) => (
                     <button key={t.value} onClick={() => setTypeFilter(t.value)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${typeFilter === t.value ? 'glass-pill-active text-[#d4af37]' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}>
+                      className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${typeFilter === t.value ? 'glass-pill-active text-white' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}>
                       {t.label}
                     </button>
                   ))}
@@ -1797,10 +1797,10 @@ export default function JobsPage() {
               </div>
               <label className="flex items-center gap-2.5 cursor-pointer select-none">
                 <div onClick={() => setRemoteOnly(!remoteOnly)}
-                  className={`w-10 h-5 rounded-full transition-all relative flex-shrink-0 ${remoteOnly ? 'bg-[#0e6b4f]' : 'bg-zinc-700'}`}>
+                  className={`w-10 h-5 rounded-full transition-all relative flex-shrink-0 ${remoteOnly ? 'bg-[#7a1f2b]' : 'bg-zinc-700'}`}>
                   <span className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-all ${remoteOnly ? 'left-5' : 'left-0.5'}`} />
                 </div>
-                <span className="text-sm text-zinc-300 flex items-center gap-1.5"><Wifi className="w-3.5 h-3.5 text-emerald-400" />Csak távmunkás állások</span>
+                <span className="text-sm text-zinc-300 flex items-center gap-1.5"><Wifi className="w-3.5 h-3.5 text-[#7a1f2b]" />Csak távmunkás állások</span>
               </label>
             </div>
           )}
@@ -1810,7 +1810,7 @@ export default function JobsPage() {
             <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
               {JOB_CATEGORIES.map((cat) => (
                 <button key={cat} onClick={() => setCategory(cat)}
-                  className={`flex-shrink-0 px-3.5 py-2 rounded-xl text-xs font-medium transition-all ${category === cat ? 'glass-pill-active text-[#d4af37]' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}>
+                  className={`flex-shrink-0 px-3.5 py-2 rounded-xl text-xs font-medium transition-all ${category === cat ? 'glass-pill-active text-white' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}>
                   {cat}
                 </button>
               ))}
@@ -1824,7 +1824,7 @@ export default function JobsPage() {
                 <span className="text-zinc-200 font-semibold">{filteredJobs.length}</span> állás ajánlat
               </p>
               {hasPersonalization && category === 'Összes' && !search && !typeFilter && !remoteOnly && (
-                <span className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-lg bg-[#0e6b4f]/10 border border-[#0e6b4f]/20 text-[#35a37c]">
+                <span className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-lg bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b]">
                   <Sparkles className="w-3 h-3" />Személyre szabva
                 </span>
               )}
@@ -1850,7 +1850,7 @@ export default function JobsPage() {
                 <p className="text-zinc-600 text-sm mt-1">Próbálj más szűrőkkel keresni</p>
               </div>
               {user && (
-                <button onClick={() => setView('create')} className="glass-pill-active text-[#d4af37] px-5 py-2.5 rounded-xl text-sm font-medium hover:scale-[1.02] transition-all">
+                <button onClick={() => setView('create')} className="glass-pill-active text-white px-5 py-2.5 rounded-xl text-sm font-medium hover:scale-[1.02] transition-all">
                   + Hirdetés feladása
                 </button>
               )}
@@ -1867,7 +1867,7 @@ export default function JobsPage() {
                   <button
                     key={job.id}
                     onClick={() => openJob(job)}
-                    className={`w-full text-left glass rounded-2xl p-5 group hover:bg-white/[0.03] border transition-all ${isRecommended ? 'border-[#0e6b4f]/20 hover:border-[#0e6b4f]/30' : 'border-transparent hover:border-[#0e6b4f]/15'}`}
+                    className={`w-full text-left glass rounded-2xl p-5 group hover:bg-white/[0.03] border transition-all ${isRecommended ? 'border-[#7a1f2b]/20 hover:border-[#7a1f2b]/30' : 'border-transparent hover:border-[#7a1f2b]/15'}`}
                   >
                     <div className="flex items-start gap-4">
                       <CompanyLogo src={job.logo_url} name={job.company} size="md" />
@@ -1875,9 +1875,9 @@ export default function JobsPage() {
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
-                              <p className="font-semibold text-zinc-100 leading-snug group-hover:text-[#d4af37] transition-colors">{job.title}</p>
+                              <p className="font-semibold text-zinc-100 leading-snug group-hover:text-[#7a1f2b] transition-colors">{job.title}</p>
                               {isRecommended && (
-                                <span className="inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-[#0e6b4f]/15 border border-[#0e6b4f]/25 text-[#35a37c] flex-shrink-0">
+                                <span className="inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-[#7a1f2b]/15 border border-[#7a1f2b]/25 text-[#7a1f2b] flex-shrink-0">
                                   <TrendingUp className="w-2.5 h-2.5" />AJÁNLOTT
                                 </span>
                               )}
@@ -1886,7 +1886,7 @@ export default function JobsPage() {
                           </div>
                           {isOwn && (
                             <div className="flex gap-1 flex-shrink-0" onClick={(e) => e.stopPropagation()}>
-                              <button onClick={() => { setEditingJob(job); setView('edit'); }} className="p-1.5 glass-pill rounded-lg text-zinc-500 hover:text-[#d4af37] transition-colors"><Pencil className="w-3.5 h-3.5" /></button>
+                              <button onClick={() => { setEditingJob(job); setView('edit'); }} className="p-1.5 glass-pill rounded-lg text-zinc-500 hover:text-[#7a1f2b] transition-colors"><Pencil className="w-3.5 h-3.5" /></button>
                               <button onClick={() => setDeletingJobId(job.id)} className="p-1.5 glass-pill rounded-lg text-zinc-500 hover:text-red-400 transition-colors"><Trash2 className="w-3.5 h-3.5" /></button>
                             </div>
                           )}
@@ -1894,7 +1894,7 @@ export default function JobsPage() {
                         <div className="flex flex-wrap items-center gap-2 mt-3">
                           <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[10px] font-semibold ${typeInfo.color}`}>{typeInfo.label}</span>
                           {job.remote && (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[10px] font-semibold text-emerald-400 bg-emerald-500/10 border-emerald-500/20"><Wifi className="w-3 h-3" />Távmunka</span>
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[10px] font-semibold text-[#7a1f2b] bg-[#7a1f2b]/10 border-[#7a1f2b]/20"><Wifi className="w-3 h-3" />Távmunka</span>
                           )}
                           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-medium text-zinc-500 glass-pill">{job.category}</span>
                           {job.location && (
@@ -1905,7 +1905,7 @@ export default function JobsPage() {
                         </div>
                         <div className="flex items-center justify-between mt-3">
                           {salary ? (
-                            <span className="flex items-center gap-1.5 text-[#35a37c] font-semibold text-sm">
+                            <span className="flex items-center gap-1.5 text-[#7a1f2b] font-semibold text-sm">
                               <Banknote className="w-3.5 h-3.5" />{salary}<span className="text-zinc-600 font-normal text-xs">/hó</span>
                             </span>
                           ) : (
@@ -1930,25 +1930,25 @@ export default function JobsPage() {
         <>
           {/* My own seeker ads strip */}
           {user && seekerAds.some((s) => s.user_id === user.id) && (
-            <div className="glass rounded-2xl p-4 border border-emerald-500/10">
+            <div className="glass rounded-2xl p-4 border border-[#7a1f2b]/10">
               <p className="text-xs font-semibold text-zinc-500 uppercase tracking-wide mb-3 flex items-center gap-1.5">
-                <CheckCircle className="w-3.5 h-3.5 text-emerald-400" />Saját hirdetéseim
+                <CheckCircle className="w-3.5 h-3.5 text-[#7a1f2b]" />Saját hirdetéseim
               </p>
               <div className="space-y-2">
                 {seekerAds.filter((s) => s.user_id === user.id).map((ad) => (
                   <div key={ad.id} className="flex items-center gap-3 glass-pill px-3 py-2.5 rounded-xl">
                     <div className="w-9 h-9 glass-bubble rounded-xl flex items-center justify-center flex-shrink-0">
-                      <User className="w-4 h-4 text-emerald-400" />
+                      <User className="w-4 h-4 text-[#7a1f2b]" />
                     </div>
                     <div className="flex-1 min-w-0">
                       <button onClick={() => openSeekerAd(ad)}
-                        className="text-sm font-medium text-zinc-200 hover:text-emerald-300 transition-colors truncate block text-left">
+                        className="text-sm font-medium text-zinc-200 hover:text-[#7a1f2b] transition-colors truncate block text-left">
                         {ad.title}
                       </button>
                       <p className="text-xs text-zinc-600">{ad.category}</p>
                     </div>
                     <div className="flex gap-1 flex-shrink-0">
-                      <button onClick={() => { setEditingSeekerAd(ad); setView('seeker-edit'); }} className="p-1.5 glass-pill rounded-lg text-zinc-500 hover:text-emerald-300 transition-colors"><Pencil className="w-3.5 h-3.5" /></button>
+                      <button onClick={() => { setEditingSeekerAd(ad); setView('seeker-edit'); }} className="p-1.5 glass-pill rounded-lg text-zinc-500 hover:text-[#7a1f2b] transition-colors"><Pencil className="w-3.5 h-3.5" /></button>
                       <button onClick={() => setDeletingSeekerAdId(ad.id)} className="p-1.5 glass-pill rounded-lg text-zinc-500 hover:text-red-400 transition-colors"><Trash2 className="w-3.5 h-3.5" /></button>
                     </div>
                   </div>
@@ -1958,9 +1958,9 @@ export default function JobsPage() {
           )}
 
           {/* Employer info banner */}
-          <div className="glass rounded-2xl p-4 border border-emerald-500/15 flex items-center gap-4">
-            <div className="w-10 h-10 bg-emerald-500/15 rounded-xl flex items-center justify-center flex-shrink-0">
-              <Building2 className="w-5 h-5 text-emerald-400" />
+          <div className="glass rounded-2xl p-4 border border-[#7a1f2b]/15 flex items-center gap-4">
+            <div className="w-10 h-10 bg-[#7a1f2b]/15 rounded-xl flex items-center justify-center flex-shrink-0">
+              <Building2 className="w-5 h-5 text-[#7a1f2b]" />
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-sm font-semibold text-zinc-200">Munkaadó vagy?</p>
@@ -1980,14 +1980,14 @@ export default function JobsPage() {
             </div>
             <label className="flex items-center gap-2 px-4 glass-pill rounded-2xl cursor-pointer select-none">
               <div onClick={() => setSeekerRemoteOnly(!seekerRemoteOnly)}
-                className={`w-9 h-5 rounded-full transition-all relative flex-shrink-0 ${seekerRemoteOnly ? 'bg-emerald-500' : 'bg-zinc-700'}`}>
+                className={`w-9 h-5 rounded-full transition-all relative flex-shrink-0 ${seekerRemoteOnly ? 'bg-[#7a1f2b]' : 'bg-zinc-700'}`}>
                 <span className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-all ${seekerRemoteOnly ? 'left-4' : 'left-0.5'}`} />
               </div>
               <span className="text-xs text-zinc-400 whitespace-nowrap hidden sm:block">Távmunka</span>
             </label>
             {user && (
               <button onClick={() => setView('seeker-create')}
-                className="flex items-center gap-2 px-4 py-3 bg-emerald-500/15 border border-emerald-500/25 text-emerald-300 rounded-2xl font-medium text-sm hover:scale-[1.02] transition-all whitespace-nowrap">
+                className="flex items-center gap-2 px-4 py-3 bg-[#7a1f2b]/15 border border-[#7a1f2b]/25 text-[#7a1f2b] rounded-2xl font-medium text-sm hover:scale-[1.02] transition-all whitespace-nowrap">
                 <PlusCircle className="w-4 h-4" /><span className="hidden sm:inline">Hirdetés</span>
               </button>
             )}
@@ -1997,7 +1997,7 @@ export default function JobsPage() {
           <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
             {JOB_CATEGORIES.map((cat) => (
               <button key={cat} onClick={() => setSeekerCategory(cat)}
-                className={`flex-shrink-0 px-3.5 py-2 rounded-xl text-xs font-medium transition-all ${seekerCategory === cat ? 'bg-emerald-500/15 border border-emerald-500/25 text-emerald-300' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}>
+                className={`flex-shrink-0 px-3.5 py-2 rounded-xl text-xs font-medium transition-all ${seekerCategory === cat ? 'bg-[#7a1f2b]/15 border border-[#7a1f2b]/25 text-[#7a1f2b]' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}>
                 {cat}
               </button>
             ))}
@@ -2010,7 +2010,7 @@ export default function JobsPage() {
                 <span className="text-zinc-200 font-semibold">{filteredSeekers.length}</span> álláskeresési hirdetés
               </p>
               {hasPersonalization && seekerCategory === 'Összes' && !seekerSearch && !seekerRemoteOnly && (
-                <span className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
+                <span className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-lg bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b]">
                   <Sparkles className="w-3 h-3" />Személyre szabva
                 </span>
               )}
@@ -2030,7 +2030,7 @@ export default function JobsPage() {
                 <p className="text-zinc-600 text-sm mt-1">Legyél az első, aki megtalálható itt</p>
               </div>
               {user && (
-                <button onClick={() => setView('seeker-create')} className="bg-emerald-500/15 border border-emerald-500/25 text-emerald-300 px-5 py-2.5 rounded-xl text-sm font-medium hover:scale-[1.02] transition-all">
+                <button onClick={() => setView('seeker-create')} className="bg-[#7a1f2b]/15 border border-[#7a1f2b]/25 text-[#7a1f2b] px-5 py-2.5 rounded-xl text-sm font-medium hover:scale-[1.02] transition-all">
                   + Hirdetés feladása
                 </button>
               )}
@@ -2045,17 +2045,17 @@ export default function JobsPage() {
                 const adScore = scoreSeekerAd(ad);
                 const isRecommended = hasPersonalization && seekerCategory === 'Összes' && !seekerSearch && !seekerRemoteOnly && idx < 2 && adScore > 0;
                 return (
-                  <div key={ad.id} className={`glass rounded-2xl p-5 flex flex-col gap-4 group hover:bg-white/[0.03] border transition-all ${isRecommended ? 'border-emerald-500/20 hover:border-emerald-500/30' : 'border-transparent hover:border-emerald-500/15'}`}>
+                  <div key={ad.id} className={`glass rounded-2xl p-5 flex flex-col gap-4 group hover:bg-white/[0.03] border transition-all ${isRecommended ? 'border-[#7a1f2b]/20 hover:border-[#7a1f2b]/30' : 'border-transparent hover:border-[#7a1f2b]/15'}`}>
                     {/* Header */}
                     <div className="flex items-start gap-3">
-                      <div className="w-11 h-11 bg-emerald-500/10 border border-emerald-500/20 rounded-2xl flex items-center justify-center flex-shrink-0">
-                        <User className="w-5 h-5 text-emerald-400" />
+                      <div className="w-11 h-11 bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 rounded-2xl flex items-center justify-center flex-shrink-0">
+                        <User className="w-5 h-5 text-[#7a1f2b]" />
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <p className="font-semibold text-zinc-100 leading-snug group-hover:text-emerald-300 transition-colors line-clamp-1">{ad.title}</p>
+                          <p className="font-semibold text-zinc-100 leading-snug group-hover:text-[#7a1f2b] transition-colors line-clamp-1">{ad.title}</p>
                           {isRecommended && (
-                            <span className="inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/25 text-emerald-400 flex-shrink-0">
+                            <span className="inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-[#7a1f2b]/15 border border-[#7a1f2b]/25 text-[#7a1f2b] flex-shrink-0">
                               <TrendingUp className="w-2.5 h-2.5" />AJÁNLOTT
                             </span>
                           )}
@@ -2066,7 +2066,7 @@ export default function JobsPage() {
                       </div>
                       {isOwn && (
                         <div className="flex gap-1 flex-shrink-0">
-                          <button onClick={() => { setEditingSeekerAd(ad); setView('seeker-edit'); }} className="p-1.5 glass-pill rounded-lg text-zinc-500 hover:text-emerald-300 transition-colors"><Pencil className="w-3.5 h-3.5" /></button>
+                          <button onClick={() => { setEditingSeekerAd(ad); setView('seeker-edit'); }} className="p-1.5 glass-pill rounded-lg text-zinc-500 hover:text-[#7a1f2b] transition-colors"><Pencil className="w-3.5 h-3.5" /></button>
                           <button onClick={() => setDeletingSeekerAdId(ad.id)} className="p-1.5 glass-pill rounded-lg text-zinc-500 hover:text-red-400 transition-colors"><Trash2 className="w-3.5 h-3.5" /></button>
                         </div>
                       )}
@@ -2076,7 +2076,7 @@ export default function JobsPage() {
                     <div className="flex flex-wrap gap-1.5">
                       <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[10px] font-semibold ${typeInfo.color}`}>{typeInfo.label}</span>
                       {ad.remote && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[10px] font-semibold text-emerald-400 bg-emerald-500/10 border-emerald-500/20"><Wifi className="w-3 h-3" />Távmunka OK</span>
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[10px] font-semibold text-[#7a1f2b] bg-[#7a1f2b]/10 border-[#7a1f2b]/20"><Wifi className="w-3 h-3" />Távmunka OK</span>
                       )}
                       {expLabel && expLabel !== 'Nem megadott' && (
                         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-medium text-zinc-500 glass-pill">{expLabel}</span>
@@ -2089,19 +2089,19 @@ export default function JobsPage() {
                     {/* Footer */}
                     <div className="flex items-center justify-between text-xs text-zinc-600">
                       {ad.location && <span className="flex items-center gap-1"><MapPin className="w-3 h-3" />{ad.location}</span>}
-                      {salary && <span className="flex items-center gap-1 text-emerald-400 font-semibold"><Banknote className="w-3 h-3" />{salary}</span>}
+                      {salary && <span className="flex items-center gap-1 text-[#7a1f2b] font-semibold"><Banknote className="w-3 h-3" />{salary}</span>}
                       <span className="flex items-center gap-1"><Clock className="w-3 h-3" />{formatRelativeTime(ad.created_at)}</span>
                     </div>
 
                     {/* Actions */}
                     <div className="flex gap-2 pt-1 border-t border-white/5">
                       <button onClick={() => openSeekerAd(ad)}
-                        className="flex-1 text-xs text-zinc-400 hover:text-emerald-300 flex items-center justify-center gap-1.5 py-2 glass-pill rounded-xl transition-colors font-medium">
+                        className="flex-1 text-xs text-zinc-400 hover:text-[#7a1f2b] flex items-center justify-center gap-1.5 py-2 glass-pill rounded-xl transition-colors font-medium">
                         Profil megtekintése <ChevronRight className="w-3.5 h-3.5" />
                       </button>
                       {!isOwn && user && (
                         <button onClick={() => setContactSeekerAd(ad)}
-                          className="flex items-center gap-1.5 px-3 py-2 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 rounded-xl text-xs font-medium hover:bg-emerald-500/20 transition-colors">
+                          className="flex items-center gap-1.5 px-3 py-2 bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b] rounded-xl text-xs font-medium hover:bg-[#7a1f2b]/20 transition-colors">
                           <MessageCircle className="w-3.5 h-3.5" />Üzenet
                         </button>
                       )}

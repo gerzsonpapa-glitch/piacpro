@@ -126,7 +126,7 @@ function ConfirmOrderModal({
           <X className="w-4 h-4" />
         </button>
         <div className="flex items-center gap-3">
-          <CheckCircle2 className="w-5 h-5 text-[#35a37c]" />
+          <CheckCircle2 className="w-5 h-5 text-[#7a1f2b]" />
           <h3 className="font-bold text-zinc-100 text-lg">Rendelés elfogadása</h3>
         </div>
         <p className="text-xs text-zinc-500">A jóváhagyott mennyiségek levonódnak a készletből.</p>
@@ -140,12 +140,12 @@ function ConfirmOrderModal({
             {parsedItems.map((item, i) => {
               const matched = matchProduct(item.name);
               return (
-                <div key={i} className={`p-3 rounded-xl border ${matched ? 'border-[#0e6b4f]/20 bg-[#0e6b4f]/5' : 'border-zinc-700/50 bg-zinc-800/30'}`}>
+                <div key={i} className={`p-3 rounded-xl border ${matched ? 'border-[#7a1f2b]/20 bg-[#7a1f2b]/5' : 'border-zinc-700/50 bg-zinc-800/30'}`}>
                   <div className="flex items-start justify-between gap-2 mb-2">
                     <div>
                       <p className="text-sm font-medium text-zinc-200">{item.name}</p>
                       {matched ? (
-                        <p className="text-[10px] text-[#35a37c]">Azonosítva: {matched.name}
+                        <p className="text-[10px] text-[#7a1f2b]">Azonosítva: {matched.name}
                           {matched.stock_quantity != null && ` — készlet: ${matched.stock_quantity} ${matched.unit}`}
                         </p>
                       ) : (
@@ -165,7 +165,7 @@ function ConfirmOrderModal({
                       className="flex-1 text-center px-2 py-1.5 glass-input rounded-xl text-zinc-100 text-sm focus:outline-none"
                     />
                     <button onClick={() => setQuantities((q) => ({ ...q, [i]: String((parseFloat(q[i]) || 0) + 1)}))}
-                      className="w-8 h-8 glass rounded-xl flex items-center justify-center text-zinc-400 hover:text-[#35a37c] transition-colors">
+                      className="w-8 h-8 glass rounded-xl flex items-center justify-center text-zinc-400 hover:text-[#7a1f2b] transition-colors">
                       <Plus className="w-3.5 h-3.5" />
                     </button>
                     <span className="text-xs text-zinc-500 w-8 flex-shrink-0">{matched?.unit ?? item.unit}</span>
@@ -187,7 +187,7 @@ function ConfirmOrderModal({
         <button
           onClick={confirm}
           disabled={confirming || loadingProducts}
-          className="w-full py-3 glass-pill-active text-[#d4af37] rounded-xl font-medium text-sm hover:scale-[1.02] transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+          className="w-full py-3 glass-pill-active text-white rounded-xl font-medium text-sm hover:scale-[1.02] transition-all disabled:opacity-50 flex items-center justify-center gap-2"
         >
           <CheckCircle2 className="w-4 h-4" />
           {confirming ? 'Feldolgozás...' : 'Rendelés jóváhagyása'}
@@ -310,9 +310,9 @@ function ReviewModal({
           <button
             type="button"
             onClick={() => setRecommended(!recommended)}
-            className={`w-full flex items-center gap-3 p-3 rounded-xl border transition-all ${recommended ? 'border-[#0e6b4f]/30 bg-[#0e6b4f]/10 text-[#35a37c]' : 'border-zinc-700 bg-zinc-800/50 text-zinc-500'}`}
+            className={`w-full flex items-center gap-3 p-3 rounded-xl border transition-all ${recommended ? 'border-[#7a1f2b]/30 bg-[#7a1f2b]/10 text-[#7a1f2b]' : 'border-zinc-700 bg-zinc-800/50 text-zinc-500'}`}
           >
-            <ThumbsUp className={`w-4 h-4 ${recommended ? 'fill-emerald-400' : ''}`} />
+            <ThumbsUp className={`w-4 h-4 ${recommended ? 'fill-[#7a1f2b]' : ''}`} />
             <span className="text-sm font-medium">{recommended ? 'Ajánlom ezt az eladót' : 'Nem ajánlom'}</span>
           </button>
 
@@ -322,7 +322,7 @@ function ReviewModal({
               Kihagyom most
             </button>
             <button type="submit" disabled={!comment.trim() || submitting}
-              className="flex-1 py-3 glass-pill-active text-[#d4af37] rounded-xl text-sm font-medium disabled:opacity-50 transition-all hover:scale-[1.02]">
+              className="flex-1 py-3 glass-pill-active text-white rounded-xl text-sm font-medium disabled:opacity-50 transition-all hover:scale-[1.02]">
               {submitting ? 'Küldés...' : 'Értékelés elküldése'}
             </button>
           </div>
@@ -349,8 +349,8 @@ function CloseSaleModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
       <div className="glass rounded-3xl p-6 w-full max-w-sm space-y-5">
-        <div className="w-14 h-14 rounded-2xl bg-[#0e6b4f]/15 flex items-center justify-center mx-auto">
-          <CheckCircle2 className="w-7 h-7 text-[#35a37c]" />
+        <div className="w-14 h-14 rounded-2xl bg-[#7a1f2b]/15 flex items-center justify-center mx-auto">
+          <CheckCircle2 className="w-7 h-7 text-[#7a1f2b]" />
         </div>
         <div className="text-center space-y-1">
           <h2 className="text-lg font-bold text-zinc-100">Eladás lezárása</h2>
@@ -368,7 +368,7 @@ function CloseSaleModal({
             Mégsem
           </button>
           <button onClick={onConfirm} disabled={loading}
-            className="flex-1 py-3 glass-pill-active text-[#d4af37] rounded-xl text-sm font-medium transition-all hover:scale-[1.02] disabled:opacity-50">
+            className="flex-1 py-3 glass-pill-active text-white rounded-xl text-sm font-medium transition-all hover:scale-[1.02] disabled:opacity-50">
             {loading ? 'Feldolgozás...' : 'Igen, eladtam'}
           </button>
         </div>
@@ -675,7 +675,7 @@ export default function MessagesPage() {
               return (
                 <button key={conv.id}
                   onClick={() => { openConversation(conv); navigate(`/chat/${conv.id}`); }}
-                  className={`w-full flex items-center gap-3 p-4 transition-all text-left ${isActive ? 'bg-[#0e6b4f]/10 border-l-2 border-[#0e6b4f]' : 'hover:bg-white/5'}`}>
+                  className={`w-full flex items-center gap-3 p-4 transition-all text-left ${isActive ? 'bg-[#7a1f2b]/10 border-l-2 border-[#7a1f2b]' : 'hover:bg-white/5'}`}>
                   <div className="relative flex-shrink-0">
                     <Avatar src={other?.avatar_url} name={other?.full_name || other?.username} size="md" rounded="full" />
                     {unread > 0 && (
@@ -690,7 +690,7 @@ export default function MessagesPage() {
                         {other?.full_name || other?.username || 'Felhasználó'}
                       </p>
                       {convSold ? (
-                        <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-[#0e6b4f]/20 text-[#35a37c] border border-[#0e6b4f]/20 font-bold flex-shrink-0">ELKELT</span>
+                        <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-[#7a1f2b]/20 text-[#7a1f2b] border border-[#7a1f2b]/20 font-bold flex-shrink-0">ELKELT</span>
                       ) : (
                         <span className="text-xs text-zinc-600 flex-shrink-0 ml-1">{formatRelativeTime(conv.last_message_at)}</span>
                       )}
@@ -702,8 +702,8 @@ export default function MessagesPage() {
             })
           ) : (
             <div className="p-10 text-center">
-              <div className="mx-auto w-14 h-14 rounded-2xl bg-[#0e6b4f]/10 border border-[#0e6b4f]/20 flex items-center justify-center mb-4">
-                <MessageCircle className="w-7 h-7 text-[#0e6b4f]/80" />
+              <div className="mx-auto w-14 h-14 rounded-2xl bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 flex items-center justify-center mb-4">
+                <MessageCircle className="w-7 h-7 text-[#7a1f2b]/80" />
               </div>
               <p className="text-zinc-300 text-sm font-semibold">Még nincs beszélgetésed</p>
               <p className="text-zinc-500 text-xs mt-2 max-w-[16rem] mx-auto leading-relaxed">
@@ -731,11 +731,11 @@ export default function MessagesPage() {
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <button
                     onClick={() => otherUser && navigate(`/profile/${otherUser.id}`)}
-                    className="font-medium text-zinc-200 text-sm hover:text-[#35a37c] transition-colors"
+                    className="font-medium text-zinc-200 text-sm hover:text-[#7a1f2b] transition-colors"
                   >
                     {otherUser?.full_name || otherUser?.username || 'Felhasználó'}
                   </button>
-                  {otherUser?.verified && <CheckCheck className="w-3.5 h-3.5 text-[#35a37c] flex-shrink-0" />}
+                  {otherUser?.verified && <CheckCheck className="w-3.5 h-3.5 text-[#7a1f2b] flex-shrink-0" />}
                   {(otherUser?.rank_level ?? 1) > 1 && (
                     <RankBadge rankLevel={otherUser?.rank_level ?? 1} rankTitle={otherUser?.rank_title ?? 'Újonc'} size="xs" />
                   )}
@@ -777,20 +777,20 @@ export default function MessagesPage() {
                       return (
                         <div key={msg.id} className={`flex ${isOwn ? 'justify-end' : 'justify-start'}`}>
                           <div className="max-w-[85%] space-y-1">
-                            <div className={`rounded-2xl overflow-hidden border ${isOwn ? 'border-[#0e6b4f]/30 bg-emerald-950/40 rounded-br-md' : 'border-zinc-700/50 bg-zinc-900/60 rounded-bl-md'}`}>
-                              <div className={`flex items-center gap-2 px-4 py-2.5 border-b ${isOwn ? 'border-[#0e6b4f]/20' : 'border-zinc-700/50'}`}>
-                                <ShoppingCart className="w-4 h-4 text-[#35a37c] flex-shrink-0" />
+                            <div className={`rounded-2xl overflow-hidden border ${isOwn ? 'border-[#7a1f2b]/30 bg-[#7a1f2b]/40 rounded-br-md' : 'border-zinc-700/50 bg-zinc-900/60 rounded-bl-md'}`}>
+                              <div className={`flex items-center gap-2 px-4 py-2.5 border-b ${isOwn ? 'border-[#7a1f2b]/20' : 'border-zinc-700/50'}`}>
+                                <ShoppingCart className="w-4 h-4 text-[#7a1f2b] flex-shrink-0" />
                                 <span className="text-sm font-semibold text-zinc-200">Megrendelés</span>
-                                <span className={`text-[10px] ml-auto ${isOwn ? 'text-[#35a37c]/60' : 'text-zinc-500'}`}>{formatRelativeTime(msg.created_at)}</span>
+                                <span className={`text-[10px] ml-auto ${isOwn ? 'text-[#7a1f2b]/60' : 'text-zinc-500'}`}>{formatRelativeTime(msg.created_at)}</span>
                               </div>
                               <div className="px-4 py-3 space-y-1.5">
                                 {orderItems.map((item, idx) => (
                                   <div key={idx} className="flex items-center justify-between gap-4 text-sm">
                                     <div className="flex items-center gap-2 min-w-0">
-                                      <Leaf className="w-3 h-3 text-emerald-500 flex-shrink-0" />
+                                      <Leaf className="w-3 h-3 text-[#7a1f2b] flex-shrink-0" />
                                       <span className="text-zinc-200 truncate">{item.name}</span>
                                     </div>
-                                    <span className="font-bold text-[#d4af37] flex-shrink-0">{item.quantity} {item.unit}</span>
+                                    <span className="font-bold text-[#7a1f2b] flex-shrink-0">{item.quantity} {item.unit}</span>
                                   </div>
                                 ))}
                                 {msg.content.includes('Megjegyzés:') && (
@@ -799,7 +799,7 @@ export default function MessagesPage() {
                                   </p>
                                 )}
                                 {msg.content.includes('Becsült összeg:') && (
-                                  <p className="text-xs font-semibold text-[#35a37c] pt-1">
+                                  <p className="text-xs font-semibold text-[#7a1f2b] pt-1">
                                     {msg.content.match(/Becsült összeg: ([\d\s]+ Ft)/)?.[1] ?? ''}
                                   </p>
                                 )}
@@ -808,7 +808,7 @@ export default function MessagesPage() {
                                 <div className="px-4 pb-3">
                                   <button
                                     onClick={() => setConfirmOrderModal({ message: msg, producerId: myProducerId! })}
-                                    className="w-full py-2 rounded-xl bg-[#0e6b4f]/20 hover:bg-[#0e6b4f]/30 border border-[#0e6b4f]/30 text-[#d4af37] text-xs font-semibold transition-all flex items-center justify-center gap-1.5"
+                                    className="w-full py-2 rounded-xl bg-[#7a1f2b]/20 hover:bg-[#7a1f2b]/30 border border-[#7a1f2b]/30 text-[#7a1f2b] text-xs font-semibold transition-all flex items-center justify-center gap-1.5"
                                   >
                                     <CheckCircle2 className="w-3.5 h-3.5" /> Rendelés elfogadása + készlet levonás
                                   </button>
@@ -828,9 +828,9 @@ export default function MessagesPage() {
                     return (
                       <div key={msg.id} className={`flex ${isOwn ? 'justify-end' : 'justify-start'}`}>
                         <div className="max-w-[75%]">
-                          <div className={`px-4 py-2.5 rounded-2xl text-sm ${isOwn ? 'glass-pill-active text-emerald-200 rounded-br-md' : 'glass-pill text-zinc-200 rounded-bl-md'}`}>
+                          <div className={`px-4 py-2.5 rounded-2xl text-sm ${isOwn ? 'glass-pill-active text-[#7a1f2b] rounded-br-md' : 'glass-pill text-zinc-200 rounded-bl-md'}`}>
                             <p className="whitespace-pre-wrap">{msg.content}</p>
-                            <p className={`text-[10px] mt-1 ${isOwn ? 'text-[#35a37c]/60' : 'text-zinc-500'}`}>
+                            <p className={`text-[10px] mt-1 ${isOwn ? 'text-[#7a1f2b]/60' : 'text-zinc-500'}`}>
                               {formatRelativeTime(msg.created_at)}
                             </p>
                           </div>
@@ -871,16 +871,16 @@ export default function MessagesPage() {
 
                 {/* Already reviewed */}
                 {isSold && isBuyer && myReview && (
-                  <div className="mx-4 mb-3 p-3 rounded-2xl bg-[#0e6b4f]/10 border border-[#0e6b4f]/20 flex items-center gap-2">
-                    <BadgeCheck className="w-4 h-4 text-[#35a37c] flex-shrink-0" />
+                  <div className="mx-4 mb-3 p-3 rounded-2xl bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 flex items-center gap-2">
+                    <BadgeCheck className="w-4 h-4 text-[#7a1f2b] flex-shrink-0" />
                     <p className="text-xs text-zinc-400">Már értékelted ezt az eladót — köszönjük!</p>
                   </div>
                 )}
 
                 {/* Sold banner */}
                 {isSold && (
-                  <div className="mx-4 mb-2 p-2.5 rounded-xl bg-[#0e6b4f]/10 border border-[#0e6b4f]/20 text-center">
-                    <p className="text-xs text-[#35a37c] font-semibold flex items-center justify-center gap-1.5">
+                  <div className="mx-4 mb-2 p-2.5 rounded-xl bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-center">
+                    <p className="text-xs text-[#7a1f2b] font-semibold flex items-center justify-center gap-1.5">
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       Ez a hirdetés elkelt — az átadás részleteit itt beszélhetitek meg
                     </p>
@@ -893,7 +893,7 @@ export default function MessagesPage() {
                       placeholder="Írj üzenetet..."
                       className="flex-1 px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm transition-all" />
                     <button type="submit" disabled={sending || !newMessage.trim()}
-                      className="px-4 py-3 glass-pill-active text-[#d4af37] rounded-xl transition-all hover:scale-[1.03] disabled:opacity-50">
+                      className="px-4 py-3 glass-pill-active text-white rounded-xl transition-all hover:scale-[1.03] disabled:opacity-50">
                       <Send className="w-5 h-5" />
                     </button>
                   </div>
@@ -927,14 +927,14 @@ export default function MessagesPage() {
                     ) : (
                       <button
                         onClick={() => listing && navigate(`/listing/${listing.id}`)}
-                        className="text-sm font-semibold text-zinc-100 hover:text-[#35a37c] transition-colors text-left leading-snug"
+                        className="text-sm font-semibold text-zinc-100 hover:text-[#7a1f2b] transition-colors text-left leading-snug"
                       >
                         {productPanel.title}
                       </button>
                     )}
                     <div className="flex items-center gap-1.5">
-                      <Tag className="w-3.5 h-3.5 text-[#35a37c] flex-shrink-0" />
-                      <span className="text-[#35a37c] font-bold text-base">
+                      <Tag className="w-3.5 h-3.5 text-[#7a1f2b] flex-shrink-0" />
+                      <span className="text-[#7a1f2b] font-bold text-base">
                         {productPanel.price ? new Intl.NumberFormat('hu-HU').format(productPanel.price) + ' Ft' : '—'}
                       </span>
                     </div>
@@ -948,7 +948,7 @@ export default function MessagesPage() {
 
                   {/* Status — only for listings, not shop products */}
                   {!productPanel.isShop && (
-                    <div className={`text-xs font-semibold px-3 py-2 rounded-xl border text-center ${isSold ? 'bg-[#0e6b4f]/15 border-[#0e6b4f]/30 text-[#35a37c]' : 'bg-zinc-800/50 border-zinc-700 text-zinc-400'}`}>
+                    <div className={`text-xs font-semibold px-3 py-2 rounded-xl border text-center ${isSold ? 'bg-[#7a1f2b]/15 border-[#7a1f2b]/30 text-[#7a1f2b]' : 'bg-zinc-800/50 border-zinc-700 text-zinc-400'}`}>
                       {isSold ? '✓ Elkelt' : 'Aktív hirdetés'}
                     </div>
                   )}
@@ -957,7 +957,7 @@ export default function MessagesPage() {
                   {isSeller && !isSold && !productPanel.isShop && (
                     <button
                       onClick={() => setShowCloseSale(true)}
-                      className="w-full flex items-center justify-center gap-2 py-3 glass-pill-active text-[#d4af37] rounded-xl text-sm font-medium hover:scale-[1.02] transition-all"
+                      className="w-full flex items-center justify-center gap-2 py-3 glass-pill-active text-white rounded-xl text-sm font-medium hover:scale-[1.02] transition-all"
                     >
                       <CheckCircle2 className="w-4 h-4" />
                       Eladás lezárása
@@ -1006,8 +1006,8 @@ export default function MessagesPage() {
         ) : (
           <div className="flex-1 flex items-center justify-center p-8">
             <div className="text-center max-w-sm">
-              <div className="mx-auto w-16 h-16 rounded-2xl bg-[#0e6b4f]/10 border border-[#0e6b4f]/15 flex items-center justify-center mb-4">
-                <MessageCircle className="w-8 h-8 text-[#0e6b4f]/75" />
+              <div className="mx-auto w-16 h-16 rounded-2xl bg-[#7a1f2b]/10 border border-[#7a1f2b]/15 flex items-center justify-center mb-4">
+                <MessageCircle className="w-8 h-8 text-[#7a1f2b]/75" />
               </div>
               <p className="text-zinc-200 font-semibold">PiacPro Chat</p>
               <p className="text-zinc-500 text-sm mt-2 leading-relaxed">Válassz egy beszélgetést bal oldalon, vagy írj valakinek egy hirdetésről.</p>
