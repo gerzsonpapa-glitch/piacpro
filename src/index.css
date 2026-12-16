@@ -3863,3 +3863,6 @@ h2{font-size:clamp(1.8rem,3vw,2.6rem);line-height:1.1;font-weight:800}
 h3{font-size:1.25rem;font-weight:750}
 p{line-height:1.65}
 button{border-radius:999px!important;padding:.8rem 1.2rem}
+main{max-width:1280px;margin:0 auto;padding:2rem 1.25rem}
+.glass,.glass-strong{border-radius:1.75rem!important;padding:1.5rem}
+img{border-radius:1.25rem}
