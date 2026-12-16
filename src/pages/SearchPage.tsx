@@ -194,6 +194,7 @@ export default function SearchPage() {
   const [listings, setListings] = useState<Listing[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [showFilters, setShowFilters] = useState(false);
 
   useEffect(() => {
@@ -211,7 +212,7 @@ export default function SearchPage() {
       .then(({ data }) => setCategories(data || []));
   }, []);
 
-  useEffect(() => { fetchListings(); }, [query, categorySlug, locationFilter, nearSettlement, radiusKm, minPrice, maxPrice, sortBy, statusFilter]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const t=setTimeout(fetchListings,350); return ()=>clearTimeout(t); }, [query, categorySlug, locationFilter, nearSettlement, radiusKm, minPrice, maxPrice, sortBy, statusFilter]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function fetchListings() {
     setLoading(true);
@@ -222,7 +223,7 @@ export default function SearchPage() {
       .neq('status', 'deleted');
 
     if (statusFilter) dbQuery = dbQuery.eq('status', statusFilter);
-    if (query) dbQuery = dbQuery.or(`title.ilike.%${query}%,description.ilike.%${query}%`);
+    const safeQuery = query.trim().replace(/[%_,()]/g, ' '); if (safeQuery) dbQuery = dbQuery.or(`title.ilike.%${safeQuery}%,description.ilike.%${safeQuery}%`);
 
     if (categorySlug) {
       let cats = categories;
@@ -249,7 +250,7 @@ export default function SearchPage() {
       default: dbQuery = dbQuery.order('created_at', { ascending: false });
     }
 
-    const { data } = await dbQuery.limit(200);
+    const { data, error: dbError } = await dbQuery.limit(200); setError(dbError ? 'A keresés most nem sikerült. Próbáld újra.' : '');
     let rows = (data || []).map(normalizeListingAuction);
     const center = findSettlement(nearSettlement);
     if (center) {
@@ -466,7 +467,7 @@ export default function SearchPage() {
       {/* Results */}
       <div>
         <p className="text-sm text-zinc-500 mb-4">
-          {loading ? 'Keresés...' : `${listings.length} hirdetés`}
+          {error || (loading ? 'Keresés...' : `${listings.length} hirdetés`)}
         </p>
         {loading ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
