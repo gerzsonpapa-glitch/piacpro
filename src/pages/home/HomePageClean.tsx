@@ -1,75 +1,396 @@
 import { useEffect, useState } from 'react';
-import { Briefcase, Gavel, Leaf, MapPin, PlusCircle, Search, ShieldCheck, Store } from 'lucide-react';
+import {
+  ArrowRight, BadgeCheck, Briefcase, Gavel, Leaf, MapPin,
+  MessageCircle, Search, Store, Tag,
+} from 'lucide-react';
 import { supabase } from '../../lib/supabase';
-import type { Listing } from '../../lib/types';
+import type { Job, Listing, Producer } from '../../lib/types';
+import { formatPrice, normalizeListingAuction } from '../../lib/utils';
 import ListingCard from '../../components/ListingCard';
 import { useRouter } from '../../lib/router';
 import { useSEO, SEO_PAGES } from '../../lib/seo';
 
-const CATEGORIES = [
-  { label: 'Hirdetések', desc: 'Vegyél és adj el', path: '/search', Icon: Search },
-  { label: 'Aukciók', desc: 'Licitálj jó áron', path: '/auctions', Icon: Gavel },
-  { label: 'Állások', desc: 'Munka a közeledben', path: '/jobs', Icon: Briefcase },
-  { label: 'Vállalkozások', desc: 'Szakemberek és cégek', path: '/helyi-vallalkozasok', Icon: Store },
-  { label: 'Termelők', desc: 'Helyi termékek', path: '/producers', Icon: Leaf },
-  { label: 'Ötletfal', desc: 'Szólj bele a PiacProba', path: '/otletfal', Icon: ShieldCheck },
+/*
+  PiacPro nyitóoldal — a jóváhagyott referenciakép szerint:
+  elefántcsont alap, bordó elsődleges szín, serif címsorok,
+  magyar népi motívum finoman, mézes hero-kép, valódi adatok.
+  Hamis statisztika és kitalált termelő nincs az oldalon.
+*/
+
+const BURGUNDY = '#7a1f2b';
+const INK = '#211d1a';
+const CREAM = '#f7f1e7';
+const LINE = '#e3d5bd';
+const SERIF = "Georgia, 'Times New Roman', serif";
+
+const NAV = [
+  { label: 'Hirdetések', path: '/search', Icon: Tag },
+  { label: 'Aukciók', path: '/auctions', Icon: Gavel },
+  { label: 'Állások', path: '/jobs', Icon: Briefcase },
+  { label: 'Helyi vállalkozások', path: '/helyi-vallalkozasok', Icon: Store },
+  { label: 'Termelők', path: '/producers', Icon: Leaf },
+  { label: 'Ötletfal', path: '/otletfal', Icon: MessageCircle },
 ];
+
+function FolkMark({ size = 22 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M12 2 L22 12 L12 22 L2 12 Z" stroke={BURGUNDY} strokeWidth="1.4" />
+      <path d="M12 6.5 L17.5 12 L12 17.5 L6.5 12 Z" stroke={BURGUNDY} strokeWidth="1.2" />
+      <circle cx="12" cy="12" r="1.6" fill={BURGUNDY} />
+    </svg>
+  );
+}
+
+function SectionTitle({ children, action, onAction }: {
+  children: React.ReactNode; action?: string; onAction?: () => void;
+}) {
+  return (
+    <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h2 style={{ fontFamily: SERIF, color: INK, fontSize: 'clamp(1.7rem,3vw,2.3rem)', fontWeight: 600, lineHeight: 1.1 }}>
+          {children}
+        </h2>
+        <div className="mt-2 flex items-center gap-2" aria-hidden="true">
+          <span style={{ height: 1, width: 56, background: BURGUNDY, display: 'inline-block' }} />
+          <FolkMark size={13} />
+          <span style={{ height: 1, width: 56, background: LINE, display: 'inline-block' }} />
+        </div>
+      </div>
+      {action && onAction && (
+        <button onClick={onAction} className="inline-flex items-center gap-1.5 text-sm font-semibold"
+          style={{ color: BURGUNDY, background: 'transparent', padding: '0.4rem 0.2rem' }}>
+          {action} <ArrowRight className="h-4 w-4" />
+        </button>
+      )}
+    </div>
+  );
+}
 
 export default function HomePageClean() {
   useSEO(SEO_PAGES.home);
   const { navigate } = useRouter();
   const [query, setQuery] = useState('');
+  const [near, setNear] = useState('');
   const [listings, setListings] = useState<Listing[]>([]);
+  const [auction, setAuction] = useState<Listing | null>(null);
+  const [jobs, setJobs] = useState<Job[]>([]);
+  const [producer, setProducer] = useState<Producer | null>(null);
+  const [heroOk, setHeroOk] = useState(true);
 
   useEffect(() => {
-    supabase.from('listings').select('*, seller:profiles(*)').eq('status', 'active').eq('listing_type', 'regular').order('created_at', { ascending: false }).limit(8)
-      .then(({ data }) => setListings((data as Listing[]) || []));
+    let alive = true;
+    (async () => {
+      const [fresh, auctions, jobRows, producers] = await Promise.all([
+        supabase.from('listings').select('*, seller:profiles(*)')
+          .eq('status', 'active').eq('listing_type', 'regular')
+          .order('created_at', { ascending: false }).limit(4),
+        supabase.from('listings').select('*, seller:profiles(*), auction:auctions(*)')
+          .eq('status', 'active').eq('listing_type', 'auction')
+          .order('created_at', { ascending: false }).limit(1),
+        supabase.from('jobs').select('*')
+          .eq('status', 'active').eq('moderation_status', 'active')
+          .gt('expires_at', new Date().toISOString())
+          .order('created_at', { ascending: false }).limit(3),
+        supabase.from('producers').select('*')
+          .order('is_verified', { ascending: false })
+          .order('avg_rating', { ascending: false }).limit(1),
+      ]);
+      if (!alive) return;
+      setListings((fresh.data as Listing[]) || []);
+      const firstAuction = (auctions.data as Listing[] | null)?.[0];
+      setAuction(firstAuction ? normalizeListingAuction(firstAuction) : null);
+      setJobs((jobRows.data as Job[]) || []);
+      setProducer(((producers.data as Producer[] | null)?.[0]) ?? null);
+    })();
+    return () => { alive = false; };
   }, []);
 
-  return (
-    <div className="mx-auto w-full max-w-6xl px-3 pb-16 sm:px-4">
-      <section className="relative overflow-hidden rounded-[2rem] border border-white/10 bg-[#0d1f18]">
-        <div className="absolute inset-0" style={{background:'radial-gradient(600px 300px at 20% 0%,rgba(14,107,79,.55),transparent 60%),radial-gradient(500px 260px at 90% 10%,rgba(155,34,38,.28),transparent 55%),linear-gradient(160deg,#0d1f18,#07130f 70%)'}} />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#07130f] via-[#07130f]/75 to-transparent" />
-        <div className="relative px-5 py-14 text-center sm:px-10 sm:py-20">
-          <p className="text-sm font-bold uppercase tracking-[0.2em] text-[#7a1f2b]">🇭🇺 Magyar közösségi piactér</p>
-          <h1 className="mx-auto mt-4 max-w-3xl text-4xl font-black leading-tight text-[#1c1c1e] sm:text-6xl">A magyarok piactere. Közelben, egy helyen.</h1>
-          <p className="mx-auto mt-4 max-w-2xl text-base text-zinc-300 sm:text-lg">Adj el, vegyél, találj munkát, szakembert vagy helyi termelőt — egyszerűen, reklám nélkül.</p>
-          <form className="mx-auto mt-8 flex max-w-2xl gap-2 rounded-2xl bg-[#12261c] p-2 border border-[#d4af37]/30 shadow-2xl" onSubmit={(e) => { e.preventDefault(); navigate(`/search?q=${encodeURIComponent(query.trim())}`); }}>
-            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Mit keresel? Pl. kanapé, munka, villanyszerelő…" className="min-w-0 flex-1 px-3 text-base text-[#1c1c1e] outline-none" />
-            <button className="flex items-center gap-2 rounded-xl bg-[#7a1f2b] px-4 py-3 font-bold text-[#1c1c1e]"><Search className="h-5 w-5" /><span className="hidden sm:inline">Keresés</span></button>
-          </form>
-          <div className="mt-5 flex flex-wrap justify-center gap-3">
-            <button onClick={() => navigate('/create')} className="flex items-center gap-2 rounded-full bg-[#7a1f2b] px-5 py-3 font-bold text-[#1c1c1e]"><PlusCircle className="h-5 w-5" /> Hirdetést adok fel ingyen</button>
-            <button onClick={() => navigate('/search')} className="flex items-center gap-2 rounded-full border border-white/25 bg-black/25 px-5 py-3 font-bold text-[#1c1c1e] backdrop-blur"><MapPin className="h-5 w-5" /> Közelben keresek</button>
-          </div>
-        </div>
-      </section>
+  function submitSearch(e: React.FormEvent) {
+    e.preventDefault();
+    const params = new URLSearchParams();
+    if (query.trim()) params.set('q', query.trim());
+    if (near.trim()) params.set('near', near.trim());
+    navigate(`/search${params.toString() ? `?${params.toString()}` : ''}`);
+  }
 
-      <section className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-3">
-        {CATEGORIES.map(({ label, desc, path, Icon }) => (
-          <button key={path} onClick={() => navigate(path)} className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 text-left transition hover:border-[#d4af37]/60 hover:bg-white/[0.06]">
-            <Icon className="h-7 w-7 text-[#35a37c]" />
-            <span className="mt-3 block text-lg font-bold text-[#1c1c1e]">{label}</span>
-            <span className="text-sm text-zinc-400">{desc}</span>
+  const salary = (job: Job) => {
+    if (job.salary_min && job.salary_max) return `${formatPrice(job.salary_min)} – ${formatPrice(job.salary_max)} / hó`;
+    if (job.salary_min) return `${formatPrice(job.salary_min)} / hó-tól`;
+    if (job.salary_max) return `${formatPrice(job.salary_max)} / hó-ig`;
+    return 'Bér megegyezés szerint';
+  };
+
+  return (
+    <div style={{ background: CREAM, color: INK }}>
+      <nav aria-label="Fő területek" className="mx-auto flex w-full max-w-[1280px] flex-wrap items-center gap-x-1 gap-y-1 px-4 pt-3 sm:px-6"
+        style={{ borderBottom: `1px solid ${LINE}` }}>
+        {NAV.map(({ label, path, Icon }, i) => (
+          <button key={path} onClick={() => navigate(path)}
+            className="inline-flex items-center gap-2 text-[15px]"
+            style={{
+              color: i === 0 ? BURGUNDY : INK, fontWeight: i === 0 ? 700 : 500,
+              background: 'transparent', padding: '0.65rem 0.8rem',
+              borderRight: i < NAV.length - 1 ? `1px solid ${LINE}` : 'none',
+              borderRadius: 0,
+            }}>
+            <Icon className="h-[18px] w-[18px]" style={{ color: BURGUNDY }} />
+            {label}
           </button>
         ))}
+        <span className="ml-auto hidden items-center gap-3 pb-2 text-sm lg:inline-flex" style={{ color: '#6b5f52' }}>
+          <FolkMark size={15} /> Magyar piac. Minőség. Közösség. <FolkMark size={15} />
+        </span>
+      </nav>
+
+      <section className="mx-auto grid w-full max-w-[1280px] items-center gap-10 px-4 pb-14 pt-10 sm:px-6 lg:grid-cols-2 lg:pt-14"
+        style={{ margin: 0 }}>
+        <div>
+          <p className="flex items-center gap-3 text-[13px] font-bold uppercase" style={{ color: BURGUNDY, letterSpacing: '0.28em' }}>
+            <span style={{ height: 1, width: 34, background: BURGUNDY, display: 'inline-block' }} />
+            PiacPro — Magyarország piactere
+          </p>
+          <h1 style={{ fontFamily: SERIF, fontSize: 'clamp(2.9rem,6.2vw,5rem)', lineHeight: 1.04, fontWeight: 600, marginTop: 18 }}>
+            A magyarok{' '}
+            <em style={{ color: BURGUNDY, fontStyle: 'italic' }}>piactere</em>
+          </h1>
+          <div className="mt-4 flex items-center gap-2" aria-hidden="true">
+            <span style={{ height: 1, width: 110, background: LINE, display: 'inline-block' }} />
+            <FolkMark size={16} />
+            <span style={{ height: 1, width: 110, background: LINE, display: 'inline-block' }} />
+          </div>
+          <p className="mt-5 max-w-xl text-[17px] leading-relaxed" style={{ color: '#4a4239' }}>
+            Fedezd fel a legjobb hirdetéseket, aukciókat, állásokat és helyi
+            termelőket — egy helyen, minőségi és hiteles módon.
+          </p>
+
+          <form onSubmit={submitSearch}
+            className="mt-7 flex max-w-xl flex-col gap-2 rounded-full p-1.5 sm:flex-row sm:items-center"
+            style={{ background: '#fffdf8', border: `1px solid ${LINE}`, boxShadow: '0 14px 36px rgba(90,60,30,.10)' }}>
+            <label className="flex min-w-0 flex-1 items-center gap-2 px-3">
+              <Search className="h-5 w-5 shrink-0" style={{ color: BURGUNDY }} />
+              <input value={query} onChange={(e) => setQuery(e.target.value)}
+                placeholder="Mit keresel? Pl. kerámia, asztal, állás, méz…"
+                className="min-w-0 flex-1 bg-transparent py-2.5 text-[15px] outline-none"
+                style={{ border: 'none', background: 'transparent' }} />
+            </label>
+            <label className="flex items-center gap-2 px-3 sm:border-l" style={{ borderColor: LINE }}>
+              <MapPin className="h-5 w-5 shrink-0" style={{ color: BURGUNDY }} />
+              <input value={near} onChange={(e) => setNear(e.target.value)}
+                placeholder="Közelben keresek"
+                className="w-36 bg-transparent py-2.5 text-[15px] outline-none"
+                style={{ border: 'none', background: 'transparent' }} />
+            </label>
+            <button type="submit" className="shrink-0 rounded-full px-6 py-3 font-bold text-white"
+              style={{ background: BURGUNDY }}>
+              Keresés
+            </button>
+          </form>
+
+          <div className="mt-6 flex flex-wrap gap-3">
+            <button onClick={() => navigate('/search')}
+              className="inline-flex items-center gap-2 rounded-full px-6 py-3.5 font-bold text-white"
+              style={{ background: BURGUNDY }}>
+              Hirdetések felfedezése <ArrowRight className="h-4 w-4" />
+            </button>
+            <button onClick={() => navigate('/search')}
+              className="inline-flex items-center gap-2 rounded-full px-6 py-3.5 font-bold"
+              style={{ color: BURGUNDY, border: `1.5px solid ${BURGUNDY}`, background: 'transparent' }}>
+              <MapPin className="h-4 w-4" /> Közelben keresek
+            </button>
+          </div>
+
+          <dl className="mt-10 grid max-w-xl grid-cols-3">
+            {[
+              ['Ingyenes', 'hirdetésfeladás'],
+              ['Reklámmentes', 'magyar közösség'],
+              ['Helyi', 'termelők és szakemberek'],
+            ].map(([big, small], i) => (
+              <div key={big} className="pr-4" style={{ borderLeft: i ? `1px solid ${LINE}` : 'none', paddingLeft: i ? 18 : 0 }}>
+                <dt style={{ fontFamily: SERIF, fontSize: '1.55rem', fontWeight: 600 }}>{big}</dt>
+                <dd className="text-sm" style={{ color: '#6b5f52' }}>{small}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+
+        <div className="relative">
+          <div className="overflow-hidden" style={{ borderRadius: 22, boxShadow: '0 30px 70px rgba(90,60,30,.22)', background: '#e9dcc3', aspectRatio: '4 / 3' }}>
+            {heroOk ? (
+              <img src="/piacpro-hero-mezes.jpg"
+                alt="Magyar kerámia kancsó, akácméz és friss paradicsom hímzett terítőn"
+                className="h-full w-full object-cover"
+                onError={() => setHeroOk(false)} />
+            ) : (
+              <div className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center"
+                style={{ background: 'linear-gradient(150deg,#f3e7cf,#e7d3ac)' }}>
+                <FolkMark size={44} />
+                <p style={{ fontFamily: SERIF, fontSize: '1.6rem', color: BURGUNDY }}>Helyi termelők, magyar minőség</p>
+              </div>
+            )}
+          </div>
+          <button onClick={() => navigate('/producers')}
+            className="absolute -bottom-5 left-4 flex max-w-[92%] items-center gap-3 rounded-2xl px-4 py-3 text-left sm:left-8"
+            style={{ background: '#fffdf8', border: `1px solid ${LINE}`, boxShadow: '0 18px 44px rgba(90,60,30,.18)' }}>
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
+              style={{ background: '#f3e7cf', color: BURGUNDY }}>
+              <Leaf className="h-5 w-5" />
+            </span>
+            <span>
+              <span className="flex items-center gap-1.5 font-bold">
+                {producer ? producer.name : 'Helyi termelők'}
+                {producer?.is_verified && <BadgeCheck className="h-4 w-4" style={{ color: BURGUNDY }} />}
+              </span>
+              <span className="block text-sm" style={{ color: '#6b5f52' }}>
+                {producer
+                  ? `${producer.location || 'Magyarország'} • Termelő${producer.review_count ? ` • ${producer.avg_rating.toFixed(1)} (${producer.review_count} értékelés)` : ''}`
+                  : 'Ismerd meg a környék termelőit'}
+              </span>
+            </span>
+            <FolkMark size={20} />
+          </button>
+        </div>
       </section>
 
-      <section className="mt-12">
-        <div className="mb-4 flex items-end justify-between gap-3">
-          <div><h2 className="text-2xl font-black text-[#1c1c1e]">Friss hirdetések</h2><p className="text-sm text-zinc-400">A legújabb ajánlatok a közösségtől.</p></div>
-          <button onClick={() => navigate('/search')} className="shrink-0 font-bold text-[#35a37c]">Összes →</button>
-        </div>
+      <section className="mx-auto w-full max-w-[1280px] px-4 pb-4 pt-10 sm:px-6" style={{ margin: 0 }}>
+        <SectionTitle action="Összes hirdetés megtekintése" onAction={() => navigate('/search')}>
+          Friss hirdetések
+        </SectionTitle>
         {listings.length ? (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">{listings.map((listing) => <ListingCard key={listing.id} listing={listing} />)}</div>
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {listings.map((listing) => <ListingCard key={listing.id} listing={listing} />)}
+          </div>
         ) : (
-          <div className="rounded-2xl border border-dashed border-white/15 bg-white/[0.02] p-8 text-center">
-            <p className="text-lg font-bold text-[#1c1c1e]">Te lehetsz az első hirdető.</p>
-            <p className="mt-1 text-sm text-zinc-400">Add fel ingyen, pár perc alatt.</p>
-            <button onClick={() => navigate('/create')} className="mt-4 rounded-full bg-[#7a1f2b] px-5 py-3 font-bold text-[#1c1c1e]">Hirdetés feladása</button>
+          <div className="rounded-3xl px-6 py-12 text-center" style={{ background: '#fffdf8', border: `1px dashed ${LINE}` }}>
+            <div className="flex justify-center"><FolkMark size={30} /></div>
+            <p className="mt-3 text-xl font-bold" style={{ fontFamily: SERIF }}>Te lehetsz az első hirdető.</p>
+            <p className="mt-1 text-[15px]" style={{ color: '#6b5f52' }}>Add fel ingyen, pár perc alatt — reklám nélkül.</p>
+            <button onClick={() => navigate('/create')} className="mt-5 rounded-full px-6 py-3 font-bold text-white" style={{ background: BURGUNDY }}>
+              Hirdetés feladása
+            </button>
           </div>
         )}
+      </section>
+
+      <section className="mx-auto grid w-full max-w-[1280px] gap-5 px-4 pb-16 pt-10 sm:px-6 lg:grid-cols-3" style={{ margin: 0 }}>
+        <div className="rounded-3xl p-5" style={{ background: '#fffdf8', border: `1px solid ${LINE}` }}>
+          <div className="mb-4 flex items-start justify-between gap-3">
+            <div>
+              <h3 className="flex items-center gap-2" style={{ fontFamily: SERIF, fontSize: '1.45rem', fontWeight: 600 }}>
+                <Gavel className="h-5 w-5" style={{ color: BURGUNDY }} /> Aukciók
+              </h3>
+              <p className="text-sm" style={{ color: '#6b5f52' }}>Kiemelt aukció</p>
+            </div>
+            <button onClick={() => navigate('/auctions')} className="inline-flex items-center gap-1 text-sm font-semibold"
+              style={{ color: BURGUNDY, background: 'transparent', padding: '0.3rem 0.1rem' }}>
+              Összes aukció <ArrowRight className="h-4 w-4" />
+            </button>
+          </div>
+          {auction ? (
+            <button onClick={() => navigate(`/auction/${auction.id}`)} className="block w-full text-left"
+              style={{ background: 'transparent', padding: 0, borderRadius: 16 }}>
+              {auction.images?.[0] && (
+                <img src={auction.images[0]} alt={auction.title}
+                  className="mb-4 h-44 w-full object-cover" style={{ borderRadius: 16 }} />
+              )}
+              <span className="block text-lg font-bold" style={{ fontFamily: SERIF }}>{auction.title}</span>
+              <span className="mt-1 block text-sm" style={{ color: '#6b5f52' }}>
+                {auction.location || 'Magyarország'}
+                {auction.auction?.bid_count ? ` • ${auction.auction.bid_count} licit` : ' • Első licit indítja'}
+              </span>
+              <span className="mt-3 flex items-center justify-between gap-3">
+                <span style={{ fontFamily: SERIF, fontSize: '1.6rem', fontWeight: 700, color: BURGUNDY }}>
+                  {formatPrice(auction.auction?.current_price ?? auction.price)}
+                </span>
+                <span className="rounded-full px-5 py-2.5 font-bold text-white" style={{ background: BURGUNDY }}>Licitálok</span>
+              </span>
+            </button>
+          ) : (
+            <div className="py-6 text-center">
+              <p className="font-bold" style={{ fontFamily: SERIF, fontSize: '1.15rem' }}>Még nincs élő aukció.</p>
+              <p className="mt-1 text-sm" style={{ color: '#6b5f52' }}>Indítsd el az elsőt a hirdetésedből.</p>
+              <button onClick={() => navigate('/auctions')} className="mt-4 rounded-full px-5 py-2.5 font-bold text-white" style={{ background: BURGUNDY }}>
+                Aukció indítása
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div className="rounded-3xl p-5" style={{ background: '#fffdf8', border: `1px solid ${LINE}` }}>
+          <div className="mb-4 flex items-start justify-between gap-3">
+            <div>
+              <h3 className="flex items-center gap-2" style={{ fontFamily: SERIF, fontSize: '1.45rem', fontWeight: 600 }}>
+                <Briefcase className="h-5 w-5" style={{ color: BURGUNDY }} /> Állások
+              </h3>
+              <p className="text-sm" style={{ color: '#6b5f52' }}>Friss lehetőségek</p>
+            </div>
+            <button onClick={() => navigate('/jobs')} className="inline-flex items-center gap-1 text-sm font-semibold"
+              style={{ color: BURGUNDY, background: 'transparent', padding: '0.3rem 0.1rem' }}>
+              Összes állás <ArrowRight className="h-4 w-4" />
+            </button>
+          </div>
+          {jobs.length ? (
+            <ul>
+              {jobs.map((job) => (
+                <li key={job.id} style={{ borderTop: `1px solid ${LINE}` }}>
+                  <button onClick={() => navigate('/jobs')} className="flex w-full items-center gap-3 py-3.5 text-left"
+                    style={{ background: 'transparent', paddingLeft: 0, paddingRight: 0, borderRadius: 0 }}>
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl font-bold"
+                      style={{ background: '#f3e7cf', color: BURGUNDY, fontFamily: SERIF }}>
+                      {(job.company || job.title || 'P').slice(0, 2)}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-bold">{job.title}</span>
+                      <span className="block truncate text-sm" style={{ color: '#6b5f52' }}>
+                        {job.company}{job.location ? ` • ${job.location}` : ''}{job.remote ? ' • Távmunka' : ''}
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-right text-sm font-semibold" style={{ color: BURGUNDY }}>{salary(job)}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="py-6 text-center">
+              <p className="font-bold" style={{ fontFamily: SERIF, fontSize: '1.15rem' }}>Még nincs friss állás.</p>
+              <p className="mt-1 text-sm" style={{ color: '#6b5f52' }}>Munkaadóként ingyen feladhatod az elsőt.</p>
+              <button onClick={() => navigate('/jobs')} className="mt-4 rounded-full px-5 py-2.5 font-bold text-white" style={{ background: BURGUNDY }}>
+                Állás feladása
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div className="overflow-hidden rounded-3xl" style={{ background: '#fffdf8', border: `1px solid ${LINE}` }}>
+          <div className="relative">
+            {heroOk ? (
+              <img src="/piacpro-hero-mezes.jpg" alt="Akácméz és magyar kerámia"
+                className="h-48 w-full object-cover" style={{ objectPosition: '78% 50%' }}
+                onError={() => setHeroOk(false)} />
+            ) : (
+              <div className="flex h-48 items-center justify-center" style={{ background: 'linear-gradient(150deg,#f3e7cf,#e7d3ac)' }}>
+                <FolkMark size={40} />
+              </div>
+            )}
+            <span className="absolute left-4 top-4 rounded-full px-3 py-1 text-xs font-bold text-white" style={{ background: BURGUNDY }}>
+              Termelők a PiacPrón
+            </span>
+          </div>
+          <div className="p-5">
+            <h3 style={{ fontFamily: SERIF, fontSize: '1.45rem', fontWeight: 600 }}>
+              {producer ? producer.name : 'Helyi termelők'}
+            </h3>
+            <p className="mt-1 text-sm" style={{ color: '#6b5f52' }}>
+              {producer
+                ? `${producer.location || 'Magyarország'}${producer.bio ? ` • ${producer.bio.slice(0, 90)}` : ''}`
+                : 'Kézműves mézek, szezonális befőttek és friss termékek közvetlenül a termelőtől.'}
+            </p>
+            <button onClick={() => navigate('/producers')}
+              className="mt-4 w-full rounded-full px-5 py-3 font-bold text-white" style={{ background: BURGUNDY }}>
+              {producer ? 'Termelő megtekintése' : 'Termelők felfedezése'}
+            </button>
+          </div>
+        </div>
       </section>
     </div>
   );

@@ -1,6 +1,6 @@
 import { useAuth } from '../contexts/AuthContext';
 import { useRouter } from '../lib/router';
-import { Search, Menu, X, ShoppingBag } from 'lucide-react';
+import { Search, Menu, X, ShoppingBag, Mail, Plus } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import DeveloperModeBar from './DeveloperModeBar';
@@ -79,7 +79,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="min-h-screen text-zinc-100 relative" style={{ background: isHome ? '#07130f' : config.theme.background }} data-world-zone={activeZone?.id ?? 'hub'}>
+    <div className="min-h-screen relative" style={{ background: '#f7f1e7' }} data-world-zone={activeZone?.id ?? 'hub'}>
 
       
       
@@ -100,18 +100,18 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       {/* ── NAVBAR ───────────────────────────────────────────────── */}
       <header className="sticky top-0 z-50 transition-all duration-500"
         style={navTransparent ? {
-          background: 'linear-gradient(to bottom, rgba(7,19,15,0.42) 0%, rgba(7,19,15,0.12) 70%, transparent 100%)',
-          borderBottom: '1px solid transparent',
+          background: 'rgba(247,241,231,0.97)',
+          borderBottom: '1px solid #e3d5bd',
         } : {
-          background: 'rgba(7,19,15,0.94)',
-          borderBottom: '1px solid rgba(14,107,79,0.1)',
+          background: 'rgba(247,241,231,0.97)',
+          borderBottom: '1px solid #e3d5bd',
           backdropFilter: 'blur(48px) saturate(200%) brightness(1.02)',
           WebkitBackdropFilter: 'blur(48px) saturate(200%) brightness(1.02)',
-          boxShadow: '0 4px 40px rgba(0,0,0,0.55), 0 1px 0 rgba(14,107,79,0.06) inset',
+          boxShadow: '0 8px 30px rgba(90,60,30,.08)',
         }}>
         {!navTransparent && (
           <div className="absolute top-0 left-0 right-0 h-[1px]"
-            style={{ background: 'linear-gradient(90deg, transparent 0%, rgba(14,107,79,0.5) 30%, rgba(14,107,79,0.9) 50%, rgba(14,107,79,0.5) 70%, transparent 100%)' }} />
+            style={{ background: 'linear-gradient(90deg, transparent 0%, rgba(122,31,43,0.45) 30%, rgba(122,31,43,0.8) 50%, rgba(122,31,43,0.45) 70%, transparent 100%)' }} />
         )}
         <div className="max-w-[1440px] mx-auto px-3 sm:px-4 w-full">
         <div className="flex items-center gap-2 sm:gap-3 min-h-[52px] h-auto py-1.5 min-w-0 w-full">
@@ -119,18 +119,18 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           {/* Logo */}
           <button onClick={() => navigate('/')} className="flex items-center gap-2 hover:opacity-90 transition-opacity flex-shrink-0 group max-w-[42%] sm:max-w-none">
             <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 breathe-green overflow-hidden"
-              style={{ background: '#0b3d2e', border: '1px solid rgba(212,175,55,0.55)' }}>
+              style={{ background: '#fffdf8', border: '1px solid #e3d5bd' }}>
               {config.media.logoImageUrl ? (
                 <img src={config.media.logoImageUrl} alt="" className="w-full h-full object-cover" />
               ) : (
-                <ShoppingBag className="w-5 h-5 text-[#d4af37]" />
+                <ShoppingBag className="w-5 h-5 text-[#7a1f2b]" />
               )}
             </div>
             <div className="leading-none min-w-0">
-              <div className="text-base lg:text-[18px] font-black tracking-tight truncate" style={{ color: '#fff' }}>
-                Piac<span style={{ color: '#d4af37' }}>Pro</span>
+              <div className="text-xl lg:text-2xl font-semibold tracking-tight truncate" style={{ color: '#211d1a', fontFamily: "Georgia, 'Times New Roman', serif" }}>
+                Piac<span style={{ color: '#7a1f2b' }}>Pro</span>
               </div>
-              <PiacEditable editKey="nav.brandSubtitle" as="div" className="text-[8px] lg:text-[9px] font-bold tracking-[0.12em] uppercase truncate block max-w-[140px] lg:max-w-[200px]" style={{ color: 'rgba(212,175,55,0.75)' }}>
+              <PiacEditable editKey="nav.brandSubtitle" as="div" className="text-[8px] lg:text-[9px] font-bold tracking-[0.12em] uppercase truncate block max-w-[140px] lg:max-w-[200px]" style={{ color: '#6b5f52' }}>
                 {config.nav.brandSubtitle}
               </PiacEditable>
             </div>
@@ -141,8 +141,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             <form onSubmit={handleSearch} className={`min-w-0 ${wideNavCenter ? 'flex-1 max-w-sm lg:max-w-md' : 'w-full hidden sm:block'}`}>
               <div className={`relative flex items-center rounded-2xl overflow-hidden transition-all duration-300 piac-nav-search ${isHome ? 'piac-nav-search-hero flex' : 'piac-nav-search-compact'}`}
                 style={{
-                  background: isHome ? 'rgba(7,19,15,0.72)' : 'rgba(7,19,15,0.6)',
-                  border: `1px solid ${isHome ? 'rgba(14,107,79,0.22)' : 'rgba(255,255,255,0.08)'}`,
+                  background: '#fffdf8',
+                  border: '1px solid #e3d5bd',
                   backdropFilter: 'blur(24px)',
                 }}>
                 <Search className={`absolute text-zinc-500 pointer-events-none ${isHome ? 'left-3 sm:left-4 w-4 h-4' : 'left-2.5 w-3.5 h-3.5'}`} />
@@ -150,18 +150,18 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                   type="text"
                   value={searchQ}
                   onChange={e => setSearchQ(e.target.value)}
-                  placeholder={isHome ? 'Mit keresel ma?' : 'Keresés az egész oldalon…'}
+                  placeholder={isHome ? 'Mit keresel? Pl. kerámia, asztal, állás, méz…' : 'Keresés az egész oldalon…'}
                   data-piac-edit="nav.searchPlaceholder"
-                  className={`w-full bg-transparent text-zinc-300 placeholder-zinc-600 focus:outline-none min-w-0 ${isHome ? 'pl-9 sm:pl-11 pr-11 sm:pr-14 py-2 sm:py-3 text-xs sm:text-sm' : 'pl-8 pr-3 py-2 text-xs'}`}
+                  className={`w-full bg-transparent placeholder-zinc-500 focus:outline-none min-w-0 ${isHome ? 'pl-9 sm:pl-11 pr-24 sm:pr-28 py-2 sm:py-3 text-xs sm:text-sm' : 'pl-8 pr-3 py-2 text-xs'}`} style={{ color: '#211d1a', border: 'none' }}
                 />
                 {isHome && (
                   <button
                     type="submit"
-                    className="absolute right-1.5 sm:right-2 w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center text-[#07130f] hover:scale-105 transition-transform"
-                    style={{ background: 'linear-gradient(135deg, #0e6b4f, #0b3d2e)', boxShadow: '0 0 16px rgba(14,107,79,0.45)' }}
+                    className="absolute right-1.5 sm:right-2 h-8 sm:h-9 px-4 rounded-full flex items-center justify-center text-white font-bold text-sm hover:scale-105 transition-transform"
+                    style={{ background: '#7a1f2b' }}
                     aria-label="Keresés"
                   >
-                    <Search className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                    Keresés
                   </button>
                 )}
               </div>
@@ -171,6 +171,20 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
           {/* Rendszer menü */}
           <div className="flex items-center gap-1 sm:gap-2 ml-auto flex-shrink-0">
+            {!hideChrome && (
+              <>
+                <button type="button" onClick={() => navigate(user ? '/messages' : '/login')}
+                  className="hidden md:inline-flex items-center gap-2 text-sm font-semibold px-3 py-2"
+                  style={{ color: '#211d1a', background: 'transparent' }}>
+                  <Mail className="w-5 h-5" style={{ color: '#7a1f2b' }} /> Üzenetek
+                </button>
+                <button type="button" onClick={() => navigate('/create')}
+                  className="hidden sm:inline-flex items-center gap-1.5 rounded-full px-5 py-2.5 text-sm font-bold text-white"
+                  style={{ background: '#7a1f2b' }}>
+                  <Plus className="w-4 h-4" /> Hirdetés feladása
+                </button>
+              </>
+            )}
             {user ? (
               <SystemIdentityMenu pendingApps={pendingApps} />
             ) : (
