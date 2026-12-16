@@ -3841,3 +3841,14 @@ button{box-shadow:none!important}
 .text-\[\#d4af37\]{color:#8a6d3b!important}
 button[class*="bg-[#0e6b4f]/20"]{background:#0e3b2e!important;color:#fff!important;border-color:#0e3b2e!important}
 body{background:linear-gradient(180deg,#e9e2d2,#ddd2ba)!important}
+
+/* Teljesen új színvilág: grafit, elefántcsont, bordó */
+body{background:#f4f1ea!important;color:#1c1c1e!important}
+header{background:#17181c!important;color:#fff!important}
+footer{background:#17181c!important;color:#f4f1ea!important}
+h1,h2,h3{color:#1c1c1e!important}
+button[class*="bg-[#0e"],.glass-pill-active{background:#7a1f2b!important;color:#fff!important;border-color:#7a1f2b!important}
+.glass,.glass-strong,.glass-bubble,.world-zone-header{background:#fff!important;border:1px solid #e2ddd2!important;box-shadow:0 16px 40px rgba(28,28,30,.08)!important;color:#1c1c1e!important}
+.glass-pill{background:#fff!important;border:1px solid #ddd6c8!important;color:#1c1c1e!important}
+input,select,textarea{background:#fff!important;color:#1c1c1e!important;border:1px solid #d8d0bf!important}
+a{color:#7a1f2b}
