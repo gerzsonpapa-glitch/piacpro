@@ -28,7 +28,7 @@ function TypingDots() {
           key={i}
           className="w-2 h-2 rounded-full"
           style={{
-            background: '#00d084',
+            background: '#0f766e',
             animation: `pulseDot 1.2s ease-in-out ${i * 0.2}s infinite`,
           }}
         />
@@ -121,8 +121,8 @@ export default function PiacAIChatPage() {
   if (!user) {
     return (
       <div className="max-w-md mx-auto mt-16 text-center space-y-5">
-        <div className="w-16 h-16 mx-auto rounded-2xl flex items-center justify-center" style={{ background: 'rgba(0,208,132,0.1)', border: '1px solid rgba(0,208,132,0.2)' }}>
-          <Lock className="w-8 h-8" style={{ color: '#00d084' }} />
+        <div className="w-16 h-16 mx-auto rounded-2xl flex items-center justify-center" style={{ background: 'rgba(15,118,110,0.1)', border: '1px solid rgba(15,118,110,0.2)' }}>
+          <Lock className="w-8 h-8" style={{ color: '#0f766e' }} />
         </div>
         <div>
           <h2 className="text-xl font-bold text-zinc-100 mb-2">Bejelentkezés szükséges</h2>
@@ -131,7 +131,7 @@ export default function PiacAIChatPage() {
         <div className="flex gap-3 justify-center">
           <button onClick={() => navigate('/login')}
             className="px-6 py-3 rounded-xl font-semibold text-sm transition-all hover:scale-[1.02]"
-            style={{ background: 'linear-gradient(135deg, #00d084, #059669)', color: '#07111f' }}>
+            style={{ background: 'linear-gradient(135deg, #0f766e, #059669)', color: '#07111f' }}>
             Bejelentkezés
           </button>
           <button onClick={() => navigate('/register')}
@@ -197,11 +197,11 @@ export default function PiacAIChatPage() {
         }
       />
 
-      <div className="flex flex-col flex-1 min-h-0 glass rounded-2xl overflow-hidden p-4" style={{ border: '1px solid rgba(0,208,132,0.12)' }}>
+      <div className="flex flex-col flex-1 min-h-0 glass rounded-2xl overflow-hidden p-4" style={{ border: '1px solid rgba(15,118,110,0.12)' }}>
       {/* Chat area */}
       <div
         className="flex-1 overflow-y-auto space-y-4 pr-1 pb-2 min-h-0"
-        style={{ scrollbarWidth: 'thin', scrollbarColor: 'rgba(0,208,132,0.15) transparent' }}
+        style={{ scrollbarWidth: 'thin', scrollbarColor: 'rgba(15,118,110,0.15) transparent' }}
       >
         {messages.map((msg, i) => (
           <div key={i} className={`flex gap-3 ${msg.role === 'user' ? 'flex-row-reverse' : 'flex-row'}`}>
@@ -221,12 +221,12 @@ export default function PiacAIChatPage() {
                 msg.role === 'user' ? 'rounded-tr-md' : 'rounded-tl-md'
               }`}
               style={msg.role === 'user' ? {
-                background: 'linear-gradient(135deg, rgba(0,208,132,0.2), rgba(0,208,132,0.1))',
-                border: '1px solid rgba(0,208,132,0.3)',
+                background: 'linear-gradient(135deg, rgba(15,118,110,0.2), rgba(15,118,110,0.1))',
+                border: '1px solid rgba(15,118,110,0.3)',
                 color: '#e4faf3',
               } : {
                 background: 'rgba(13,27,42,0.85)',
-                border: '1px solid rgba(0,208,132,0.12)',
+                border: '1px solid rgba(15,118,110,0.12)',
                 color: '#d1d5db',
               }}
             >
@@ -245,7 +245,7 @@ export default function PiacAIChatPage() {
             />
             <div
               className="rounded-2xl rounded-tl-md"
-              style={{ background: 'rgba(13,27,42,0.85)', border: '1px solid rgba(0,208,132,0.12)' }}
+              style={{ background: 'rgba(13,27,42,0.85)', border: '1px solid rgba(15,118,110,0.12)' }}
             >
               <TypingDots />
             </div>
@@ -265,7 +265,7 @@ export default function PiacAIChatPage() {
               className="text-xs px-3.5 py-2 rounded-xl transition-all hover:scale-[1.02]"
               style={{
                 background: 'rgba(13,27,42,0.7)',
-                border: '1px solid rgba(0,208,132,0.15)',
+                border: '1px solid rgba(15,118,110,0.15)',
                 color: '#9ca3af',
               }}
             >
@@ -278,7 +278,7 @@ export default function PiacAIChatPage() {
       {/* Input bar */}
       <div
         className="flex gap-2 items-end pt-3 flex-shrink-0"
-        style={{ borderTop: '1px solid rgba(0,208,132,0.1)' }}
+        style={{ borderTop: '1px solid rgba(15,118,110,0.1)' }}
       >
         <textarea
           ref={inputRef}
@@ -291,7 +291,7 @@ export default function PiacAIChatPage() {
           className="flex-1 px-4 py-3 rounded-xl text-sm text-zinc-100 placeholder-zinc-500 resize-none focus:outline-none transition-all"
           style={{
             background: 'rgba(13,27,42,0.8)',
-            border: '1px solid rgba(0,208,132,0.2)',
+            border: '1px solid rgba(15,118,110,0.2)',
             maxHeight: '120px',
           }}
           onInput={(e) => {
@@ -306,13 +306,13 @@ export default function PiacAIChatPage() {
           className="flex-shrink-0 w-11 h-11 rounded-xl flex items-center justify-center transition-all disabled:opacity-40 disabled:cursor-not-allowed hover:scale-[1.05] active:scale-95"
           style={{
             background: input.trim() && !loading
-              ? 'linear-gradient(135deg, #00d084, #059669)'
-              : 'rgba(0,208,132,0.1)',
-            border: '1px solid rgba(0,208,132,0.3)',
-            boxShadow: input.trim() && !loading ? '0 0 16px rgba(0,208,132,0.35)' : 'none',
+              ? 'linear-gradient(135deg, #0f766e, #059669)'
+              : 'rgba(15,118,110,0.1)',
+            border: '1px solid rgba(15,118,110,0.3)',
+            boxShadow: input.trim() && !loading ? '0 0 16px rgba(15,118,110,0.35)' : 'none',
           }}
         >
-          <Send className="w-4 h-4 text-[#07111f]" style={{ color: input.trim() && !loading ? '#07111f' : '#00d084' }} />
+          <Send className="w-4 h-4 text-[#07111f]" style={{ color: input.trim() && !loading ? '#07111f' : '#0f766e' }} />
         </button>
       </div>
       </div>

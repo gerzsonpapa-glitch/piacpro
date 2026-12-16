@@ -24,22 +24,22 @@ export default function ListingCard({ listing, priority = false }: { listing: Li
       className="group text-left w-full overflow-hidden relative"
       style={{
         borderRadius: '18px',
-        background: 'linear-gradient(150deg, rgba(0,208,132,0.055) 0%, rgba(10,22,38,0.8) 45%, rgba(7,17,31,0.85) 100%)',
-        border: '1px solid rgba(0,230,118,0.12)',
-        boxShadow: 'inset 0 1px 0 rgba(0,230,118,0.08), 0 2px 16px -4px rgba(0,0,0,0.55)',
+        background: 'linear-gradient(150deg, rgba(15,118,110,0.055) 0%, rgba(10,22,38,0.8) 45%, rgba(7,17,31,0.85) 100%)',
+        border: '1px solid rgba(15,118,110,0.12)',
+        boxShadow: 'inset 0 1px 0 rgba(15,118,110,0.08), 0 2px 16px -4px rgba(0,0,0,0.55)',
         transition: 'all 0.3s cubic-bezier(0.22,1,0.36,1)',
       }}
       onMouseEnter={(e) => {
         const el = e.currentTarget;
         el.style.transform = 'translateY(-5px) scale(1.012)';
-        el.style.boxShadow = 'inset 0 1px 0 rgba(0,208,132,0.14), 0 24px 56px -8px rgba(0,0,0,0.75), 0 0 32px rgba(0,208,132,0.09)';
-        el.style.borderColor = 'rgba(0,208,132,0.22)';
+        el.style.boxShadow = 'inset 0 1px 0 rgba(15,118,110,0.14), 0 24px 56px -8px rgba(0,0,0,0.75), 0 0 32px rgba(15,118,110,0.09)';
+        el.style.borderColor = 'rgba(15,118,110,0.22)';
       }}
       onMouseLeave={(e) => {
         const el = e.currentTarget;
         el.style.transform = '';
-        el.style.boxShadow = 'inset 0 1px 0 rgba(0,208,132,0.08), 0 2px 16px -4px rgba(0,0,0,0.55)';
-        el.style.borderColor = 'rgba(0,208,132,0.1)';
+        el.style.boxShadow = 'inset 0 1px 0 rgba(15,118,110,0.08), 0 2px 16px -4px rgba(0,0,0,0.55)';
+        el.style.borderColor = 'rgba(15,118,110,0.1)';
       }}
     >
       <div className="relative aspect-[4/3] overflow-hidden" style={{ background: 'rgba(7,17,31,0.6)' }}>
@@ -82,7 +82,7 @@ export default function ListingCard({ listing, priority = false }: { listing: Li
         {/* Featured badge */}
         {listing.is_featured && !status && !isAuction && (
           <span className="absolute top-2.5 left-2.5 flex items-center gap-1 px-2.5 py-1 rounded-xl text-[10px] font-bold"
-            style={{ background: 'linear-gradient(135deg, rgba(0,208,132,0.9), rgba(5,150,105,0.9))', color: '#07111f', boxShadow: '0 0 12px rgba(0,208,132,0.5)' }}>
+            style={{ background: 'linear-gradient(135deg, rgba(15,118,110,0.9), rgba(5,150,105,0.9))', color: '#07111f', boxShadow: '0 0 12px rgba(15,118,110,0.5)' }}>
             Kiemelt
           </span>
         )}
@@ -107,13 +107,13 @@ export default function ListingCard({ listing, priority = false }: { listing: Li
       <div className="p-4">
         <h3 className="font-semibold text-zinc-100 truncate text-sm leading-snug transition-colors duration-200"
           style={{ textShadow: 'none' }}
-          onMouseEnter={e => (e.currentTarget.style.color = '#00d084')}
+          onMouseEnter={e => (e.currentTarget.style.color = '#0f766e')}
           onMouseLeave={e => (e.currentTarget.style.color = '')}>
           {listing.title}
         </h3>
         <div className="flex items-baseline gap-2 mt-1.5">
-          <p className={`font-black text-base leading-tight ${status ? 'text-zinc-600' : 'text-[#00d084]'}`}
-            style={!status ? { textShadow: '0 0 20px rgba(0,208,132,0.3)' } : {}}>
+          <p className={`font-black text-base leading-tight ${status ? 'text-zinc-600' : 'text-[#0f766e]'}`}
+            style={!status ? { textShadow: '0 0 20px rgba(15,118,110,0.3)' } : {}}>
             {formatPrice(displayPrice)}
           </p>
           {isAuction && listing.auction && listing.auction.bid_count > 0 && (
@@ -139,7 +139,7 @@ export default function ListingCard({ listing, priority = false }: { listing: Li
 
       {/* Bottom neon accent line on hover */}
       <div className="absolute bottom-0 left-0 right-0 h-[1.5px] opacity-0 group-hover:opacity-100 transition-opacity duration-300"
-        style={{ background: 'linear-gradient(90deg, transparent, rgba(0,208,132,0.6) 50%, transparent)' }} />
+        style={{ background: 'linear-gradient(90deg, transparent, rgba(15,118,110,0.6) 50%, transparent)' }} />
     </button>
   );
 }

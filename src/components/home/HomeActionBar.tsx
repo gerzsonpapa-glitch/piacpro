@@ -42,8 +42,8 @@ export default function HomeActionBar() {
               onClick={() => navigate(path)}
               className={
                 primary
-                  ? 'flex min-h-16 items-center gap-3 rounded-xl bg-[#00c896] px-4 py-3 text-left text-[#07111f] transition hover:bg-[#00d8a6]'
-                  : 'flex min-h-16 items-center gap-3 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-left text-white transition hover:border-[#00c896]/50 hover:bg-white/[0.07]'
+                  ? 'flex min-h-16 items-center gap-3 rounded-xl bg-[#0f766e] px-4 py-3 text-left text-[#07111f] transition hover:bg-[#00d8a6]'
+                  : 'flex min-h-16 items-center gap-3 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-left text-white transition hover:border-[#0f766e]/50 hover:bg-white/[0.07]'
               }
             >
               <Icon className="h-6 w-6 shrink-0" aria-hidden />

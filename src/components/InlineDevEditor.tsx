@@ -170,7 +170,7 @@ export default function InlineDevEditor() {
           />
         ) : meta.type === 'color' ? (
           <div className="flex gap-2">
-            <input type="color" value={draft || '#00d084'} onChange={(e) => setDraft(e.target.value)} className="w-12 h-10 rounded-lg" />
+            <input type="color" value={draft || '#0f766e'} onChange={(e) => setDraft(e.target.value)} className="w-12 h-10 rounded-lg" />
             <input type="text" value={draft} onChange={(e) => setDraft(e.target.value)} className="flex-1 px-3 py-2 glass-input rounded-xl text-sm" />
           </div>
         ) : (

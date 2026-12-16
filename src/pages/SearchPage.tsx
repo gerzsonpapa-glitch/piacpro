@@ -291,7 +291,7 @@ export default function SearchPage() {
             <button
               onClick={() => navigate('/create')}
               className="flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-sm transition-all hover:scale-[1.03] whitespace-nowrap"
-              style={{ background: 'rgba(0,208,132,0.15)', border: '1px solid rgba(0,208,132,0.35)', color: '#00d084' }}
+              style={{ background: 'rgba(15,118,110,0.15)', border: '1px solid rgba(15,118,110,0.35)', color: '#0f766e' }}
             >
               <Plus className="w-4 h-4" />
               Hirdetés feladása

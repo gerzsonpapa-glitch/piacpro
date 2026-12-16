@@ -702,8 +702,8 @@ export default function MessagesPage() {
             })
           ) : (
             <div className="p-10 text-center">
-              <div className="mx-auto w-14 h-14 rounded-2xl bg-[#00E676]/10 border border-[#00E676]/20 flex items-center justify-center mb-4">
-                <MessageCircle className="w-7 h-7 text-[#00E676]/80" />
+              <div className="mx-auto w-14 h-14 rounded-2xl bg-[#0f766e]/10 border border-[#0f766e]/20 flex items-center justify-center mb-4">
+                <MessageCircle className="w-7 h-7 text-[#0f766e]/80" />
               </div>
               <p className="text-zinc-300 text-sm font-semibold">Még nincs beszélgetésed</p>
               <p className="text-zinc-500 text-xs mt-2 max-w-[16rem] mx-auto leading-relaxed">
@@ -1006,8 +1006,8 @@ export default function MessagesPage() {
         ) : (
           <div className="flex-1 flex items-center justify-center p-8">
             <div className="text-center max-w-sm">
-              <div className="mx-auto w-16 h-16 rounded-2xl bg-[#00E676]/10 border border-[#00E676]/15 flex items-center justify-center mb-4">
-                <MessageCircle className="w-8 h-8 text-[#00E676]/75" />
+              <div className="mx-auto w-16 h-16 rounded-2xl bg-[#0f766e]/10 border border-[#0f766e]/15 flex items-center justify-center mb-4">
+                <MessageCircle className="w-8 h-8 text-[#0f766e]/75" />
               </div>
               <p className="text-zinc-200 font-semibold">PiacPro Chat</p>
               <p className="text-zinc-500 text-sm mt-2 leading-relaxed">Válassz egy beszélgetést bal oldalon, vagy írj valakinek egy hirdetésről.</p>

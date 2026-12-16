@@ -233,16 +233,16 @@ export const DEFAULT_SITE_CONFIG: SiteCustomizationConfig = {
     enabled: false,
     text: '',
     link: '',
-    background: 'rgba(0,208,132,0.15)',
-    textColor: '#00d084',
+    background: 'rgba(15,118,110,0.15)',
+    textColor: '#0f766e',
   },
   theme: {
-    accent: '#00C896',
+    accent: '#0f766e',
     accentSecondary: '#00A67E',
     background: '#07111f',
     surface: '#0d1b2a',
-    gradientTop: 'rgba(0,200,150,0.05)',
-    gradientBottom: 'rgba(0,200,150,0.03)',
+    gradientTop: 'rgba(15,118,110,0.05)',
+    gradientBottom: 'rgba(15,118,110,0.03)',
     glassBlur: 48,
     glassBorderOpacity: 0.18,
   },
@@ -250,7 +250,7 @@ export const DEFAULT_SITE_CONFIG: SiteCustomizationConfig = {
     enabled: true,
     particles: true,
     particleCount: 48,
-    particleColor: '#00d084',
+    particleColor: '#0f766e',
     floatingOrbs: true,
     orbIntensity: 1,
     scanLines: true,
@@ -435,7 +435,7 @@ export function applySiteTheme(config: SiteCustomizationConfig) {
   root.style.setProperty('--piac-bg', t.background);
   root.style.setProperty('--piac-surface', t.surface);
   root.style.setProperty('--piac-glass-blur', `${t.glassBlur}px`);
-  root.style.setProperty('--piac-glass-border', `rgba(0,208,132,${t.glassBorderOpacity})`);
+  root.style.setProperty('--piac-glass-border', `rgba(15,118,110,${t.glassBorderOpacity})`);
   root.style.setProperty('--piac-grid-opacity', String(w.gridOpacity));
   root.style.setProperty('--piac-saturation', String(w.globalSaturation));
   root.style.setProperty('--piac-contrast', String(w.globalContrast));
@@ -492,10 +492,10 @@ export function applySiteTheme(config: SiteCustomizationConfig) {
         linear-gradient(90deg, rgba(${accentRgb},0.04) 1px, transparent 1px) !important;
     }
     .glass, .glass-bubble, .glass-pill {
-      border-color: var(--piac-glass-border, rgba(0,208,132,0.18)) !important;
+      border-color: var(--piac-glass-border, rgba(15,118,110,0.18)) !important;
     }
     .glass-pill-active, .breathe-green {
-      color: var(--piac-accent, #00d084) !important;
+      color: var(--piac-accent, #0f766e) !important;
     }
   `;
 }

@@ -61,7 +61,7 @@ function Toggle({
     <label className="flex items-center gap-3 cursor-pointer py-1">
       <div
         onClick={() => onChange(!checked)}
-        className={`w-10 h-5 rounded-full transition-all relative flex-shrink-0 ${checked ? 'bg-[#00d084]' : 'bg-zinc-700'}`}
+        className={`w-10 h-5 rounded-full transition-all relative flex-shrink-0 ${checked ? 'bg-[#0f766e]' : 'bg-zinc-700'}`}
       >
         <span
           className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-all ${checked ? 'left-5' : 'left-0.5'}`}
@@ -370,22 +370,22 @@ export default function DeveloperStudioTab() {
                 <Field label={`Fényerő (${draft.hero.brightness})`}>
                   <input type="range" min={0.2} max={1.2} step={0.02} value={draft.hero.brightness}
                     onChange={(e) => patch('hero', { ...draft.hero, brightness: Number(e.target.value) })}
-                    className="w-full accent-[#00d084]" />
+                    className="w-full accent-[#0f766e]" />
                 </Field>
                 <Field label={`Telítettség (${draft.hero.saturation})`}>
                   <input type="range" min={0} max={2} step={0.05} value={draft.hero.saturation}
                     onChange={(e) => patch('hero', { ...draft.hero, saturation: Number(e.target.value) })}
-                    className="w-full accent-[#00d084]" />
+                    className="w-full accent-[#0f766e]" />
                 </Field>
                 <Field label={`Magasság vh (${draft.hero.heightVh})`}>
                   <input type="range" min={50} max={100} value={draft.hero.heightVh}
                     onChange={(e) => patch('hero', { ...draft.hero, heightVh: Number(e.target.value) })}
-                    className="w-full accent-[#00d084]" />
+                    className="w-full accent-[#0f766e]" />
                 </Field>
                 <Field label={`Átlátszó réteg (${draft.hero.overlayOpacity})`}>
                   <input type="range" min={0} max={1} step={0.05} value={draft.hero.overlayOpacity}
                     onChange={(e) => patch('hero', { ...draft.hero, overlayOpacity: Number(e.target.value) })}
-                    className="w-full accent-[#00d084]" />
+                    className="w-full accent-[#0f766e]" />
                 </Field>
               </div>
               <Field label="Réteg színe (overlay)">
@@ -465,8 +465,8 @@ export default function DeveloperStudioTab() {
                         Icon={resolveCityIcon('shopping', Store)}
                         label="Piac tér"
                         sublabel="Böngéssz · vásárolj"
-                        color="#00C896"
-                        glow={colorGlow('#00C896')}
+                        color="#0f766e"
+                        glow={colorGlow('#0f766e')}
                         cardStyle={(draft.cityMapDefaults?.cardStyle ?? 'glass') as CityCardStyle}
                         pinSize={(draft.cityMapDefaults?.pinSize ?? 'sm') as CityPinSize}
                         pinVariant={variant}
@@ -483,7 +483,7 @@ export default function DeveloperStudioTab() {
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-[#07111f]"
-                style={{ background: 'linear-gradient(135deg, #00E676, #00C853)' }}
+                style={{ background: 'linear-gradient(135deg, #0f766e, #0f3d36)' }}
               >
                 <MapPin className="w-3.5 h-3.5" />
                 Várostérkép szerkesztése (főoldal)
@@ -495,7 +495,7 @@ export default function DeveloperStudioTab() {
             <>
               <p className="text-[11px] uppercase tracking-widest text-zinc-600 font-semibold">Modulonkénti S&F-szerű képernyők</p>
               <p className="text-xs text-zinc-500 leading-relaxed">
-                Minden zóna saját eredeti PiacPro illusztráció. Új kép: <code className="text-[#00E676]">zones-source/&#123;id&#125;.png</code> → <code className="text-[#00E676]">node scripts/build-zone-assets.mjs</code>
+                Minden zóna saját eredeti PiacPro illusztráció. Új kép: <code className="text-[#0f766e]">zones-source/&#123;id&#125;.png</code> → <code className="text-[#0f766e]">node scripts/build-zone-assets.mjs</code>
               </p>
               <div className="grid sm:grid-cols-2 gap-4">
                 {Object.values(ZONE_ASSETS).map((z) => (
@@ -542,7 +542,7 @@ export default function DeveloperStudioTab() {
               <p className="text-[11px] uppercase tracking-widest text-zinc-600 font-semibold">Oldalankénti háttér és cím</p>
               {draft.pages.map((p) => (
                 <div key={p.path} className="rounded-xl p-4 border border-white/5 space-y-3 bg-black/20">
-                  <p className="text-sm font-semibold text-[#00d084]">{p.label} <span className="text-zinc-600 font-normal">{p.path}</span></p>
+                  <p className="text-sm font-semibold text-[#0f766e]">{p.label} <span className="text-zinc-600 font-normal">{p.path}</span></p>
                   <ImageUrlField label="Háttérkép" value={p.bgImage} onChange={(url) => updatePage(p.path, { bgImage: url })} />
                   <Field label="Háttérszín (ha nincs kép)">
                     <input className={inputCls()} value={p.bgColor} placeholder="#07111f"
@@ -582,12 +582,12 @@ export default function DeveloperStudioTab() {
               <Field label={`Üveg elmosás (${draft.theme.glassBlur}px)`}>
                 <input type="range" min={8} max={80} value={draft.theme.glassBlur}
                   onChange={(e) => patch('theme', { ...draft.theme, glassBlur: Number(e.target.value) })}
-                  className="w-full accent-[#00d084]" />
+                  className="w-full accent-[#0f766e]" />
               </Field>
               <Field label={`Üveg szegély erősség (${draft.theme.glassBorderOpacity})`}>
                 <input type="range" min={0} max={0.6} step={0.02} value={draft.theme.glassBorderOpacity}
                   onChange={(e) => patch('theme', { ...draft.theme, glassBorderOpacity: Number(e.target.value) })}
-                  className="w-full accent-[#00d084]" />
+                  className="w-full accent-[#0f766e]" />
               </Field>
               <Field label={`Mélység blur (${draft.world.depthBlur}px)`}>
                 <input type="range" min={0} max={80} value={draft.world.depthBlur}
@@ -615,7 +615,7 @@ export default function DeveloperStudioTab() {
               <p className="text-[11px] uppercase tracking-widest text-zinc-600 font-semibold">Haladó CSS</p>
               <textarea value={draft.customCss} onChange={(e) => patch('customCss', e.target.value)} rows={18}
                 className="w-full px-3 py-3 glass-input rounded-xl text-zinc-100 font-mono text-xs leading-relaxed focus:outline-none"
-                placeholder="/* pl. .glass { box-shadow: 0 0 60px rgba(0,208,132,0.2); } */" />
+                placeholder="/* pl. .glass { box-shadow: 0 0 60px rgba(15,118,110,0.2); } */" />
             </>
           )}
 

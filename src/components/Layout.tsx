@@ -110,7 +110,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       {/* Ambient glow — nem a főoldalon (tiszta városkép) */}
       {!isHome && !config.world.floatingOrbs && (
         <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
-          <div className="absolute -top-20 left-[10%] w-[800px] h-[500px] rounded-full blur-[180px]" style={{ background: 'rgba(0,208,132,0.032)', transform: 'rotate(-15deg)' }} />
+          <div className="absolute -top-20 left-[10%] w-[800px] h-[500px] rounded-full blur-[180px]" style={{ background: 'rgba(15,118,110,0.032)', transform: 'rotate(-15deg)' }} />
           <div className="absolute top-[30%] right-[5%] w-[600px] h-[400px] rounded-full blur-[160px]" style={{ background: 'rgba(59,130,246,0.025)' }} />
         </div>
       )}
@@ -122,14 +122,14 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           borderBottom: '1px solid transparent',
         } : {
           background: 'rgba(7,17,31,0.94)',
-          borderBottom: '1px solid rgba(0,208,132,0.1)',
+          borderBottom: '1px solid rgba(15,118,110,0.1)',
           backdropFilter: 'blur(48px) saturate(200%) brightness(1.02)',
           WebkitBackdropFilter: 'blur(48px) saturate(200%) brightness(1.02)',
-          boxShadow: '0 4px 40px rgba(0,0,0,0.55), 0 1px 0 rgba(0,208,132,0.06) inset',
+          boxShadow: '0 4px 40px rgba(0,0,0,0.55), 0 1px 0 rgba(15,118,110,0.06) inset',
         }}>
         {!navTransparent && (
           <div className="absolute top-0 left-0 right-0 h-[1px]"
-            style={{ background: 'linear-gradient(90deg, transparent 0%, rgba(0,208,132,0.5) 30%, rgba(0,208,132,0.9) 50%, rgba(0,208,132,0.5) 70%, transparent 100%)' }} />
+            style={{ background: 'linear-gradient(90deg, transparent 0%, rgba(15,118,110,0.5) 30%, rgba(15,118,110,0.9) 50%, rgba(15,118,110,0.5) 70%, transparent 100%)' }} />
         )}
         <div className="max-w-[1440px] mx-auto px-3 sm:px-4 w-full">
         <div className="flex items-center gap-2 sm:gap-3 min-h-[52px] h-auto py-1.5 min-w-0 w-full">
@@ -141,12 +141,12 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               {config.media.logoImageUrl ? (
                 <img src={config.media.logoImageUrl} alt="" className="w-full h-full object-cover" />
               ) : (
-                <ShoppingBag className="w-5 h-5 text-[#c9a86a]" />
+                <ShoppingBag className="w-5 h-5 text-[#d4af37]" />
               )}
             </div>
             <div className="hidden sm:block leading-none min-w-0">
               <div className="text-base lg:text-[18px] font-black tracking-tight truncate" style={{ color: '#fff' }}>
-                Piac<span style={{ color: '#c9a86a' }}>Pro</span>
+                Piac<span style={{ color: '#d4af37' }}>Pro</span>
               </div>
               <PiacEditable editKey="nav.brandSubtitle" as="div" className="text-[8px] lg:text-[9px] font-bold tracking-[0.12em] uppercase truncate block max-w-[140px] lg:max-w-[200px]" style={{ color: 'rgba(201,168,106,0.75)' }}>
                 {config.nav.brandSubtitle}
@@ -160,7 +160,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <div className={`relative flex items-center rounded-2xl overflow-hidden transition-all duration-300 piac-nav-search ${isHome ? 'piac-nav-search-hero flex' : 'piac-nav-search-compact'}`}
                 style={{
                   background: isHome ? 'rgba(7,17,31,0.72)' : 'rgba(7,17,31,0.6)',
-                  border: `1px solid ${isHome ? 'rgba(0,230,118,0.22)' : 'rgba(255,255,255,0.08)'}`,
+                  border: `1px solid ${isHome ? 'rgba(15,118,110,0.22)' : 'rgba(255,255,255,0.08)'}`,
                   backdropFilter: 'blur(24px)',
                 }}>
                 <Search className={`absolute text-zinc-500 pointer-events-none ${isHome ? 'left-3 sm:left-4 w-4 h-4' : 'left-2.5 w-3.5 h-3.5'}`} />
@@ -176,7 +176,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                   <button
                     type="submit"
                     className="absolute right-1.5 sm:right-2 w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center text-[#07111f] hover:scale-105 transition-transform"
-                    style={{ background: 'linear-gradient(135deg, #00E676, #00C853)', boxShadow: '0 0 16px rgba(0,230,118,0.45)' }}
+                    style={{ background: 'linear-gradient(135deg, #0f766e, #0f3d36)', boxShadow: '0 0 16px rgba(15,118,110,0.45)' }}
                     aria-label="Keresés"
                   >
                     <Search className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
@@ -286,7 +286,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           style={{
             background: config.announcement.background,
             color: config.announcement.textColor,
-            borderBottom: '1px solid rgba(0,208,132,0.15)',
+            borderBottom: '1px solid rgba(15,118,110,0.15)',
           }}
         >
           {config.announcement.link ? (

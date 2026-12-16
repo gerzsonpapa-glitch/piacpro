@@ -38,10 +38,10 @@ export default function WorldEntryGate({ onEnter }: { onEnter: () => void }) {
           >
             <motion.div
               className="world-entry-logo mx-auto mb-8 w-20 h-20 rounded-full flex items-center justify-center"
-              animate={{ boxShadow: ['0 0 40px rgba(0,230,118,0.3)', '0 0 80px rgba(124,58,237,0.4)', '0 0 40px rgba(6,182,212,0.35)'] }}
+              animate={{ boxShadow: ['0 0 40px rgba(15,118,110,0.3)', '0 0 80px rgba(124,58,237,0.4)', '0 0 40px rgba(6,182,212,0.35)'] }}
               transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
             >
-              <Sparkles className="w-9 h-9 text-[#00E676]" />
+              <Sparkles className="w-9 h-9 text-[#0f766e]" />
             </motion.div>
 
             <p className="text-[10px] font-black tracking-[0.35em] uppercase text-cyan-400/80 mb-4">
@@ -50,7 +50,7 @@ export default function WorldEntryGate({ onEnter }: { onEnter: () => void }) {
             <h1 className="text-2xl sm:text-4xl font-black text-white leading-tight mb-4">
               Egyetlen platform.
               <br />
-              <span className="bg-gradient-to-r from-[#00E676] via-cyan-400 to-purple-400 bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-[#0f766e] via-cyan-400 to-purple-400 bg-clip-text text-transparent">
                 Minden lehetőség.
               </span>
               <br />

@@ -32,7 +32,7 @@ export default function HomePageClean() {
         <img src="/zones/hub.webp" alt="" className="absolute inset-0 h-full w-full object-cover opacity-45" />
         <div className="absolute inset-0 bg-gradient-to-t from-[#060d16] via-[#060d16]/75 to-transparent" />
         <div className="relative px-5 py-14 text-center sm:px-10 sm:py-20">
-          <p className="text-sm font-bold uppercase tracking-[0.2em] text-[#c9a86a]">Magyar közösségi piactér</p>
+          <p className="text-sm font-bold uppercase tracking-[0.2em] text-[#d4af37]">Magyar közösségi piactér</p>
           <h1 className="mx-auto mt-4 max-w-3xl text-4xl font-black leading-tight text-white sm:text-6xl">Minden, ami a közeledben történik. Egy helyen.</h1>
           <p className="mx-auto mt-4 max-w-2xl text-base text-zinc-300 sm:text-lg">Adj el, vegyél, találj munkát, szakembert vagy helyi termelőt — egyszerűen, reklám nélkül.</p>
           <form className="mx-auto mt-8 flex max-w-2xl gap-2 rounded-2xl bg-white p-2 shadow-2xl" onSubmit={(e) => { e.preventDefault(); navigate(`/search?q=${encodeURIComponent(query.trim())}`); }}>
@@ -48,7 +48,7 @@ export default function HomePageClean() {
 
       <section className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-3">
         {CATEGORIES.map(({ label, desc, path, Icon }) => (
-          <button key={path} onClick={() => navigate(path)} className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 text-left transition hover:border-[#c9a86a]/60 hover:bg-white/[0.06]">
+          <button key={path} onClick={() => navigate(path)} className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 text-left transition hover:border-[#d4af37]/60 hover:bg-white/[0.06]">
             <Icon className="h-7 w-7 text-[#2dd4bf]" />
             <span className="mt-3 block text-lg font-bold text-white">{label}</span>
             <span className="text-sm text-zinc-400">{desc}</span>

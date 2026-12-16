@@ -28,7 +28,7 @@ export default function DevPageStudioDrawer({ open, onClose }: { open: boolean; 
     <div className="fixed inset-0 z-[200] flex justify-end" onClick={onClose}>
       <div
         className="w-full max-w-md h-full overflow-y-auto shadow-2xl p-5 space-y-5"
-        style={{ background: 'rgba(7,17,31,0.98)', borderLeft: '1px solid rgba(0,208,132,0.2)' }}
+        style={{ background: 'rgba(7,17,31,0.98)', borderLeft: '1px solid rgba(15,118,110,0.2)' }}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
@@ -61,7 +61,7 @@ export default function DevPageStudioDrawer({ open, onClose }: { open: boolean; 
         </section>
 
         <section className="space-y-2">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-[#00C896]/80">Gyors mezők (kattints fejlesztői módban)</p>
+          <p className="text-[10px] font-bold uppercase tracking-wider text-[#0f766e]/80">Gyors mezők (kattints fejlesztői módban)</p>
           <div className="grid gap-2">
             {QUICK_EDITS.map((item) => {
               const Icon = item.icon;
@@ -70,7 +70,7 @@ export default function DevPageStudioDrawer({ open, onClose }: { open: boolean; 
                   key={item.key}
                   className="flex items-center gap-2 px-3 py-2.5 rounded-xl border border-white/8 bg-white/[0.03] text-xs text-zinc-300"
                 >
-                  <Icon className="w-3.5 h-3.5 text-[#00C896]" />
+                  <Icon className="w-3.5 h-3.5 text-[#0f766e]" />
                   <span className="font-medium">{item.label}</span>
                   <code className="ml-auto text-[9px] text-zinc-600">{item.key}</code>
                 </div>
@@ -81,14 +81,14 @@ export default function DevPageStudioDrawer({ open, onClose }: { open: boolean; 
         </section>
 
         <section className="space-y-2">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-[#00C896]/80">Oldal navigáció</p>
+          <p className="text-[10px] font-bold uppercase tracking-wider text-[#0f766e]/80">Oldal navigáció</p>
           <div className="grid gap-1 max-h-48 overflow-y-auto scrollbar-none">
             {APP_PAGE_OPTIONS.filter((p) => !p.path.includes('login') && !p.path.includes('register')).map((p) => (
               <button
                 key={p.path}
                 type="button"
                 onClick={() => { navigate(p.path); onClose(); setDevModeActive(true); }}
-                className={`text-left px-3 py-2 rounded-xl text-xs transition-colors ${path === p.path ? 'bg-[#00C896]/15 text-[#00C896] border border-[#00C896]/30' : 'text-zinc-400 hover:bg-white/5'}`}
+                className={`text-left px-3 py-2 rounded-xl text-xs transition-colors ${path === p.path ? 'bg-[#0f766e]/15 text-[#0f766e] border border-[#0f766e]/30' : 'text-zinc-400 hover:bg-white/5'}`}
               >
                 {p.label}
                 <span className="block text-[10px] text-zinc-600">{p.path}</span>
@@ -111,7 +111,7 @@ export default function DevPageStudioDrawer({ open, onClose }: { open: boolean; 
             type="button"
             onClick={() => { navigate('/'); onClose(); setDevModeActive(true); }}
             className="mt-1 w-full py-2 rounded-xl text-xs font-bold text-[#07111f]"
-            style={{ background: 'linear-gradient(135deg, #00C896, #00A67E)' }}
+            style={{ background: 'linear-gradient(135deg, #0f766e, #00A67E)' }}
           >
             Ugrás a várostérképre
           </button>

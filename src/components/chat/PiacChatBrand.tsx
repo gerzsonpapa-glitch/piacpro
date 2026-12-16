@@ -19,11 +19,11 @@ export default function PiacChatBrand({
         className={`${iconBox} flex-shrink-0 flex items-center justify-center piac-chat-brand__icon`}
         aria-hidden
       >
-        <MessageCircle className={`${iconSize} text-[#00E676]`} strokeWidth={2.25} />
+        <MessageCircle className={`${iconSize} text-[#0f766e]`} strokeWidth={2.25} />
       </span>
       <div className="min-w-0">
         <p className={`${titleClass} font-black text-zinc-50 leading-tight tracking-tight`}>
-          PiacPro <span className="text-[#00E676]">Chat</span>
+          PiacPro <span className="text-[#0f766e]">Chat</span>
         </p>
         {subtitle && (
           <p className="text-[10px] text-zinc-500 truncate leading-snug mt-0.5">{subtitle}</p>

@@ -2,7 +2,7 @@ import { ShoppingCart, Package, Briefcase, Store } from 'lucide-react';
 import { useRouter } from '../../lib/router';
 
 const INTENTS = [
-  { id: 'buy', label: 'Vásárolok', icon: ShoppingCart, path: '/search', color: '#00C896' },
+  { id: 'buy', label: 'Vásárolok', icon: ShoppingCart, path: '/search', color: '#0f766e' },
   { id: 'sell', label: 'Eladok', icon: Package, path: '/create', color: '#38BDF8' },
   { id: 'job', label: 'Állást keresek', icon: Briefcase, path: '/jobs', color: '#60A5FA' },
   { id: 'business', label: 'Boltom van', icon: Store, path: '/uzleti', color: '#FBBF24' },
@@ -23,7 +23,7 @@ export default function HomeIntentBar({ variant = 'default' }: { variant?: HomeI
         className="home-intent-bar__panel rounded-2xl px-3 py-3 sm:px-4 sm:py-3.5 border backdrop-blur-xl"
         style={{
           background: 'rgba(7,17,31,0.78)',
-          borderColor: 'rgba(0,200,150,0.22)',
+          borderColor: 'rgba(15,118,110,0.22)',
           boxShadow: '0 8px 32px rgba(0,0,0,0.35)',
         }}
       >

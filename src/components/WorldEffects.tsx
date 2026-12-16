@@ -80,7 +80,7 @@ export default function WorldEffects({ isHome = false }: { isHome?: boolean }) {
           <div
             className="piac-orb absolute -top-20 left-[10%] w-[800px] h-[500px] rounded-full blur-[180px]"
             style={{
-              background: `rgba(0,208,132,${0.032 * w.orbIntensity})`,
+              background: `rgba(15,118,110,${0.032 * w.orbIntensity})`,
               transform: `translateY(${parallax}px) rotate(-15deg)`,
             }}
           />
@@ -94,7 +94,7 @@ export default function WorldEffects({ isHome = false }: { isHome?: boolean }) {
           <div
             className="piac-orb absolute bottom-0 left-[30%] w-[700px] h-[350px] rounded-full blur-[150px]"
             style={{
-              background: `rgba(0,208,132,${0.022 * w.orbIntensity})`,
+              background: `rgba(15,118,110,${0.022 * w.orbIntensity})`,
               transform: `translateY(${parallax * 0.3}px)`,
             }}
           />

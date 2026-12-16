@@ -119,7 +119,7 @@ export default function ResetPasswordPage() {
             type="submit"
             disabled={loading}
             className="w-full py-3 rounded-xl font-bold text-sm text-[#07111f] disabled:opacity-60"
-            style={{ background: 'linear-gradient(135deg, #00E676, #00C853)' }}
+            style={{ background: 'linear-gradient(135deg, #0f766e, #0f3d36)' }}
           >
             {loading ? 'Mentés…' : 'Jelszó mentése'}
           </button>
