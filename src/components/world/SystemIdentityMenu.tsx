@@ -63,7 +63,6 @@ export default function SystemIdentityMenu({
                 { icon: MessageCircle, label: 'Üzenetek', action: () => navigate('/messages'), badge: unreadCount },
                 { icon: PlusCircle, label: 'Hirdetés feladása', action: () => navigate('/create') },
                 { icon: HelpCircle, label: 'Hogyan működik?', action: () => navigate('/hogyan-mukodik') },
-                { icon: Shield, label: 'Védelem', action: () => navigate('/vedelem') },
                 ...(isAdmin ? [{ icon: Shield, label: 'Admin vezérlő', action: () => navigate('/admin'), badge: pendingApps }] : []),
               ].map((item) => (
                 <button

@@ -5,6 +5,7 @@ import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import DeveloperModeBar from './DeveloperModeBar';
 import Footer from './Footer';
+import FeedbackButton from './FeedbackButton';
 import { useSiteCustomization } from '../contexts/SiteCustomizationContext';
 import { isSiteDeveloper } from '../lib/developer';
 import { getPageSkin, getWorldBackgroundUrl, isBuiltinHubBackground } from '../lib/siteCustomization';
@@ -74,7 +75,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
   function handleSearch(e: React.FormEvent) {
     e.preventDefault();
-    if (searchQ.trim()) navigate(`/discover?q=${encodeURIComponent(searchQ.trim())}`);
+    if (searchQ.trim()) navigate(`/search?q=${encodeURIComponent(searchQ.trim())}`);
   }
 
   return (
@@ -323,6 +324,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       {!hideChrome && !isHome && <WorldMobileDock onOpenSecondary={() => setSecondaryOpen(true)} />}
 
       <InlineDevEditor />
+          <FeedbackButton />
     </div>
   );
 }

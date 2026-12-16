@@ -16,7 +16,6 @@ export default function WorldMobileDock({
 
   const quickSecondary = [
     { label: 'Termelők', path: '/producers', icon: Leaf, color: '#4ADE80' },
-    { label: 'Adomány', path: '/donations', icon: Heart, color: '#F472B6' },
   ];
 
   return (

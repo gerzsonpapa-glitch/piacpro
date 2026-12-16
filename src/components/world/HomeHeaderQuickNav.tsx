@@ -18,7 +18,6 @@ export default function HomeHeaderQuickNav({ compact = false }: { compact?: bool
     { icon: User, label: 'Profilom', path: profilePath, match: path === profilePath },
     { icon: MessageCircle, label: 'Üzenetek', path: '/messages', badge: unreadCount, match: path === '/messages' },
     { icon: PlusCircle, label: 'Hirdetés feladása', path: '/create', match: path === '/create' },
-    { icon: Shield, label: 'Védelem', path: '/vedelem', match: path === '/vedelem' },
     ...(isAdmin
       ? [{ icon: LayoutDashboard, label: 'Admin vezérlő', path: '/admin', match: path === '/admin' }]
       : []),

@@ -33,7 +33,7 @@ export default function WorldLiveStatsSidebar() {
       </ul>
       <button
         type="button"
-        onClick={() => navigate('/discover')}
+        onClick={() => navigate('/search')}
         className="mt-1 flex items-center justify-center gap-1.5 w-full py-2.5 rounded-xl text-[11px] font-bold text-[#07111f] transition-transform hover:scale-[1.02]"
         style={{
           background: 'linear-gradient(135deg, #00E676, #00C853)',

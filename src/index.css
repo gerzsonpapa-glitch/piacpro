@@ -3779,3 +3779,14 @@ html[data-piac-home-variant='fantasy'] .home-header-quick-nav {
 .piac-modal-overlay {
   z-index: 100;
 }
+
+/* PiacPro egységes minőségi alap */
+:root { --piac-accent:#00c896; --piac-bg:#07111f; --piac-surface:#0b1728; }
+html { scroll-behavior:smooth; }
+body { background:var(--piac-bg); text-rendering:optimizeLegibility; }
+::selection { background:rgba(0,200,150,.35); }
+:focus-visible { outline:2px solid var(--piac-accent); outline-offset:3px; }
+button, a, input, select, textarea { -webkit-tap-highlight-color:transparent; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration:.01ms !important; transition-duration:.01ms !important; scroll-behavior:auto !important; }
+}

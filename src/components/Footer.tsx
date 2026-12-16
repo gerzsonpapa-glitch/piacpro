@@ -381,9 +381,7 @@ export default function Footer() {
               {[
                 { label: 'Hirdetések', path: '/search', icon: Search },
                 { label: 'Licitek', path: '/auctions', icon: Gavel },
-                { label: 'Adományok', path: '/donations', icon: Heart },
                 { label: 'Állások', path: '/jobs', icon: Briefcase },
-                { label: 'Boltok', path: '/shops', icon: Store },
                 { label: 'Termelők', path: '/producers', icon: Leaf },
                 { label: 'Hirdetés feladása', path: '/create', icon: PlusCircle },
                 { label: 'Regisztráció', path: '/register', icon: Users },

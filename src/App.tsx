@@ -7,6 +7,7 @@ import Layout from './components/Layout';
 import ChatWidget from './components/ChatWidget';
 import { LiveWorldStatsProvider } from './contexts/LiveWorldStatsContext';
 
+const IdeaWallPage = lazy(() => import('./pages/IdeaWallPage'));
 const HomePage = lazy(() => import('./pages/HomePage'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
 const RegisterPage = lazy(() => import('./pages/RegisterPage'));
@@ -116,7 +117,7 @@ function App() {
     else if (path === '/create-auction') page = <CreateAuctionPage />;
     else if (path === '/auctions') page = <AuctionsPage />;
     else if (path === '/search') page = <SearchPage />;
-    else if (path === '/discover') page = <DiscoverPage />;
+    else if (path === '/discover') page = <SearchPage />;
     else if (path === '/favorites') page = <FavoritesPage />;
     else if (path === '/messages') page = <MessagesPage />;
     else if (path.startsWith('/listing/')) page = <ListingDetailPage />;
@@ -132,9 +133,9 @@ function App() {
     else if (path === '/create-job') page = <JobCreateRedirect />;
     else if (path.startsWith('/jobs/')) page = <JobsPage />;
     else if (path === '/jobs') page = <JobsPage />;
-    else if (path === '/shops') page = <ShopsPage />;
-    else if (path.startsWith('/shops/')) page = <ShopDetailPage />;
-    else if (path === '/my-shop') page = <ShopDashboardPage />;
+    else if (path === '/shops') page = <LocalBusinessesPage />;
+    else if (path.startsWith('/shops/')) page = <LocalBusinessesPage />;
+    else if (path === '/my-shop') page = <BusinessSetupPage />;
     else if (path === '/producers') page = <ProducersPage />;
     else if (path === '/producers/apply') page = <ProducerSetupPage />;
     else if (path.startsWith('/producers/') && !path.endsWith('/edit')) page = <ProducerProfilePage />;
@@ -143,18 +144,19 @@ function App() {
     else if (path === '/vallalkozas-regisztracio') page = <BusinessSetupPage />;
     else if (path === '/vallalkozasom') page = <BusinessSetupPage />;
     else if (path.startsWith('/helyi-vallalkozasok/')) page = <BusinessProfilePage id={router.params.id} />;
-    else if (path === '/donations') page = <DonationsPage />;
-    else if (path === '/donations/create') page = <CreateDonationPage />;
-    else if (path.startsWith('/donations/edit/')) page = <CreateDonationPage />;
-    else if (path.startsWith('/donations/')) page = <DonationDetailPage />;
-    else if (path === '/offers/create') page = <CreateOfferPage />;
-    else if (path.startsWith('/offers/')) page = <OfferDetailPage />;
-    else if (path === '/forum') page = <ForumPage />;
-    else if (path === '/forum/hibak') page = <ForumPage />;
-    else if (path.startsWith('/forum/')) page = <ForumPage />;
-    else if (path === '/vedelem') page = <VedelemPage />;
-    else if (path === '/piac-ai') page = <PiacAIRoute />;
-    else if (path === '/ai-assistant') page = <PiacAIRedirect />;
+    else if (path === '/donations') page = <HomePage />;
+    else if (path === '/donations/create') page = <HomePage />;
+    else if (path.startsWith('/donations/edit/')) page = <HomePage />;
+    else if (path.startsWith('/donations/')) page = <HomePage />;
+    else if (path === '/offers/create') page = <CreateListingPage />;
+    else if (path.startsWith('/offers/')) page = <SearchPage />;
+    else if (path === '/forum') page = <IdeaWallPage />;
+    else if (path === '/forum/hibak') page = <IdeaWallPage />;
+    else if (path.startsWith('/forum/')) page = <IdeaWallPage />;
+    else if (path === '/vedelem') page = <HomePage />;
+    else if (path === '/piac-ai') page = <HomePage />;
+    else if (path === '/ai-assistant') page = <HomePage />;
+    else if (path === '/otletfal') page = <IdeaWallPage />;
     else {
       page = (
         <div className="text-center py-20">
