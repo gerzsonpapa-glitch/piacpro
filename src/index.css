@@ -3781,7 +3781,7 @@ html[data-piac-home-variant='fantasy'] .home-header-quick-nav {
 }
 
 /* PiacPro egységes minőségi alap */
-:root { --piac-accent:#00c896; --piac-bg:#07111f; --piac-surface:#0b1728; }
+:root { --piac-accent:#0f766e; --piac-gold:#c9a86a; --piac-bg:#060d16; --piac-surface:#0a1420; }
 html { scroll-behavior:smooth; }
 body { background:var(--piac-bg); text-rendering:optimizeLegibility; }
 ::selection { background:rgba(0,200,150,.35); }

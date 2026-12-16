@@ -137,18 +137,18 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           {/* Logo */}
           <button onClick={() => navigate('/')} className="flex items-center gap-2 hover:opacity-90 transition-opacity flex-shrink-0 group max-w-[42%] sm:max-w-none">
             <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 breathe-green overflow-hidden"
-              style={{ background: 'rgba(0,208,132,0.12)', border: '1px solid rgba(0,208,132,0.3)' }}>
+              style={{ background: '#0f3d36', border: '1px solid rgba(201,168,106,0.55)' }}>
               {config.media.logoImageUrl ? (
                 <img src={config.media.logoImageUrl} alt="" className="w-full h-full object-cover" />
               ) : (
-                <ShoppingBag className="w-5 h-5 text-[#00d084]" />
+                <ShoppingBag className="w-5 h-5 text-[#c9a86a]" />
               )}
             </div>
             <div className="hidden sm:block leading-none min-w-0">
               <div className="text-base lg:text-[18px] font-black tracking-tight truncate" style={{ color: '#fff' }}>
-                Piac<span style={{ color: 'var(--piac-accent,#00d084)', textShadow: '0 0 16px rgba(0,208,132,0.6)' }}>Pro</span>
+                Piac<span style={{ color: '#c9a86a' }}>Pro</span>
               </div>
-              <PiacEditable editKey="nav.brandSubtitle" as="div" className="text-[8px] lg:text-[9px] font-bold tracking-[0.12em] uppercase truncate block max-w-[140px] lg:max-w-[200px]" style={{ color: 'rgba(0,208,132,0.55)' }}>
+              <PiacEditable editKey="nav.brandSubtitle" as="div" className="text-[8px] lg:text-[9px] font-bold tracking-[0.12em] uppercase truncate block max-w-[140px] lg:max-w-[200px]" style={{ color: 'rgba(201,168,106,0.75)' }}>
                 {config.nav.brandSubtitle}
               </PiacEditable>
             </div>
