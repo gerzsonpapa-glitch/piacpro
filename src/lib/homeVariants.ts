@@ -101,8 +101,9 @@ export const HOME_VARIANTS: HomeVariantMeta[] = [
 
 const VALID_IDS = new Set<string>(HOME_VARIANTS.map((v) => v.id));
 
-export function normalizeHomeVariant(raw: unknown): HomeVariantId {
-  if (typeof raw === 'string' && VALID_IDS.has(raw)) return raw as HomeVariantId;
+export function normalizeHomeVariant(_raw: unknown): HomeVariantId {
+  // Egységes főoldal: a többi skin kísérletként megmarad a kódban,
+  // de élesben egyetlen, átlátható város főoldalt használunk.
   return 'city';
 }
 

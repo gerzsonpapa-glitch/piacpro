@@ -452,13 +452,13 @@ export default function Footer() {
               <li>
                 <a href="tel:+36301725181"
                   className="flex items-center gap-1.5 text-zinc-500 hover:text-zinc-300 text-sm transition-colors">
-                  <Phone className="w-3.5 h-3.5 flex-shrink-0" />+36 30 172 5181
+                  <Phone className="w-3.5 h-3.5 flex-shrink-0" />Ügyfélszolgálat
                 </a>
               </li>
               <li>
-                <a href="mailto:gerzsonpapa@gmail.com"
+                <a href="mailto:support@piacpro.hu"
                   className="flex items-center gap-1.5 text-zinc-500 hover:text-zinc-300 text-sm transition-colors">
-                  <Mail className="w-3.5 h-3.5 flex-shrink-0" />gerzsonpapa@gmail.com
+                  <Mail className="w-3.5 h-3.5 flex-shrink-0" />support@piacpro.hu
                 </a>
               </li>
               <li className="pt-1">

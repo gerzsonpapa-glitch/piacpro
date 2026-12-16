@@ -3,8 +3,8 @@
 @tailwind utilities;
 
 :root {
-  --piac-accent: #00E676;
-  --piac-accent-2: #00C853;
+  --piac-accent: #00C896;
+  --piac-accent-2: #00C896;
   --piac-bg: #07111f;
   --piac-surface: #121820;
   --piac-glass: rgba(11, 15, 20, 0.82);
@@ -54,7 +54,7 @@
     z-index: 0;
     background:
       radial-gradient(ellipse 120% 60% at 15% -10%, rgba(0,208,132,0.065) 0%, transparent 55%),
-      radial-gradient(ellipse 80% 50% at 85% 10%,  rgba(59,130,246,0.04) 0%, transparent 50%),
+      radial-gradient(ellipse 80% 50% at 85% 10%,  rgba(0,200,150,0.025) 0%, transparent 50%),
       radial-gradient(ellipse 100% 70% at 50% 110%, rgba(0,208,132,0.04) 0%, transparent 55%);
   }
 
