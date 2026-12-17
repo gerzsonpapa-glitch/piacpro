@@ -83,7 +83,7 @@ export default function NotificationsPanel() {
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-label={badgeCount ? `Értesítések és mentett keresések (${badgeCount})` : 'Értesítések és mentett keresések'}
-        className="fixed bottom-24 left-4 z-40 flex h-12 w-12 items-center justify-center rounded-full shadow-lg md:bottom-6"
+        className="fixed bottom-[9.25rem] left-3 z-40 flex h-12 w-12 items-center justify-center rounded-full shadow-lg sm:bottom-20 sm:left-5"
         style={{ background: '#fffdf8', border: `1px solid ${LINE}`, color: BURGUNDY }}
       >
         <Bell className="h-5 w-5" aria-hidden="true" />
@@ -101,7 +101,7 @@ export default function NotificationsPanel() {
         <div
           role="dialog"
           aria-label="Értesítések és mentett keresések"
-          className="fixed bottom-40 left-4 z-40 max-h-[68vh] w-[min(92vw,390px)] overflow-y-auto rounded-3xl p-5 shadow-2xl md:bottom-24"
+          className="fixed bottom-[13.25rem] left-3 z-40 max-h-[min(68vh,calc(100dvh-14.25rem))] w-[min(92vw,390px)] overflow-y-auto rounded-3xl p-5 shadow-2xl sm:bottom-36 sm:left-5 sm:max-h-[min(68vh,calc(100dvh-10rem))]"
           style={{ background: '#fffdf8', border: `1px solid ${LINE}`, color: INK }}
         >
           <div className="flex items-start justify-between gap-3">
