@@ -17,6 +17,7 @@ import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
 import Breadcrumb from '../components/navigation/Breadcrumb';
 import FlowInfoBar from '../components/navigation/FlowInfoBar';
 import ReportModal from '../components/ReportModal';
+import PiacLogo from '../components/PiacLogo';
 
 const DEFAULT_JOB_CATEGORY = 'Egyéb';
 
@@ -48,12 +49,13 @@ const EXPERIENCE_LIST = [
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
 function formatSalary(min: number | null, max: number | null, currency: string) {
-  if (!min && !max) return null;
+  const lo = min && min > 0 ? min : null;
+  const hi = max && max > 0 ? max : null;
+  if (!lo && !hi) return null;
   const fmt = (n: number) => new Intl.NumberFormat('hu-HU', { maximumFractionDigits: 0 }).format(n) + ' ' + currency;
-  if (min && max) return `${fmt(min)} – ${fmt(max)}`;
-  if (min) return `${fmt(min)}+`;
-  if (max) return `–${fmt(max)}`;
-  return null;
+  if (lo && hi) return `${fmt(lo)} – ${fmt(hi)}`;
+  if (lo) return `${fmt(lo)}+`;
+  return `legfeljebb ${fmt(hi!)}`;
 }
 
 function CompanyLogo({ src, name, size = 'md' }: { src?: string | null; name: string; size?: 'sm' | 'md' | 'lg' }) {
@@ -85,7 +87,7 @@ function CompanyLogo({ src, name, size = 'md' }: { src?: string | null; name: st
 function DeleteModal({ title, onConfirm, onCancel }: { title: string; onConfirm: () => void; onCancel: () => void }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-      <div className="glass rounded-3xl p-6 w-full max-w-sm space-y-4">
+      <div role="dialog" aria-modal="true" aria-label="Hirdetés törlésének megerősítése" className="glass rounded-3xl p-6 w-full max-w-sm space-y-4">
         <div className="w-12 h-12 bg-red-500/15 rounded-2xl flex items-center justify-center mx-auto">
           <AlertCircle className="w-6 h-6 text-red-400" />
         </div>
@@ -289,13 +291,24 @@ function JobOfferForm({ initial, onSave, onCancel }: {
   const logoRef = useRef<HTMLInputElement>(null);
   const [locCounty, setLocCounty] = useState(() => parseLocationParts(initial.location)[1]);
   const [locCity, setLocCity] = useState(() => parseLocationParts(initial.location)[0]);
-  const canSave = d.title.trim().length >= 3 && d.company.trim().length >= 2 && d.description.trim().length >= 20;
+  const salaryOk = (!d.salaryMin || Number(d.salaryMin) > 0) && (!d.salaryMax || Number(d.salaryMax) > 0) && (!d.salaryMin || !d.salaryMax || Number(d.salaryMin) <= Number(d.salaryMax));
+  const canSave = d.title.trim().length >= 3 && d.company.trim().length >= 2 && d.description.trim().length >= 20 && salaryOk;
 
+  const [logoError, setLogoError] = useState('');
   function handleLogoChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (!file.type.startsWith('image/') || file.size > 2 * 1024 * 1024) {
+      setLogoError('Csak képfájl tölthető fel, legfeljebb 2 MB méretben.');
+      e.target.value = '';
+      return;
+    }
+    setLogoError('');
     setLogoFile(file);
-    setD((prev) => ({ ...prev, logoPreview: URL.createObjectURL(file) }));
+    setD((prev) => {
+      if (prev.logoPreview?.startsWith('blob:')) URL.revokeObjectURL(prev.logoPreview);
+      return { ...prev, logoPreview: URL.createObjectURL(file) };
+    });
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -322,7 +335,7 @@ function JobOfferForm({ initial, onSave, onCancel }: {
               className="text-sm text-[#7a1f2b] hover:text-[#7a1f2b] transition-colors font-medium flex items-center gap-1.5">
               <Camera className="w-4 h-4" />Logó feltöltése
             </button>
-            <p className="text-xs text-zinc-600 mt-0.5">JPG, PNG, WebP — max 2 MB</p>
+            <p className="text-xs text-zinc-600 mt-0.5">JPG, PNG, WebP — max 2 MB</p>{logoError && <p role="alert" className="text-xs text-red-700 mt-1">{logoError}</p>}
           </div>
           <input ref={logoRef} type="file" accept="image/*" className="hidden" onChange={handleLogoChange} />
         </div>
@@ -338,7 +351,7 @@ function JobOfferForm({ initial, onSave, onCancel }: {
             placeholder="pl. Acme Kft." maxLength={100}
             className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
         </div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className="block text-xs text-zinc-500 mb-1.5">Kategória</label>
             <select value={d.category} onChange={(e) => setD({ ...d, category: e.target.value })}
@@ -368,15 +381,15 @@ function JobOfferForm({ initial, onSave, onCancel }: {
             placeholder="Város / falu / kerület (opcionális)" maxLength={80}
             className="w-full pl-10 pr-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
         </div>
-        <label className="flex items-center gap-3 cursor-pointer">
-          <div onClick={() => setD({ ...d, remote: !d.remote })}
+        <div className="flex items-center gap-3">
+          <button type="button" aria-pressed={d.remote} onClick={() => setD({ ...d, remote: !d.remote })}
             className={`w-10 h-5 rounded-full transition-all relative flex-shrink-0 ${d.remote ? 'bg-[#7a1f2b]' : 'bg-zinc-700'}`}>
             <span className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-all ${d.remote ? 'left-5' : 'left-0.5'}`} />
-          </div>
+          </button>
           <span className="text-sm text-zinc-300 flex items-center gap-1.5">
             <Wifi className="w-3.5 h-3.5 text-[#7a1f2b]" />Távmunka / otthoni munkavégzés
           </span>
-        </label>
+        </div>
       </div>
       <div className="glass rounded-3xl p-6 space-y-3">
         <h2 className="font-semibold text-zinc-200 text-sm">Leírás *</h2>
@@ -389,17 +402,17 @@ function JobOfferForm({ initial, onSave, onCancel }: {
         <h2 className="font-semibold text-zinc-200 text-sm flex items-center gap-2">
           <Banknote className="w-4 h-4 text-[#7a1f2b]" />Fizetés (opcionális)
         </h2>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className="block text-xs text-zinc-500 mb-1.5">Havi fizetés minimuma (Ft)</label>
-            <input type="number" value={d.salaryMin} onChange={(e) => setD({ ...d, salaryMin: e.target.value })}
-              placeholder="500 000" min={0}
+            <input type="number" min="0" step="1" inputMode="numeric" aria-label="Minimum fizetés forintban" value={d.salaryMin} onChange={(e) => setD({ ...d, salaryMin: e.target.value })}
+              placeholder="500 000"
               className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
           </div>
           <div>
             <label className="block text-xs text-zinc-500 mb-1.5">Havi fizetés maximuma (Ft)</label>
-            <input type="number" value={d.salaryMax} onChange={(e) => setD({ ...d, salaryMax: e.target.value })}
-              placeholder="800 000" min={0}
+            <input type="number" min="0" step="1" inputMode="numeric" aria-label="Maximum fizetés forintban" value={d.salaryMax} onChange={(e) => setD({ ...d, salaryMax: e.target.value })}
+              placeholder="800 000"
               className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
           </div>
         </div>
@@ -450,7 +463,8 @@ function JobSeekerForm({ initial, onSave, onCancel }: {
   const [saving, setSaving] = useState(false);
   const [locCounty, setLocCounty] = useState(() => parseLocationParts(initial.location)[1]);
   const [locCity, setLocCity] = useState(() => parseLocationParts(initial.location)[0]);
-  const canSave = d.title.trim().length >= 3 && d.description.trim().length >= 20;
+  const salaryOk = (!d.salaryMin || Number(d.salaryMin) > 0) && (!d.salaryMax || Number(d.salaryMax) > 0) && (!d.salaryMin || !d.salaryMax || Number(d.salaryMin) <= Number(d.salaryMax));
+  const canSave = d.title.trim().length >= 3 && d.description.trim().length >= 20 && salaryOk;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -470,7 +484,7 @@ function JobSeekerForm({ initial, onSave, onCancel }: {
             placeholder="pl. Asztalos segédmunkás, Könyvelő, React fejlesztő" maxLength={120}
             className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
         </div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className="block text-xs text-zinc-500 mb-1.5">Kategória</label>
             <select value={d.category} onChange={(e) => setD({ ...d, category: e.target.value })}
@@ -507,15 +521,15 @@ function JobSeekerForm({ initial, onSave, onCancel }: {
             placeholder="Város / falu / kerület (opcionális)" maxLength={80}
             className="w-full pl-10 pr-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
         </div>
-        <label className="flex items-center gap-3 cursor-pointer">
-          <div onClick={() => setD({ ...d, remote: !d.remote })}
+        <div className="flex items-center gap-3">
+          <button type="button" aria-pressed={d.remote} onClick={() => setD({ ...d, remote: !d.remote })}
             className={`w-10 h-5 rounded-full transition-all relative flex-shrink-0 ${d.remote ? 'bg-[#7a1f2b]' : 'bg-zinc-700'}`}>
             <span className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-all ${d.remote ? 'left-5' : 'left-0.5'}`} />
-          </div>
+          </button>
           <span className="text-sm text-zinc-300 flex items-center gap-1.5">
             <Wifi className="w-3.5 h-3.5 text-[#7a1f2b]" />Távmunkát is vállalok
           </span>
-        </label>
+        </div>
       </div>
       <div className="glass rounded-3xl p-6 space-y-3">
         <h2 className="font-semibold text-zinc-200 text-sm">Bemutatkozás *</h2>
@@ -528,17 +542,17 @@ function JobSeekerForm({ initial, onSave, onCancel }: {
         <h2 className="font-semibold text-zinc-200 text-sm flex items-center gap-2">
           <Banknote className="w-4 h-4 text-[#7a1f2b]" />Elvárt fizetés (opcionális)
         </h2>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className="block text-xs text-zinc-500 mb-1.5">Havi fizetés minimuma (Ft)</label>
-            <input type="number" value={d.salaryMin} onChange={(e) => setD({ ...d, salaryMin: e.target.value })}
-              placeholder="350 000" min={0}
+            <input type="number" min="0" step="1" inputMode="numeric" aria-label="Minimum fizetés forintban" value={d.salaryMin} onChange={(e) => setD({ ...d, salaryMin: e.target.value })}
+              placeholder="350 000"
               className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
           </div>
           <div>
             <label className="block text-xs text-zinc-500 mb-1.5">Havi fizetés maximuma (Ft)</label>
-            <input type="number" value={d.salaryMax} onChange={(e) => setD({ ...d, salaryMax: e.target.value })}
-              placeholder="600 000" min={0}
+            <input type="number" min="0" step="1" inputMode="numeric" aria-label="Maximum fizetés forintban" value={d.salaryMax} onChange={(e) => setD({ ...d, salaryMax: e.target.value })}
+              placeholder="600 000"
               className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
           </div>
         </div>
@@ -590,6 +604,8 @@ export default function JobsPage() {
   // Job offers state
   const [jobs, setJobs] = useState<Job[]>([]);
   const [jobsLoading, setJobsLoading] = useState(true);
+  const [jobsError, setJobsError] = useState(false);
+  const [seekersError, setSeekersError] = useState(false);
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('Összes');
   const [typeFilter, setTypeFilter] = useState('');
@@ -743,7 +759,7 @@ export default function JobsPage() {
   async function fetchJobs() {
     setJobsLoading(true);
     const now = new Date().toISOString();
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('jobs')
       .select('*, poster:profiles(id, username, full_name, avatar_url)')
       .eq('status', 'active')
@@ -751,6 +767,7 @@ export default function JobsPage() {
       .gt('expires_at', now)
       .order('created_at', { ascending: false })
       .limit(200);
+    setJobsError(Boolean(error));
     setJobs(data || []);
     setJobsLoading(false);
   }
@@ -758,7 +775,7 @@ export default function JobsPage() {
   async function fetchSeekerAds() {
     setSeekersLoading(true);
     const now = new Date().toISOString();
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('job_seeker_ads')
       .select('*, user:profiles(id, username, full_name, avatar_url)')
       .eq('status', 'active')
@@ -766,6 +783,7 @@ export default function JobsPage() {
       .gt('expires_at', now)
       .order('created_at', { ascending: false })
       .limit(200);
+    setSeekersError(Boolean(error));
     setSeekerAds(data || []);
     setSeekersLoading(false);
   }
@@ -1263,7 +1281,7 @@ export default function JobsPage() {
                 </button>
               ) : (
                 <button
-                  onClick={() => navigate('/login')}
+                  onClick={() => navigate('/login?next=/jobs')}
                   className="w-full sm:w-auto flex items-center justify-center gap-2 glass-pill text-zinc-400 px-5 py-3 rounded-xl font-medium text-sm hover:text-[#7a1f2b] transition-colors"
                 >
                   <Lock className="w-4 h-4" />Bejelentkezés a jelentkezéshez
@@ -1288,7 +1306,7 @@ export default function JobsPage() {
                   )}
                 </div>
               ) : (
-                <button onClick={() => navigate('/login')} className="flex items-center gap-2 text-sm text-zinc-500 hover:text-[#7a1f2b] transition-colors">
+                <button onClick={() => navigate('/login?next=/jobs')} className="flex items-center gap-2 text-sm text-zinc-500 hover:text-[#7a1f2b] transition-colors">
                   <Lock className="w-4 h-4" /> Bejelentkezés az elérhetőség megtekintéséhez
                 </button>
               )}
@@ -1296,7 +1314,7 @@ export default function JobsPage() {
           )}
           <div className="border-t border-white/5 pt-4 flex items-center justify-between text-xs text-zinc-600">
             <span className="flex items-center gap-1"><Clock className="w-3 h-3" />Feladva: {formatRelativeTime(selectedJob.created_at)}</span>
-            <span>Lejár: {new Date(selectedJob.expires_at).toLocaleDateString('hu-HU')}</span>
+            <span>Lejár: {selectedJob.expires_at && !Number.isNaN(Date.parse(selectedJob.expires_at)) ? new Date(selectedJob.expires_at).toLocaleDateString('hu-HU') : 'nincs megadva'}</span>
           </div>
         </div>
         {deletingJobId && (
@@ -1484,7 +1502,7 @@ export default function JobsPage() {
                   <MessageCircle className="w-4 h-4" />Üzenet / Jelzés küldése
                 </button>
               ) : (
-                <button onClick={() => navigate('/login')} className="flex items-center gap-2 glass-pill-active text-white px-5 py-3 rounded-xl font-medium text-sm">
+                <button onClick={() => navigate('/login?next=/jobs')} className="flex items-center gap-2 glass-pill-active text-white px-5 py-3 rounded-xl font-medium text-sm">
                   <Lock className="w-4 h-4" />Bejelentkezés a jelzéshez
                 </button>
               )}
@@ -1507,7 +1525,7 @@ export default function JobsPage() {
                   )}
                 </div>
               ) : (
-                <button onClick={() => navigate('/login')} className="flex items-center gap-2 text-sm text-zinc-500 hover:text-[#7a1f2b] transition-colors">
+                <button onClick={() => navigate('/login?next=/jobs')} className="flex items-center gap-2 text-sm text-zinc-500 hover:text-[#7a1f2b] transition-colors">
                   <Lock className="w-4 h-4" /> Bejelentkezés az elérhetőség megtekintéséhez
                 </button>
               )}
@@ -1515,7 +1533,7 @@ export default function JobsPage() {
           )}
           <div className="border-t border-white/5 pt-4 flex items-center justify-between text-xs text-zinc-600">
             <span className="flex items-center gap-1"><Clock className="w-3 h-3" />Feladva: {formatRelativeTime(selectedSeekerAd.created_at)}</span>
-            <span>Lejár: {new Date(selectedSeekerAd.expires_at).toLocaleDateString('hu-HU')}</span>
+            <span>Lejár: {selectedSeekerAd.expires_at && !Number.isNaN(Date.parse(selectedSeekerAd.expires_at)) ? new Date(selectedSeekerAd.expires_at).toLocaleDateString('hu-HU') : 'nincs megadva'}</span>
           </div>
         </div>
 
@@ -1636,9 +1654,9 @@ export default function JobsPage() {
 
       {/* CTA cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div
+        <button type="button"
           onClick={() => { setMainTab('offers'); user ? setView('create') : navigate('/login?next=/jobs'); }}
-          className="group cursor-pointer glass-bubble rounded-2xl p-5 border border-[#7a1f2b]/20 hover:border-[#7a1f2b]/40 hover:bg-[#7a1f2b]/5 transition-all hover:scale-[1.02]"
+          className="group text-left glass-bubble rounded-2xl p-5 border border-[#7a1f2b]/20 hover:border-[#7a1f2b]/40 hover:bg-[#7a1f2b]/5 transition-all hover:scale-[1.02]"
         >
           <div className="w-12 h-12 bg-[#7a1f2b]/15 border border-[#7a1f2b]/25 rounded-2xl flex items-center justify-center mb-4 group-hover:bg-[#7a1f2b]/25 transition-colors">
             <Briefcase className="w-6 h-6 text-[#7a1f2b]" />
@@ -1653,11 +1671,11 @@ export default function JobsPage() {
               Hirdetés feladása <ChevronRight className="w-3.5 h-3.5" />
             </span>
           </div>
-        </div>
+        </button>
 
-        <div
+        <button type="button"
           onClick={() => { setMainTab('seekers'); user ? setView('seeker-create') : navigate('/login?next=/jobs'); }}
-          className="group cursor-pointer glass-bubble rounded-2xl p-5 border border-[#7a1f2b]/20 hover:border-[#7a1f2b]/40 hover:bg-[#7a1f2b]/5 transition-all hover:scale-[1.02]"
+          className="group text-left glass-bubble rounded-2xl p-5 border border-[#7a1f2b]/20 hover:border-[#7a1f2b]/40 hover:bg-[#7a1f2b]/5 transition-all hover:scale-[1.02]"
         >
           <div className="w-12 h-12 bg-[#7a1f2b]/15 border border-[#7a1f2b]/25 rounded-2xl flex items-center justify-center mb-4 group-hover:bg-[#7a1f2b]/25 transition-colors">
             <UserSearch className="w-6 h-6 text-[#7a1f2b]" />
@@ -1672,12 +1690,12 @@ export default function JobsPage() {
               Hirdetés feladása <ChevronRight className="w-3.5 h-3.5" />
             </span>
           </div>
-        </div>
+        </button>
       </div>
 
       {/* ── MAIN TABS ── */}
       <div className="glass rounded-2xl p-1.5 flex gap-1">
-        <button
+        <button type="button" aria-pressed={mainTab === 'offers'}
           onClick={() => setMainTab('offers')}
           className={`flex-1 flex items-center justify-center gap-2.5 py-3 px-4 rounded-xl text-sm font-semibold transition-all ${
             mainTab === 'offers'
@@ -1690,7 +1708,7 @@ export default function JobsPage() {
             {jobs.length}
           </span>
         </button>
-        <button
+        <button type="button" aria-pressed={mainTab === 'seekers'}
           onClick={() => setMainTab('seekers')}
           className={`flex-1 flex items-center justify-center gap-2.5 py-3 px-4 rounded-xl text-sm font-semibold transition-all ${
             mainTab === 'seekers'
@@ -1744,7 +1762,7 @@ export default function JobsPage() {
             <div className="flex-1 relative">
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
               <input type="text" value={search} onChange={(e) => setSearch(e.target.value)}
-                placeholder="Keresés: pozíció, cég…"
+                placeholder="Keresés: pozíció, cég…" aria-label="Keresés az állásajánlatok között"
                 className="w-full pl-10 pr-4 py-3 glass-input rounded-2xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none text-sm" />
             </div>
             <button onClick={() => setShowFilters(!showFilters)}
@@ -1838,13 +1856,18 @@ export default function JobsPage() {
           </div>
 
           {/* Job list */}
-          {jobsLoading ? (
-            <div className="space-y-3">{Array.from({ length: 5 }).map((_, i) => <div key={i} className="glass-bubble rounded-2xl h-28 animate-pulse" />)}</div>
+          {jobsError && !jobsLoading ? (
+            <div role="alert" className="text-center py-10 glass rounded-3xl px-4">
+              <div className="mx-auto mb-3 flex justify-center"><PiacLogo variant="icon" alt="" className="h-14 w-14 rounded-2xl object-cover" /></div>
+              <p className="font-medium">Az állások betöltése nem sikerült.</p>
+              <p className="text-sm mt-1 text-zinc-500">Ez betöltési hiba, nem azt jelenti, hogy nincs állás.</p>
+              <button type="button" onClick={fetchJobs} className="mt-4 rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Újrapróbálom</button>
+            </div>
+          ) : jobsLoading ? (
+            <div role="status" aria-label="Állások betöltése" className="space-y-3">{Array.from({ length: 5 }).map((_, i) => <div key={i} className="glass-bubble rounded-2xl h-28 animate-pulse" />)}</div>
           ) : filteredJobs.length === 0 ? (
             <div className="text-center py-10 glass rounded-3xl space-y-4">
-              <div className="w-16 h-16 glass-bubble rounded-2xl flex items-center justify-center mx-auto">
-                <Briefcase className="w-7 h-7 text-zinc-600" />
-              </div>
+              <div className="mx-auto flex justify-center"><PiacLogo variant="icon" alt="" className="h-16 w-16 rounded-2xl object-cover" /></div>
               <div>
                 <p className="text-zinc-400 font-medium">Nem található állás</p>
                 <p className="text-zinc-600 text-sm mt-1">Próbálj más szűrőkkel keresni</p>
@@ -1868,10 +1891,10 @@ export default function JobsPage() {
                 const jobScore = scoreJob(job);
                 const isRecommended = hasPersonalization && category === 'Összes' && !search && !typeFilter && !remoteOnly && idx < 3 && jobScore > 0;
                 return (
-                  <button
+                  <article
                     key={job.id}
                     onClick={() => openJob(job)}
-                    className={`w-full text-left glass rounded-2xl p-5 group hover:bg-white/[0.03] border transition-all ${isRecommended ? 'border-[#7a1f2b]/20 hover:border-[#7a1f2b]/30' : 'border-transparent hover:border-[#7a1f2b]/15'}`}
+                    className={`w-full cursor-pointer text-left glass rounded-2xl p-5 group hover:bg-white/[0.03] border transition-all ${isRecommended ? 'border-[#7a1f2b]/20 hover:border-[#7a1f2b]/30' : 'border-transparent hover:border-[#7a1f2b]/15'}`}
                   >
                     <div className="flex items-start gap-4">
                       <CompanyLogo src={job.logo_url} name={job.company} size="md" />
@@ -1879,7 +1902,7 @@ export default function JobsPage() {
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
-                              <p className="font-semibold text-zinc-100 leading-snug group-hover:text-[#7a1f2b] transition-colors">{job.title}</p>
+                              <button type="button" onClick={(e) => { e.stopPropagation(); openJob(job); }} className="text-left font-semibold text-zinc-100 leading-snug break-words group-hover:text-[#7a1f2b] transition-colors">{job.title}</button>
                               {isRecommended && (
                                 <span className="inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-[#7a1f2b]/15 border border-[#7a1f2b]/25 text-[#7a1f2b] flex-shrink-0">
                                   <TrendingUp className="w-2.5 h-2.5" />AJÁNLOTT
@@ -1890,8 +1913,8 @@ export default function JobsPage() {
                           </div>
                           {isOwn && (
                             <div className="flex gap-1 flex-shrink-0" onClick={(e) => e.stopPropagation()}>
-                              <button onClick={() => { setEditingJob(job); setView('edit'); }} className="p-1.5 glass-pill rounded-lg text-zinc-500 hover:text-[#7a1f2b] transition-colors"><Pencil className="w-3.5 h-3.5" /></button>
-                              <button onClick={() => setDeletingJobId(job.id)} className="p-1.5 glass-pill rounded-lg text-zinc-500 hover:text-red-400 transition-colors"><Trash2 className="w-3.5 h-3.5" /></button>
+                              <button type="button" aria-label="Álláshirdetés szerkesztése" onClick={() => { setEditingJob(job); setView('edit'); }} className="p-2 glass-pill rounded-lg text-zinc-500 hover:text-[#7a1f2b] transition-colors"><Pencil className="w-3.5 h-3.5" /></button>
+                              <button type="button" aria-label="Álláshirdetés törlése" onClick={() => setDeletingJobId(job.id)} className="p-2 glass-pill rounded-lg text-zinc-500 hover:text-red-400 transition-colors"><Trash2 className="w-3.5 h-3.5" /></button>
                             </div>
                           )}
                         </div>
@@ -1921,7 +1944,7 @@ export default function JobsPage() {
                         </div>
                       </div>
                     </div>
-                  </button>
+                  </article>
                 );
               })}
             </div>
@@ -1979,7 +2002,7 @@ export default function JobsPage() {
             <div className="flex-1 relative">
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
               <input type="text" value={seekerSearch} onChange={(e) => setSeekerSearch(e.target.value)}
-                placeholder="Keresés: pozíció, leírás…"
+                placeholder="Keresés: pozíció, leírás…" aria-label="Keresés az álláskeresők között"
                 className="w-full pl-10 pr-4 py-3 glass-input rounded-2xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none text-sm" />
             </div>
             <label className="flex items-center gap-2 px-4 glass-pill rounded-2xl cursor-pointer select-none">
@@ -2022,13 +2045,17 @@ export default function JobsPage() {
           </div>
 
           {/* Seeker ads grid */}
-          {seekersLoading ? (
+          {seekersError && !seekersLoading ? (
+            <div role="alert" className="text-center py-10 glass rounded-3xl px-4">
+              <div className="mx-auto mb-3 flex justify-center"><PiacLogo variant="icon" alt="" className="h-14 w-14 rounded-2xl object-cover" /></div>
+              <p className="font-medium">Az álláskeresők betöltése nem sikerült.</p>
+              <button type="button" onClick={fetchSeekerAds} className="mt-4 rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Újrapróbálom</button>
+            </div>
+          ) : seekersLoading ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="glass-bubble rounded-2xl h-40 animate-pulse" />)}</div>
           ) : filteredSeekers.length === 0 ? (
             <div className="text-center py-10 glass rounded-3xl space-y-4">
-              <div className="w-16 h-16 glass-bubble rounded-2xl flex items-center justify-center mx-auto">
-                <UserSearch className="w-7 h-7 text-zinc-600" />
-              </div>
+              <div className="mx-auto flex justify-center"><PiacLogo variant="icon" alt="" className="h-16 w-16 rounded-2xl object-cover" /></div>
               <div>
                 <p className="text-zinc-400 font-medium">Még nincs álláskeresési hirdetés</p>
                 <p className="text-zinc-600 text-sm mt-1">Legyél az első, aki megtalálható itt</p>

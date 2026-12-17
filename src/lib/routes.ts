@@ -1,5 +1,10 @@
 /**
  * Központi útvonal-regiszter — App.tsx és redirectek szinkronban tartása.
+ *
+ * APP_ROUTES: élő, kanonikus útvonalak.
+ * LEGACY_REDIRECTS: régi / rejtett modulok pontos útvonalai és a
+ * céljuk. A paraméteres régi útvonalakat (pl. /shops/:slug,
+ * /donations/:id) az App.tsx irányítja át.
  */
 export const APP_ROUTES = {
   home: '/',
@@ -13,44 +18,82 @@ export const APP_ROUTES = {
   createAuction: '/create-auction',
   auctions: '/auctions',
   search: '/search',
-  discover: '/discover',
   favorites: '/favorites',
   messages: '/messages',
+  profile: '/profile',
   admin: '/admin',
   rules: '/rules',
+  privacy: '/adatvedelem',
+  ideaWall: '/otletfal',
   jobs: '/jobs',
-  shops: '/shops',
-  myShop: '/my-shop',
   producers: '/producers',
   producersApply: '/producers/apply',
   localBusinesses: '/helyi-vallalkozasok',
   businessRegister: '/vallalkozas-regisztracio',
   myBusiness: '/vallalkozasom',
-  donations: '/donations',
-  donationsCreate: '/donations/create',
-  offersCreate: '/offers/create',
-  forum: '/forum',
-  forumBugs: '/forum/hibak',
-  protection: '/vedelem',
-  piacAi: '/piac-ai',
-  aiAssistant: '/ai-assistant',
 } as const;
 
-/** Legacy URL-ek → canonical útvonal */
+/** Régi vagy rejtett útvonal → kanonikus cél (pontos egyezés). */
 export const LEGACY_REDIRECTS: Record<string, string> = {
-  '/job': '/jobs',
-  '/create-job': '/jobs?create=1',
+  '/discover': '/search',
+  '/shops': '/helyi-vallalkozasok',
+  '/my-shop': '/vallalkozasom',
+  '/donations': '/',
+  '/donations/create': '/',
+  '/offers/create': '/create',
+  '/forum': '/otletfal',
+  '/forum/hibak': '/otletfal',
+  '/vedelem': '/',
+  '/piac-ai': '/create?mode=ai',
   '/ai-assistant': '/create?mode=ai',
+  '/job': '/jobs',
+  '/chat': '/messages',
+  '/listing': '/search',
+  '/auction': '/auctions',
+  '/create-job': '/jobs?create=1',
+  // Jogi oldalak kézenfekvő magyar aliasai.
+  '/aszf': '/rules',
+  '/szabalyzat': '/rules',
+  '/adatvedelmi-tajekoztato': '/adatvedelem',
 };
 
+/** Paraméteres élő útvonalak előtagjai (az előtag után azonosító áll). */
+const PARAM_PREFIXES = [
+  '/listing/',
+  '/auction/',
+  '/edit-listing/',
+  '/checkout/',
+  '/profile/',
+  '/chat/',
+  '/jobs/seeker/',
+  '/jobs/',
+  '/producers/',
+  '/helyi-vallalkozasok/',
+] as const;
+
+/** Paraméteres régi útvonalak előtagjai (átirányítással élnek tovább). */
+const LEGACY_PARAM_PREFIXES = [
+  '/job/',
+  '/shops/',
+  '/donations/edit/',
+  '/donations/',
+  '/offers/',
+  '/forum/',
+] as const;
+
+function normalize(path: string): string {
+  const pathname = path.split(/[?#]/)[0] || '/';
+  if (pathname === '/') return '/';
+  return pathname.replace(/\/+$/, '') || '/';
+}
+
 export function isKnownAppPath(path: string): boolean {
-  if (path === '/') return true;
-  const prefixes = [
-    '/listing/', '/auction/', '/edit-listing/', '/checkout/', '/profile/', '/chat/',
-    '/jobs/', '/job/', '/shops/', '/producers/', '/donations/', '/offers/',
-    '/helyi-vallalkozasok/', '/forum/',
-  ];
-  const exact = new Set(Object.values(APP_ROUTES));
-  if (exact.has(path as typeof APP_ROUTES[keyof typeof APP_ROUTES])) return true;
-  return prefixes.some((p) => path.startsWith(p));
+  const normalized = normalize(path);
+  if (normalized === '/') return true;
+  const exact = new Set<string>([...Object.values(APP_ROUTES), ...Object.keys(LEGACY_REDIRECTS)]);
+  if (exact.has(normalized)) return true;
+  // Az előtag után valódi azonosítónak kell állnia, különben 404.
+  return [...PARAM_PREFIXES, ...LEGACY_PARAM_PREFIXES].some(
+    (prefix) => normalized.startsWith(prefix) && normalized.length > prefix.length,
+  );
 }

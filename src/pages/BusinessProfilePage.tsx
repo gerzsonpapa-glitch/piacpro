@@ -1,3 +1,4 @@
+import PiacLogo from '../components/PiacLogo';
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
@@ -54,11 +55,11 @@ function ImageGallery({ images }: { images: string[] }) {
       <img src={images[current]} alt="" className="w-full h-56 object-cover" />
       {images.length > 1 && (
         <>
-          <button onClick={() => setCurrent((c) => (c - 1 + images.length) % images.length)}
+          <button aria-label="Előző kép" onClick={() => setCurrent((c) => (c - 1 + images.length) % images.length)}
             className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 bg-black/50 backdrop-blur-sm rounded-full flex items-center justify-center text-white hover:bg-black/70 transition-colors">
             <ChevronLeft className="w-4 h-4" />
           </button>
-          <button onClick={() => setCurrent((c) => (c + 1) % images.length)}
+          <button aria-label="Következő kép" onClick={() => setCurrent((c) => (c + 1) % images.length)}
             className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 bg-black/50 backdrop-blur-sm rounded-full flex items-center justify-center text-white hover:bg-black/70 transition-colors">
             <ChevronRight className="w-4 h-4" />
           </button>
@@ -86,7 +87,7 @@ function ItemCard({ item, isOwner, onEdit, onDelete }: {
 
   return (
     <div className="glass rounded-2xl overflow-hidden group hover:border-white/8 border border-transparent transition-all">
-      {item.images.length > 0 && (
+      {(item.images?.length ?? 0) > 0 && (
         <div className="relative h-40 overflow-hidden bg-zinc-900">
           <img src={item.images[0]} alt={item.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
           {item.is_featured && (
@@ -98,7 +99,7 @@ function ItemCard({ item, isOwner, onEdit, onDelete }: {
             </span>
           )}
           {isOwner && (
-            <div className="absolute bottom-2 right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+            <div className="absolute bottom-2 right-2 flex gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
               <button onClick={onEdit} className="w-7 h-7 bg-black/70 rounded-lg flex items-center justify-center text-zinc-300 hover:text-[#7a1f2b] transition-colors">
                 <Pencil className="w-3.5 h-3.5" />
               </button>
@@ -112,7 +113,7 @@ function ItemCard({ item, isOwner, onEdit, onDelete }: {
       <div className="p-3 space-y-1.5">
         <div className="flex items-start justify-between gap-2">
           <p className="font-medium text-zinc-200 text-sm line-clamp-2 leading-snug">{item.name}</p>
-          {isOwner && item.images.length === 0 && (
+          {isOwner && (item.images?.length ?? 0) === 0 && (
             <div className="flex gap-1 flex-shrink-0">
               <button onClick={onEdit} className="p-1 glass-pill rounded-lg text-zinc-500 hover:text-[#7a1f2b] transition-colors"><Pencil className="w-3 h-3" /></button>
               <button onClick={onDelete} className="p-1 glass-pill rounded-lg text-zinc-500 hover:text-red-400 transition-colors"><Trash2 className="w-3 h-3" /></button>
@@ -343,7 +344,7 @@ function ContactModal({ business, onClose }: { business: LocalBusiness; onClose:
           {business.location && <p className="text-xs text-zinc-500 mt-0.5">{business.location}</p>}
         </div>
         <textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={4}
-          placeholder="Üzeneted a vállalkozónak…"
+          placeholder="Üzeneted a vállalkozónak…" aria-label="Üzenet a vállalkozónak"
           className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm resize-none" />
         <div className="flex gap-2">
           <button onClick={handleSend} disabled={!message.trim() || sending || !user}
@@ -377,6 +378,8 @@ export default function BusinessProfilePage({ id }: { id: string }) {
   });
   const [items, setItems] = useState<LocalBusinessItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [itemsError, setItemsError] = useState(false);
   const [showContact, setShowContact] = useState(false);
   const [coverErr, setCoverErr] = useState(false);
   const [editingItem, setEditingItem] = useState<LocalBusinessItem | null | 'new'>(null);
@@ -387,11 +390,12 @@ export default function BusinessProfilePage({ id }: { id: string }) {
 
   async function fetchBusiness() {
     setLoading(true);
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('local_businesses')
       .select('*, owner:profiles(id, username, full_name, avatar_url)')
       .or(`slug.eq.${id},id.eq.${id}`)
       .maybeSingle();
+    setLoadError(Boolean(error));
     if (data) {
       setBusiness(data as LocalBusiness);
       await fetchItems(data.id);
@@ -400,12 +404,13 @@ export default function BusinessProfilePage({ id }: { id: string }) {
   }
 
   async function fetchItems(businessId: string) {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('local_business_items')
       .select('*')
       .eq('business_id', businessId)
       .order('is_featured', { ascending: false })
       .order('created_at', { ascending: false });
+    setItemsError(Boolean(error));
     setItems((data || []) as LocalBusinessItem[]);
   }
 
@@ -442,16 +447,23 @@ export default function BusinessProfilePage({ id }: { id: string }) {
       stock_quantity: d.stockQty ? parseInt(d.stockQty) : null,
     };
     if (editingItem === 'new') {
-      const { data: newItem } = await supabase.from('local_business_items').insert(payload).select().single();
-      if (newItem && imageFiles.length > 0) {
+      const { data: newItem, error: insertError } = await supabase.from('local_business_items').insert(payload).select().single();
+      if (insertError || !newItem) { showToast('error', 'Hiba', 'Az elem hozzáadása nem sikerült.'); return; }
+      if (imageFiles.length > 0) {
         const urls = await uploadItemImages(imageFiles, newItem.id);
         if (urls.length) await supabase.from('local_business_items').update({ images: urls }).eq('id', newItem.id);
+        else showToast('error', 'A képek nem töltődtek fel', 'Az elem kép nélkül lett hozzáadva.');
       }
       showToast('success', 'Hozzáadva', 'Az elem sikeresen hozzáadva.');
     } else if (editingItem) {
-      let images = editingItem.images;
-      if (imageFiles.length > 0) images = await uploadItemImages(imageFiles, editingItem.id);
-      await supabase.from('local_business_items').update({ ...payload, images }).eq('id', editingItem.id);
+      let images = editingItem.images ?? [];
+      if (imageFiles.length > 0) {
+        const urls = await uploadItemImages(imageFiles, editingItem.id);
+        if (urls.length) images = urls;
+        else showToast('error', 'A képek nem töltődtek fel', 'A korábbi képek megmaradtak.');
+      }
+      const { error: updateError } = await supabase.from('local_business_items').update({ ...payload, images }).eq('id', editingItem.id);
+      if (updateError) { showToast('error', 'Hiba', 'Az elem mentése nem sikerült.'); return; }
       showToast('success', 'Mentve', 'Az elem frissítve.');
     }
     setEditingItem(null);
@@ -459,15 +471,16 @@ export default function BusinessProfilePage({ id }: { id: string }) {
   }
 
   async function handleItemDelete(itemId: string) {
-    await supabase.from('local_business_items').delete().eq('id', itemId);
+    const { error } = await supabase.from('local_business_items').delete().eq('id', itemId);
     setDeletingItemId(null);
+    if (error) { showToast('error', 'Hiba', 'Az elem törlése nem sikerült.'); return; }
     showToast('success', 'Törölve', 'Az elem eltávolítva.');
     if (business) await fetchItems(business.id);
   }
 
   if (loading) {
     return (
-      <div className="max-w-3xl mx-auto space-y-4">
+      <div role="status" aria-label="Vállalkozás betöltése" className="max-w-3xl mx-auto space-y-4">
         <div className="glass rounded-3xl h-48 animate-pulse" />
         <div className="glass rounded-3xl h-32 animate-pulse" />
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -479,12 +492,12 @@ export default function BusinessProfilePage({ id }: { id: string }) {
 
   if (!business) {
     return (
-      <div className="text-center py-24 space-y-4">
-        <AlertCircle className="w-10 h-10 text-zinc-600 mx-auto" />
-        <p className="text-zinc-400">A vállalkozás nem található.</p>
-        <button onClick={() => navigate('/helyi-vallalkozasok')} className="glass-pill text-zinc-400 hover:text-zinc-200 px-4 py-2 rounded-xl text-sm transition-colors">
-          Vissza a listához
-        </button>
+      <div className="text-center py-24 px-4 space-y-4">
+        <div className="mx-auto flex justify-center"><PiacLogo variant="icon" alt="" className="h-16 w-16 rounded-2xl object-cover" /></div>
+        <p role={loadError ? 'alert' : undefined} className="font-medium">{loadError ? 'A vállalkozás betöltése nem sikerült.' : 'A vállalkozás nem található.'}</p>
+        {loadError
+          ? <button type="button" onClick={fetchBusiness} className="rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Újrapróbálom</button>
+          : <button type="button" onClick={() => navigate('/helyi-vallalkozasok')} className="glass-pill px-4 py-2 rounded-xl text-sm">Vissza a listához</button>}
       </div>
     );
   }
@@ -496,7 +509,7 @@ export default function BusinessProfilePage({ id }: { id: string }) {
   const filteredItems = items.filter((item) => {
     if (!itemSearch) return true;
     const q = itemSearch.toLowerCase();
-    return item.name.toLowerCase().includes(q) || item.description.toLowerCase().includes(q) || item.category_tag.toLowerCase().includes(q);
+    return (item.name || '').toLowerCase().includes(q) || (item.description || '').toLowerCase().includes(q) || (item.category_tag || '').toLowerCase().includes(q);
   });
 
   const initialForm: ItemFormState = editingItem && editingItem !== 'new' ? {
@@ -595,10 +608,10 @@ export default function BusinessProfilePage({ id }: { id: string }) {
             {business.location && (
               <span className="flex items-center gap-1.5"><MapPin className="w-4 h-4 text-zinc-600" />{business.location}</span>
             )}
-            {business.avg_rating > 0 && (
+            {business.avg_rating != null && business.avg_rating > 0 && (
               <span className="flex items-center gap-1.5 text-amber-400">
                 <Star className="w-4 h-4 fill-amber-400" />
-                {business.avg_rating.toFixed(1)} ({business.review_count} értékelés)
+                {Number(business.avg_rating).toFixed(1).replace('.', ',')} ({business.review_count} értékelés)
               </span>
             )}
           </div>
@@ -662,16 +675,22 @@ export default function BusinessProfilePage({ id }: { id: string }) {
           <div className="relative">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
             <input type="text" value={itemSearch} onChange={(e) => setItemSearch(e.target.value)}
-              placeholder="Keresés a termékek között…"
+              placeholder="Keresés a termékek között…" aria-label="Keresés a termékek között"
               className="w-full pl-10 pr-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
           </div>
         )}
 
-        {filteredItems.length === 0 ? (
-          <div className="text-center py-12 glass rounded-2xl">
-            <Package className="w-8 h-8 text-zinc-700 mx-auto mb-3" />
+        {itemsError ? (
+          <div role="alert" className="text-center py-12 glass rounded-2xl px-4">
+            <div className="mx-auto mb-3 flex justify-center"><PiacLogo variant="icon" alt="" className="h-14 w-14 rounded-2xl object-cover" /></div>
+            <p className="font-medium">A termékek betöltése nem sikerült.</p>
+            <button type="button" onClick={() => fetchItems(business.id)} className="mt-3 rounded-full bg-[#7a1f2b] px-4 py-2 text-sm font-bold text-white">Újrapróbálom</button>
+          </div>
+        ) : filteredItems.length === 0 ? (
+          <div className="text-center py-12 glass rounded-2xl px-4">
+            <div className="mx-auto mb-3 flex justify-center"><PiacLogo variant="icon" alt="" className="h-14 w-14 rounded-2xl object-cover" /></div>
             <p className="text-zinc-500 text-sm">
-              {isOwner ? 'Még nincs termék. Adj hozzá egyet!' : 'Még nincsenek termékek.'}
+              {itemSearch ? 'Nincs találat erre a keresésre.' : isOwner ? 'Még nincs termék. Adj hozzá egyet!' : 'Még nincsenek termékek.'}
             </p>
             {isOwner && (
               <button onClick={() => setEditingItem('new')}

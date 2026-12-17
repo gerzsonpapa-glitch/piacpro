@@ -90,6 +90,7 @@ export default function CreateListingPage() {
   const [phone, setPhone] = useState('');
   const [contactEmail, setContactEmail] = useState('');
   const [categories, setCategories] = useState<Category[]>([]);
+  const [categoriesError, setCategoriesError] = useState(false);
   const [imageUrls, setImageUrls] = useState<string[]>([]);
   const [videoUrl, setVideoUrl] = useState('');
   const [negotiable, setNegotiable] = useState(false);
@@ -115,8 +116,9 @@ export default function CreateListingPage() {
 
 
   async function fetchCategories() {
-    const { data } = await supabase.from('categories').select('*').order('sort_order');
+    const { data, error } = await supabase.from('categories').select('*').order('sort_order');
     setCategories(data || []);
+    setCategoriesError(Boolean(error));
   }
 
   async function loadProfileContact() {
@@ -138,7 +140,9 @@ export default function CreateListingPage() {
     if (!files || !user) return;
     setUploading(true);
     const newUrls: string[] = [];
+    let failed = 0;
     for (const file of Array.from(files)) {
+      if (!file.type.startsWith('image/') || file.size > 10 * 1024 * 1024) { failed++; continue; }
       // AI-hoz is eltesszük a képet (max 4), hogy ne kelljen kétszer feltölteni
       if (file.size <= 4 * 1024 * 1024) {
         const b64 = await new Promise<string>((resolve) => {
@@ -150,34 +154,45 @@ export default function CreateListingPage() {
         if (b64) setAiImageBase64((prev) => [...prev, b64].slice(0, 4));
       }
       if (imageUrls.length + newUrls.length >= 8) break;
-      const fileExt = file.name.split('.').pop();
+      const fileExt = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
       const fileName = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2)}.${fileExt}`;
       const { error } = await supabase.storage.from('listing-images').upload(fileName, file);
       if (!error) {
         const { data: urlData } = supabase.storage.from('listing-images').getPublicUrl(fileName);
         newUrls.push(urlData.publicUrl);
-      }
+      } else failed++;
     }
-    setImageUrls((prev) => [...prev, ...newUrls]);
+    setImageUrls((prev) => [...prev, ...newUrls].slice(0, 8));
     setUploading(false);
+    e.target.value = '';
+    if (failed) showToast('error', 'Nem minden kép töltődött fel', 'Csak képfájl tölthető fel, legfeljebb 10 MB méretben.');
   }
 
   function removeImage(index: number) {
     setImageUrls((prev) => prev.filter((_, i) => i !== index));
+    setAiImageBase64((prev) => prev.filter((_, i) => i !== index));
   }
 
   async function handleVideoUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file || !user) return;
+    if (!file.type.startsWith('video/') || file.size > 100 * 1024 * 1024) {
+      showToast('error', 'A videó nem tölthető fel', 'Csak videófájl tölthető fel, legfeljebb 100 MB méretben.');
+      e.target.value = '';
+      return;
+    }
     setUploadingVideo(true);
-    const ext = file.name.split('.').pop();
+    const ext = (file.name.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp4';
     const fileName = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
     const { error } = await supabase.storage.from('listing-videos').upload(fileName, file);
     if (!error) {
       const { data: urlData } = supabase.storage.from('listing-videos').getPublicUrl(fileName);
       setVideoUrl(urlData.publicUrl);
+    } else {
+      showToast('error', 'A videó feltöltése nem sikerült', 'Próbáld újra, vagy tedd közzé videó nélkül.');
     }
     setUploadingVideo(false);
+    e.target.value = '';
   }
 
 
@@ -284,20 +299,24 @@ export default function CreateListingPage() {
     }
 
     setLoading(true);
-    const finalPrice = parseFloat(price) || 0;
+    const finalPrice = price.trim() === '' ? 0 : Number(price);
+    if (!Number.isFinite(finalPrice) || finalPrice < 0 || !Number.isInteger(finalPrice)) {
+      showToast('error', 'Érvénytelen ár', 'Adj meg egész forintösszeget (üresen hagyva ingyenes).');
+      return;
+    }
     const finalCategoryId = categoryId || null;
     const settlement = findSettlement(locationCity.trim());
 
     const baseRow = {
       seller_id: user.id,
       title: title.trim(),
-      description,
+      description: description.trim(),
       price: finalPrice,
       category_id: finalCategoryId,
       condition,
       location: locationCity.trim() ? `${locationCity.trim()}, ${locationCounty}` : locationCounty,
-      phone,
-      contact_email: contactEmail,
+      phone: phone.trim() || null,
+      contact_email: contactEmail.trim() || null,
       images: imageUrls,
       video_url: videoUrl || null,
       negotiable,
@@ -323,7 +342,7 @@ export default function CreateListingPage() {
     }
 
     if (error) {
-      showToast('error', 'Nem sikerült közzétenni', `Ok: ${error.message}`);
+      showToast('error', 'Nem sikerült közzétenni', 'Kérjük, ellenőrizd az adatokat, és próbáld újra.');
     } else if (data) {
       markChecklistItem('createdListing');
       navigate(`/listing/${data.id}`);
@@ -331,6 +350,7 @@ export default function CreateListingPage() {
     setLoading(false);
   }
 
+  if (authLoading) return <div role="status" className="py-20 text-center text-[#6b5f52]">Betöltés…</div>;
   return (
     <div className="max-w-2xl mx-auto space-y-5">
       <WorldZonePageHeader zoneId="marketplace" title="Új hirdetés" subtitle="Add fel a termékedet a PiacPróra" showLiveCount={false} compact />
@@ -443,9 +463,7 @@ export default function CreateListingPage() {
             {imageUrls.map((url, i) => (
               <div key={i} className="relative aspect-square rounded-2xl overflow-hidden glass-bubble">
                 <img src={url} alt="" className="w-full h-full object-cover" />
-                <button
-                  type="button"
-                  onClick={() => removeImage(i)}
+                <button type="button" aria-label={`${i + 1}. kép törlése`} onClick={() => removeImage(i)}
                   className="absolute top-1 right-1 w-6 h-6 bg-red-500/80 rounded-full flex items-center justify-center hover:bg-red-500 transition-colors"
                 >
                   <X className="w-3 h-3 text-white" />
@@ -503,7 +521,7 @@ export default function CreateListingPage() {
 
         {/* Title */}
         <div>
-          <label className="block text-sm font-medium text-zinc-300 mb-1.5">
+          <label htmlFor="create-title" className="block text-sm font-medium text-zinc-300 mb-1.5">
             <Tag className="w-4 h-4 inline mr-1" />
             Termék neve
           </label>
@@ -520,7 +538,7 @@ export default function CreateListingPage() {
 
         {/* Description */}
         <div>
-          <label className="block text-sm font-medium text-zinc-300 mb-1.5">
+          <label htmlFor="create-desc" className="block text-sm font-medium text-zinc-300 mb-1.5">
             <FileText className="w-4 h-4 inline mr-1" />
             Leírás
           </label>
@@ -588,6 +606,7 @@ export default function CreateListingPage() {
             className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 focus:outline-none transition-all"
           >
             <option value="">Válassz kategóriát</option>
+            {categoriesError && <p role="alert" className="text-sm text-red-700">A kategórialista betöltése nem sikerült — frissítsd az oldalt.</p>}
             {categories.filter((c) => !c.parent_id).map((parent) => {
               const children = categories.filter((c) => c.parent_id === parent.id);
               return children.length > 0 ? (
@@ -612,7 +631,7 @@ export default function CreateListingPage() {
               <button
                 key={c.value}
                 type="button"
-                onClick={() => setCondition(c.value)}
+                aria-pressed={condition === c.value} onClick={() => setCondition(c.value)}
                 className={`flex flex-col items-center gap-1.5 p-3 rounded-2xl text-center transition-all ${
                   condition === c.value ? 'glass-pill-active text-white scale-[1.02]' : 'glass-pill text-zinc-400 hover:text-zinc-200'
                 }`}
@@ -686,7 +705,7 @@ export default function CreateListingPage() {
                     </div>
                     <div className="flex-1 text-left">
                       <p className={`font-medium text-sm ${active ? 'text-white' : 'text-zinc-200'}`}>{opt.name}</p>
-                      <p className="text-xs text-zinc-500 mt-0.5">{opt.price === 0 ? 'Ingyenes' : `${opt.price.toLocaleString('hu-HU')} Ft`}</p>
+                      <p className="text-xs text-zinc-500 mt-0.5">{opt.price === 0 ? 'Ingyenes' : `tájékoztató díj: kb. ${opt.price.toLocaleString('hu-HU')} Ft`}</p>
                     </div>
                     <div className={`w-5 h-5 rounded-full border-2 flex-shrink-0 flex items-center justify-center transition-all ${active ? 'bg-[#7a1f2b] border-[#7a1f2b]' : 'border-zinc-600'}`}>
                       {active && <span className="w-2 h-2 rounded-full bg-white block" />}
@@ -706,12 +725,12 @@ export default function CreateListingPage() {
 
         {/* Contact Info */}
         <div>
-          <label className="block text-sm font-medium text-zinc-300 mb-2">Elérhetőség</label>
-          <div className="grid grid-cols-2 gap-3">
+          <span className="block text-sm font-medium text-zinc-300 mb-2">Elérhetőség</span>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="relative">
               <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
               <input
-                type="tel"
+                id="create-phone" type="tel" autoComplete="tel" aria-label="Telefonszám"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="Telefonszám"
@@ -721,7 +740,7 @@ export default function CreateListingPage() {
             <div className="relative">
               <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
               <input
-                type="email"
+                id="create-email" type="email" autoComplete="email" aria-label="E-mail-cím"
                 value={contactEmail}
                 onChange={(e) => setContactEmail(e.target.value)}
                 placeholder="E-mail cím"
@@ -734,7 +753,7 @@ export default function CreateListingPage() {
 
         {/* Scam warning */}
         {scamWarning.length > 0 && (
-          <div className="bg-red-500/10 border border-red-500/25 rounded-2xl p-4 space-y-3">
+          <div role="alert" className="bg-red-500/10 border border-red-500/25 rounded-2xl p-4 space-y-3">
             <div className="flex items-start gap-3">
               <div className="w-8 h-8 bg-red-500/15 rounded-xl flex items-center justify-center flex-shrink-0 mt-0.5">
                 <Shield className="w-4 h-4 text-red-400" />
@@ -754,14 +773,14 @@ export default function CreateListingPage() {
               onClick={() => { setScamConfirmed(true); setScamWarning([]); }}
               className="w-full py-2.5 bg-red-500/15 border border-red-500/25 text-red-400 text-sm font-medium rounded-xl hover:bg-red-500/25 transition-colors"
             >
-              Megértettem, folytatom
+              Megértettem — utána nyomd meg újra a Közzététel gombot
             </button>
           </div>
         )}
 
         <button
           type="submit"
-          disabled={loading || !title}
+          disabled={loading || uploading || uploadingVideo || aiLoading || !title.trim()}
           className="w-full py-3 glass-pill-active text-white font-semibold rounded-xl transition-all hover:scale-[1.01] disabled:opacity-50"
         >
           {loading ? 'Közzététel…' : 'Hirdetés közzététele'}

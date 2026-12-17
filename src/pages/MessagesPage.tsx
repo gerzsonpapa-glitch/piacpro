@@ -5,7 +5,8 @@ import { useNotification } from '../contexts/NotificationContext';
 import { useRouter } from '../lib/router';
 import type { Conversation, Message, Profile, ListingReview } from '../lib/types';
 import { formatRelativeTime } from '../lib/utils';
-import { RANK_CONFIG, clampRankLevel } from '../lib/rank';
+import { RANK_CONFIG, clampRankLevel, resolveRank } from '../lib/rank';
+import PiacLogo from '../components/PiacLogo';
 import ReportModal from '../components/ReportModal';
 import Avatar from '../components/Avatar';
 import {
@@ -224,7 +225,7 @@ function StarPicker({ value, onChange }: { value: number; onChange: (v: number) 
       {[1, 2, 3, 4, 5].map((i) => (
         <button
           key={i}
-          type="button"
+          type="button" aria-label={`${i} csillag`} aria-pressed={value === i}
           onClick={() => onChange(i)}
           onMouseEnter={() => setHover(i)}
           onMouseLeave={() => setHover(0)}
@@ -389,6 +390,8 @@ export default function MessagesPage() {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeConversation, setActiveConversation] = useState<Conversation | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
+  const [messagesLoading, setMessagesLoading] = useState(false);
+  const [messagesError, setMessagesError] = useState(false);
   const [newMessage, setNewMessage] = useState('');
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
@@ -442,12 +445,15 @@ export default function MessagesPage() {
   }, [user]);
 
   const fetchMessages = useCallback(async (conversationId: string) => {
-    const { data } = await supabase
+    setMessagesLoading(true);
+    const { data, error } = await supabase
       .from('messages')
       .select('*, sender:profiles(*)')
       .eq('conversation_id', conversationId)
       .order('created_at', { ascending: true });
+    setMessagesError(Boolean(error));
     setMessages(data || []);
+    setMessagesLoading(false);
 
     if (user) {
       await supabase.from('messages').update({ is_read: true })
@@ -553,11 +559,12 @@ export default function MessagesPage() {
       return;
     }
     setSending(true);
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('messages')
       .insert({ conversation_id: activeConversation.id, sender_id: user.id, content: newMessage.trim() })
       .select('*, sender:profiles(*)')
       .single();
+    if (error) showToast('error', 'Üzenet küldése sikertelen', 'Az üzenet nem mentődött el, a szöveg megmaradt. Próbáld újra.');
     if (data) {
       setMessages((prev) => [...prev, data]);
       setNewMessage('');
@@ -581,7 +588,7 @@ export default function MessagesPage() {
     setShowCloseSale(false);
 
     if (error || data?.error) {
-      showToast('error', 'Hiba', data?.error || 'Az eladás lezárása sikertelen.');
+      showToast('error', 'Hiba', typeof data?.error === 'string' && /[áéíóöőüű]/i.test(data.error) ? data.error : 'Az eladás lezárása sikertelen.');
       return;
     }
 
@@ -614,15 +621,15 @@ export default function MessagesPage() {
     if (activeConversation) await fetchMyReview(activeConversation);
   }
 
-  if (authLoading) return <div className="py-20 text-center"><p className="font-serif text-2xl text-[#211d1a]">Üzenetek betöltése…</p></div>;
+  if (authLoading) return <div role="status" className="py-20 text-center"><p className="font-serif text-2xl text-[#211d1a]">Üzenetek betöltése…</p></div>;
   if (!user) {
     return (
       <div className="mx-auto max-w-xl px-4 py-16 text-center">
         <div className="rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-8 shadow-sm">
-          <MessageCircle className="w-12 h-12 text-[#7a1f2b] mx-auto mb-4" />
+          <div className="mx-auto mb-4 flex justify-center"><PiacLogo variant="icon" alt="" className="h-16 w-16 rounded-2xl object-cover" /></div>
           <h1 className="font-serif text-3xl text-[#211d1a]">Üzenetek</h1>
           <p className="mt-2 text-sm text-[#6b5f52]">Jelentkezz be a beszélgetéseid megtekintéséhez.</p>
-          <button type="button" onClick={() => navigate('/login')} className="mt-6 rounded-full bg-[#7a1f2b] px-6 py-3 font-bold text-white">Bejelentkezés</button>
+          <button type="button" onClick={() => navigate('/login?next=/messages')} className="mt-6 rounded-full bg-[#7a1f2b] px-6 py-3 font-bold text-white">Bejelentkezés</button>
         </div>
       </div>
     );
@@ -713,9 +720,7 @@ export default function MessagesPage() {
             })
           ) : (
             <div className="p-10 text-center">
-              <div className="mx-auto w-14 h-14 rounded-2xl bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 flex items-center justify-center mb-4">
-                <MessageCircle className="w-7 h-7 text-[#7a1f2b]/80" />
-              </div>
+              <div className="mx-auto mb-4 flex justify-center"><PiacLogo variant="icon" alt="" className="h-14 w-14 rounded-2xl object-cover" /></div>
               <p className="text-zinc-300 text-sm font-semibold">Még nincs beszélgetésed</p>
               <p className="text-zinc-500 text-xs mt-2 max-w-[16rem] mx-auto leading-relaxed">
                 Hirdetésnél az „Üzenet az eladónak” gombbal indíthatsz beszélgetést.
@@ -732,11 +737,11 @@ export default function MessagesPage() {
           <>
             {/* Chat header */}
             <div className="flex items-center gap-3 p-4 border-b border-white/8 bg-black/15 flex-shrink-0">
-              <button onClick={() => { setActiveConversation(null); navigate('/messages'); }}
-                className="md:hidden p-1 glass-pill rounded-lg text-zinc-400 hover:text-zinc-200">
+              <button type="button" aria-label="Vissza a beszélgetésekhez" onClick={() => { setActiveConversation(null); navigate('/messages'); }}
+                className="md:hidden p-2 glass-pill rounded-lg text-zinc-400 hover:text-zinc-200">
                 <ArrowLeft className="w-5 h-5" />
               </button>
-              <button onClick={() => otherUser && navigate(`/profile/${otherUser.id}`)} className="flex-shrink-0">
+              <button type="button" aria-label="Partner profilja" onClick={() => otherUser && navigate(`/profile/${otherUser.id}`)} className="flex-shrink-0">
                 <Avatar src={otherUser?.avatar_url} name={otherUser?.full_name || otherUser?.username} size="sm" rounded="full" />
               </button>
               <div className="flex-1 min-w-0">
@@ -748,21 +753,21 @@ export default function MessagesPage() {
                     {otherUser?.full_name || otherUser?.username || 'Felhasználó'}
                   </button>
                   {otherUser?.verified && <CheckCheck className="w-3.5 h-3.5 text-[#7a1f2b] flex-shrink-0" />}
-                  {(otherUser?.rank_level ?? 1) > 1 && (
-                    <RankBadge rankLevel={otherUser?.rank_level ?? 1} rankTitle={otherUser?.rank_title ?? 'Újonc'} size="xs" />
+                  {resolveRank(otherUser).level > 1 && (
+                    <RankBadge rankLevel={resolveRank(otherUser).level} size="xs" />
                   )}
                 </div>
                 <p className="text-xs text-zinc-500 truncate">{productPanel?.title || listing?.title || shopProduct?.name || 'Hirdetés'}</p>
               </div>
               <div className="flex items-center gap-1">
                 {otherUser && (
-                  <button onClick={() => setReportTarget({ userId: otherUser.id })}
+                  <button type="button" aria-label="Felhasználó bejelentése" onClick={() => setReportTarget({ userId: otherUser.id })}
                     className="p-2 glass-pill rounded-xl text-zinc-500 hover:text-red-400 transition-colors" title="Felhasználó bejelentése">
                     <Flag className="w-4 h-4" />
                   </button>
                 )}
                 {listing && (
-                  <button onClick={() => setReportTarget({ listingId: listing.id })}
+                  <button type="button" aria-label="Hirdetés bejelentése" onClick={() => setReportTarget({ listingId: listing.id })}
                     className="p-2 glass-pill rounded-xl text-zinc-500 hover:text-red-400 transition-colors" title="Hirdetés bejelentése">
                     <Shield className="w-4 h-4" />
                   </button>
@@ -774,8 +779,19 @@ export default function MessagesPage() {
               {/* Messages column */}
               <div className="flex flex-col flex-1 overflow-hidden">
                 <div className="flex-1 overflow-y-auto p-4 space-y-3">
-                  {messages.length === 0 && (
-                    <p className="text-center text-zinc-600 text-sm py-8">Kezdd el a beszélgetést!</p>
+                  {messagesLoading ? (
+                    <p role="status" className="text-center text-zinc-600 text-sm py-8">Üzenetek betöltése…</p>
+                  ) : messagesError ? (
+                    <div role="alert" className="text-center py-8 px-4">
+                      <div className="mx-auto mb-3 flex justify-center"><PiacLogo variant="icon" alt="" className="h-14 w-14 rounded-2xl object-cover" /></div>
+                      <p className="font-medium">Az üzenetek betöltése nem sikerült.</p>
+                      <button type="button" onClick={() => activeConversation && fetchMessages(activeConversation.id)} className="mt-3 rounded-full bg-[#7a1f2b] px-4 py-2 text-sm font-bold text-white">Újrapróbálom</button>
+                    </div>
+                  ) : messages.length === 0 && (
+                    <div className="text-center py-8 px-4">
+                      <div className="mx-auto mb-3 flex justify-center"><PiacLogo variant="icon" alt="" className="h-14 w-14 rounded-2xl object-cover" /></div>
+                      <p className="text-zinc-600 text-sm">Kezdd el a beszélgetést!</p>
+                    </div>
                   )}
                   {messages.map((msg, i) => {
                     const isOwn = msg.sender_id === user.id;
@@ -841,7 +857,7 @@ export default function MessagesPage() {
                       <div key={msg.id} className={`flex ${isOwn ? 'justify-end' : 'justify-start'}`}>
                         <div className="max-w-[75%]">
                           <div className={`px-4 py-2.5 rounded-2xl text-sm ${isOwn ? 'glass-pill-active text-[#7a1f2b] rounded-br-md' : 'glass-pill text-zinc-200 rounded-bl-md'}`}>
-                            <p className="whitespace-pre-wrap">{msg.content}</p>
+                            <p className="whitespace-pre-wrap break-words">{msg.content}</p>
                             <p className={`text-[10px] mt-1 ${isOwn ? 'text-[#7a1f2b]/60' : 'text-zinc-500'}`}>
                               {formatRelativeTime(msg.created_at)}
                             </p>
@@ -902,7 +918,7 @@ export default function MessagesPage() {
                 <form onSubmit={sendMessage} className="p-4 border-t border-white/5 flex-shrink-0">
                   <div className="flex gap-2">
                     <input type="text" value={newMessage} onChange={(e) => setNewMessage(e.target.value)}
-                      placeholder="Írj üzenetet…"
+                      placeholder="Írj üzenetet…" aria-label="Üzenet szövege" maxLength={2000}
                       className="flex-1 px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm transition-all" />
                     <button type="submit" disabled={sending || !newMessage.trim()}
                       className="px-4 py-3 glass-pill-active text-white rounded-xl transition-all hover:scale-[1.03] disabled:opacity-50">
@@ -999,7 +1015,7 @@ export default function MessagesPage() {
                       <p className="text-xs text-zinc-500">{isSeller ? 'Vásárló' : 'Eladó'} rangja</p>
                       <div className="flex items-center gap-1.5">
                         <Award className="w-3.5 h-3.5 text-[#7a1f2b]" />
-                        <RankBadge rankLevel={otherUser.rank_level ?? 1} rankTitle={otherUser.rank_title ?? 'Újonc'} />
+                        <RankBadge rankLevel={resolveRank(otherUser).level} />
                       </div>
                       {(otherUser.avg_rating ?? 0) > 0 && (
                         <div className="flex items-center gap-1 mt-1">

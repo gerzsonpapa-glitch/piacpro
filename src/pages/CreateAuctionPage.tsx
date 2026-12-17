@@ -34,12 +34,13 @@ export default function CreateAuctionPage() {
   const [imageUrls, setImageUrls] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [categoriesError, setCategoriesError] = useState(false);
 
   useEffect(() => {
     if (authLoading) return;
     if (!user) { navigate('/login?next=/create-auction'); return; }
     supabase.from('categories').select('*').order('sort_order')
-      .then(({ data }) => setCategories(data || []));
+      .then(({ data, error }) => { setCategories(data || []); setCategoriesError(Boolean(error)); });
   }, [user, authLoading]);
 
   async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
@@ -47,23 +48,31 @@ export default function CreateAuctionPage() {
     if (!files || !user) return;
     setUploading(true);
     const newUrls: string[] = [];
+    let failed = 0;
     for (const file of Array.from(files)) {
       if (imageUrls.length + newUrls.length >= 8) break;
-      const ext = file.name.split('.').pop();
+      if (!file.type.startsWith('image/') || file.size > 10 * 1024 * 1024) { failed++; continue; }
+      const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
       const path = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
       const { error } = await supabase.storage.from('listing-images').upload(path, file);
       if (!error) {
         const { data: u } = supabase.storage.from('listing-images').getPublicUrl(path);
         newUrls.push(u.publicUrl);
-      }
+      } else failed++;
     }
-    setImageUrls((prev) => [...prev, ...newUrls]);
+    setImageUrls((prev) => [...prev, ...newUrls].slice(0, 8));
     setUploading(false);
+    e.target.value = '';
+    if (failed) showToast('error', 'Nem minden kép töltődött fel', 'Csak képfájl tölthető fel, legfeljebb 10 MB méretben. Próbáld újra a hiányzó képeket.');
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!user || !startingPrice) return;
+    const priceValue = Number(startingPrice);
+    if (!user || !title.trim() || !Number.isFinite(priceValue) || priceValue <= 0) {
+      showToast('error', 'Hiányzó vagy hibás adat', 'Add meg a termék nevét és egy 0-nál nagyobb kikiáltási árat.');
+      return;
+    }
     setLoading(true);
 
     const endsAt = new Date(Date.now() + durationHours * 3600 * 1000).toISOString();
@@ -73,9 +82,9 @@ export default function CreateAuctionPage() {
       .from('listings')
       .insert({
         seller_id: user.id,
-        title,
-        description,
-        price: parseFloat(startingPrice),
+        title: title.trim(),
+        description: description.trim(),
+        price: priceValue,
         category_id: categoryId || null,
         condition,
         location,
@@ -87,7 +96,7 @@ export default function CreateAuctionPage() {
       .single();
 
     if (listingError || !listing) {
-      showToast('error', 'Nem sikerült elindítani', `Ok: ${listingError?.message || 'ismeretlen hiba'}`);
+      showToast('error', 'Nem sikerült elindítani', 'Kérjük, ellenőrizd az adatokat, és próbáld újra.');
       setLoading(false);
       return;
     }
@@ -98,8 +107,8 @@ export default function CreateAuctionPage() {
       .insert({
         listing_id: listing.id,
         seller_id: user.id,
-        starting_price: parseFloat(startingPrice),
-        current_price: parseFloat(startingPrice),
+        starting_price: priceValue,
+        current_price: priceValue,
         min_bid_increment: minIncrement,
         duration_hours: durationHours,
         ends_at: endsAt,
@@ -109,7 +118,7 @@ export default function CreateAuctionPage() {
     if (auctionError) {
       // Clean up orphan listing if auction creation failed
       await supabase.from('listings').update({ status: 'deleted' }).eq('id', listing.id);
-      showToast('error', 'Nem sikerült elindítani', `Ok: ${auctionError.message}`);
+      showToast('error', 'Nem sikerült elindítani', 'Kérjük, próbáld újra pár perc múlva.');
     } else {
       navigate(`/auction/${listing.id}`);
     }
@@ -118,6 +127,7 @@ export default function CreateAuctionPage() {
 
   const previewEndTime = new Date(Date.now() + durationHours * 3600 * 1000);
 
+  if (authLoading) return <div role="status" className="py-20 text-center text-[#6b5f52]">Betöltés…</div>;
   return (
     <div className="max-w-2xl mx-auto">
       <div className="flex items-center gap-3 mb-8">
@@ -136,9 +146,9 @@ export default function CreateAuctionPage() {
           <div className="grid grid-cols-4 gap-3">
             {imageUrls.map((url, i) => (
               <div key={i} className="relative aspect-square rounded-2xl overflow-hidden glass-bubble">
-                <img src={url} alt="" className="w-full h-full object-cover" />
-                <button type="button" onClick={() => setImageUrls((p) => p.filter((_, j) => j !== i))}
-                  className="absolute top-1 right-1 w-6 h-6 bg-red-500/80 rounded-full flex items-center justify-center hover:bg-red-500 transition-colors">
+                <img src={url} alt={`Feltöltött kép ${i + 1}`} className="w-full h-full object-cover" />
+                <button type="button" aria-label={`${i + 1}. kép törlése`} onClick={() => setImageUrls((p) => p.filter((_, j) => j !== i))}
+                  className="absolute top-1 right-1 w-8 h-8 bg-red-600/90 rounded-full flex items-center justify-center hover:bg-red-500 transition-colors">
                   <X className="w-3 h-3 text-white" />
                 </button>
                 {i === 0 && <span className="absolute bottom-1 left-1 text-[10px] glass-pill-active text-white px-1.5 py-0.5 rounded-lg font-medium">Borító</span>}
@@ -156,30 +166,30 @@ export default function CreateAuctionPage() {
 
         {/* Title */}
         <div>
-          <label className="block text-sm font-medium text-zinc-300 mb-1.5">
+          <label htmlFor="auction-title" className="block text-sm font-medium text-zinc-300 mb-1.5">
             <Tag className="w-4 h-4 inline mr-1" />Termék neve
           </label>
-          <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={100}
+          <input id="auction-title" type="text" value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={100}
             className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none transition-all"
             placeholder="pl. Vintage kerékpár" />
         </div>
 
         {/* Description */}
         <div>
-          <label className="block text-sm font-medium text-zinc-300 mb-1.5">
+          <label htmlFor="auction-description" className="block text-sm font-medium text-zinc-300 mb-1.5">
             <FileText className="w-4 h-4 inline mr-1" />Leírás
           </label>
-          <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3}
+          <textarea id="auction-description" value={description} onChange={(e) => setDescription(e.target.value)} rows={3}
             className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none resize-none transition-all"
             placeholder="Írd le az állapotát, méretét és az átvétel lehetőségeit…" />
         </div>
 
         {/* Starting price */}
         <div>
-          <label className="block text-sm font-medium text-zinc-300 mb-1.5">
+          <label htmlFor="auction-price" className="block text-sm font-medium text-zinc-300 mb-1.5">
             <TrendingUp className="w-4 h-4 inline mr-1" />Kikiáltási ár (Ft)
           </label>
-          <input type="number" value={startingPrice} onChange={(e) => setStartingPrice(e.target.value)} required min="1"
+          <input id="auction-price" type="number" inputMode="numeric" value={startingPrice} onChange={(e) => setStartingPrice(e.target.value)} required min="1" step="1"
             className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none transition-all"
             placeholder="pl. 10000" />
         </div>
@@ -189,7 +199,7 @@ export default function CreateAuctionPage() {
           <label className="block text-sm font-medium text-zinc-300 mb-2">Minimum licitlépés</label>
           <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
             {BID_INCREMENTS.map((inc) => (
-              <button key={inc} type="button" onClick={() => setMinIncrement(inc)}
+              <button key={inc} type="button" aria-pressed={minIncrement === inc} onClick={() => setMinIncrement(inc)}
                 className={`py-2.5 rounded-xl text-sm font-medium transition-all ${minIncrement === inc ? 'glass-pill-active text-white' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}>
                 {inc.toLocaleString('hu-HU')} Ft
               </button>
@@ -205,7 +215,7 @@ export default function CreateAuctionPage() {
           </label>
           <div className="grid grid-cols-2 gap-3">
             {([24, 48] as const).map((h) => (
-              <button key={h} type="button" onClick={() => setDurationHours(h)}
+              <button key={h} type="button" aria-pressed={durationHours === h} onClick={() => setDurationHours(h)}
                 className={`flex flex-col items-center py-4 rounded-2xl transition-all ${durationHours === h ? 'glass-pill-active text-white' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}>
                 <span className="text-2xl font-bold">{h}</span>
                 <span className="text-sm">óra</span>
@@ -220,8 +230,8 @@ export default function CreateAuctionPage() {
         {/* Category & Condition */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium text-zinc-300 mb-1.5">Kategória (nem kötelező)</label>
-            <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)}
+            <label htmlFor="auction-category" className="block text-sm font-medium text-zinc-300 mb-1.5">Kategória (nem kötelező)</label>
+            <select id="auction-category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}
               className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 focus:outline-none transition-all">
               <option value="">{categories.length ? 'Válassz kategóriát' : 'Kategória nélkül is indítható'}</option>
               {categories.filter((c) => !c.parent_id).map((parent) => {
@@ -238,13 +248,13 @@ export default function CreateAuctionPage() {
                 );
               })}
             </select>
-            {categories.length === 0 && <p className="text-xs text-[#6b5f52] mt-1.5">A kategórialista most nem töltődött be — kategória nélkül is elindíthatod az aukciót.</p>}
+            {categoriesError && <p role="alert" className="text-xs text-[#6b5f52] mt-1.5">A kategórialista most nem töltődött be — kategória nélkül is elindíthatod az aukciót.</p>}
           </div>
           <div>
             <label className="block text-sm font-medium text-zinc-300 mb-2">Állapot</label>
-            <div className="flex gap-1">
+            <div className="flex flex-wrap gap-1">
               {conditions.map((c) => (
-                <button key={c.value} type="button" onClick={() => setCondition(c.value)}
+                <button key={c.value} type="button" aria-pressed={condition === c.value} onClick={() => setCondition(c.value)}
                   title={c.label}
                   className={`flex-1 py-3 px-1 rounded-xl text-xs font-semibold transition-all ${condition === c.value ? 'glass-pill-active scale-[1.03]' : 'glass-pill opacity-80 hover:opacity-100'}`}>
                   {c.label}
@@ -256,17 +266,17 @@ export default function CreateAuctionPage() {
 
         {/* Location */}
         <div>
-          <label className="block text-sm font-medium text-zinc-300 mb-1.5">
+          <label htmlFor="auction-county" className="block text-sm font-medium text-zinc-300 mb-1.5">
             <MapPin className="w-4 h-4 inline mr-1" />Megye (nem kötelező)
           </label>
-          <select value={location} onChange={(e) => setLocation(e.target.value)}
+          <select id="auction-county" value={location} onChange={(e) => setLocation(e.target.value)}
             className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 focus:outline-none transition-all">
             <option value="">Válassz megyét</option>
             {HUNGARIAN_COUNTIES.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
         </div>
 
-        <button type="submit" disabled={loading || !title || !startingPrice}
+        <button type="submit" disabled={loading || uploading || !title.trim() || !startingPrice}
           className="w-full py-3 bg-[#7a1f2b] text-white font-semibold rounded-xl transition-all hover:bg-[#5f1620] disabled:opacity-50">
           {loading ? 'Aukció indítása…' : 'Aukció indítása'}
         </button>

@@ -46,6 +46,9 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { status: 200, headers: corsHeaders });
   }
+  if (req.method !== "POST") {
+    return new Response(JSON.stringify({ error: "Csak POST kérés fogadható." }), { status: 405, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+  }
 
   try {
     if (!(await requireUser(req))) {
@@ -59,8 +62,17 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    const body: RequestBody = await req.json();
-    const { userText, imageBase64List = [], mode = "generate" } = body;
+    const body = (await req.json().catch(() => null)) as RequestBody | null;
+    if (!body || typeof body !== "object") {
+      return new Response(JSON.stringify({ error: "Érvénytelen kérés." }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+    const userText = typeof body.userText === "string" ? body.userText.trim().slice(0, 2000) : "";
+    const rawImages = Array.isArray(body.imageBase64List) ? body.imageBase64List.slice(0, 4) : [];
+    const imageBase64List = rawImages.filter(
+      (v): v is string => typeof v === "string" && v.length > 0 && v.length <= 3_000_000,
+    );
+    const MODES = ["generate", "scam_check", "price_estimate", "categorize", "moderate"] as const;
+    const mode = MODES.includes(body.mode as typeof MODES[number]) ? body.mode : "generate";
 
     if (!userText && imageBase64List.length === 0) {
       return new Response(
@@ -110,10 +122,14 @@ Válaszolj KIZÁRÓLAG valid JSON-ban, így:
     }
 
     // Add images if provided (GPT-4o vision)
-    for (const b64 of imageBase64List.slice(0, 4)) {
+    for (const raw of imageBase64List) {
+      const match = raw.match(/^data:(image\/(?:jpeg|png|webp));base64,(.+)$/s);
+      const mime = match ? match[1] : "image/jpeg";
+      const b64 = (match ? match[2] : raw).replace(/\s/g, "");
+      if (!/^[A-Za-z0-9+/=]+$/.test(b64)) continue;
       userContent.push({
         type: "image_url",
-        image_url: { url: `data:image/jpeg;base64,${b64}` },
+        image_url: { url: `data:${mime};base64,${b64}` },
       });
     }
 
@@ -137,6 +153,7 @@ Válaszolj KIZÁRÓLAG valid JSON-ban, így:
         temperature: 0.7,
         response_format: { type: "json_object" },
       }),
+      signal: AbortSignal.timeout(30_000),
     });
 
     if (!openAIResponse.ok) {
@@ -149,7 +166,7 @@ Válaszolj KIZÁRÓLAG valid JSON-ban, így:
         const msg = errJson?.error?.message;
         if (code === "invalid_api_key") errDetail = "Érvénytelen OpenAI API kulcs.";
         else if (code === "insufficient_quota") errDetail = "Nincs elég OpenAI kredit.";
-        else if (msg) errDetail = `OpenAI hiba: ${msg}`;
+        else if (msg) errDetail = "Az AI szolgáltatás hibát jelzett. Próbáld újra később.";
       } catch { /* ignore */ }
       return new Response(
         JSON.stringify({ error: errDetail, status: openAIResponse.status }),
@@ -170,7 +187,20 @@ Válaszolj KIZÁRÓLAG valid JSON-ban, így:
       );
     }
 
-    return new Response(JSON.stringify({ data: result }), {
+    const clean: AIListingResult = {
+      title: String(result.title ?? "").slice(0, 100),
+      description: String(result.description ?? "").slice(0, 4000),
+      category: HUNGARIAN_CATEGORIES.includes(result.category) ? result.category : "Egyéb",
+      tags: Array.isArray(result.tags) ? result.tags.filter((x) => typeof x === "string").slice(0, 8).map((x) => x.slice(0, 40)) : [],
+      suggestedPrice:
+        typeof result.suggestedPrice === "number" && Number.isFinite(result.suggestedPrice) && result.suggestedPrice > 0 && result.suggestedPrice <= 100_000_000
+          ? Math.round(result.suggestedPrice)
+          : null,
+      seoText: String(result.seoText ?? "").slice(0, 160),
+      scamRisk: ["low", "medium", "high"].includes(result.scamRisk ?? "") ? result.scamRisk : undefined,
+      scamReasons: Array.isArray(result.scamReasons) ? result.scamReasons.filter((x) => typeof x === "string").slice(0, 8).map((x) => x.slice(0, 200)) : undefined,
+    };
+    return new Response(JSON.stringify({ data: clean }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
 

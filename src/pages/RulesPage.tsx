@@ -1,9 +1,9 @@
-import { useRouter } from '../lib/router';
+import { Link, useRouter } from '../lib/router';
 import {
-  ScrollText, ShieldCheck, Users, AlertTriangle, Gavel, Mail, Shield,
-  CheckCircle, XCircle, ChevronRight, Heart, HandHeart, Package,
-  Wrench, Store, Tractor, Hammer, MessageCircle, Star, Trophy,
-  BadgeCheck, Megaphone, Lightbulb, Eye
+  ScrollText, Users, AlertTriangle, Gavel, Mail, Shield,
+  CheckCircle, XCircle, ChevronRight,
+  Tractor, Hammer, MessageCircle, Star, Trophy,
+  BadgeCheck, Megaphone, Lightbulb, Eye, Info
 } from 'lucide-react';
 import { useSEO, SEO_PAGES } from '../lib/seo';
 
@@ -17,7 +17,18 @@ const sections = [
       'Egy személy csak egy fiókot hozhat létre. Duplikált fiókok törlésre kerülnek.',
       'Fiókodat nem ruházhatod át másra, és nem adhatod kölcsön.',
       'A jelszavad titkosságáért te felelsz. Illetéktelen hozzáférést azonnal jelezd.',
-      'Minimum életkor: 18 év, vagy szülői felügyelet 18 éves korig.',
+      'Fiókot 18 éves kor felett hozhatsz létre önállóan; 18 év alatt csak szülő vagy törvényes képviselő hozzájárulásával és felügyeletével használható a PiacPro.',
+    ],
+  },
+  {
+    icon: Info,
+    title: 'A PiacPro szerepe',
+    color: 'text-[#7a1f2b]',
+    items: [
+      'A PiacPro hirdetési felületet biztosít: az adásvétel, csere vagy szolgáltatás szerződése a felhasználók között jön létre, a PiacPro annak nem részese.',
+      'A PiacPrón nincs online fizetés: a vételárat és az átvételt a felek egymással egyeztetik, a PiacPro pénzt nem kezel és nem továbbít.',
+      'A hirdetések tartalmáért, a termék állapotáért és a megállapodás teljesítéséért a hirdető felel.',
+      'A saját értékesítésedre vonatkozó adózási és egyéb jogszabályi kötelezettségek teljesítése a te feladatod.',
     ],
   },
   {
@@ -66,6 +77,7 @@ const sections = [
       'Álláskereső hirdetés (munkát kereső) szintén feladható.',
       'Az álláshirdetések automatikusan lejárnak a megadott határidőn.',
       'Hamis vagy megtévesztő álláshirdetést jelentés után vizsgálunk, és szükség esetén eltávolítunk.',
+      'Tilos diszkriminatív, illetve jogszabályba ütköző feltételeket tartalmazó álláshirdetés.',
     ],
   },
   {
@@ -136,7 +148,8 @@ const sections = [
       'Szabálysértő tartalmat az adminisztrátorok eltávolíthatnak.',
       'Ismételt szabálysértés esetén a fiók korlátozásra, illetve tiltásra kerül.',
       'Súlyos esetekben (pl. csalás) az adatokat hatóságoknak adjuk át.',
-      'A döntések ellen bejelentést küldhetsz az ügyfélszolgálatnak.',
+      'Jogellenes vagy szabálysértő tartalmat a Bejelentés gombbal, illetve e-mailben jelezhetsz: support@piacpro.hu — a bejelentésben add meg a tartalom címét és a kifogás okát.',
+      'A moderációs döntések ellen panaszt küldhetsz az ügyfélszolgálatnak: support@piacpro.hu',
       'Súlyos vagy ismételt szabálysértés esetén a fiók korlátozható vagy megszüntethető.',
     ],
   },
@@ -169,16 +182,59 @@ const privacySections = [
     'A telefonszámod és kapcsolati e-mail-címed csak akkor oszd meg, ha azt valóban nyilvánossá szeretnéd tenni.',
     'Üzeneteidet csak a beszélgetés résztvevői és szükség esetén a moderátorok láthatják.',
   ]},
+  { icon: ScrollText, title: 'Az adatkezelés jogalapja és időtartama', color: 'text-[#7a1f2b]', items: [
+    'A fiók és a funkciók működtetéséhez szükséges adatokat a köztünk létrejött megállapodás teljesítése érdekében kezeljük.',
+    'A csalás- és visszaélés-megelőzéshez, valamint a jelentések kivizsgálásához fűződő jogos érdekünk alapján is kezelhetünk adatokat.',
+    'Ahol hozzájárulást kérünk, azt bármikor visszavonhatod; a visszavonás a korábbi adatkezelés jogszerűségét nem érinti.',
+    'Adataidat főszabályként a fiókod fennállásáig őrizzük meg; fióktörlés után csak jogszabályi kötelezettség vagy jogvita esetén, a szükséges ideig tárolunk adatot.',
+  ]},
+  { icon: Info, title: 'Adatfeldolgozók és tárhely', color: 'text-[#7a1f2b]', items: [
+    'A működéshez tárhely-, adatbázis- és e-mail-szolgáltatókat veszünk igénybe; ők az adatokat csak a PiacPro utasításai szerint kezelhetik.',
+    '[KITÖLTENDŐ: az igénybe vett szolgáltatók (tárhely, adatbázis, e-mail) neve és elérhetősége]',
+    'Adataidat nem adjuk el, és reklámcélú profilalkotásra nem használjuk.',
+  ]},
+  { icon: Eye, title: 'Sütik és helyi tárolás', color: 'text-[#7a1f2b]', items: [
+    'A bejelentkezéshez és a beállításaid megjegyzéséhez a böngésző helyi tárolóját használjuk; ez a működéshez szükséges.',
+    'Hirdetési vagy látogatottságmérő követőkódot a PiacPro jelenleg nem használ. [MEGERŐSÍTENDŐ élesítés előtt]',
+    'A böngésződben a tárolt adatokat bármikor törölheted; ekkor újra be kell jelentkezned.',
+  ]},
   { icon: Mail, title: 'Jogaid és kapcsolat', color: 'text-[#7a1f2b]', items: [
-    'Kérheted adataid helyesbítését vagy törlését, és tiltakozhatsz bizonyos adatkezelések ellen.',
-    'Adatvédelmi kérdés esetén: support@piacpro.hu',
+    'Kérheted adataidhoz való hozzáférést, azok helyesbítését, törlését vagy kezelésének korlátozását, tiltakozhatsz bizonyos adatkezelések ellen, és kérheted adataid hordozhatóságát.',
+    'Kérelmedet erre a címre küldheted: support@piacpro.hu',
+    'Ha úgy érzed, adataid kezelése jogsértő, panaszt tehetsz a Nemzeti Adatvédelmi és Információszabadság Hatóságnál (NAIH), illetve bírósághoz fordulhatsz.',
     'A tájékoztató változását ezen az oldalon tesszük közzé.',
   ]},
 ];
 
+// Üzemeltetői adatok: a PiacPro indulása előtt a felhasználónak kell
+// kitöltenie/megerősítenie őket. Addig szándékosan, jól láthatóan
+// kitöltendőként szerepelnek — kitalált adat nem kerülhet ide.
+const OPERATOR_PLACEHOLDERS = [
+  '[KITÖLTENDŐ: az üzemeltető neve (magánszemély vagy cég)]',
+  '[KITÖLTENDŐ: székhely / levelezési cím]',
+  '[KITÖLTENDŐ: adószám, cég esetén cégjegyzékszám]',
+  'Ügyfélszolgálat: support@piacpro.hu [MEGERŐSÍTENDŐ: működő, rendszeresen olvasott postafiók-e]',
+  '[KITÖLTENDŐ: a szabályzat és a tájékoztató hatálybalépésének dátuma]',
+];
+
+function renderItem(item: string) {
+  const email = 'support@piacpro.hu';
+  const index = item.indexOf(email);
+  if (index === -1) return item;
+  return (
+    <>
+      {item.slice(0, index)}
+      <a href={`mailto:${email}`} className="font-medium text-[#7a1f2b] underline underline-offset-2">
+        {email}
+      </a>
+      {item.slice(index + email.length)}
+    </>
+  );
+}
+
 export default function RulesPage() {
-  const { navigate, path } = useRouter();
-  useSEO(path === '/adatvedelem' ? { title: 'Adatvédelem', description: 'A PiacPro adatkezelési tájékoztatója: milyen adatokat kezelünk, miért, és milyen jogaid vannak.', path: '/adatvedelem' } : SEO_PAGES.rules);
+  const { path } = useRouter();
+  useSEO(path === '/adatvedelem' ? SEO_PAGES.privacy : SEO_PAGES.rules);
   const isPrivacy = path === '/adatvedelem';
 
   return (
@@ -188,7 +244,7 @@ export default function RulesPage() {
         <div className="absolute -top-20 -right-20 w-60 h-60 bg-[#7a1f2b]/5 rounded-full blur-[80px] pointer-events-none" />
         <div className="relative flex items-start gap-5">
           <div className="w-14 h-14 glass-bubble rounded-2xl flex items-center justify-center flex-shrink-0">
-            <ScrollText className="w-7 h-7 text-[#7a1f2b]" />
+            <ScrollText className="w-7 h-7 text-[#7a1f2b]" aria-hidden="true" />
           </div>
           <div>
             <p className="text-[#7a1f2b] text-xs font-semibold uppercase tracking-widest mb-1">PiacPro</p>
@@ -207,7 +263,7 @@ export default function RulesPage() {
       {/* Platform modules quick overview */}
       <div className="glass-bubble rounded-3xl p-6 space-y-4">
         <h2 className="font-semibold text-zinc-200 flex items-center gap-2">
-          <CheckCircle className="w-4 h-4 text-[#7a1f2b]" />
+          <CheckCircle className="w-4 h-4 text-[#7a1f2b]" aria-hidden="true" />
           Mit találsz a PiacPrón?
         </h2>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
@@ -220,7 +276,7 @@ export default function RulesPage() {
             { icon: Lightbulb,   label: 'Ötletfal',          color: 'text-[#7a1f2b]',    bg: 'bg-[#7a1f2b]/8' },
           ].map(({ icon: Icon, label, color, bg }) => (
             <div key={label} className={`flex items-center gap-2 px-3 py-2.5 rounded-xl ${bg}`}>
-              <Icon className={`w-4 h-4 ${color} flex-shrink-0`} />
+              <Icon className={`w-4 h-4 ${color} flex-shrink-0`} aria-hidden="true" />
               <span className="text-zinc-300 text-sm">{label}</span>
             </div>
           ))}
@@ -230,7 +286,7 @@ export default function RulesPage() {
       {/* Quick summary */}
       <div className="glass-bubble rounded-3xl p-6">
         <h2 className="font-semibold text-zinc-200 mb-4 flex items-center gap-2">
-          <CheckCircle className="w-4 h-4 text-[#7a1f2b]" />
+          <CheckCircle className="w-4 h-4 text-[#7a1f2b]" aria-hidden="true" />
           Rövid összefoglaló
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -249,8 +305,8 @@ export default function RulesPage() {
           ].map((item) => (
             <div key={item.text} className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm ${item.ok ? 'bg-[#7a1f2b]/5' : 'bg-red-500/5'}`}>
               {item.ok
-                ? <CheckCircle className="w-4 h-4 text-[#7a1f2b] flex-shrink-0" />
-                : <XCircle className="w-4 h-4 text-red-400 flex-shrink-0" />}
+                ? <CheckCircle className="w-4 h-4 text-[#7a1f2b] flex-shrink-0" aria-hidden="true" />
+                : <XCircle className="w-4 h-4 text-red-400 flex-shrink-0" aria-hidden="true" />}
               <span className={item.ok ? 'text-zinc-300' : 'text-zinc-400'}>{item.text}</span>
             </div>
           ))}
@@ -260,23 +316,43 @@ export default function RulesPage() {
       </>)}
       {/* Sections */}
       <div className="space-y-4">
-        {(isPrivacy ? privacySections : sections).map((section) => (
-          <div key={section.title} className="glass rounded-2xl overflow-hidden">
+        {(isPrivacy ? privacySections : sections).map((section, sectionIndex) => (
+          <section
+            key={section.title}
+            aria-labelledby={`legal-section-${sectionIndex}`}
+            className="glass rounded-2xl overflow-hidden"
+          >
             <div className="flex items-center gap-3 px-6 py-4 border-b border-white/5">
-              <section.icon className={`w-5 h-5 ${section.color}`} />
-              <h2 className="font-semibold text-zinc-100">{section.title}</h2>
+              <section.icon className={`w-5 h-5 ${section.color}`} aria-hidden="true" />
+              <h2 id={`legal-section-${sectionIndex}`} className="font-semibold text-zinc-100">{section.title}</h2>
             </div>
             <ul className="px-6 py-4 space-y-2.5">
               {section.items.map((item) => (
                 <li key={item} className="flex items-start gap-2.5 text-sm text-zinc-400 leading-relaxed">
-                  <ChevronRight className="w-3.5 h-3.5 text-zinc-600 mt-0.5 flex-shrink-0" />
-                  {item}
+                  <ChevronRight className="w-3.5 h-3.5 text-zinc-600 mt-0.5 flex-shrink-0" aria-hidden="true" />
+                  <span>{renderItem(item)}</span>
                 </li>
               ))}
             </ul>
-          </div>
+          </section>
         ))}
       </div>
+
+      {/* Üzemeltetői adatok — kitöltendő helyőrzők */}
+      <section aria-labelledby="operator-heading" className="glass rounded-3xl p-6">
+        <h2 id="operator-heading" className="font-semibold text-zinc-100 flex items-center gap-2">
+          <Info className="w-5 h-5 text-[#7a1f2b]" aria-hidden="true" />
+          Üzemeltetői adatok
+        </h2>
+        <ul className="mt-4 space-y-2.5">
+          {OPERATOR_PLACEHOLDERS.map((item) => (
+            <li key={item} className="flex items-start gap-2.5 text-sm text-zinc-400 leading-relaxed">
+              <ChevronRight className="w-3.5 h-3.5 text-zinc-600 mt-0.5 flex-shrink-0" aria-hidden="true" />
+              <span>{renderItem(item)}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       {/* Footer CTA */}
       <div className="glass rounded-3xl p-6 text-center">
@@ -284,11 +360,15 @@ export default function RulesPage() {
           {isPrivacy ? 'Ha adatvédelmi kérdésed van, írj nekünk.' : 'A PiacPro használatával elfogadod a fenti szabályzatot. Ha kérdésed van,'}
           lépj kapcsolatba ügyfélszolgálatunkkal.
         </p>
-        <div className="flex items-center justify-center gap-3">
-          <button onClick={() => navigate('/')}
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          <Link to="/"
             className="px-5 py-2.5 glass-pill text-zinc-300 text-sm font-medium rounded-xl hover:text-zinc-100 transition-colors">
             Vissza a főoldalra
-          </button>
+          </Link>
+          <Link to={isPrivacy ? '/rules' : '/adatvedelem'}
+            className="px-5 py-2.5 glass-pill text-zinc-300 text-sm font-medium rounded-xl hover:text-zinc-100 transition-colors">
+            {isPrivacy ? 'Felhasználási szabályzat' : 'Adatvédelem'}
+          </Link>
           <a href="mailto:support@piacpro.hu"
             className="px-5 py-2.5 glass-pill-active text-white text-sm font-medium rounded-xl transition-all hover:scale-[1.02]">
             Kapcsolatfelvétel

@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useRouter } from '../lib/router';
 import { supabase } from '../lib/supabase';
-import { ShoppingBag, Mail, Lock, Eye, EyeOff, ArrowLeft, CheckCircle } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, ArrowLeft, CheckCircle } from 'lucide-react';
+import PiacLogo from '../components/PiacLogo';
 
 type View = 'login' | 'forgot' | 'forgot-sent';
 
@@ -21,7 +22,7 @@ export default function LoginPage() {
     e.preventDefault();
     setError('');
     setLoading(true);
-    const { error } = await signIn(email, password);
+    const { error } = await signIn(email.trim(), password);
     if (error) {
       setError(error);
       setLoading(false);
@@ -35,7 +36,7 @@ export default function LoginPage() {
     e.preventDefault();
     setError('');
     setLoading(true);
-    const { error } = await supabase.auth.resetPasswordForEmail(resetEmail, {
+    const { error } = await supabase.auth.resetPasswordForEmail(resetEmail.trim(), {
       redirectTo: `${window.location.origin}/reset-password`,
     });
     setLoading(false);
@@ -48,21 +49,21 @@ export default function LoginPage() {
 
   if (view === 'forgot-sent') {
     return (
-      <div className="min-h-[80vh] flex items-center justify-center">
+      <div className="min-h-[80vh] flex items-center justify-center px-4 py-10">
         <div className="w-full max-w-md text-center">
-          <div className="glass rounded-3xl p-8 space-y-4">
+          <div className="rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-8 space-y-4">
             <div className="w-14 h-14 bg-[#7a1f2b]/15 border border-[#7a1f2b]/30 rounded-2xl flex items-center justify-center mx-auto">
               <CheckCircle className="w-7 h-7 text-[#7a1f2b]" />
             </div>
             <h2 className="text-xl font-bold">Visszaállítási link elküldve</h2>
-            <p className="text-zinc-400 text-sm leading-relaxed">
+            <p className="text-[#6b5f52] text-sm leading-relaxed">
               Ha a címhez tartozik fiók, elküldtük a visszaállítási linket erre a címre:
             </p>
-            <p className="text-[#7a1f2b] font-medium text-sm">{resetEmail}</p>
+            <p className="text-[#7a1f2b] font-medium text-sm break-all">{resetEmail}</p>
             <p className="text-zinc-500 text-xs">Ellenőrizd a spam mappát is.</p>
             <button
               onClick={() => { setView('login'); setResetEmail(''); }}
-              className="w-full py-3 glass-pill-active text-white font-semibold rounded-xl transition-all hover:scale-[1.01] mt-2"
+              className="w-full py-3 bg-[#7a1f2b] hover:bg-[#5f1620] text-white font-semibold rounded-xl transition-all hover:scale-[1.01] mt-2"
             >
               Vissza a bejelentkezéshez
             </button>
@@ -74,35 +75,36 @@ export default function LoginPage() {
 
   if (view === 'forgot') {
     return (
-      <div className="min-h-[80vh] flex items-center justify-center">
+      <div className="min-h-[80vh] flex items-center justify-center px-4 py-10">
         <div className="w-full max-w-md">
           <div className="text-center mb-8">
             <div className="w-14 h-14 glass-bubble rounded-2xl flex items-center justify-center mx-auto mb-4">
               <Mail className="w-7 h-7 text-[#7a1f2b]" />
             </div>
             <h1 className="text-2xl font-bold">Elfelejtett jelszó</h1>
-            <p className="text-zinc-400 mt-1 text-sm">Add meg az email címed, küldünk egy visszaállítási linket</p>
+            <p className="text-[#6b5f52] mt-1 text-sm">Add meg az email címed, küldünk egy visszaállítási linket</p>
           </div>
 
-          <form onSubmit={handleForgotSubmit} className="space-y-4 glass rounded-3xl p-6">
+          <form onSubmit={handleForgotSubmit} className="space-y-4 rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-6">
             <div>
-              <label className="block text-sm font-medium text-zinc-300 mb-1.5">E-mail cím</label>
+              <label htmlFor="reset-email" className="block text-sm font-medium text-[#4a4239] mb-1.5">E-mail cím</label>
               <div className="relative">
                 <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
                 <input
+                  id="reset-email" autoComplete="email"
                   type="email"
                   value={resetEmail}
                   onChange={(e) => setResetEmail(e.target.value)}
                   required
                   autoFocus
-                  className="w-full pl-11 pr-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none transition-all"
+                  className="w-full pl-11 pr-4 py-3 rounded-xl border border-[#e3d5bd] bg-[#fffdf8] text-[#211d1a] placeholder-[#8a7a68] focus:outline-none transition-all"
                   placeholder="te@email.hu"
                 />
               </div>
             </div>
 
             {error && (
-              <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-sm px-4 py-3 rounded-xl">
+              <div role="alert" className="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-xl">
                 {error}
               </div>
             )}
@@ -110,13 +112,13 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3 glass-pill-active text-white font-semibold rounded-xl transition-all hover:scale-[1.01] disabled:opacity-50"
+              className="w-full py-3 bg-[#7a1f2b] hover:bg-[#5f1620] text-white font-semibold rounded-xl transition-all hover:scale-[1.01] disabled:opacity-50"
             >
               {loading ? 'Küldés…' : 'Jelszó-visszaállítás küldése'}
             </button>
           </form>
 
-          <p className="text-center text-zinc-400 text-sm mt-6">
+          <p className="text-center text-[#6b5f52] text-sm mt-6">
             <button
               onClick={() => { setView('login'); setError(''); }}
               className="flex items-center gap-1.5 text-zinc-400 hover:text-zinc-200 transition-colors mx-auto"
@@ -130,27 +132,26 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-[80vh] flex items-center justify-center">
+    <div className="min-h-[80vh] flex items-center justify-center px-4 py-10">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <div className="w-14 h-14 glass-bubble rounded-2xl flex items-center justify-center mx-auto mb-4">
-            <ShoppingBag className="w-7 h-7 text-[#7a1f2b]" />
-          </div>
+          <div className="mx-auto mb-4 flex justify-center"><PiacLogo variant="icon" className="h-14 w-14 rounded-2xl object-cover" /></div>
           <h1 className="text-2xl font-bold">Üdv újra!</h1>
-          <p className="text-zinc-400 mt-1">Jelentkezz be a fiókodba</p>
+          <p className="text-[#6b5f52] mt-1">Jelentkezz be a fiókodba</p>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4 glass rounded-3xl p-6">
+        <form onSubmit={handleSubmit} className="space-y-4 rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-6">
           <div>
-            <label className="block text-sm font-medium text-zinc-300 mb-1.5">E-mail</label>
+            <label htmlFor="login-email" className="block text-sm font-medium text-[#4a4239] mb-1.5">E-mail</label>
             <div className="relative">
               <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
               <input
+                id="login-email" autoComplete="email"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                className="w-full pl-11 pr-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none transition-all"
+                className="w-full pl-11 pr-4 py-3 rounded-xl border border-[#e3d5bd] bg-[#fffdf8] text-[#211d1a] placeholder-[#8a7a68] focus:outline-none transition-all"
                 placeholder="te@email.hu"
               />
             </div>
@@ -158,7 +159,7 @@ export default function LoginPage() {
 
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label className="block text-sm font-medium text-zinc-300">Jelszó</label>
+              <label htmlFor="login-password" className="block text-sm font-medium text-[#4a4239]">Jelszó</label>
               <button
                 type="button"
                 onClick={() => { setView('forgot'); setError(''); setResetEmail(email); }}
@@ -170,11 +171,12 @@ export default function LoginPage() {
             <div className="relative">
               <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
               <input
+                id="login-password"
                 type={showPassword ? 'text' : 'password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                className="w-full pl-11 pr-11 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none transition-all"
+                className="w-full pl-11 pr-11 py-3 rounded-xl border border-[#e3d5bd] bg-[#fffdf8] text-[#211d1a] placeholder-[#8a7a68] focus:outline-none transition-all"
                 placeholder="••••••••"
                 autoComplete="current-password"
               />
@@ -184,7 +186,7 @@ export default function LoginPage() {
                 aria-label={showPassword ? 'Jelszó elrejtése' : 'Jelszó megjelenítése'}
                 aria-pressed={showPassword}
                 title={showPassword ? 'Jelszó elrejtése' : 'Jelszó megjelenítése'}
-                className="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-[#7a1f2b]"
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-zinc-500 hover:text-[#7a1f2b]"
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -192,7 +194,7 @@ export default function LoginPage() {
           </div>
 
           {error && (
-            <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-sm px-4 py-3 rounded-xl">
+            <div role="alert" className="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-xl">
               {error}
             </div>
           )}
@@ -200,7 +202,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 glass-pill-active text-white font-semibold rounded-xl transition-all hover:scale-[1.01] disabled:opacity-50"
+            className="w-full py-3 bg-[#7a1f2b] hover:bg-[#5f1620] text-white font-semibold rounded-xl transition-all hover:scale-[1.01] disabled:opacity-50"
           >
             {loading ? 'Bejelentkezés…' : 'Bejelentkezés'}
           </button>
@@ -211,9 +213,9 @@ export default function LoginPage() {
           {' · '}
           <button type="button" onClick={() => navigate('/adatvedelem')} className="hover:text-[#7a1f2b] hover:underline">Adatvédelem</button>
         </p>
-        <p className="text-center text-zinc-400 text-sm mt-4">
+        <p className="text-center text-[#6b5f52] text-sm mt-4">
           Nincs fiókod?{' '}
-          <button onClick={() => navigate('/register')} className="text-[#7a1f2b] hover:text-white font-medium">
+          <button type="button" onClick={() => navigate('/register')} className="text-[#7a1f2b] hover:text-white font-medium">
             Regisztrálj itt
           </button>
         </p>

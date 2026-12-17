@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import Avatar from '../components/Avatar';
 import { useSEO } from '../lib/seo';
+import PiacLogo from '../components/PiacLogo';
 
 
 function Countdown({ endsAt, timerStarted, extensionCount }: { endsAt: string; timerStarted: boolean; extensionCount: number }) {
@@ -122,6 +123,8 @@ export default function AuctionDetailPage() {
   const [bidLoading, setBidLoading] = useState(false);
   const [currentImage, setCurrentImage] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [bidsError, setBidsError] = useState(false);
   const [showReport, setShowReport] = useState(false);
   const [undoBid, setUndoBid] = useState<{ bidId: string; auctionId: string; prevPrice: number; placedAt: number } | null>(null);
   const [undoLoading, setUndoLoading] = useState(false);
@@ -134,11 +137,12 @@ export default function AuctionDetailPage() {
   const id = params.id;
 
   const fetchListing = useCallback(async () => {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('listings')
       .select('*, seller:profiles(*), auction:auctions(*)')
       .eq('id', id)
       .maybeSingle();
+    setLoadError(Boolean(error));
     if (data) {
       setListing(normalizeListingAuction(data));
     }
@@ -146,12 +150,13 @@ export default function AuctionDetailPage() {
   }, [id]);
 
   const fetchBids = useCallback(async (auctionId: string) => {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('auction_bids')
       .select('*, bidder:profiles(id, username, full_name)')
       .eq('auction_id', auctionId)
       .order('amount', { ascending: false })
       .limit(50);
+    setBidsError(Boolean(error));
     const newBids = data || [];
     setBids(newBids);
     // Update top bidder ref
@@ -299,7 +304,9 @@ export default function AuctionDetailPage() {
   async function placeBid(amount: number) {
     if (!user || !listing?.auction) return;
     setBidError('');
-    if (isNaN(amount) || amount <= 0) { setBidError('Érvénytelen összeg.'); return; }
+    if (!Number.isFinite(amount) || amount <= 0 || !Number.isInteger(amount)) { setBidError('Adj meg érvényes, egész forintösszeget.'); return; }
+    const minRequired = listing.auction.current_price + listing.auction.min_bid_increment;
+    if (amount < minRequired) { setBidError(`A legkisebb licit ${formatPrice(minRequired)}.`); return; }
 
     setBidLoading(true);
     const prevPrice = listing.auction.current_price;
@@ -311,7 +318,7 @@ export default function AuctionDetailPage() {
     });
 
     if (error || !data?.success) {
-      setBidError(data?.error || 'Hiba a licit leadásakor. Próbáld újra.');
+      setBidError(typeof data?.error === 'string' && /[áéíóöőüű]/i.test(data.error) ? data.error : 'Hiba a licit leadásakor. Próbáld újra.');
       setBidLoading(false);
       return;
     }
@@ -340,7 +347,7 @@ export default function AuctionDetailPage() {
     setUndoLoading(true);
     const { data, error } = await supabase.rpc('undo_last_bid', { p_auction_id: undoBid.auctionId });
     if (error || !data?.success) {
-      setBidError(data?.error || 'A licit visszavonása sikertelen.');
+      setBidError(typeof data?.error === 'string' && /[áéíóöőüű]/i.test(data.error) ? data.error : 'A licit visszavonása sikertelen.');
       setUndoLoading(false);
       return;
     }
@@ -395,12 +402,15 @@ export default function AuctionDetailPage() {
 
   if (!listing || !listing.auction) {
     return (
-      <div className="text-center py-20">
-        <Gavel className="w-12 h-12 text-zinc-700 mx-auto mb-3" />
-        <p className="text-zinc-400 text-lg">Aukció nem található</p>
-        <button onClick={() => navigate('/auctions')} className="mt-4 text-[#7a1f2b] hover:text-[#7a1f2b]">
-          ← Vissza az aukciókhoz
-        </button>
+      <div className="text-center py-20 px-4">
+        <div className="mx-auto mb-4 flex justify-center"><PiacLogo variant="icon" alt="" className="h-16 w-16 rounded-2xl object-cover" /></div>
+        <p role={loadError ? 'alert' : undefined} className="text-lg font-medium">{loadError ? 'Az aukció betöltése nem sikerült.' : 'Aukció nem található'}</p>
+        <p className="mt-1 text-sm text-zinc-500">{loadError ? 'Ez betöltési hiba is lehet — próbáld újra.' : 'Lehet, hogy törölték vagy lejárt.'}</p>
+        {loadError ? (
+          <button type="button" onClick={fetchListing} className="mt-4 rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Újrapróbálom</button>
+        ) : (
+          <button type="button" onClick={() => navigate('/auctions')} className="mt-4 rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Vissza az aukciókhoz</button>
+        )}
       </div>
     );
   }
@@ -442,10 +452,11 @@ export default function AuctionDetailPage() {
           className="flex items-center gap-2 glass-pill px-4 py-2 rounded-xl text-zinc-400 hover:text-zinc-200 transition-colors text-sm">
           <ArrowLeft className="w-4 h-4" />Vissza
         </button>
-        <button onClick={() => setShowReport(true)}
+        {!isOwner && (
+        <button type="button" onClick={() => setShowReport(true)}
           className="flex items-center gap-2 glass-pill px-3 py-2 rounded-xl text-zinc-500 hover:text-zinc-300 text-sm transition-colors">
           <Flag className="w-3.5 h-3.5" />Jelentés
-        </button>
+        </button>)}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
@@ -461,17 +472,17 @@ export default function AuctionDetailPage() {
                 ))}
                 {images.length > 1 && (
                   <>
-                    <button onClick={() => setCurrentImage((currentImage - 1 + images.length) % images.length)}
+                    <button type="button" aria-label="Előző kép" onClick={() => setCurrentImage((currentImage - 1 + images.length) % images.length)}
                       className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 glass-strong rounded-full flex items-center justify-center hover:bg-white/20 transition-colors z-10">
                       <ChevronLeft className="w-5 h-5 text-white" />
                     </button>
-                    <button onClick={() => setCurrentImage((currentImage + 1) % images.length)}
+                    <button type="button" aria-label="Következő kép" onClick={() => setCurrentImage((currentImage + 1) % images.length)}
                       className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 glass-strong rounded-full flex items-center justify-center hover:bg-white/20 transition-colors z-10">
                       <ChevronRight className="w-5 h-5 text-white" />
                     </button>
                     <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5 z-10">
                       {images.map((_, i) => (
-                        <button key={i} onClick={() => setCurrentImage(i)}
+                        <button key={i} type="button" aria-label={`${i + 1}. kép`} aria-current={i === currentImage} onClick={() => setCurrentImage(i)}
                           className={`h-2 rounded-full transition-all ${i === currentImage ? 'bg-white w-4' : 'w-2 bg-white/40'}`} />
                       ))}
                     </div>
@@ -487,7 +498,7 @@ export default function AuctionDetailPage() {
           {images.length > 1 && (
             <div className="flex gap-2 overflow-x-auto pb-1">
               {images.map((url, i) => (
-                <button key={i} onClick={() => setCurrentImage(i)}
+                <button key={i} type="button" aria-label={`${i + 1}. kép kiválasztása`} aria-current={i === currentImage} onClick={() => setCurrentImage(i)}
                   className={`flex-shrink-0 w-16 h-16 rounded-xl overflow-hidden transition-all ${i === currentImage ? 'ring-2 ring-[#7a1f2b]' : 'opacity-60 hover:opacity-100'}`}>
                   <img src={url} alt="" className="w-full h-full object-cover" />
                 </button>
@@ -508,7 +519,7 @@ export default function AuctionDetailPage() {
             <h3 className="font-semibold mb-4 flex items-center gap-2 text-sm">
               <TrendingUp className="w-4 h-4 text-[#7a1f2b]" />
               Licitek
-              <span className="ml-auto text-zinc-600 font-normal">{bids.length} ajánlat</span>
+              <span className="ml-auto text-zinc-600 font-normal">{auction.bid_count ?? bids.length} ajánlat</span>
             </h3>
             {bids.length > 0 ? (
               <div className="space-y-2">
@@ -535,9 +546,15 @@ export default function AuctionDetailPage() {
                   </div>
                 ))}
               </div>
+            ) : bidsError ? (
+              <div role="alert" className="text-center py-8">
+                <div className="mx-auto mb-3 flex justify-center"><PiacLogo variant="icon" alt="" className="h-12 w-12 rounded-2xl object-cover" /></div>
+                <p className="text-sm font-medium">A licitek betöltése nem sikerült.</p>
+                <button type="button" onClick={() => fetchBids(auction.id)} className="mt-3 rounded-full bg-[#7a1f2b] px-4 py-2 text-sm font-bold text-white">Újrapróbálom</button>
+              </div>
             ) : (
               <div className="text-center py-8">
-                <Gavel className="w-8 h-8 text-zinc-700 mx-auto mb-2" />
+                <div className="mx-auto mb-3 flex justify-center"><PiacLogo variant="icon" alt="" className="h-12 w-12 rounded-2xl object-cover" /></div>
                 <p className="text-zinc-600 text-sm">Még senki nem licitált</p>
                 <p className="text-zinc-700 text-xs mt-1">Légy az első — az első licit indítja az aukciót!</p>
               </div>
@@ -551,7 +568,7 @@ export default function AuctionDetailPage() {
           {/* Title + status + price */}
           <div className="glass rounded-3xl p-6 space-y-4">
             <div className="flex items-start justify-between gap-3">
-              <h1 className="text-xl font-bold leading-snug">{listing.title}</h1>
+              <h1 className="text-xl font-bold leading-snug break-words min-w-0">{listing.title}</h1>
               <span className={`flex-shrink-0 flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-xl ${sc.cls}`}>
                 <StatusIcon className="w-3 h-3" />{sc.label}
               </span>
@@ -593,7 +610,7 @@ export default function AuctionDetailPage() {
 
             {/* Current price */}
             <div className="glass-subtle rounded-2xl p-4">
-              <p className="text-xs text-zinc-500 mb-1">Jelenlegi legmagasabb ajánlat</p>
+              <p className="text-xs text-zinc-500 mb-1">{bids.length === 0 && !(auction.bid_count) ? 'Kikiáltási ár' : 'Jelenlegi legmagasabb ajánlat'}</p>
               <p className="text-3xl font-bold text-[#7a1f2b] tabular-nums">{formatPrice(auction.current_price)}</p>
               <div className="flex items-center gap-3 mt-2 text-xs text-zinc-600">
                 <span>Kikiáltási ár: {formatPrice(auction.starting_price)}</span>
@@ -612,7 +629,7 @@ export default function AuctionDetailPage() {
               <p className="text-xs text-zinc-500 mb-2">{auction.timer_started ? 'Hátralévő idő' : 'Időzítő'}</p>
               <Countdown endsAt={auction.ends_at} timerStarted={auction.timer_started} extensionCount={auction.extension_count} />
               {auction.timer_started && (
-                <p className="text-xs text-zinc-600 mt-2">{auction.duration_hours} órás aukció · {bids.length} licit</p>
+                <p className="text-xs text-zinc-600 mt-2">{auction.duration_hours} órás aukció · {auction.bid_count ?? bids.length} licit</p>
               )}
             </div>
 
@@ -671,11 +688,11 @@ export default function AuctionDetailPage() {
               {/* Manual input + submit */}
               <form onSubmit={handleBidSubmit} className="space-y-3">
                 <div>
-                  <p className="text-xs text-zinc-500 mb-1.5">Vagy adj meg egyedi összeget</p>
+                  <label htmlFor="bid-amount" className="block text-xs text-zinc-500 mb-1.5">Vagy adj meg egyedi összeget (Ft)</label>
                   <div className="flex gap-2">
                     <div className="relative flex-1">
                       <input
-                        type="number"
+                        id="bid-amount" type="number" inputMode="numeric"
                         value={bidAmount}
                         onChange={(e) => setBidAmount(e.target.value)}
                         placeholder={String(minNextBid)}
@@ -696,7 +713,7 @@ export default function AuctionDetailPage() {
                   </div>
                 </div>
                 {bidError && (
-                  <div className="flex items-center gap-2 bg-red-500/10 border border-red-500/20 text-red-400 text-sm px-3 py-2.5 rounded-xl">
+                  <div role="alert" className="flex items-center gap-2 bg-red-500/10 border border-red-500/20 text-red-400 text-sm px-3 py-2.5 rounded-xl">
                     <AlertCircle className="w-4 h-4 flex-shrink-0" />{bidError}
                   </div>
                 )}
@@ -708,8 +725,8 @@ export default function AuctionDetailPage() {
               {!user ? (
                 <>
                   <p className="text-zinc-400 text-sm">Licitáláshoz be kell jelentkezned</p>
-                  <button onClick={() => navigate('/login')}
-                    className="w-full py-3 bg-[#7a1f2b] hover:bg-[#7a1f2b] text-black font-bold rounded-xl transition-colors text-sm">
+                  <button type="button" onClick={() => navigate(`/login?next=${encodeURIComponent(`/auction/${listing.id}`)}`)}
+                    className="w-full py-3 bg-[#7a1f2b] hover:bg-[#5f1620] text-white font-bold rounded-xl transition-colors text-sm">
                     Bejelentkezés / Regisztráció
                   </button>
                 </>

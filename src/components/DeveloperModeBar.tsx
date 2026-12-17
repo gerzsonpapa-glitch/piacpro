@@ -115,7 +115,7 @@ export default function DeveloperModeBar() {
           <span className="block text-[11px] leading-snug" style={{ color: MUTED }}>{l.desc}</span>
         </span>
       </button>
-      <button type="button" onClick={() => toggleCheck(l.check)} className="mt-2 flex items-center gap-1.5 text-[11px] font-semibold" style={{ color: checks[l.check] ? BURGUNDY : MUTED }}>
+      <button type="button" aria-pressed={Boolean(checks[l.check])} aria-label={`${l.check}: ${checks[l.check] ? 'ellenőrizve' : 'ellenőrzésre vár'}`} onClick={() => toggleCheck(l.check)} className="mt-2 flex items-center gap-1.5 text-[11px] font-semibold" style={{ color: checks[l.check] ? BURGUNDY : MUTED }}>
         {checks[l.check] ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Circle className="h-3.5 w-3.5" />}
         {checks[l.check] ? 'Ellenőrizve' : 'Ellenőrzésre vár'}
       </button>
@@ -125,7 +125,7 @@ export default function DeveloperModeBar() {
   if (collapsed) {
     return (
       <div className="piac-dev-top-bar piac-dev-top-bar--collapsed sticky top-[52px] z-[220] px-3 py-1">
-        <button type="button" onClick={() => setCollapsed(false)} className="mx-auto flex items-center gap-2 rounded-full px-3 py-1.5 text-[10px] font-semibold shadow-sm" style={{ color: BURGUNDY, border: `1px solid ${BORDER}`, background: 'rgba(255,253,248,0.95)' }}>
+        <button type="button" aria-expanded={false} onClick={() => setCollapsed(false)} className="mx-auto flex items-center gap-2 rounded-full px-3 py-1.5 text-[10px] font-semibold shadow-sm" style={{ color: BURGUNDY, border: `1px solid ${BORDER}`, background: 'rgba(255,253,248,0.95)' }}>
           <Code2 className="h-3.5 w-3.5" />
           Fejlesztői mód {devModeActive ? '· aktív' : ''} · {doneCount}/{allChecks.length} ellenőrizve
           <ChevronDown className="h-3.5 w-3.5" />
@@ -150,11 +150,11 @@ export default function DeveloperModeBar() {
             <Code2 className="h-4 w-4" style={{ color: BURGUNDY }} />
             <span className="text-sm font-bold" style={{ color: INK, fontFamily: SERIF }}>Fejlesztői mód</span>
             <span className="text-[11px]" style={{ color: MUTED }}>{doneCount}/{allChecks.length} ellenőrzés kész · aktuális oldal: {path}</span>
-            <button type="button" onClick={() => setDevModeActive(!devModeActive)} className="ml-auto flex items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-bold" style={devModeActive ? { background: BURGUNDY, color: '#fff' } : { background: IVORY, color: MUTED, border: `1px solid ${BORDER}` }}>
+            <button type="button" aria-pressed={devModeActive} onClick={() => setDevModeActive(!devModeActive)} className="ml-auto flex items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-bold" style={devModeActive ? { background: BURGUNDY, color: '#fff' } : { background: IVORY, color: MUTED, border: `1px solid ${BORDER}` }}>
               {devModeActive ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
               {devModeActive ? 'Aktív' : 'Ki'}
             </button>
-            <button type="button" onClick={() => setCollapsed(true)} className="rounded-full p-1.5" style={{ color: MUTED }} aria-label="Panel összecsukása"><ChevronUp className="h-4 w-4" /></button>
+            <button type="button" aria-expanded={true} onClick={() => setCollapsed(true)} className="rounded-full p-1.5" style={{ color: MUTED }} aria-label="Panel összecsukása"><ChevronUp className="h-4 w-4" /></button>
           </div>
 
           <div className="mt-3 flex flex-wrap gap-1.5" role="tablist" aria-label="Fejlesztői mód fülek">
@@ -165,7 +165,7 @@ export default function DeveloperModeBar() {
             ))}
           </div>
 
-          <div className="mt-3 max-h-[46vh] overflow-y-auto pr-1">
+          <div role="tabpanel" aria-label={TABS.find((x) => x.id === tab)?.label} className="mt-3 max-h-[46vh] overflow-y-auto pr-1">
             {tab === 'overview' && (
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
                 {FUNCTION_LINKS.slice(0, 8).map(linkCard)}
@@ -197,8 +197,8 @@ export default function DeveloperModeBar() {
                 )}
                 {isHome && homeVariantSupportsMenuStyle(homeVariant) && (
                   <div className="flex items-center gap-1 rounded-full p-0.5" style={{ background: IVORY, border: `1px solid ${BORDER}` }}>
-                    <button type="button" onClick={() => patchHome({ menuStyle: 'rail' })} className="flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-bold" style={homeMenu === 'rail' ? { background: BURGUNDY, color: '#fff' } : { color: MUTED }}><List className="h-3.5 w-3.5" />Lista</button>
-                    <button type="button" onClick={() => patchHome({ menuStyle: 'floating' })} className="flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-bold" style={homeMenu === 'floating' ? { background: BURGUNDY, color: '#fff' } : { color: MUTED }}><MapPin className="h-3.5 w-3.5" />Lebegő menü</button>
+                    <button type="button" aria-pressed={homeMenu === 'rail'} onClick={() => patchHome({ menuStyle: 'rail' })} className="flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-bold" style={homeMenu === 'rail' ? { background: BURGUNDY, color: '#fff' } : { color: MUTED }}><List className="h-3.5 w-3.5" />Lista</button>
+                    <button type="button" aria-pressed={homeMenu === 'floating'} onClick={() => patchHome({ menuStyle: 'floating' })} className="flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-bold" style={homeMenu === 'floating' ? { background: BURGUNDY, color: '#fff' } : { color: MUTED }}><MapPin className="h-3.5 w-3.5" />Lebegő menü</button>
                   </div>
                 )}
                 {isHome && homeVariant === 'city' && (

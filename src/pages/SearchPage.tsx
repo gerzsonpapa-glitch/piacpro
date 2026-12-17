@@ -36,40 +36,39 @@ function CompactSelect({
     function onClick(e: MouseEvent) {
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
     }
+    function onKey(e: KeyboardEvent) { if (e.key === 'Escape') setOpen(false); }
     document.addEventListener('mousedown', onClick);
-    return () => document.removeEventListener('mousedown', onClick);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('mousedown', onClick); document.removeEventListener('keydown', onKey); };
   }, []);
 
   const active = !!value;
 
   return (
     <div ref={ref} className="relative">
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        className={`flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all whitespace-nowrap ${
+      <div className={`flex items-center rounded-xl text-sm font-medium whitespace-nowrap ${
           active
             ? 'bg-[#7a1f2b]/15 border border-[#7a1f2b]/30 text-[#7a1f2b]'
-            : 'glass-pill text-zinc-400 hover:text-zinc-200'
-        }`}
-      >
-        <Icon className="w-3.5 h-3.5 flex-shrink-0" />
-        <span className="max-w-[120px] truncate">{value || label}</span>
-        {active && onClear ? (
-          <span
-            role="button"
-            onClick={(e) => { e.stopPropagation(); onClear(); setOpen(false); }}
-            className="ml-0.5 text-[#7a1f2b] hover:text-red-400 transition-colors"
-          >
-            <X className="w-3 h-3" />
-          </span>
-        ) : (
+            : 'glass-pill text-zinc-400'
+        }`}>
+        <button type="button" aria-haspopup="true" aria-expanded={open}
+          aria-label={`${label}: ${value || 'nincs kiválasztva'}`}
+          onClick={() => setOpen((o) => !o)} className="flex items-center gap-2 px-3.5 py-2.5">
+          <Icon className="w-3.5 h-3.5 flex-shrink-0" />
+          <span className="max-w-[120px] truncate">{value || label}</span>
           <ChevronDown className={`w-3.5 h-3.5 transition-transform ${open ? 'rotate-180' : ''}`} />
+        </button>
+        {active && onClear && (
+          <button type="button" aria-label={`${label} szűrő törlése`}
+            onClick={() => { onClear(); setOpen(false); }}
+            className="mr-1.5 p-1.5 text-[#7a1f2b] hover:text-red-700">
+            <X className="w-3.5 h-3.5" />
+          </button>
         )}
-      </button>
+      </div>
 
       {open && (
-        <div className="absolute left-0 top-full mt-1.5 glass-strong rounded-2xl overflow-hidden z-30 shadow-xl min-w-[180px] max-h-64 overflow-y-auto">
+        <div className="absolute left-0 top-full mt-1.5 glass-strong rounded-2xl overflow-hidden z-30 shadow-xl min-w-[180px] max-w-[calc(100vw-2rem)] max-h-64 overflow-y-auto" onClick={() => setOpen(false)}>
           {children}
         </div>
       )}
@@ -95,8 +94,10 @@ function CategoryPicker({
     function onClick(e: MouseEvent) {
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
     }
+    function onKey(e: KeyboardEvent) { if (e.key === 'Escape') setOpen(false); }
     document.addEventListener('mousedown', onClick);
-    return () => document.removeEventListener('mousedown', onClick);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('mousedown', onClick); document.removeEventListener('keydown', onKey); };
   }, []);
 
   const parents = categories.filter((c) => !c.parent_id);
@@ -105,32 +106,28 @@ function CategoryPicker({
 
   return (
     <div ref={ref} className="relative">
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        className={`flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all whitespace-nowrap ${
+      <div className={`flex items-center rounded-xl text-sm font-medium whitespace-nowrap ${
           selectedSlug
             ? 'bg-[#7a1f2b]/15 border border-[#7a1f2b]/30 text-[#7a1f2b]'
-            : 'glass-pill text-zinc-400 hover:text-zinc-200'
-        }`}
-      >
-        <Tag className="w-3.5 h-3.5 flex-shrink-0" />
-        <span className="max-w-[130px] truncate">{label}</span>
-        {selectedSlug ? (
-          <span
-            role="button"
-            onClick={(e) => { e.stopPropagation(); onSelect(''); setOpen(false); }}
-            className="ml-0.5 text-[#7a1f2b] hover:text-red-400 transition-colors"
-          >
-            <X className="w-3 h-3" />
-          </span>
-        ) : (
+            : 'glass-pill text-zinc-400'
+        }`}>
+        <button type="button" aria-haspopup="true" aria-expanded={open} aria-label={`Kategória: ${label}`}
+          onClick={() => setOpen((o) => !o)} className="flex items-center gap-2 px-3.5 py-2.5">
+          <Tag className="w-3.5 h-3.5 flex-shrink-0" />
+          <span className="max-w-[130px] truncate">{label}</span>
           <ChevronDown className={`w-3.5 h-3.5 transition-transform ${open ? 'rotate-180' : ''}`} />
+        </button>
+        {selectedSlug && (
+          <button type="button" aria-label="Kategóriaszűrő törlése"
+            onClick={() => { onSelect(''); setOpen(false); }}
+            className="mr-1.5 p-1.5 text-[#7a1f2b] hover:text-red-700">
+            <X className="w-3.5 h-3.5" />
+          </button>
         )}
-      </button>
+      </div>
 
       {open && (
-        <div className="absolute left-0 top-full mt-1.5 glass-strong rounded-2xl overflow-hidden z-30 shadow-xl w-56 max-h-80 overflow-y-auto">
+        <div className="absolute left-0 top-full mt-1.5 glass-strong rounded-2xl overflow-hidden z-30 shadow-xl w-56 max-w-[calc(100vw-2rem)] max-h-80 overflow-y-auto">
           <button
             onClick={() => { onSelect(''); setOpen(false); setExpandedParent(null); }}
             className={`w-full text-left px-4 py-2.5 text-sm transition-colors ${!selectedSlug ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-zinc-300 hover:bg-white/5'}`}
@@ -155,7 +152,8 @@ function CategoryPicker({
                   {children.length > 0 && (
                     <button
                       onClick={() => setExpandedParent(isExpanded ? null : parent.id)}
-                      className="pr-3 py-2.5 text-zinc-500 hover:text-zinc-300 transition-colors"
+                      aria-expanded={isExpanded} aria-label="Alkategóriák megnyitása vagy bezárása"
+                      className="p-2.5 text-zinc-500 hover:text-zinc-300 transition-colors"
                     >
                       <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
                     </button>
@@ -206,7 +204,7 @@ export default function SearchPage() {
     setCategorySlug(params.get('category') || '');
     setLocationFilter(params.get('location') || '');
     setNearSettlement(params.get('near') || '');
-    setRadiusKm(Number(params.get('radius') || 25));
+    const r = Number(params.get('radius') || 25); setRadiusKm([5, 10, 25, 50].includes(r) ? r : 25);
     setSortBy(params.get('sort') || 'newest');
   }, [search]);
 
@@ -242,9 +240,10 @@ export default function SearchPage() {
       }
     }
 
-    if (locationFilter) dbQuery = dbQuery.ilike('location', `%${locationFilter}%`);
-    if (minPrice) dbQuery = dbQuery.gte('price', parseFloat(minPrice));
-    if (maxPrice) dbQuery = dbQuery.lte('price', parseFloat(maxPrice));
+    if (locationFilter) dbQuery = dbQuery.ilike('location', `%${locationFilter.replace(/[%_]/g, ' ')}%`);
+    const minP = parseFloat(minPrice); const maxP = parseFloat(maxPrice);
+    if (minPrice && Number.isFinite(minP) && minP >= 0) dbQuery = dbQuery.gte('price', minP);
+    if (maxPrice && Number.isFinite(maxP) && maxP >= 0) dbQuery = dbQuery.lte('price', maxP);
 
     switch (sortBy) {
       case 'price-asc': dbQuery = dbQuery.order('price', { ascending: true }); break;
@@ -449,9 +448,9 @@ export default function SearchPage() {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs text-zinc-400 mb-1.5">Min. ár (Ft)</label>
+              <label htmlFor="search-min-price" className="block text-xs text-zinc-400 mb-1.5">Min. ár (Ft)</label>
               <input
-                type="number"
+                id="search-min-price" type="number" min="0" inputMode="numeric"
                 value={minPrice}
                 onChange={(e) => setMinPrice(e.target.value)}
                 placeholder="0"
@@ -459,9 +458,9 @@ export default function SearchPage() {
               />
             </div>
             <div>
-              <label className="block text-xs text-zinc-400 mb-1.5">Max. ár (Ft)</label>
+              <label htmlFor="search-max-price" className="block text-xs text-zinc-400 mb-1.5">Max. ár (Ft)</label>
               <input
-                type="number"
+                id="search-max-price" type="number" min="0" inputMode="numeric"
                 value={maxPrice}
                 onChange={(e) => setMaxPrice(e.target.value)}
                 placeholder="∞"
@@ -474,11 +473,18 @@ export default function SearchPage() {
 
       {/* Results */}
       <div>
-        <p className="text-sm text-zinc-500 mb-4">
+        <p role={error ? 'alert' : 'status'} className="text-sm text-zinc-500 mb-4">
           {error || (nearSettlement && !findSettlement(nearSettlement) ? `„${nearSettlement}” település nem található a listában, ezért a távolságszűrő nem aktív. Válassz települést a listából.` : loading ? 'Keresés…' : totalCount > 60 ? `Első ${listings.length} találat (összesen legalább ${totalCount})` : `${listings.length} hirdetés`)}
         </p>
-        {loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {error && !loading ? (
+          <div className="text-center py-16 glass rounded-3xl px-4">
+            <div className="mx-auto mb-3 flex justify-center"><PiacLogo variant="icon" alt="" className="h-14 w-14 rounded-2xl object-cover" /></div>
+            <p className="text-lg font-medium">A keresés most nem sikerült.</p>
+            <p className="text-sm mt-1 text-zinc-500">Ez betöltési hiba, nem azt jelenti, hogy nincs hirdetés.</p>
+            <button type="button" onClick={fetchListings} className="mt-4 rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Újrapróbálom</button>
+          </div>
+        ) : loading ? (
+          <div role="status" aria-label="Hirdetések betöltése" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {Array.from({ length: 8 }).map((_, i) => (
               <div key={i} className="glass-bubble rounded-3xl overflow-hidden animate-pulse">
                 <div className="aspect-[4/3] bg-white/5" />

@@ -4,7 +4,8 @@ import { useRouter } from '../lib/router';
 import { useAuth } from '../contexts/AuthContext';
 import { useNotification } from '../contexts/NotificationContext';
 import type { ProducerApplication } from '../lib/types';
-import { Leaf, CheckCircle2, Clock, XCircle, ChevronLeft, Sprout, Sun, Apple, Egg, Beef, MilkOff, FlaskConical, UtensilsCrossed, Save, ToggleLeft, ToggleRight, Trash2 } from 'lucide-react';
+import PiacLogo from '../components/PiacLogo';
+import { Leaf, CheckCircle2, Clock, XCircle, ChevronLeft, Sprout, Sun, Apple, Egg, Beef, Milk, FlaskConical, UtensilsCrossed, Save, ToggleLeft, ToggleRight, Trash2 } from 'lucide-react';
 
 const CATEGORIES = [
   { key: 'vegetable', label: 'Zöldség', icon: Sprout },
@@ -12,7 +13,7 @@ const CATEGORIES = [
   { key: 'honey', label: 'Méz', icon: Sun },
   { key: 'egg', label: 'Tojás', icon: Egg },
   { key: 'meat', label: 'Hús', icon: Beef },
-  { key: 'dairy', label: 'Tejtermék', icon: MilkOff },
+  { key: 'dairy', label: 'Tejtermék', icon: Milk },
   { key: 'bio', label: 'Bio', icon: FlaskConical },
   { key: 'homemade', label: 'Házi készítmény', icon: UtensilsCrossed },
 ];
@@ -26,6 +27,7 @@ export default function ProducerSetupPage() {
   const [hasProducer, setHasProducer] = useState(false);
   const [producerId, setProducerId] = useState<string | null>(null);
   const [loadingState, setLoadingState] = useState(true);
+  const [checkError, setCheckError] = useState(false);
 
   // Application form
   const [appMessage, setAppMessage] = useState('');
@@ -50,7 +52,7 @@ export default function ProducerSetupPage() {
   async function checkStatus() {
     setLoadingState(true);
     // Check existing application
-    const { data: app } = await supabase
+    const { data: app, error: appError } = await supabase
       .from('producer_applications')
       .select('*')
       .eq('user_id', user!.id)
@@ -58,7 +60,7 @@ export default function ProducerSetupPage() {
     setApplication(app ?? null);
 
     // Check existing producer profile
-    const { data: prod } = await supabase
+    const { data: prod, error: prodError } = await supabase
       .from('producers')
       .select('id, name, bio, location, contact_phone, contact_email, categories, is_available_today')
       .eq('user_id', user!.id)
@@ -76,6 +78,7 @@ export default function ProducerSetupPage() {
         is_available_today: prod.is_available_today ?? false,
       });
     }
+    setCheckError(Boolean(appError || prodError));
     setLoadingState(false);
   }
 
@@ -84,7 +87,7 @@ export default function ProducerSetupPage() {
     setSubmitting(true);
     const { error } = await supabase.from('producer_applications').insert({ user_id: user!.id, message: appMessage.trim() });
     setSubmitting(false);
-    if (error) { showToast('error', 'Hiba', error.message); return; }
+    if (error) { showToast('error', 'Hiba', 'Kérjük, próbáld újra pár perc múlva.'); return; }
     showToast('success', 'Kérelem elküldve!', 'A kérelem állapota ezen az oldalon követhető.');
     checkStatus();
   }
@@ -97,13 +100,13 @@ export default function ProducerSetupPage() {
         name: form.name.trim(),
         bio: form.bio.trim(),
         location: form.location.trim(),
-        contact_phone: form.contact_phone || null,
-        contact_email: form.contact_email || null,
+        contact_phone: form.contact_phone.trim() || null,
+        contact_email: form.contact_email.trim() || null,
         categories: form.categories,
         is_available_today: form.is_available_today,
       }).eq('id', producerId);
       setSaving(false);
-      if (error) { showToast('error', 'Hiba', error.message); return; }
+      if (error) { showToast('error', 'Hiba', 'Kérjük, próbáld újra pár perc múlva.'); return; }
       showToast('success', 'Profil frissítve');
       navigate(`/producers/${producerId}`);
     } else {
@@ -112,13 +115,13 @@ export default function ProducerSetupPage() {
         name: form.name.trim(),
         bio: form.bio.trim(),
         location: form.location.trim(),
-        contact_phone: form.contact_phone || null,
-        contact_email: form.contact_email || null,
+        contact_phone: form.contact_phone.trim() || null,
+        contact_email: form.contact_email.trim() || null,
         categories: form.categories,
         is_available_today: form.is_available_today,
       }).select('id').maybeSingle();
       setSaving(false);
-      if (error) { showToast('error', 'Hiba', error.message); return; }
+      if (error) { showToast('error', 'Hiba', 'Kérjük, próbáld újra pár perc múlva.'); return; }
       showToast('success', 'Termelői profil létrehozva!');
       if (data) navigate(`/producers/${data.id}`);
     }
@@ -128,7 +131,7 @@ export default function ProducerSetupPage() {
     if (!producerId) return;
     if (!confirm('Biztosan törlöd a termelői profilodat? Ez visszavonhatatlan, és az összes terméked törlődik.')) return;
     const { error } = await supabase.rpc('delete_own_producer', { p_producer_id: producerId });
-    if (error) { showToast('error', 'Hiba', error.message); return; }
+    if (error) { showToast('error', 'Hiba', 'Kérjük, próbáld újra pár perc múlva.'); return; }
     await refreshProfile();
     showToast('success', 'Termelői profil törölve');
     navigate('/producers');
@@ -141,32 +144,32 @@ export default function ProducerSetupPage() {
     }));
   }
 
-  if (authLoading) return <div className="py-20 text-center text-[#6b5f52]">Betöltés…</div>;
+  if (authLoading) return <div role="status" className="py-20 text-center text-[#6b5f52]">Betöltés…</div>;
   if (!user) {
     return (
-      <div className="max-w-lg mx-auto glass rounded-3xl p-10 text-center space-y-4">
-        <Leaf className="w-10 h-10 text-[#7a1f2b] mx-auto" />
+      <div className="max-w-lg mx-auto glass rounded-3xl p-6 sm:p-10 text-center space-y-4">
+        <div className="mx-auto flex justify-center"><PiacLogo variant="icon" alt="" className="h-14 w-14 rounded-2xl object-cover" /></div>
         <p className="font-serif text-2xl text-[#211d1a]">Termelői jelentkezés</p><p className="text-[#6b5f52] text-sm">A jelentkezéshez jelentkezz be, vagy hozz létre fiókot — utána rövid bemutatkozással kérheted a termelői profilt.</p>
-        <div className="flex flex-wrap justify-center gap-2"><button onClick={() => navigate('/login')} className="px-5 py-2.5 bg-[#7a1f2b] text-white rounded-full text-sm font-semibold">Bejelentkezés</button><button onClick={() => navigate('/register')} className="px-5 py-2.5 glass-pill rounded-full text-sm font-semibold">Regisztráció</button></div>
+        <div className="flex flex-wrap justify-center gap-2"><button type="button" onClick={() => navigate('/login?next=/producers/apply')} className="px-5 py-2.5 bg-[#7a1f2b] text-white rounded-full text-sm font-semibold">Bejelentkezés</button><button onClick={() => navigate('/register')} className="px-5 py-2.5 glass-pill rounded-full text-sm font-semibold">Regisztráció</button></div>
       </div>
     );
   }
 
   if (loadingState) {
-    return <div className="max-w-lg mx-auto glass rounded-3xl h-64 animate-pulse" />;
+    return <div role="status" aria-label="Termelői állapot betöltése" className="max-w-lg mx-auto glass rounded-3xl h-64 animate-pulse" />;
   }
 
   const isApproved = profile?.is_producer_approved || application?.status === 'approved';
 
-  // If user already has a producer profile, send them directly to it
-  if (hasProducer && producerId) {
-    navigate(`/producers/${producerId}`);
-    return null;
-  }
-
   return (
     <div className="max-w-lg mx-auto space-y-6">
-      <button onClick={() => navigate('/producers')} className="flex items-center gap-1.5 text-zinc-500 hover:text-zinc-300 text-sm transition-colors">
+      {checkError && (
+        <div role="alert" className="glass rounded-2xl p-4 text-sm">
+          <p className="font-medium">Az állapot betöltése nem sikerült.</p>
+          <button type="button" onClick={checkStatus} className="mt-2 rounded-full bg-[#7a1f2b] px-4 py-2 text-sm font-bold text-white">Újrapróbálom</button>
+        </div>
+      )}
+      <button type="button" onClick={() => navigate('/producers')} className="flex items-center gap-1.5 text-zinc-500 hover:text-zinc-300 text-sm transition-colors">
         <ChevronLeft className="w-4 h-4" /> Vissza a termelőkhöz
       </button>
 
@@ -224,7 +227,9 @@ export default function ProducerSetupPage() {
             </div>
           ) : (
             <div className="space-y-3">
+              <label htmlFor="producer-application" className="block text-sm font-medium">Rövid bemutatkozás</label>
               <textarea
+                id="producer-application"
                 value={appMessage}
                 onChange={(e) => setAppMessage(e.target.value)}
                 placeholder="Mutatkozz be röviden: milyen termékeket árulsz, hol gazdálkodsz, mióta termelő vagy…"
@@ -249,33 +254,41 @@ export default function ProducerSetupPage() {
           <h2 className="font-bold text-zinc-100">{hasProducer ? 'Profil szerkesztése' : 'Termelői profil létrehozása'}</h2>
 
           <div className="space-y-3">
+            <label htmlFor="producer-name" className="block text-sm font-medium">Termelő neve</label>
             <input
+              id="producer-name"
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
               placeholder="Termelő neve (pl. Kovács Méhészet)"
               className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none"
             />
+            <label htmlFor="producer-bio" className="block text-sm font-medium">Rövid bemutatkozás</label>
             <textarea
+              id="producer-bio"
               value={form.bio}
               onChange={(e) => setForm({ ...form, bio: e.target.value })}
               placeholder="Rövid bemutatkozás — gazdaságod, termelési módszerek, specialitások…"
               rows={3}
               className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none resize-none"
             />
+            <label htmlFor="producer-location" className="block text-sm font-medium">Helyszín</label>
             <input
+              id="producer-location"
               value={form.location}
               onChange={(e) => setForm({ ...form, location: e.target.value })}
               placeholder="Helyszín (pl. Eger, Heves megye)"
               className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none"
             />
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <input
+                id="producer-phone" type="tel" autoComplete="tel" aria-label="Telefon (nem kötelező)"
                 value={form.contact_phone}
                 onChange={(e) => setForm({ ...form, contact_phone: e.target.value })}
                 placeholder="Telefon (opcionális)"
                 className="px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none"
               />
               <input
+                id="producer-email" type="email" autoComplete="email" aria-label="E-mail (nem kötelező)"
                 value={form.contact_email}
                 onChange={(e) => setForm({ ...form, contact_email: e.target.value })}
                 placeholder="E-mail (opcionális)"
@@ -292,7 +305,7 @@ export default function ProducerSetupPage() {
                 <button
                   key={key}
                   type="button"
-                  onClick={() => toggleCategory(key)}
+                  aria-pressed={form.categories.includes(key)} onClick={() => toggleCategory(key)}
                   className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium transition-all ${
                     form.categories.includes(key) ? 'glass-pill-active text-white' : 'glass-bubble text-zinc-400 hover:text-zinc-200'
                   }`}
@@ -304,9 +317,9 @@ export default function ProducerSetupPage() {
           </div>
 
           {/* Available today toggle */}
-          <label className="flex items-center gap-3 cursor-pointer">
+          <div className="flex items-center gap-3">
             <button
-              type="button"
+              type="button" aria-label="Ma elérhető vagyok" aria-pressed={form.is_available_today}
               onClick={() => setForm({ ...form, is_available_today: !form.is_available_today })}
               className="text-zinc-400"
             >
@@ -319,7 +332,7 @@ export default function ProducerSetupPage() {
               <p className="text-sm text-zinc-300 font-medium">Elérhetőséget jelzett</p>
               <p className="text-xs text-zinc-600">Jelöld be, ha ma személyesen vagy átvételre elérhető vagy</p>
             </div>
-          </label>
+          </div>
 
           <button
             onClick={saveProducerProfile}

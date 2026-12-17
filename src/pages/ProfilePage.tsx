@@ -9,6 +9,7 @@ import { formatRelativeTime, HUNGARIAN_COUNTIES, getOnlineStatus, getOnlineLabel
 import { resolveRank, nextRankHint } from '../lib/rank';
 import { User, MapPin, Calendar, Save, X, Phone, Mail, Star, Shield, ShieldCheck, Award, MessageCircle, TrendingUp, Package, CheckCircle, AlertTriangle, UserX, Camera, CreditCard as Edit3, FileText, Gavel, Settings, ThumbsUp, Heart } from 'lucide-react';
 import OnboardingChecklist from '../components/onboarding/OnboardingChecklist';
+import PiacLogo from '../components/PiacLogo';
 
 // ─── helpers ────────────────────────────────────────────────────────────────
 
@@ -34,8 +35,8 @@ function BadgeDisplay({ badge }: { badge: SellerBadge }) {
     <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-sm font-medium ${cfg.bg} ${cfg.color}`}>
       <cfg.Icon className="w-4 h-4" />
       {cfg.label}
-      {badge.total_ratings > 0 && (
-        <span className="opacity-60 text-xs">({badge.avg_score.toFixed(1)} · {badge.total_ratings} ért.)</span>
+      {badge.total_ratings > 0 && badge.avg_score != null && (
+        <span className="opacity-60 text-xs">({Number(badge.avg_score).toFixed(1).replace('.', ',')} · {badge.total_ratings} ért.)</span>
       )}
     </div>
   );
@@ -81,7 +82,7 @@ type ListingTab = 'active' | 'sold' | 'auctions' | 'all' | 'favorites';
 // ─── main component ──────────────────────────────────────────────────────────
 
 export default function ProfilePage() {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const { showToast } = useNotification();
   const { params, navigate } = useRouter();
   const profileId = params.id || user?.id;
@@ -93,6 +94,7 @@ export default function ProfilePage() {
   const [ratings, setRatings] = useState<ListingRating[]>([]);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const [listingTab, setListingTab] = useState<ListingTab>('active');
   const [favorites, setFavorites] = useState<Listing[]>([]);
 
@@ -112,7 +114,8 @@ export default function ProfilePage() {
   const avatarInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (!profileId) { navigate('/login'); return; }
+    if (authLoading) return;
+    if (!profileId) { navigate('/login?next=/profile'); return; }
     if (profileId) {
       setLoading(true);
       setNotFound(false);
@@ -120,7 +123,7 @@ export default function ProfilePage() {
       setEditing(false);
       fetchAll();
     }
-  }, [profileId]);
+  }, [profileId, authLoading]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function fetchAll() {
     const [profileRes, listingsRes, badgeRes, ratingsRes, reviewsRes] = await Promise.all([
@@ -134,9 +137,10 @@ export default function ProfilePage() {
         .eq('reviewed_id', profileId).order('created_at', { ascending: false }).limit(30),
     ]);
 
-    if (!profileRes.data) {
+    setLoadError(Boolean(profileRes.error));
+    if (!profileRes.data && !profileRes.error) {
       setNotFound(true);
-    } else {
+    } else if (profileRes.data) {
       setProfile(profileRes.data);
     }
     setListings(listingsRes.data || []);
@@ -149,7 +153,7 @@ export default function ProfilePage() {
         .eq('user_id', profileId).order('created_at', { ascending: false });
       const favIds = (favData || []).map((d: any) => d.listing_id).filter(Boolean);
       if (favIds.length) {
-        const { data: favRows } = await supabase.from('listings').select('*').in('id', favIds).neq('status','deleted');
+        const { data: favRows } = await supabase.from('listings').select('*, seller:profiles(*)').in('id', favIds).neq('status','deleted');
         const byId = new Map((favRows || []).map((l: any) => [l.id, l]));
         setFavorites(favIds.map((id: string) => byId.get(id)).filter(Boolean).map((l: any) => ({ ...l, is_favorited: true })));
       } else setFavorites([]);
@@ -199,18 +203,19 @@ export default function ProfilePage() {
     const file = e.target.files?.[0];
     if (!file || !user) return;
 
-    if (file.size > 2 * 1024 * 1024) {
-      showToast('error', 'A kép mérete maximum 2 MB lehet.');
+    if (!file.type.startsWith('image/') || file.size > 2 * 1024 * 1024) {
+      showToast('error', 'Csak képfájl tölthető fel, legfeljebb 2 MB méretben.');
+      e.target.value = '';
       return;
     }
 
     setUploadingAvatar(true);
-    const ext = file.name.split('.').pop();
+    const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
     const path = `${user.id}/avatar.${ext}`;
 
     const { error } = await supabase.storage.from('avatars').upload(path, file, { upsert: true });
     if (error) {
-      showToast('error', 'Kép feltöltése sikertelen.', error.message);
+      showToast('error', 'Kép feltöltése sikertelen.', 'Próbáld újra pár perc múlva.');
       setUploadingAvatar(false);
       return;
     }
@@ -230,6 +235,10 @@ export default function ProfilePage() {
     if (!user) return;
     setUsernameError('');
 
+    if (editUsername.trim() && !/^[a-zA-Z0-9_.-]{3,30}$/.test(editUsername.trim())) {
+      setUsernameError('A felhasználónév 3–30 karakter lehet: betű, szám, pont, kötőjel vagy aláhúzás.');
+      return;
+    }
     // Username uniqueness check (exclude own record)
     if (editUsername.trim()) {
       const { data: existing } = await supabase
@@ -256,7 +265,7 @@ export default function ProfilePage() {
     }).eq('id', user.id);
 
     if (error) {
-      showToast('error', 'Mentés sikertelen.', error.message);
+      showToast('error', 'Mentés sikertelen.', 'Kérjük, ellenőrizd az adatokat, és próbáld újra.');
     } else {
       setProfile((prev) => prev ? {
         ...prev,
@@ -275,9 +284,9 @@ export default function ProfilePage() {
 
   // ── loading / not-found states ─────────────────────────────────────────────
 
-  if (loading) {
+  if (loading || authLoading) {
     return (
-      <div className="max-w-4xl mx-auto space-y-6 animate-pulse">
+      <div role="status" aria-label="Profil betöltése" className="max-w-4xl mx-auto space-y-6 animate-pulse">
         <div className="h-64 glass-bubble rounded-3xl" />
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-56 glass-bubble rounded-2xl" />)}
@@ -286,22 +295,19 @@ export default function ProfilePage() {
     );
   }
 
-  if (notFound) {
+  if (notFound || loadError) {
     return (
-      <div className="max-w-md mx-auto text-center py-24 space-y-5">
-        <div className="w-20 h-20 glass-bubble rounded-3xl flex items-center justify-center mx-auto">
-          <UserX className="w-10 h-10 text-zinc-600" />
-        </div>
+      <div className="max-w-md mx-auto text-center py-24 px-4 space-y-5">
+        <div className="mx-auto flex justify-center"><PiacLogo variant="icon" alt="" className="h-20 w-20 rounded-3xl object-cover" /></div>
         <div>
-          <h2 className="text-xl font-bold text-zinc-200 mb-2">Felhasználó nem található</h2>
-          <p className="text-zinc-500 text-sm leading-relaxed">
-            Ez a profil nem létezik, vagy törölték.
+          <h2 className="text-xl font-bold mb-2">{loadError ? 'A profil betöltése nem sikerült' : 'Felhasználó nem található'}</h2>
+          <p role={loadError ? 'alert' : undefined} className="text-zinc-500 text-sm leading-relaxed">
+            {loadError ? 'Ez betöltési hiba is lehet — próbáld újra.' : 'Ez a profil nem létezik, vagy törölték.'}
           </p>
         </div>
-        <button onClick={() => navigate('/')}
-          className="px-6 py-3 glass-pill-active text-white font-medium rounded-2xl text-sm hover:scale-[1.02] transition-all">
-          Vissza a főoldalra
-        </button>
+        {loadError
+          ? <button type="button" onClick={() => { setLoading(true); fetchAll(); }} className="rounded-full bg-[#7a1f2b] px-6 py-3 font-bold text-white">Újrapróbálom</button>
+          : <button type="button" onClick={() => navigate('/search')} className="rounded-full bg-[#7a1f2b] px-6 py-3 font-bold text-white">Hirdetések böngészése</button>}
       </div>
     );
   }
@@ -309,7 +315,7 @@ export default function ProfilePage() {
   if (!profile) return null;
 
   const activeListings   = listings.filter((l) => l.status === 'active' && l.listing_type !== 'auction');
-  const auctionListings  = listings.filter((l) => l.listing_type === 'auction');
+  const auctionListings  = listings.filter((l) => l.listing_type === 'auction' && l.status === 'active');
   const soldListings     = listings.filter((l) => l.status === 'sold');
   const displayedListings =
     listingTab === 'active'    ? activeListings :
@@ -366,7 +372,8 @@ export default function ProfilePage() {
                   type="button"
                   onClick={() => avatarInputRef.current?.click()}
                   disabled={uploadingAvatar}
-                  className="absolute inset-0 rounded-2xl bg-black/60 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                  aria-label="Profilkép módosítása"
+                  className="absolute inset-0 rounded-2xl bg-black/60 flex items-center justify-center opacity-70 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 transition-opacity"
                 >
                   {uploadingAvatar
                     ? <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -427,7 +434,7 @@ export default function ProfilePage() {
                   <div>
                     <label className="block text-xs text-zinc-500 mb-1">Teljes név</label>
                     <input type="text" value={editName} onChange={(e) => setEditName(e.target.value)}
-                      placeholder="Pl. Kovács János" maxLength={80}
+                      placeholder="Pl. Kovács János" aria-label="Teljes név" maxLength={80}
                       className="w-full px-3 py-2.5 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
                   </div>
                   <div>
@@ -435,7 +442,7 @@ export default function ProfilePage() {
                     <div className="relative">
                       <span className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500 text-sm">@</span>
                       <input type="text" value={editUsername} onChange={(e) => { setEditUsername(e.target.value); setUsernameError(''); }}
-                        placeholder="felhasznalonev" maxLength={30}
+                        placeholder="felhasznalonev" aria-label="Felhasználónév" maxLength={30}
                         className={`w-full pl-7 pr-3 py-2.5 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm ${usernameError ? 'ring-1 ring-red-500/50' : ''}`} />
                     </div>
                     {usernameError && <p className="text-xs text-red-400 mt-1">{usernameError}</p>}
@@ -447,7 +454,7 @@ export default function ProfilePage() {
                     <FileText className="w-3 h-3" />Bemutatkozás
                   </label>
                   <textarea value={editBio} onChange={(e) => setEditBio(e.target.value)}
-                    rows={3} maxLength={300} placeholder="Írj pár szót magadról, mit árulsz, hogyan kommunikálsz…"
+                    rows={3} maxLength={300} placeholder="Írj pár szót magadról, mit árulsz, hogyan kommunikálsz…" aria-label="Bemutatkozás"
                     className="w-full px-3 py-2.5 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none resize-none text-sm leading-relaxed" />
                   <p className="text-right text-[10px] text-zinc-600 mt-0.5">{editBio.length}/300</p>
                 </div>
@@ -468,7 +475,7 @@ export default function ProfilePage() {
                       <Phone className="w-3 h-3" />Telefon
                     </label>
                     <input type="tel" value={editPhone} onChange={(e) => setEditPhone(e.target.value)}
-                      placeholder="+36 30 000 0000"
+                      placeholder="+36 30 000 0000" aria-label="Telefonszám"
                       className="w-full px-3 py-2.5 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
                   </div>
                   <div>
@@ -476,7 +483,7 @@ export default function ProfilePage() {
                       <Mail className="w-3 h-3" />Kapcsolati email
                     </label>
                     <input type="email" value={editEmail} onChange={(e) => setEditEmail(e.target.value)}
-                      placeholder="email@pelda.hu"
+                      placeholder="email@pelda.hu" aria-label="E-mail-cím"
                       className="w-full px-3 py-2.5 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
                   </div>
                 </div>
@@ -598,7 +605,7 @@ export default function ProfilePage() {
                   <>
                     <div className="flex items-center justify-center gap-1">
                       <p className="text-2xl font-bold text-[#7a1f2b]" style={{fontFamily:"Georgia, serif"}}>
-                        {(profile?.avg_rating ?? badge?.avg_score ?? 0).toFixed(1)}
+                        {Number(profile?.avg_rating ?? badge?.avg_score ?? 0).toFixed(1).replace('.', ',')}
                       </p>
                       <Star className="w-4 h-4 text-[#7a1f2b] fill-[#7a1f2b] mb-0.5" />
                     </div>
@@ -630,7 +637,7 @@ export default function ProfilePage() {
               { key: 'all',      label: 'Mind',       count: listings.length },
               ...(isOwnProfile ? [{ key: 'favorites', label: 'Kedvencek', count: favorites.length }] : []),
             ] as { key: ListingTab; label: string; count: number }[]).map(({ key, label, count }) => (
-              <button key={key} onClick={() => setListingTab(key)}
+              <button key={key} type="button" aria-pressed={listingTab === key} onClick={() => setListingTab(key)}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${
                   listingTab === key ? 'glass-pill-active text-white' : 'glass-pill text-zinc-400 hover:text-zinc-200'
                 }`}>
@@ -649,8 +656,8 @@ export default function ProfilePage() {
             ))}
           </div>
         ) : (
-          <div className="text-center py-14 glass rounded-3xl">
-            <Package className="w-10 h-10 text-zinc-700 mx-auto mb-3" />
+          <div className="text-center py-14 px-4 glass rounded-3xl">
+            <div className="mx-auto mb-3 flex justify-center"><PiacLogo variant="icon" alt="" className="h-16 w-16 rounded-2xl object-cover" /></div>
             <p className="text-zinc-500 text-sm">
               {listingTab === 'active'    ? 'Nincs aktív hirdetés' :
                listingTab === 'sold'      ? 'Nincs eladott hirdetés' :
@@ -677,7 +684,7 @@ export default function ProfilePage() {
             {(profile?.avg_rating ?? 0) > 0 && (
               <div className="ml-auto flex items-center gap-1.5">
                 <StarRating score={profile?.avg_rating ?? 0} />
-                <span className="text-sm font-semibold text-[#7a1f2b]">{(profile?.avg_rating ?? 0).toFixed(1)}</span>
+                <span className="text-sm font-semibold text-[#7a1f2b]">{Number(profile?.avg_rating ?? 0).toFixed(1).replace('.', ',')}</span>
               </div>
             )}
           </h2>

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import { useRouter } from '../lib/router';
@@ -27,6 +27,11 @@ export default function ReportModal({ listingId, userId, onClose }: ReportModalP
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState('');
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -40,7 +45,7 @@ export default function ReportModal({ listingId, userId, onClose }: ReportModalP
       reported_listing_id: listingId || null,
       reported_user_id: userId || null,
       reason,
-      description,
+      description: description.trim(),
     });
 
     if (err) {
@@ -55,65 +60,64 @@ export default function ReportModal({ listingId, userId, onClose }: ReportModalP
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative glass-strong rounded-3xl p-6 w-full max-w-md">
+      <div role="dialog" aria-modal="true" aria-labelledby="report-title" className="relative w-full max-w-md rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-6 text-[#211d1a] shadow-2xl">
         <div className="flex items-center justify-between mb-5">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 bg-red-500/15 border border-red-500/20 rounded-xl flex items-center justify-center">
-              <Flag className="w-4 h-4 text-red-400" />
+            <div className="w-9 h-9 bg-[#7a1f2b]/10 border border-[#7a1f2b]/30 rounded-xl flex items-center justify-center">
+              <Flag className="w-4 h-4 text-[#7a1f2b]" />
             </div>
-            <h2 className="font-bold text-lg">Bejelentés</h2>
+            <h2 id="report-title" className="font-serif font-bold text-lg">Bejelentés</h2>
           </div>
-          <button onClick={onClose} className="p-2 glass-pill rounded-xl text-zinc-400 hover:text-zinc-200 transition-colors">
+          <button type="button" onClick={onClose} aria-label="Bezárás" className="rounded-xl border border-[#e3d5bd] bg-white p-2 text-[#6b5f52] transition-colors hover:text-[#7a1f2b]">
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {success ? (
-          <div className="text-center py-6">
-            <CheckCircle className="w-12 h-12 text-[#35a37c] mx-auto mb-3" />
-            <p className="font-semibold text-zinc-200">Bejelentés elküldve</p>
-            <p className="text-sm text-zinc-500 mt-1">Moderátoraink hamarosan megvizsgálják.</p>
+          <div role="status" className="text-center py-6">
+            <CheckCircle className="w-12 h-12 text-[#7a1f2b] mx-auto mb-3" />
+            <p className="font-semibold text-[#211d1a]">Bejelentés elküldve</p>
+            <p className="text-sm text-[#6b5f52] mt-1">Moderátoraink hamarosan megvizsgálják.</p>
           </div>
         ) : (
           <form onSubmit={submit} className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-zinc-300 mb-2">Ok</label>
+            <fieldset><legend className="mb-2 block text-sm font-medium text-[#211d1a]">Ok</legend>
               <div className="space-y-2">
                 {REASONS.map((r) => (
-                  <label key={r.value} className={`flex items-center gap-3 p-3 rounded-xl cursor-pointer transition-all ${reason === r.value ? 'glass-pill-active' : 'glass-pill hover:bg-white/10'}`}>
+                  <label key={r.value} className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-all focus-within:ring-2 focus-within:ring-[#7a1f2b]/50 ${reason === r.value ? 'border-[#7a1f2b] bg-[#7a1f2b]/10' : 'border-[#e3d5bd] bg-white hover:bg-[#f7f1e7]'}`}>
                     <input type="radio" name="reason" value={r.value} checked={reason === r.value}
                       onChange={() => setReason(r.value)} className="sr-only" />
-                    <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${reason === r.value ? 'border-emerald-400 bg-emerald-400' : 'border-zinc-600'}`}>
+                    <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${reason === r.value ? 'border-[#7a1f2b] bg-[#7a1f2b]' : 'border-[#6b5f52]'}`}>
                       {reason === r.value && <div className="w-2 h-2 rounded-full bg-white" />}
                     </div>
-                    <span className={`text-sm ${reason === r.value ? 'text-[#d4af37]' : 'text-zinc-300'}`}>{r.label}</span>
+                    <span className={`text-sm ${reason === r.value ? 'font-semibold text-[#7a1f2b]' : 'text-[#211d1a]'}`}>{r.label}</span>
                   </label>
                 ))}
               </div>
-            </div>
+            </fieldset>
 
             <div>
-              <label className="block text-sm font-medium text-zinc-300 mb-1.5">
-                Részletek <span className="text-zinc-600">(opcionális)</span>
+              <label htmlFor="report-description" className="block text-sm font-medium text-[#211d1a] mb-1.5">
+                Részletek <span className="text-[#6b5f52]">(opcionális)</span>
               </label>
-              <textarea value={description} onChange={(e) => setDescription(e.target.value)}
+              <textarea id="report-description" maxLength={1000} value={description} onChange={(e) => setDescription(e.target.value)}
                 rows={3} placeholder="Írd le röviden, mi a probléma…"
-                className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none resize-none transition-all text-sm" />
+                className="w-full px-4 py-3 rounded-xl border border-[#e3d5bd] bg-white text-[#211d1a] placeholder-[#6b5f52] focus:border-[#7a1f2b] focus:outline-none resize-none transition-all text-sm" />
             </div>
 
             {error && (
-              <div className="flex items-center gap-2 bg-red-500/10 border border-red-500/20 text-red-400 text-sm px-3 py-2.5 rounded-xl">
+              <div role="alert" className="flex items-center gap-2 bg-[#7a1f2b]/10 border border-[#7a1f2b]/30 text-[#7a1f2b] text-sm px-3 py-2.5 rounded-xl">
                 <AlertCircle className="w-4 h-4 flex-shrink-0" />{error}
               </div>
             )}
 
             <div className="flex gap-3">
               <button type="button" onClick={onClose}
-                className="flex-1 py-3 glass-pill text-zinc-400 rounded-xl hover:text-zinc-200 font-medium text-sm transition-colors">
+                className="flex-1 py-3 border border-[#e3d5bd] bg-white text-[#6b5f52] rounded-xl hover:text-[#7a1f2b] font-medium text-sm transition-colors">
                 Mégse
               </button>
               <button type="submit" disabled={loading || !reason}
-                className="flex-1 py-3 bg-red-500/15 border border-red-500/25 text-red-400 rounded-xl font-semibold text-sm transition-all hover:scale-[1.01] disabled:opacity-50">
+                className="flex-1 py-3 bg-[#7a1f2b] border border-[#7a1f2b] text-white rounded-xl font-semibold text-sm transition-all hover:scale-[1.01] disabled:opacity-50">
                 {loading ? 'Küldés…' : 'Bejelentés küldése'}
               </button>
             </div>

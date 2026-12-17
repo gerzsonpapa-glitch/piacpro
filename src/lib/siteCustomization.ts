@@ -227,7 +227,7 @@ export const DEFAULT_SITE_CONFIG: SiteCustomizationConfig = {
     imageUrl: WORLD_BACKGROUND_4K,
     brightness: 1.04,
     saturation: 1.06,
-    overlayColor: '#07130f',
+    overlayColor: '#211d1a',
     overlayOpacity: 0.08,
     badgeTop: 'PiacPro',
     badgeBottom: 'Főtér',
@@ -284,7 +284,7 @@ export const DEFAULT_SITE_CONFIG: SiteCustomizationConfig = {
     ogImageUrl: WORLD_BACKGROUND_4K,
   },
   footer: {
-    tagline: 'Magyarország modern közösségi piactere. Add el, vedd meg — egyszerűen, biztonságosan, gyorsan.',
+    tagline: 'Magyarország modern közösségi piactere. Add el, vedd meg — egyszerűen, gyorsan, reklámok nélkül.',
   },
   maintenance: {
     enabled: false,
@@ -515,9 +515,23 @@ export function applySiteTheme(config: SiteCustomizationConfig) {
         linear-gradient(rgba(${accentRgb},0.04) 1px, transparent 1px),
         linear-gradient(90deg, rgba(${accentRgb},0.04) 1px, transparent 1px) !important;
     }
-    .glass, .glass-bubble, .glass-pill {
-      border-color: var(--piac-glass-border, rgba(227,213,189,1)) !important;
+    .glass, .glass-strong, .glass-subtle, .glass-bubble, .glass-pill {
+      background: #fffdf8 !important;
+      border: 1px solid var(--piac-glass-border, rgba(227,213,189,1)) !important;
+      color: #211d1a;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      box-shadow: 0 1px 2px rgba(33,29,26,0.05) !important;
     }
+    .glass-pill:hover, .glass-bubble:hover { background: #f7f1e7 !important; border-color: rgba(122,31,43,0.45) !important; }
+    .glass-input {
+      background: #fff !important; border: 1px solid #e3d5bd !important; color: #211d1a !important;
+      backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+    }
+    .glass-input::placeholder { color: #6b5f52 !important; }
+    .glass-input:focus { border-color: #7a1f2b !important; box-shadow: 0 0 0 3px rgba(122,31,43,0.16) !important; outline: none !important; }
+    :focus-visible { outline: 2px solid #7a1f2b !important; outline-offset: 2px; }
+    ::selection { background: rgba(122,31,43,0.18); }
     .glass-pill-active {
       background: #7a1f2b !important;
       color: #fff !important;
@@ -534,7 +548,7 @@ export function applySiteTheme(config: SiteCustomizationConfig) {
 
 function hexToRgb(hex: string): string {
   const h = hex.replace('#', '');
-  if (h.length !== 6) return '0,208,132';
+  if (h.length !== 6) return '122,31,43';
   const n = parseInt(h, 16);
   return `${(n >> 16) & 255},${(n >> 8) & 255},${n & 255}`;
 }
@@ -546,7 +560,7 @@ export function formatSiteSaveError(message: string): string {
     return 'Az adatbázis tábla még nincs létrehozva. Futtasd a Supabase migrációt (site_customization), vagy a beállítások a böngészőbe mentődnek.';
   }
   if (m.includes('nincs jogosultság') || m.includes('permission') || m.includes('row-level')) {
-    return 'Nincs jogosultság menteni. Jelentkezz be gerzsonpapa@gmail.com fiókkal.';
+    return 'Nincs jogosultság menteni. Jelentkezz be a fejlesztői jogosultsággal rendelkező fiókkal.';
   }
   if (m.includes('save_site_customization')) {
     return 'A mentés funkció (RPC) nincs telepítve. Futtasd a legújabb Supabase migrációt.';

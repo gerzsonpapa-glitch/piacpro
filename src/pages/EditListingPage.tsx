@@ -7,6 +7,7 @@ import { HUNGARIAN_COUNTIES } from '../lib/utils';
 import { hungarianCategoryLabel } from '../lib/categoryLabels';
 import { findSettlement } from '../lib/settlements';
 import { Upload, X, MapPin, Tag, FileText, Phone, Mail, Save, Truck, Package, Handshake, Video, Play } from 'lucide-react';
+import PiacLogo from '../components/PiacLogo';
 
 const DELIVERY_OPTIONS = [
   {
@@ -65,6 +66,8 @@ export default function EditListingPage() {
   const [uploadingVideo, setUploadingVideo] = useState(false);
   const [pageLoading, setPageLoading] = useState(true);
   const [error, setError] = useState('');
+  const [loadError, setLoadError] = useState(false);
+  const [notFound, setNotFound] = useState(false);
 
   useEffect(() => {
     if (authLoading) return;
@@ -74,9 +77,9 @@ export default function EditListingPage() {
     Promise.all([
       supabase.from('listings').select('*').eq('id', id).maybeSingle(),
       supabase.from('categories').select('*').order('sort_order'),
-    ]).then(([{ data: listingData }, { data: catData }]) => {
-      if (!listingData) { navigate('/'); return; }
-      if (listingData.seller_id !== user.id) { navigate('/'); return; }
+    ]).then(([{ data: listingData, error: listingError }, { data: catData }]) => {
+      if (listingError) { setLoadError(true); setPageLoading(false); return; }
+      if (!listingData || listingData.seller_id !== user.id) { setNotFound(true); setPageLoading(false); return; }
 
       setListing(listingData);
       setTitle(listingData.title);
@@ -109,9 +112,13 @@ export default function EditListingPage() {
   async function handleVideoUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file || !user) return;
-
+    if (!file.type.startsWith('video/') || file.size > 100 * 1024 * 1024) {
+      setError('Csak videófájl tölthető fel, legfeljebb 100 MB méretben.');
+      e.target.value = '';
+      return;
+    }
     setUploadingVideo(true);
-    const ext = file.name.split('.').pop();
+    const ext = (file.name.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp4';
     const fileName = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
 
     const { error } = await supabase.storage
@@ -123,8 +130,11 @@ export default function EditListingPage() {
         .from('listing-videos')
         .getPublicUrl(fileName);
       setVideoUrl(urlData.publicUrl);
+    } else {
+      setError('A videó feltöltése nem sikerült. Próbáld újra.');
     }
     setUploadingVideo(false);
+    e.target.value = '';
   }
 
   async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
@@ -132,36 +142,45 @@ export default function EditListingPage() {
     if (!files || !user) return;
     setUploading(true);
     const newUrls: string[] = [];
+    let failed = 0;
     for (const file of Array.from(files)) {
       if (imageUrls.length + newUrls.length >= 8) break;
-      const ext = file.name.split('.').pop();
+      if (!file.type.startsWith('image/') || file.size > 10 * 1024 * 1024) { failed++; continue; }
+      const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
       const path = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
       const { error } = await supabase.storage.from('listing-images').upload(path, file);
       if (!error) {
         const { data: u } = supabase.storage.from('listing-images').getPublicUrl(path);
         newUrls.push(`${u.publicUrl}?t=${Date.now()}`);
-      }
+      } else failed++;
     }
-    setImageUrls((prev) => [...prev, ...newUrls]);
+    setImageUrls((prev) => [...prev, ...newUrls].slice(0, 8));
     setUploading(false);
+    e.target.value = '';
+    if (failed) setError('Nem minden kép töltődött fel. Csak képfájl tölthető fel, legfeljebb 10 MB méretben.');
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!user || !listing) return;
+    const priceValue = Number(price);
+    if (!title.trim() || !categoryId || !locationCounty || !Number.isFinite(priceValue) || priceValue < 0 || !Number.isInteger(priceValue)) {
+      setError('Add meg a termék nevét, a kategóriát, a megyét és egy egész forintösszeget (0 = ingyenes).');
+      return;
+    }
     setLoading(true);
     setError('');
 
     const settlement = findSettlement(locationCity.trim());
     const payload: Record<string, unknown> = {
-        title,
-        description,
-        price: parseFloat(price) || 0,
+        title: title.trim(),
+        description: description.trim(),
+        price: priceValue,
         category_id: categoryId || null,
         condition,
         location: locationCity.trim() ? `${locationCity.trim()}, ${locationCounty}` : locationCounty,
-        phone,
-        contact_email: contactEmail,
+        phone: phone.trim() || null,
+        contact_email: contactEmail.trim() || null,
         images: imageUrls,
         video_url: videoUrl || null,
         negotiable,
@@ -185,9 +204,18 @@ export default function EditListingPage() {
     setLoading(false);
   }
 
+  if (loadError || notFound) {
+    return (
+      <div className="text-center py-20 px-4">
+        <div className="mx-auto mb-4 flex justify-center"><PiacLogo variant="icon" alt="" className="h-16 w-16 rounded-2xl object-cover" /></div>
+        <p role={loadError ? 'alert' : undefined} className="text-lg font-medium">{loadError ? 'A hirdetés betöltése nem sikerült.' : 'Ez a hirdetés nem található vagy nem a tiéd.'}</p>
+        <button type="button" onClick={() => window.location.reload()} className="mt-4 rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">{loadError ? 'Újrapróbálom' : 'Oldal frissítése'}</button>
+      </div>
+    );
+  }
   if (pageLoading) {
     return (
-      <div className="max-w-2xl mx-auto animate-pulse space-y-4">
+      <div role="status" aria-label="Hirdetés betöltése" className="max-w-2xl mx-auto animate-pulse space-y-4">
         <div className="h-8 bg-white/5 rounded w-1/3" />
         <div className="h-64 glass-bubble rounded-3xl" />
       </div>
@@ -198,18 +226,18 @@ export default function EditListingPage() {
     <div className="max-w-2xl mx-auto">
       <h1 className="text-2xl font-bold mb-8">Hirdetés szerkesztése</h1>
 
-      <form onSubmit={handleSubmit} className="space-y-6 glass rounded-3xl p-6">
+      <form onSubmit={handleSubmit} className="space-y-6 glass rounded-3xl p-4 sm:p-6">
         {/* Images */}
         <div>
           <label className="block text-sm font-medium text-zinc-300 mb-2">
             Képek (max 8)
           </label>
-          <div className="grid grid-cols-4 gap-3">
+          <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
             {imageUrls.map((url, i) => (
               <div key={i} className="relative aspect-square rounded-2xl overflow-hidden glass-bubble">
-                <img src={url} alt="" className="w-full h-full object-cover" />
-                <button type="button" onClick={() => setImageUrls((p) => p.filter((_, j) => j !== i))}
-                  className="absolute top-1 right-1 w-6 h-6 bg-red-500/80 rounded-full flex items-center justify-center hover:bg-red-500 transition-colors">
+                <img src={url} alt={`Feltöltött kép ${i + 1}`} className="w-full h-full object-cover" />
+                <button type="button" aria-label={`${i + 1}. kép törlése`} onClick={() => setImageUrls((p) => p.filter((_, j) => j !== i))}
+                  className="absolute top-1 right-1 w-8 h-8 bg-red-500/80 rounded-full flex items-center justify-center hover:bg-red-500 transition-colors">
                   <X className="w-3 h-3 text-white" />
                 </button>
                 {i === 0 && <span className="absolute bottom-1 left-1 text-[10px] glass-pill-active text-[#7a1f2b] px-1.5 py-0.5 rounded-lg font-medium">Borító</span>}
@@ -239,9 +267,9 @@ export default function EditListingPage() {
                 className="w-full rounded-2xl max-h-52 object-cover"
               />
               <button
-                type="button"
+                type="button" aria-label="Videó törlése"
                 onClick={() => setVideoUrl('')}
-                className="absolute top-2 right-2 w-7 h-7 bg-red-500/80 rounded-full flex items-center justify-center hover:bg-red-500 transition-colors"
+                className="absolute top-2 right-2 w-8 h-8 bg-red-500/80 rounded-full flex items-center justify-center hover:bg-red-500 transition-colors"
               >
                 <X className="w-3.5 h-3.5 text-white" />
               </button>
@@ -273,28 +301,28 @@ export default function EditListingPage() {
 
         {/* Title */}
         <div>
-          <label className="block text-sm font-medium text-zinc-300 mb-1.5">
+          <label htmlFor="edit-title" className="block text-sm font-medium text-zinc-300 mb-1.5">
             <Tag className="w-4 h-4 inline mr-1" />Termék neve
           </label>
-          <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={100}
+          <input id="edit-title" type="text" value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={100}
             className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none transition-all" />
         </div>
 
         {/* Description */}
         <div>
-          <label className="block text-sm font-medium text-zinc-300 mb-1.5">
+          <label htmlFor="edit-desc" className="block text-sm font-medium text-zinc-300 mb-1.5">
             <FileText className="w-4 h-4 inline mr-1" />Leírás
           </label>
-          <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={4}
+          <textarea id="edit-desc" value={description} onChange={(e) => setDescription(e.target.value)} rows={4}
             className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none resize-none transition-all" />
         </div>
 
         {/* Price */}
         <div>
-          <label className="block text-sm font-medium text-zinc-300 mb-1.5">
+          <label htmlFor="edit-price" className="block text-sm font-medium text-zinc-300 mb-1.5">
             <span className="mr-1 font-bold text-[#7a1f2b]">Ft</span>Ár
           </label>
-          <input type="number" value={price} onChange={(e) => setPrice(e.target.value)} required min="0"
+          <input id="edit-price" type="number" inputMode="numeric" step="1" value={price} onChange={(e) => setPrice(e.target.value)} required min="0"
             className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none transition-all" />
         </div>
 
@@ -302,7 +330,7 @@ export default function EditListingPage() {
         <div>
           <button
             type="button"
-            onClick={() => setNegotiable((v) => !v)}
+            aria-pressed={negotiable} onClick={() => setNegotiable((v) => !v)}
             className={`flex items-center gap-3 w-full px-4 py-3 rounded-2xl border transition-all ${
               negotiable
                 ? 'bg-[#7a1f2b]/10 border-[#7a1f2b]/30'
@@ -326,10 +354,10 @@ export default function EditListingPage() {
 
         {/* Category */}
         <div>
-          <label className="block text-sm font-medium text-zinc-300 mb-1.5">Kategória</label>
-          <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)}
+          <label htmlFor="edit-category" className="block text-sm font-medium text-zinc-300 mb-1.5">Kategória</label>
+          <select id="edit-category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}
             className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 focus:outline-none transition-all">
-            <option value="">Kategória nélkül</option>
+            <option value="">Válassz kategóriát</option>
             {categories.filter((c) => !c.parent_id).map((parent) => {
               const children = categories.filter((c) => c.parent_id === parent.id);
               return children.length > 0 ? (
@@ -351,7 +379,7 @@ export default function EditListingPage() {
           <label className="block text-sm font-medium text-zinc-300 mb-2">Állapot</label>
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
             {conditions.map((c) => (
-              <button key={c.value} type="button" onClick={() => setCondition(c.value)}
+              <button key={c.value} type="button" aria-pressed={condition === c.value} onClick={() => setCondition(c.value)}
                 className={`flex flex-col items-center gap-1.5 py-3 rounded-2xl text-center transition-all ${condition === c.value ? 'glass-pill-active text-[#7a1f2b] scale-[1.02]' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}>
                 <span className="text-xs font-medium">{c.label}</span>
               </button>
@@ -364,7 +392,7 @@ export default function EditListingPage() {
           <label className="block text-sm font-medium text-zinc-300">
             <MapPin className="w-4 h-4 inline mr-1" />Helyszín
           </label>
-          <select value={locationCounty} onChange={(e) => setLocationCounty(e.target.value)}
+          <select id="edit-county" aria-label="Megye" value={locationCounty} onChange={(e) => setLocationCounty(e.target.value)}
             className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 focus:outline-none transition-all">
             <option value="">Válassz megyét</option>
             {HUNGARIAN_COUNTIES.map((c) => <option key={c} value={c}>{c}</option>)}
@@ -375,7 +403,7 @@ export default function EditListingPage() {
               type="text"
               value={locationCity}
               onChange={(e) => setLocationCity(e.target.value)}
-              placeholder="Város / falu / kerület (opcionális)"
+              placeholder="Város / falu / kerület (opcionális)" aria-label="Település"
               className="w-full pl-10 pr-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none transition-all text-sm"
               maxLength={80}
             />
@@ -396,7 +424,7 @@ export default function EditListingPage() {
               return (
                 <div key={opt.id}>
                   <button
-                    type="button"
+                    type="button" aria-pressed={active}
                     onClick={() => {
                       if (active) {
                         if (selectedDelivery.length > 1) setSelectedDelivery(selectedDelivery.filter((d) => d !== opt.id));
@@ -413,7 +441,7 @@ export default function EditListingPage() {
                     </div>
                     <div className="flex-1 text-left">
                       <p className={`font-medium text-sm ${active ? 'text-[#7a1f2b]' : 'text-zinc-200'}`}>{opt.name}</p>
-                      <p className="text-xs text-zinc-500 mt-0.5">{opt.price === 0 ? 'Ingyenes' : `${opt.price.toLocaleString('hu-HU')} Ft`}</p>
+                      <p className="text-xs text-zinc-500 mt-0.5">{opt.price === 0 ? 'Ingyenes' : `tájékoztató díj: kb. ${opt.price.toLocaleString('hu-HU')} Ft`}</p>
                     </div>
                     <div className={`w-5 h-5 rounded-full border-2 flex-shrink-0 flex items-center justify-center transition-all ${active ? 'bg-[#7a1f2b] border-[#7a1f2b]' : 'border-zinc-600'}`}>
                       {active && <span className="w-2 h-2 rounded-full bg-white block" />}
@@ -433,23 +461,23 @@ export default function EditListingPage() {
 
         {/* Contact Info */}
         <div>
-          <label className="block text-sm font-medium text-zinc-300 mb-2">Elérhetőség</label>
-          <div className="grid grid-cols-2 gap-3">
+          <span className="block text-sm font-medium text-zinc-300 mb-2">Elérhetőség</span>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="relative">
               <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
-              <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Telefonszám"
+              <input id="edit-phone" type="tel" autoComplete="tel" aria-label="Telefonszám" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Telefonszám"
                 className="w-full pl-9 pr-3 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm transition-all" />
             </div>
             <div className="relative">
               <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
-              <input type="email" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} placeholder="E-mail cím"
+              <input id="edit-email" type="email" autoComplete="email" aria-label="E-mail-cím" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} placeholder="E-mail cím"
                 className="w-full pl-9 pr-3 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm transition-all" />
             </div>
           </div>
         </div>
 
         {error && (
-          <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-sm px-4 py-3 rounded-xl">
+          <div role="alert" className="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-xl">
             {error}
           </div>
         )}
@@ -459,7 +487,7 @@ export default function EditListingPage() {
             className="flex-1 py-3 glass-pill text-zinc-400 font-semibold rounded-xl transition-all hover:text-zinc-200">
             Mégse
           </button>
-          <button type="submit" disabled={loading || !title || !price}
+          <button type="submit" disabled={loading || uploading || uploadingVideo || !title.trim() || !price}
             className="flex-1 py-3 glass-pill-active text-[#7a1f2b] font-semibold rounded-xl transition-all hover:scale-[1.01] disabled:opacity-50 flex items-center justify-center gap-2">
             <Save className="w-4 h-4" />
             {loading ? 'Mentés…' : 'Változások mentése'}

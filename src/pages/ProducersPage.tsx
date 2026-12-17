@@ -3,7 +3,8 @@ import { supabase } from '../lib/supabase';
 import { useRouter } from '../lib/router';
 import { useAuth } from '../contexts/AuthContext';
 import type { Producer } from '../lib/types';
-import { MapPin, Star, CheckCircle2, Leaf, Search, Map, Grid2x2 as Grid, Sprout, Apple, Sun, Egg, Beef, MilkOff, FlaskConical, UtensilsCrossed, MessageCircle, User, Store, Clock, Award, Navigation, LocateFixed, AlertCircle, ChevronRight } from 'lucide-react';
+import { MapPin, Star, CheckCircle2, Leaf, Search, Map, Grid2x2 as Grid, Sprout, Apple, Sun, Egg, Beef, Milk, FlaskConical, UtensilsCrossed, MessageCircle, User, Store, Clock, Award, Navigation, LocateFixed, AlertCircle, ChevronRight } from 'lucide-react';
+import PiacLogo from '../components/PiacLogo';
 import { useSEO, SEO_PAGES } from '../lib/seo';
 import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
 
@@ -23,7 +24,7 @@ const CATEGORIES = [
   { key: 'honey', label: 'Méz', icon: Sun },
   { key: 'egg', label: 'Tojás', icon: Egg },
   { key: 'meat', label: 'Hús', icon: Beef },
-  { key: 'dairy', label: 'Tejtermék', icon: MilkOff },
+  { key: 'dairy', label: 'Tejtermék', icon: Milk },
   { key: 'bio', label: 'Bio', icon: FlaskConical },
   { key: 'homemade', label: 'Házi készítmény', icon: UtensilsCrossed },
 ];
@@ -46,9 +47,9 @@ function ProducerCard({ producer, onChat }: { producer: Producer; onChat: () => 
   return (
     <div className="glass rounded-2xl overflow-hidden group hover:ring-1 hover:ring-[#7a1f2b]/30 transition-all duration-300 flex flex-col">
       {/* Cover */}
-      <div className="relative h-36 overflow-hidden bg-gradient-to-br from-[#f7f1e7] to-[#e9dcc3]">
+      <div className="relative h-36 rounded-t-2xl bg-gradient-to-br from-[#f7f1e7] to-[#e9dcc3]">
         {producer.cover_url ? (
-          <img src={producer.cover_url} alt={producer.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+          <img src={producer.cover_url} alt="" className="w-full h-full rounded-t-2xl object-cover group-hover:scale-105 transition-transform duration-500" />
         ) : (
           <div className="w-full h-full flex items-center justify-center">
             <Leaf className="w-12 h-12 text-[#7a1f2b]/50" />
@@ -92,7 +93,7 @@ function ProducerCard({ producer, onChat }: { producer: Producer; onChat: () => 
             <MapPin className="w-3 h-3" /> {producer.location || 'Ismeretlen helyszín'}
           </div>
         </div>
-        {producer.avg_rating > 0 && <StarRow rating={producer.avg_rating} count={producer.review_count} />}
+        {producer.avg_rating != null && producer.avg_rating > 0 && <StarRow rating={producer.avg_rating} count={producer.review_count} />}
         {sampleProducts.length > 0 && (
           <p className="text-xs text-zinc-500 leading-snug">{sampleProducts.join(', ')}{(producer.products?.length ?? 0) > 3 ? ' …' : ''}</p>
         )}
@@ -162,7 +163,7 @@ export default function ProducersPage() {
   }
 
   async function startChat(producer: Producer) {
-    if (!user) { navigate('/login'); return; }
+    if (!user) { navigate('/login?next=/producers'); return; }
     if (user.id === producer.user_id) return;
     const { data: existing } = await supabase
       .from('conversations')
@@ -184,7 +185,7 @@ export default function ProducersPage() {
   }
 
   const filtered = producers.filter((p) => {
-    if (search && !p.name.toLowerCase().includes(search.toLowerCase()) && !p.location.toLowerCase().includes(search.toLowerCase())) return false;
+    if (search && !(p.name || '').toLowerCase().includes(search.trim().toLowerCase()) && !(p.location || '').toLowerCase().includes(search.trim().toLowerCase())) return false;
     if (activeCategory && !(p.categories ?? []).includes(activeCategory)) return false;
     if (filterAvailable && !p.is_available_today) return false;
     if (filterVerified && !p.is_verified) return false;
@@ -238,7 +239,7 @@ export default function ProducersPage() {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Keresés név vagy helyszín alapján…"
+            placeholder="Keresés név vagy helyszín alapján…" aria-label="Keresés a termelők között"
             className="w-full pl-9 pr-4 py-2.5 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none"
           />
         </div>
@@ -256,13 +257,13 @@ export default function ProducersPage() {
         </button>
         <div className="flex rounded-xl overflow-hidden glass-bubble">
           <button
-            onClick={() => setViewMode('grid')}
+            type="button" aria-label="Rács nézet" aria-pressed={viewMode === 'grid'} onClick={() => setViewMode('grid')}
             className={`px-3 py-2.5 transition-colors ${viewMode === 'grid' ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-zinc-500 hover:text-zinc-300'}`}
           >
             <Grid className="w-4 h-4" />
           </button>
           <button
-            onClick={() => setViewMode('map')}
+            type="button" aria-label="Térkép nézet" aria-pressed={viewMode === 'map'} onClick={() => setViewMode('map')}
             className={`px-3 py-2.5 transition-colors ${viewMode === 'map' ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-zinc-500 hover:text-zinc-300'}`}
           >
             <Map className="w-4 h-4" />
@@ -431,21 +432,21 @@ export default function ProducersPage() {
       {viewMode === 'grid' && (
         <>
           {loading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            <div role="status" aria-label="Termelők betöltése" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
               {Array.from({ length: 8 }).map((_, i) => (
                 <div key={i} className="glass rounded-2xl h-72 animate-pulse" />
               ))}
             </div>
           ) : loadError ? (
-            <div className="glass rounded-3xl p-12 text-center space-y-3">
-              <AlertCircle className="w-10 h-10 text-[#7a1f2b] mx-auto" />
+            <div role="alert" className="glass rounded-3xl p-8 sm:p-12 text-center space-y-3">
+              <div className="mx-auto flex justify-center"><PiacLogo variant="icon" alt="" className="h-14 w-14 rounded-2xl object-cover" /></div>
               <p className="text-zinc-400 font-medium">Nem sikerült betölteni a termelőket</p>
               <p className="text-zinc-600 text-sm">Ez betöltési hiba, nem azt jelenti, hogy nincs termelő.</p>
               <button onClick={fetchProducers} className="glass-pill-active px-5 py-2.5 rounded-xl text-sm font-semibold">Újrapróbálom</button>
             </div>
           ) : filtered.length === 0 ? (
-            <div className="glass rounded-3xl p-12 text-center space-y-3">
-              <Leaf className="w-10 h-10 text-zinc-600 mx-auto" />
+            <div className="glass rounded-3xl p-8 sm:p-12 text-center space-y-3">
+              <div className="mx-auto flex justify-center"><PiacLogo variant="icon" alt="" className="h-14 w-14 rounded-2xl object-cover" /></div>
               <p className="text-zinc-400 font-medium">Még nincs termelő ezen a listán</p>
               <p className="text-zinc-600 text-sm">Próbálj más szűrőkkel keresni, vagy legyél te az első helyi termelő.</p>
               <button onClick={() => navigate('/producers/apply')} className="glass-pill-active px-5 py-2.5 rounded-xl text-sm font-semibold">Termelői profil létrehozása</button>

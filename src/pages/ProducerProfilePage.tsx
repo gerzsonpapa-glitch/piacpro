@@ -5,6 +5,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useNotification } from '../contexts/NotificationContext';
 import type { Producer, ProducerProduct } from '../lib/types';
 import { MapPin, Star, CheckCircle2, Leaf, MessageCircle, Phone, Mail, Award, Clock, Package, Plus, Trash2, X, Save, ToggleLeft, ToggleRight, ChevronLeft, Sprout, Sun, Apple, Egg, Beef, MilkOff, FlaskConical, UtensilsCrossed, Tag, User, Camera, ImagePlus, CreditCard as Edit2, ChevronRight, ChevronLeft as ChevLeft, ShoppingCart, Minus, Send, Search, Loader2, Lock } from 'lucide-react';
+import PiacLogo from '../components/PiacLogo';
 import { useSEO } from '../lib/seo';
 import { findOrCreateConversation, openConversationWithMessage } from '../lib/conversations';
 import Breadcrumb from '../components/navigation/Breadcrumb';
@@ -298,13 +299,13 @@ function ImageGallery({ images, alt }: { images: string[]; alt: string }) {
       {images.length > 1 && (
         <>
           <button
-            onClick={() => setIdx((i) => (i - 1 + images.length) % images.length)}
+            aria-label="Előző kép" onClick={() => setIdx((i) => (i - 1 + images.length) % images.length)}
             className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/50 flex items-center justify-center text-white hover:bg-black/70 transition-colors z-10"
           >
             <ChevLeft className="w-4 h-4" />
           </button>
           <button
-            onClick={() => setIdx((i) => (i + 1) % images.length)}
+            aria-label="Következő kép" onClick={() => setIdx((i) => (i + 1) % images.length)}
             className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/50 flex items-center justify-center text-white hover:bg-black/70 transition-colors z-10"
           >
             <ChevronRight className="w-4 h-4" />
@@ -338,7 +339,7 @@ function ProductCard({ product, isOwner, onEdit, onDelete, cartQty, onAddToCart,
         <div className="flex items-start justify-between gap-2">
           <p className="font-semibold text-zinc-100 text-sm leading-snug">{product.name}</p>
           {isOwner && (
-            <div className="flex gap-1 flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+            <div className="flex gap-1 flex-shrink-0 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
               <button onClick={onEdit} className="p-1 rounded-lg glass text-zinc-400 hover:text-[#7a1f2b] transition-colors">
                 <Edit2 className="w-3.5 h-3.5" />
               </button>
@@ -511,7 +512,7 @@ function OrderModal({ cart, producer, onClose, onSent }: {
         <textarea
           value={note}
           onChange={(e) => setNote(e.target.value)}
-          placeholder="Megjegyzés a termelőnek (szállítás, átvétel, egyéb kérés...)"
+          placeholder="Megjegyzés a termelőnek (szállítás, átvétel, egyéb kérés…)" aria-label="Megjegyzés a termelőnek"
           rows={3}
           className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none resize-none"
         />
@@ -623,7 +624,7 @@ function ProductModal({
     }
 
     setSaving(false);
-    if (error) { showToast('error', 'Hiba', error.message); return; }
+    if (error) { showToast('error', 'Hiba', 'Kérjük, próbáld újra pár perc múlva.'); return; }
     showToast('success', product ? 'Termék frissítve' : 'Termék hozzáadva');
     onSaved();
     onClose();
@@ -669,13 +670,13 @@ function ProductModal({
         </div>
 
         <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })}
-          placeholder="Termék neve (pl. Akácméz)" className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none" />
+          placeholder="Termék neve (pl. Akácméz)" aria-label="Termék neve" className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none" />
         <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })}
           placeholder="Leírás — méret, szín, íz, felhasználás, termelési mód…" rows={3}
           className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none resize-none" />
         <div className="grid grid-cols-2 gap-3">
           <input value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })}
-            placeholder="Ár (Ft)" type="number" min="0"
+            placeholder="Ár (Ft)" aria-label="Ár forintban" type="number" min="0" step="1" inputMode="numeric"
             className="px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none" />
           <select value={form.unit} onChange={(e) => setForm({ ...form, unit: e.target.value })}
             className="px-4 py-3 glass-input rounded-xl text-zinc-100 text-sm focus:outline-none bg-transparent">
@@ -699,7 +700,7 @@ function ProductModal({
         <div className="grid grid-cols-2 gap-3">
           <div className="relative">
             <input value={form.stock_quantity} onChange={(e) => setForm({ ...form, stock_quantity: e.target.value })}
-              placeholder="Készlet mennyisége" type="number" min="0" step="0.1"
+              placeholder="Készlet mennyisége" aria-label="Készlet mennyisége" type="number" min="0" step="0.1" inputMode="decimal"
               className="w-full pl-4 pr-14 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none" />
             <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-[#7a1f2b] pointer-events-none">
               {form.unit || 'kg'}
@@ -806,7 +807,7 @@ function ProfileEditModal({ producer, onClose, onSaved }: {
     }).eq('id', producer.id);
 
     setSaving(false);
-    if (error) { showToast('error', 'Hiba', error.message); return; }
+    if (error) { showToast('error', 'Hiba', 'Kérjük, próbáld újra pár perc múlva.'); return; }
     showToast('success', 'Profil frissítve');
     onSaved();
     onClose();
@@ -830,7 +831,7 @@ function ProfileEditModal({ producer, onClose, onSaved }: {
               ? <img src={coverPreview} alt="borítókép" className="w-full h-full object-cover" />
               : <div className="w-full h-full flex items-center justify-center"><Leaf className="w-10 h-10 text-zinc-600" /></div>
             }
-            <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2 text-white text-sm font-medium">
+            <div className="absolute inset-0 bg-black/40 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100 transition-opacity flex items-center justify-center gap-2 text-white text-sm font-medium">
               <Camera className="w-4 h-4" /> Borítókép csere
             </div>
           </div>
@@ -842,7 +843,7 @@ function ProfileEditModal({ producer, onClose, onSaved }: {
               ? <img src={avatarPreview} alt="avatar" className="w-full h-full object-cover" />
               : <div className="w-full h-full flex items-center justify-center"><User className="w-6 h-6 text-zinc-500" /></div>
             }
-            <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+            <div className="absolute inset-0 bg-black/60 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100 transition-opacity flex items-center justify-center">
               <Camera className="w-4 h-4 text-white" />
             </div>
           </div>
@@ -925,6 +926,7 @@ export default function ProducerProfilePage() {
   });
   const [products, setProducts] = useState<ProducerProduct[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [showEditProfile, setShowEditProfile] = useState(false);
   const [editingProduct, setEditingProduct] = useState<ProducerProduct | null | 'new'>('new' as any);
   const [showProductModal, setShowProductModal] = useState(false);
@@ -1007,11 +1009,12 @@ export default function ProducerProfilePage() {
 
   async function fetchProducer() {
     setLoading(true);
-    const { data: prod } = await supabase
+    const { data: prod, error: prodError } = await supabase
       .from('producers')
       .select('*, products:producer_products(*)')
       .eq('id', producerId)
       .maybeSingle();
+    setLoadError(Boolean(prodError));
     if (prod) {
       const { data: profileData } = await supabase
         .from('profiles')
@@ -1026,13 +1029,13 @@ export default function ProducerProfilePage() {
 
   async function deleteProduct(productId: string) {
     const { error } = await supabase.from('producer_products').delete().eq('id', productId);
-    if (error) { showToast('error', 'Hiba', error.message); return; }
+    if (error) { showToast('error', 'Hiba', 'Kérjük, próbáld újra pár perc múlva.'); return; }
     setProducts((prev) => prev.filter((p) => p.id !== productId));
     showToast('success', 'Termék törölve');
   }
 
   async function startChat() {
-    if (!user) { navigate('/login'); return; }
+    if (!user) { navigate('/login?next=' + encodeURIComponent(window.location.pathname)); return; }
     if (!producer || user.id === producer.user_id) return;
     const { id, error } = await findOrCreateConversation({
       buyerId: user.id,
@@ -1040,7 +1043,7 @@ export default function ProducerProfilePage() {
       context: { kind: 'general', tag: `producer_contact:${producer.id}` },
     });
     if (error || !id) {
-      showToast('error', 'Hiba', error ?? 'A beszélgetés megnyitása sikertelen.');
+      showToast('error', 'Hiba', 'A beszélgetés megnyitása sikertelen. Próbáld újra.');
       return;
     }
     navigate(`/chat/${id}`);
@@ -1048,7 +1051,7 @@ export default function ProducerProfilePage() {
 
   if (loading) {
     return (
-      <div className="max-w-5xl mx-auto space-y-4 animate-pulse">
+      <div role="status" aria-label="Termelői profil betöltése" className="max-w-5xl mx-auto space-y-4 animate-pulse">
         <div className="h-56 glass rounded-3xl" />
         <div className="h-32 glass rounded-3xl" />
         <div className="grid grid-cols-2 gap-4">
@@ -1061,10 +1064,12 @@ export default function ProducerProfilePage() {
 
   if (!producer) {
     return (
-      <div className="max-w-5xl mx-auto glass rounded-3xl p-12 text-center space-y-3">
-        <Leaf className="w-10 h-10 text-zinc-600 mx-auto" />
-        <p className="text-zinc-400">Ez a termelői profil nem található.</p>
-        <button onClick={() => navigate('/producers')} className="text-sm text-[#7a1f2b] hover:underline">Vissza a termelőkhöz</button>
+      <div className="max-w-5xl mx-auto glass rounded-3xl p-8 sm:p-12 text-center space-y-3">
+        <div className="mx-auto flex justify-center"><PiacLogo variant="icon" alt="" className="h-16 w-16 rounded-2xl object-cover" /></div>
+        <p role={loadError ? 'alert' : undefined} className="font-medium">{loadError ? 'A termelői profil betöltése nem sikerült.' : 'Ez a termelői profil nem található.'}</p>
+        {loadError
+          ? <button type="button" onClick={fetchProducer} className="rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Újrapróbálom</button>
+          : <button type="button" onClick={() => navigate('/producers')} className="text-sm text-[#7a1f2b] hover:underline">Vissza a termelőkhöz</button>}
       </div>
     );
   }
@@ -1121,7 +1126,7 @@ export default function ProducerProfilePage() {
               <div className="flex items-center gap-1 text-zinc-500 text-sm">
                 <MapPin className="w-3.5 h-3.5" /> {producer.location || 'Helyszín nem megadott'}
               </div>
-              {producer.avg_rating > 0 && <StarRow rating={producer.avg_rating} count={producer.review_count} />}
+              {producer.avg_rating != null && producer.avg_rating > 0 && <StarRow rating={producer.avg_rating} count={producer.review_count} />}
             </div>
             <div className="flex gap-2 flex-wrap">
               {isOwner ? (
@@ -1160,7 +1165,7 @@ export default function ProducerProfilePage() {
                   )}
                 </>
               ) : (
-                <button onClick={() => navigate('/login')} className="flex items-center gap-1.5 text-zinc-600 hover:text-[#7a1f2b] transition-colors text-xs">
+                <button onClick={() => navigate('/login?next=' + encodeURIComponent(window.location.pathname))} className="flex items-center gap-1.5 text-zinc-600 hover:text-[#7a1f2b] transition-colors text-xs">
                   <Lock className="w-3.5 h-3.5" /> Bejelentkezés az elérhetőség megtekintéséhez
                 </button>
               )}
@@ -1201,8 +1206,8 @@ export default function ProducerProfilePage() {
         </div>
 
         {products.length === 0 ? (
-          <div className="glass rounded-2xl p-10 text-center space-y-3">
-            <Package className="w-10 h-10 text-zinc-600 mx-auto" />
+          <div className="glass rounded-2xl p-8 sm:p-10 text-center space-y-3">
+            <div className="mx-auto flex justify-center"><PiacLogo variant="icon" alt="" className="h-14 w-14 rounded-2xl object-cover" /></div>
             <p className="text-zinc-500 text-sm">
               {isOwner ? 'Adj hozzá terméket a profilodhoz!' : 'Ez a termelő még nem adott hozzá termékeket.'}
             </p>
@@ -1238,7 +1243,7 @@ export default function ProducerProfilePage() {
         <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 w-full max-w-sm px-4">
           <button
             onClick={() => {
-              if (!user) { navigate('/login'); return; }
+              if (!user) { navigate('/login?next=' + encodeURIComponent(window.location.pathname)); return; }
               setShowOrderModal(true);
             }}
             className="w-full py-3.5 px-5 rounded-2xl bg-[#7a1f2b] hover:bg-[#7a1f2b] text-white font-semibold text-sm shadow-2xl shadow-[#7a1f2b]/50 transition-all hover:scale-[1.02] flex items-center justify-between gap-3"

@@ -10,6 +10,7 @@ import { formatPrice, normalizeListingAuction } from '../../lib/utils';
 import ListingCard from '../../components/ListingCard';
 import { useRouter } from '../../lib/router';
 import { useSEO, SEO_PAGES } from '../../lib/seo';
+import PiacLogo from '../../components/PiacLogo';
 
 /*
   PiacPro nyitóoldal — a jóváhagyott referenciakép szerint:
@@ -100,7 +101,7 @@ export default function HomePageClean() {
           .order('avg_rating', { ascending: false }).limit(1),
       ]);
       if (!alive) return;
-      setLoadError(Boolean(fresh.error));
+      setLoadError(Boolean(fresh.error || auctions.error || jobRows.error || producers.error));
       setListings((fresh.data as Listing[]) || []);
       const firstAuction = (auctions.data as Listing[] | null)?.[0];
       setAuction(firstAuction ? normalizeListingAuction(firstAuction) : null);
@@ -174,7 +175,7 @@ export default function HomePageClean() {
             <label className="flex min-w-0 flex-1 items-center gap-2 px-3">
               <Search className="h-5 w-5 shrink-0" style={{ color: BURGUNDY }} />
               <input value={query} onChange={(e) => setQuery(e.target.value)}
-                placeholder="Mit keresel?"
+                placeholder="Mit keresel?" aria-label="Mit keresel?" type="search"
                 className="min-w-0 flex-1 bg-transparent py-2.5 text-[15px] outline-none"
                 style={{ border: 'none', background: 'transparent' }} />
             </label>
@@ -247,7 +248,7 @@ export default function HomePageClean() {
               </span>
               <span className="block text-sm" style={{ color: '#6b5f52' }}>
                 {producer
-                  ? `${producer.location || 'Magyarország'} • Termelő${producer.review_count ? ` • ${producer.avg_rating.toFixed(1).replace('.', ',')} (${producer.review_count} értékelés)` : ''}`
+                  ? `${producer.location || 'Magyarország'} • Termelő${producer.review_count && producer.avg_rating != null ? ` • ${Number(producer.avg_rating).toFixed(1).replace('.', ',')} (${producer.review_count} értékelés)` : ''}`
                   : 'Ismerd meg a környék termelőit'}
               </span>
             </span>
@@ -261,7 +262,7 @@ export default function HomePageClean() {
           Friss hirdetések
         </SectionTitle>
         {loading ? (
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4" aria-label="Hirdetések betöltése">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4" role="status" aria-label="Hirdetések betöltése">
             {[0,1,2,3].map((i) => <div key={i} className="animate-pulse" style={{ height: 280, borderRadius: 18, background: '#fffdf8', border: '1px solid #e3d5bd' }} />)}
           </div>
         ) : listings.length ? (
@@ -270,7 +271,7 @@ export default function HomePageClean() {
           </div>
         ) : (
           <div className="rounded-3xl px-6 py-12 text-center" style={{ background: '#fffdf8', border: `1px dashed ${LINE}` }}>
-            <div className="flex justify-center"><FolkMark size={30} /></div>
+            <div className="flex justify-center"><PiacLogo variant="icon" alt="" className="h-14 w-14 rounded-2xl object-cover" /></div>
             <p className="mt-3 text-xl font-bold" style={{ fontFamily: SERIF }}>{loadError ? 'A hirdetések most nem tölthetők be.' : 'Te lehetsz az első hirdető.'}</p>
             <p className="mt-1 text-[15px]" style={{ color: '#6b5f52' }}>{loadError ? 'Próbáld újra később.' : 'Add fel ingyen, pár perc alatt — reklám nélkül.'}</p>
             <button onClick={() => navigate('/create')} className="mt-5 rounded-full px-6 py-3 font-bold text-white" style={{ background: BURGUNDY }}>
@@ -315,11 +316,13 @@ export default function HomePageClean() {
             </button>
           ) : (
             <div className="py-6 text-center">
-              <p className="font-bold" style={{ fontFamily: SERIF, fontSize: '1.15rem' }}>Még nincs élő aukció.</p>
-              <p className="mt-1 text-sm" style={{ color: '#6b5f52' }}>Indítsd el az elsőt a hirdetésedből.</p>
-              <button onClick={() => navigate('/create-auction')} className="mt-4 rounded-full px-5 py-2.5 font-bold text-white" style={{ background: BURGUNDY }}>
+              <div className="mb-3 flex justify-center"><PiacLogo variant="icon" alt="" className="h-12 w-12 rounded-2xl object-cover" /></div>
+              <p className="font-bold" style={{ fontFamily: SERIF, fontSize: '1.15rem' }}>{loading ? 'Aukciók betöltése…' : loadError ? 'Az aukciók most nem tölthetők be.' : 'Még nincs élő aukció.'}</p>
+              {!loading && !loadError && <p className="mt-1 text-sm" style={{ color: '#6b5f52' }}>Indítsd el az elsőt a hirdetésedből.</p>}
+              {!loading && !loadError && (
+              <button type="button" onClick={() => navigate('/create-auction')} className="mt-4 rounded-full px-5 py-2.5 font-bold text-white" style={{ background: BURGUNDY }}>
                 Aukció indítása
-              </button>
+              </button>)}
             </div>
           )}
         </div>
@@ -353,18 +356,20 @@ export default function HomePageClean() {
                         {job.company}{job.location ? ` • ${job.location}` : ''}{job.remote ? ' • Távmunka' : ''}
                       </span>
                     </span>
-                    <span className="shrink-0 text-right text-sm font-semibold" style={{ color: BURGUNDY }}>{salary(job)}</span>
+                    <span className="max-w-[38%] shrink-0 text-right text-sm font-semibold" style={{ color: BURGUNDY }}>{salary(job)}</span>
                   </button>
                 </li>
               ))}
             </ul>
           ) : (
             <div className="py-6 text-center">
-              <p className="font-bold" style={{ fontFamily: SERIF, fontSize: '1.15rem' }}>Még nincs friss állás.</p>
-              <p className="mt-1 text-sm" style={{ color: '#6b5f52' }}>Munkaadóként ingyen feladhatod az elsőt.</p>
-              <button onClick={() => navigate('/create-job')} className="mt-4 rounded-full px-5 py-2.5 font-bold text-white" style={{ background: BURGUNDY }}>
+              <div className="mb-3 flex justify-center"><PiacLogo variant="icon" alt="" className="h-12 w-12 rounded-2xl object-cover" /></div>
+              <p className="font-bold" style={{ fontFamily: SERIF, fontSize: '1.15rem' }}>{loading ? 'Állások betöltése…' : loadError ? 'Az állások most nem tölthetők be.' : 'Még nincs friss állás.'}</p>
+              {!loading && !loadError && <p className="mt-1 text-sm" style={{ color: '#6b5f52' }}>Munkaadóként ingyen feladhatod az elsőt.</p>}
+              {!loading && !loadError && (
+              <button type="button" onClick={() => navigate('/create-job')} className="mt-4 rounded-full px-5 py-2.5 font-bold text-white" style={{ background: BURGUNDY }}>
                 Állás feladása
-              </button>
+              </button>)}
             </div>
           )}
         </div>

@@ -2,7 +2,8 @@ import { lazy, Suspense, useEffect } from 'react';
 import { AuthProvider } from './contexts/AuthContext';
 import { NotificationProvider } from './contexts/NotificationContext';
 import { SiteCustomizationProvider } from './contexts/SiteCustomizationContext';
-import { RouterContext, useRouterProvider, useRouter } from './lib/router';
+import { Link, RouterContext, useRouterProvider, useRouter } from './lib/router';
+import { SEO_PAGES, seoForRouteWithoutOwnMeta, useSEO, type SEOOptions } from './lib/seo';
 import Layout from './components/Layout';
 import PiacLogo from './components/PiacLogo';
 import ChatWidget from './components/ChatWidget';
@@ -39,18 +40,30 @@ const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'));
 
 function RedirectTo({ to }: { to: string }) {
   const { navigate } = useRouter();
-  useEffect(() => { navigate(to); }, [navigate, to]);
+  // A régi/rejtett útvonal keresőben ne szerepeljen, és az átirányítás
+  // ne kerüljön az előzményekbe (különben a „vissza” gomb visszadobna ide).
+  useSEO({ ...SEO_PAGES.redirect, path: window.location.pathname });
+  useEffect(() => { navigate(to, { replace: true }); }, [navigate, to]);
   return <PageLoader />;
+}
+
+/** Azon oldalak cím/meta beállítása, amelyek maguk nem hívnak useSEO-t. */
+function RouteSEO({ config }: { config: SEOOptions }) {
+  useSEO(config);
+  return null;
 }
 function PiacAIRedirect() { return <RedirectTo to="/create?mode=ai" />; }
 function ShopSlugRedirect() {
-  const { params } = useRouter();
-  return <RedirectTo to={params.slug ? `/helyi-vallalkozasok/${params.slug}` : '/helyi-vallalkozasok'} />;
+  const { params, search } = useRouter();
+  const target = params.slug
+    ? `/helyi-vallalkozasok/${encodeURIComponent(params.slug)}`
+    : '/helyi-vallalkozasok';
+  return <RedirectTo to={`${target}${search}`} />;
 }
 
 function PageLoader() {
   return (
-    <div className="min-h-[50vh] flex items-center justify-center px-4">
+    <div className="min-h-[50vh] flex items-center justify-center px-4" role="status" aria-live="polite">
       <div className="flex flex-col items-center gap-3">
         <PiacLogo variant="icon" className="h-16 w-16 rounded-2xl object-cover" alt="" />
         <div
@@ -64,20 +77,29 @@ function PageLoader() {
 }
 
 function JobDetailRedirect() {
-  const { navigate, params } = useRouter();
-  useEffect(() => {
-    if (params.id) navigate(`/jobs/${params.id}`);
-    else navigate('/jobs');
-  }, [navigate, params.id]);
-  return <PageLoader />;
+  const { params, search } = useRouter();
+  const target = params.id ? `/jobs/${encodeURIComponent(params.id)}` : '/jobs';
+  return <RedirectTo to={`${target}${search}`} />;
 }
 
 function JobCreateRedirect() {
-  const { navigate } = useRouter();
-  useEffect(() => {
-    navigate('/jobs?create=1');
-  }, [navigate]);
-  return <PageLoader />;
+  return <RedirectTo to="/jobs?create=1" />;
+}
+
+function NotFoundPage() {
+  useSEO({ ...SEO_PAGES.notFound, path: window.location.pathname });
+  return (
+    <div className="mx-auto max-w-xl px-4 py-20 text-center">
+      <div className="flex justify-center"><PiacLogo variant="icon" alt="" className="h-16 w-16 rounded-2xl object-cover" /></div>
+      <p className="mt-4 text-xs font-semibold uppercase tracking-[.22em] text-[#7a1f2b]" aria-hidden="true">404</p>
+      <h1 className="mt-3 text-3xl font-bold text-[#211d1a]" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>Ez az oldal nem található</h1>
+      <p className="mt-3 text-sm text-[#6b5f52]">Lehet, hogy a hirdetés már lejárt, vagy elírtad a címet. Nézz körül a friss hirdetések között.</p>
+      <div className="mt-6 flex flex-wrap justify-center gap-3">
+        <Link to="/search" className="rounded-full bg-[#7a1f2b] px-6 py-3 text-sm font-bold text-white hover:bg-[#5f1620]">Hirdetések böngészése</Link>
+        <Link to="/" className="rounded-full border border-[#e3d5bd] bg-[#fffdf8] px-6 py-3 text-sm font-bold text-[#7a1f2b]">Vissza a főoldalra</Link>
+      </div>
+    </div>
+  );
 }
 
 function App() {
@@ -98,7 +120,7 @@ function App() {
     else if (path === '/create-auction') page = <CreateAuctionPage />;
     else if (path === '/auctions') page = <AuctionsPage />;
     else if (path === '/search') page = <SearchPage />;
-    else if (path === '/discover') page = <RedirectTo to="/search" />;
+    else if (path === '/discover') page = <RedirectTo to={`/search${router.search}`} />;
     else if (path === '/favorites') page = <FavoritesPage />;
     else if (path === '/messages') page = <MessagesPage />;
     else if (path.startsWith('/listing/')) page = <ListingDetailPage />;
@@ -109,6 +131,9 @@ function App() {
     else if (path.startsWith('/chat/')) page = <MessagesPage />;
     else if (path === '/admin') page = <AdminPage />;
     else if (path === '/rules' || path === '/adatvedelem') page = <RulesPage />;
+    else if (path === '/aszf' || path === '/szabalyzat') page = <RedirectTo to="/rules" />;
+    else if (path === '/adatvedelmi-tajekoztato') page = <RedirectTo to="/adatvedelem" />;
+    else if (path === '/job') page = <RedirectTo to="/jobs" />;
     else if (path.startsWith('/jobs/seeker/')) page = <JobsPage />;
     else if (path.startsWith('/job/')) page = <JobDetailRedirect />;
     else if (path === '/create-job') page = <JobCreateRedirect />;
@@ -138,19 +163,11 @@ function App() {
     else if (path === '/piac-ai') page = <PiacAIRedirect />;
     else if (path === '/ai-assistant') page = <PiacAIRedirect />;
     else if (path === '/otletfal') page = <IdeaWallPage />;
-    else {
-      page = (
-        <div className="mx-auto max-w-xl px-4 py-20 text-center">
-          <div className="flex justify-center"><PiacLogo variant="icon" alt="" className="h-16 w-16 rounded-2xl object-cover" /></div><p className="mt-4 text-xs font-semibold uppercase tracking-[.22em] text-[#7a1f2b]">404</p>
-          <h1 className="mt-3 text-3xl font-bold text-[#211d1a]" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>Ez az oldal nem található</h1>
-          <p className="mt-3 text-sm text-[#6b5f52]">Lehet, hogy a hirdetés már lejárt, vagy elírtad a címet. Nézz körül a friss hirdetések között.</p>
-          <div className="mt-6 flex flex-wrap justify-center gap-3">
-            <button onClick={() => router.navigate('/search')} className="rounded-full bg-[#7a1f2b] px-6 py-3 text-sm font-bold text-white hover:bg-[#5f1620]">Hirdetések böngészése</button>
-            <button onClick={() => router.navigate('/')} className="rounded-full border border-[#e3d5bd] bg-[#fffdf8] px-6 py-3 text-sm font-bold text-[#7a1f2b]">Vissza a főoldalra</button>
-          </div>
-        </div>
-      );
-    }
+    // Azonosító nélküli részletező címek a megfelelő listára visznek, nem 404-re.
+    else if (path === '/chat') page = <RedirectTo to="/messages" />;
+    else if (path === '/listing') page = <RedirectTo to="/search" />;
+    else if (path === '/auction') page = <RedirectTo to="/auctions" />;
+    else page = <NotFoundPage />;
 
     return <Suspense fallback={<PageLoader />}>{page}</Suspense>;
   }
@@ -162,6 +179,10 @@ function App() {
           <NotificationProvider>
             <LiveWorldStatsProvider>
             <Layout>{renderPage()}</Layout>
+            {(() => {
+              const routeSeo = seoForRouteWithoutOwnMeta(router.path);
+              return routeSeo ? <RouteSEO config={routeSeo} /> : null;
+            })()}
             <ChatWidget />
             </LiveWorldStatsProvider>
           </NotificationProvider>

@@ -1,14 +1,14 @@
-import { useState } from 'react';
-import { useRouter } from '../lib/router';
+import { useId, useState } from 'react';
+import { Link } from '../lib/router';
 import { useSiteCustomization } from '../contexts/SiteCustomizationContext';
 import PiacEditable from './PiacEditable';
 import PiacLogo from './PiacLogo';
 import { RANK_LEVELS } from '../lib/rank';
 import {
-  ShoppingBag, ScrollText, Shield, Lightbulb, Mail, Heart, Phone, Users,
+  ShoppingBag, ScrollText, Shield, Lightbulb, Mail, Heart, Users,
   ChevronDown, ChevronUp, Gavel, Briefcase, Store, Leaf,
   Star, Award, Zap, MessageCircle, Search, PlusCircle,
-  TrendingUp, Lock, CheckCircle, Sparkles, Package, HandHeart,
+  TrendingUp, Lock, CheckCircle, Sparkles, Package,
 } from 'lucide-react';
 
 
@@ -48,7 +48,7 @@ const FEATURES = [
       'Munkakeresési hirdetések — mutasd meg magad a munkáltatóknak',
       'Kategóriák: fizikai munka, IT, egészségügy, oktatás, stb.',
       'Helyszín, fizetési sáv, foglalkoztatás típusa megadható',
-      'Elérhetőség csak bejelentkezett felhasználóknak látható',
+      'A hirdető által megadott elérhetőség a hirdetésben megjelenhet',
     ],
   },
   {
@@ -60,7 +60,7 @@ const FEATURES = [
       'Termékek kategorizálása (bioélelmiszer, tejtermék, zöldség stb.)',
       'Rendelés leadása közvetlenül üzenetben',
       'Termelő profil megtekinthető bejelentkezés nélkül',
-      'Elérhetőség és rendelés csak bejelentkezett felhasználóknak',
+      'A termelő által megadott elérhetőség a profilon megjelenhet',
     ],
   },
   {
@@ -69,7 +69,7 @@ const FEATURES = [
     color: 'text-[#7a1f2b]',
     points: [
       'Üzenetváltás eladóval és vevővel',
-      'Automatikus értesítés új üzenetnél',
+      'Új üzenet jelzése az oldalon',
       'Hirdetéshez és vállalkozáshoz kötött beszélgetés',
       'Olvasott visszaigazolás',
     ],
@@ -101,31 +101,36 @@ const GUIDE_SECTIONS = [
 
 function GuideAccordion({ title, content }: { title: string; content: string }) {
   const [open, setOpen] = useState(false);
+  const panelId = useId();
   return (
     <div className="border-b border-white/5 last:border-0">
-      <button
-        onClick={() => setOpen(!open)}
-        className="w-full flex items-center justify-between py-3 text-left text-sm text-zinc-300 hover:text-zinc-100 transition-colors"
-      >
-        <span className="font-medium pr-4">{title}</span>
-        {open ? <ChevronUp className="w-4 h-4 text-zinc-500 flex-shrink-0" /> : <ChevronDown className="w-4 h-4 text-zinc-500 flex-shrink-0" />}
-      </button>
+      <h3>
+        <button
+          type="button"
+          onClick={() => setOpen(!open)}
+          aria-expanded={open}
+          aria-controls={panelId}
+          className="w-full flex items-center justify-between py-3 text-left text-sm text-zinc-300 hover:text-zinc-100 transition-colors"
+        >
+          <span className="font-medium pr-4">{title}</span>
+          {open
+            ? <ChevronUp className="w-4 h-4 text-zinc-500 flex-shrink-0" aria-hidden="true" />
+            : <ChevronDown className="w-4 h-4 text-zinc-500 flex-shrink-0" aria-hidden="true" />}
+        </button>
+      </h3>
       {open && (
-        <p className="pb-4 text-xs text-zinc-500 leading-relaxed">{content}</p>
+        <p id={panelId} className="pb-4 text-xs text-zinc-500 leading-relaxed">{content}</p>
       )}
     </div>
   );
 }
 
 export default function Footer() {
-  const { navigate: routerNavigate } = useRouter();
   const { config } = useSiteCustomization();
   const [showGuide, setShowGuide] = useState(false);
-
-  function navigate(path: string) {
-    setShowGuide(false);
-    routerNavigate(path);
-  }
+  const guideId = useId();
+  // Navigációs linkre kattintva az útmutató bezárul (a Link maga navigál).
+  const closeGuide = () => setShowGuide(false);
 
   return (
     <footer className="relative z-10 border-t border-[#e3d5bd] mt-0">
@@ -138,18 +143,23 @@ export default function Footer() {
             <span className="leading-snug">Útmutató és funkciók — hogyan használd a PiacPrót?</span>
           </div>
           <button
+            type="button"
             onClick={() => setShowGuide(!showGuide)}
+            aria-expanded={showGuide}
+            aria-controls={guideId}
             className="flex items-center justify-center gap-1.5 text-xs text-zinc-500 hover:text-zinc-300 transition-colors min-h-[44px] sm:min-h-0 self-start sm:self-auto"
           >
-            {showGuide ? 'Bezárás' : 'Megnyitás'}
-            {showGuide ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+            {showGuide ? 'Útmutató bezárása' : 'Útmutató megnyitása'}
+            {showGuide
+              ? <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
+              : <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />}
           </button>
         </div>
       </div>
 
       {/* Guide expanded section */}
       {showGuide && (
-        <div className="border-b border-[#e3d5bd] bg-[#fffdf8]">
+        <div id={guideId} className="border-b border-[#e3d5bd] bg-[#fffdf8]">
           <div className="max-w-7xl mx-auto px-4 py-10 space-y-10">
 
             {/* Feature overview */}
@@ -241,9 +251,9 @@ export default function Footer() {
         <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8 mb-8">
           {/* Brand */}
           <div className="col-span-2 sm:col-span-1">
-            <button onClick={() => navigate('/')} aria-label="PiacPro főoldal" className="mb-3 hover:opacity-80 transition-opacity">
-              <PiacLogo className="h-20 w-auto max-w-[190px] object-contain" />
-            </button>
+            <Link to="/" onClick={closeGuide} aria-label="PiacPro főoldal" className="mb-3 inline-block hover:opacity-80 transition-opacity">
+              <PiacLogo alt="" className="h-20 w-auto max-w-[190px] object-contain" />
+            </Link>
             <PiacEditable editKey="footer.tagline" as="p" className="text-zinc-500 text-sm leading-relaxed">
               {config.footer.tagline}
             </PiacEditable>
@@ -262,23 +272,23 @@ export default function Footer() {
 
           {/* Platform */}
           <div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-zinc-600 mb-3">Platform</p>
+            <h2 className="text-xs font-semibold uppercase tracking-widest text-zinc-600 mb-3">Platform</h2>
             <ul className="space-y-2">
               {[
                 { label: 'Hirdetések', path: '/search', icon: Search },
                 { label: 'Aukciók', path: '/auctions', icon: Gavel },
                 { label: 'Állások', path: '/jobs', icon: Briefcase },
                 { label: 'Termelők', path: '/producers', icon: Leaf },
+                { label: 'Helyi vállalkozások', path: '/helyi-vallalkozasok', icon: Store },
                 { label: 'Hirdetés feladása', path: '/create', icon: PlusCircle },
                 { label: 'Regisztráció', path: '/register', icon: Users },
               ].map((item) => (
                 <li key={item.path}>
-                  <button onClick={() => navigate(item.path)}
-                    aria-label={`Ugrás: ${item.label}`}
+                  <Link to={item.path} onClick={closeGuide}
                     className="flex w-full items-center gap-1.5 text-left text-[#4a4239] hover:text-[#7a1f2b] text-sm transition-colors">
                     <item.icon className="w-3.5 h-3.5 text-zinc-500" aria-hidden="true" />
                     {item.label}
-                  </button>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -286,34 +296,34 @@ export default function Footer() {
 
           {/* Legal & Info */}
           <div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-zinc-600 mb-3">Információ</p>
+            <h2 className="text-xs font-semibold uppercase tracking-widest text-zinc-600 mb-3">Információ</h2>
             <ul className="space-y-2">
               <li>
-                <button onClick={() => navigate('/rules')}
+                <Link to="/rules" onClick={closeGuide}
                   className="flex w-full items-center gap-1.5 text-left text-[#4a4239] hover:text-[#7a1f2b] text-sm transition-colors">
                   <ScrollText className="w-3.5 h-3.5" aria-hidden="true" />Felhasználási szabályzat
-                </button>
+                </Link>
               </li>
               <li>
-                <button onClick={() => navigate('/adatvedelem')}
+                <Link to="/adatvedelem" onClick={closeGuide}
                   className="flex w-full items-center gap-1.5 text-left text-[#4a4239] hover:text-[#7a1f2b] text-sm transition-colors">
                   <Shield className="w-3.5 h-3.5" aria-hidden="true" />Adatvédelem
-                </button>
+                </Link>
               </li>
               <li>
-                <button onClick={() => navigate('/hogyan-mukodik')}
+                <Link to="/hogyan-mukodik" onClick={closeGuide}
                   className="flex w-full items-center gap-1.5 text-left text-[#4a4239] hover:text-[#7a1f2b] text-sm transition-colors">
                   <ScrollText className="w-3.5 h-3.5" aria-hidden="true" />Hogyan működik?
-                </button>
+                </Link>
               </li>
               <li>
-                <button onClick={() => navigate('/otletfal')}
+                <Link to="/otletfal" onClick={closeGuide}
                   className="flex w-full items-center gap-1.5 text-left text-[#4a4239] hover:text-[#7a1f2b] text-sm transition-colors">
                   <Lightbulb className="w-3.5 h-3.5" aria-hidden="true" />Ötletfal
-                </button>
+                </Link>
               </li>
               <li>
-                <button onClick={() => setShowGuide(true)}
+                <button type="button" onClick={() => setShowGuide(true)} aria-expanded={showGuide} aria-controls={guideId}
                   className="flex w-full items-center gap-1.5 text-left text-[#4a4239] hover:text-[#7a1f2b] text-sm transition-colors">
                   <ScrollText className="w-3.5 h-3.5" aria-hidden="true" />Használati útmutató
                 </button>
@@ -336,12 +346,12 @@ export default function Footer() {
 
           {/* Contact */}
           <div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-zinc-600 mb-3">Kapcsolat</p>
+            <h2 className="text-xs font-semibold uppercase tracking-widest text-zinc-600 mb-3">Kapcsolat</h2>
             <ul className="space-y-2.5">
               <li>
                 <a href="mailto:support@piacpro.hu"
                   className="flex items-center gap-1.5 text-zinc-500 hover:text-zinc-300 text-sm transition-colors">
-                  <Mail className="w-3.5 h-3.5 flex-shrink-0" />support@piacpro.hu
+                  <Mail className="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true" />support@piacpro.hu
                 </a>
               </li>
               <li className="pt-1">
@@ -350,15 +360,15 @@ export default function Footer() {
                   <li>
                     <a href="https://www.facebook.com/groups/391889140975247" target="_blank" rel="noopener noreferrer"
                       className="flex items-center gap-1.5 text-zinc-500 hover:text-[#7a1f2b] text-sm transition-colors">
-                      <Users className="w-3.5 h-3.5 flex-shrink-0" />
-                      <span>Esztergom és környéke adok-veszek</span>
+                      <Users className="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true" />
+                      <span>Esztergom és környéke adok-veszek<span className="sr-only"> (új lapon nyílik)</span></span>
                     </a>
                   </li>
                   <li>
                     <a href="https://www.facebook.com/groups/175432696584567" target="_blank" rel="noopener noreferrer"
                       className="flex items-center gap-1.5 text-zinc-500 hover:text-[#7a1f2b] text-sm transition-colors">
-                      <Users className="w-3.5 h-3.5 flex-shrink-0" />
-                      <span>Állás hírdetés (Komárom-Esztergom)</span>
+                      <Users className="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true" />
+                      <span>Állás hírdetés (Komárom-Esztergom)<span className="sr-only"> (új lapon nyílik)</span></span>
                     </a>
                   </li>
                 </ul>
@@ -368,9 +378,9 @@ export default function Footer() {
         </div>
 
         <div className="border-t border-white/5 pt-6 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <p className="text-zinc-600 text-xs">© 2026 PiacPro. Minden jog fenntartva.</p>
+          <p className="text-zinc-600 text-xs">© {new Date().getFullYear()} PiacPro. Minden jog fenntartva.</p>
           <p className="text-zinc-700 text-xs flex items-center gap-1">
-            Készült <Heart className="w-3 h-3 text-red-500/60" /> Magyarországon
+            Készült <Heart className="w-3 h-3 text-red-500/60" aria-hidden="true" /> Magyarországon
           </p>
         </div>
       </div>

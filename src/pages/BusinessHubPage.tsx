@@ -54,7 +54,7 @@ export default function BusinessHubPage() {
         compact
       />
 
-      <p className="text-sm text-zinc-400 leading-relaxed">
+      <p className="text-sm text-[#6b5f52] leading-relaxed">
         Böngéssz helyi vállalkozásokat, vagy regisztrálj termelőként, illetve helyi szolgáltatóként. A kapcsolatfelvétel üzenetben történik, online fizetés nincs a platformon.
       </p>
 
@@ -81,7 +81,7 @@ export default function BusinessHubPage() {
                 </span>
                 <div className="flex-1 min-w-0">
                   <h2 className="font-bold text-[#211d1a] text-lg">{opt.title}</h2>
-                  <p className="text-sm text-zinc-400 mt-1 leading-relaxed">{opt.desc}</p>
+                  <p className="text-sm text-[#6b5f52] mt-1 leading-relaxed">{opt.desc}</p>
                   <span className="inline-flex items-center gap-1 mt-3 text-sm font-semibold text-[#7a1f2b] group-hover:gap-2 transition-all">
                     {opt.cta} <ChevronRight className="w-4 h-4" />
                   </span>

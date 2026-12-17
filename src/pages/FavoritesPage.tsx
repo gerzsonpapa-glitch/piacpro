@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import type { Listing } from '../lib/types';
 import ListingCard from '../components/ListingCard';
-import { Heart, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { useRouter } from '../lib/router';
 import { useSEO, SEO_PAGES } from '../lib/seo';
 import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
@@ -31,17 +31,17 @@ export default function FavoritesPage() {
     if (favError) { setError('A kedvencek betöltése nem sikerült. Kérjük, próbáld újra.'); setLoading(false); return; }
     const ids = (favs || []).map((f: any) => f.listing_id).filter(Boolean);
     if (!ids.length) { setListings([]); setLoading(false); return; }
-    const { data: rows, error: listingError } = await supabase.from('listings').select('*').in('id', ids).neq('status','deleted');
+    const { data: rows, error: listingError } = await supabase.from('listings').select('*, seller:profiles(*)').in('id', ids).neq('status','deleted');
     if (listingError) { setError('A mentett hirdetések betöltése nem sikerült.'); setLoading(false); return; }
     const byId = new Map((rows || []).map((l: any) => [l.id, l]));
     setListings(ids.map((id: string) => byId.get(id)).filter(Boolean).map((l: any) => ({ ...l, is_favorited: true })));
     setLoading(false);
   }
 
-  if (authLoading) return <div className="py-20 text-center text-[#6b5f52]">Betöltés…</div>;
+  if (authLoading) return <div role="status" className="py-20 text-center text-[#6b5f52]">Betöltés…</div>;
   if (!user) {
     return (
-      <div className="text-center py-20">
+      <div className="text-center py-20 px-4">
         <div className="mx-auto mb-4 flex justify-center"><PiacLogo variant="icon" className="h-16 w-16 rounded-2xl object-cover" /></div>
         <p className="font-serif text-2xl text-[#211d1a]">Jelentkezz be a kedvenceid megtekintéséhez</p>
         <button type="button" onClick={() => navigate('/login')} className="mt-5 rounded-full bg-[#7a1f2b] px-6 py-3 font-bold text-white">Bejelentkezés</button>
@@ -62,8 +62,8 @@ export default function FavoritesPage() {
       />
 
       {error && <div role="alert" className="rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-4 text-sm text-[#7a1f2b]">{error} <button type="button" onClick={fetchFavorites} className="font-bold underline">Újrapróbálás</button></div>}
-      {loading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {error && !loading ? null : loading ? (
+        <div role="status" aria-label="Kedvencek betöltése" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {Array.from({ length: 4 }).map((_, i) => (
             <div key={i} className="glass-bubble rounded-3xl overflow-hidden animate-pulse">
               <div className="aspect-[4/3] bg-white/5" />

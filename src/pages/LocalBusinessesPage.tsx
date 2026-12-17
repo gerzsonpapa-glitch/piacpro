@@ -1,10 +1,10 @@
+import PiacLogo from '../components/PiacLogo';
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import { useRouter } from '../lib/router';
 import type { LocalBusiness, BusinessType } from '../lib/types';
 import { BUSINESS_TYPE_LABELS } from '../lib/types';
-import { formatRelativeTime } from '../lib/utils';
 import {
   Search, MapPin, Star, CheckCircle, Zap, Sprout, Scissors,
   Store, Briefcase, Home, UserCheck, PlusCircle, ArrowRight,
@@ -48,13 +48,13 @@ function BusinessCard({ business, onClick }: { business: LocalBusiness; onClick:
       className="w-full text-left glass rounded-3xl overflow-hidden group hover:scale-[1.01] hover:border-white/10 border border-transparent transition-all duration-300"
     >
       {/* Cover */}
-      <div className="relative h-36 overflow-hidden" style={{ background: 'linear-gradient(135deg,#f7f1e7,#e9dcc3)' }}>
+      <div className="relative h-36 rounded-t-3xl" style={{ background: 'linear-gradient(135deg,#f7f1e7,#e9dcc3)' }}>
         {business.cover_url && !imgErr ? (
           <img
             src={business.cover_url}
             alt={business.name}
             onError={() => setImgErr(true)}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+            className="w-full h-full rounded-t-3xl object-cover group-hover:scale-105 transition-transform duration-500"
           />
         ) : (
           <div className="w-full h-full flex items-center justify-center">
@@ -119,25 +119,25 @@ function BusinessCard({ business, onClick }: { business: LocalBusiness; onClick:
               <span className="truncate">{business.location}</span>
             </span>
           )}
-          {business.avg_rating > 0 && (
+          {business.avg_rating != null && business.avg_rating > 0 && (
             <span className="flex items-center gap-1 flex-shrink-0 text-amber-400">
               <Star className="w-3 h-3 fill-amber-400" />
-              {business.avg_rating.toFixed(1)}
+              {Number(business.avg_rating).toFixed(1).replace('.', ',')}
               <span className="text-zinc-600">({business.review_count})</span>
             </span>
           )}
         </div>
 
-        {business.categories.length > 0 && (
+        {(business.categories?.length ?? 0) > 0 && (
           <div className="flex gap-1 flex-wrap">
-            {business.categories.slice(0, 3).map((cat) => (
+            {(business.categories ?? []).slice(0, 3).map((cat) => (
               <span key={cat} className="text-[10px] px-2 py-0.5 rounded-lg glass-pill text-zinc-500">
                 {cat}
               </span>
             ))}
-            {business.categories.length > 3 && (
+            {(business.categories?.length ?? 0) > 3 && (
               <span className="text-[10px] px-2 py-0.5 rounded-lg glass-pill text-zinc-600">
-                +{business.categories.length - 3}
+                +{(business.categories?.length ?? 0) - 3}
               </span>
             )}
           </div>
@@ -156,6 +156,7 @@ export default function LocalBusinessesPage() {
 
   const [businesses, setBusinesses] = useState<LocalBusiness[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState<BusinessType | 'all'>('all');
   const [showFilters, setShowFilters] = useState(false);
@@ -170,7 +171,7 @@ export default function LocalBusinessesPage() {
 
   async function fetchBusinesses() {
     setLoading(true);
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('local_businesses')
       .select('*, owner:profiles(id, username, full_name, avatar_url)')
       .eq('is_active', true)
@@ -178,6 +179,7 @@ export default function LocalBusinessesPage() {
       .order('avg_rating', { ascending: false })
       .order('created_at', { ascending: false })
       .limit(100);
+    setLoadError(Boolean(error));
     setBusinesses((data || []) as LocalBusiness[]);
     setLoading(false);
   }
@@ -198,7 +200,7 @@ export default function LocalBusinessesPage() {
     if (verifiedOnly && !b.is_verified) return false;
     if (search) {
       const q = search.toLowerCase();
-      const haystack = [b.name, b.tagline, b.description, b.location, ...b.categories].join(' ').toLowerCase();
+      const haystack = [b.name, b.tagline, b.description, b.location, ...(b.categories ?? [])].filter(Boolean).join(' ').toLowerCase();
       if (!haystack.includes(q)) return false;
     }
     return true;
@@ -212,7 +214,7 @@ export default function LocalBusinessesPage() {
         zoneId="business"
         title="Helyi vállalkozások"
         subtitle="Helyi szolgáltatók, kézművesek és vállalkozások"
-        meta={[{ label: 'vállalkozás', value: businesses.length }]}
+        meta={[{ label: 'vállalkozás', value: loading ? '…' : businesses.length }]}
         showLiveCount={false}
         actions={
           myBusiness ? (
@@ -260,7 +262,7 @@ export default function LocalBusinessesPage() {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Keresés: név, leírás, kategória, helyszín…"
+              placeholder="Keresés: név, leírás, kategória, helyszín…" aria-label="Keresés a vállalkozások között"
               className="w-full pl-10 pr-4 py-3 glass-input rounded-2xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm"
             />
             {search && (
@@ -270,7 +272,7 @@ export default function LocalBusinessesPage() {
             )}
           </div>
           <button
-            onClick={() => setShowFilters(!showFilters)}
+            type="button" aria-expanded={showFilters} onClick={() => setShowFilters(!showFilters)}
             className={`px-4 py-3 rounded-2xl text-sm font-medium flex items-center gap-2 transition-all ${showFilters || availableOnly || verifiedOnly ? 'glass-pill-active text-white' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}
           >
             <SlidersHorizontal className="w-4 h-4" />
@@ -310,24 +312,24 @@ export default function LocalBusinessesPage() {
               </button>
             </div>
             <div className="flex gap-3 flex-wrap">
-              <label className="flex items-center gap-2.5 cursor-pointer select-none">
-                <div onClick={() => setAvailableOnly(!availableOnly)}
+              <div className="flex items-center gap-2.5 select-none">
+                <button type="button" aria-label="Csak elérhető vállalkozások" aria-pressed={availableOnly} onClick={() => setAvailableOnly(!availableOnly)}
                   className={`w-10 h-5 rounded-full transition-all relative flex-shrink-0 ${availableOnly ? 'bg-[#7a1f2b]' : 'bg-zinc-700'}`}>
                   <span className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-all ${availableOnly ? 'left-5' : 'left-0.5'}`} />
-                </div>
+                </button>
                 <span className="text-sm text-zinc-300 flex items-center gap-1.5">
                   <Zap className="w-3.5 h-3.5 text-[#7a1f2b]" />Elérhetőséget jelzett
                 </span>
-              </label>
-              <label className="flex items-center gap-2.5 cursor-pointer select-none">
-                <div onClick={() => setVerifiedOnly(!verifiedOnly)}
+              </div>
+              <div className="flex items-center gap-2.5 select-none">
+                <button type="button" aria-label="Csak ellenőrzött vállalkozások" aria-pressed={verifiedOnly} onClick={() => setVerifiedOnly(!verifiedOnly)}
                   className={`w-10 h-5 rounded-full transition-all relative flex-shrink-0 ${verifiedOnly ? 'bg-[#7a1f2b]' : 'bg-zinc-700'}`}>
                   <span className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-all ${verifiedOnly ? 'left-5' : 'left-0.5'}`} />
-                </div>
+                </button>
                 <span className="text-sm text-zinc-300 flex items-center gap-1.5">
                   <CheckCircle className="w-3.5 h-3.5 text-[#7a1f2b]" />Csak ellenőrzöttek
                 </span>
-              </label>
+              </div>
             </div>
           </div>
         )}
@@ -348,17 +350,22 @@ export default function LocalBusinessesPage() {
         )}
       </div>
 
-      {loading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      {loadError && !loading ? (
+        <div role="alert" className="text-center py-16 glass rounded-3xl px-4">
+          <div className="mx-auto mb-3 flex justify-center"><PiacLogo variant="icon" alt="" className="h-14 w-14 rounded-2xl object-cover" /></div>
+          <p className="text-lg font-medium">A vállalkozások betöltése nem sikerült.</p>
+          <p className="text-sm mt-1 text-zinc-500">Ez betöltési hiba, nem azt jelenti, hogy nincs vállalkozás.</p>
+          <button type="button" onClick={fetchBusinesses} className="mt-4 rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Újrapróbálom</button>
+        </div>
+      ) : loading ? (
+        <div role="status" aria-label="Vállalkozások betöltése" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {Array.from({ length: 6 }).map((_, i) => (
             <div key={i} className="glass rounded-3xl h-60 animate-pulse" />
           ))}
         </div>
       ) : filtered.length === 0 ? (
         <div className="text-center py-20 glass rounded-3xl space-y-4">
-          <div className="w-16 h-16 glass-bubble rounded-2xl flex items-center justify-center mx-auto">
-            <Filter className="w-7 h-7 text-zinc-600" />
-          </div>
+          <div className="mx-auto flex justify-center"><PiacLogo variant="icon" alt="" className="h-16 w-16 rounded-2xl object-cover" /></div>
           <div>
             <p className="text-zinc-400 font-medium">Nem található vállalkozás</p>
             <p className="text-zinc-600 text-sm mt-1">Próbálj más szűrőkkel keresni</p>

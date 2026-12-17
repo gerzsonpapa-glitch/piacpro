@@ -12,6 +12,7 @@ import { formatRelativeTime } from '../lib/utils';
 import { X, Send, ArrowLeft, Minimize2, MessageCircle, ExternalLink } from 'lucide-react';
 import Avatar from './Avatar';
 import PiacChatBrand from './chat/PiacChatBrand';
+import PiacLogo from './PiacLogo';
 
 export default function ChatWidget() {
   const { user, unreadCount, refreshUnread } = useAuth();
@@ -28,10 +29,19 @@ export default function ChatWidget() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [newMsg, setNewMsg] = useState('');
   const [sending, setSending] = useState(false);
+  const [messagesError, setMessagesError] = useState(false);
+  const [messagesLoading, setMessagesLoading] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const activeConvRef = useRef<Conversation | null>(null);
 
   activeConvRef.current = activeConv;
+
+  useEffect(() => {
+    if (!open) return;
+    function onKey(e: KeyboardEvent) { if (e.key === 'Escape') { setOpen(false); setActiveConv(null); } }
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [open]);
 
   useEffect(() => {
     setMounted(true);
@@ -138,13 +148,16 @@ export default function ChatWidget() {
   }, [user, open, isMessagesPage, refreshUnread, scrollToBottom, showToast, conversations]);
 
   const fetchMessages = useCallback(async (convId: string) => {
-    const { data } = await supabase
+    setMessagesLoading(true);
+    const { data, error } = await supabase
       .from('messages')
       .select('*, sender:profiles(*)')
       .eq('conversation_id', convId)
-      .order('created_at', { ascending: true })
+      .order('created_at', { ascending: false })
       .limit(50);
-    setMessages(data || []);
+    setMessagesError(Boolean(error));
+    setMessages(((data || []) as Message[]).slice().reverse());
+    setMessagesLoading(false);
 
     if (user) {
       await supabase.from('messages').update({ is_read: true })
@@ -202,7 +215,7 @@ export default function ChatWidget() {
           type="button"
           onClick={() => { setOpen(true); setMinimized(false); }}
           className="piac-chat-launcher"
-          aria-label="PiacPro Üzenetek megnyitása"
+          aria-label="PiacPro Üzenetek megnyitása" aria-expanded={open}
         >
           <MessageCircle className="piac-chat-launcher__icon" strokeWidth={2.25} />
           <span className="piac-chat-launcher__label">Üzenetek</span>
@@ -215,7 +228,7 @@ export default function ChatWidget() {
       )}
 
       {open && (
-        <div className={`piac-chat-panel ${minimized ? 'piac-chat-panel--min' : ''}`}>
+        <div role="dialog" aria-label="PiacPro Üzenetek" className={`piac-chat-panel ${minimized ? 'piac-chat-panel--min' : ''}`}>
           <header className="piac-chat-header">
             <div className="flex items-center gap-2 min-w-0 flex-1">
               {activeConv && !minimized && (
@@ -240,7 +253,7 @@ export default function ChatWidget() {
                   <ExternalLink className="w-3.5 h-3.5" />
                 </button>
               )}
-              <button type="button" onClick={() => setMinimized(!minimized)} className="piac-chat-icon-btn" aria-label="Minimalizálás">
+              <button type="button" onClick={() => setMinimized(!minimized)} className="piac-chat-icon-btn" aria-label={minimized ? 'Csevegés kibontása' : 'Csevegés minimalizálása'} aria-expanded={!minimized}>
                 <Minimize2 className="w-3.5 h-3.5" />
               </button>
               <button type="button" onClick={() => { setOpen(false); setActiveConv(null); }} className="piac-chat-icon-btn" aria-label="Bezárás">
@@ -261,9 +274,7 @@ export default function ChatWidget() {
                   </div>
                   {conversations.length === 0 ? (
                     <div className="piac-chat-empty">
-                      <div className="piac-chat-empty__icon">
-                        <MessageCircle className="w-8 h-8 text-[#7a1f2b]/70" />
-                      </div>
+                      <div className="mx-auto flex justify-center"><PiacLogo variant="icon" alt="" className="h-14 w-14 rounded-2xl object-cover" /></div>
                       <p className="text-[#211d1a] text-sm font-semibold">Még nincs beszélgetésed</p>
                       <p className="text-zinc-500 text-xs mt-1 max-w-[14rem] leading-relaxed">
                         Hirdetésnél az „Üzenet az eladónak” gombbal indíthatsz beszélgetést; ugyanaz jelenik meg itt és az Üzenetek oldalon.
@@ -302,10 +313,19 @@ export default function ChatWidget() {
                     </div>
                   )}
                   <div className="piac-chat-messages">
-                    {messages.length === 0 && (
-                      <p className="text-center text-zinc-500 text-xs py-8 px-4 leading-relaxed">
-                        Írd meg az első üzeneted.
-                      </p>
+                    {messagesLoading ? (
+                      <p role="status" className="text-center text-zinc-500 text-xs py-8 px-4">Üzenetek betöltése…</p>
+                    ) : messagesError ? (
+                      <div role="alert" className="text-center py-8 px-4">
+                        <div className="mx-auto mb-2 flex justify-center"><PiacLogo variant="icon" alt="" className="h-12 w-12 rounded-2xl object-cover" /></div>
+                        <p className="text-sm font-medium">Az üzenetek betöltése nem sikerült.</p>
+                        <button type="button" onClick={() => activeConv && fetchMessages(activeConv.id)} className="mt-2 rounded-full bg-[#7a1f2b] px-4 py-2 text-sm font-bold text-white">Újrapróbálom</button>
+                      </div>
+                    ) : messages.length === 0 && (
+                      <div className="text-center py-8 px-4">
+                        <div className="mx-auto mb-2 flex justify-center"><PiacLogo variant="icon" alt="" className="h-12 w-12 rounded-2xl object-cover" /></div>
+                        <p className="text-zinc-500 text-xs leading-relaxed">Írd meg az első üzeneted.</p>
+                      </div>
                     )}
                     {messages.map((msg) => {
                       const isOwn = msg.sender_id === user.id;
@@ -320,7 +340,7 @@ export default function ChatWidget() {
                             />
                           )}
                           <div className="piac-chat-bubble">
-                            <p className="text-sm leading-snug whitespace-pre-wrap">{msg.content}</p>
+                            <p className="text-sm leading-snug whitespace-pre-wrap break-words">{msg.content}</p>
                             <time className="piac-chat-bubble__time">{formatRelativeTime(msg.created_at)}</time>
                           </div>
                         </div>
@@ -333,7 +353,7 @@ export default function ChatWidget() {
                       type="text"
                       value={newMsg}
                       onChange={(e) => setNewMsg(e.target.value)}
-                      placeholder="Írj üzenetet…"
+                      placeholder="Írj üzenetet…" aria-label="Üzenet szövege" maxLength={2000}
                       className="piac-chat-compose__input"
                     />
                     <button type="submit" disabled={sending || !newMsg.trim()} className="piac-chat-compose__send" aria-label="Küldés">

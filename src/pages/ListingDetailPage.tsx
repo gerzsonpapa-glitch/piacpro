@@ -19,6 +19,7 @@ import { findOrCreateConversation } from '../lib/conversations';
 import Breadcrumb from '../components/navigation/Breadcrumb';
 import FlowInfoBar from '../components/navigation/FlowInfoBar';
 import { markChecklistItem } from '../lib/userOnboarding';
+import PiacLogo from '../components/PiacLogo';
 
 const RECENTLY_VIEWED_KEY = 'recently_viewed_listings';
 const MAX_RECENTLY_VIEWED = 10;
@@ -62,7 +63,7 @@ function RatingModal({ listingId, sellerId, sellerName, onClose, onSubmitted }: 
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm" onClick={onClose}>
-      <div className="glass rounded-3xl p-6 w-full max-w-sm space-y-5" onClick={(e) => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label="Eladó értékelése" className="glass rounded-3xl p-6 w-full max-w-sm space-y-5" onClick={(e) => e.stopPropagation()}>
         {done ? (
           <div className="text-center py-4">
             <CheckCircle className="w-12 h-12 text-[#7a1f2b] mx-auto mb-3" />
@@ -73,7 +74,7 @@ function RatingModal({ listingId, sellerId, sellerName, onClose, onSubmitted }: 
           <>
             <div className="flex items-center justify-between">
               <h3 className="font-bold text-zinc-100">Értékeld az eladót</h3>
-              <button onClick={onClose} className="p-1.5 glass-pill rounded-xl text-zinc-500 hover:text-zinc-200 transition-colors">
+              <button type="button" aria-label="Értékelés bezárása" onClick={onClose} className="p-2 glass-pill rounded-xl text-zinc-500 hover:text-zinc-200 transition-colors">
                 <X className="w-4 h-4" />
               </button>
             </div>
@@ -83,13 +84,15 @@ function RatingModal({ listingId, sellerId, sellerName, onClose, onSubmitted }: 
             {submitError && <p role="alert" className="text-sm text-red-600">{submitError}</p>}
             <div className="flex justify-center gap-2">
               {[1, 2, 3, 4, 5].map((i) => (
-                <button key={i} onClick={() => setScore(i)}
-                  className="transition-transform hover:scale-110">
+                <button key={i} type="button" aria-label={`${i} csillag`} aria-pressed={score === i} onClick={() => setScore(i)}
+                  className="p-1 transition-transform hover:scale-110">
                   <Star className={`w-8 h-8 transition-colors ${i <= score ? 'text-amber-400 fill-amber-400' : 'text-zinc-600'}`} />
                 </button>
               ))}
             </div>
+            <label htmlFor="rating-comment" className="block text-sm font-medium">Megjegyzés (nem kötelező)</label>
             <textarea
+              id="rating-comment"
               value={comment}
               onChange={(e) => setComment(e.target.value)}
               rows={3}
@@ -135,8 +138,8 @@ function BadgeDisplay({ badge }: { badge: SellerBadge }) {
     <div className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-medium ${config.bg} ${config.color}`}>
       <span>{config.icon}</span>
       <span>{config.label}</span>
-      {badge.total_ratings > 0 && (
-        <span className="opacity-70">({badge.avg_score.toFixed(1)} · {badge.total_ratings} értékelés)</span>
+      {badge.total_ratings > 0 && badge.avg_score != null && (
+        <span className="opacity-70">({Number(badge.avg_score).toFixed(1).replace('.', ',')} · {badge.total_ratings} értékelés)</span>
       )}
     </div>
   );
@@ -161,6 +164,7 @@ export default function ListingDetailPage() {
   const [isFavorited, setIsFavorited] = useState(false);
   const [currentImage, setCurrentImage] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [descExpanded, setDescExpanded] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -193,15 +197,17 @@ export default function ListingDetailPage() {
       fetchListing();
       addToRecentlyViewed(id);
     }
-  }, [id]);
+  }, [id, user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function fetchListing() {
-    const { data } = await supabase
+    setLoading(true); setLoadError(false);
+    const { data, error } = await supabase
       .from('listings')
       .select('*, seller:profiles(*)')
       .eq('id', id)
       .maybeSingle();
 
+    if (error) setLoadError(true);
     if (data) {
       setListing(data);
       markChecklistItem('browsedListings');
@@ -251,13 +257,15 @@ export default function ListingDetailPage() {
     if (updated) {
       setListing((prev) => prev ? { ...prev, bumped_at: now.toISOString(), created_at: now.toISOString() } : prev);
       setBumpMessage('A hirdetés frissült, és a legújabbak között jelenhet meg.');
+    } else {
+      setBumpMessage('A frissítés nem sikerült. Kérjük, próbáld újra.');
     }
     setBumping(false);
     setTimeout(() => setBumpMessage(''), 3000);
   }
 
   async function toggleFavorite() {
-    if (!user) { navigate('/login'); return; }
+    if (!user) { navigate(`/login?next=${encodeURIComponent(`/listing/${id}`)}`); return; }
     if (!listing) return;
     const next = !isFavorited;
     const { error } = next
@@ -296,7 +304,7 @@ export default function ListingDetailPage() {
 
   if (loading) {
     return (
-      <div className="animate-pulse space-y-6">
+      <div role="status" aria-label="Hirdetés betöltése" className="animate-pulse space-y-6">
         <div className="aspect-video glass-bubble rounded-3xl" />
         <div className="space-y-3">
           <div className="h-6 bg-white/5 rounded w-3/4" />
@@ -308,11 +316,15 @@ export default function ListingDetailPage() {
 
   if (!listing) {
     return (
-      <div className="text-center py-20">
-        <p className="text-zinc-400 text-lg">Hirdetés nem található</p>
-        <button onClick={() => navigate('/')} className="mt-4 text-[#7a1f2b] hover:text-[#7a1f2b]">
-          Vissza a kezdőlapra
-        </button>
+      <div className="text-center py-20 px-4">
+        <div className="mx-auto mb-4 flex justify-center"><PiacLogo variant="icon" alt="" className="h-16 w-16 rounded-2xl object-cover" /></div>
+        <p role={loadError ? 'alert' : undefined} className="text-lg font-medium">{loadError ? 'A hirdetés betöltése nem sikerült.' : 'Hirdetés nem található'}</p>
+        <p className="mt-1 text-sm text-zinc-500">{loadError ? 'Ez betöltési hiba is lehet — próbáld újra.' : 'Lehet, hogy törölték vagy lejárt.'}</p>
+        {loadError ? (
+          <button type="button" onClick={fetchListing} className="mt-4 rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Újrapróbálom</button>
+        ) : (
+          <button type="button" onClick={() => navigate('/search')} className="mt-4 rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Hirdetések böngészése</button>
+        )}
       </div>
     );
   }
@@ -354,17 +366,17 @@ export default function ListingDetailPage() {
       {lightboxOpen && images.length > 0 && (
         <div className="fixed inset-0 z-[100] bg-black/95 flex items-center justify-center"
           onClick={() => setLightboxOpen(false)}>
-          <button className="absolute top-4 right-4 w-10 h-10 glass rounded-full flex items-center justify-center text-zinc-300 hover:text-white transition-colors z-10"
+          <button type="button" aria-label="Képnézegető bezárása" className="absolute top-4 right-4 w-10 h-10 glass rounded-full flex items-center justify-center text-zinc-300 hover:text-white transition-colors z-10"
             onClick={() => setLightboxOpen(false)}>
             <X className="w-5 h-5" />
           </button>
           {images.length > 1 && (
             <>
-              <button className="absolute left-4 top-1/2 -translate-y-1/2 w-12 h-12 glass rounded-full flex items-center justify-center text-zinc-300 hover:text-white transition-colors z-10"
+              <button type="button" aria-label="Előző kép" className="absolute left-4 top-1/2 -translate-y-1/2 w-12 h-12 glass rounded-full flex items-center justify-center text-zinc-300 hover:text-white transition-colors z-10"
                 onClick={(e) => { e.stopPropagation(); setLightboxIndex((lightboxIndex - 1 + images.length) % images.length); }}>
                 <ChevronLeft className="w-6 h-6" />
               </button>
-              <button className="absolute right-4 top-1/2 -translate-y-1/2 w-12 h-12 glass rounded-full flex items-center justify-center text-zinc-300 hover:text-white transition-colors z-10"
+              <button type="button" aria-label="Következő kép" className="absolute right-4 top-1/2 -translate-y-1/2 w-12 h-12 glass rounded-full flex items-center justify-center text-zinc-300 hover:text-white transition-colors z-10"
                 onClick={(e) => { e.stopPropagation(); setLightboxIndex((lightboxIndex + 1) % images.length); }}>
                 <ChevronRight className="w-6 h-6" />
               </button>
@@ -379,7 +391,7 @@ export default function ListingDetailPage() {
           {images.length > 1 && (
             <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex gap-2">
               {images.map((_, i) => (
-                <button key={i}
+                <button key={i} type="button" aria-label={`${i + 1}. kép`} aria-current={i === lightboxIndex}
                   onClick={(e) => { e.stopPropagation(); setLightboxIndex(i); }}
                   className={`w-2 h-2 rounded-full transition-colors ${i === lightboxIndex ? 'bg-white' : 'bg-white/30'}`} />
               ))}
@@ -420,7 +432,7 @@ export default function ListingDetailPage() {
                     className={`absolute inset-0 w-full h-full object-cover cursor-zoom-in transition-opacity duration-300 ${i === currentImage ? 'opacity-100' : 'opacity-0'}`}
                     onClick={() => openLightbox(currentImage)} />
                 ))}
-                <button
+                <button type="button" aria-label="Kép nagyítása"
                   onClick={() => openLightbox(currentImage)}
                   className="absolute top-3 right-3 w-9 h-9 glass-strong rounded-xl flex items-center justify-center text-white/70 hover:text-white opacity-0 group-hover/img:opacity-100 transition-opacity z-10">
                   <ZoomIn className="w-4 h-4" />
@@ -432,17 +444,17 @@ export default function ListingDetailPage() {
                 )}
                 {images.length > 1 && (
                   <>
-                    <button onClick={() => setCurrentImage((currentImage - 1 + images.length) % images.length)}
+                    <button type="button" aria-label="Előző kép" onClick={() => setCurrentImage((currentImage - 1 + images.length) % images.length)}
                       className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 glass-strong rounded-full flex items-center justify-center hover:bg-white/20 z-10">
                       <ChevronLeft className="w-5 h-5 text-white" />
                     </button>
-                    <button onClick={() => setCurrentImage((currentImage + 1) % images.length)}
+                    <button type="button" aria-label="Következő kép" onClick={() => setCurrentImage((currentImage + 1) % images.length)}
                       className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 glass-strong rounded-full flex items-center justify-center hover:bg-white/20 z-10">
                       <ChevronRight className="w-5 h-5 text-white" />
                     </button>
                     <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5 z-10">
                       {images.map((_, i) => (
-                        <button key={i} onClick={() => setCurrentImage(i)}
+                        <button key={i} type="button" aria-label={`${i + 1}. kép`} aria-current={i === currentImage} onClick={() => setCurrentImage(i)}
                           className={`h-2 rounded-full transition-all ${i === currentImage ? 'bg-white w-4' : 'w-2 bg-white/40'}`} />
                       ))}
                     </div>
@@ -450,20 +462,20 @@ export default function ListingDetailPage() {
                 )}
               </>
             ) : (
-              <div className="w-full h-full flex items-center justify-center text-zinc-600 text-5xl">📷</div>
+              <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-[#f7f1e7]"><PiacLogo variant="icon" alt="" className="h-16 w-16 rounded-2xl object-cover" /><span className="text-sm text-[#6b5f52]">Nincs feltöltött kép</span></div>
             )}
           </div>
           {images.length > 1 && (
             <div className="flex gap-2 mt-3 overflow-x-auto pb-2">
               {images.map((url, i) => (
-                <button key={i}
+                <button key={i} type="button" aria-label={`${i + 1}. kép kiválasztása`} aria-current={i === currentImage}
                   onClick={() => { setCurrentImage(i); }}
                   onDoubleClick={() => openLightbox(i)}
                   className={`flex-shrink-0 w-16 h-16 rounded-xl overflow-hidden transition-all hover:opacity-90 ${i === currentImage ? 'ring-2 ring-[#7a1f2b]' : 'ring-1 ring-white/10'}`}>
                   <img src={url} alt="" className="w-full h-full object-cover" />
                 </button>
               ))}
-              <button
+              <button type="button" aria-label="Kép nagyítása"
                 onClick={() => openLightbox(currentImage)}
                 className="flex-shrink-0 w-16 h-16 rounded-xl glass-bubble flex items-center justify-center text-zinc-500 hover:text-zinc-300 transition-colors border border-white/10">
                 <ZoomIn className="w-5 h-5" />
@@ -494,7 +506,7 @@ export default function ListingDetailPage() {
         <div className="lg:col-span-2 space-y-4">
           <div className="glass rounded-3xl p-6">
             <div className="flex items-start justify-between gap-3 mb-1">
-              <h1 className="text-2xl font-bold leading-snug">{listing.title}</h1>
+              <h1 className="text-2xl font-bold leading-snug break-words min-w-0">{listing.title}</h1>
               <span className={`flex-shrink-0 flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-xl ${status.className}`}>
                 <StatusIcon className="w-3 h-3" />{status.label}
               </span>
@@ -565,10 +577,10 @@ export default function ListingDetailPage() {
                     </div>
                     <button
                       onClick={() => {
-                        window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(window.location.href)}`, '_blank', 'width=600,height=400');
+                        window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(window.location.href)}`, '_blank', 'noopener,noreferrer,width=600,height=400');
                         setShowShareMenu(false);
                       }}
-                      className="w-full flex items-center gap-3 px-4 py-3 hover:bg-white/5 transition-colors text-sm text-zinc-300 hover:text-zinc-100">
+                      className="w-full flex items-center gap-3 px-4 py-3 hover:bg-[#f7f1e7] transition-colors text-sm text-[#211d1a]">
                       <div className="w-7 h-7 rounded-lg bg-[#7a1f2b]/20 flex items-center justify-center flex-shrink-0">
                         <Facebook className="w-4 h-4 text-[#7a1f2b]" />
                       </div>
@@ -582,19 +594,23 @@ export default function ListingDetailPage() {
                         window.location.href = `mailto:?subject=${subject}&body=${body}`;
                         setShowShareMenu(false);
                       }}
-                      className="w-full flex items-center gap-3 px-4 py-3 hover:bg-white/5 transition-colors text-sm text-zinc-300 hover:text-zinc-100">
+                      className="w-full flex items-center gap-3 px-4 py-3 hover:bg-[#f7f1e7] transition-colors text-sm text-[#211d1a]">
                       <div className="w-7 h-7 rounded-lg bg-[#7a1f2b]/10 flex items-center justify-center flex-shrink-0">
                         <Mail className="w-4 h-4 text-[#7a1f2b]" />
                       </div>
                       E-mail
                     </button>
                     <button
-                      onClick={() => {
-                        navigator.clipboard.writeText(window.location.href);
-                        setCopied(true);
-                        setTimeout(() => { setCopied(false); setShowShareMenu(false); }, 1500);
+                      onClick={async () => {
+                        try {
+                          await navigator.clipboard.writeText(window.location.href);
+                          setCopied(true);
+                          setTimeout(() => { setCopied(false); setShowShareMenu(false); }, 1500);
+                        } catch {
+                          showToast('error', 'A link másolása nem sikerült', 'Másold ki a címsorból kézzel.');
+                        }
                       }}
-                      className="w-full flex items-center gap-3 px-4 py-3 hover:bg-white/5 transition-colors text-sm text-zinc-300 hover:text-zinc-100">
+                      className="w-full flex items-center gap-3 px-4 py-3 hover:bg-[#f7f1e7] transition-colors text-sm text-[#211d1a]">
                       <div className="w-7 h-7 rounded-lg bg-zinc-600/40 flex items-center justify-center flex-shrink-0">
                         {copied ? <Check className="w-4 h-4 text-[#7a1f2b]" /> : <Copy className="w-4 h-4 text-zinc-400" />}
                       </div>
@@ -622,7 +638,7 @@ export default function ListingDetailPage() {
             {/* Owner controls */}
             {isOwner && (
               <div className="mt-4 pt-4 border-t border-white/5 space-y-2">
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <button onClick={() => navigate(`/edit-listing/${listing.id}`)}
                     className="flex-1 flex items-center justify-center gap-2 py-2.5 glass-pill text-zinc-300 rounded-xl hover:bg-white/10 transition-colors text-sm font-medium">
                     <Pencil className="w-4 h-4" />Szerkesztés
@@ -646,7 +662,8 @@ export default function ListingDetailPage() {
                   )}
                   {listing.status === 'active' && (
                     <button onClick={async () => {
-                      await supabase.from('listings').update({ status: 'sold', sold_at: new Date().toISOString() }).eq('id', listing.id);
+                      const { error } = await supabase.from('listings').update({ status: 'sold', sold_at: new Date().toISOString() }).eq('id', listing.id).eq('seller_id', user!.id);
+                      if (error) { showToast('error', 'Hiba', 'Az elkeltként jelölés nem sikerült.'); return; }
                       setListing((p) => p ? { ...p, status: 'sold' } : p);
                     }}
                       className="flex items-center justify-center gap-1.5 px-3 py-2.5 bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b] rounded-xl text-sm font-medium hover:bg-[#7a1f2b]/20 transition-colors">
@@ -782,7 +799,7 @@ export default function ListingDetailPage() {
                       <div className="w-10 h-10 glass-bubble rounded-full flex items-center justify-center">
                         <Phone className="w-4 h-4 text-zinc-600" />
                       </div>
-                      <span className="text-sm text-zinc-600 select-none blur-sm pointer-events-none">+36 30 000 0000</span>
+                      <span className="text-sm text-zinc-600">Telefonszám bejelentkezés után látható</span>
                     </div>
                   )}
                   {listing.contact_email && (
@@ -790,7 +807,7 @@ export default function ListingDetailPage() {
                       <div className="w-10 h-10 glass-bubble rounded-full flex items-center justify-center">
                         <Mail className="w-4 h-4 text-zinc-600" />
                       </div>
-                      <span className="text-sm text-zinc-600 select-none blur-sm pointer-events-none">pelda@email.hu</span>
+                      <span className="text-sm text-zinc-600">E-mail-cím bejelentkezés után látható</span>
                     </div>
                   )}
                   <button onClick={() => navigate('/login')}

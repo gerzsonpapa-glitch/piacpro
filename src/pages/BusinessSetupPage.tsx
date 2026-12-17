@@ -1,3 +1,4 @@
+import PiacLogo from '../components/PiacLogo';
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
@@ -57,8 +58,8 @@ function ImageUploader({ label, value, onFile, onClear, accept = 'image/*' }: {
         {preview ? (
           <div className="relative rounded-2xl overflow-hidden">
             <img src={preview} alt="" className="w-full h-32 object-cover" />
-            <button type="button" onClick={() => { setPreview(null); onClear(); }}
-              className="absolute top-2 right-2 w-7 h-7 bg-black/60 rounded-lg flex items-center justify-center text-zinc-300 hover:text-red-400 transition-colors">
+            <button type="button" aria-label="Kép törlése" onClick={() => { setPreview(null); onClear(); }}
+              className="absolute top-2 right-2 w-8 h-8 bg-black/60 rounded-lg flex items-center justify-center text-zinc-300 hover:text-red-400 transition-colors">
               <X className="w-3.5 h-3.5" />
             </button>
           </div>
@@ -80,7 +81,7 @@ function TagInput({ tags, onChange, placeholder }: { tags: string[]; onChange: (
   const [input, setInput] = useState('');
   function add() {
     const v = input.trim();
-    if (v && !tags.includes(v)) onChange([...tags, v]);
+    if (v && !tags.some((t) => t.toLowerCase() === v.toLowerCase())) onChange([...tags, v]);
     setInput('');
   }
   return (
@@ -93,7 +94,7 @@ function TagInput({ tags, onChange, placeholder }: { tags: string[]; onChange: (
             placeholder={placeholder} maxLength={40}
             className="w-full pl-9 pr-4 py-2.5 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
         </div>
-        <button type="button" onClick={add}
+        <button type="button" aria-label="Kategória hozzáadása" onClick={add}
           className="px-3 py-2.5 glass-pill text-zinc-400 hover:text-zinc-200 rounded-xl text-sm transition-colors">
           <PlusCircle className="w-4 h-4" />
         </button>
@@ -103,8 +104,8 @@ function TagInput({ tags, onChange, placeholder }: { tags: string[]; onChange: (
           {tags.map((tag) => (
             <span key={tag} className="flex items-center gap-1 text-xs px-2.5 py-1 rounded-xl glass-pill text-zinc-400">
               {tag}
-              <button type="button" onClick={() => onChange(tags.filter((t) => t !== tag))}
-                className="text-zinc-600 hover:text-red-400 transition-colors ml-0.5">
+              <button type="button" aria-label={`${tag} törlése`} onClick={() => onChange(tags.filter((t) => t !== tag))}
+                className="p-1 text-zinc-600 hover:text-red-400 transition-colors ml-0.5">
                 <X className="w-3 h-3" />
               </button>
             </span>
@@ -137,6 +138,7 @@ export default function BusinessSetupPage() {
   const { navigate } = useRouter();
 
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [saving, setSaving] = useState(false);
   const [myBusiness, setMyBusiness] = useState<LocalBusiness | null>(null);
   const [application, setApplication] = useState<LocalBusinessApplication | null>(null);
@@ -149,7 +151,7 @@ export default function BusinessSetupPage() {
 
   async function load() {
     setLoading(true);
-    const [{ data: biz }, { data: app }] = await Promise.all([
+    const [{ data: biz, error: bizError }, { data: app, error: appError }] = await Promise.all([
       supabase.from('local_businesses').select('*').eq('owner_id', user!.id).maybeSingle(),
       supabase.from('local_business_applications').select('*').eq('user_id', user!.id).order('created_at', { ascending: false }).limit(1).maybeSingle(),
     ]);
@@ -172,6 +174,7 @@ export default function BusinessSetupPage() {
         isAvailableToday: biz.is_available_today || false,
       });
     }
+    setLoadError(Boolean(bizError || appError));
     setApplication(app as LocalBusinessApplication | null);
     setLoading(false);
   }
@@ -204,7 +207,7 @@ export default function BusinessSetupPage() {
       location: buildLocation(),
       contact_phone: form.contactPhone.trim(),
       contact_email: form.contactEmail.trim(),
-      website: form.website.trim(),
+      website: form.website.trim() ? (/^https?:\/\//i.test(form.website.trim()) ? form.website.trim() : `https://${form.website.trim()}`) : '',
       categories: form.categories,
       is_available_today: form.isAvailableToday,
     };
@@ -212,7 +215,8 @@ export default function BusinessSetupPage() {
     // Generate slug from name if new
     if (!myBusiness) {
       const slug = form.name.trim().toLowerCase()
-        .replace(/[^a-z0-9áéíóöőüűÁÉÍÓÖŐÜŰ\s-]/g, '')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9\s-]/g, '')
         .replace(/\s+/g, '-')
         .slice(0, 80) + '-' + Math.random().toString(36).slice(2, 6);
       (payload as LocalBusiness).slug = slug;
@@ -235,14 +239,16 @@ export default function BusinessSetupPage() {
 
     if (bizId) {
       const updates: Partial<LocalBusiness> = {};
+      let imageFailed = false;
       if (logoFile) {
         const url = await uploadImage(logoFile, `${bizId}/logo`);
-        if (url) updates.logo_url = url;
+        if (url) updates.logo_url = url; else imageFailed = true;
       }
       if (coverFile) {
         const url = await uploadImage(coverFile, `${bizId}/cover`);
-        if (url) updates.cover_url = url;
+        if (url) updates.cover_url = url; else imageFailed = true;
       }
+      if (imageFailed) showToast('error', 'Nem minden kép töltődött fel', 'Az adatok mentve lettek, a képet próbáld újra feltölteni.');
       if (Object.keys(updates).length > 0) {
         await supabase.from('local_businesses').update(updates).eq('id', bizId);
       }
@@ -266,13 +272,13 @@ export default function BusinessSetupPage() {
     await load();
   }
 
-  if (authLoading) return <div className="py-20 text-center text-[#6b5f52]">Betöltés…</div>;
+  if (authLoading) return <div role="status" className="py-20 text-center text-[#6b5f52]">Betöltés…</div>;
   if (!user) {
     return (
-      <div className="text-center py-20 space-y-4">
-        <AlertCircle className="w-10 h-10 text-zinc-600 mx-auto" />
-        <p className="text-zinc-400">Bejelentkezés szükséges.</p>
-        <button onClick={() => navigate('/login')} className="glass-pill-active text-[#d4af37] px-5 py-2.5 rounded-xl text-sm font-medium">
+      <div className="text-center py-20 px-4 space-y-4">
+        <div className="mx-auto flex justify-center"><PiacLogo variant="icon" alt="" className="h-16 w-16 rounded-2xl object-cover" /></div>
+        <p className="font-medium">Bejelentkezés szükséges.</p>
+        <button type="button" onClick={() => navigate('/login?next=' + encodeURIComponent(window.location.pathname))} className="rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">
           Bejelentkezés
         </button>
       </div>
@@ -281,7 +287,7 @@ export default function BusinessSetupPage() {
 
   if (loading) {
     return (
-      <div className="max-w-2xl mx-auto space-y-4">
+      <div role="status" aria-label="Vállalkozás betöltése" className="max-w-2xl mx-auto space-y-4">
         {[1, 2, 3].map((i) => <div key={i} className="glass rounded-3xl h-28 animate-pulse" />)}
       </div>
     );
@@ -289,6 +295,13 @@ export default function BusinessSetupPage() {
 
   return (
     <div className="max-w-2xl mx-auto space-y-6">
+      {loadError && (
+        <div role="alert" className="glass rounded-2xl p-4 text-sm mb-4">
+          <p className="font-medium">A vállalkozásod adatainak betöltése nem sikerült.</p>
+          <p className="text-zinc-500 mt-1">Ez betöltési hiba is lehet — mentés előtt frissítsd az oldalt, nehogy felülírd a meglévő adatokat.</p>
+          <button type="button" onClick={load} className="mt-2 rounded-full bg-[#7a1f2b] px-4 py-2 text-sm font-bold text-white">Újrapróbálom</button>
+        </div>
+      )}
       <button onClick={() => navigate('/helyi-vallalkozasok')}
         className="flex items-center gap-2 glass-pill px-4 py-2 rounded-xl text-zinc-400 hover:text-zinc-200 transition-colors text-sm">
         <ArrowLeft className="w-4 h-4" />Vissza
@@ -389,7 +402,7 @@ export default function BusinessSetupPage() {
                 className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
             </div>
             <div>
-              <label className="block text-xs text-zinc-500 mb-1.5">Rövid rövid bemutatkozó mondat</label>
+              <label className="block text-xs text-zinc-500 mb-1.5">Rövid bemutatkozó mondat</label>
               <input type="text" value={form.tagline} onChange={(e) => setForm({ ...form, tagline: e.target.value })} maxLength={120}
                 placeholder="pl. Friss zöldségek egyenesen a kertből"
                 className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />

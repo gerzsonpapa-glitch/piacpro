@@ -46,7 +46,7 @@ function AuctionCard({ listing, featured }: { listing: Listing; featured?: boole
   const isLastHour = !countdown.waiting && !countdown.done && countdown.total < 3600000;
   const isLastFiveMin = !countdown.waiting && !countdown.done && countdown.total < 300000;
   const bidCount = auction?.bid_count ?? 0;
-  const priceRise = auction && auction.current_price > auction.starting_price
+  const priceRise = auction && auction.starting_price > 0 && auction.current_price > auction.starting_price
     ? Math.round(((auction.current_price - auction.starting_price) / auction.starting_price) * 100)
     : 0;
 
@@ -87,7 +87,7 @@ function AuctionCard({ listing, featured }: { listing: Listing; featured?: boole
             <div className="flex items-end justify-between">
               <div>
                 <p className="text-[#f3e7cf] text-xs mb-0.5">{bidCount > 0 ? 'Jelenlegi ajánlat' : 'Kikiáltási ár'}</p>
-                <p className="text-white font-bold text-2xl">{formatPrice(auction?.current_price || listing.price)}</p>
+                <p className="text-white font-bold text-2xl">{formatPrice(auction?.current_price ?? listing.price)}</p>
               </div>
               <div className="text-right">
                 {countdown.waiting ? (
@@ -161,7 +161,7 @@ function AuctionCard({ listing, featured }: { listing: Listing; featured?: boole
         <div className="flex items-center justify-between mt-2">
           <div>
             <p className="text-[10px] text-zinc-500">{auction?.status === 'ended' || auction?.status === 'sold' ? (bidCount > 0 ? 'Záró ajánlat' : 'Kikiáltási ár') : (bidCount > 0 ? 'Jelenlegi ajánlat' : 'Kikiáltási ár')}</p>
-            <p className="text-[#7a1f2b] font-bold">{formatPrice(auction?.current_price || listing.price)}</p>
+            <p className="text-[#7a1f2b] font-bold">{formatPrice(auction?.current_price ?? listing.price)}</p>
           </div>
           <div className="text-right">
             {priceRise > 0 && (
@@ -207,15 +207,17 @@ export default function AuctionsPage() {
   const [sortBy, setSortBy] = useState<'newest' | 'ending_soon' | 'most_bids' | 'lowest_price'>('ending_soon');
   const [showSort, setShowSort] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   const fetchAuctions = useCallback(async () => {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('listings')
       .select('*, seller:profiles(*), auction:auctions(*)')
       .eq('listing_type', 'auction')
       .neq('status', 'deleted')
       .order('created_at', { ascending: false });
 
+    setLoadError(Boolean(error));
     const all = (data || []).map(normalizeListingAuction);
     setActiveAuctions(all.filter((l: Listing) => l.auction?.status === 'active'));
     setEndedAuctions(all.filter((l: Listing) => l.auction?.status === 'ended' || l.auction?.status === 'sold'));
@@ -309,12 +311,12 @@ export default function AuctionsPage() {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Keresés az aukciók között…"
+            placeholder="Keresés az aukciók között…" aria-label="Keresés az aukciók között"
             className="w-full pl-10 pr-4 py-3 glass-input rounded-2xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm transition-all"
           />
         </div>
         <div className="relative">
-          <button
+          <button type="button" aria-haspopup="true" aria-expanded={showSort} aria-label={`Rendezés: ${SORT_LABELS[sortBy]}`}
             onClick={() => setShowSort(!showSort)}
             className="flex items-center gap-2 glass-pill px-4 py-3 rounded-2xl text-zinc-300 hover:text-zinc-100 text-sm transition-colors whitespace-nowrap"
           >
@@ -340,14 +342,14 @@ export default function AuctionsPage() {
 
       {/* Tabs */}
       <div className="flex gap-2">
-        <button
+        <button type="button" aria-pressed={tab === 'active'}
           onClick={() => setTab('active')}
           className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium text-sm transition-all ${tab === 'active' ? 'glass-pill-active text-white' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}
         >
           <div className={`w-2 h-2 rounded-full ${tab === 'active' ? 'bg-[#7a1f2b] animate-pulse' : 'bg-zinc-600'}`} />
           Aktív ({activeAuctions.length})
         </button>
-        <button
+        <button type="button" aria-pressed={tab === 'ended'}
           onClick={() => setTab('ended')}
           className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium text-sm transition-all ${tab === 'ended' ? 'glass-pill-active text-white' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}
         >
@@ -357,8 +359,15 @@ export default function AuctionsPage() {
       </div>
 
       {/* Grid */}
-      {loading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {loadError && !loading ? (
+        <div role="alert" className="text-center py-16 glass rounded-3xl px-4">
+          <div className="mx-auto mb-3 flex justify-center"><PiacLogo variant="icon" alt="" className="h-14 w-14 rounded-2xl object-cover" /></div>
+          <p className="text-lg font-medium">Az aukciók betöltése nem sikerült.</p>
+          <p className="text-sm mt-1 text-zinc-500">Ez betöltési hiba, nem azt jelenti, hogy nincs aukció.</p>
+          <button type="button" onClick={fetchAuctions} className="mt-4 rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Újrapróbálom</button>
+        </div>
+      ) : loading ? (
+        <div role="status" aria-label="Aukciók betöltése" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {Array.from({ length: 8 }).map((_, i) => (
             <div key={i} className="glass-bubble rounded-3xl overflow-hidden animate-pulse">
               <div className="aspect-[4/3] bg-white/5" />

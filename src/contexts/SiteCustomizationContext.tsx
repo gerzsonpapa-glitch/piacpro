@@ -191,7 +191,7 @@ export function SiteCustomizationProvider({ children }: { children: ReactNode })
       saveConfigToLocalStorage(payload);
       return {
         error: null,
-        usedLocalFallback: isDbMissing,
+        usedLocalFallback: true,
       };
     }
 

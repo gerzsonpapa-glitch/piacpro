@@ -1,4 +1,15 @@
 User-agent: *
 Allow: /
+Disallow: /admin
+Disallow: /messages
+Disallow: /create
+Disallow: /create-auction
+Disallow: /edit-listing
+Disallow: /favorites
+Disallow: /login
+Disallow: /register
+Disallow: /reset-password
+Disallow: /checkout
+Disallow: /onboarding
 
 Sitemap: https://piacpro.hu/sitemap.xml
