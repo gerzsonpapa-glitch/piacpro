@@ -1,24 +1,26 @@
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import { useNotification } from '../contexts/NotificationContext';
 import { useRouter } from '../lib/router';
-import type { Profile, Listing, Report, Job, JobSeekerAd, Auction, ProducerApplication, ForumThread, BugReport } from '../lib/types';
+import type { Profile, Listing, Report, Job, JobSeekerAd, Auction, ProducerApplication, BugReport, LocalBusiness, LocalBusinessApplication } from '../lib/types';
+import { BUSINESS_TYPE_LABELS } from '../lib/types';
 import { formatRelativeTime, formatPrice } from '../lib/utils';
 import {
-  Shield, Users, LayoutGrid, Flag, TrendingUp,
+  Shield, Users, LayoutGrid, Flag,
   Ban, CheckCircle, Trash2, Eye, XCircle, Search,
   RefreshCw, BarChart3, ChevronDown, Save, X,
-  AlertTriangle, ShieldAlert, Plus, ShieldCheck, ShieldOff, Store,
+  AlertTriangle, ShieldAlert, Plus, ShieldCheck, ShieldOff,
   Gavel, Briefcase, UserSearch, MapPin, Wifi, Building2, Leaf,
-  MessageCircle, Pin, Lock, Bug, Lightbulb, Zap, HelpCircle, ChevronUp, Code2
+  MessageCircle, Bug, Lightbulb, Zap, HelpCircle, ChevronUp, Code2
 } from 'lucide-react';
 import { useSEO, SEO_PAGES } from '../lib/seo';
 import { isSiteDeveloper } from '../lib/developer';
 import DeveloperStudioTab from './DeveloperStudioTab';
-import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
 
-type Tab = 'stats' | 'users' | 'listings' | 'auctions' | 'jobs' | 'seekers' | 'reports' | 'scam' | 'producers' | 'shops' | 'moderation' | 'forum' | 'bugreports' | 'feedback' | 'developer';
+type Tab = 'stats' | 'users' | 'listings' | 'auctions' | 'jobs' | 'seekers' | 'reports' | 'scam' | 'producers' | 'businesses' | 'moderation' | 'bugreports' | 'feedback' | 'developer';
+
+const VALID_TABS: Tab[] = ['stats', 'users', 'listings', 'auctions', 'jobs', 'seekers', 'reports', 'scam', 'producers', 'businesses', 'moderation', 'bugreports', 'feedback', 'developer'];
 
 const DEFAULT_SCAM_KEYWORDS = [
   'előre utalás', 'előre fizet', 'előre pénz', 'crypto only', 'bitcoin only',
@@ -69,7 +71,7 @@ function StatCard({ icon: Icon, label, value, color = 'text-[#7a1f2b]' }: {
 // ── Level Editor Modal ─────────────────────────────────────────────────────────
 function LevelEditor({ user, onSave, onClose }: {
   user: Profile;
-  onSave: (userId: string, level: number, title: string) => Promise<void>;
+  onSave: (userId: string, level: number, title: string) => Promise<boolean>;
   onClose: () => void;
 }) {
   const [level, setLevel] = useState(user.level ?? 1);
@@ -78,13 +80,13 @@ function LevelEditor({ user, onSave, onClose }: {
 
   async function handleSave() {
     setSaving(true);
-    await onSave(user.id, level, title);
+    const saved = await onSave(user.id, level, title);
     setSaving(false);
-    onClose();
+    if (saved) onClose();
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#211d1a]/60 backdrop-blur-sm">
       <div role="dialog" aria-modal="true" aria-label="Admin szint szerkesztése" className="glass rounded-3xl p-6 w-full max-w-sm space-y-4">
         <div className="flex items-center justify-between">
           <h3 className="font-bold text-[#211d1a]">Admin szint szerkesztése</h3>
@@ -135,23 +137,41 @@ function ScamTab() {
   const [newKw, setNewKw] = useState('');
   const [suspiciousListings, setSuspiciousListings] = useState<Listing[]>([]);
   const [scanning, setScanning] = useState(false);
+  const [scanError, setScanError] = useState('');
+  const [scannedCount, setScannedCount] = useState<number | null>(null);
   const { navigate } = useRouter();
   const { showToast } = useNotification();
 
-  function saveKeywords(kws: string[]) { setKeywords(kws); localStorage.setItem('scam_keywords', JSON.stringify(kws)); }
+  function saveKeywords(kws: string[]) {
+    setKeywords(kws);
+    try {
+      localStorage.setItem('scam_keywords', JSON.stringify(kws));
+    } catch {
+      showToast('error', 'Kulcsszavak mentése sikertelen', 'A böngésző nem engedte a helyi mentést; a lista frissítés után visszaállhat.');
+    }
+  }
   function addKeyword() { const kw = newKw.trim().toLowerCase(); if (kw && !keywords.includes(kw)) saveKeywords([...keywords, kw]); setNewKw(''); }
   function removeKeyword(kw: string) { saveKeywords(keywords.filter((k) => k !== kw)); }
 
   async function scanListings() {
     setScanning(true);
-    const { data } = await supabase.from('listings').select('*, seller:profiles(id, username, full_name)')
+    setScanError('');
+    const { data, error } = await supabase.from('listings').select('*, seller:profiles(id, username, full_name)')
       .neq('status', 'deleted').order('created_at', { ascending: false }).limit(500);
-    const matches = (data || []).filter((l: Listing) => {
+    setScanning(false);
+    if (error) {
+      setSuspiciousListings([]);
+      setScannedCount(null);
+      setScanError('A hirdetések lekérdezése sikertelen, ezért a vizsgálat nem futott le. Próbáld újra.');
+      return;
+    }
+    const rows = (data || []) as Listing[];
+    const matches = rows.filter((l) => {
       const text = `${l.title} ${l.description} ${l.phone} ${l.contact_email}`.toLowerCase();
       return keywords.some((kw) => text.includes(kw));
     });
     setSuspiciousListings(matches);
-    setScanning(false);
+    setScannedCount(rows.length);
   }
 
   return (
@@ -161,14 +181,14 @@ function ScamTab() {
           <ShieldAlert className="w-5 h-5 text-[#7a1f2b]" />
         </div>
         <div>
-          <h3 className="font-semibold text-[#211d1a] text-sm mb-1">Csalásfigyelő rendszer</h3>
-          <p className="text-[#6b5f52] text-xs leading-relaxed">Az alábbi kulcsszavak automatikusan szűrik a gyanús hirdetéseket.</p>
+          <h3 className="font-semibold text-[#211d1a] text-sm mb-1">Kézi csalásvizsgálat</h3>
+          <p className="text-[#6b5f52] text-xs leading-relaxed">A kulcsszavak csak ebben a böngészőben tárolódnak, és nem szűrnek automatikusan. A vizsgálat a legfrissebb 500, nem törölt hirdetést nézi át; a találat önmagában nem bizonyíték.</p>
         </div>
       </div>
 
       <div className="glass rounded-2xl p-5 space-y-4">
         <div className="flex items-center justify-between">
-          <SectionTitle>Tiltott kulcsszavak ({keywords.length})</SectionTitle>
+          <SectionTitle>Vizsgálati kulcsszavak ({keywords.length})</SectionTitle>
           <button onClick={() => saveKeywords(DEFAULT_SCAM_KEYWORDS)} className="text-xs text-[#6b5f52] hover:text-[#7a1f2b] transition-colors flex items-center gap-1">
             <RefreshCw className="w-3 h-3" />Alapértelmezett
           </button>
@@ -195,6 +215,14 @@ function ScamTab() {
         <Search className="w-4 h-4" />{scanning ? 'Vizsgálat…' : 'Hirdetések vizsgálata'}
       </button>
 
+      {scanError && (
+        <div role="alert" className="rounded-2xl border border-[#7a1f2b]/40 bg-[#fffdf8] p-4 text-sm font-semibold text-[#7a1f2b]">{scanError}</div>
+      )}
+      {scannedCount !== null && !scanError && (
+        <p role="status" className="text-xs font-semibold text-[#6b5f52]">
+          Vizsgálat kész: {scannedCount} hirdetés átnézve, {suspiciousListings.length} kulcsszavas találat.
+        </p>
+      )}
       {suspiciousListings.length > 0 ? (
         <div className="space-y-2">
           <p className="text-sm font-semibold text-[#7a1f2b] flex items-center gap-2">
@@ -217,7 +245,7 @@ function ScamTab() {
                   </div>
                   <div className="flex gap-1.5 flex-shrink-0">
                     <button onClick={() => navigate(`/listing/${l.id}`)} className="p-1.5 glass-pill rounded-lg text-[#6b5f52] hover:text-[#7a1f2b] transition-colors"><Eye className="w-3.5 h-3.5" /></button>
-                    <button onClick={async () => { const { error } = await supabase.from('listings').update({ status: 'deleted' }).eq('id', l.id); if (error) { showToast('error', 'Hiba', 'A törlés sikertelen.'); } else { setSuspiciousListings((prev) => prev.filter((x) => x.id !== l.id)); showToast('success', 'Törölve', 'Hirdetés eltávolítva.'); } }}
+                    <button aria-label="Hirdetés törlése" onClick={async () => { if (!confirm(`Biztosan törlöd ezt a hirdetést?\n\n${l.title}`)) return; const { data: deleted, error } = await supabase.from('listings').update({ status: 'deleted' }).eq('id', l.id).select('id'); if (error || !deleted?.length) { showToast('error', 'Hiba', 'A törlés nem történt meg. Ellenőrizd a jogosultságot, és próbáld újra.'); } else { setSuspiciousListings((prev) => prev.filter((x) => x.id !== l.id)); showToast('success', 'Törölve', 'Hirdetés eltávolítva.'); } }}
                       className="p-1.5 glass-pill rounded-lg text-[#7a1f2b] hover:text-[#5f1620] transition-colors"><Trash2 className="w-3.5 h-3.5" /></button>
                   </div>
                 </div>
@@ -228,7 +256,7 @@ function ScamTab() {
       ) : !scanning ? (
         <div className="glass rounded-2xl p-10 text-center">
           <CheckCircle className="w-10 h-10 text-[#6b5f52] mx-auto mb-3" />
-          <p className="text-[#6b5f52] text-sm">Indítsd el a vizsgálatot a gyanús tartalmak megtalálásához.</p>
+          <p className="text-[#6b5f52] text-sm">{scannedCount === null ? 'Indítsd el a vizsgálatot a kulcsszavas találatok megkereséséhez.' : 'A vizsgált hirdetések között nincs kulcsszavas találat.'}</p>
         </div>
       ) : null}
     </div>
@@ -252,21 +280,19 @@ export default function AdminPage() {
   const initialTab = (() => {
     const params = new URLSearchParams(routerSearch);
     const t = params.get('tab') as Tab | null;
-    const valid: Tab[] = ['stats', 'users', 'listings', 'auctions', 'jobs', 'seekers', 'reports', 'scam', 'producers', 'shops', 'moderation', 'forum', 'bugreports', 'feedback', 'developer'];
     if (t === 'developer' && !isDeveloper) return 'stats';
-    return t && valid.includes(t) ? t : 'stats';
+    return t && VALID_TABS.includes(t) ? t : 'stats';
   })();
   const [tab, setTab] = useState<Tab>(initialTab);
 
   useEffect(() => {
     const params = new URLSearchParams(routerSearch);
     const t = params.get('tab') as Tab | null;
-    const valid: Tab[] = ['stats', 'users', 'listings', 'auctions', 'jobs', 'seekers', 'reports', 'scam', 'producers', 'shops', 'moderation', 'forum', 'bugreports', 'feedback', 'developer'];
     if (t === 'developer' && !isDeveloper) return;
-    if (t && valid.includes(t)) setTab(t);
+    if (t && VALID_TABS.includes(t)) setTab(t);
   }, [routerSearch, isDeveloper]);
 
-  const [stats, setStats] = useState({ users: 0, listings: 0, auctions: 0, jobs: 0, seekers: 0, reports: 0, shops: 0 });
+  const [stats, setStats] = useState({ users: 0, listings: 0, auctions: 0, jobs: 0, seekers: 0, reports: 0, businesses: 0 });
   const [users, setUsers] = useState<Profile[]>([]);
   const [listings, setListings] = useState<Listing[]>([]);
   const [auctions, setAuctions] = useState<AuctionAdmin[]>([]);
@@ -275,11 +301,10 @@ export default function AdminPage() {
   const [reports, setReports] = useState<Report[]>([]);
   const [producerApps, setProducerApps] = useState<ProducerApplication[]>([]);
   const [producers, setProducers] = useState<any[]>([]);
-  const [shops, setShops] = useState<any[]>([]);
-  const [pendingDonations, setPendingDonations] = useState<any[]>([]);
+  const [businesses, setBusinesses] = useState<(LocalBusiness & { owner?: Pick<Profile, 'id' | 'username' | 'full_name'> | null })[]>([]);
+  const [businessApps, setBusinessApps] = useState<(LocalBusinessApplication & { applicant?: Pick<Profile, 'id' | 'username' | 'full_name'> | null })[]>([]);
   const [pendingJobs, setPendingJobs] = useState<any[]>([]);
   const [pendingSeekers, setPendingSeekers] = useState<any[]>([]);
-  const [forumThreads, setForumThreads] = useState<ForumThread[]>([]);
   const [bugReports, setBugReports] = useState<BugReport[]>([]);
   const [feedbackItems, setFeedbackItems] = useState<any[]>([]);
   const [feedbackError, setFeedbackError] = useState('');
@@ -311,7 +336,7 @@ export default function AdminPage() {
     setLoading(true);
     setLoadError('');
     try {
-      const results = await Promise.all([loadStats(), loadUsers(), loadListings(), loadAuctions(), loadJobs(), loadSeekers(), loadReports(), loadProducerApps(), loadProducers(), loadShops(), loadPendingModeration(), loadForumThreads(), loadBugReports(), loadFeedback()]);
+      const results = await Promise.all([loadStats(), loadUsers(), loadListings(), loadAuctions(), loadJobs(), loadSeekers(), loadReports(), loadProducerApps(), loadProducers(), loadBusinesses(), loadBusinessApps(), loadPendingModeration(), loadBugReports(), loadFeedback()]);
       if (results.some(Boolean)) setLoadError('Egyes admin adatok nem tölthetők be. Ellenőrizd a bejelentkezést és a Supabase jogosultságokat, majd próbáld újra.');
     } catch {
       setLoadError('Az admin adatok betöltése sikertelen. Ellenőrizd a kapcsolatot, majd próbáld újra.');
@@ -328,9 +353,9 @@ export default function AdminPage() {
       supabase.from('jobs').select('id', { count: 'exact', head: true }).neq('status', 'deleted'),
       supabase.from('job_seeker_ads').select('id', { count: 'exact', head: true }).neq('status', 'deleted'),
       supabase.from('reports').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
-      supabase.from('shops').select('id', { count: 'exact', head: true }).eq('is_active', true),
+      supabase.from('local_businesses').select('id', { count: 'exact', head: true }).eq('is_active', true),
     ]);
-    setStats({ users: u.count ?? 0, listings: l.count ?? 0, auctions: a.count ?? 0, jobs: j.count ?? 0, seekers: sk.count ?? 0, reports: r.count ?? 0, shops: s.count ?? 0 });
+    setStats({ users: u.count ?? 0, listings: l.count ?? 0, auctions: a.count ?? 0, jobs: j.count ?? 0, seekers: sk.count ?? 0, reports: r.count ?? 0, businesses: s.count ?? 0 });
     return Boolean(u.error || l.error || a.error || j.error || sk.error || r.error || s.error);
   }
 
@@ -381,9 +406,9 @@ export default function AdminPage() {
     const listingIds = [...new Set(rawReports.map((r) => r.reported_listing_id).filter(Boolean))];
     const allUserIds = [...new Set([...reporterIds, ...reportedIds])];
 
-    const [{ data: profilesData }, { data: listingsData }] = await Promise.all([
-      allUserIds.length > 0 ? supabase.from('profiles').select('id, username, full_name').in('id', allUserIds) : Promise.resolve({ data: [] }),
-      listingIds.length > 0 ? supabase.from('listings').select('id, title').in('id', listingIds) : Promise.resolve({ data: [] }),
+    const [{ data: profilesData, error: profilesError }, { data: listingsData, error: listingsError }] = await Promise.all([
+      allUserIds.length > 0 ? supabase.from('profiles').select('id, username, full_name').in('id', allUserIds) : Promise.resolve({ data: [], error: null }),
+      listingIds.length > 0 ? supabase.from('listings').select('id, title').in('id', listingIds) : Promise.resolve({ data: [], error: null }),
     ]);
 
     const profileMap = Object.fromEntries((profilesData || []).map((p) => [p.id, p]));
@@ -395,7 +420,7 @@ export default function AdminPage() {
       reported_user: profileMap[r.reported_user_id] ?? null,
       reported_listing: listingMap[r.reported_listing_id] ?? null,
     })));
-    return false;
+    return Boolean(profilesError || listingsError);
   }
 
   async function loadProducerApps() {
@@ -406,14 +431,14 @@ export default function AdminPage() {
     if (!apps || apps.length === 0) { setProducerApps([]); return Boolean(appsError); }
 
     const userIds = [...new Set(apps.map((a) => a.user_id))];
-    const { data: profiles } = await supabase
+    const { data: profiles, error: profilesError } = await supabase
       .from('profiles')
       .select('id, username, full_name, avatar_url')
       .in('id', userIds);
 
     const profileMap = Object.fromEntries((profiles || []).map((p) => [p.id, p]));
     setProducerApps(apps.map((a) => ({ ...a, profile: profileMap[a.user_id] ?? null })) as ProducerApplication[]);
-    return false;
+    return Boolean(profilesError);
   }
 
   async function loadProducers() {
@@ -423,39 +448,138 @@ export default function AdminPage() {
       .order('created_at', { ascending: false });
     if (!data || data.length === 0) { setProducers([]); return Boolean(error); }
     const userIds = [...new Set(data.map((p) => p.user_id))];
-    const { data: profiles } = await supabase.from('profiles').select('id, username, full_name').in('id', userIds);
+    const { data: profiles, error: profilesError } = await supabase.from('profiles').select('id, username, full_name').in('id', userIds);
     const profileMap = Object.fromEntries((profiles || []).map((p) => [p.id, p]));
     setProducers(data.map((p) => ({ ...p, profile: profileMap[p.user_id] ?? null })));
-    return false;
+    return Boolean(profilesError);
   }
 
   async function deleteProducer(producerId: string, _userId: string) {
     if (!requireAdmin()) return;
+    if (!confirm('Biztosan törlöd a termelői profilt és a termelői jogot?')) return;
     setActionLoading(producerId);
     const { error } = await supabase.rpc('admin_delete_producer', { p_producer_id: producerId });
     if (error) { showToast('error', 'Hiba', 'A művelet sikertelen. Ellenőrizd a jogosultságot, és próbáld újra.'); setActionLoading(null); return; }
-    showToast('success', 'Termelő törölve');
+    const { data: remaining, error: checkError } = await supabase
+      .from('producers')
+      .select('id')
+      .eq('id', producerId)
+      .maybeSingle();
     setActionLoading(null);
-    loadProducers();
+    await loadProducers();
+    if (checkError || remaining) {
+      showToast('error', 'Törlés nem igazolható', 'A termelői profil a művelet után is megtalálható. Frissítsd a listát.');
+      return;
+    }
+    showToast('success', 'Termelő törölve');
   }
 
-  async function loadShops() {
+  async function loadBusinesses() {
     const { data, error } = await supabase
-      .from('shops')
-      .select('id, name, slug, location, category, is_active, is_verified, created_at, owner_id, owner:profiles(id, username, full_name)')
-      .order('created_at', { ascending: false });
-    setShops(data || []);
-    return Boolean(error);
-  }
-
-  async function loadForumThreads() {
-    const { data, error } = await supabase
-      .from('forum_threads')
-      .select('*, author:profiles!forum_threads_author_id_fkey(id, username, full_name, avatar_url), category:forum_categories(*)')
+      .from('local_businesses')
+      .select('id, owner_id, name, slug, tagline, business_type, location, is_active, is_verified, created_at, owner:profiles(id, username, full_name)')
       .order('created_at', { ascending: false })
-      .limit(300);
-    setForumThreads((data ?? []) as ForumThread[]);
+      .limit(200);
+    setBusinesses((data || []).map((business) => ({
+      ...business,
+      owner: Array.isArray(business.owner) ? (business.owner[0] ?? null) : business.owner,
+    })) as unknown as typeof businesses);
     return Boolean(error);
+  }
+
+  async function loadBusinessApps() {
+    const { data: apps, error: appsError } = await supabase
+      .from('local_business_applications')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(200);
+    if (!apps || apps.length === 0) { setBusinessApps([]); return Boolean(appsError); }
+    const userIds = [...new Set(apps.map((a) => a.user_id))];
+    const { data: profiles, error: profilesError } = await supabase
+      .from('profiles')
+      .select('id, username, full_name')
+      .in('id', userIds);
+    const profileMap = Object.fromEntries((profiles || []).map((profile) => [profile.id, profile]));
+    setBusinessApps(apps.map((app) => ({ ...app, applicant: profileMap[app.user_id] ?? null })) as typeof businessApps);
+    return Boolean(profilesError);
+  }
+
+  async function setBusinessActive(business: (typeof businesses)[number], isActive: boolean) {
+    if (!requireAdmin()) return;
+    setActionLoading(business.id);
+    const { data: updated, error } = await supabase
+      .from('local_businesses')
+      .update({ is_active: isActive })
+      .eq('id', business.id)
+      .select('id');
+    if (error || !updated?.length) {
+      showToast('error', 'Hiba', 'A vállalkozás állapotának módosítása nem történt meg.');
+    } else {
+      setBusinesses((prev) => prev.map((item) => item.id === business.id ? { ...item, is_active: isActive } : item));
+      showToast('success', isActive ? 'Vállalkozás újra aktív' : 'Vállalkozás elrejtve', isActive ? 'A profil újra megjelenik a helyi vállalkozások között.' : 'A profil nem jelenik meg a nyilvános listában.');
+    }
+    setActionLoading(null);
+  }
+
+  async function deleteBusiness(business: (typeof businesses)[number]) {
+    if (!requireAdmin()) return;
+    if (!confirm(`Biztosan törlöd ezt a vállalkozásprofilt?\n\n${business.name}\n\nA hozzá tartozó termékek és szolgáltatások is törlődhetnek.`)) return;
+    setActionLoading(business.id);
+    const { data: deleted, error } = await supabase
+      .from('local_businesses')
+      .delete()
+      .eq('id', business.id)
+      .select('id');
+    if (error || !deleted?.length) {
+      showToast('error', 'Hiba', 'A vállalkozás törlése nem történt meg.');
+      setActionLoading(null);
+      return;
+    }
+    // A jelző csak a profil meglétét mutatja; törlés után ne maradjon hamis.
+    const { error: profileError } = await supabase
+      .from('profiles')
+      .update({ is_business_owner: false })
+      .eq('id', business.owner_id)
+      .select('id');
+    setBusinesses((prev) => prev.filter((item) => item.id !== business.id));
+    if (profileError) {
+      showToast('error', 'Vállalkozás törölve, jelző maradt', 'A tulajdonos vállalkozói jelzőjét nem sikerült levenni.');
+    } else {
+      showToast('success', 'Vállalkozás törölve');
+    }
+    setActionLoading(null);
+  }
+
+  async function reviewBusinessApp(app: (typeof businessApps)[number], approve: boolean) {
+    if (!requireAdmin()) return;
+    setActionLoading(app.id);
+    const { data: updatedApps, error: appError } = await supabase
+      .from('local_business_applications')
+      .update({
+        status: approve ? 'approved' : 'rejected',
+        reviewed_by: user!.id,
+        reviewed_at: new Date().toISOString(),
+      })
+      .eq('id', app.id)
+      .select('id');
+    if (appError || !updatedApps?.length) {
+      showToast('error', 'Hiba', 'A vállalkozói kérelem elbírálása nem történt meg.');
+      setActionLoading(null);
+      return;
+    }
+    // A jóváhagyás ígérete az „ellenőrzött” jelzés: ezt külön be is állítjuk.
+    const { data: updatedBusinesses, error: businessError } = await supabase
+      .from('local_businesses')
+      .update({ is_verified: approve })
+      .eq('owner_id', app.user_id)
+      .select('id');
+    setActionLoading(null);
+    await Promise.all([loadBusinessApps(), loadBusinesses()]);
+    if (businessError || !updatedBusinesses?.length) {
+      showToast('error', 'Kérelem elbírálva, jelzés nem módosult', 'Nem található ehhez a felhasználóhoz vállalkozásprofil, vagy nincs jogosultság a jelzés módosításához.');
+      return;
+    }
+    showToast('success', approve ? 'Vállalkozás ellenőrizve' : 'Kérelem elutasítva', approve ? 'Az ellenőrzött jelzés beállítva.' : 'Az ellenőrzött jelzés levéve.');
   }
 
   async function loadBugReports() {
@@ -476,222 +600,262 @@ export default function AdminPage() {
   }
   async function setFeedbackStatus(id: string, status: string) {
     if (!requireAdmin()) return;
-    const { error } = await supabase.from('feedback').update({ status }).eq('id', id);
-    if (error) { showToast('error', 'Állapot módosítása sikertelen'); return; }
+    const { data: updated, error } = await supabase.from('feedback').update({ status }).eq('id', id).select('id');
+    if (error || !updated?.length) { showToast('error', 'Állapot módosítása sikertelen', 'A visszajelzés állapota nem változott.'); return; }
     setFeedbackItems((prev) => prev.map((f) => f.id === id ? { ...f, status } : f));
-  }
-
-  async function adminDeleteThread(threadId: string) {
-    if (!requireAdmin()) return;
-    setActionLoading(threadId);
-    const { error } = await supabase.from('forum_threads').delete().eq('id', threadId);
-    if (error) { showToast('error', 'Hiba', 'A téma törlése sikertelen.'); setActionLoading(null); return; }
-    setForumThreads((prev) => prev.filter((t) => t.id !== threadId));
-    showToast('success', 'Téma törölve');
-    setActionLoading(null);
-  }
-
-  async function adminTogglePin(thread: ForumThread) {
-    if (!requireAdmin()) return;
-    setActionLoading('pin-' + thread.id);
-    const { error } = await supabase.from('forum_threads').update({ is_pinned: !thread.is_pinned }).eq('id', thread.id);
-    if (error) { showToast('error', 'Hiba', 'A rögzítés módosítása sikertelen.'); setActionLoading(null); return; }
-    setForumThreads((prev) => prev.map((t) => t.id === thread.id ? { ...t, is_pinned: !t.is_pinned } : t));
-    setActionLoading(null);
-  }
-
-  async function adminToggleLock(thread: ForumThread) {
-    if (!requireAdmin()) return;
-    setActionLoading('lock-' + thread.id);
-    const { error } = await supabase.from('forum_threads').update({ is_locked: !thread.is_locked }).eq('id', thread.id);
-    if (error) { showToast('error', 'Hiba', 'A zárolás módosítása sikertelen.'); setActionLoading(null); return; }
-    setForumThreads((prev) => prev.map((t) => t.id === thread.id ? { ...t, is_locked: !t.is_locked } : t));
-    setActionLoading(null);
   }
 
   async function updateBugReport(reportId: string, updates: Partial<BugReport>) {
     if (!requireAdmin()) return;
     setActionLoading(reportId);
-    const { error } = await supabase.from('bug_reports').update(updates).eq('id', reportId);
-    if (error) { showToast('error', 'Hiba', 'A hibajelentés frissítése sikertelen.'); setActionLoading(null); return; }
+    const { data: updated, error } = await supabase.from('bug_reports').update(updates).eq('id', reportId).select('id');
+    if (error || !updated?.length) { showToast('error', 'Hiba', 'A hibajelentés frissítése nem történt meg.'); setActionLoading(null); return; }
     setBugReports((prev) => prev.map((r) => r.id === reportId ? { ...r, ...updates } : r));
     setActionLoading(null);
   }
 
   async function deleteBugReport(reportId: string) {
     if (!requireAdmin()) return;
+    if (!confirm('Biztosan törlöd ezt a hibajelentést?')) return;
     setActionLoading(reportId);
-    const { error } = await supabase.from('bug_reports').delete().eq('id', reportId);
-    if (error) { showToast('error', 'Hiba', 'A bejegyzés törlése sikertelen.'); setActionLoading(null); return; }
+    const { data: deleted, error } = await supabase.from('bug_reports').delete().eq('id', reportId).select('id');
+    if (error || !deleted?.length) { showToast('error', 'Hiba', 'A bejegyzés törlése nem történt meg.'); setActionLoading(null); return; }
     setBugReports((prev) => prev.filter((r) => r.id !== reportId));
     showToast('success', 'Bejegyzés törölve');
     setActionLoading(null);
   }
 
   async function loadPendingModeration() {
-    const [donationRes, jobRes, seekerRes] = await Promise.all([
-      supabase.from('donations').select('*, creator:profiles(id, username, full_name, trust_level)').eq('moderation_status', 'pending').order('created_at', { ascending: false }),
+    const [jobRes, seekerRes] = await Promise.all([
       supabase.from('jobs').select('*, poster:profiles(id, username, full_name, trust_level)').eq('moderation_status', 'pending').order('created_at', { ascending: false }),
       supabase.from('job_seeker_ads').select('*, user:profiles(id, username, full_name, trust_level)').eq('moderation_status', 'pending').order('created_at', { ascending: false }),
     ]);
-    setPendingDonations(donationRes.data || []);
     setPendingJobs(jobRes.data || []);
     setPendingSeekers(seekerRes.data || []);
-    return Boolean(donationRes.error || jobRes.error || seekerRes.error);
-  }
-
-  async function moderateDonation(id: string, status: 'active' | 'rejected') {
-    if (!requireAdmin()) return;
-    setActionLoading(id);
-    const { error } = await supabase.rpc('admin_moderate_donation', { donation_id: id, new_status: status });
-    if (error) { showToast('error', 'Hiba', 'A művelet sikertelen.'); }
-    else { showToast('success', status === 'active' ? 'Kampány jóváhagyva' : 'Kampány elutasítva'); loadPendingModeration(); }
-    setActionLoading(null);
+    return Boolean(jobRes.error || seekerRes.error);
   }
 
   async function moderateJob(id: string, status: 'active' | 'rejected') {
     if (!requireAdmin()) return;
     setActionLoading(id);
     const { error } = await supabase.rpc('admin_moderate_job', { job_id: id, new_status: status });
-    if (error) { showToast('error', 'Hiba', 'A művelet sikertelen.'); }
-    else { showToast('success', status === 'active' ? 'Állás jóváhagyva' : 'Állás elutasítva'); loadPendingModeration(); }
+    if (error) {
+      showToast('error', 'Hiba', 'Az állás elbírálása sikertelen.');
+      setActionLoading(null);
+      return;
+    }
+    const { data: row, error: checkError } = await supabase
+      .from('jobs')
+      .select('moderation_status')
+      .eq('id', id)
+      .maybeSingle();
     setActionLoading(null);
+    await loadPendingModeration();
+    if (checkError || row?.moderation_status !== status) {
+      showToast('error', 'Elbírálás nem igazolható', 'A művelet után az állás állapota nem a várt érték. Frissítsd a listát.');
+      return;
+    }
+    showToast('success', status === 'active' ? 'Állás jóváhagyva' : 'Állás elutasítva');
   }
 
   async function moderateSeekerAd(id: string, status: 'active' | 'rejected') {
     if (!requireAdmin()) return;
     setActionLoading(id);
     const { error } = await supabase.rpc('admin_moderate_seeker_ad', { seeker_ad_id: id, new_status: status });
-    if (error) { showToast('error', 'Hiba', 'A művelet sikertelen.'); }
-    else { showToast('success', status === 'active' ? 'Álláskereső hirdetés jóváhagyva' : 'Álláskereső hirdetés elutasítva'); loadPendingModeration(); }
+    if (error) {
+      showToast('error', 'Hiba', 'Az álláskereső hirdetés elbírálása sikertelen.');
+      setActionLoading(null);
+      return;
+    }
+    const { data: row, error: checkError } = await supabase
+      .from('job_seeker_ads')
+      .select('moderation_status')
+      .eq('id', id)
+      .maybeSingle();
     setActionLoading(null);
-  }
-
-  async function deleteShop(shopId: string) {
-    if (!requireAdmin()) return;
-    if (!confirm('Biztosan törlöd ezt a boltot?')) return;
-    setActionLoading(shopId);
-    const { error } = await supabase.from('shops').delete().eq('id', shopId);
-    if (error) { showToast('error', 'Hiba', 'A törlés sikertelen.'); }
-    else { setShops((prev) => prev.filter((s) => s.id !== shopId)); showToast('success', 'Bolt törölve'); }
-    setActionLoading(null);
+    await loadPendingModeration();
+    if (checkError || row?.moderation_status !== status) {
+      showToast('error', 'Elbírálás nem igazolható', 'A művelet után a hirdetés állapota nem a várt érték. Frissítsd a listát.');
+      return;
+    }
+    showToast('success', status === 'active' ? 'Álláskereső hirdetés jóváhagyva' : 'Álláskereső hirdetés elutasítva');
   }
 
   async function revokeProducerRights(producerId: string, userId: string) {
     if (!requireAdmin()) return;
+    if (!confirm('Visszavonod a termelői jogot? A meglévő termelői profil megmarad, de új profil létrehozására nem lesz jogosultság.')) return;
     setActionLoading(`revoke-${producerId}`);
-    const { error } = await supabase.from('profiles').update({ is_producer_approved: false }).eq('id', userId);
-    if (error) { showToast('error', 'Hiba', 'A művelet sikertelen. Ellenőrizd a jogosultságot, és próbáld újra.'); setActionLoading(null); return; }
-    showToast('success', 'Termelői jog visszavonva');
+    // A termelői oldal a jóváhagyott kérelmet is jogosultságnak tekinti,
+    // ezért csak a profiljelző levétele hatástalan lenne.
+    const { error: appError } = await supabase
+      .from('producer_applications')
+      .update({ status: 'rejected', reviewed_by: user!.id, reviewed_at: new Date().toISOString() })
+      .eq('user_id', userId)
+      .eq('status', 'approved')
+      .select('id');
+    const { data: updatedProfiles, error: profileError } = await supabase
+      .from('profiles')
+      .update({ is_producer_approved: false })
+      .eq('id', userId)
+      .select('id');
     setActionLoading(null);
-    loadProducers();
+    await Promise.all([loadProducers(), loadProducerApps()]);
+    if (appError || profileError || !updatedProfiles?.length) {
+      showToast('error', 'Hiba', 'A termelői jog visszavonása nem történt meg teljesen. Ellenőrizd a jogosultságot, és próbáld újra.');
+      return;
+    }
+    showToast('success', 'Termelői jog visszavonva', 'A meglévő termelői profil továbbra is látható; teljes eltávolításhoz töröld a profilt.');
   }
 
   async function approveProducerApp(appId: string, userId: string, approve: boolean) {
     if (!requireAdmin()) return;
     setActionLoading(appId);
-    const { error: appError } = await supabase.from('producer_applications').update({
+    const { data: updatedApps, error: appError } = await supabase.from('producer_applications').update({
       status: approve ? 'approved' : 'rejected',
       reviewed_by: user!.id,
       reviewed_at: new Date().toISOString(),
-    }).eq('id', appId);
-    if (appError) { showToast('error', 'Hiba', 'A kérelem elbírálása sikertelen.'); setActionLoading(null); return; }
-    if (approve) {
-      const { error: profileError } = await supabase.from('profiles').update({ is_producer_approved: true }).eq('id', userId);
-      if (profileError) { showToast('error', 'Hiba', 'A kérelem jóváhagyva, de a termelői jog beállítása sikertelen. Próbáld újra.'); setActionLoading(null); loadProducerApps(); return; }
+    }).eq('id', appId).select('id');
+    if (appError || !updatedApps?.length) {
+      showToast('error', 'Hiba', 'A kérelem elbírálása nem történt meg.');
+      setActionLoading(null);
+      return;
     }
-    showToast('success', approve ? 'Kérelem jóváhagyva' : 'Kérelem elutasítva');
+    const { data: updatedProfiles, error: profileError } = await supabase
+      .from('profiles')
+      .update({ is_producer_approved: approve })
+      .eq('id', userId)
+      .select('id');
     setActionLoading(null);
-    loadProducerApps();
+    await loadProducerApps();
+    if (profileError || !updatedProfiles?.length) {
+      showToast('error', 'Kérelem elbírálva, jog nem módosult', 'A profil termelői jelzőjét nem sikerült módosítani. Próbáld újra.');
+      return;
+    }
+    showToast(
+      'success',
+      approve ? 'Termelői jog megadva' : 'Kérelem elutasítva',
+      approve ? 'A felhasználó ezután létrehozhatja a termelői profilját.' : undefined,
+    );
   }
 
   async function banUser(userId: string, ban: boolean) {
     if (!requireAdmin()) return;
     if (userId === user!.id) { showToast('error', 'Saját fiókodat nem tilthatod le.'); return; }
+    if (ban && !confirm('Biztosan letiltod ezt a felhasználót?')) return;
     setActionLoading(userId);
-    const { error } = await supabase.from('profiles').update({ is_banned: ban }).eq('id', userId);
-    if (error) { showToast('error', 'A tiltás módosítása sikertelen.'); setActionLoading(null); return; }
+    const { data: updated, error } = await supabase.from('profiles').update({ is_banned: ban }).eq('id', userId).select('id');
+    if (error || !updated?.length) {
+      showToast('error', 'A tiltás módosítása nem történt meg.');
+      setActionLoading(null);
+      return;
+    }
     await loadUsers();
     setActionLoading(null);
   }
   async function setVerified(userId: string, verified: boolean) {
     if (!requireAdmin()) return;
     setActionLoading(userId);
-    const { error } = await supabase.from('profiles').update({ verified }).eq('id', userId);
-    if (error) showToast('error', 'Hiba', 'Az ellenőrzött jelvény módosítása sikertelen.');
+    const { data: updated, error } = await supabase.from('profiles').update({ verified }).eq('id', userId).select('id');
+    if (error || !updated?.length) showToast('error', 'Hiba', 'Az ellenőrzött jelvény módosítása nem történt meg.');
     await loadUsers();
     setActionLoading(null);
   }
-  async function saveUserLevel(userId: string, level: number, levelTitle: string) {
-    if (!requireAdmin()) return;
-    const { error } = await supabase.from('profiles').update({ level, level_title: levelTitle || null }).eq('id', userId);
-    if (error) { showToast('error', 'Hiba', 'Az admin szint mentése sikertelen.'); return; }
+  async function saveUserLevel(userId: string, level: number, levelTitle: string): Promise<boolean> {
+    if (!requireAdmin()) return false;
+    const { data: updated, error } = await supabase
+      .from('profiles')
+      .update({ level, level_title: levelTitle || null })
+      .eq('id', userId)
+      .select('id');
+    if (error || !updated?.length) {
+      showToast('error', 'Hiba', 'Az admin szint mentése nem történt meg.');
+      return false;
+    }
     await loadUsers();
+    return true;
   }
   async function toggleAdmin(userId: string, makeAdmin: boolean) {
     if (!isSuperAdmin) { showToast('error', 'Csak szuperadmin módosíthat admin jogosultságot.'); return; }
+    if (!confirm(makeAdmin ? 'Admin jogosultságot adsz ennek a felhasználónak?' : 'Elveszed ennek a felhasználónak az admin jogosultságát?')) return;
     setActionLoading(userId);
     const { error } = await supabase.rpc('set_user_admin', { target_user_id: userId, admin_value: makeAdmin });
-    if (error) showToast('error', 'Hiba', 'Az admin jogosultság módosítása sikertelen.');
-    else await loadUsers();
-    setActionLoading(null);
-  }
-  async function toggleShopOwner(userId: string, grant: boolean) {
-    if (!isSuperAdmin) { showToast('error', 'Csak szuperadmin módosíthatja ezt a jogosultságot.'); return; }
-    setActionLoading(userId + '-shop');
-    const { error } = await supabase.from('profiles').update({ is_shop_owner: grant }).eq('id', userId);
-    if (error) showToast('error', 'Hiba', 'A boltos jogosultság módosítása sikertelen.');
+    if (error) {
+      showToast('error', 'Hiba', 'Az admin jogosultság módosítása sikertelen.');
+      setActionLoading(null);
+      return;
+    }
+    const { data: row, error: checkError } = await supabase
+      .from('profiles')
+      .select('is_admin')
+      .eq('id', userId)
+      .maybeSingle();
     await loadUsers();
     setActionLoading(null);
+    if (checkError || row?.is_admin !== makeAdmin) {
+      showToast('error', 'Módosítás nem igazolható', 'A művelet után az admin jogosultság nem a várt érték. Frissítsd a listát.');
+    }
   }
   async function toggleAiAccess(userId: string, grant: boolean) {
-    if (!isAdmin) return;
+    if (!requireAdmin()) return;
     setActionLoading(userId + '-ai');
-    const { error } = await supabase.from('profiles').update({ ai_access: grant }).eq('id', userId);
-    if (error) showToast('error', 'Hiba', 'Az AI-hozzáférés módosítása sikertelen.');
+    const { data: updated, error } = await supabase.from('profiles').update({ ai_access: grant }).eq('id', userId).select('id');
+    if (error || !updated?.length) showToast('error', 'Hiba', 'Az AI-hirdetéssegítő hozzáférésének módosítása nem történt meg.');
     await loadUsers();
     setActionLoading(null);
   }
   async function deleteListing(listingId: string) {
     if (!requireAdmin()) return;
+    if (!confirm('Biztosan törlöd ezt a hirdetést?')) return;
     setActionLoading(listingId);
-    const { error } = await supabase.from('listings').update({ status: 'deleted' }).eq('id', listingId);
-    if (error) { showToast('error', 'Hiba', 'A törlés sikertelen.'); }
+    const { data: deleted, error } = await supabase.from('listings').update({ status: 'deleted' }).eq('id', listingId).select('id');
+    if (error || !deleted?.length) { showToast('error', 'Hiba', 'A törlés nem történt meg.'); }
     else { setListings((prev) => prev.filter((l) => l.id !== listingId)); showToast('success', 'Törölve', 'Hirdetés eltávolítva.'); }
     setActionLoading(null);
   }
   async function deleteAuction(auctionId: string, listingId: string) {
     if (!requireAdmin()) return;
+    if (!confirm('Biztosan lezárod és törlöd ezt az aukciót a hirdetésével együtt?')) return;
     setActionLoading(auctionId);
     const [r1, r2] = await Promise.all([
-      supabase.from('auctions').update({ status: 'cancelled' }).eq('id', auctionId),
-      supabase.from('listings').update({ status: 'deleted' }).eq('id', listingId),
+      supabase.from('auctions').update({ status: 'cancelled' }).eq('id', auctionId).select('id'),
+      supabase.from('listings').update({ status: 'deleted' }).eq('id', listingId).select('id'),
     ]);
-    if (r1.error || r2.error) { showToast('error', 'Hiba', 'A törlés sikertelen.'); }
-    else { setAuctions((prev) => prev.filter((a) => a.id !== auctionId)); showToast('success', 'Törölve', 'Aukció eltávolítva.'); }
+    if (r1.error || r2.error || !r1.data?.length || !r2.data?.length) {
+      showToast('error', 'Hiba', 'Az aukció törlése nem történt meg teljesen. Frissítsd a listát, és ellenőrizd az állapotát.');
+      await loadAuctions();
+    } else {
+      setAuctions((prev) => prev.filter((a) => a.id !== auctionId));
+      showToast('success', 'Törölve', 'Aukció eltávolítva.');
+    }
     setActionLoading(null);
   }
   async function deleteJob(jobId: string) {
     if (!requireAdmin()) return;
+    if (!confirm('Biztosan törlöd ezt az álláshirdetést?')) return;
     setActionLoading(jobId);
-    const { error } = await supabase.from('jobs').delete().eq('id', jobId);
-    if (error) { showToast('error', 'Hiba', 'A törlés sikertelen.'); }
+    const { data: deleted, error } = await supabase.from('jobs').delete().eq('id', jobId).select('id');
+    if (error || !deleted?.length) { showToast('error', 'Hiba', 'A törlés nem történt meg.'); }
     else { setJobs((prev) => prev.filter((j) => j.id !== jobId)); showToast('success', 'Törölve', 'Álláshirdetés eltávolítva.'); }
     setActionLoading(null);
   }
   async function deleteSeeker(seekerId: string) {
     if (!requireAdmin()) return;
+    if (!confirm('Biztosan törlöd ezt az álláskereső hirdetést?')) return;
     setActionLoading(seekerId);
-    const { error } = await supabase.from('job_seeker_ads').delete().eq('id', seekerId);
-    if (error) { showToast('error', 'Hiba', 'A törlés sikertelen.'); }
+    const { data: deleted, error } = await supabase.from('job_seeker_ads').delete().eq('id', seekerId).select('id');
+    if (error || !deleted?.length) { showToast('error', 'Hiba', 'A törlés nem történt meg.'); }
     else { setSeekers((prev) => prev.filter((s) => s.id !== seekerId)); showToast('success', 'Törölve', 'Hirdetés eltávolítva.'); }
     setActionLoading(null);
   }
   async function resolveReport(reportId: string, status: 'resolved' | 'dismissed') {
     if (!requireAdmin()) return;
     setActionLoading(reportId);
-    const { error } = await supabase.from('reports').update({ status, reviewed_at: new Date().toISOString(), reviewed_by: user!.id }).eq('id', reportId);
-    if (error) showToast('error', 'Hiba', 'A bejelentés lezárása sikertelen.');
+    const { data: updated, error } = await supabase
+      .from('reports')
+      .update({ status, reviewed_at: new Date().toISOString(), reviewed_by: user!.id })
+      .eq('id', reportId)
+      .select('id');
+    if (error || !updated?.length) showToast('error', 'Hiba', 'A bejelentés lezárása nem történt meg.');
     await loadReports();
     setActionLoading(null);
   }
@@ -735,10 +899,10 @@ export default function AdminPage() {
     { id: 'reports', label: 'Bejelentések', icon: Flag, badge: pendingReports.length || undefined },
     { id: 'scam', label: 'Csalásfigyelő', icon: ShieldAlert },
     { id: 'producers', label: 'Termelők', icon: Leaf, badge: pendingProducerApps.length || undefined },
-    { id: 'moderation', label: 'Moderáció', icon: ShieldCheck, badge: (pendingDonations.length + pendingJobs.length + pendingSeekers.length) || undefined },
+    { id: 'businesses', label: 'Helyi vállalkozások', icon: Building2, badge: businessApps.filter((app) => app.status === 'pending').length || undefined },
+    { id: 'moderation', label: 'Moderáció', icon: ShieldCheck, badge: (pendingJobs.length + pendingSeekers.length) || undefined },
     { id: 'bugreports', label: 'Hibajelentések', icon: Bug, badge: bugReports.filter((r) => r.status === 'open').length || undefined },
     { id: 'feedback', label: 'Visszajelzések / Ötletfal', icon: MessageCircle, badge: feedbackItems.filter((f) => f.status === 'new').length || undefined },
-    // Boltok/Fórum modul indításkor rejtve — fül nem jelenik meg.
     ...(isDeveloper ? [{ id: 'developer' as const, label: 'Weboldal szerkesztő', icon: Code2 }] : []),
   ];
 
@@ -750,23 +914,26 @@ export default function AdminPage() {
         <LevelEditor user={editingUser} onSave={saveUserLevel} onClose={() => setEditingUser(null)} />
       )}
 
-      <WorldZonePageHeader
-        zoneId="admin"
-        title="Admin vezérlő"
-        subtitle="Moderáció, tartalom és rendszer egy helyen"
-        count={stats.users}
-        countLabel="regisztrált felhasználó"
-        compact
-        actions={
-          <button onClick={loadAll} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all hover:scale-[1.02]"
-            style={{ background: 'rgba(122,31,43,0.12)', border: '1px solid rgba(122,31,43,0.35)', color: '#7a1f2b' }}>
-            <RefreshCw className="w-3.5 h-3.5" />Frissítés
-          </button>
-        }
-      />
+      <header className="glass flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-5">
+        <div>
+          <h1 className="font-serif text-2xl font-bold text-[#211d1a]">Admin vezérlő</h1>
+          <p className="mt-1 text-sm text-[#6b5f52]">
+            Moderáció, tartalom és rendszer egy helyen · {stats.users.toLocaleString('hu-HU')} regisztrált felhasználó
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={loadAll}
+          disabled={loading}
+          className="flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#7a1f2b]/35 bg-[#f7f1e7] px-3 py-2 text-xs font-semibold text-[#7a1f2b] disabled:opacity-50"
+        >
+          <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+          {loading ? 'Frissítés…' : 'Frissítés'}
+        </button>
+      </header>
 
       {/* ── Gyors státusz ───────────────────────────────────────────── */}
-      <div className="world-control-room-panel glass rounded-2xl p-4 flex items-center justify-between flex-wrap gap-3">
+      <div className="glass rounded-2xl p-4 flex items-center justify-between flex-wrap gap-3">
         <div className="flex items-center gap-3">
           <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${isSuperAdmin ? 'bg-[#7a1f2b]/15 border border-[#7a1f2b]/25' : 'bg-[#7a1f2b]/15 border border-[#7a1f2b]/25'}`}>
             <Shield className={`w-5 h-5 ${isSuperAdmin ? 'text-[#7a1f2b]' : 'text-[#7a1f2b]'}`} />
@@ -838,6 +1005,12 @@ export default function AdminPage() {
           ) : null}
           <div className="ml-auto h-px flex-1 bg-[#f7f1e7]" />
         </div>
+        {['users', 'listings', 'auctions', 'jobs', 'seekers', 'businesses', 'bugreports', 'feedback'].includes(tab) && (
+          <p className="mb-3 text-[11px] text-[#6b5f52]">A lista a legfrissebb 200 tételt mutatja; a keresés csak ezek között keres.</p>
+        )}
+        {tab === 'reports' && (
+          <p className="mb-3 text-[11px] text-[#6b5f52]">A lista a legfrissebb 100 bejelentést mutatja.</p>
+        )}
 
       {loadError && !loading && (<div role="alert" className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-[#7a1f2b]/40 bg-[#fffdf8] p-4 text-sm text-[#7a1f2b]"><span className="flex-1">{loadError}</span><button type="button" onClick={loadAll} className="rounded-full bg-[#7a1f2b] px-4 py-2 font-bold text-white">Újrapróbálom</button></div>)}
       {loading ? (
@@ -857,7 +1030,7 @@ export default function AdminPage() {
                   <StatCard icon={Users} label="Felhasználók" value={stats.users} />
                   <StatCard icon={LayoutGrid} label="Nem törölt hirdetések" value={stats.listings} />
                   <StatCard icon={Gavel} label="Aktív aukciók" value={stats.auctions} color="text-[#7a1f2b]" />
-                  <StatCard icon={Store} label="Aktív régi boltok" value={stats.shops} color="text-[#7a1f2b]" />
+                  <StatCard icon={Building2} label="Aktív helyi vállalkozások" value={stats.businesses} color="text-[#7a1f2b]" />
                   <StatCard icon={Briefcase} label="Álláshirdetések" value={stats.jobs} color="text-[#7a1f2b]" />
                   <StatCard icon={UserSearch} label="Munkakeresők" value={stats.seekers} color="text-[#7a1f2b]" />
                   <StatCard icon={Flag} label="Függő bejelentések" value={stats.reports} color="text-[#7a1f2b]" />
@@ -927,46 +1100,51 @@ export default function AdminPage() {
                 )}
               </div>
 
-              {/* Shop owners + AI access in a 2-col grid */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="glass rounded-2xl p-5">
-                  <SectionTitle>Boltnyitási joggal rendelkezők ({users.filter((u) => u.is_shop_owner).length})</SectionTitle>
-                  {users.filter((u) => u.is_shop_owner).length === 0 ? (
+                  <SectionTitle>Helyi vállalkozással rendelkezők ({users.filter((u) => u.is_business_owner).length})</SectionTitle>
+                  {users.filter((u) => u.is_business_owner).length === 0 ? (
                     <p className="text-[#6b5f52] text-sm">Még senki</p>
                   ) : (
                     <div className="flex flex-wrap gap-2">
-                      {users.filter((u) => u.is_shop_owner).map((u) => (
-                        <div key={u.id} className="inline-flex items-center gap-2 glass-pill px-3 py-1.5 rounded-xl text-sm">
-                          <Store className="w-3.5 h-3.5 text-[#7a1f2b]" />
+                      {users.filter((u) => u.is_business_owner).map((u) => (
+                        <button
+                          key={u.id}
+                          type="button"
+                          onClick={() => { setTab('businesses'); setSearch(''); }}
+                          className="inline-flex min-h-[44px] items-center gap-2 glass-pill px-3 py-1.5 rounded-xl text-sm"
+                        >
+                          <Building2 className="w-3.5 h-3.5 text-[#7a1f2b]" />
                           <span className="text-[#211d1a]">{u.full_name || u.username || u.id.slice(0, 8)}</span>
-                          {isSuperAdmin && (
-                            <button onClick={() => toggleShopOwner(u.id, false)} disabled={actionLoading === u.id + '-shop'}
-                              className="text-[10px] text-[#6b5f52] hover:text-[#5f1620] transition-colors ml-1">
-                              <X className="w-3 h-3" />
-                            </button>
-                          )}
-                        </div>
+                        </button>
                       ))}
                     </div>
                   )}
+                  <p className="mt-3 text-xs leading-relaxed text-[#6b5f52]">
+                    A jelző a vállalkozásprofil létrehozásakor áll be; önmagában nem ad
+                    jogosultságot, ezért itt nem kapcsolható.
+                  </p>
                 </div>
 
                 <div className="glass rounded-2xl p-5 border border-[#7a1f2b]/10">
-                  <SectionTitle>AI Asszisztens hozzáférés ({users.filter((u) => u.ai_access).length})</SectionTitle>
+                  <SectionTitle>AI-hirdetéssegítő hozzáférés ({users.filter((u) => u.ai_access).length})</SectionTitle>
                   {users.filter((u) => u.ai_access).length === 0 ? (
-                    <p className="text-[#6b5f52] text-sm">Még senki</p>
+                    <p className="text-[#6b5f52] text-sm">Külön AI-jogot még senki nem kapott. A 90 napos fiókok jogosultsága ettől független lehet.</p>
                   ) : (
                     <div className="flex flex-wrap gap-2">
                       {users.filter((u) => u.ai_access).map((u) => (
                         <div key={u.id} className="inline-flex items-center gap-2 glass-pill px-3 py-1.5 rounded-xl text-sm border border-[#7a1f2b]/15">
                           <Wifi className="w-3.5 h-3.5 text-[#7a1f2b]" />
                           <span className="text-[#211d1a]">{u.full_name || u.username || u.id.slice(0, 8)}</span>
-                          {isSuperAdmin && (
-                            <button onClick={() => toggleAiAccess(u.id, false)} disabled={actionLoading === u.id + '-ai'}
-                              className="text-[10px] text-[#6b5f52] hover:text-[#5f1620] transition-colors ml-1">
-                              <X className="w-3 h-3" />
-                            </button>
-                          )}
+                          <button
+                            type="button"
+                            aria-label={`AI-jog elvétele: ${u.full_name || u.username || u.id}`}
+                            onClick={() => toggleAiAccess(u.id, false)}
+                            disabled={actionLoading === u.id + '-ai'}
+                            className="ml-1 flex min-h-[36px] min-w-[36px] items-center justify-center text-[#6b5f52] hover:text-[#5f1620] transition-colors disabled:opacity-50"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
                         </div>
                       ))}
                     </div>
@@ -1011,10 +1189,10 @@ export default function AdminPage() {
                     <Ban className="w-4 h-4 text-[#7a1f2b]" />
                     <SectionTitle>Tiltott felhasználók</SectionTitle>
                   </div>
-                  <div className="divide-y divide-white/3">
+                  <div className="divide-y divide-[#e3d5bd]">
                     {filteredUsers.filter((u) => u.is_banned).map((u) => (
                       <UserRow key={u.id} u={u} currentUserId={user!.id} isSuperAdmin={isSuperAdmin} actionLoading={actionLoading}
-                        onBan={banUser} onVerify={setVerified} onAdmin={toggleAdmin} onShopOwner={toggleShopOwner} onLevel={setEditingUser} onAiAccess={toggleAiAccess} navigate={navigate} />
+                        onBan={banUser} onVerify={setVerified} onAdmin={toggleAdmin} onLevel={setEditingUser} onAiAccess={toggleAiAccess} navigate={navigate} />
                     ))}
                   </div>
                 </div>
@@ -1026,10 +1204,10 @@ export default function AdminPage() {
                   <Users className="w-4 h-4 text-[#6b5f52]" />
                   <SectionTitle>Összes felhasználó</SectionTitle>
                 </div>
-                <div className="divide-y divide-white/3">
+                <div className="divide-y divide-[#e3d5bd]">
                   {filteredUsers.filter((u) => !u.is_banned).map((u) => (
                     <UserRow key={u.id} u={u} currentUserId={user!.id} isSuperAdmin={isSuperAdmin} actionLoading={actionLoading}
-                      onBan={banUser} onVerify={setVerified} onAdmin={toggleAdmin} onShopOwner={toggleShopOwner} onLevel={setEditingUser} onAiAccess={toggleAiAccess} navigate={navigate} />
+                      onBan={banUser} onVerify={setVerified} onAdmin={toggleAdmin} onLevel={setEditingUser} onAiAccess={toggleAiAccess} navigate={navigate} />
                   ))}
                 </div>
               </div>
@@ -1072,7 +1250,7 @@ export default function AdminPage() {
                               l.status === 'active' ? 'bg-[#7a1f2b]/10 border-[#7a1f2b]/20 text-[#7a1f2b]' :
                               l.status === 'sold' ? 'bg-[#7a1f2b]/10 border-[#7a1f2b]/20 text-[#7a1f2b]' :
                               'bg-[#f7f1e7] border-[#e3d5bd] text-[#6b5f52]'
-                            }`}>{l.status}</span>
+                            }`}>{{ active: 'Aktív', sold: 'Eladva', ended: 'Lezárult', deleted: 'Törölve' }[l.status] ?? l.status}</span>
                           </td>
                           <td className="px-4 py-3 text-right">
                             <div className="flex items-center justify-end gap-1">
@@ -1083,6 +1261,9 @@ export default function AdminPage() {
                           </td>
                         </tr>
                       ))}
+                      {filteredListings.length === 0 && (
+                        <tr><td colSpan={5} className="px-4 py-10 text-center text-[#6b5f52] text-sm">Nincs megjeleníthető hirdetés</td></tr>
+                      )}
                     </tbody>
                   </table>
                 </div>
@@ -1168,13 +1349,13 @@ export default function AdminPage() {
                               a.status === 'active' ? 'bg-[#7a1f2b]/10 border-[#7a1f2b]/20 text-[#7a1f2b]' :
                               a.status === 'sold' ? 'bg-[#7a1f2b]/10 border-[#7a1f2b]/20 text-[#7a1f2b]' :
                               'bg-[#f7f1e7] border-[#e3d5bd] text-[#6b5f52]'
-                            }`}>{a.status}</span>
+                            }`}>{{ active: 'Aktív', sold: 'Eladva', ended: 'Lezárult', cancelled: 'Törölve' }[a.status] ?? a.status}</span>
                           </td>
                           <td className="px-4 py-3 text-[#6b5f52] text-xs">{a.ends_at ? new Date(a.ends_at).toLocaleDateString('hu-HU') : '—'}</td>
                           <td className="px-4 py-3 text-right">
                             <div className="flex items-center justify-end gap-1">
                               {a.listing?.id && (
-                                <button onClick={() => navigate(`/listing/${a.listing!.id}`)}
+                                <button onClick={() => navigate(`/auction/${a.listing!.id}`)}
                                   className="p-1.5 glass-pill rounded-lg text-[#6b5f52] hover:text-[#7a1f2b] transition-colors">
                                   <Eye className="w-3.5 h-3.5" />
                                 </button>
@@ -1244,14 +1425,17 @@ export default function AdminPage() {
                               j.status === 'active' ? 'bg-[#7a1f2b]/10 border-[#7a1f2b]/20 text-[#7a1f2b]' :
                               j.status === 'closed' ? 'bg-[#f7f1e7] border-[#e3d5bd] text-[#6b5f52]' :
                               'bg-[#7a1f2b]/10 border-[#7a1f2b]/20 text-[#7a1f2b]'
-                            }`}>{j.status}</span>
+                            }`}>{{ active: 'Aktív', closed: 'Lezárva', deleted: 'Törölve', expired: 'Lejárt' }[j.status] ?? j.status}</span>
                           </td>
                           <td className="px-4 py-3 text-[#6b5f52] text-xs">{formatRelativeTime(j.created_at)}</td>
                           <td className="px-4 py-3 text-right">
-                            <button onClick={() => deleteJob(j.id)} disabled={actionLoading === j.id}
+                            <div className="flex items-center justify-end gap-1">
+                              <button type="button" aria-label="Álláshirdetés megnyitása" onClick={() => navigate(`/jobs/${j.id}`)} className="p-1.5 glass-pill rounded-lg text-[#6b5f52] hover:text-[#7a1f2b] transition-colors"><Eye className="w-3.5 h-3.5" /></button>
+                              <button type="button" aria-label="Álláshirdetés törlése" onClick={() => deleteJob(j.id)} disabled={actionLoading === j.id}
                               className="p-1.5 glass-pill rounded-lg text-[#7a1f2b] hover:text-[#5f1620] transition-colors disabled:opacity-50">
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
                           </td>
                         </tr>
                       ))}
@@ -1306,10 +1490,13 @@ export default function AdminPage() {
                           <td className="px-4 py-3 text-[#6b5f52] text-xs">{s.experience || '—'}</td>
                           <td className="px-4 py-3 text-[#6b5f52] text-xs">{formatRelativeTime(s.created_at)}</td>
                           <td className="px-4 py-3 text-right">
-                            <button onClick={() => deleteSeeker(s.id)} disabled={actionLoading === s.id}
+                            <div className="flex items-center justify-end gap-1">
+                              <button type="button" aria-label="Álláskereső hirdetés megnyitása" onClick={() => navigate(`/jobs/seeker/${s.id}`)} className="p-1.5 glass-pill rounded-lg text-[#6b5f52] hover:text-[#7a1f2b] transition-colors"><Eye className="w-3.5 h-3.5" /></button>
+                              <button type="button" aria-label="Álláskereső hirdetés törlése" onClick={() => deleteSeeker(s.id)} disabled={actionLoading === s.id}
                               className="p-1.5 glass-pill rounded-lg text-[#7a1f2b] hover:text-[#5f1620] transition-colors disabled:opacity-50">
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
                           </td>
                         </tr>
                       ))}
@@ -1453,59 +1640,6 @@ export default function AdminPage() {
           {/* ── MODERATION TAB ───────────────────────────────────────────── */}
           {tab === 'moderation' && (
             <div className="space-y-6">
-              {/* Pending donations */}
-              <div>
-                <h3 className="text-sm font-bold text-[#211d1a] mb-3 flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-rose-400" />
-                  Jóváhagyásra váró adománygyűjtések
-                  {pendingDonations.length > 0 && (
-                    <span className="px-2 py-0.5 rounded-full bg-[#7a1f2b]/15 text-[#7a1f2b] text-xs font-bold border border-[#7a1f2b]/20">
-                      {pendingDonations.length}
-                    </span>
-                  )}
-                </h3>
-                {pendingDonations.length === 0 ? (
-                  <div className="glass-bubble rounded-2xl p-8 text-center text-[#6b5f52] text-sm">
-                    Nincs jóváhagyásra váró kampány
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    {pendingDonations.map((d: any) => (
-                      <div key={d.id} className="glass-bubble rounded-2xl p-4 flex items-start gap-4">
-                        {d.images?.[0] && (
-                          <img src={d.images[0]} alt="" className="w-16 h-16 rounded-xl object-cover flex-shrink-0" />
-                        )}
-                        <div className="flex-1 min-w-0">
-                          <p className="font-semibold text-[#211d1a] text-sm">{d.title}</p>
-                          <p className="text-xs text-[#6b5f52] mt-0.5 line-clamp-2">{d.description}</p>
-                          <div className="flex items-center gap-3 mt-2 text-xs text-[#6b5f52]">
-                            <span>Szervező: <strong className="text-[#6b5f52]">{d.creator?.full_name || d.creator?.username}</strong></span>
-                            <span>Megbízhatósági szint: <strong className="text-[#6b5f52]">{d.creator?.trust_level ?? 1}</strong></span>
-                            {d.goal_amount > 0 && <span>Cél: <strong className="text-[#7a1f2b]">{d.goal_amount.toLocaleString('hu-HU')} Ft</strong></span>}
-                          </div>
-                        </div>
-                        <div className="flex gap-2 flex-shrink-0">
-                          <button
-                            onClick={() => moderateDonation(d.id, 'active')}
-                            disabled={actionLoading === d.id}
-                            className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#7a1f2b]/15 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/25 transition-all disabled:opacity-50"
-                          >
-                            <CheckCircle className="w-3.5 h-3.5" />Jóváhagy
-                          </button>
-                          <button
-                            onClick={() => moderateDonation(d.id, 'rejected')}
-                            disabled={actionLoading === d.id}
-                            className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#7a1f2b]/15 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/25 transition-all disabled:opacity-50"
-                          >
-                            <XCircle className="w-3.5 h-3.5" />Elutasít
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
               {/* Pending jobs */}
               <div>
                 <h3 className="text-sm font-bold text-[#211d1a] mb-3 flex items-center gap-2">
@@ -1608,93 +1742,6 @@ export default function AdminPage() {
             </div>
           )}
 
-          {/* ── FORUM TAB ─────────────────────────────────────────────────── */}
-          {tab === 'forum' && (
-            <div className="space-y-4">
-              <div className="glass rounded-2xl px-4 py-3 flex items-center gap-3">
-                <Search className="w-4 h-4 text-[#6b5f52] flex-shrink-0" />
-                <input type="text" value={search} onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Téma keresése cím vagy szerző alapján…"
-                  className="flex-1 bg-transparent text-[#211d1a] placeholder-[#6b5f52] focus:outline-none text-sm" />
-                <span className="text-xs text-[#6b5f52] flex-shrink-0">
-                  {forumThreads.filter((t) => !search || t.title.toLowerCase().includes(search.toLowerCase()) || (t.author?.full_name || t.author?.username || '').toLowerCase().includes(search.toLowerCase())).length} db
-                </span>
-              </div>
-
-              <div className="glass rounded-2xl overflow-hidden">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="border-b border-[#e3d5bd] text-[#6b5f52] text-xs">
-                        <th className="text-left px-4 py-3">Cím</th>
-                        <th className="text-left px-4 py-3">Szerző</th>
-                        <th className="text-left px-4 py-3">Kategória</th>
-                        <th className="text-left px-4 py-3">Válaszok</th>
-                        <th className="text-left px-4 py-3">Állapot</th>
-                        <th className="text-left px-4 py-3">Létrehozva</th>
-                        <th className="text-right px-4 py-3">Műveletek</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {forumThreads
-                        .filter((t) => !search || t.title.toLowerCase().includes(search.toLowerCase()) || (t.author?.full_name || t.author?.username || '').toLowerCase().includes(search.toLowerCase()))
-                        .map((t) => (
-                          <tr key={t.id} className="border-b border-[#e3d5bd] hover:bg-[#f7f1e7] transition-colors">
-                            <td className="px-4 py-3 max-w-[220px]">
-                              <div className="flex items-center gap-1.5 flex-wrap">
-                                {t.is_pinned && <Pin className="w-3 h-3 text-[#7a1f2b] flex-shrink-0" />}
-                                {t.is_locked && <Lock className="w-3 h-3 text-[#6b5f52] flex-shrink-0" />}
-                                <p className="font-medium text-[#211d1a] text-xs line-clamp-1">{t.title}</p>
-                              </div>
-                              <p className="text-[10px] text-[#6b5f52] mt-0.5 line-clamp-1">{t.content.slice(0, 60)}...</p>
-                            </td>
-                            <td className="px-4 py-3 text-[#6b5f52] text-xs whitespace-nowrap">{t.author?.full_name || t.author?.username || '—'}</td>
-                            <td className="px-4 py-3 text-[#6b5f52] text-xs">{(t.category as any)?.name || '—'}</td>
-                            <td className="px-4 py-3 text-[#6b5f52] text-xs text-center">{t.reply_count}</td>
-                            <td className="px-4 py-3">
-                              <span className={`text-[10px] px-2 py-0.5 rounded-lg border ${
-                                t.status === 'active' ? 'bg-[#7a1f2b]/10 border-[#7a1f2b]/20 text-[#7a1f2b]' :
-                                'bg-[#f7f1e7] border-[#e3d5bd] text-[#6b5f52]'
-                              }`}>{t.status === 'active' ? 'Aktív' : t.status}</span>
-                            </td>
-                            <td className="px-4 py-3 text-[#6b5f52] text-xs whitespace-nowrap">{formatRelativeTime(t.created_at)}</td>
-                            <td className="px-4 py-3 text-right">
-                              <div className="flex items-center justify-end gap-1">
-                                <button
-                                  onClick={() => adminTogglePin(t)}
-                                  disabled={actionLoading === 'pin-' + t.id}
-                                  title={t.is_pinned ? 'Kitűzés megszüntetése' : 'Kitűzés'}
-                                  className={`p-1.5 glass-pill rounded-lg transition-colors ${t.is_pinned ? 'text-[#7a1f2b] hover:text-[#5f1620]' : 'text-[#6b5f52] hover:text-[#5f1620]'}`}>
-                                  <Pin className="w-3.5 h-3.5" />
-                                </button>
-                                <button
-                                  onClick={() => adminToggleLock(t)}
-                                  disabled={actionLoading === 'lock-' + t.id}
-                                  title={t.is_locked ? 'Zárolás feloldása' : 'Téma zárolása'}
-                                  className={`p-1.5 glass-pill rounded-lg transition-colors ${t.is_locked ? 'text-[#7a1f2b] hover:text-[#7a1f2b]' : 'text-[#6b5f52] hover:text-[#7a1f2b]'}`}>
-                                  <Lock className="w-3.5 h-3.5" />
-                                </button>
-                                <button
-                                  onClick={() => adminDeleteThread(t.id)}
-                                  disabled={actionLoading === t.id}
-                                  title="Téma törlése"
-                                  className="p-1.5 glass-pill rounded-lg text-[#7a1f2b] hover:text-[#5f1620] transition-colors disabled:opacity-50">
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        ))}
-                      {forumThreads.length === 0 && (
-                        <tr><td colSpan={7} className="px-4 py-10 text-center text-[#6b5f52] text-sm">Nincs fórum téma</td></tr>
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-          )}
-
           {/* ── BUG REPORTS TAB ───────────────────────────────────────────── */}
           {tab === 'bugreports' && (
             <div className="space-y-4">
@@ -1716,7 +1763,7 @@ export default function AdminPage() {
                 if (items.length === 0) return null;
 
                 const statusMeta: Record<string, { label: string; color: string; dot: string }> = {
-                  open:        { label: 'Nyitott',      color: 'text-[#7a1f2b]', dot: 'bg-amber-400' },
+                  open:        { label: 'Nyitott',      color: 'text-[#7a1f2b]', dot: 'bg-[#7a1f2b]' },
                   in_progress: { label: 'Folyamatban',  color: 'text-[#7a1f2b]',   dot: 'bg-[#7a1f2b]' },
                   resolved:    { label: 'Megoldva',     color: 'text-[#7a1f2b]', dot: 'bg-[#7a1f2b]' },
                   closed:      { label: 'Lezárva',      color: 'text-[#6b5f52]',  dot: 'bg-[#6b5f52]' },
@@ -1777,70 +1824,154 @@ export default function AdminPage() {
 
           {tab === 'developer' && isDeveloper && <DeveloperStudioTab />}
 
-          {/* ── SHOPS TAB ─────────────────────────────────────────────────── */}
-          {tab === 'shops' && (
-            <div className="space-y-4">
-              <div className="glass rounded-2xl px-4 py-3 flex items-center gap-3">
-                <Search className="w-4 h-4 text-[#6b5f52] flex-shrink-0" />
-                <input type="text" value={search} onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Bolt neve vagy helyszín…"
-                  className="flex-1 bg-transparent text-[#211d1a] placeholder-[#6b5f52] focus:outline-none text-sm" />
-                <span className="text-xs text-[#6b5f52] flex-shrink-0">{shops.filter((s) => !search || s.name?.toLowerCase().includes(search.toLowerCase()) || s.location?.toLowerCase().includes(search.toLowerCase())).length} db</span>
-              </div>
-              <div className="glass rounded-2xl overflow-hidden">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="border-b border-[#e3d5bd] text-[#6b5f52] text-xs">
-                        <th className="text-left px-4 py-3">Bolt neve</th>
-                        <th className="text-left px-4 py-3">Tulajdonos</th>
-                        <th className="text-left px-4 py-3">Helyszín</th>
-                        <th className="text-left px-4 py-3">Kategória</th>
-                        <th className="text-left px-4 py-3">Állapot</th>
-                        <th className="text-right px-4 py-3">Műveletek</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {shops
-                        .filter((s) => !search || s.name?.toLowerCase().includes(search.toLowerCase()) || s.location?.toLowerCase().includes(search.toLowerCase()))
-                        .map((s) => (
-                          <tr key={s.id} className="border-b border-[#e3d5bd] hover:bg-[#f7f1e7] transition-colors">
-                            <td className="px-4 py-3">
-                              <p className="font-medium text-[#211d1a] text-xs truncate max-w-[180px]">{s.name}</p>
-                              <p className="text-[10px] text-[#6b5f52]">/{s.slug}</p>
-                            </td>
-                            <td className="px-4 py-3 text-[#6b5f52] text-xs">{s.owner?.full_name || s.owner?.username || '—'}</td>
-                            <td className="px-4 py-3 text-[#6b5f52] text-xs truncate max-w-[120px]">{s.location || '—'}</td>
-                            <td className="px-4 py-3 text-[#6b5f52] text-xs">{s.category || '—'}</td>
-                            <td className="px-4 py-3">
-                              <span className={`text-[10px] px-2 py-0.5 rounded-lg border ${
-                                s.is_active
-                                  ? 'bg-[#7a1f2b]/10 border-[#7a1f2b]/20 text-[#7a1f2b]'
-                                  : 'bg-[#f7f1e7] border-[#e3d5bd] text-[#6b5f52]'
-                              }`}>{s.is_active ? 'Aktív' : 'Inaktív'}</span>
-                              {s.is_verified && (
-                                <span className="ml-1 text-[10px] px-2 py-0.5 rounded-lg border bg-[#7a1f2b]/10 border-[#7a1f2b]/20 text-[#7a1f2b]">Admin által jóváhagyott</span>
-                              )}
-                            </td>
-                            <td className="px-4 py-3 text-right">
-                              <div className="flex items-center justify-end gap-1">
-                                <button onClick={() => navigate(`/shops/${s.slug}`)}
-                                  className="p-1.5 glass-pill rounded-lg text-[#6b5f52] hover:text-[#7a1f2b] transition-colors">
-                                  <Eye className="w-3.5 h-3.5" />
-                                </button>
-                                <button onClick={() => deleteShop(s.id)} disabled={actionLoading === s.id}
-                                  className="p-1.5 glass-pill rounded-lg text-[#7a1f2b] hover:text-[#5f1620] transition-colors disabled:opacity-50">
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        ))}
-                    </tbody>
-                  </table>
-                  {shops.filter((s) => !search || s.name?.toLowerCase().includes(search.toLowerCase()) || s.location?.toLowerCase().includes(search.toLowerCase())).length === 0 && (
-                    <div className="py-12 text-center text-[#6b5f52] text-sm">{search ? 'Nincs a keresésnek megfelelő bolt.' : 'Nincsenek boltok'}</div>
+          {tab === 'businesses' && (
+            <div className="space-y-6">
+              <div className="space-y-3">
+                <h2 className="font-serif font-bold text-[#211d1a] flex items-center gap-2">
+                  <Building2 className="w-5 h-5 text-[#7a1f2b]" /> Ellenőrzési kérelmek
+                  {businessApps.filter((app) => app.status === 'pending').length > 0 && (
+                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#7a1f2b]/15 text-[#7a1f2b] font-semibold">
+                      {businessApps.filter((app) => app.status === 'pending').length} függőben
+                    </span>
                   )}
+                </h2>
+                {businessApps.length === 0 ? (
+                  <div className="glass rounded-2xl p-8 text-center text-[#6b5f52]">Nincsenek vállalkozói ellenőrzési kérelmek.</div>
+                ) : (
+                  <div className="space-y-2">
+                    {businessApps.map((app) => (
+                      <div key={app.id} className="glass rounded-2xl p-4 flex flex-wrap items-start gap-4">
+                        <div className="flex-1 min-w-[220px]">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <p className="font-medium text-[#211d1a] text-sm">
+                              {app.applicant?.full_name || app.applicant?.username || 'Felhasználó'}
+                            </p>
+                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#f7f1e7] border border-[#e3d5bd] text-[#6b5f52] font-semibold">
+                              {BUSINESS_TYPE_LABELS[app.business_type] ?? app.business_type}
+                            </span>
+                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#7a1f2b]/15 text-[#7a1f2b] font-semibold">
+                              {app.status === 'pending' ? 'Függőben' : app.status === 'approved' ? 'Jóváhagyva' : 'Elutasítva'}
+                            </span>
+                          </div>
+                          {app.message && <p className="text-xs text-[#6b5f52] mt-1 leading-relaxed">{app.message}</p>}
+                          <p className="text-xs text-[#6b5f52] mt-1">{new Date(app.created_at).toLocaleDateString('hu-HU')}</p>
+                        </div>
+                        {app.status === 'pending' && (
+                          <div className="flex gap-2 flex-shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => reviewBusinessApp(app, true)}
+                              disabled={actionLoading === app.id}
+                              className="flex min-h-[44px] items-center gap-1 px-3 py-1.5 rounded-xl bg-[#7a1f2b] text-white text-xs font-semibold disabled:opacity-50"
+                            >
+                              <CheckCircle className="w-3.5 h-3.5" /> Ellenőrzött jelzés
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => reviewBusinessApp(app, false)}
+                              disabled={actionLoading === app.id}
+                              className="flex min-h-[44px] items-center gap-1 px-3 py-1.5 rounded-xl border border-[#e3d5bd] bg-[#fffdf8] text-[#7a1f2b] text-xs font-semibold disabled:opacity-50"
+                            >
+                              <XCircle className="w-3.5 h-3.5" /> Elutasítás
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="space-y-3">
+                <h2 className="font-serif font-bold text-[#211d1a] flex items-center gap-2">
+                  <Building2 className="w-5 h-5 text-[#7a1f2b]" /> Vállalkozásprofilok
+                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#e3d5bd] text-[#6b5f52] font-semibold">{businesses.length} db</span>
+                </h2>
+                <div className="glass rounded-2xl px-4 py-3 flex items-center gap-3">
+                  <Search className="w-4 h-4 text-[#6b5f52] flex-shrink-0" />
+                  <input
+                    type="text"
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                    placeholder="Vállalkozás neve vagy települése…"
+                    className="flex-1 bg-transparent text-[#211d1a] placeholder-[#6b5f52] focus:outline-none text-sm"
+                  />
+                  <span className="text-xs text-[#6b5f52] flex-shrink-0">
+                    {businesses.filter((business) => !search || business.name.toLowerCase().includes(search.toLowerCase()) || business.location?.toLowerCase().includes(search.toLowerCase())).length} db
+                  </span>
+                </div>
+                <div className="glass rounded-2xl overflow-hidden">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm">
+                      <thead>
+                        <tr className="border-b border-[#e3d5bd] text-[#6b5f52] text-xs">
+                          <th className="text-left px-4 py-3">Vállalkozás</th>
+                          <th className="text-left px-4 py-3">Tulajdonos</th>
+                          <th className="text-left px-4 py-3">Település</th>
+                          <th className="text-left px-4 py-3">Típus</th>
+                          <th className="text-left px-4 py-3">Állapot</th>
+                          <th className="text-right px-4 py-3">Műveletek</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {businesses
+                          .filter((business) => !search || business.name.toLowerCase().includes(search.toLowerCase()) || business.location?.toLowerCase().includes(search.toLowerCase()))
+                          .map((business) => (
+                            <tr key={business.id} className="border-b border-[#e3d5bd] hover:bg-[#f7f1e7] transition-colors">
+                              <td className="px-4 py-3">
+                                <p className="font-medium text-[#211d1a] text-xs truncate max-w-[200px]">{business.name}</p>
+                                <p className="text-[10px] text-[#6b5f52]">{formatRelativeTime(business.created_at)}</p>
+                              </td>
+                              <td className="px-4 py-3 text-[#6b5f52] text-xs">{business.owner?.full_name || business.owner?.username || '—'}</td>
+                              <td className="px-4 py-3 text-[#6b5f52] text-xs truncate max-w-[140px]">{business.location || '—'}</td>
+                              <td className="px-4 py-3 text-[#6b5f52] text-xs">{BUSINESS_TYPE_LABELS[business.business_type] ?? business.business_type}</td>
+                              <td className="px-4 py-3">
+                                <span className={`text-[10px] px-2 py-0.5 rounded-lg border ${business.is_active ? 'bg-[#7a1f2b]/10 border-[#7a1f2b]/20 text-[#7a1f2b]' : 'bg-[#f7f1e7] border-[#e3d5bd] text-[#6b5f52]'}`}>
+                                  {business.is_active ? 'Aktív' : 'Elrejtve'}
+                                </span>
+                                {business.is_verified && (
+                                  <span className="ml-1 text-[10px] px-2 py-0.5 rounded-lg border bg-[#7a1f2b]/10 border-[#7a1f2b]/20 text-[#7a1f2b]">Ellenőrzött</span>
+                                )}
+                              </td>
+                              <td className="px-4 py-3 text-right">
+                                <div className="flex items-center justify-end gap-1">
+                                  <button
+                                    type="button"
+                                    aria-label={`${business.name} profiljának megnyitása`}
+                                    onClick={() => navigate(`/helyi-vallalkozasok/${business.slug || business.id}`)}
+                                    className="flex min-h-[44px] min-w-[44px] items-center justify-center glass-pill rounded-lg text-[#6b5f52] hover:text-[#7a1f2b] transition-colors"
+                                  >
+                                    <Eye className="w-3.5 h-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setBusinessActive(business, !business.is_active)}
+                                    disabled={actionLoading === business.id}
+                                    className="min-h-[44px] rounded-lg border border-[#e3d5bd] bg-[#fffdf8] px-2.5 text-[11px] font-semibold text-[#7a1f2b] disabled:opacity-50"
+                                  >
+                                    {business.is_active ? 'Elrejtés' : 'Újra aktív'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    aria-label={`${business.name} törlése`}
+                                    onClick={() => deleteBusiness(business)}
+                                    disabled={actionLoading === business.id}
+                                    className="flex min-h-[44px] min-w-[44px] items-center justify-center glass-pill rounded-lg text-[#7a1f2b] hover:text-[#5f1620] transition-colors disabled:opacity-50"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                      </tbody>
+                    </table>
+                    {businesses.filter((business) => !search || business.name.toLowerCase().includes(search.toLowerCase()) || business.location?.toLowerCase().includes(search.toLowerCase())).length === 0 && (
+                      <div className="py-12 text-center text-[#6b5f52] text-sm">
+                        {search ? 'Nincs a keresésnek megfelelő vállalkozás.' : 'Nincsenek vállalkozásprofilok.'}
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>
@@ -1853,7 +1984,7 @@ export default function AdminPage() {
 }
 
 // ── User Row ──────────────────────────────────────────────────────────────────
-function UserRow({ u, currentUserId, isSuperAdmin, actionLoading, onBan, onVerify, onAdmin, onShopOwner, onLevel, onAiAccess, navigate }: {
+function UserRow({ u, currentUserId, isSuperAdmin, actionLoading, onBan, onVerify, onAdmin, onLevel, onAiAccess, navigate }: {
   u: Profile;
   currentUserId: string;
   isSuperAdmin: boolean;
@@ -1861,17 +1992,16 @@ function UserRow({ u, currentUserId, isSuperAdmin, actionLoading, onBan, onVerif
   onBan: (id: string, ban: boolean) => void;
   onVerify: (id: string, v: boolean) => void;
   onAdmin: (id: string, v: boolean) => void;
-  onShopOwner: (id: string, v: boolean) => void;
   onLevel: (u: Profile) => void;
   onAiAccess: (id: string, v: boolean) => void;
   navigate: (path: string) => void;
 }) {
   const isCurrentUser = u.id === currentUserId;
   const canModify = !isCurrentUser && !u.is_super_admin;
-  const lvl = u.level ?? 1;
+  const lvl = Math.min(5, Math.max(1, u.level ?? 1));
 
   return (
-    <div className={`px-4 py-3 flex items-center gap-3 flex-wrap transition-colors ${u.is_banned ? 'bg-[#7a1f2b]/3' : 'hover:bg-white/[0.015]'}`}>
+    <div className={`px-4 py-3 flex items-center gap-3 flex-wrap transition-colors ${u.is_banned ? 'bg-[#7a1f2b]/3' : 'hover:bg-[#f7f1e7]'}`}>
       {/* Identity — clickable to profile */}
       <div className="flex-1 min-w-[160px]">
         <div className="flex items-center gap-1.5 flex-wrap mb-0.5">
@@ -1883,7 +2013,7 @@ function UserRow({ u, currentUserId, isSuperAdmin, actionLoading, onBan, onVerif
           </button>
           {u.is_super_admin && <span className="text-[9px] font-bold text-[#7a1f2b] bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 px-1.5 py-0.5 rounded-md">Szuperadmin</span>}
           {u.is_admin && !u.is_super_admin && <span className="text-[9px] font-bold text-[#7a1f2b] bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 px-1.5 py-0.5 rounded-md">ADMIN</span>}
-          {u.is_shop_owner && <span className="text-[9px] font-bold text-[#7a1f2b] bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 px-1.5 py-0.5 rounded-md flex items-center gap-0.5"><Store className="w-2.5 h-2.5" />BOLT</span>}
+          {u.is_business_owner && <span className="text-[9px] font-bold text-[#7a1f2b] bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 px-1.5 py-0.5 rounded-md flex items-center gap-0.5"><Building2 className="w-2.5 h-2.5" />VÁLLALKOZÁS</span>}
           {u.ai_access && <span className="text-[9px] font-bold text-[#7a1f2b] bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 px-1.5 py-0.5 rounded-md flex items-center gap-0.5"><Wifi className="w-2.5 h-2.5" />AI</span>}
           {u.is_banned && <span className="text-[9px] font-bold text-[#7a1f2b] bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 px-1.5 py-0.5 rounded-md flex items-center gap-0.5"><Ban className="w-2.5 h-2.5" />TILTOTT</span>}
           {u.verified && <span className="text-[9px] font-bold text-[#7a1f2b] bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 px-1.5 py-0.5 rounded-md flex items-center gap-0.5"><CheckCircle className="w-2.5 h-2.5" />Ellenőrzött</span>}
@@ -1922,28 +2052,15 @@ function UserRow({ u, currentUserId, isSuperAdmin, actionLoading, onBan, onVerif
                   <ShieldCheck className="w-3.5 h-3.5" />
                 </button>
           )}
-          {isSuperAdmin && (
-            u.is_shop_owner
-              ? <button onClick={() => onShopOwner(u.id, false)} disabled={actionLoading === u.id + '-shop'}
-                  title="Bolt jog elvétele"
-                  className="p-1.5 rounded-lg bg-[#7a1f2b]/10 hover:bg-[#f7f1e7] text-[#7a1f2b] hover:text-[#7a1f2b] transition-colors disabled:opacity-40">
-                  <Store className="w-3.5 h-3.5" />
-                </button>
-              : <button onClick={() => onShopOwner(u.id, true)} disabled={actionLoading === u.id + '-shop'}
-                  title="Bolt jog adása"
-                  className="p-1.5 rounded-lg bg-[#f7f1e7] hover:bg-[#7a1f2b]/10 text-[#6b5f52] hover:text-[#7a1f2b] transition-colors disabled:opacity-40">
-                  <Store className="w-3.5 h-3.5" />
-                </button>
-          )}
           {canModify && (
             u.ai_access
               ? <button onClick={() => onAiAccess(u.id, false)} disabled={actionLoading === u.id + '-ai'}
-                  title="AI jog elvétele"
+                  title="AI-hirdetéssegítő jog elvétele"
                   className="p-1.5 rounded-lg bg-[#7a1f2b]/10 hover:bg-[#f7f1e7] text-[#7a1f2b] hover:text-[#7a1f2b] transition-colors disabled:opacity-40">
                   <Wifi className="w-3.5 h-3.5" />
                 </button>
               : <button onClick={() => onAiAccess(u.id, true)} disabled={actionLoading === u.id + '-ai'}
-                  title="AI jog adása"
+                  title="AI-hirdetéssegítő jog adása"
                   className="p-1.5 rounded-lg bg-[#f7f1e7] hover:bg-[#7a1f2b]/10 text-[#6b5f52] hover:text-[#7a1f2b] transition-colors disabled:opacity-40">
                   <Wifi className="w-3.5 h-3.5" />
                 </button>
@@ -2067,7 +2184,7 @@ function BugReportAdminCard({ report, actionLoading, onUpdate, onDelete }: {
       </div>
 
       {expanded && (
-        <div className="border-t border-[#e3d5bd] p-4 space-y-3 bg-white/[0.01]">
+        <div className="border-t border-[#e3d5bd] p-4 space-y-3 bg-[#f7f1e7]">
           <div>
             <p className="text-[10px] text-[#6b5f52] uppercase tracking-wider mb-1">Leírás</p>
             <p className="text-xs text-[#6b5f52] leading-relaxed whitespace-pre-wrap">{report.description}</p>
@@ -2114,8 +2231,8 @@ function ReportCard({ report, actionLoading, onResolve, onBan }: {
               report.status === 'pending' ? 'bg-[#7a1f2b]/10 border-[#7a1f2b]/20 text-[#7a1f2b]' :
               report.status === 'resolved' ? 'bg-[#7a1f2b]/10 border-[#7a1f2b]/20 text-[#7a1f2b]' :
               'bg-[#f7f1e7] border-[#e3d5bd] text-[#6b5f52]'
-            }`}>{report.status}</span>
-            <span className="text-[10px] glass-pill px-2 py-0.5 rounded-lg text-[#6b5f52]">{report.reason}</span>
+            }`}>{{ pending: 'Függőben', reviewed: 'Átnézve', resolved: 'Megoldva', dismissed: 'Elutasítva' }[report.status] ?? report.status}</span>
+            <span className="text-[10px] glass-pill px-2 py-0.5 rounded-lg text-[#6b5f52]">{{ spam: 'Spam', scam: 'Csalásgyanú', inappropriate: 'Nem megfelelő tartalom', duplicate: 'Duplikált', offensive: 'Sértő tartalom', other: 'Egyéb' }[report.reason] ?? report.reason}</span>
             <span className="text-[10px] text-[#6b5f52]">{formatRelativeTime(report.created_at)}</span>
           </div>
           <p className="text-xs text-[#211d1a]">

@@ -54,6 +54,7 @@ export default function CreateAuctionPage() {
     setUploading(true);
     const newUrls: string[] = [];
     let failed = 0;
+    try {
     for (const file of accepted) {
       const ext = imageExtension(file);
       const path = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
@@ -62,6 +63,9 @@ export default function CreateAuctionPage() {
         const { data: u } = supabase.storage.from('listing-images').getPublicUrl(path);
         newUrls.push(u.publicUrl);
       } else failed++;
+    }
+    } catch {
+      failed++;
     }
     setImageUrls((prev) => [...prev, ...newUrls].slice(0, 8));
     setUploading(false);
@@ -79,7 +83,7 @@ export default function CreateAuctionPage() {
       return;
     }
     setLoading(true);
-
+    try {
     const endsAt = new Date(Date.now() + durationHours * 3600 * 1000).toISOString();
 
     // Create listing first
@@ -126,6 +130,9 @@ export default function CreateAuctionPage() {
       showToast('error', 'Nem sikerült elindítani', 'Kérjük, próbáld újra pár perc múlva.');
     } else {
       navigate(`/auction/${listing.id}`);
+    }
+    } catch {
+      showToast('error', 'Nem sikerült elindítani', 'Ellenőrizd a kapcsolatot, és próbáld újra.');
     }
     setLoading(false);
   }

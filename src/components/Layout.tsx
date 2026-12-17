@@ -85,7 +85,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
   function handleSearch(e: React.FormEvent) {
     e.preventDefault();
-    if (searchQ.trim()) navigate(`/search?q=${encodeURIComponent(searchQ.trim())}`);
+    navigate(searchQ.trim() ? `/search?q=${encodeURIComponent(searchQ.trim())}` : '/search');
   }
 
   return (

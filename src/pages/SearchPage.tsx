@@ -23,6 +23,15 @@ import {
   matchesSavedSearch, SAVED_SEARCH_EVENT,
 } from '../lib/savedSearch';
 
+// Szerveroldali lapozás: egy oldalnyi találat töltődik, a "További
+// hirdetések" gomb range()-dzsel kéri a következőt — nincs kemény
+// limit, ami találatokat rejtene el.
+const PAGE_SIZE = 60;
+// Távolságszűrőnél a szűrés/rendezés kliensoldali, ezért ott az összes
+// egyező sort kell végiglapozni (chunkonként), különben a sugáron
+// belüli, de az első oldalon kívüli hirdetés sosem jelenne meg.
+const NEAR_FETCH_CHUNK = 500;
+
 const TYPE_FILTERS = [
   { value: '', label: 'Minden' },
   { value: 'regular', label: 'Hirdetések' },
@@ -218,7 +227,9 @@ export default function SearchPage() {
   const [categoriesLoaded, setCategoriesLoaded] = useState(false);
   const [dismissedAlerts, setDismissedAlerts] = useState<Set<string>>(new Set());
   const [alertsVersion, setAlertsVersion] = useState(0);
-  const [visibleCount, setVisibleCount] = useState(60);
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [loadMoreError, setLoadMoreError] = useState('');
   const [priceDropEnabled, setPriceDropEnabled] = useState(() => loadNotificationPrefs().priceDrop);
   const [savedSearchEnabled, setSavedSearchEnabled] = useState(() => loadNotificationPrefs().savedSearch);
   const requestSeq = useRef(0);
@@ -270,61 +281,102 @@ export default function SearchPage() {
     };
   }, []);
 
-  useEffect(() => { setVisibleCount(60); }, [query, categorySlug, locationFilter, nearSettlement, radiusKm, minPrice, maxPrice, sortBy, statusFilter, typeFilter]);
-  useEffect(() => { const t=setTimeout(fetchListings,350); return ()=>clearTimeout(t); }, [query, categorySlug, locationFilter, nearSettlement, radiusKm, minPrice, maxPrice, sortBy, statusFilter, typeFilter]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setVisibleCount(PAGE_SIZE); setLoadMoreError(''); }, [query, categorySlug, locationFilter, nearSettlement, radiusKm, minPrice, maxPrice, sortBy, statusFilter, typeFilter]);
+  useEffect(() => { const t=setTimeout(() => fetchListings(0),350); return ()=>clearTimeout(t); }, [query, categorySlug, locationFilter, nearSettlement, radiusKm, minPrice, maxPrice, sortBy, statusFilter, typeFilter]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  async function fetchListings() {
+  /**
+   * offset=0: új keresés (első oldal). offset>0: következő oldal
+   * hozzáfűzése range()-dzsel. Távolságszűrőnél minden egyező sort
+   * végiglapozunk chunkonként, és utána szűrünk/rendezünk távolságra.
+   */
+  async function fetchListings(offset = 0) {
     const seq = ++requestSeq.current;
-    setLoading(true);
-    let dbQuery = supabase
-      .from('listings')
-      .select('*, seller:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at), auction:auctions(*)')
-      .neq('status', 'deleted');
-    // Típusszűrő: alapból sima + közösségi hirdetések (állás/aukció külön oldalon).
-    if (typeFilter === 'community') {
-      dbQuery = dbQuery.in('listing_type', COMMUNITY_TYPES.map((t) => t.type));
-    } else if (typeFilter) {
-      dbQuery = dbQuery.eq('listing_type', typeFilter);
-    } else {
-      dbQuery = dbQuery.in('listing_type', ['regular', ...COMMUNITY_TYPES.map((t) => t.type)]);
+    const append = offset > 0;
+    if (append) { setLoadingMore(true); setLoadMoreError(''); } else setLoading(true);
+
+    // Érvénytelen ársávnál nincs értelme lekérdezni: üres találat +
+    // a panelben már látható hibaüzenet.
+    const minP = parseFloat(minPrice); const maxP = parseFloat(maxPrice);
+    const priceInvalid =
+      (minPrice && (!Number.isFinite(minP) || minP < 0)) ||
+      (maxPrice && (!Number.isFinite(maxP) || maxP < 0)) ||
+      (minPrice && maxPrice && minP > maxP);
+    if (priceInvalid) {
+      setListings([]); setTotalCount(0); setError('');
+      setLoading(false); setLoadingMore(false);
+      return;
     }
 
-    if (statusFilter) dbQuery = dbQuery.eq('status', statusFilter);
-    const safeQuery = query.trim().replace(/[%_,()*\\]/g, ' '); if (safeQuery) dbQuery = dbQuery.or(`title.ilike.%${safeQuery}%,description.ilike.%${safeQuery}%`);
-
+    // Kategória + összes leszármazott alkategória (nem csak egy szint).
+    let categoryIds: string[] | null = null;
     if (categorySlug) {
       let cats = categories;
       if (cats.length === 0) {
         const { data } = await supabase.from('categories').select('*').order('sort_order');
         cats = data || [];
+        if (seq !== requestSeq.current) return;
       }
       const cat = cats.find((c) => c.slug === categorySlug);
       if (cat) {
-        const childIds = cats.filter((c) => c.parent_id === cat.id).map((c) => c.id);
-        const ids = [cat.id, ...childIds];
-        dbQuery = dbQuery.in('category_id', ids);
+        categoryIds = [cat.id];
+        for (let i = 0; i < categoryIds.length; i += 1) {
+          for (const child of cats) {
+            if (child.parent_id === categoryIds[i] && !categoryIds.includes(child.id)) {
+              categoryIds.push(child.id);
+            }
+          }
+        }
       }
     }
 
-    if (locationFilter) dbQuery = dbQuery.ilike('location', `%${locationFilter.replace(/[%_]/g, ' ')}%`);
-    const minP = parseFloat(minPrice); const maxP = parseFloat(maxPrice);
-    if (minPrice && Number.isFinite(minP) && minP >= 0) dbQuery = dbQuery.gte('price', minP);
-    if (maxPrice && Number.isFinite(maxP) && maxP >= 0) dbQuery = dbQuery.lte('price', maxP);
+    const buildQuery = () => {
+      let dbQuery = supabase
+        .from('listings')
+        .select('*, seller:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at), auction:auctions(*)', { count: 'exact' })
+        .neq('status', 'deleted');
+      // Típusszűrő: alapból sima + közösségi hirdetések (állás/aukció külön oldalon).
+      if (typeFilter === 'community') {
+        dbQuery = dbQuery.in('listing_type', COMMUNITY_TYPES.map((t) => t.type));
+      } else if (typeFilter) {
+        dbQuery = dbQuery.eq('listing_type', typeFilter);
+      } else {
+        dbQuery = dbQuery.in('listing_type', ['regular', ...COMMUNITY_TYPES.map((t) => t.type)]);
+      }
+      if (statusFilter) dbQuery = dbQuery.eq('status', statusFilter);
+      const safeQuery = query.trim().replace(/[%_,()*\\]/g, ' ');
+      if (safeQuery) dbQuery = dbQuery.or(`title.ilike.%${safeQuery}%,description.ilike.%${safeQuery}%`);
+      if (categoryIds) dbQuery = dbQuery.in('category_id', categoryIds);
+      if (locationFilter) dbQuery = dbQuery.ilike('location', `%${locationFilter.replace(/[%_]/g, ' ')}%`);
+      if (minPrice) dbQuery = dbQuery.gte('price', minP);
+      if (maxPrice) dbQuery = dbQuery.lte('price', maxP);
+      switch (sortBy) {
+        case 'price-asc': dbQuery = dbQuery.order('price', { ascending: true }); break;
+        case 'price-desc': dbQuery = dbQuery.order('price', { ascending: false }); break;
+        case 'popular': dbQuery = dbQuery.order('views', { ascending: false, nullsFirst: false }); break;
+        default: dbQuery = dbQuery.order('created_at', { ascending: false });
+      }
+      // Másodlagos rendezés: azonos ár/dátum/megtekintés esetén se
+      // duplikálódjon vagy maradjon ki sor két oldal között.
+      return dbQuery.order('id', { ascending: true });
+    };
 
-    switch (sortBy) {
-      case 'price-asc': dbQuery = dbQuery.order('price', { ascending: true }); break;
-      case 'price-desc': dbQuery = dbQuery.order('price', { ascending: false }); break;
-      case 'popular': dbQuery = dbQuery.order('views', { ascending: false }); break;
-      default: dbQuery = dbQuery.order('created_at', { ascending: false });
-    }
-
-    const { data, error: dbError } = await dbQuery.limit(200);
-    if (seq !== requestSeq.current) return; // elavult válasz, újabb keresés fut
-    setError(dbError ? 'A keresés most nem sikerült. Próbáld újra.' : '');
-    let rows = (data || []).map(normalizeListingAuction);
     const center = findSettlement(nearSettlement);
     if (center) {
-      rows = rows
+      // Távolságra szűrni csak a teljes egyező halmazon lehet helyesen.
+      const all: Listing[] = [];
+      for (let from = 0; ; from += NEAR_FETCH_CHUNK) {
+        const { data, error: dbError } = await buildQuery().range(from, from + NEAR_FETCH_CHUNK - 1);
+        if (seq !== requestSeq.current) return;
+        if (dbError) {
+          setError('A keresés most nem sikerült. Próbáld újra.');
+          setListings([]); setTotalCount(0); setLoading(false); setLoadingMore(false);
+          return;
+        }
+        const chunk = (data || []).map(normalizeListingAuction);
+        all.push(...chunk);
+        if (chunk.length < NEAR_FETCH_CHUNK) break;
+      }
+      const rows = all
         .map((listing) => {
           const fallback = listing.settlement ? findSettlement(listing.settlement) : undefined;
           const lat = (listing as any).latitude ?? listing.lat ?? fallback?.lat;
@@ -335,10 +387,46 @@ export default function SearchPage() {
         .filter(({ km }) => km <= radiusKm)
         .sort((a, b) => a.km - b.km)
         .map(({ listing }) => listing);
+      setError('');
+      setTotalCount(rows.length);
+      setListings(rows);
+      setLoading(false); setLoadingMore(false);
+      return;
     }
-    setTotalCount(rows.length);
-    setListings(rows);
-    setLoading(false);
+
+    const { data, error: dbError, count } = await buildQuery().range(offset, offset + PAGE_SIZE - 1);
+    if (seq !== requestSeq.current) return; // elavult válasz, újabb keresés fut
+    if (dbError) {
+      if (append) {
+        // A már betöltött találatok maradnak, csak a folytatás hibázott.
+        setLoadMoreError('A további hirdetések betöltése nem sikerült.');
+      } else {
+        setError('A keresés most nem sikerült. Próbáld újra.');
+        setListings([]); setTotalCount(0);
+      }
+      setLoading(false); setLoadingMore(false);
+      return;
+    }
+    const rows = (data || []).map(normalizeListingAuction);
+    setError('');
+    setTotalCount(count ?? (append ? listings.length + rows.length : rows.length));
+    setListings((prev) => {
+      if (!append) return rows;
+      const seen = new Set(prev.map((l) => l.id));
+      return [...prev, ...rows.filter((l) => !seen.has(l.id))];
+    });
+    setLoading(false); setLoadingMore(false);
+  }
+
+  const shownCount = Math.min(visibleCount, listings.length);
+  const hasMore = shownCount < totalCount;
+  function loadMore() {
+    if (loadingMore) return;
+    setVisibleCount((c) => c + PAGE_SIZE);
+    // Ha a betöltött sorok már mind látszanak, a következő szervertoldalt kérjük.
+    if (visibleCount >= listings.length && listings.length < totalCount) {
+      fetchListings(listings.length);
+    }
   }
 
   function clearFilters() {
@@ -471,7 +559,7 @@ export default function SearchPage() {
       <WorldZonePageHeader
         zoneId="marketplace"
         title="Hirdetések"
-        meta={[{ label: totalCount > visibleCount ? 'első találat' : 'találat', value: loading ? '…' : Math.min(visibleCount, listings.length) }]}
+        meta={[{ label: totalCount > shownCount ? 'első találat' : 'találat', value: loading ? '…' : shownCount }]}
         showLiveCount={false}
         actions={
           user ? (
@@ -766,14 +854,14 @@ export default function SearchPage() {
       {/* Results */}
       <div>
         <p role={error ? 'alert' : 'status'} className="text-sm text-zinc-500 mb-4">
-          {error || categoryWarning || (nearSettlement && !findSettlement(nearSettlement) ? `„${nearSettlement}” település nem található a listában, ezért a távolságszűrő nem aktív. Válassz települést a listából.` : loading ? 'Keresés…' : totalCount > visibleCount ? `Első ${Math.min(visibleCount, listings.length)} találat (összesen ${totalCount}${totalCount >= 200 ? '+' : ''})` : `${listings.length} hirdetés`)}
+          {error || categoryWarning || (nearSettlement && !findSettlement(nearSettlement) ? `„${nearSettlement}” település nem található a listában, ezért a távolságszűrő nem aktív. Válassz települést a listából.` : loading ? 'Keresés…' : totalCount > shownCount ? `Első ${shownCount} találat (összesen ${totalCount})` : `${totalCount} hirdetés`)}
         </p>
         {error && !loading ? (
           <div className="text-center py-16 glass rounded-3xl px-4">
             <div className="mx-auto mb-3 flex justify-center"><PiacLogo variant="icon" alt="" className="h-14 w-14 rounded-2xl object-cover" /></div>
             <p className="text-lg font-medium">A keresés most nem sikerült.</p>
             <p className="text-sm mt-1 text-zinc-500">Ez betöltési hiba, nem azt jelenti, hogy nincs hirdetés.</p>
-            <button type="button" onClick={fetchListings} className="mt-4 rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Újrapróbálom</button>
+            <button type="button" onClick={() => fetchListings(0)} className="mt-4 rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Újrapróbálom</button>
           </div>
         ) : loading ? (
           <div role="status" aria-label="Hirdetések betöltése" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -790,15 +878,24 @@ export default function SearchPage() {
         ) : listings.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {listings.slice(0, visibleCount).map((listing) => (
-              <ListingCard key={listing.id} listing={listing} distanceKm={listingDistance(listing)} />
+              // A kártya egésze navigál; a kattintás egyben megtekintés.
+              <div key={listing.id} className="min-w-0">
+                <ListingCard listing={listing} distanceKm={listingDistance(listing)} />
+              </div>
             ))}
           </div>
         ) : null}
-        {!loading && !error && listings.length > visibleCount && (
+        {!loading && !error && hasMore && (
           <div className="mt-6 text-center">
-            <button type="button" onClick={() => setVisibleCount((c) => c + 60)} className="rounded-full bg-[#7a1f2b] px-6 py-3 text-sm font-bold text-white">
-              További hirdetések ({listings.length - visibleCount} maradt)
+            <button type="button" onClick={loadMore} disabled={loadingMore} className="rounded-full bg-[#7a1f2b] px-6 py-3 text-sm font-bold text-white disabled:opacity-60">
+              {loadingMore ? 'Betöltés…' : `További hirdetések (${totalCount - shownCount} maradt)`}
             </button>
+            {loadMoreError && (
+              <p role="alert" className="mt-2 text-sm font-medium text-[#b42318]">
+                {loadMoreError}{' '}
+                <button type="button" onClick={loadMore} className="font-bold underline">Újrapróbálom</button>
+              </p>
+            )}
           </div>
         )}
         {!loading && !error && listings.length === 0 && (

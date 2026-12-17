@@ -143,6 +143,9 @@ export default function DiscoverPage() {
 
   async function doSearch(q: string, types: Set<string>, loc: string) {
     setLoading(true);
+    // PostgREST .or() kifejezésbe csak szűrt szöveg kerülhet (vessző/zárójel/% törné)
+    q = q.replace(/[,()%_\\]/g, ' ').replace(/\s+/g, ' ').trim();
+    try {
     const all: UnifiedResult[] = [];
 
     const wantAll = types.size === 0;
@@ -268,7 +271,7 @@ export default function DiscoverPage() {
       );
     }
 
-    await Promise.all(promises);
+    await Promise.allSettled(promises);
 
     // Sort by created_at desc
     all.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
@@ -278,7 +281,10 @@ export default function DiscoverPage() {
     const c: Record<string, number> = {};
     for (const r of all) c[r.type] = (c[r.type] ?? 0) + 1;
     setCounts(c);
-
+    } catch {
+      setResults([]);
+      setCounts({});
+    }
     setLoading(false);
   }
 

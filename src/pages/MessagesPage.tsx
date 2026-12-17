@@ -118,8 +118,13 @@ function ConfirmOrderModal({
       setConfirming(false);
       return;
     }
+    if (items.length < parsedItems.length) {
+      showToast('error', 'Hiba', 'Nem minden rendelt termék azonosítható, ezért a rendelést nem fogadtuk el részlegesen. Egyeztesd a vevővel üzenetben.');
+      setConfirming(false);
+      return;
+    }
 
-    let data: { error?: string } | null = null;
+    let data: { success?: boolean; error?: string } | null = null;
     let error: { message?: string } | null = null;
     try {
       ({ data, error } = await supabase.rpc('confirm_producer_order', {
@@ -133,7 +138,7 @@ function ConfirmOrderModal({
     }
 
     setConfirming(false);
-    if (error || data?.error) {
+    if (error || data?.error || data?.success === false || data == null) {
       showToast('error', 'Hiba', typeof data?.error === 'string' && /[áéíóöőüű]/i.test(data.error) ? data.error : 'A rendelés elfogadása sikertelen. Próbáld újra.');
       return;
     }
@@ -333,7 +338,7 @@ function ReviewModal({
               value={comment}
               onChange={(e) => setComment(e.target.value)}
               placeholder="Pl. Gyors és korrekt eladó, pont olyan volt mint a képen…" aria-label="Vélemény"
-              rows={3}
+              rows={3} maxLength={1000}
               className="w-full px-4 py-3 glass-input rounded-xl text-[#211d1a] placeholder-[#6b5f52] focus:outline-none text-sm resize-none"
             />
           </div>
@@ -588,7 +593,12 @@ export default function MessagesPage() {
   async function clearUnreadBadge() {
     if (clearingUnread || unreadCount === 0) return;
     setClearingUnread(true);
-    const ok = await markAllMessagesRead();
+    let ok = false;
+    try {
+      ok = await markAllMessagesRead();
+    } catch {
+      ok = false;
+    }
     setClearingUnread(false);
     if (ok) {
       setConversations((prev) => prev.map((c) => ({ ...c, unread_count: 0 })));
@@ -645,7 +655,7 @@ export default function MessagesPage() {
     const otherUser = user.id === activeConversation.buyer_id ? activeConversation.buyer : activeConversation.seller;
     const buyerId = activeConversation.buyer_id;
     setClosingSale(true);
-    let data: { error?: string; transaction_id?: string } | null = null;
+    let data: { success?: boolean; error?: string; transaction_id?: string } | null = null;
     let error: { message?: string } | null = null;
     try {
       ({ data, error } = await supabase.rpc('close_sale', {
@@ -659,7 +669,7 @@ export default function MessagesPage() {
     setClosingSale(false);
     setShowCloseSale(false);
 
-    if (error || data?.error) {
+    if (error || data?.error || data?.success === false || data == null) {
       showToast('error', 'Hiba', typeof data?.error === 'string' && /[áéíóöőüű]/i.test(data.error) ? data.error : 'Az eladás lezárása sikertelen.');
       return;
     }

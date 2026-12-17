@@ -63,6 +63,7 @@ export default function EditListingPage() {
   const [videoUrl, setVideoUrl] = useState('');
   const [negotiable, setNegotiable] = useState(false);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [categoriesError, setCategoriesError] = useState(false);
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadingVideo, setUploadingVideo] = useState(false);
@@ -79,7 +80,8 @@ export default function EditListingPage() {
     Promise.all([
       supabase.from('listings').select('*').eq('id', id).maybeSingle(),
       supabase.from('categories').select('*').order('sort_order'),
-    ]).then(([{ data: listingData, error: listingError }, { data: catData }]) => {
+    ]).then(([{ data: listingData, error: listingError }, { data: catData, error: catError }]) => {
+      setCategoriesError(Boolean(catError));
       if (listingError) { setLoadError(true); setPageLoading(false); return; }
       if (!listingData || listingData.seller_id !== user.id) { setNotFound(true); setPageLoading(false); return; }
 
@@ -109,7 +111,7 @@ export default function EditListingPage() {
       setSelectedDelivery(listingData.delivery_options?.length ? listingData.delivery_options : ['personal']);
       setCategories(catData || []);
       setPageLoading(false);
-    });
+    }, () => { setLoadError(true); setPageLoading(false); });
   }, [user, authLoading, id]);
 
   async function handleVideoUpload(e: React.ChangeEvent<HTMLInputElement>) {
@@ -118,6 +120,7 @@ export default function EditListingPage() {
     const videoError = validateVideoFile(file);
     if (videoError) { setError(videoError); e.target.value = ''; return; }
     setUploadingVideo(true);
+    try {
     const ext = videoExtension(file);
     const fileName = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
 
@@ -133,6 +136,9 @@ export default function EditListingPage() {
     } else {
       setError('A videó feltöltése nem sikerült. Próbáld újra.');
     }
+    } catch {
+      setError('A videó feltöltése nem sikerült. Ellenőrizd a kapcsolatot, és próbáld újra.');
+    }
     setUploadingVideo(false);
     e.target.value = '';
   }
@@ -146,6 +152,7 @@ export default function EditListingPage() {
     setUploading(true);
     const newUrls: string[] = [];
     let failed = 0;
+    try {
     for (const file of accepted) {
       const ext = imageExtension(file);
       const path = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
@@ -154,6 +161,9 @@ export default function EditListingPage() {
         const { data: u } = supabase.storage.from('listing-images').getPublicUrl(path);
         newUrls.push(`${u.publicUrl}?t=${Date.now()}`);
       } else failed++;
+    }
+    } catch {
+      failed++;
     }
     setImageUrls((prev) => [...prev, ...newUrls].slice(0, 8));
     setUploading(false);
@@ -185,6 +195,7 @@ export default function EditListingPage() {
     }
     setLoading(true);
     setError('');
+    try {
 
     const settlement = findSettlement(locationCity.trim());
     const payload: Record<string, unknown> = {
@@ -220,6 +231,9 @@ export default function EditListingPage() {
       setError('Hiba a mentés során. Kérjük, próbáld újra.');
     } else {
       navigate(`/listing/${listing.id}`);
+    }
+    } catch {
+      setError('Hiba a mentés során. Ellenőrizd a kapcsolatot, és próbáld újra.');
     }
     setLoading(false);
   }
@@ -394,6 +408,7 @@ export default function EditListingPage() {
               );
             })}
           </select>
+            {categoriesError && <p role="alert" className="text-sm text-red-700 mt-1.5">A kategórialista betöltése nem sikerült — a meglévő kategória megmarad, de változtatáshoz frissítsd az oldalt.</p>}
         </div>
 
         {/* Condition */}

@@ -35,6 +35,13 @@ const TYPE_COLORS: Record<BusinessType, string> = {
 
 const ALL_TYPES: BusinessType[] = ['producer', 'craftsman', 'shop', 'service', 'family', 'specialist'];
 
+// A keresés/szűrés és a típusonkénti darabszám a teljes halmazon
+// számolódik, ezért range()-chunkonként minden vállalkozást
+// betöltünk (a korábbi limit(100) a 100. utánit némán elrejtette).
+// A megjelenítés lapozott (load more).
+const FETCH_CHUNK = 500;
+const PAGE_SIZE = 48;
+
 // ── Business card ─────────────────────────────────────────────────────────────
 
 function BusinessCard({ business, onClick }: { business: LocalBusiness; onClick: () => void }) {
@@ -163,8 +170,11 @@ export default function LocalBusinessesPage() {
   const [availableOnly, setAvailableOnly] = useState(false);
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [myBusiness, setMyBusiness] = useState<LocalBusiness | null>(null);
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   useEffect(() => { fetchBusinesses(); }, []);
+  // Szűrőváltáskor az első oldalról indul a megjelenítés.
+  useEffect(() => { setVisibleCount(PAGE_SIZE); }, [search, typeFilter, availableOnly, verifiedOnly]);
   useEffect(() => {
     if (user) fetchMyBusiness();
     else setMyBusiness(null);
@@ -172,35 +182,50 @@ export default function LocalBusinessesPage() {
 
   async function fetchBusinesses() {
     setLoading(true);
-    const { data, error } = await supabase
-      .from('local_businesses')
-      .select('*, owner:profiles(id, username, full_name, avatar_url)')
-      .eq('is_active', true)
-      .order('is_verified', { ascending: false })
-      .order('avg_rating', { ascending: false })
-      .order('created_at', { ascending: false })
-      .limit(100);
-    setLoadError(Boolean(error));
-    setBusinesses((data || []) as LocalBusiness[]);
+    const rows: LocalBusiness[] = [];
+    for (let from = 0; ; from += FETCH_CHUNK) {
+      const { data, error } = await supabase
+        .from('local_businesses')
+        .select('*, owner:profiles(id, username, full_name, avatar_url)')
+        .eq('is_active', true)
+        .order('is_verified', { ascending: false })
+        // nullsFirst:false — értékelés nélküli vállalkozás ne kerüljön előre.
+        .order('avg_rating', { ascending: false, nullsFirst: false })
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: true })
+        .range(from, from + FETCH_CHUNK - 1);
+      if (error) {
+        setLoadError(true);
+        setLoading(false);
+        return;
+      }
+      rows.push(...((data || []) as LocalBusiness[]));
+      if (!data || data.length < FETCH_CHUNK) break;
+    }
+    setLoadError(false);
+    setBusinesses(rows);
     setLoading(false);
   }
 
   async function fetchMyBusiness() {
     if (!user) return;
+    // Több saját vállalkozásnál a maybeSingle() hibázna és a fejléc
+    // tévesen "Regisztrálj" gombot mutatna; a legfrissebbet vesszük.
     const { data } = await supabase
       .from('local_businesses')
       .select('*')
       .eq('owner_id', user.id)
-      .maybeSingle();
-    setMyBusiness(data as LocalBusiness | null);
+      .order('created_at', { ascending: false })
+      .limit(1);
+    setMyBusiness((data?.[0] as LocalBusiness | undefined) ?? null);
   }
 
   const filtered = businesses.filter((b) => {
     if (typeFilter !== 'all' && b.business_type !== typeFilter) return false;
     if (availableOnly && !b.is_available_today) return false;
     if (verifiedOnly && !b.is_verified) return false;
-    if (search) {
-      const q = search.toLowerCase();
+    if (search.trim()) {
+      const q = search.trim().toLowerCase();
       const haystack = [b.name, b.tagline, b.description, b.location, ...(b.categories ?? [])].filter(Boolean).join(' ').toLowerCase();
       if (!haystack.includes(q)) return false;
     }
@@ -245,10 +270,16 @@ export default function LocalBusinessesPage() {
             const count = businesses.filter((b) => b.business_type === t).length;
             if (count === 0) return null;
             return (
-              <span key={t} className={`inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-xl border font-medium ${TYPE_COLORS[t]}`}>
+              <button
+                key={t}
+                type="button"
+                aria-pressed={typeFilter === t}
+                onClick={() => setTypeFilter(typeFilter === t ? 'all' : t)}
+                className={`inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-xl border font-medium ${TYPE_COLORS[t]} ${typeFilter === t ? 'ring-2 ring-[#7a1f2b]/40' : ''}`}
+              >
                 <Icon className="w-3.5 h-3.5" />
                 {BUSINESS_TYPE_LABELS[t]} <span className="opacity-60">({count})</span>
-              </span>
+              </button>
             );
           })}
         </div>
@@ -267,7 +298,7 @@ export default function LocalBusinessesPage() {
               className="w-full pl-10 pr-4 py-3 glass-input rounded-2xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm"
             />
             {search && (
-              <button onClick={() => setSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-600 hover:text-zinc-300">
+              <button type="button" aria-label="Keresés törlése" onClick={() => setSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-600 hover:text-zinc-300">
                 <X className="w-4 h-4" />
               </button>
             )}
@@ -284,6 +315,7 @@ export default function LocalBusinessesPage() {
         {/* Type filter pills */}
         <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
           <button
+            type="button" aria-pressed={typeFilter === 'all'}
             onClick={() => setTypeFilter('all')}
             className={`flex-shrink-0 px-3.5 py-2 rounded-xl text-xs font-medium transition-all ${typeFilter === 'all' ? 'glass-pill-active text-white' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}
           >
@@ -294,6 +326,7 @@ export default function LocalBusinessesPage() {
             return (
               <button
                 key={t}
+                type="button" aria-pressed={typeFilter === t}
                 onClick={() => setTypeFilter(typeFilter === t ? 'all' : t)}
                 className={`flex-shrink-0 px-3.5 py-2 rounded-xl text-xs font-medium transition-all flex items-center gap-1.5 ${typeFilter === t ? 'glass-pill-active text-white' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}
               >
@@ -339,7 +372,11 @@ export default function LocalBusinessesPage() {
       {/* ── Results ── */}
       <div className="flex items-center justify-between">
         <p className="text-sm text-zinc-500">
-          <span className="text-zinc-200 font-semibold">{filtered.length}</span> vállalkozás
+          {filtered.length > visibleCount ? (
+            <>Első <span className="text-zinc-200 font-semibold">{visibleCount}</span> vállalkozás (összesen {filtered.length})</>
+          ) : (
+            <><span className="text-zinc-200 font-semibold">{filtered.length}</span> vállalkozás</>
+          )}
         </p>
         {hasFilters && (
           <button
@@ -381,15 +418,24 @@ export default function LocalBusinessesPage() {
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filtered.map((b) => (
-            <BusinessCard
-              key={b.id}
-              business={b}
-              onClick={() => navigate(`/helyi-vallalkozasok/${b.slug || b.id}`)}
-            />
-          ))}
-        </div>
+        <>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {filtered.slice(0, visibleCount).map((b) => (
+              <BusinessCard
+                key={b.id}
+                business={b}
+                onClick={() => navigate(`/helyi-vallalkozasok/${b.slug || b.id}`)}
+              />
+            ))}
+          </div>
+          {filtered.length > visibleCount && (
+            <div className="text-center">
+              <button type="button" onClick={() => setVisibleCount((c) => c + PAGE_SIZE)} className="rounded-full bg-[#7a1f2b] px-6 py-3 text-sm font-bold text-white">
+                További vállalkozások ({filtered.length - visibleCount} maradt)
+              </button>
+            </div>
+          )}
+        </>
       )}
 
       {/* ── CTA if not registered ── */}

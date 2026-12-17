@@ -66,7 +66,7 @@ export default function CheckoutPage() {
         if (data.seller_id === user.id) { navigate(`/listing/${id}`); return; }
         setListing(data);
         setMessage(`Szia! Érdeklődöm a(z) "${data.title}" hirdetésed iránt. Megvan még?`);
-      });
+      }, () => setUnavailable(true));
   }, [user, authLoading, id]);
 
   const availableDelivery = listing?.delivery_options?.length
@@ -78,6 +78,7 @@ export default function CheckoutPage() {
   async function confirmAndContact() {
     if (!listing || !user || !canProceed || loading) return;
     setLoading(true);
+    try {
 
     const { id: cid, error: convError } = await findOrCreateConversation({
       buyerId: user.id,
@@ -110,8 +111,12 @@ export default function CheckoutPage() {
     }
 
     setConvId(cid);
-    setLoading(false);
     setDone(true);
+    } catch {
+      showToast('error', 'Hiba történt', 'A kapcsolatfelvétel most nem sikerült. Ellenőrizd a kapcsolatot, és próbáld újra.');
+    } finally {
+      setLoading(false);
+    }
   }
 
   if (done && convId) {

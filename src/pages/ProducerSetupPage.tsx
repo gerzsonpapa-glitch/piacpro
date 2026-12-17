@@ -44,6 +44,7 @@ export default function ProducerSetupPage() {
     is_available_today: false,
   });
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     setApplication(null); setHasProducer(false); setProducerId(null);
@@ -54,6 +55,7 @@ export default function ProducerSetupPage() {
   async function checkStatus(uid = user?.id) {
     if (!uid) return;
     setLoadingState(true);
+    try {
     // Check existing application
     const { data: app, error: appError } = await supabase
       .from('producer_applications')
@@ -84,7 +86,10 @@ export default function ProducerSetupPage() {
       });
     }
     setCheckError(Boolean(appError || prodError));
-    setLoadingState(false);
+    } catch {
+      if (uid === user?.id) setCheckError(true);
+    }
+    if (uid === user?.id) setLoadingState(false);
   }
 
   async function submitApplication() {
@@ -92,7 +97,12 @@ export default function ProducerSetupPage() {
     if (submitting || application?.status === 'pending' || application?.status === 'approved') { showToast('error', 'Már van elbírálás alatt álló vagy jóváhagyott kérelmed.'); return; }
     if (appMessage.trim().length < 10 || appMessage.trim().length > 1000) { showToast('error', 'A bemutatkozás 10–1000 karakter legyen.'); return; }
     setSubmitting(true);
-    const { error } = await supabase.from('producer_applications').insert({ user_id: user!.id, message: appMessage.trim() });
+    let error: { message?: string } | null = null;
+    try {
+      ({ error } = await supabase.from('producer_applications').insert({ user_id: user!.id, message: appMessage.trim() }));
+    } catch {
+      error = { message: 'network' };
+    }
     setSubmitting(false);
     if (error) { showToast('error', 'Hiba', 'Kérjük, próbáld újra pár perc múlva.'); return; }
     showToast('success', 'Kérelem elküldve!', 'A kérelem állapota ezen az oldalon követhető.');
@@ -107,6 +117,7 @@ export default function ProducerSetupPage() {
     if (form.name.trim().length < 2) { showToast('error', 'Add meg a termelő nevét'); return; }
     if (form.contact_email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.contact_email.trim())) { showToast('error', 'Adj meg érvényes e-mail-címet, vagy hagyd üresen.'); return; }
     setSaving(true);
+    try {
     if (hasProducer && producerId) {
       const { data: updated, error } = await supabase.from('producers').update({
         name: form.name.trim(),
@@ -133,23 +144,37 @@ export default function ProducerSetupPage() {
         is_available_today: form.is_available_today,
       }).select('id').maybeSingle();
       setSaving(false);
-      if (error) { showToast('error', 'Hiba', 'Kérjük, próbáld újra pár perc múlva.'); return; }
+      if (error || !data) { showToast('error', 'Hiba', 'A termelői profil nem jött létre. Kérjük, próbáld újra pár perc múlva.'); return; }
       showToast('success', 'Termelői profil létrehozva!');
-      if (data) navigate(`/producers/${data.id}`);
+      navigate(`/producers/${data.id}`);
+    }
+    } catch {
+      setSaving(false);
+      showToast('error', 'Hiba', 'A mentés most nem sikerült. Ellenőrizd a kapcsolatot, és próbáld újra.');
     }
   }
 
   async function deleteProducer() {
-    if (!producerId || !user) return;
+    if (!producerId || !user || deleting) return;
     if (!confirm('Biztosan törlöd a termelői profilodat? Ez visszavonhatatlan, és az összes terméked törlődik.')) return;
-    let { error } = await supabase.rpc('delete_own_producer', { p_producer_id: producerId });
+    setDeleting(true);
+    let error: { message?: string } | null = null;
+    try {
+      ({ error } = await supabase.rpc('delete_own_producer', { p_producer_id: producerId }));
+    } catch {
+      error = { message: 'network' };
+    }
     if (error) {
       // Live DB may not have the RPC deployed; owner RLS delete is the fallback.
       const fallback = await supabase.from('producers').delete().eq('id', producerId).eq('user_id', user.id).select('id');
       error = fallback.error || (!fallback.data?.length ? ({ message: 'A termelői profil nem található vagy nem a tiéd.' } as unknown as typeof fallback.error) : null);
       if (!error) await supabase.from('profiles').update({ is_producer_approved: false }).eq('id', user.id);
     }
-    if (error) { showToast('error', 'Hiba', error.message || 'Kérjük, próbáld újra pár perc múlva.'); return; }
+    if (error) {
+      setDeleting(false);
+      showToast('error', 'Hiba', error.message && /[áéíóöőüű]/i.test(error.message) ? error.message : 'A törlés nem történt meg. Kérjük, próbáld újra pár perc múlva.');
+      return;
+    }
     await refreshProfile();
     showToast('success', 'Termelői profil törölve');
     navigate('/producers');
@@ -363,11 +388,11 @@ export default function ProducerSetupPage() {
 
           {hasProducer && (
             <button
-              onClick={deleteProducer}
-              className="w-full py-2.5 rounded-xl font-medium text-sm transition-all flex items-center justify-center gap-2 text-red-400 hover:text-red-300 bg-red-500/10 hover:bg-red-500/15 border border-red-500/20"
+              onClick={deleteProducer} disabled={deleting}
+              className="w-full py-2.5 rounded-xl font-medium text-sm transition-all flex items-center justify-center gap-2 text-red-400 hover:text-red-300 bg-red-500/10 hover:bg-red-500/15 border border-red-500/20 disabled:opacity-50"
             >
               <Trash2 className="w-4 h-4" />
-              Termelői profil törlése
+              {deleting ? 'Törlés…' : 'Termelői profil törlése'}
             </button>
           )}
         </div>

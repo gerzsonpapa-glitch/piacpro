@@ -128,15 +128,18 @@ export default function AuctionDetailPage() {
   const [showReport, setShowReport] = useState(false);
   const [undoBid, setUndoBid] = useState<{ bidId: string; auctionId: string; prevPrice: number; placedAt: number } | null>(null);
   const [undoLoading, setUndoLoading] = useState(false);
+  const [chatBusy, setChatBusy] = useState(false);
 
   // Ref to track top bidder without stale closure
   const topBidderRef = useRef<string | null>(null);
   const listingRef = useRef<Listing | null>(null);
+  const viewCountedRef = useRef(false);
   listingRef.current = listing;
 
   const id = params.id;
 
   const fetchListing = useCallback(async () => {
+    try {
     const { data, error } = await supabase
       .from('listings')
       .select('*, seller:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at), auction:auctions(*)')
@@ -145,11 +148,20 @@ export default function AuctionDetailPage() {
     setLoadError(Boolean(error));
     if (data) {
       setListing(normalizeListingAuction(data));
+      if (!viewCountedRef.current) {
+        viewCountedRef.current = true;
+        // 20261217193000_listing_views_rpc; saját aukciót az RPC sem számol.
+        supabase.rpc('increment_listing_views', { p_listing_id: data.id }).then(() => {}, () => {});
+      }
+    }
+    } catch {
+      setLoadError(true);
     }
     setLoading(false);
   }, [id]);
 
   const fetchBids = useCallback(async (auctionId: string) => {
+    try {
     const { data, error } = await supabase
       .from('auction_bids')
       .select('*, bidder:profiles(id, username, full_name)')
@@ -161,6 +173,9 @@ export default function AuctionDetailPage() {
     setBids(newBids);
     // Update top bidder ref
     topBidderRef.current = newBids.length > 0 ? newBids[0].bidder_id : null;
+    } catch {
+      setBidsError(true);
+    }
   }, []);
 
   useEffect(() => { if (id) fetchListing(); }, [id, fetchListing]);
@@ -317,6 +332,7 @@ export default function AuctionDetailPage() {
     if (amount < minRequired) { setBidError(`A legkisebb licit ${formatPrice(minRequired)}.`); return; }
 
     setBidLoading(true);
+    try {
     const prevPrice = listing.auction.current_price;
     const auctionId = listing.auction.id;
 
@@ -341,6 +357,9 @@ export default function AuctionDetailPage() {
     setBidAmount('');
     await fetchListing();
     await fetchBids(auctionId);
+    } catch {
+      setBidError('A licit leadása most nem sikerült. Ellenőrizd a kapcsolatot, és próbáld újra.');
+    }
     setBidLoading(false);
   }
 
@@ -354,20 +373,30 @@ export default function AuctionDetailPage() {
       return;
     }
     setUndoLoading(true);
-    const { data, error } = await supabase.rpc('undo_last_bid', { p_auction_id: undoBid.auctionId });
+    let data: { success?: boolean; error?: string } | null = null;
+    let error: { message?: string } | null = null;
+    try {
+      ({ data, error } = await supabase.rpc('undo_last_bid', { p_auction_id: undoBid.auctionId }));
+    } catch {
+      error = { message: 'network' };
+    }
     if (error || !data?.success) {
       setBidError(typeof data?.error === 'string' && /[áéíóöőüű]/i.test(data.error) ? data.error : 'A licit visszavonása sikertelen.');
       setUndoLoading(false);
       return;
     }
     setUndoBid(null);
-    await fetchListing();
-    await fetchBids(undoBid.auctionId);
+    try {
+      await fetchListing();
+      await fetchBids(undoBid.auctionId);
+    } catch {
+      // A visszavonás megtörtént; a frissítés hibája nem vonja vissza.
+    }
     setUndoLoading(false);
   }
 
   async function openAuctionChat() {
-    if (!user || !listing?.auction) return;
+    if (!user || !listing?.auction || chatBusy) return;
     const winnerId = listing.auction.winner_id;
     const isAuctionOwner = user.id === listing.seller_id;
     if (!winnerId) return;
@@ -376,11 +405,19 @@ export default function AuctionDetailPage() {
     const sellerId = listing.seller_id;
     if (buyerId === sellerId) return;
 
-    const { id: convId, error } = await findOrCreateConversation({
-      buyerId,
-      sellerId,
-      context: { kind: 'listing', listingId: listing.id },
-    });
+    setChatBusy(true);
+    let convId: string | null = null;
+    let error: string | null = null;
+    try {
+      ({ id: convId, error } = await findOrCreateConversation({
+        buyerId,
+        sellerId,
+        context: { kind: 'listing', listingId: listing.id },
+      }));
+    } catch {
+      error = 'Nem sikerült megnyitni a beszélgetést. Ellenőrizd a kapcsolatot, és próbáld újra.';
+    }
+    setChatBusy(false);
     if (error || !convId) {
       setBidError(error || 'Nem sikerült megnyitni a beszélgetést.');
       return;
@@ -613,11 +650,11 @@ export default function AuctionDetailPage() {
               (isOwner || auction.winner_id === user.id) && (
                 <button
                   type="button"
-                  onClick={openAuctionChat}
-                  className="w-full flex items-center justify-center gap-2 py-3 rounded-xl font-semibold text-sm bg-[#7a1f2b]/15 border border-[#7a1f2b]/30 text-[#7a1f2b] hover:bg-[#7a1f2b]/25 transition-colors"
+                  onClick={openAuctionChat} disabled={chatBusy}
+                  className="w-full flex items-center justify-center gap-2 py-3 rounded-xl font-semibold text-sm bg-[#7a1f2b]/15 border border-[#7a1f2b]/30 text-[#7a1f2b] hover:bg-[#7a1f2b]/25 transition-colors disabled:opacity-60"
                 >
                   <MessageCircle className="w-4 h-4" />
-                  {isOwner ? 'Üzenet a nyertesnek' : 'Üzenet az eladónak'}
+                  {chatBusy ? 'Megnyitás…' : isOwner ? 'Üzenet a nyertesnek' : 'Üzenet az eladónak'}
                 </button>
               )
             )}

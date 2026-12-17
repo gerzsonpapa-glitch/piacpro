@@ -53,13 +53,18 @@ function RatingModal({ listingId, sellerId, sellerName, onClose, onSubmitted }: 
   async function submit() {
     if (!user || submitting) return;
     setSubmitting(true);
-    const { error } = await supabase.from('listing_ratings').insert({
+    let error: { message?: string } | null = null;
+    try {
+      ({ error } = await supabase.from('listing_ratings').insert({
       listing_id: listingId,
       rater_id: user.id,
       rated_id: sellerId,
       score,
       comment: comment.trim(),
-    });
+      }));
+    } catch {
+      error = { message: 'network' };
+    }
     if (error) { setSubmitError('Az értékelés küldése nem sikerült. Kérjük, próbáld újra.'); setSubmitting(false); return; }
     setDone(true);
     setSubmitting(false);
@@ -236,6 +241,7 @@ export default function ListingDetailPage() {
 
   async function fetchListing() {
     setLoading(true); setLoadError(false);
+    try {
     const { data, error } = await supabase
       .from('listings')
       .select('*, seller:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at)')
@@ -248,7 +254,9 @@ export default function ListingDetailPage() {
       markChecklistItem('browsedListings');
       if (data.seller_id !== user?.id && !viewCountedRef.current) {
         viewCountedRef.current = true;
-        supabase.from('listings').update({ views: (data.views ?? 0) + 1 }).eq('id', id).then(() => {});
+        // 20261217193000_listing_views_rpc: RLS mellett is számol, migráció
+        // előtt csendben elmarad. Csak itt számolunk, listaoldalon nem.
+        supabase.rpc('increment_listing_views', { p_listing_id: id }).then(() => {}, () => {});
       }
 
       // Fetch seller badge
@@ -268,11 +276,14 @@ export default function ListingDetailPage() {
         setAlreadyRated(!!ratingRes.data);
       }
     }
+    } catch {
+      setLoadError(true);
+    }
     setLoading(false);
   }
 
   async function bumpListing() {
-    if (!listing || !user) return;
+    if (!listing || !user || bumping) return;
     const lastBump = listing.bumped_at ? new Date(listing.bumped_at) : null;
     const now = new Date();
     if (lastBump) {
@@ -285,13 +296,18 @@ export default function ListingDetailPage() {
       }
     }
     setBumping(true);
-    const { data: updated } = await supabase
+    let updated: unknown = null;
+    try {
+      ({ data: updated } = await supabase
       .from('listings')
       .update({ bumped_at: now.toISOString(), created_at: now.toISOString() })
       .eq('id', listing.id)
       .eq('seller_id', user.id)
       .select()
-      .maybeSingle();
+      .maybeSingle());
+    } catch {
+      updated = null;
+    }
     if (updated) {
       setListing((prev) => prev ? { ...prev, bumped_at: now.toISOString(), created_at: now.toISOString() } : prev);
       setBumpMessage('A hirdetés frissült, és a legújabbak között jelenhet meg.');
@@ -309,9 +325,14 @@ export default function ListingDetailPage() {
     if (listing.seller_id === user.id) { showToast('error', 'Saját hirdetésedet nem mentheted kedvencnek.'); return; }
     setFavBusy(true);
     const next = !isFavorited;
-    const { error } = next
-      ? await supabase.from('favorites').upsert({ user_id: user.id, listing_id: listing.id }, { onConflict: 'user_id,listing_id', ignoreDuplicates: true })
-      : await supabase.from('favorites').delete().eq('user_id', user.id).eq('listing_id', listing.id);
+    let error: { message?: string } | null = null;
+    try {
+      ({ error } = next
+        ? await supabase.from('favorites').upsert({ user_id: user.id, listing_id: listing.id }, { onConflict: 'user_id,listing_id', ignoreDuplicates: true })
+        : await supabase.from('favorites').delete().eq('user_id', user.id).eq('listing_id', listing.id));
+    } catch {
+      error = { message: 'network' };
+    }
     setFavBusy(false);
     if (error) { showToast('error', 'Kedvenc mentése sikertelen', 'A kedvenc nem mentődött el. Kérjük, próbáld újra.'); return; }
     setIsFavorited(next);
@@ -322,15 +343,19 @@ export default function ListingDetailPage() {
   const [convBusy, setConvBusy] = useState(false);
   async function startConversation() {
     if (!user || !listing || convBusy) return;
-    setConvBusy(true);
     if (user.id === listing.seller_id) return;
-
-    const { id, error } = await findOrCreateConversation({
-      buyerId: user.id,
-      sellerId: listing.seller_id,
-      context: { kind: 'listing', listingId: listing.id },
-    });
-
+    setConvBusy(true);
+    let id: string | null = null;
+    let error: string | null = null;
+    try {
+      ({ id, error } = await findOrCreateConversation({
+        buyerId: user.id,
+        sellerId: listing.seller_id,
+        context: { kind: 'listing', listingId: listing.id },
+      }));
+    } catch {
+      error = 'A beszélgetés megnyitása sikertelen. Ellenőrizd a kapcsolatot, és próbáld újra.';
+    }
     setConvBusy(false);
     if (error || !id) {
       showToast('error', 'Hiba', error ?? 'A beszélgetés megnyitása sikertelen.');
@@ -340,10 +365,16 @@ export default function ListingDetailPage() {
   }
 
   async function deleteListing() {
-    if (!user || !listing) return;
+    if (!user || !listing || deleting) return;
     setDeleting(true);
-    const { error } = await supabase.from('listings').update({ status: 'deleted' }).eq('id', listing.id).eq('seller_id', user.id);
-    if (error) { setDeleting(false); showToast('error', 'Hiba', 'A törlés sikertelen.'); return; }
+    let deletedRows: { id: string }[] | null = null;
+    let error: { message?: string } | null = null;
+    try {
+      ({ data: deletedRows, error } = await supabase.from('listings').update({ status: 'deleted' }).eq('id', listing.id).eq('seller_id', user.id).select('id'));
+    } catch {
+      error = { message: 'network' };
+    }
+    if (error || !deletedRows?.length) { setDeleting(false); showToast('error', 'Hiba', 'A törlés nem történt meg. Kérjük, próbáld újra.'); return; }
     navigate('/');
   }
 
@@ -425,7 +456,16 @@ export default function ListingDetailPage() {
   async function handleTogglePriceAlert() {
     if (!priceAlert) return;
     setPriceAlertBusy(true);
-    const { alert, synced, persisted } = await togglePriceAlertActive(priceAlert.id, !priceAlert.active, user?.id);
+    let alert: PriceAlert | null = null;
+    let synced = false;
+    let persisted = false;
+    try {
+      ({ alert, synced, persisted } = await togglePriceAlertActive(priceAlert.id, !priceAlert.active, user?.id));
+    } catch {
+      setPriceAlertBusy(false);
+      setPriceAlertMessage('Az árfigyelés módosítása nem sikerült. Ellenőrizd a kapcsolatot, és próbáld újra.');
+      return;
+    }
     if (alert) setPriceAlert(alert);
     setPriceAlertMessage(!persisted
       ? 'A módosítást nem sikerült tartósan elmenteni ezen az eszközön.'
@@ -438,7 +478,15 @@ export default function ListingDetailPage() {
   async function handleRemovePriceAlert() {
     if (!priceAlert) return;
     setPriceAlertBusy(true);
-    const { synced, persisted } = await removePriceAlert(priceAlert.id, user?.id);
+    let synced = false;
+    let persisted = false;
+    try {
+      ({ synced, persisted } = await removePriceAlert(priceAlert.id, user?.id));
+    } catch {
+      setPriceAlertBusy(false);
+      setPriceAlertMessage('Az árfigyelés törlése nem sikerült. Ellenőrizd a kapcsolatot, és próbáld újra.');
+      return;
+    }
     setPriceAlert(null);
     setPriceAlertMessage(!persisted
       ? 'A törlést nem sikerült tartósan elmenteni ezen az eszközön.'
@@ -655,9 +703,9 @@ export default function ListingDetailPage() {
                 </button>
               )}
               {!isOwner && listing.status === 'active' && user && (
-                <button onClick={startConversation}
-                  className="flex items-center gap-2 px-4 py-3 glass-pill text-zinc-300 rounded-xl transition-all hover:bg-white/10">
-                  <MessageCircle className="w-4 h-4" />Üzenet írása
+                <button onClick={startConversation} disabled={convBusy}
+                  className="flex items-center gap-2 px-4 py-3 glass-pill text-zinc-300 rounded-xl transition-all hover:bg-white/10 disabled:opacity-60">
+                  <MessageCircle className="w-4 h-4" />{convBusy ? 'Megnyitás…' : 'Üzenet írása'}
                 </button>
               )}
               {!isOwner && listing.status === 'active' && !user && (
@@ -840,8 +888,14 @@ export default function ListingDetailPage() {
                   )}
                   {listing.status === 'active' && listing.listing_type !== 'auction' && (
                     <button onClick={async () => {
-                      const { error } = await supabase.from('listings').update({ status: 'sold', sold_at: new Date().toISOString() }).eq('id', listing.id).eq('seller_id', user!.id);
-                      if (error) { showToast('error', 'Hiba', 'Az elkeltként jelölés nem sikerült.'); return; }
+                      let soldRows: { id: string }[] | null = null;
+                      let error: { message?: string } | null = null;
+                      try {
+                        ({ data: soldRows, error } = await supabase.from('listings').update({ status: 'sold', sold_at: new Date().toISOString() }).eq('id', listing.id).eq('seller_id', user!.id).select('id'));
+                      } catch {
+                        error = { message: 'network' };
+                      }
+                      if (error || !soldRows?.length) { showToast('error', 'Hiba', 'Az elkeltként jelölés nem történt meg. Kérjük, próbáld újra.'); return; }
                       setListing((p) => p ? { ...p, status: 'sold' } : p);
                     }}
                       className="flex items-center justify-center gap-1.5 px-3 py-2.5 bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b] rounded-xl text-sm font-medium hover:bg-[#7a1f2b]/20 transition-colors">

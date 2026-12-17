@@ -50,7 +50,7 @@ const SERVICE_TYPES = [
 ];
 
 export default function CreateOfferPage() {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const { navigate, search: qs } = useRouter();
   const { showToast } = useNotification();
 
@@ -82,7 +82,10 @@ export default function CreateOfferPage() {
   useEffect(() => {
     if (prefilledDonationId) {
       supabase.from('donations').select('*').eq('id', prefilledDonationId).maybeSingle()
-        .then(({ data }) => { if (data) setSelectedDonation(data as Donation); });
+        .then(({ data, error }) => {
+          if (data) setSelectedDonation(data as Donation);
+          else if (error) showToast('error', 'A kampány betöltése nem sikerült', 'A felajánlást kampány nélkül is közzéteheted, vagy frissítsd az oldalt.');
+        }, () => showToast('error', 'A kampány betöltése nem sikerült', 'A felajánlást kampány nélkül is közzéteheted, vagy frissítsd az oldalt.'));
     }
   }, [prefilledDonationId]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -92,18 +95,33 @@ export default function CreateOfferPage() {
     if (!donationSearch.trim()) { setDonationResults([]); return; }
     const t = setTimeout(async () => {
       setSearchingDonations(true);
-      const { data } = await supabase.from('donations')
-        .select('id, title, images, location')
-        .eq('status', 'active')
-        .ilike('title', `%${donationSearch}%`)
-        .limit(5);
-      setDonationResults((data || []) as Donation[]);
+      try {
+        const safeSearch = donationSearch.trim().replace(/[%_\\]/g, '\\$&');
+        const { data, error } = await supabase.from('donations')
+          .select('id, title, images, location')
+          .eq('status', 'active')
+          .ilike('title', `%${safeSearch}%`)
+          .limit(5);
+        if (error) showToast('error', 'A kampánykeresés nem sikerült', 'Próbáld újra pár másodperc múlva.');
+        setDonationResults(error ? [] : ((data || []) as Donation[]));
+      } catch {
+        showToast('error', 'A kampánykeresés nem sikerült', 'Ellenőrizd a kapcsolatot, és próbáld újra.');
+        setDonationResults([]);
+      }
       setSearchingDonations(false);
     }, 400);
     return () => clearTimeout(t);
   }, [donationSearch, linkToDonation, prefilledDonationId]);
 
-  if (!user) { navigate('/login'); return null; }
+  if (authLoading) return <div role="status" className="py-20 text-center text-[#6b5f52]">Betöltés…</div>;
+  if (!user) {
+    return (
+      <div className="max-w-lg mx-auto mt-16 text-center space-y-4">
+        <p className="font-medium">Bejelentkezés szükséges.</p>
+        <button type="button" onClick={() => navigate('/login?next=/offers/create')} className="rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Bejelentkezés</button>
+      </div>
+    );
+  }
 
   async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const files = Array.from(e.target.files || []);
@@ -113,6 +131,7 @@ export default function CreateOfferPage() {
     if (!accepted.length) { e.target.value = ''; return; }
     setUploading(true);
     let failed = 0;
+    try {
     for (const file of accepted) {
       const ext = imageExtension(file);
       const path = `${user!.id}/offers/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
@@ -121,6 +140,9 @@ export default function CreateOfferPage() {
         const { data: { publicUrl } } = supabase.storage.from('listing-images').getPublicUrl(path);
         setImages((prev) => [...prev, publicUrl].slice(0, 3));
       } else failed++;
+    }
+    } catch {
+      failed++;
     }
     setUploading(false);
     e.target.value = '';
@@ -134,12 +156,19 @@ export default function CreateOfferPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (loading || uploading) return;
     if (!title.trim() || !description.trim()) {
       showToast('error', 'Cím és leírás kötelező'); return;
     }
+    const quantityValue = quantity.trim() === '' ? null : Number(quantity);
+    if (quantityValue != null && (!Number.isInteger(quantityValue) || quantityValue <= 0 || quantityValue > 100000)) {
+      showToast('error', 'Érvénytelen mennyiség', 'Adj meg pozitív egész számot, vagy hagyd üresen.');
+      return;
+    }
     setLoading(true);
-
-    const { error } = await supabase.from('support_offers').insert({
+    let error: { message?: string } | null = null;
+    try {
+      ({ error } = await supabase.from('support_offers').insert({
       user_id: user!.id,
       donation_id: linkToDonation && selectedDonation ? selectedDonation.id : null,
       type: offerType,
@@ -148,12 +177,14 @@ export default function CreateOfferPage() {
       category,
       item_type: offerType === 'item' ? (itemType || null) : null,
       service_type: offerType === 'service' ? (serviceType || null) : null,
-      quantity: quantity ? parseInt(quantity) : null,
+      quantity: quantityValue,
       location: buildLocation(),
       images,
       status: 'active',
-    });
-
+      }));
+    } catch {
+      error = { message: 'network' };
+    }
     setLoading(false);
     if (error) {
       showToast('error', 'Hiba történt, próbáld újra');

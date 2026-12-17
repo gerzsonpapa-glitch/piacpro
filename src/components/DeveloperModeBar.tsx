@@ -1,24 +1,21 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Code2, ChevronDown, ChevronUp, Eye, EyeOff, MousePointer2, X, Map, LayoutGrid,
-  List, MapPin, ShoppingBag, Gavel, Briefcase, Sprout, Building2, Mail, Lightbulb,
+  Code2, ChevronDown, ChevronUp, Eye, EyeOff, MousePointer2, X, LayoutGrid,
+  ShoppingBag, Gavel, Briefcase, Sprout, Building2, Mail, Lightbulb,
   MessageSquareWarning, ShieldCheck, Sparkles, Navigation, Scale, Globe, Server,
   Database, Github, CheckCircle2, Circle, Heart, PlusCircle, Search, Home, Settings2,
-  Users, Flag, RefreshCw, ExternalLink, Lock, User, LogIn, UserPlus, KeyRound,
+  Users, Flag, RefreshCw, ExternalLink, User, LogIn, UserPlus, KeyRound,
   Compass, Store, HandHeart, MessagesSquare, type LucideIcon,
 } from 'lucide-react';
 import { useRouter } from '../lib/router';
 import { useSiteCustomization } from '../contexts/SiteCustomizationContext';
-import { useLiveWorldStats } from '../hooks/useLiveWorldStats';
 import { supabase } from '../lib/supabase';
 import { isKnownAppPath } from '../lib/routes';
 import {
-  DEV_CHECK_ITEMS, DEV_HIDDEN_MODULES, DEV_STATUS_LABEL, devFunctionGroups,
+  DEV_CHECK_ITEMS, DEV_STATUS_LABEL, devFunctionGroups,
   type DevFunctionItem,
 } from '../lib/developerMode';
 import DevPageStudioDrawer from './dev/DevPageStudioDrawer';
-import type { HomeMenuStyleId, SiteCustomizationConfig } from '../lib/siteCustomization';
-import { applySiteTheme, saveConfigToLocalStorage, HOME_VARIANTS, normalizeHomeVariant, homeVariantSupportsMenuStyle } from '../lib/siteCustomization';
 
 const COLLAPSE_KEY = 'piac_dev_panel_collapsed';
 const HINT_KEY = 'piac_dev_hint_hidden';
@@ -55,6 +52,10 @@ const FUNCTION_ICONS: Record<string, LucideIcon> = {
 };
 
 interface ExtraCounts {
+  listings: number | null;
+  auctions: number | null;
+  jobs: number | null;
+  producers: number | null;
   users: number | null;
   businesses: number | null;
   pendingReports: number | null;
@@ -63,6 +64,7 @@ interface ExtraCounts {
 }
 
 const EMPTY_EXTRA: ExtraCounts = {
+  listings: null, auctions: null, jobs: null, producers: null,
   users: null, businesses: null, pendingReports: null, newFeedback: null, pendingProducerApps: null,
 };
 
@@ -84,8 +86,7 @@ function loadChecks(): Record<string, boolean> {
 
 export default function DeveloperModeBar() {
   const { navigate, path } = useRouter();
-  const { canEdit, devModeActive, setDevModeActive, config, setDevPreviewConfig, saveConfig } = useSiteCustomization();
-  const { stats, refresh: refreshStats } = useLiveWorldStats();
+  const { canEdit, devModeActive, setDevModeActive } = useSiteCustomization();
   const [collapsed, setCollapsed] = useState(() => {
     try { return localStorage.getItem(COLLAPSE_KEY) !== '0'; } catch { return true; }
   });
@@ -97,17 +98,29 @@ export default function DeveloperModeBar() {
   const [checks, setChecks] = useState<Record<string, boolean>>(loadChecks);
   const [extra, setExtra] = useState<ExtraCounts>(EMPTY_EXTRA);
   const [extraState, setExtraState] = useState<'idle' | 'loading' | 'error'>('idle');
-  const [saveState, setSaveState] = useState('');
-  const [mapToolAvailable, setMapToolAvailable] = useState(false);
+  const [checkSaveError, setCheckSaveError] = useState(false);
 
   useEffect(() => { try { localStorage.setItem(COLLAPSE_KEY, collapsed ? '1' : '0'); } catch { /* ignore */ } }, [collapsed]);
   useEffect(() => { try { localStorage.setItem(HINT_KEY, hintHidden ? '1' : '0'); } catch { /* ignore */ } }, [hintHidden]);
-  useEffect(() => { try { localStorage.setItem(CHECK_KEY, JSON.stringify(checks)); } catch { /* ignore */ } }, [checks]);
+  useEffect(() => {
+    try {
+      localStorage.setItem(CHECK_KEY, JSON.stringify(checks));
+      setCheckSaveError(false);
+    } catch {
+      setCheckSaveError(true);
+    }
+  }, [checks]);
 
   const loadExtra = useCallback(async () => {
     setExtraState('loading');
     try {
-      const [users, businesses, reports, feedback, producerApps] = await Promise.all([
+      const now = new Date().toISOString();
+      const [listings, auctions, jobs, producers, users, businesses, reports, feedback, producerApps] = await Promise.all([
+        supabase.from('listings').select('id', { count: 'exact', head: true }).eq('status', 'active'),
+        supabase.from('auctions').select('id', { count: 'exact', head: true }).eq('status', 'active'),
+        supabase.from('jobs').select('id', { count: 'exact', head: true })
+          .eq('status', 'active').eq('moderation_status', 'active').gt('expires_at', now),
+        supabase.from('producers').select('id', { count: 'exact', head: true }),
         supabase.from('profiles').select('id', { count: 'exact', head: true }),
         supabase.from('local_businesses').select('id', { count: 'exact', head: true }).eq('is_active', true),
         supabase.from('reports').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
@@ -115,6 +128,10 @@ export default function DeveloperModeBar() {
         supabase.from('producer_applications').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
       ]);
       const next: ExtraCounts = {
+        listings: listings.error ? null : listings.count ?? 0,
+        auctions: auctions.error ? null : auctions.count ?? 0,
+        jobs: jobs.error ? null : jobs.count ?? 0,
+        producers: producers.error ? null : producers.count ?? 0,
         users: users.error ? null : users.count ?? 0,
         businesses: businesses.error ? null : businesses.count ?? 0,
         pendingReports: reports.error ? null : reports.count ?? 0,
@@ -122,8 +139,9 @@ export default function DeveloperModeBar() {
         pendingProducerApps: producerApps.error ? null : producerApps.count ?? 0,
       };
       setExtra(next);
-      setExtraState(Object.values(next).every((v) => v === null) ? 'error' : 'idle');
+      setExtraState(Object.values(next).some((value) => value === null) ? 'error' : 'idle');
     } catch {
+      setExtra(EMPTY_EXTRA);
       setExtraState('error');
     }
   }, []);
@@ -133,9 +151,6 @@ export default function DeveloperModeBar() {
     if (canEdit && !collapsed) void loadExtra();
   }, [canEdit, collapsed, loadExtra]);
 
-  useEffect(() => {
-    setMapToolAvailable(Boolean(document.querySelector('[data-dev-map-tool]')));
-  }, [path, tab, collapsed]);
 
   const doneCount = useMemo(
     () => DEV_CHECK_ITEMS.filter((item) => checks[item.id]).length,
@@ -146,32 +161,15 @@ export default function DeveloperModeBar() {
   if (!canEdit) return null;
 
   const onAdmin = path.startsWith('/admin');
-  const isHome = path === '/';
-  const homeVariant = normalizeHomeVariant(config.home?.variant);
-  const homeMenu: HomeMenuStyleId = config.home?.menuStyle === 'floating' ? 'floating' : 'rail';
   const attention: { label: string; count: number; path: string }[] = [
     { label: 'függő bejelentés', count: extra.pendingReports ?? 0, path: '/admin?tab=reports' },
     { label: 'új visszajelzés', count: extra.newFeedback ?? 0, path: '/admin?tab=feedback' },
     { label: 'termelői kérelem', count: extra.pendingProducerApps ?? 0, path: '/admin?tab=producers' },
   ].filter((a) => a.count > 0);
-  const attentionKnown = extra.pendingReports !== null || extra.newFeedback !== null || extra.pendingProducerApps !== null;
+  const attentionKnown = extra.pendingReports !== null && extra.newFeedback !== null && extra.pendingProducerApps !== null;
 
-  async function patchHome(patch: Partial<SiteCustomizationConfig['home']>) {
-    const next: SiteCustomizationConfig = { ...config, home: { ...config.home, ...patch } };
-    setDevPreviewConfig(next);
-    applySiteTheme(next);
-    saveConfigToLocalStorage(next);
-    setSaveState('Mentés…');
-    const { error, usedLocalFallback } = await saveConfig(next);
-    setSaveState(error
-      ? `Mentés sikertelen: ${error}`
-      : usedLocalFallback
-        ? 'Csak ebben a böngészőben mentve (adatbázis-mentés nem sikerült).'
-        : 'Kinézet mentve, minden látogató látja.');
-  }
 
   function refreshCounts() {
-    void refreshStats();
     void loadExtra();
   }
 
@@ -222,7 +220,7 @@ export default function DeveloperModeBar() {
         <Icon className="h-3.5 w-3.5" style={{ color: BURGUNDY }} />{label}
       </span>
       <span className="mt-1 block text-xl font-bold leading-none" style={{ color: INK, fontFamily: SERIF }}>
-        {fmt(value, stats.loading || extraState === 'loading')}
+        {fmt(value, extraState === 'loading')}
       </span>
       <span className="mt-1 block text-[10px]" style={{ color: MUTED }}>{note} · {target}</span>
     </button>
@@ -248,7 +246,7 @@ export default function DeveloperModeBar() {
     { label: 'Vercel', value: 'Frontend tárhely — GitHub main push = élesítés', note: 'Állapot és env (VITE_SUPABASE_URL / ANON_KEY) a dashboardon; érték itt nem jelenik meg', Icon: Server, href: 'https://vercel.com/dashboard' },
     { label: 'Supabase', value: 'Postgres, bejelentkezés, képtárhely, Edge Functionök', note: 'Migráció és AI-újratelepítés csak jóváhagyással fut', Icon: Database, href: 'https://supabase.com/dashboard' },
     { label: 'GitHub', value: 'gerzsonpapa-glitch/piacpro', note: 'Push csak jóváhagyott csomagban', Icon: Github, href: 'https://github.com/gerzsonpapa-glitch/piacpro' },
-    { label: 'AI hirdetéssegítő', value: 'ai-listing-assistant Edge Function', note: '90 napos fiók vagy külön AI-jog; a PiacAI csevegőoldal rejtett', Icon: Sparkles, internalPath: '/create?mode=ai' },
+    { label: 'AI hirdetéssegítő', value: 'ai-listing-assistant Edge Function', note: '90 napos fiók vagy külön AI-jog; csak hirdetésfeladásnál érhető el', Icon: Sparkles, internalPath: '/create?mode=ai' },
     { label: 'SEO fájlok', value: 'sitemap.xml + robots.txt', note: 'Rejtett modul nem szerepelhet bennük ígéretként', Icon: Search, href: 'https://piacpro.hu/sitemap.xml' },
   ];
 
@@ -258,7 +256,7 @@ export default function DeveloperModeBar() {
         {devModeActive && !hintHidden && (
           <div className="flex items-start gap-2 rounded-xl px-3 py-2 text-[11px] leading-snug" style={{ background: BURGUNDY, color: '#fff' }}>
             <MousePointer2 className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
-            <span className="flex-1">Szerkesztés aktív: a keretes szövegekre/képekre kattintva nyílik a helyszíni szerkesztő. A panel fülein a valódi funkciók, darabszámok és rendszerlinkek vannak.</span>
+            <span className="flex-1">Szerkesztés aktív: a keretes bejelentő- vagy láblécszövegre kattintva nyílik a helyszíni szerkesztő. A panel fülein a valódi funkciók, darabszámok és rendszerlinkek vannak.</span>
             <button type="button" onClick={() => setHintHidden(true)} className="min-h-[32px] min-w-[32px] p-0.5 hover:opacity-70" aria-label="Súgó elrejtése"><X className="h-3.5 w-3.5" /></button>
           </div>
         )}
@@ -290,14 +288,19 @@ export default function DeveloperModeBar() {
             ))}
           </div>
 
+          {checkSaveError && (
+            <p role="alert" className="mt-2 rounded-xl px-3 py-2 text-[11px] font-semibold" style={{ background: IVORY, color: BURGUNDY, border: `1px solid ${BORDER}` }}>
+              Az ellenőrzési pipákat a böngésző nem tudta helyben menteni; frissítés után visszaállhatnak.
+            </p>
+          )}
           <div role="tabpanel" aria-label={TABS.find((x) => x.id === tab)?.label} className="mt-3 max-h-[52vh] overflow-y-auto pr-1">
             {tab === 'overview' && (
               <div className="space-y-3">
                 <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-                  {countCard('Aktív hirdetés', stats.loading ? null : stats.listings, `ma ${stats.listingsToday} új`, '/search', ShoppingBag)}
-                  {countCard('Aktív aukció', stats.loading ? null : stats.auctions, 'licitek', '/auctions', Gavel)}
-                  {countCard('Aktív állás', stats.loading ? null : stats.jobs, `ma ${stats.jobsToday} új`, '/jobs', Briefcase)}
-                  {countCard('Termelő', stats.loading ? null : stats.producers, 'helyi termelők', '/producers', Sprout)}
+                  {countCard('Aktív hirdetés', extra.listings, 'összes aktív hirdetés', '/search', ShoppingBag)}
+                  {countCard('Aktív aukció', extra.auctions, 'licitek', '/auctions', Gavel)}
+                  {countCard('Aktív állás', extra.jobs, 'jóváhagyott, nem lejárt', '/jobs', Briefcase)}
+                  {countCard('Termelő', extra.producers, 'helyi termelők', '/producers', Sprout)}
                 </div>
                 <div className="rounded-2xl p-3" style={{ background: IVORY, border: `1px solid ${BORDER}` }}>
                   <p className="text-[12px] font-bold" style={{ color: INK, fontFamily: SERIF }}>Teendő</p>
@@ -325,9 +328,6 @@ export default function DeveloperModeBar() {
                     <button type="button" onClick={() => setTab('functions')} className="min-h-[40px] rounded-full px-3 py-1.5 text-[11px] font-bold" style={{ background: CREAM, color: INK, border: `1px solid ${BORDER}` }}>Funkciólista ({doneCount}/{DEV_CHECK_ITEMS.length})</button>
                   </div>
                 </div>
-                <p className="text-[11px]" style={{ color: MUTED }}>
-                  Rejtett modulok ({DEV_HIDDEN_MODULES.length}): {DEV_HIDDEN_MODULES.map((m) => m.label).join(', ')} — részletek a Funkciók fülön, letiltva.
-                </p>
               </div>
             )}
 
@@ -339,22 +339,6 @@ export default function DeveloperModeBar() {
                     <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{items.map(functionCard)}</div>
                   </section>
                 ))}
-                <section>
-                  <h3 className="mb-2 text-[11px] font-bold uppercase tracking-wider" style={{ color: MUTED }}>Rejtett modulok — nem élő funkciók</h3>
-                  <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                    {DEV_HIDDEN_MODULES.map((item) => (
-                      <div key={item.id} className="rounded-2xl p-3 opacity-70" style={{ background: CREAM, border: `1px dashed ${BORDER}` }}>
-                        <p className="flex items-center gap-2 text-[12px] font-bold" style={{ color: INK, fontFamily: SERIF }}>
-                          <Lock className="h-3.5 w-3.5" style={{ color: MUTED }} />{item.label}
-                        </p>
-                        <p className="mt-0.5 text-[11px]" style={{ color: MUTED }}>{item.desc}</p>
-                        <button type="button" disabled className="mt-2 min-h-[36px] cursor-not-allowed rounded-full px-3 py-1 text-[11px] font-bold" style={{ background: IVORY, color: MUTED, border: `1px solid ${BORDER}` }} aria-disabled="true">
-                          {DEV_STATUS_LABEL.hidden}: {item.path}
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                </section>
               </div>
             )}
 
@@ -363,16 +347,17 @@ export default function DeveloperModeBar() {
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="text-[11px]" style={{ color: MUTED }}>
                     Élő darabszámok az adatbázisból. A „—” azt jelenti: most nem kérdezhető le (nem nulla).
+                  {extraState === 'error' ? ' Egy vagy több szám lekérdezése sikertelen volt.' : ''}
                   </p>
                   <button type="button" onClick={refreshCounts} disabled={extraState === 'loading'} className="ml-auto flex min-h-[40px] items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-bold disabled:opacity-50" style={{ background: IVORY, color: BURGUNDY, border: `1px solid ${BORDER}` }}>
                     <RefreshCw className={`h-3.5 w-3.5 ${extraState === 'loading' ? 'animate-spin' : ''}`} /> Frissítés
                   </button>
                 </div>
                 <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-                  {countCard('Aktív hirdetés', stats.loading ? null : stats.listings, `ma ${stats.listingsToday} új`, '/search', ShoppingBag)}
-                  {countCard('Aktív aukció', stats.loading ? null : stats.auctions, 'licitek', '/auctions', Gavel)}
-                  {countCard('Aktív állás', stats.loading ? null : stats.jobs, `ma ${stats.jobsToday} új`, '/jobs', Briefcase)}
-                  {countCard('Termelő', stats.loading ? null : stats.producers, 'profilok', '/producers', Sprout)}
+                  {countCard('Aktív hirdetés', extra.listings, 'összes aktív hirdetés', '/search', ShoppingBag)}
+                  {countCard('Aktív aukció', extra.auctions, 'licitek', '/auctions', Gavel)}
+                  {countCard('Aktív állás', extra.jobs, 'jóváhagyott, nem lejárt', '/jobs', Briefcase)}
+                  {countCard('Termelő', extra.producers, 'profilok', '/producers', Sprout)}
                   {countCard('Helyi vállalkozás', extra.businesses, 'aktív profilok', '/helyi-vallalkozasok', Building2)}
                   {countCard('Regisztrált felhasználó', extra.users, 'profilok', '/admin?tab=users', Users)}
                   {countCard('Függő bejelentés', extra.pendingReports, 'moderálásra vár', '/admin?tab=reports', Flag)}
@@ -423,52 +408,38 @@ export default function DeveloperModeBar() {
 
             {tab === 'design' && (
               <div className="space-y-3">
+                <div className="rounded-2xl p-3" style={{ background: IVORY, border: `1px solid ${BORDER}` }}>
+                  <p className="text-[12px] font-bold" style={{ color: INK, fontFamily: SERIF }}>
+                    Rögzített arculat: elefántcsont · grafit · bordó
+                  </p>
+                  <p className="mt-1 text-[11px] leading-relaxed" style={{ color: MUTED }}>
+                    A főoldal címe, mézes képe, logója és keresőszövege a jóváhagyott
+                    referencia része, ezért nincs hozzájuk arculatválasztó vagy
+                    hatástalan szerkesztőgomb. Helyben a bejelentő sáv szövege és a
+                    lábléc bemutatkozása szerkeszthető; a többi élő beállítás a
+                    weboldal-szerkesztőben van.
+                  </p>
+                </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <label className="flex min-h-[44px] items-center gap-1.5 rounded-full px-3 py-1.5" style={{ background: IVORY, border: `1px solid ${BORDER}`, opacity: isHome ? 1 : 0.6 }}>
-                    <span className="text-[11px] font-semibold" style={{ color: MUTED }}>Főoldal arculatváltozat</span>
-                    <select
-                      value={homeVariant}
-                      disabled={!isHome}
-                      onChange={(e) => void patchHome({ variant: normalizeHomeVariant(e.target.value) })}
-                      className="cursor-pointer bg-transparent text-[11px] font-bold outline-none disabled:cursor-not-allowed"
-                      style={{ color: INK }}
-                      aria-label="Főoldal arculatváltozat választása"
-                    >
-                      {HOME_VARIANTS.map((v) => <option key={v.id} value={v.id}>{v.short}</option>)}
-                    </select>
-                  </label>
-                  {!isHome && (
-                    <button type="button" onClick={() => navigate('/')} className="flex min-h-[44px] items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-bold" style={{ background: IVORY, color: BURGUNDY, border: `1px solid ${BORDER}` }}>
-                      <Home className="h-3.5 w-3.5" /> Arculatváltáshoz ugrás a főoldalra
-                    </button>
-                  )}
-                  {isHome && homeVariantSupportsMenuStyle(homeVariant) && (
-                    <div className="flex items-center gap-1 rounded-full p-0.5" style={{ background: IVORY, border: `1px solid ${BORDER}` }}>
-                      <button type="button" aria-pressed={homeMenu === 'rail'} onClick={() => void patchHome({ menuStyle: 'rail' })} className="flex min-h-[40px] items-center gap-1 rounded-full px-2 py-1 text-[11px] font-bold" style={homeMenu === 'rail' ? { background: BURGUNDY, color: '#fff' } : { color: MUTED }}><List className="h-3.5 w-3.5" />Lista</button>
-                      <button type="button" aria-pressed={homeMenu === 'floating'} onClick={() => void patchHome({ menuStyle: 'floating' })} className="flex min-h-[40px] items-center gap-1 rounded-full px-2 py-1 text-[11px] font-bold" style={homeMenu === 'floating' ? { background: BURGUNDY, color: '#fff' } : { color: MUTED }}><MapPin className="h-3.5 w-3.5" />Lebegő menü</button>
-                    </div>
-                  )}
-                  {isHome && homeVariant === 'city' && (
-                    <button
-                      type="button"
-                      disabled={!mapToolAvailable}
-                      onClick={() => document.querySelector('[data-dev-map-tool]')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })}
-                      className="flex min-h-[44px] items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-bold disabled:cursor-not-allowed disabled:opacity-50"
-                      style={{ background: IVORY, color: BURGUNDY, border: `1px solid ${BORDER}` }}
-                      title={mapToolAvailable ? 'Ugrás a térképszerkesztőhöz' : 'A térképszerkesztő ezen a nézeten nem érhető el'}
-                    >
-                      <Map className="h-3.5 w-3.5" />Térképszerkesztő{mapToolAvailable ? '' : ' (nem elérhető itt)'}
-                    </button>
-                  )}
-                  <button type="button" onClick={() => setStudioOpen(true)} className="flex min-h-[44px] items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-bold text-white" style={{ background: BURGUNDY }}><LayoutGrid className="h-3.5 w-3.5" />Oldalszerkesztő fiók</button>
+                  <button
+                    type="button"
+                    aria-pressed={devModeActive}
+                    onClick={() => setDevModeActive(!devModeActive)}
+                    className="flex min-h-[44px] items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-bold text-white"
+                    style={{ background: BURGUNDY }}
+                  >
+                    {devModeActive ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+                    {devModeActive ? 'Helyszíni szerkesztés kikapcsolása' : 'Helyszíni szerkesztés bekapcsolása'}
+                  </button>
+                  <button type="button" onClick={() => setStudioOpen(true)} className="flex min-h-[44px] items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-bold" style={{ background: IVORY, color: BURGUNDY, border: `1px solid ${BORDER}` }}>
+                    <LayoutGrid className="h-3.5 w-3.5" /> Oldalszerkesztő fiók
+                  </button>
                   {!onAdmin && (
-                    <button type="button" onClick={() => navigate('/admin?tab=developer')} className="flex min-h-[44px] items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-bold" style={{ background: IVORY, color: BURGUNDY, border: `1px solid ${BORDER}` }}><Settings2 className="h-3.5 w-3.5" />Teljes weboldal-szerkesztő</button>
+                    <button type="button" onClick={() => navigate('/admin?tab=developer')} className="flex min-h-[44px] items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-bold" style={{ background: IVORY, color: BURGUNDY, border: `1px solid ${BORDER}` }}>
+                      <Settings2 className="h-3.5 w-3.5" /> Teljes weboldal-szerkesztő
+                    </button>
                   )}
                 </div>
-                {saveState && <p role="status" className="text-[11px] font-semibold" style={{ color: BURGUNDY }}>{saveState}</p>}
-                <p className="text-[11px]" style={{ color: MUTED }}>
-                  Arculat: elefántcsont háttér, grafit szöveg, bordó hangsúly, serif címek. A helyszíni szerkesztés a fenti „Szerkesztés” kapcsolóval indul; arculatváltás mentéssel minden látogatónál érvényes.
-                </p>
               </div>
             )}
           </div>

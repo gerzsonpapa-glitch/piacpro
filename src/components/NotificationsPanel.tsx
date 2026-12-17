@@ -95,7 +95,9 @@ export default function NotificationsPanel() {
     }
     // Best-effort szinkron; ha a migráció még nem futott, jelezzük, nem hallgatjuk el.
     if (user) {
-      const { error } = await supabase.from('notification_preferences').upsert({
+      let error: { message?: string } | null = null;
+      try {
+        ({ error } = await supabase.from('notification_preferences').upsert({
         user_id: user.id,
         saved_search: next.savedSearch,
         price_drop: next.priceDrop,
@@ -103,7 +105,10 @@ export default function NotificationsPanel() {
         community: next.community,
         email_digest: next.emailDigest,
         updated_at: new Date().toISOString(),
-      });
+        }));
+      } catch {
+        error = { message: 'network' };
+      }
       setMessage(error
         ? 'A beállítás ezen az eszközön elmentődött, a fiókodba most nem sikerült szinkronizálni.'
         : '');
@@ -121,37 +126,53 @@ export default function NotificationsPanel() {
   async function handleToggleSearch(search: SavedSearch) {
     if (busyId) return;
     setBusyId(search.id);
-    const { synced, persisted } = await toggleSavedSearchNotify(search.id, !search.notify, user?.id);
-    refresh();
+    try {
+      const { synced, persisted } = await toggleSavedSearchNotify(search.id, !search.notify, user?.id);
+      refresh();
+      setMessage(syncNote(synced, persisted));
+    } catch {
+      setMessage('A művelet nem sikerült. Ellenőrizd a kapcsolatot, és próbáld újra.');
+    }
     setBusyId(null);
-    setMessage(syncNote(synced, persisted));
   }
 
   async function handleRemoveSearch(search: SavedSearch) {
     if (busyId) return;
     setBusyId(search.id);
-    const { synced, persisted } = await removeSavedSearch(search.id, user?.id);
-    refresh();
+    try {
+      const { synced, persisted } = await removeSavedSearch(search.id, user?.id);
+      refresh();
+      setMessage(syncNote(synced, persisted) || `Mentett keresés törölve: ${search.name}`);
+    } catch {
+      setMessage('A művelet nem sikerült. Ellenőrizd a kapcsolatot, és próbáld újra.');
+    }
     setBusyId(null);
-    setMessage(syncNote(synced, persisted) || `Mentett keresés törölve: ${search.name}`);
   }
 
   async function handleToggleAlert(alert: PriceAlert) {
     if (busyId) return;
     setBusyId(alert.id);
-    const { synced, persisted } = await togglePriceAlertActive(alert.id, !alert.active, user?.id);
-    refresh();
+    try {
+      const { synced, persisted } = await togglePriceAlertActive(alert.id, !alert.active, user?.id);
+      refresh();
+      setMessage(syncNote(synced, persisted));
+    } catch {
+      setMessage('A művelet nem sikerült. Ellenőrizd a kapcsolatot, és próbáld újra.');
+    }
     setBusyId(null);
-    setMessage(syncNote(synced, persisted));
   }
 
   async function handleRemoveAlert(alert: PriceAlert) {
     if (busyId) return;
     setBusyId(alert.id);
-    const { synced, persisted } = await removePriceAlert(alert.id, user?.id);
-    refresh();
+    try {
+      const { synced, persisted } = await removePriceAlert(alert.id, user?.id);
+      refresh();
+      setMessage(syncNote(synced, persisted) || `Árfigyelés törölve: ${alert.title}`);
+    } catch {
+      setMessage('A művelet nem sikerült. Ellenőrizd a kapcsolatot, és próbáld újra.');
+    }
     setBusyId(null);
-    setMessage(syncNote(synced, persisted) || `Árfigyelés törölve: ${alert.title}`);
   }
 
   // Csak az aktív jelzések számítanak: kikapcsolt keresés/figyelés nem növeli a számot.

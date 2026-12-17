@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { supabase } from '../lib/supabase';
 import { useRouter } from '../lib/router';
 import { useAuth } from '../contexts/AuthContext';
@@ -11,6 +11,14 @@ import {
 import { useSEO, SEO_PAGES } from '../lib/seo';
 import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
 import PiacLogo from '../components/PiacLogo';
+
+// Az aktív/lezárult bontás, a kiemelt sor, a keresés és a rendezés
+// (licitár, licitszám, lejárat) a teljes halmazon számolódik, ezért
+// range()-chunkonként az összes aukciót betöltjük — korlátlan
+// lekérdezésnél a PostgREST alapértelmezett sorkorlátja némán
+// elrejtené a többit. A megjelenítés lapozott (load more).
+const FETCH_CHUNK = 500;
+const PAGE_SIZE = 48;
 
 function useCountdown(endsAt: string, timerStarted: boolean) {
   const calc = useCallback(() => {
@@ -53,6 +61,7 @@ function AuctionCard({ listing, featured }: { listing: Listing; featured?: boole
   if (featured) {
     return (
       <button
+        type="button"
         onClick={() => navigate(`/auction/${listing.id}`)}
         className="group text-left w-full glass-bubble rounded-3xl overflow-hidden transition-all duration-300 hover:scale-[1.015] relative"
       >
@@ -117,6 +126,7 @@ function AuctionCard({ listing, featured }: { listing: Listing; featured?: boole
 
   return (
     <button
+      type="button"
       onClick={() => navigate(`/auction/${listing.id}`)}
       className="group text-left w-full glass-bubble rounded-3xl overflow-hidden transition-all duration-300 hover:scale-[1.02]"
     >
@@ -208,22 +218,42 @@ export default function AuctionsPage() {
   const [showSort, setShowSort] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const fetchingRef = useRef(false);
+  const sortRef = useRef<HTMLDivElement>(null);
 
   const fetchAuctions = useCallback(async () => {
-    const { data, error } = await supabase
-      .from('listings')
-      .select('*, seller:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at), auction:auctions(*)')
-      .eq('listing_type', 'auction')
-      .neq('status', 'deleted')
-      .order('created_at', { ascending: false });
-
-    setLoadError(Boolean(error));
-    const all = (data || []).map(normalizeListingAuction);
-    const now = Date.now();
-    const isExpired = (l: Listing) => l.auction?.status === 'active' && !!l.auction.timer_started && new Date(l.auction.ends_at).getTime() <= now;
-    setActiveAuctions(all.filter((l: Listing) => l.auction?.status === 'active' && !isExpired(l)));
-    setEndedAuctions(all.filter((l: Listing) => l.auction?.status === 'ended' || l.auction?.status === 'sold' || isExpired(l)));
-    setLoading(false);
+    if (fetchingRef.current) return; // frissítés ne fusson átfedésben
+    fetchingRef.current = true;
+    try {
+      const all: Listing[] = [];
+      for (let from = 0; ; from += FETCH_CHUNK) {
+        const { data, error } = await supabase
+          .from('listings')
+          .select('*, seller:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at), auction:auctions(*)')
+          .eq('listing_type', 'auction')
+          .neq('status', 'deleted')
+          .order('created_at', { ascending: false })
+          .order('id', { ascending: true })
+          .range(from, from + FETCH_CHUNK - 1);
+        if (error) {
+          setLoadError(true);
+          setLoading(false);
+          return;
+        }
+        const chunk = (data || []).map(normalizeListingAuction);
+        all.push(...chunk);
+        if (chunk.length < FETCH_CHUNK) break;
+      }
+      setLoadError(false);
+      const now = Date.now();
+      const isExpired = (l: Listing) => l.auction?.status === 'active' && !!l.auction.timer_started && new Date(l.auction.ends_at).getTime() <= now;
+      setActiveAuctions(all.filter((l: Listing) => l.auction?.status === 'active' && !isExpired(l)));
+      setEndedAuctions(all.filter((l: Listing) => l.auction?.status === 'ended' || l.auction?.status === 'sold' || isExpired(l)));
+      setLoading(false);
+    } finally {
+      fetchingRef.current = false;
+    }
   }, []);
 
   useEffect(() => {
@@ -231,6 +261,22 @@ export default function AuctionsPage() {
     const interval = setInterval(fetchAuctions, 30000);
     return () => clearInterval(interval);
   }, [fetchAuctions]);
+
+  // Szűrő/fül/rendezés váltásakor az első oldalról indulunk; a
+  // háttérfrissítés viszont nem csukja össze a kibontott listát.
+  useEffect(() => { setVisibleCount(PAGE_SIZE); }, [tab, search, sortBy]);
+
+  // Rendezés-menü zárása külső kattintásra / Escape-re.
+  useEffect(() => {
+    if (!showSort) return;
+    function onClick(e: MouseEvent) {
+      if (sortRef.current && !sortRef.current.contains(e.target as Node)) setShowSort(false);
+    }
+    function onKey(e: KeyboardEvent) { if (e.key === 'Escape') setShowSort(false); }
+    document.addEventListener('mousedown', onClick);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('mousedown', onClick); document.removeEventListener('keydown', onKey); };
+  }, [showSort]);
 
   const SORT_LABELS: Record<string, string> = {
     newest: 'Legújabb',
@@ -242,19 +288,31 @@ export default function AuctionsPage() {
   function applySortAndFilter(listings: Listing[]) {
     let list = listings;
     if (search.trim()) {
-      const q = search.toLowerCase();
-      list = list.filter((l) => l.title.toLowerCase().includes(q) || l.location?.toLowerCase().includes(q));
+      const q = search.trim().toLowerCase();
+      list = list.filter((l) =>
+        l.title.toLowerCase().includes(q) ||
+        l.location?.toLowerCase().includes(q) ||
+        l.description?.toLowerCase().includes(q));
     }
+    const byNewest = (a: Listing, b: Listing) =>
+      new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
     if (sortBy === 'ending_soon') {
       list = [...list].sort((a, b) => {
+        if (!a.auction?.timer_started && !b.auction?.timer_started) return byNewest(a, b);
         if (!a.auction?.timer_started) return 1;
         if (!b.auction?.timer_started) return -1;
         return new Date(a.auction.ends_at).getTime() - new Date(b.auction.ends_at).getTime();
       });
     } else if (sortBy === 'most_bids') {
-      list = [...list].sort((a, b) => (b.auction?.bid_count ?? 0) - (a.auction?.bid_count ?? 0));
+      list = [...list].sort((a, b) =>
+        (b.auction?.bid_count ?? 0) - (a.auction?.bid_count ?? 0) || byNewest(a, b));
     } else if (sortBy === 'lowest_price') {
-      list = [...list].sort((a, b) => (a.auction?.current_price ?? 0) - (b.auction?.current_price ?? 0));
+      // A kártya is current_price ?? listing.price árat mutat; a
+      // rendezés ugyanezt használja (korábban hiányzó licitár 0-nak számított).
+      list = [...list].sort((a, b) =>
+        (a.auction?.current_price ?? a.price ?? 0) - (b.auction?.current_price ?? b.price ?? 0) || byNewest(a, b));
+    } else {
+      list = [...list].sort(byNewest);
     }
     return list;
   }
@@ -317,7 +375,7 @@ export default function AuctionsPage() {
             className="w-full pl-10 pr-4 py-3 glass-input rounded-2xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm transition-all"
           />
         </div>
-        <div className="relative">
+        <div className="relative" ref={sortRef}>
           <button type="button" aria-haspopup="true" aria-expanded={showSort} aria-label={`Rendezés: ${SORT_LABELS[sortBy]}`}
             onClick={() => setShowSort(!showSort)}
             className="flex items-center gap-2 glass-pill px-4 py-3 rounded-2xl text-zinc-300 hover:text-zinc-100 text-sm transition-colors whitespace-nowrap"
@@ -381,11 +439,20 @@ export default function AuctionsPage() {
           ))}
         </div>
       ) : shown.length > 0 ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {shown.map((listing) => (
-            <AuctionCard key={listing.id} listing={listing} />
-          ))}
-        </div>
+        <>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {shown.slice(0, visibleCount).map((listing) => (
+              <AuctionCard key={listing.id} listing={listing} />
+            ))}
+          </div>
+          {shown.length > visibleCount && (
+            <div className="text-center">
+              <button type="button" onClick={() => setVisibleCount((c) => c + PAGE_SIZE)} className="rounded-full bg-[#7a1f2b] px-6 py-3 text-sm font-bold text-white">
+                További aukciók ({shown.length - visibleCount} maradt)
+              </button>
+            </div>
+          )}
+        </>
       ) : (
         <div className="text-center py-20 glass rounded-3xl">
           <div className="mx-auto mb-3 flex justify-center"><PiacLogo variant="icon" className="h-14 w-14 rounded-2xl object-cover" /></div>

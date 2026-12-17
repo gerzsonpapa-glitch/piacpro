@@ -268,7 +268,12 @@ const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string;
 
 async function uploadImage(file: File, path: string): Promise<string | null> {
   if (validateImageFile(file)) return null;
-  const { error } = await supabase.storage.from('producer-images').upload(path, file, { upsert: true });
+  let error: { message?: string } | null = null;
+  try {
+    ({ error } = await supabase.storage.from('producer-images').upload(path, file, { upsert: true }));
+  } catch {
+    return null;
+  }
   if (error) return null;
   return `${SUPABASE_URL}/storage/v1/object/public/producer-images/${path}`;
 }
@@ -450,13 +455,18 @@ function OrderModal({ cart, producer, onClose, onSent }: {
     const noteText = note.trim() ? `\n\nMegjegyzés: ${note.trim()}` : '';
     const msgText = `Szia! Szeretnék rendelni:\n\n${lines.join('\n')}${totalLine}${noteText}`;
 
-    const { conversationId, error } = await openConversationWithMessage({
+    let conversationId: string | null = null;
+    let error: string | null = null;
+    try {
+      ({ conversationId, error } = await openConversationWithMessage({
       buyerId: user.id,
       sellerId: producer.user_id,
       context: { kind: 'producer', producerId: producer.id },
       message: msgText,
-    });
-
+      }));
+    } catch {
+      error = 'Nem sikerült elküldeni a megrendelést. Ellenőrizd a kapcsolatot, és próbáld újra.';
+    }
     setSending(false);
     if (error || !conversationId) {
       showToast('error', 'Hiba', error ?? 'Nem sikerült elküldeni a megrendelést');
@@ -515,7 +525,7 @@ function OrderModal({ cart, producer, onClose, onSent }: {
           value={note}
           onChange={(e) => setNote(e.target.value)}
           placeholder="Megjegyzés a termelőnek (szállítás, átvétel, egyéb kérés…)" aria-label="Megjegyzés a termelőnek"
-          rows={3}
+          rows={3} maxLength={1000}
           className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none resize-none"
         />
 
@@ -632,15 +642,19 @@ function ProductModal({
       images,
     };
 
-    let error;
-    if (product) {
-      ({ error } = await supabase.from('producer_products').update(payload).eq('id', product.id).eq('producer_id', producerId));
-    } else {
-      ({ error } = await supabase.from('producer_products').insert(payload));
+    let error: { message?: string } | null = null;
+    let updatedRows: { id: string }[] | null = null;
+    try {
+      if (product) {
+        ({ data: updatedRows, error } = await supabase.from('producer_products').update(payload).eq('id', product.id).eq('producer_id', producerId).select('id'));
+      } else {
+        ({ error } = await supabase.from('producer_products').insert(payload));
+      }
+    } catch {
+      error = { message: 'network' };
     }
-
     setSaving(false);
-    if (error) { showToast('error', 'Hiba', 'Kérjük, próbáld újra pár perc múlva.'); return; }
+    if (error || (product && !updatedRows?.length)) { showToast('error', 'Hiba', 'A termék mentése nem történt meg. Kérjük, próbáld újra pár perc múlva.'); return; }
     showToast('success', product ? 'Termék frissítve' : 'Termék hozzáadva');
     onSaved();
     onClose();
@@ -816,7 +830,10 @@ function ProfileEditModal({ producer, onClose, onSaved }: {
       else showToast('error', 'A borítókép nem töltődött fel', 'A többi adat mentődik; a képet próbáld újra.');
     }
 
-    const { data: updatedProducer, error } = await supabase.from('producers').update({
+    let updatedProducer: { id: string }[] | null = null;
+    let error: { message?: string } | null = null;
+    try {
+      ({ data: updatedProducer, error } = await supabase.from('producers').update({
       name: form.name.trim(),
       bio: form.bio.trim(),
       location: locationVal.display || locationVal.city || producer.location,
@@ -828,8 +845,10 @@ function ProfileEditModal({ producer, onClose, onSaved }: {
       is_available_today: form.is_available_today,
       avatar_url,
       cover_url,
-    }).eq('id', producer.id).eq('user_id', user.id).select('id');
-
+    }).eq('id', producer.id).eq('user_id', user.id).select('id'));
+    } catch {
+      error = { message: 'network' };
+    }
     setSaving(false);
     if (error || !updatedProducer?.length) { showToast('error', 'Hiba', 'A mentés nem történt meg: a profil nem található vagy nem a tiéd.'); return; }
     showToast('success', 'Profil frissítve');
@@ -956,6 +975,7 @@ export default function ProducerProfilePage() {
   const [showProductModal, setShowProductModal] = useState(false);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [showOrderModal, setShowOrderModal] = useState(false);
+  const [chatBusy, setChatBusy] = useState(false);
   const cartHydratedRef = useRef(false);
 
   const isOwner = !!user && !!producer?.user_id && user.id === producer.user_id;
@@ -1033,6 +1053,7 @@ export default function ProducerProfilePage() {
 
   async function fetchProducer() {
     setLoading(true);
+    try {
     const { data: prod, error: prodError } = await supabase
       .from('producers')
       .select('*, products:producer_products(*)')
@@ -1048,13 +1069,22 @@ export default function ProducerProfilePage() {
       setProducer({ ...prod, profile: profileData ?? undefined } as Producer);
       setProducts((prod.products ?? []) as ProducerProduct[]);
     }
+    } catch {
+      setLoadError(true);
+    }
     setLoading(false);
   }
 
   async function deleteProduct(productId: string) {
     if (!producer || !isOwner) return;
     if (!confirm('Biztosan törlöd ezt a terméket?')) return;
-    const { data: deleted, error } = await supabase.from('producer_products').delete().eq('id', productId).eq('producer_id', producer.id).select('id');
+    let deleted: { id: string }[] | null = null;
+    let error: { message?: string } | null = null;
+    try {
+      ({ data: deleted, error } = await supabase.from('producer_products').delete().eq('id', productId).eq('producer_id', producer.id).select('id'));
+    } catch {
+      error = { message: 'network' };
+    }
     if (error || !deleted?.length) { showToast('error', 'Hiba', 'A törlés nem történt meg. Kérjük, próbáld újra.'); return; }
     setProducts((prev) => prev.filter((p) => p.id !== productId));
     showToast('success', 'Termék törölve');
@@ -1062,12 +1092,20 @@ export default function ProducerProfilePage() {
 
   async function startChat() {
     if (!user) { navigate('/login?next=' + encodeURIComponent(window.location.pathname)); return; }
-    if (!producer || user.id === producer.user_id) return;
-    const { id, error } = await findOrCreateConversation({
-      buyerId: user.id,
-      sellerId: producer.user_id,
-      context: { kind: 'general', tag: `producer_contact:${producer.id}` },
-    });
+    if (!producer || user.id === producer.user_id || chatBusy) return;
+    setChatBusy(true);
+    let id: string | null = null;
+    let error: string | null = null;
+    try {
+      ({ id, error } = await findOrCreateConversation({
+        buyerId: user.id,
+        sellerId: producer.user_id,
+        context: { kind: 'general', tag: `producer_contact:${producer.id}` },
+      }));
+    } catch {
+      error = 'network';
+    }
+    setChatBusy(false);
     if (error || !id) {
       showToast('error', 'Hiba', 'A beszélgetés megnyitása sikertelen. Próbáld újra.');
       return;
@@ -1164,10 +1202,10 @@ export default function ProducerProfilePage() {
                 </button>
               ) : (
                 <button
-                  onClick={startChat}
-                  className="flex items-center gap-2 px-5 py-2.5 rounded-xl glass-pill-active text-white text-sm font-medium transition-all hover:scale-[1.02]"
+                  onClick={startChat} disabled={chatBusy}
+                  className="flex items-center gap-2 px-5 py-2.5 rounded-xl glass-pill-active text-white text-sm font-medium transition-all hover:scale-[1.02] disabled:opacity-60"
                 >
-                  <MessageCircle className="w-4 h-4" /> Üzenet küldése
+                  <MessageCircle className="w-4 h-4" /> {chatBusy ? 'Megnyitás…' : 'Üzenet küldése'}
                 </button>
               )}
             </div>

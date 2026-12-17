@@ -22,6 +22,13 @@ import { IMAGE_ACCEPT, MB, imageExtension, validateImageFile } from '../lib/uplo
 
 const DEFAULT_JOB_CATEGORY = 'Egyéb';
 
+// A szűrés, a személyre szabott rendezés, a saját hirdetések és a
+// kategória-egyezéses ajánlások a teljes halmazon számolódnak, ezért
+// range()-chunkonként mindent betöltünk (a korábbi limit(200) a
+// 200. utáni állásokat némán elrejtette). A megjelenítés lapozott.
+const FETCH_CHUNK = 500;
+const PAGE_SIZE = 30;
+
 // ── Constants ────────────────────────────────────────────────────────────────
 
 const JOB_CATEGORIES_NO_ALL = (JOB_CATEGORIES as readonly string[]).filter((c) => c !== 'Összes');
@@ -653,6 +660,8 @@ export default function JobsPage() {
   const [deletingSeekerAdId, setDeletingSeekerAdId] = useState<string | null>(null);
   const [contactSeekerAd, setContactSeekerAd] = useState<JobSeekerAd | null>(null);
   const [applyingJob, setApplyingJob] = useState<Job | null>(null);
+  const [visibleJobs, setVisibleJobs] = useState(PAGE_SIZE);
+  const [visibleSeekers, setVisibleSeekers] = useState(PAGE_SIZE);
 
   // Recommendation engine state
   const [userInteractions, setUserInteractions] = useState<{
@@ -661,7 +670,10 @@ export default function JobsPage() {
     keywords: string[];
   }>({ categories: {}, locations: {}, keywords: [] });
 
-  useEffect(() => { fetchJobs(); fetchSeekerAds(); }, []);
+  useEffect(() => { fetchJobs(); fetchSeekerAds(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Szűrőváltáskor az első oldalról indul a megjelenítés.
+  useEffect(() => { setVisibleJobs(PAGE_SIZE); }, [search, category, typeFilter, remoteOnly]);
+  useEffect(() => { setVisibleSeekers(PAGE_SIZE); }, [seekerSearch, seekerCategory, seekerRemoteOnly]);
   useEffect(() => { if (!user && view !== 'list' && view !== 'detail' && view !== 'seeker-detail') { setView('list'); setEditingJob(null); setEditingSeekerAd(null); } }, [user, view]);
 
   useEffect(() => {
@@ -798,38 +810,60 @@ export default function JobsPage() {
   async function fetchJobs() {
     setJobsLoading(true);
     const now = new Date().toISOString();
-    let { data, error } = await supabase
-      .from('jobs')
-      .select('*, poster:profiles(id, username, full_name, avatar_url)')
-      .eq('status', 'active')
-      .eq('moderation_status', 'active')
-      .gt('expires_at', now)
-      .order('created_at', { ascending: false })
-      .limit(200);
+    const fetchAll = async (withModeration: boolean) => {
+      const rows: Job[] = [];
+      for (let from = 0; ; from += FETCH_CHUNK) {
+        let query = supabase
+          .from('jobs')
+          .select('*, poster:profiles(id, username, full_name, avatar_url)')
+          .eq('status', 'active');
+        if (withModeration) query = query.eq('moderation_status', 'active');
+        const { data, error } = await query
+          .gt('expires_at', now)
+          .order('created_at', { ascending: false })
+          .order('id', { ascending: true })
+          .range(from, from + FETCH_CHUNK - 1);
+        if (error) return { data: rows, error };
+        rows.push(...((data || []) as Job[]));
+        if (!data || data.length < FETCH_CHUNK) return { data: rows, error: null };
+      }
+    };
+    let { data, error } = await fetchAll(true);
     if (error && /moderation_status|column|schema cache/i.test(error.message || '')) {
-      ({ data, error } = await supabase.from('jobs').select('*, poster:profiles(id, username, full_name, avatar_url)').eq('status', 'active').gt('expires_at', now).order('created_at', { ascending: false }).limit(200));
+      ({ data, error } = await fetchAll(false));
     }
     setJobsError(Boolean(error));
-    setJobs(data || []);
+    if (!error) setJobs(data || []);
     setJobsLoading(false);
   }
 
   async function fetchSeekerAds() {
     setSeekersLoading(true);
     const now = new Date().toISOString();
-    let { data, error } = await supabase
-      .from('job_seeker_ads')
-      .select('*, user:profiles(id, username, full_name, avatar_url)')
-      .eq('status', 'active')
-      .eq('moderation_status', 'active')
-      .gt('expires_at', now)
-      .order('created_at', { ascending: false })
-      .limit(200);
+    const fetchAll = async (withModeration: boolean) => {
+      const rows: JobSeekerAd[] = [];
+      for (let from = 0; ; from += FETCH_CHUNK) {
+        let query = supabase
+          .from('job_seeker_ads')
+          .select('*, user:profiles(id, username, full_name, avatar_url)')
+          .eq('status', 'active');
+        if (withModeration) query = query.eq('moderation_status', 'active');
+        const { data, error } = await query
+          .gt('expires_at', now)
+          .order('created_at', { ascending: false })
+          .order('id', { ascending: true })
+          .range(from, from + FETCH_CHUNK - 1);
+        if (error) return { data: rows, error };
+        rows.push(...((data || []) as JobSeekerAd[]));
+        if (!data || data.length < FETCH_CHUNK) return { data: rows, error: null };
+      }
+    };
+    let { data, error } = await fetchAll(true);
     if (error && /moderation_status|column|schema cache/i.test(error.message || '')) {
-      ({ data, error } = await supabase.from('job_seeker_ads').select('*, user:profiles(id, username, full_name, avatar_url)').eq('status', 'active').gt('expires_at', now).order('created_at', { ascending: false }).limit(200));
+      ({ data, error } = await fetchAll(false));
     }
     setSeekersError(Boolean(error));
-    setSeekerAds(data || []);
+    if (!error) setSeekerAds(data || []);
     setSeekersLoading(false);
   }
 
@@ -1118,12 +1152,14 @@ export default function JobsPage() {
 
   const filteredJobs = jobs
     .filter((j) => {
-      if (search) {
-        const q = search.toLowerCase();
+      if (search.trim()) {
+        const q = search.trim().toLowerCase();
         const inText =
           j.title.toLowerCase().includes(q) ||
           j.company.toLowerCase().includes(q) ||
-          j.description.toLowerCase().includes(q);
+          j.description.toLowerCase().includes(q) ||
+          (j.location || '').toLowerCase().includes(q) ||
+          (j.category || '').toLowerCase().includes(q);
         if (!inText) return false;
       }
       if (category !== 'Összes' && j.category !== category) return false;
@@ -1141,8 +1177,15 @@ export default function JobsPage() {
 
   const filteredSeekers = seekerAds
     .filter((s) => {
-      if (seekerSearch && !s.title.toLowerCase().includes(seekerSearch.toLowerCase()) &&
-          !s.description.toLowerCase().includes(seekerSearch.toLowerCase())) return false;
+      if (seekerSearch.trim()) {
+        const q = seekerSearch.trim().toLowerCase();
+        const inText =
+          s.title.toLowerCase().includes(q) ||
+          s.description.toLowerCase().includes(q) ||
+          (s.location || '').toLowerCase().includes(q) ||
+          (s.category || '').toLowerCase().includes(q);
+        if (!inText) return false;
+      }
       if (seekerCategory !== 'Összes' && s.category !== seekerCategory) return false;
       if (seekerRemoteOnly && !s.remote) return false;
       return true;
@@ -1409,7 +1452,7 @@ export default function JobsPage() {
                 Ezek a személyek <span className="text-zinc-300 font-medium">{selectedJob.category}</span> kategóriában keresnek munkát — felveheted velük a kapcsolatot.
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {matched.map((s) => {
+                {matched.slice(0, 12).map((s) => {
                   const expLabel = EXPERIENCE_LIST.find((e) => e.value === s.experience)?.label;
                   const salary = formatSalary(s.expected_salary_min, s.expected_salary_max, s.salary_currency);
                   const typeInfo = JOB_TYPES[s.type] ?? JOB_TYPES.teljes;
@@ -1467,6 +1510,13 @@ export default function JobsPage() {
                   );
                 })}
               </div>
+              {matched.length > 12 && (
+                <button type="button"
+                  onClick={() => { setSeekerCategory(selectedJob.category); setMainTab('seekers'); setView('list'); navigate('/jobs'); }}
+                  className="w-full py-2.5 glass-pill rounded-xl text-sm font-medium text-[#7a1f2b]">
+                  Összes álláskereső ebben a kategóriában ({matched.length})
+                </button>
+              )}
             </div>
           );
         })()}
@@ -1621,7 +1671,7 @@ export default function JobsPage() {
                 Ezek a cégek <span className="text-zinc-300 font-medium">{selectedSeekerAd.category}</span> kategóriában hirdetnek munkát — jelentkezhetsz náluk.
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {matched.map((j) => {
+                {matched.slice(0, 12).map((j) => {
                   const salary = formatSalary(j.salary_min, j.salary_max, j.salary_currency);
                   const typeInfo = JOB_TYPES[j.type] ?? JOB_TYPES.teljes;
                   return (
@@ -1667,6 +1717,13 @@ export default function JobsPage() {
                   );
                 })}
               </div>
+              {matched.length > 12 && (
+                <button type="button"
+                  onClick={() => { setCategory(selectedSeekerAd.category); setMainTab('offers'); setView('list'); navigate('/jobs'); }}
+                  className="w-full py-2.5 glass-pill rounded-xl text-sm font-medium text-[#7a1f2b]">
+                  Összes állásajánlat ebben a kategóriában ({matched.length})
+                </button>
+              )}
             </div>
           );
         })()}
@@ -1876,13 +1933,13 @@ export default function JobsPage() {
                   ))}
                 </div>
               </div>
-              <label className="flex items-center gap-2.5 cursor-pointer select-none">
-                <div onClick={() => setRemoteOnly(!remoteOnly)}
-                  className={`w-10 h-5 rounded-full transition-all relative flex-shrink-0 ${remoteOnly ? 'bg-[#7a1f2b]' : 'bg-zinc-700'}`}>
+              <button type="button" aria-pressed={remoteOnly} onClick={() => setRemoteOnly(!remoteOnly)}
+                className="flex items-center gap-2.5 cursor-pointer select-none text-left">
+                <span aria-hidden="true" className={`w-10 h-5 rounded-full transition-all relative flex-shrink-0 ${remoteOnly ? 'bg-[#7a1f2b]' : 'bg-zinc-700'}`}>
                   <span className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-all ${remoteOnly ? 'left-5' : 'left-0.5'}`} />
-                </div>
+                </span>
                 <span className="text-sm text-zinc-300 flex items-center gap-1.5"><Wifi className="w-3.5 h-3.5 text-[#7a1f2b]" />Csak távmunkában végezhető állások</span>
-              </label>
+              </button>
             </div>
           )}
 
@@ -1947,7 +2004,7 @@ export default function JobsPage() {
             </div>
           ) : (
             <div className="space-y-3">
-              {filteredJobs.map((job, idx) => {
+              {filteredJobs.slice(0, visibleJobs).map((job, idx) => {
                 const typeInfo = JOB_TYPES[job.type] ?? JOB_TYPES.teljes;
                 const salary = formatSalary(job.salary_min, job.salary_max, job.salary_currency);
                 const isOwn = !!user && user.id === job.poster_id;
@@ -2012,6 +2069,13 @@ export default function JobsPage() {
               })}
             </div>
           )}
+          {!jobsLoading && !jobsError && filteredJobs.length > visibleJobs && (
+            <div className="text-center">
+              <button type="button" onClick={() => setVisibleJobs((c) => c + PAGE_SIZE)} className="rounded-full bg-[#7a1f2b] px-6 py-3 text-sm font-bold text-white">
+                További állások ({filteredJobs.length - visibleJobs} maradt)
+              </button>
+            </div>
+          )}
         </>
       )}
 
@@ -2068,13 +2132,13 @@ export default function JobsPage() {
                 placeholder="Keresés: pozíció, leírás…" aria-label="Keresés az álláskeresők között"
                 className="w-full pl-10 pr-4 py-3 glass-input rounded-2xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none text-sm" />
             </div>
-            <label className="flex items-center gap-2 px-4 glass-pill rounded-2xl cursor-pointer select-none">
-              <div onClick={() => setSeekerRemoteOnly(!seekerRemoteOnly)}
-                className={`w-9 h-5 rounded-full transition-all relative flex-shrink-0 ${seekerRemoteOnly ? 'bg-[#7a1f2b]' : 'bg-zinc-700'}`}>
+            <button type="button" aria-pressed={seekerRemoteOnly} aria-label="Csak távmunkát vállaló álláskeresők" onClick={() => setSeekerRemoteOnly(!seekerRemoteOnly)}
+              className="flex items-center gap-2 px-4 glass-pill rounded-2xl cursor-pointer select-none">
+              <span aria-hidden="true" className={`w-9 h-5 rounded-full transition-all relative flex-shrink-0 ${seekerRemoteOnly ? 'bg-[#7a1f2b]' : 'bg-zinc-700'}`}>
                 <span className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-all ${seekerRemoteOnly ? 'left-4' : 'left-0.5'}`} />
-              </div>
+              </span>
               <span className="text-xs text-zinc-400 whitespace-nowrap hidden sm:block">Távmunka</span>
-            </label>
+            </button>
             {user && (
               <button onClick={() => setView('seeker-create')}
                 className="flex items-center gap-2 px-4 py-3 bg-[#7a1f2b]/15 border border-[#7a1f2b]/25 text-[#7a1f2b] rounded-2xl font-medium text-sm hover:scale-[1.02] transition-all whitespace-nowrap">
@@ -2135,7 +2199,7 @@ export default function JobsPage() {
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {filteredSeekers.map((ad, idx) => {
+              {filteredSeekers.slice(0, visibleSeekers).map((ad, idx) => {
                 const typeInfo = JOB_TYPES[ad.type] ?? JOB_TYPES.teljes;
                 const salary = formatSalary(ad.expected_salary_min, ad.expected_salary_max, ad.salary_currency);
                 const expLabel = EXPERIENCE_LIST.find((e) => e.value === ad.experience)?.label;
@@ -2207,6 +2271,13 @@ export default function JobsPage() {
                   </div>
                 );
               })}
+            </div>
+          )}
+          {!seekersLoading && !seekersError && filteredSeekers.length > visibleSeekers && (
+            <div className="text-center">
+              <button type="button" onClick={() => setVisibleSeekers((c) => c + PAGE_SIZE)} className="rounded-full bg-[#7a1f2b] px-6 py-3 text-sm font-bold text-white">
+                További álláskeresők ({filteredSeekers.length - visibleSeekers} maradt)
+              </button>
             </div>
           )}
         </>

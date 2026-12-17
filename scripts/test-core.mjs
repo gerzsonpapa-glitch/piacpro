@@ -692,4 +692,74 @@ check('térkép/chat-jelzés/főoldal-szélesség regresszió', () => {
   assert.ok(readFileSync(join(root, 'src/components/Layout.tsx'), 'utf8').includes('max-w-[1760px]'));
 });
 
+// ── lapozás + megtekintésszámláló (Search/Auctions/Jobs/Producers/
+//    LocalBusinesses/Favorites) ─────────────────────────────────────────────
+check('listázó oldalak: nincs kemény limit, range-lapozás és load more van', () => {
+  const pages = [
+    'src/pages/SearchPage.tsx',
+    'src/pages/AuctionsPage.tsx',
+    'src/pages/JobsPage.tsx',
+    'src/pages/ProducersPage.tsx',
+    'src/pages/LocalBusinessesPage.tsx',
+    'src/pages/FavoritesPage.tsx',
+  ];
+  for (const file of pages) {
+    const src = readFileSync(join(root, file), 'utf8');
+    // Kemény sorkorlát találatokat rejtene el (limit(1) a saját
+    // vállalkozás kiválasztásánál rendben van, az nem listázás).
+    assert.ok(!src.includes('.limit(200)'), `${file}: limit(200) maradt`);
+    assert.ok(!src.includes('.limit(100)'), `${file}: limit(100) maradt`);
+    assert.ok(src.includes('.range('), `${file}: nincs range-lapozás`);
+    assert.ok(src.includes('További'), `${file}: nincs load more gomb`);
+  }
+  // Szerveroldali lapozásnál pontos össz darabszám kell a gombhoz.
+  for (const file of ['src/pages/SearchPage.tsx', 'src/pages/FavoritesPage.tsx']) {
+    const src = readFileSync(join(root, file), 'utf8');
+    assert.ok(src.includes("count: 'exact'"), `${file}: nincs count exact`);
+  }
+});
+
+check('megtekintésszámlálás RPC-vel, migráció nélkül is hibamentesen', () => {
+  for (const file of [
+    'src/pages/ListingDetailPage.tsx',
+    'src/pages/AuctionDetailPage.tsx',
+  ]) {
+    const src = readFileSync(join(root, file), 'utf8');
+    assert.ok(
+      src.includes("supabase.rpc('increment_listing_views'"),
+      `${file}: nincs increment_listing_views RPC-hívás`,
+    );
+    // Graceful fallback + csak részletező oldalon számolunk (nincs dupla).
+    assert.ok(src.includes('20261217193000_listing_views_rpc'), `${file}: fallback nincs dokumentálva`);
+  }
+  for (const file of ['src/pages/SearchPage.tsx', 'src/pages/AuctionsPage.tsx', 'src/pages/FavoritesPage.tsx']) {
+    assert.ok(!readFileSync(join(root, file), 'utf8').includes('increment_listing_views'), `${file}: listaoldal nem számolhat újra`);
+  }
+});
+
+check('listing views migráció: idempotens, biztonságos RPC, adatot nem töröl', () => {
+  const migration = readFileSync(
+    join(root, 'supabase/migrations/20261217193000_listing_views_rpc.sql'),
+    'utf8',
+  );
+  const sql = migration.toLowerCase();
+  assert.ok(sql.includes('add column if not exists views'));
+  assert.ok(sql.includes('create or replace function public.increment_listing_views(p_listing_id uuid)'));
+  assert.ok(sql.includes('security definer'));
+  assert.ok(sql.includes('set search_path = public, pg_temp'));
+  // Csak aktív hirdetés, saját megtekintés nem számolódik.
+  assert.ok(sql.includes("status = 'active'"));
+  assert.ok(sql.includes('seller_id <> (select auth.uid())'));
+  // Atomikus növelés, nem read-modify-write.
+  assert.ok(sql.includes('set views = coalesce(views, 0) + 1'));
+  // Jogok: public-tól elvéve, csak anon/authenticated hajthatja végre.
+  assert.ok(sql.includes('revoke all on function public.increment_listing_views(uuid) from public'));
+  assert.ok(sql.includes('grant execute on function public.increment_listing_views(uuid) to anon, authenticated'));
+  // Adatvesztés nincs: se törlés, se tábla-/oszlopdobás.
+  assert.ok(!sql.includes('delete from'), 'migráció nem törölhet adatot');
+  assert.ok(!sql.includes('drop table'), 'migráció nem dobhat táblát');
+  assert.ok(!sql.includes('drop column'), 'migráció nem dobhat oszlopot');
+  assert.ok(!sql.includes('truncate'), 'migráció nem üríthet táblát');
+});
+
 console.log(`\n${passed} teszt rendben.`);

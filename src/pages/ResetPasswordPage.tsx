@@ -19,14 +19,22 @@ export default function ResetPasswordPage() {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const hash = window.location.hash;
-      const { data, error: sessionError } = await supabase.auth.getSession();
-      const ok = !sessionError && !!data.session && (hash.includes('type=recovery') || hash.includes('access_token') || !!data.session);
-      if (!cancelled) {
-        setHasSession(Boolean(data.session));
-        if (!ok) setError('A visszaállító link lejárt vagy érvénytelen. Kérj új linket a bejelentkezés oldalon.');
+      try {
+        const hash = window.location.hash;
+        const { data, error: sessionError } = await supabase.auth.getSession();
+        const ok = !sessionError && !!data.session && (hash.includes('type=recovery') || hash.includes('access_token') || !!data.session);
+        if (!cancelled) {
+          setHasSession(Boolean(data.session));
+          if (!ok) setError('A visszaállító link lejárt vagy érvénytelen. Kérj új linket a bejelentkezés oldalon.');
+        }
+      } catch {
+        if (!cancelled) {
+          setHasSession(false);
+          setError('A visszaállító link ellenőrzése nem sikerült. Ellenőrizd a kapcsolatot, és töltsd újra az oldalt.');
+        }
+      } finally {
+        if (!cancelled) setReady(true);
       }
-      if (!cancelled) setReady(true);
     })();
     return () => { cancelled = true; };
   }, []);

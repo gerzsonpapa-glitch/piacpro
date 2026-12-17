@@ -160,6 +160,7 @@ export default function BusinessSetupPage() {
   async function load(uid = user?.id) {
     if (!uid) return;
     setLoading(true);
+    try {
     const [{ data: biz, error: bizError }, { data: app, error: appError }] = await Promise.all([
       supabase.from('local_businesses').select('*').eq('owner_id', uid).maybeSingle(),
       supabase.from('local_business_applications').select('*').eq('user_id', uid).order('created_at', { ascending: false }).limit(1).maybeSingle(),
@@ -186,14 +187,22 @@ export default function BusinessSetupPage() {
     }
     setLoadError(Boolean(bizError || appError));
     setApplication(app as LocalBusinessApplication | null);
-    setLoading(false);
+    } catch {
+      if (uid === user?.id) setLoadError(true);
+    }
+    if (uid === user?.id) setLoading(false);
   }
 
   async function uploadImage(file: File, path: string): Promise<string | null> {
     if (!user || validateImageFile(file, { maxSizeBytes: 5 * MB })) return null;
     const ext = imageExtension(file);
     const fullPath = `${user!.id}/${path}.${ext}`;
-    const { error } = await supabase.storage.from('business-images').upload(fullPath, file, { upsert: true });
+    let error: { message?: string } | null = null;
+    try {
+      ({ error } = await supabase.storage.from('business-images').upload(fullPath, file, { upsert: true }));
+    } catch {
+      return null;
+    }
     if (error) return null;
     const { data } = supabase.storage.from('business-images').getPublicUrl(fullPath);
     return data.publicUrl + `?t=${Date.now()}`;
@@ -212,7 +221,7 @@ export default function BusinessSetupPage() {
     if (form.name.trim().length < 2) { showToast('error', 'Hiba', 'A vállalkozás neve kötelező.'); return; }
     if (form.contactEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.contactEmail.trim())) { showToast('error', 'Hiba', 'Adj meg érvényes e-mail-címet, vagy hagyd üresen.'); return; }
     setSaving(true);
-
+    try {
     const payload: Partial<LocalBusiness> = {
       name: form.name.trim(),
       tagline: form.tagline.trim(),
@@ -240,8 +249,8 @@ export default function BusinessSetupPage() {
     let bizId = myBusiness?.id;
 
     if (myBusiness) {
-      const { error } = await supabase.from('local_businesses').update(payload).eq('id', myBusiness.id).eq('owner_id', user.id);
-      if (error) { showToast('error', 'Hiba', 'Mentés sikertelen.'); setSaving(false); return; }
+      const { data: updatedBiz, error } = await supabase.from('local_businesses').update(payload).eq('id', myBusiness.id).eq('owner_id', user.id).select('id');
+      if (error || !updatedBiz?.length) { showToast('error', 'Hiba', 'A mentés nem történt meg: a vállalkozás nem található vagy nem a tiéd.'); setSaving(false); return; }
     } else {
       const { data: newBiz, error } = await supabase.from('local_businesses').insert(payload).select().single();
       if (error || !newBiz) { showToast('error', 'Hiba', 'Vállalkozás létrehozása sikertelen.'); setSaving(false); return; }
@@ -266,12 +275,21 @@ export default function BusinessSetupPage() {
       }
       if (imageFailed) showToast('error', 'Nem minden kép töltődött fel', 'Az adatok mentve lettek, a képet próbáld újra feltölteni.');
       if (Object.keys(updates).length > 0) {
-        await supabase.from('local_businesses').update(updates).eq('id', bizId).eq('owner_id', user.id);
+        const { data: imgRows, error: imgError } = await supabase.from('local_businesses').update(updates).eq('id', bizId).eq('owner_id', user.id).select('id');
+        if (imgError || !imgRows?.length) {
+          showToast('error', 'A kép mentése nem sikerült', 'Az adatok mentve lettek, a képet próbáld újra feltölteni.');
+          await load();
+          setSaving(false);
+          return;
+        }
       }
     }
 
     showToast('success', myBusiness ? 'Mentve' : 'Létrehozva', myBusiness ? 'Vállalkozásod frissítve.' : 'Vállalkozásod sikeresen regisztrálva!');
     await load();
+    } catch {
+      showToast('error', 'Hiba', 'A mentés most nem sikerült. Ellenőrizd a kapcsolatot, és próbáld újra.');
+    }
     setSaving(false);
   }
 
@@ -279,7 +297,13 @@ export default function BusinessSetupPage() {
     if (!user || !myBusiness || myBusiness.owner_id !== user.id || saving) return;
     if (!confirm('Biztosan törlöd a vállalkozásod profilját? A termékek és szolgáltatások is törlődnek. Ez visszavonhatatlan.')) return;
     setSaving(true);
-    const { data: deleted, error } = await supabase.from('local_businesses').delete().eq('id', myBusiness.id).eq('owner_id', user.id).select('id');
+    let deleted: { id: string }[] | null = null;
+    let error: { message?: string } | null = null;
+    try {
+      ({ data: deleted, error } = await supabase.from('local_businesses').delete().eq('id', myBusiness.id).eq('owner_id', user.id).select('id'));
+    } catch {
+      error = { message: 'network' };
+    }
     if (error || !deleted?.length) {
       setSaving(false);
       showToast('error', 'Hiba', 'A törlés nem történt meg. Kérjük, próbáld újra.');
@@ -295,12 +319,17 @@ export default function BusinessSetupPage() {
     if (!user || !myBusiness || myBusiness.owner_id !== user.id) return;
     if (application?.status === 'pending' || application?.status === 'approved') { showToast('error', 'Hiba', 'Már van elbírálás alatt álló vagy jóváhagyott kérelmed.'); return; }
     if (message.trim().length < 10 || message.trim().length > 500) { showToast('error', 'Hiba', 'A bemutatkozás 10–500 karakter legyen.'); return; }
-    const { error } = await supabase.from('local_business_applications').insert({
-      user_id: user.id,
-      business_type: type,
-      message: message.trim(),
-      status: 'pending',
-    });
+    let error: { message?: string } | null = null;
+    try {
+      ({ error } = await supabase.from('local_business_applications').insert({
+        user_id: user.id,
+        business_type: type,
+        message: message.trim(),
+        status: 'pending',
+      }));
+    } catch {
+      error = { message: 'network' };
+    }
     if (error) { showToast('error', 'Hiba', 'Kérelem küldése sikertelen.'); return; }
     showToast('success', 'Kérelem elküldve', 'A kérelem állapota ezen az oldalon követhető.');
     await load();
@@ -514,7 +543,7 @@ export default function BusinessSetupPage() {
             </div>
             <div className="relative">
               <Globe className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
-              <input type="url" value={form.website} onChange={(e) => setForm({ ...form, website: e.target.value })} maxLength={200}
+              <input type="text" inputMode="url" autoComplete="url" value={form.website} onChange={(e) => setForm({ ...form, website: e.target.value })} maxLength={200}
                 placeholder="https://weboldalam.hu (opcionális)"
                 className="w-full pl-10 pr-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
             </div>
@@ -568,8 +597,11 @@ function VerificationRequest({ onSubmit, businessType }: { onSubmit: (msg: strin
     e.preventDefault();
     if (message.trim().length < 10 || sending) return;
     setSending(true);
-    await onSubmit(message, businessType);
-    setSending(false);
+    try {
+      await onSubmit(message, businessType);
+    } finally {
+      setSending(false);
+    }
   }
 
   return (

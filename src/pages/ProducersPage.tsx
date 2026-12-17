@@ -11,6 +11,14 @@ import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
 
 type GeoState = 'idle' | 'loading' | 'granted' | 'denied' | 'unsupported';
 
+// A keresés (név/helyszín/terméknév), a kategória- és távolságszűrés
+// a teljes halmazon számolódik, ezért range()-chunkonként minden
+// termelőt betöltünk — korlátlan lekérdezésnél a PostgREST
+// alapértelmezett sorkorlátja némán elrejtené a többit. A
+// megjelenítés lapozott (load more).
+const FETCH_CHUNK = 500;
+const PAGE_SIZE = 48;
+
 function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number) {
   const R = 6371;
   const dLat = (lat2 - lat1) * Math.PI / 180;
@@ -130,6 +138,7 @@ export default function ProducersPage() {
   const [viewMode, setViewMode] = useState<'grid' | 'map'>('grid');
   const [filterAvailable, setFilterAvailable] = useState(false);
   const [filterVerified, setFilterVerified] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [geoState, setGeoState] = useState<GeoState>('idle');
   const [userCoords, setUserCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [radiusKm, setRadiusKm] = useState(25);
@@ -151,16 +160,31 @@ export default function ProducersPage() {
     fetchProducers();
   }, []);
 
+  // Szűrőváltáskor az első oldalról indul a megjelenítés.
+  useEffect(() => { setVisibleCount(PAGE_SIZE); }, [search, activeCategory, filterAvailable, filterVerified, radiusKm]);
+
   async function fetchProducers() {
     setLoading(true);
     setLoadError(false);
-    const { data, error } = await supabase
-      .from('producers')
-      .select('*, products:producer_products(id, name, category_tag, is_available, price, unit, is_fresh_harvest)')
-      .order('is_verified', { ascending: false })
-      .order('avg_rating', { ascending: false });
-    if (error) setLoadError(true);
-    setProducers(data ?? []);
+    const rows: Producer[] = [];
+    for (let from = 0; ; from += FETCH_CHUNK) {
+      const { data, error } = await supabase
+        .from('producers')
+        .select('*, products:producer_products(id, name, category_tag, is_available, price, unit, is_fresh_harvest)')
+        .order('is_verified', { ascending: false })
+        // nullsFirst:false — értékelés nélküli termelő ne kerüljön előre.
+        .order('avg_rating', { ascending: false, nullsFirst: false })
+        .order('id', { ascending: true })
+        .range(from, from + FETCH_CHUNK - 1);
+      if (error) {
+        setLoadError(true);
+        setLoading(false);
+        return;
+      }
+      rows.push(...((data ?? []) as Producer[]));
+      if (!data || data.length < FETCH_CHUNK) break;
+    }
+    setProducers(rows);
     setLoading(false);
   }
 
@@ -189,8 +213,13 @@ export default function ProducersPage() {
   }
 
   const filtered = producers.filter((p) => {
-    if (search && !(p.name || '').toLowerCase().includes(search.trim().toLowerCase()) && !(p.location || '').toLowerCase().includes(search.trim().toLowerCase()) && !(p.products ?? []).some((prod) => (prod.name || '').toLowerCase().includes(search.trim().toLowerCase()))) return false;
-    if (activeCategory && !(p.categories ?? []).includes(activeCategory)) return false;
+    const q = search.trim().toLowerCase();
+    if (q && !(p.name || '').toLowerCase().includes(q) && !(p.location || '').toLowerCase().includes(q) && !(p.products ?? []).some((prod) => (prod.name || '').toLowerCase().includes(q))) return false;
+    // Kategória a termelő saját jelölése VAGY bármely termékének
+    // kategóriája alapján is talál (a kulcsok közösek).
+    if (activeCategory &&
+        !(p.categories ?? []).includes(activeCategory) &&
+        !(p.products ?? []).some((prod) => prod.category_tag === activeCategory)) return false;
     if (filterAvailable && !p.is_available_today) return false;
     if (filterVerified && !p.is_verified) return false;
     return true;
@@ -218,6 +247,7 @@ export default function ProducersPage() {
       {/* Category filters */}
       <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
         <button
+          type="button" aria-pressed={activeCategory === null}
           onClick={() => setActiveCategory(null)}
           className={`flex-shrink-0 px-4 py-2 rounded-xl text-sm font-medium transition-all ${activeCategory === null ? 'glass-pill-active text-white' : 'glass-bubble text-zinc-400 hover:text-zinc-200'}`}
         >
@@ -226,6 +256,7 @@ export default function ProducersPage() {
         {CATEGORIES.map(({ key, label, icon: Icon }) => (
           <button
             key={key}
+            type="button" aria-pressed={activeCategory === key}
             onClick={() => setActiveCategory(activeCategory === key ? null : key)}
             className={`flex-shrink-0 flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium transition-all ${activeCategory === key ? 'glass-pill-active text-white' : 'glass-bubble text-zinc-400 hover:text-zinc-200'}`}
           >
@@ -248,12 +279,14 @@ export default function ProducersPage() {
           />
         </div>
         <button
+          type="button" aria-pressed={filterAvailable}
           onClick={() => setFilterAvailable(!filterAvailable)}
           className={`flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${filterAvailable ? 'glass-pill-active text-white' : 'glass-bubble text-zinc-400 hover:text-zinc-200'}`}
         >
           <Clock className="w-3.5 h-3.5" /> Ma elérhető
         </button>
         <button
+          type="button" aria-pressed={filterVerified}
           onClick={() => setFilterVerified(!filterVerified)}
           className={`flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${filterVerified ? 'glass-pill-active text-white' : 'glass-bubble text-zinc-400 hover:text-zinc-200'}`}
         >
@@ -352,7 +385,7 @@ export default function ProducersPage() {
               .map((p) => ({ ...p, distKm: haversineKm(userCoords.lat, userCoords.lng, p.lat!, p.lng!) }))
               .sort((a, b) => a.distKm - b.distKm);
             const nearby = withDist.filter((p) => p.distKm <= radiusKm);
-            const hasCoords = filtered.filter((p) => p.lat && p.lng).length;
+            const hasCoords = filtered.filter((p) => p.lat && p.lng && p.user_id !== user?.id).length;
 
             return (
               <div className="p-5 space-y-5">
@@ -396,7 +429,7 @@ export default function ProducersPage() {
                   </div>
                 ) : (
                   <div className="space-y-2">
-                    {nearby.map((p) => (
+                    {nearby.slice(0, visibleCount).map((p) => (
                       <button
                         key={p.id}
                         onClick={() => navigate(`/producers/${p.id}`)}
@@ -424,6 +457,13 @@ export default function ProducersPage() {
                         <ChevronRight className="w-4 h-4 text-zinc-600 group-hover:text-[#7a1f2b] transition-colors flex-shrink-0" />
                       </button>
                     ))}
+                    {nearby.length > visibleCount && (
+                      <div className="pt-2 text-center">
+                        <button type="button" onClick={() => setVisibleCount((c) => c + PAGE_SIZE)} className="rounded-full bg-[#7a1f2b] px-6 py-3 text-sm font-bold text-white">
+                          További termelők ({nearby.length - visibleCount} maradt)
+                        </button>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
@@ -456,11 +496,20 @@ export default function ProducersPage() {
               <button onClick={() => navigate('/producers/apply')} className="glass-pill-active px-5 py-2.5 rounded-xl text-sm font-semibold">Termelői profil létrehozása</button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-              {filtered.map((p) => (
-                <ProducerCard key={p.id} producer={p} onChat={() => startChat(p)} />
-              ))}
-            </div>
+            <>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                {filtered.slice(0, visibleCount).map((p) => (
+                  <ProducerCard key={p.id} producer={p} onChat={() => startChat(p)} />
+                ))}
+              </div>
+              {filtered.length > visibleCount && (
+                <div className="mt-6 text-center">
+                  <button type="button" onClick={() => setVisibleCount((c) => c + PAGE_SIZE)} className="rounded-full bg-[#7a1f2b] px-6 py-3 text-sm font-bold text-white">
+                    További termelők ({filtered.length - visibleCount} maradt)
+                  </button>
+                </div>
+              )}
+            </>
           )}
         </>
       )}

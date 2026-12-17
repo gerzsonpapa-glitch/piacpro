@@ -262,7 +262,15 @@ export default function ProfilePage() {
 
   async function handleToggleSavedSearch(search: SavedSearch) {
     if (!isOwnProfile) return;
-    const { search: updated, synced, persisted } = await toggleSavedSearchNotify(search.id, !search.notify, user?.id);
+    let updated: SavedSearch | null = null;
+    let synced = false;
+    let persisted = false;
+    try {
+      ({ search: updated, synced, persisted } = await toggleSavedSearchNotify(search.id, !search.notify, user?.id));
+    } catch {
+      showToast('error', 'A módosítás nem sikerült', 'Ellenőrizd a kapcsolatot, és próbáld újra.');
+      return;
+    }
     if (updated) {
       setSavedSearches((prev) => prev.map((s) => (s.id === updated.id ? updated : s)));
     }
@@ -271,14 +279,29 @@ export default function ProfilePage() {
 
   async function handleRemoveSavedSearch(search: SavedSearch) {
     if (!isOwnProfile) return;
-    const { synced, persisted } = await removeSavedSearch(search.id, user?.id);
+    let synced = false;
+    let persisted = false;
+    try {
+      ({ synced, persisted } = await removeSavedSearch(search.id, user?.id));
+    } catch {
+      showToast('error', 'A törlés nem sikerült', 'Ellenőrizd a kapcsolatot, és próbáld újra.');
+      return;
+    }
     setSavedSearches((prev) => prev.filter((s) => s.id !== search.id));
     savedSyncToast(synced, persisted, 'Mentett keresés törölve');
   }
 
   async function handleTogglePriceAlert(alert: PriceAlert) {
     if (!isOwnProfile) return;
-    const { alert: updated, synced, persisted } = await togglePriceAlertActive(alert.id, !alert.active, user?.id);
+    let updated: PriceAlert | null = null;
+    let synced = false;
+    let persisted = false;
+    try {
+      ({ alert: updated, synced, persisted } = await togglePriceAlertActive(alert.id, !alert.active, user?.id));
+    } catch {
+      showToast('error', 'A módosítás nem sikerült', 'Ellenőrizd a kapcsolatot, és próbáld újra.');
+      return;
+    }
     if (updated) {
       setPriceAlerts((prev) => prev.map((a) => (a.id === updated.id ? updated : a)));
     }
@@ -287,7 +310,14 @@ export default function ProfilePage() {
 
   async function handleRemovePriceAlert(alert: PriceAlert) {
     if (!isOwnProfile) return;
-    const { synced, persisted } = await removePriceAlert(alert.id, user?.id);
+    let synced = false;
+    let persisted = false;
+    try {
+      ({ synced, persisted } = await removePriceAlert(alert.id, user?.id));
+    } catch {
+      showToast('error', 'A törlés nem sikerült', 'Ellenőrizd a kapcsolatot, és próbáld újra.');
+      return;
+    }
     setPriceAlerts((prev) => prev.filter((a) => a.id !== alert.id));
     savedSyncToast(synced, persisted, 'Árfigyelés törölve');
   }
@@ -352,10 +382,10 @@ export default function ProfilePage() {
     const url = `${urlData.publicUrl}?t=${Date.now()}`;
     setAvatarPreview(url);
 
-    const { error: profileError } = await supabase.from('profiles').update({ avatar_url: urlData.publicUrl, updated_at: new Date().toISOString() }).eq('id', user.id);
+    const { data: avatarRows, error: profileError } = await supabase.from('profiles').update({ avatar_url: urlData.publicUrl, updated_at: new Date().toISOString() }).eq('id', user.id).select('id');
     setUploadingAvatar(false);
     e.target.value = '';
-    if (profileError) { showToast('error', 'A profilkép mentése sikertelen.', 'Próbáld újra pár perc múlva.'); return; }
+    if (profileError || !avatarRows?.length) { setAvatarPreview(null); showToast('error', 'A profilkép mentése nem történt meg.', 'Próbáld újra pár perc múlva.'); return; }
     setProfile((prev) => prev ? { ...prev, avatar_url: urlData.publicUrl } : prev);
     showToast('success', 'Profilkép frissítve!');
     } catch {
@@ -391,12 +421,18 @@ export default function ProfilePage() {
     }
     // Username uniqueness check (exclude own record)
     if (editUsername.trim()) {
-      const { data: existing, error: usernameCheckError } = await supabase
+      let existing: { id: string } | null = null;
+      let usernameCheckError: { message?: string } | null = null;
+      try {
+        ({ data: existing, error: usernameCheckError } = await supabase
         .from('profiles')
         .select('id')
         .eq('username', editUsername.trim())
         .neq('id', user.id)
-        .maybeSingle();
+        .maybeSingle());
+      } catch {
+        usernameCheckError = { message: 'network' };
+      }
       if (usernameCheckError) {
         showToast('error', 'A felhasználónév ellenőrzése nem sikerült.', 'Próbáld újra pár perc múlva.');
         return;
@@ -423,24 +459,25 @@ export default function ProfilePage() {
     const settlementChanged =
       normalizeSettlement(profile?.settlement) !== settlement ||
       (profile?.settlement_visible === true) !== settlementVisible;
-    let { error } = await supabase.from('profiles').update({
+    let { data: updatedRows, error } = await supabase.from('profiles').update({
       ...basePayload,
       ...(settlementChanged ? { settlement, settlement_visible: settlementVisible } : {}),
-    }).eq('id', user.id);
+    }).eq('id', user.id).select('id');
 
     // Migráció előtt a settlement-oszlopok még hiányozhatnak: ilyenkor a
     // többi adatot elmentjük, de a településbeállítást nem hallgatjuk el —
     // a szerkesztő nyitva marad, hogy a beállítás ne vesszen el.
     let settlementPending = false;
     if (settlementChanged && error && /settlement|column|schema cache/i.test(error.message || '')) {
-      const retry = await supabase.from('profiles').update(basePayload).eq('id', user.id);
+      const retry = await supabase.from('profiles').update(basePayload).eq('id', user.id).select('id');
       error = retry.error;
-      settlementPending = !retry.error;
+      updatedRows = retry.data;
+      settlementPending = !retry.error && Boolean(retry.data?.length);
     }
 
-    if (error) {
-      if (/username|duplicate|unique/i.test(error.message || '')) setUsernameError('Ez a felhasználónév már foglalt.');
-      else showToast('error', 'Mentés sikertelen.', 'Kérjük, ellenőrizd az adatokat, és próbáld újra.');
+    if (error || !updatedRows?.length) {
+      if (error && /username|duplicate|unique/i.test(error.message || '')) setUsernameError('Ez a felhasználónév már foglalt.');
+      else showToast('error', 'A mentés nem történt meg.', 'Kérjük, ellenőrizd az adatokat, és próbáld újra.');
     } else {
       setProfile((prev) => prev ? {
         ...prev,
@@ -538,17 +575,24 @@ export default function ProfilePage() {
       return;
     }
     setDeletingAccount(true);
-    let data: { success?: boolean } | null = null;
+    let data: { success?: boolean; error?: string } | null = null;
     let error: { message?: string } | null = null;
     try {
       ({ data, error } = await supabase.rpc('delete_my_account'));
     } catch {
       error = { message: 'network' };
     }
-    if (!error && (data == null || data?.success !== false)) {
+    if (!error && data?.success === true) {
       showToast('success', 'Fiókod törölve');
       await signOut();
       navigate('/');
+      return;
+    }
+    if (!error && data?.success === false) {
+      // Az RPC kifejezetten elutasította (pl. szuperadmin): nem rögzítünk
+      // törlési kérelmet és nem jelentkeztetünk ki hamis sikerrel.
+      setDeletingAccount(false);
+      showToast('error', 'A fiók nem törölhető innen', data.error && /[áéíóöőüű]/i.test(data.error) ? data.error : 'Próbáld újra később, vagy jelezd a „Hiba vagy ötlet?” gombbal.');
       return;
     }
     // Ha az RPC még nincs telepítve: rögzített törlési kérelem, amit az

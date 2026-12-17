@@ -1,652 +1,534 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
-  Home, Palette, Code, Wrench, Save, RotateCcw, ExternalLink,
-  LayoutGrid, Sparkles, Globe, Image as ImageIcon, Layers, Navigation, MapPin,
+  Code, ExternalLink, Megaphone, Palette, RotateCcw, Save, SlidersHorizontal,
 } from 'lucide-react';
 import { useNotification } from '../contexts/NotificationContext';
 import { useSiteCustomization } from '../contexts/SiteCustomizationContext';
 import {
   DEFAULT_SITE_CONFIG,
-  type QuarterId,
-  type QuarterOverride,
   type SiteCustomizationConfig,
-  type PageSkinConfig,
-  type HomeMenuStyleId,
-  HOME_VARIANTS,
-  normalizeHomeVariant,
-  homeVariantSupportsMenuStyle,
-  WORLD_BACKGROUND_4K,
-  DEFAULT_HOME_WOW,
 } from '../lib/siteCustomization';
-import { resetWowSessionExperience } from '../lib/homeWow';
-import { ZONE_ASSETS } from '../lib/zoneAssets';
-import { ImageUrlField, Field, inputCls } from '../components/developer/ImageUrlField';
-import {
-  CITY_CARD_STYLES,
-  CITY_PIN_SIZES,
-  CITY_PIN_VARIANTS,
-  DEFAULT_CITY_MAP_DEFAULTS,
-  type CityCardStyle,
-  type CityPinSize,
-  type CityPinVariant,
-} from '../lib/cityMapPages';
-import { DevSizePickerGrid, DevStylePickerGrid } from '../components/dev/DevStylePickerGrid';
-import CityPinVisual from '../components/world/CityPinVisual';
-import { resolveCityIcon } from '../lib/cityMapIcons';
-import { colorGlow } from '../lib/cityMapCardStyles';
-import { Store } from 'lucide-react';
 
-const QUARTER_META: { id: QuarterId; name: string }[] = [
-  { id: 'piac-ter', name: 'Piac tér' },
-  { id: 'munka-negyed', name: 'Munka negyed' },
-  { id: 'boltok-utcaja', name: 'Boltok utcája' },
-  { id: 'licit-csarnok', name: 'Licit csarnok' },
-  { id: 'kozossegi-ter', name: 'Közösségi tér' },
-  { id: 'adomany-kozpont', name: 'Adomány központ' },
-  { id: 'termelok-piaca', name: 'Termelők piaca' },
-];
+type StudioSection = 'messages' | 'theme' | 'effects' | 'css';
 
-type StudioSection = 'world' | 'wow' | 'hero' | 'hotspots' | 'zones' | 'quarters' | 'pages' | 'theme' | 'media' | 'css' | 'extra';
+const INPUT_CLS =
+  'w-full rounded-xl border border-[#e3d5bd] bg-[#fffdf8] px-3 py-2.5 text-sm text-[#211d1a] placeholder-[#6b5f52] focus:outline-none focus:ring-2 focus:ring-[#7a1f2b]/35';
+const LABEL_CLS = 'mb-1.5 block text-xs font-semibold text-[#6b5f52]';
+const SECTION_TITLE_CLS =
+  'text-[11px] font-bold uppercase tracking-widest text-[#7a1f2b]';
 
-function Toggle({
-  checked,
-  onChange,
-  label,
-}: {
-  checked: boolean;
-  onChange: (v: boolean) => void;
+/**
+ * A mentett konfiguráció régi mezőket is tartalmazhat (város/világ,
+ * negyedek, oldal-hátterek, főoldal-skin-ek). Ezeket a jelenlegi élő
+ * felület nem használja, ezért a szerkesztő nem kínálja őket, mentéskor
+ * pedig kikapcsolja a régi effektjelzőket. A többi régi adatot nem
+ * töröljük: csak nem ígérjük élő beállításként.
+ */
+function normalizeDraft(config: SiteCustomizationConfig): SiteCustomizationConfig {
+  return {
+    ...config,
+    home: { variant: 'city', menuStyle: 'rail' },
+    world: {
+      ...config.world,
+      scanLines: false,
+      heroKenBurns: false,
+      neonPulse: false,
+      particleColor:
+        config.world.particleColor?.toLowerCase() === '#0e6b4f'
+          ? '#7a1f2b'
+          : config.world.particleColor,
+    },
+  };
+}
+
+function Field({ label, children, hint }: {
   label: string;
+  children: React.ReactNode;
+  hint?: string;
 }) {
   return (
-    <label className="flex items-center gap-3 cursor-pointer py-1">
-      <div
-        onClick={() => onChange(!checked)}
-        className={`w-10 h-5 rounded-full transition-all relative flex-shrink-0 ${checked ? 'bg-[#0e6b4f]' : 'bg-zinc-700'}`}
+    <div>
+      <label className={LABEL_CLS}>{label}</label>
+      {children}
+      {hint && <p className="mt-1 text-[11px] leading-relaxed text-[#6b5f52]">{hint}</p>}
+    </div>
+  );
+}
+
+function Toggle({ checked, onChange, label, hint }: {
+  checked: boolean;
+  onChange: (value: boolean) => void;
+  label: string;
+  hint?: string;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      onClick={() => onChange(!checked)}
+      className="flex min-h-[44px] w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-[#f7f1e7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]/40"
+    >
+      <span
+        aria-hidden="true"
+        className={`relative h-5 w-10 flex-shrink-0 rounded-full transition-colors ${checked ? 'bg-[#7a1f2b]' : 'bg-[#d8c8ab]'}`}
       >
         <span
-          className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-all ${checked ? 'left-5' : 'left-0.5'}`}
+          className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${checked ? 'left-5' : 'left-0.5'}`}
+        />
+      </span>
+      <span>
+        <span className="block text-sm font-medium text-[#211d1a]">{label}</span>
+        {hint && <span className="block text-[11px] text-[#6b5f52]">{hint}</span>}
+      </span>
+    </button>
+  );
+}
+
+function ColorField({ label, value, onChange, hint }: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  hint?: string;
+}) {
+  const colorValue = /^#[0-9a-f]{6}$/i.test(value) ? value : '#7a1f2b';
+  return (
+    <Field label={label} hint={hint}>
+      <div className="flex gap-2">
+        <input
+          type="color"
+          aria-label={`${label} színválasztó`}
+          value={colorValue}
+          onChange={(event) => onChange(event.target.value)}
+          className="h-11 w-12 flex-shrink-0 cursor-pointer rounded-xl border border-[#e3d5bd] bg-[#fffdf8] p-1"
+        />
+        <input
+          className={INPUT_CLS}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          spellCheck={false}
         />
       </div>
-      <span className="text-sm text-zinc-300">{label}</span>
-    </label>
+    </Field>
   );
 }
 
 export default function DeveloperStudioTab() {
-  const { config, saveConfig, setDevPreviewConfig } = useSiteCustomization();
+  const { persistedConfig, saveConfig, setDevPreviewConfig } = useSiteCustomization();
   const { showToast } = useNotification();
-  const [draft, setDraft] = useState<SiteCustomizationConfig>(config);
-  const [section, setSection] = useState<StudioSection>('world');
+  const [draft, setDraft] = useState<SiteCustomizationConfig>(() => normalizeDraft(persistedConfig));
+  const [section, setSection] = useState<StudioSection>('messages');
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
 
+  const persistedNormalized = useMemo(
+    () => normalizeDraft(persistedConfig),
+    [persistedConfig],
+  );
+  const dirty = JSON.stringify(draft) !== JSON.stringify(persistedNormalized);
+
+  // Ha máshonnan érkezik mentett konfig és nincs helyi módosítás,
+  // a piszkozat kövesse azt. Módosítás közben nem írjuk felül.
   useEffect(() => {
-    setDraft(config);
-  }, [config]);
+    if (!dirty) setDraft(persistedNormalized);
+    // A dirty szándékosan nincs a függőségek között: csak új mentett
+    // konfig érkezésekor szinkronizálunk.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [persistedNormalized]);
 
-  /** Élő előnézet: főoldal és többi oldal azonnal látja a piszkozatot (mentés nélkül is). */
+  // Élő előnézet csak ezen a fülön: kilépéskor visszaáll a mentett állapot,
+  // különben a nem mentett piszkozat az egész oldalon ott maradna.
   useEffect(() => {
     setDevPreviewConfig(draft);
+    return () => setDevPreviewConfig(null);
   }, [draft, setDevPreviewConfig]);
 
-  function patch<K extends keyof SiteCustomizationConfig>(key: K, value: SiteCustomizationConfig[K]) {
-    setDraft((d) => ({ ...d, [key]: value }));
+  function patch<K extends keyof SiteCustomizationConfig>(
+    key: K,
+    value: SiteCustomizationConfig[K],
+  ) {
+    setSaveError('');
+    setDraft((current) => ({ ...current, [key]: value }));
   }
 
-  function getQuarterOverride(id: QuarterId): QuarterOverride {
-    return draft.quarters.find((q) => q.id === id) ?? { id };
-  }
-
-  function setQuarterOverride(id: QuarterId, patchQ: Partial<QuarterOverride>) {
-    const existing = draft.quarters.filter((q) => q.id !== id);
-    const prev = getQuarterOverride(id);
-    patch('quarters', [...existing, { ...prev, ...patchQ, id }]);
-  }
-
-  function updatePage(path: string, patchP: Partial<PageSkinConfig>) {
-    patch(
-      'pages',
-      draft.pages.map((p) => (p.path === path ? { ...p, ...patchP } : p)),
-    );
+  function validate(): string {
+    if (draft.announcement.enabled && !draft.announcement.text.trim()) {
+      return 'A bejelentő sáv be van kapcsolva, de nincs szövege — így nem jelenne meg semmi.';
+    }
+    const link = draft.announcement.link.trim();
+    if (link && !link.startsWith('/') && !/^https?:\/\//i.test(link)) {
+      return 'A bejelentő sáv linkje belső útvonal (/…) vagy http(s):// cím lehet.';
+    }
+    if (draft.maintenance.enabled && !draft.maintenance.message.trim()) {
+      return 'A karbantartási üzenet be van kapcsolva, de üres — így nem jelenne meg semmi.';
+    }
+    if (!draft.footer.tagline.trim()) {
+      return 'A lábléc szövege nem lehet üres.';
+    }
+    return '';
   }
 
   async function handleSave() {
+    const validationError = validate();
+    if (validationError) {
+      setSaveError(validationError);
+      showToast('error', 'Mentés sikertelen', validationError);
+      return;
+    }
     setSaving(true);
-    const { error, usedLocalFallback } = await saveConfig(draft);
+    setSaveError('');
+    const { error, usedLocalFallback } = await saveConfig(normalizeDraft(draft));
     setSaving(false);
     if (error) {
+      setSaveError(error);
       showToast('error', 'Mentés sikertelen', error);
     } else if (usedLocalFallback) {
+      // Ez nem élő mentés: csak ebben a böngészőben látszik.
       showToast(
-        'success',
-        'Mentve (helyi)',
-        'Az adatbázis tábla hiányzik — a beállítások a böngésződben vannak. Futtasd a Supabase migrációt az élő mentéshez.',
+        'info',
+        'Csak helyben mentve',
+        'Az adatbázis-mentés nem sikerült, ezért a változást a látogatók nem látják. Ellenőrizd a Supabase site_customization táblát és a jogosultságot.',
         12000,
       );
     } else {
-      showToast('success', 'Weboldal mentve', 'Minden látogató azonnal látja a változásokat.');
+      showToast('success', 'Weboldal mentve', 'A mentett beállításokat minden látogató látja.');
     }
   }
 
   function handleReset() {
-    if (!confirm('Biztosan visszaállítod az alapértelmezett digitális világot?')) return;
-    setDraft({ ...DEFAULT_SITE_CONFIG });
+    if (!confirm('Visszaállítod az itt szerkeszthető beállításokat az elefántcsont–grafit–bordó alapra? A visszaállítás csak a Mentés gomb után lesz élő.')) return;
+    setSaveError('');
+    setDraft((current) => normalizeDraft({
+      ...current,
+      announcement: { ...DEFAULT_SITE_CONFIG.announcement },
+      maintenance: { ...DEFAULT_SITE_CONFIG.maintenance },
+      footer: { ...DEFAULT_SITE_CONFIG.footer },
+      theme: { ...DEFAULT_SITE_CONFIG.theme },
+      world: { ...DEFAULT_SITE_CONFIG.world, enabled: false, particles: false, floatingOrbs: false, gridVisible: false, cardFloat: false },
+      customCss: '',
+    }));
+  }
+
+  function handleDiscard() {
+    setSaveError('');
+    setDraft(persistedNormalized);
   }
 
   const sections: { id: StudioSection; label: string; icon: React.ElementType }[] = [
-    { id: 'world', label: 'Digitális világ', icon: Sparkles },
-    { id: 'wow', label: 'Wow élmény', icon: Sparkles },
-    { id: 'hero', label: 'Főoldal hero', icon: Home },
-    { id: 'hotspots', label: 'Pin / kártya Pro', icon: MapPin },
-    { id: 'zones', label: 'Zóna képernyők', icon: Globe },
-    { id: 'quarters', label: '7 negyed', icon: LayoutGrid },
-    { id: 'pages', label: 'Oldal hátterek', icon: Layers },
-    { id: 'theme', label: 'Színek / mélység', icon: Palette },
-    { id: 'media', label: 'Képek / média', icon: ImageIcon },
+    { id: 'messages', label: 'Üzenetek és lábléc', icon: Megaphone },
+    { id: 'theme', label: 'Arculat', icon: Palette },
+    { id: 'effects', label: 'Háttéreffektek', icon: SlidersHorizontal },
     { id: 'css', label: 'Egyéni CSS', icon: Code },
-    { id: 'extra', label: 'Nav / egyéb', icon: Wrench },
   ];
 
   return (
     <div className="space-y-5">
-      <div className="glass rounded-2xl p-5 border border-amber-500/25 bg-amber-500/5">
-        <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+      <div className="glass rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-5">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div>
-            <h3 className="font-bold text-zinc-100 flex items-center gap-2 text-lg">
-              <Globe className="w-5 h-5 text-amber-400" />
-              Teljes weboldal-szerkesztő
+            <h3 className="flex items-center gap-2 font-serif text-lg font-bold text-[#211d1a]">
+              <Palette className="h-5 w-5 text-[#7a1f2b]" />
+              Weboldal-szerkesztő
             </h3>
-            <p className="text-zinc-500 text-sm mt-1 max-w-2xl leading-relaxed">
-              Fejlesztői jog: minden szöveg, kép, szín, animáció és oldal-háttér. A módosítások azonnal
-              látszanak előnézetben (pl. főoldal ugyanabban az ablakban). A{' '}
-              <strong className="text-zinc-400 font-semibold">Mentés az élő oldalra</strong> gomb kell,
-              hogy minden látogató is lássa — és hogy frissítés után se vesszen el.
+            <p className="mt-1 max-w-2xl text-sm leading-relaxed text-[#6b5f52]">
+              Csak olyan beállítás szerepel itt, amelyet a jelenlegi élő felület valóban használ:
+              bejelentő sáv, karbantartási üzenet, lábléc, globális arculati alapok,
+              háttéreffektek és egyéni CSS. A főoldal címe, mézes képe, logója és
+              keresőszövege a jóváhagyott arculat része, ezért itt nem módosítható.
+              A módosítás előnézetben azonnal látszik; élővé a mentés teszi.
             </p>
+            <p role="status" className="mt-2 text-xs font-semibold text-[#7a1f2b]">
+              {dirty ? 'Nem mentett módosítás van.' : 'Nincs nem mentett módosítás.'}
+            </p>
+            {saveError && (
+              <p role="alert" className="mt-2 rounded-xl border border-[#7a1f2b]/35 bg-[#f7f1e7] px-3 py-2 text-xs font-semibold text-[#7a1f2b]">
+                {saveError}
+              </p>
+            )}
           </div>
           <div className="flex flex-wrap gap-2">
-            <a href="/" target="_blank" rel="noopener noreferrer"
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl glass-pill text-zinc-300 text-xs font-medium">
-              <ExternalLink className="w-3.5 h-3.5" /> Előnézet
+            <a
+              href="/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#e3d5bd] bg-[#f7f1e7] px-3 py-2 text-xs font-semibold text-[#211d1a]"
+            >
+              <ExternalLink className="h-3.5 w-3.5" /> Főoldal előnézete
             </a>
-            <button type="button" onClick={handleReset}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl glass-pill text-zinc-400 text-xs font-medium">
-              <RotateCcw className="w-3.5 h-3.5" /> Alaphelyzet
+            <button
+              type="button"
+              onClick={handleDiscard}
+              disabled={!dirty || saving}
+              className="flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#e3d5bd] bg-[#fffdf8] px-3 py-2 text-xs font-semibold text-[#6b5f52] disabled:opacity-50"
+            >
+              Módosítás elvetése
             </button>
-            <button type="button" onClick={handleSave} disabled={saving}
-              className="flex items-center gap-1.5 px-5 py-2 rounded-xl text-xs font-bold text-zinc-900 disabled:opacity-50"
-              style={{ background: 'linear-gradient(135deg, #d4af37, #8a6d3b)' }}>
-              <Save className="w-3.5 h-3.5" />
+            <button
+              type="button"
+              onClick={handleReset}
+              disabled={saving}
+              className="flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#e3d5bd] bg-[#fffdf8] px-3 py-2 text-xs font-semibold text-[#6b5f52] disabled:opacity-50"
+            >
+              <RotateCcw className="h-3.5 w-3.5" /> Alaphelyzet
+            </button>
+            <button
+              type="button"
+              onClick={handleSave}
+              disabled={saving || !dirty}
+              className="flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#7a1f2b] px-5 py-2 text-xs font-bold text-white disabled:opacity-50"
+            >
+              <Save className="h-3.5 w-3.5" />
               {saving ? 'Mentés…' : 'Mentés az élő oldalra'}
             </button>
           </div>
         </div>
       </div>
 
-      <div className="flex flex-col xl:flex-row gap-4">
-        <div className="xl:w-52 flex flex-row xl:flex-col gap-1 overflow-x-auto glass rounded-2xl p-1.5 flex-shrink-0">
-          {sections.map((s) => (
-            <button key={s.id} type="button" onClick={() => setSection(s.id)}
-              className={`flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs font-medium whitespace-nowrap transition-all ${
-                section === s.id ? 'bg-amber-500/20 text-amber-300' : 'text-zinc-500 hover:text-zinc-300'
-              }`}>
-              <s.icon className="w-3.5 h-3.5" />
-              {s.label}
+      <div className="flex flex-col gap-4 xl:flex-row">
+        <div className="glass flex flex-row gap-1 overflow-x-auto rounded-2xl bg-[#fffdf8] p-1.5 xl:w-52 xl:flex-col">
+          {sections.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              aria-pressed={section === item.id}
+              onClick={() => setSection(item.id)}
+              className={`flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-xl px-3 py-2.5 text-xs font-semibold transition-colors ${
+                section === item.id
+                  ? 'bg-[#7a1f2b] text-white'
+                  : 'text-[#6b5f52] hover:bg-[#f7f1e7] hover:text-[#7a1f2b]'
+              }`}
+            >
+              <item.icon className="h-3.5 w-3.5" />
+              {item.label}
             </button>
           ))}
         </div>
 
-        <div className="flex-1 glass rounded-2xl p-5 space-y-4 min-w-0 max-h-[70vh] overflow-y-auto">
-
-          {section === 'world' && (
+        <div className="glass min-w-0 flex-1 space-y-5 rounded-2xl bg-[#fffdf8] p-5">
+          {section === 'messages' && (
             <>
-              <p className="text-[11px] uppercase tracking-widest text-amber-400/80 font-semibold">
-                Digitális világ — animációk és atmoszféra
-              </p>
-              <Toggle checked={draft.world.enabled} onChange={(v) => patch('world', { ...draft.world, enabled: v })} label="Digitális világ bekapcsolva" />
-              <div className="grid sm:grid-cols-2 gap-2">
-                <Toggle checked={draft.world.particles} onChange={(v) => patch('world', { ...draft.world, particles: v })} label="Lebegő részecskék" />
-                <Toggle checked={draft.world.floatingOrbs} onChange={(v) => patch('world', { ...draft.world, floatingOrbs: v })} label="Fénygömbök (parallax)" />
-                <Toggle checked={draft.world.scanLines} onChange={(v) => patch('world', { ...draft.world, scanLines: v })} label="Scan vonalak" />
-                <Toggle checked={draft.world.gridVisible} onChange={(v) => patch('world', { ...draft.world, gridVisible: v })} label="Háló rács" />
-                <Toggle checked={draft.world.heroKenBurns} onChange={(v) => patch('world', { ...draft.world, heroKenBurns: v })} label="Hero lassú zoom (Ken Burns)" />
-                <Toggle checked={draft.world.cardFloat} onChange={(v) => patch('world', { ...draft.world, cardFloat: v })} label="Kártyák lebegése" />
-                <Toggle checked={draft.world.neonPulse} onChange={(v) => patch('world', { ...draft.world, neonPulse: v })} label="Neon pulzálás" />
-              </div>
-              <Field label={`Részecske szám (${draft.world.particleCount})`}>
-                <input type="range" min={8} max={100} value={draft.world.particleCount}
-                  onChange={(e) => patch('world', { ...draft.world, particleCount: Number(e.target.value) })}
-                  className="w-full accent-amber-500" />
-              </Field>
-              <Field label={`Parallax erősség (${draft.world.parallaxStrength})`}>
-                <input type="range" min={0} max={3} step={0.1} value={draft.world.parallaxStrength}
-                  onChange={(e) => patch('world', { ...draft.world, parallaxStrength: Number(e.target.value) })}
-                  className="w-full accent-amber-500" />
-              </Field>
-              <Field label={`Rács átlátszóság (${draft.world.gridOpacity})`}>
-                <input type="range" min={0} max={1} step={0.05} value={draft.world.gridOpacity}
-                  onChange={(e) => patch('world', { ...draft.world, gridOpacity: Number(e.target.value) })}
-                  className="w-full accent-amber-500" />
-              </Field>
-              <Field label="Részecske szín">
-                <input type="color" value={draft.world.particleColor}
-                  onChange={(e) => patch('world', { ...draft.world, particleColor: e.target.value })}
-                  className="w-full h-10 rounded-lg cursor-pointer" />
-              </Field>
-              <Field label={`Telítettség (${draft.world.globalSaturation})`}>
-                <input type="range" min={0.5} max={2} step={0.05} value={draft.world.globalSaturation}
-                  onChange={(e) => patch('world', { ...draft.world, globalSaturation: Number(e.target.value) })}
-                  className="w-full accent-amber-500" />
-              </Field>
-              <Field label={`Kontraszt (${draft.world.globalContrast})`}>
-                <input type="range" min={0.8} max={1.5} step={0.05} value={draft.world.globalContrast}
-                  onChange={(e) => patch('world', { ...draft.world, globalContrast: Number(e.target.value) })}
-                  className="w-full accent-amber-500" />
-              </Field>
-            </>
-          )}
-
-          {section === 'wow' && (
-            <>
-              <p className="text-[11px] uppercase tracking-widest text-[#35a37c]/80 font-semibold">
-                Főoldali wow élmény — egyenként kikapcsolható
-              </p>
-              <Toggle
-                checked={draft.homeWow?.enabled ?? DEFAULT_HOME_WOW.enabled}
-                onChange={(v) => patch('homeWow', { ...DEFAULT_HOME_WOW, ...draft.homeWow, enabled: v })}
-                label="Wow élmény főkapcsoló (minden effekt)"
-              />
-              <div className="grid sm:grid-cols-2 gap-2 pt-2">
+              <div className="space-y-3">
+                <p className={SECTION_TITLE_CLS}>Bejelentő sáv</p>
                 <Toggle
-                  checked={draft.homeWow?.cinematicEntry ?? DEFAULT_HOME_WOW.cinematicEntry}
-                  onChange={(v) => patch('homeWow', { ...DEFAULT_HOME_WOW, ...draft.homeWow, cinematicEntry: v })}
-                  label="1. Cinematic belépés"
+                  checked={draft.announcement.enabled}
+                  onChange={(value) => patch('announcement', { ...draft.announcement, enabled: value })}
+                  label="Bejelentő sáv megjelenítése"
+                  hint="Minden oldal tetején, a fejléc alatt jelenik meg."
                 />
-                <Toggle
-                  checked={draft.homeWow?.livePulse ?? DEFAULT_HOME_WOW.livePulse}
-                  onChange={(v) => patch('homeWow', { ...DEFAULT_HOME_WOW, ...draft.homeWow, livePulse: v })}
-                  label="2. Élő város pulse"
-                />
-                <Toggle
-                  checked={draft.homeWow?.ambientMotion ?? DEFAULT_HOME_WOW.ambientMotion}
-                  onChange={(v) => patch('homeWow', { ...DEFAULT_HOME_WOW, ...draft.homeWow, ambientMotion: v })}
-                  label="3. Parallax + ambient"
-                />
-                <Toggle
-                  checked={draft.homeWow?.pinHoverPreview ?? DEFAULT_HOME_WOW.pinHoverPreview}
-                  onChange={(v) => patch('homeWow', { ...DEFAULT_HOME_WOW, ...draft.homeWow, pinHoverPreview: v })}
-                  label="4. Pin hover előnézet"
-                />
-                <Toggle
-                  checked={draft.homeWow?.dayNightCycle ?? DEFAULT_HOME_WOW.dayNightCycle}
-                  onChange={(v) => patch('homeWow', { ...DEFAULT_HOME_WOW, ...draft.homeWow, dayNightCycle: v })}
-                  label="5. Nappal / éjszaka (Budapest)"
-                />
-                <Toggle
-                  checked={draft.homeWow?.firstClickReward ?? DEFAULT_HOME_WOW.firstClickReward}
-                  onChange={(v) => patch('homeWow', { ...DEFAULT_HOME_WOW, ...draft.homeWow, firstClickReward: v })}
-                  label="Első pin-kattintás üdvözlés"
-                />
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  resetWowSessionExperience();
-                  showToast('success', 'Belépés reset', 'Frissítsd a főoldalt — újra látod a belépés animációt.');
-                }}
-                className="mt-2 flex items-center gap-1.5 px-4 py-2.5 rounded-xl glass-pill text-amber-300 text-xs font-medium border border-amber-500/30"
-              >
-                <RotateCcw className="w-3.5 h-3.5" /> Belépés animáció reset (session)
-              </button>
-            </>
-          )}
-
-          {section === 'hero' && (
-            <>
-              <p className="text-[11px] uppercase tracking-widest text-amber-400/80 font-semibold">
-                Főoldal skin — A/B (URL marad: /)
-              </p>
-              <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-4 space-y-3">
-                <p className="text-xs text-zinc-500 leading-relaxed">
-                  8 különböző kezdőlap — mindegyik ugyanazokra a zónákra visz, csak a kinézet más.
-                  Az épület-skin-eknél a gomb maga az épület (zóna kép a homlokzaton).
-                </p>
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
-                  {HOME_VARIANTS.map((opt) => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => patch('home', { ...(draft.home ?? DEFAULT_SITE_CONFIG.home), variant: opt.id })}
-                      className={`px-3 py-2.5 rounded-xl text-xs font-semibold border transition-colors text-left ${
-                        normalizeHomeVariant(draft.home?.variant) === opt.id
-                          ? 'bg-amber-500/25 text-amber-100 border-amber-400/40'
-                          : 'border-zinc-700 text-zinc-400 hover:text-zinc-200'
-                      }`}
-                    >
-                      <span className="block font-bold">{opt.short}</span>
-                      <span className="block text-[10px] font-normal opacity-70 mt-0.5 leading-snug">{opt.description}</span>
-                    </button>
-                  ))}
-                </div>
-                {homeVariantSupportsMenuStyle(normalizeHomeVariant(draft.home?.variant)) && (
-                  <div className="pt-2 border-t border-white/5">
-                    <p className="text-[10px] uppercase tracking-widest text-emerald-400/70 font-semibold mb-2">
-                      Fantasy navigáció
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                      {([
-                        { id: 'rail' as HomeMenuStyleId, label: 'Listás panel' },
-                        { id: 'floating' as HomeMenuStyleId, label: 'Kihelyezett blipek' },
-                      ]).map((opt) => (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          onClick={() => patch('home', { ...(draft.home ?? DEFAULT_SITE_CONFIG.home), menuStyle: opt.id })}
-                          className={`px-3 py-2 rounded-xl text-xs font-semibold border transition-colors ${
-                            (draft.home?.menuStyle ?? 'rail') === opt.id
-                              ? 'bg-emerald-500/20 text-emerald-100 border-emerald-400/35'
-                              : 'border-zinc-700 text-zinc-400 hover:text-zinc-200'
-                          }`}
-                        >
-                          {opt.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              <p className="text-[11px] uppercase tracking-widest text-zinc-600 font-semibold pt-2">Kezdőképernyő szövegek</p>
-              <Field label="Főcím">
-                <input className={inputCls()} value={draft.hero.title}
-                  onChange={(e) => patch('hero', { ...draft.hero, title: e.target.value })} />
-              </Field>
-              <Field label="Alcím">
-                <input className={inputCls()} value={draft.hero.subtitle}
-                  onChange={(e) => patch('hero', { ...draft.hero, subtitle: e.target.value })} />
-              </Field>
-              <ImageUrlField label="Főváros háttér (hub)" value={draft.hero.imageUrl}
-                onChange={(url) => patch('hero', { ...draft.hero, imageUrl: url || WORLD_BACKGROUND_4K })}
-                hint="Alapértelmezett: /zones/hub.jpg — forrás: zones-source/hub.png" />
-              <div className="grid sm:grid-cols-2 gap-4">
-                <Field label={`Fényerő (${draft.hero.brightness})`}>
-                  <input type="range" min={0.2} max={1.2} step={0.02} value={draft.hero.brightness}
-                    onChange={(e) => patch('hero', { ...draft.hero, brightness: Number(e.target.value) })}
-                    className="w-full accent-[#0e6b4f]" />
-                </Field>
-                <Field label={`Telítettség (${draft.hero.saturation})`}>
-                  <input type="range" min={0} max={2} step={0.05} value={draft.hero.saturation}
-                    onChange={(e) => patch('hero', { ...draft.hero, saturation: Number(e.target.value) })}
-                    className="w-full accent-[#0e6b4f]" />
-                </Field>
-                <Field label={`Magasság vh (${draft.hero.heightVh})`}>
-                  <input type="range" min={50} max={100} value={draft.hero.heightVh}
-                    onChange={(e) => patch('hero', { ...draft.hero, heightVh: Number(e.target.value) })}
-                    className="w-full accent-[#0e6b4f]" />
-                </Field>
-                <Field label={`Átlátszó réteg (${draft.hero.overlayOpacity})`}>
-                  <input type="range" min={0} max={1} step={0.05} value={draft.hero.overlayOpacity}
-                    onChange={(e) => patch('hero', { ...draft.hero, overlayOpacity: Number(e.target.value) })}
-                    className="w-full accent-[#0e6b4f]" />
-                </Field>
-              </div>
-              <Field label="Réteg színe (overlay)">
-                <input type="color" value={draft.hero.overlayColor}
-                  onChange={(e) => patch('hero', { ...draft.hero, overlayColor: e.target.value })}
-                  className="w-full h-10 rounded-lg" />
-              </Field>
-              <div className="grid grid-cols-2 gap-3">
-                <Field label="Központi jelvény (felső)">
-                  <input className={inputCls()} value={draft.hero.badgeTop}
-                    onChange={(e) => patch('hero', { ...draft.hero, badgeTop: e.target.value })} />
-                </Field>
-                <Field label="Központi jelvény (alsó)">
-                  <input className={inputCls()} value={draft.hero.badgeBottom}
-                    onChange={(e) => patch('hero', { ...draft.hero, badgeBottom: e.target.value })} />
-                </Field>
-              </div>
-            </>
-          )}
-
-          {section === 'hotspots' && (
-            <>
-              <p className="text-[11px] uppercase tracking-widest text-amber-400/80 font-semibold">
-                Prémium fejlesztői katalógus — 10 pin · 10 kártya · 10 méret
-              </p>
-              <p className="text-xs text-zinc-500 leading-relaxed">
-                Globális pin/kártya alapértékek minden zónára (kivéve, ha egy zónát külön felülírsz a főoldalon).
-                Mentett egyedi zónák: {draft.cityMapHotspots?.length ?? 0} db.
-              </p>
-
-              <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-4 space-y-4">
-                <p className="text-xs font-bold text-amber-100">Új zóna alapértelmezései</p>
-                <DevSizePickerGrid
-                  label="Alap pin méret"
-                  options={CITY_PIN_SIZES}
-                  value={(draft.cityMapDefaults?.pinSize ?? DEFAULT_CITY_MAP_DEFAULTS.pinSize!) as CityPinSize}
-                  onChange={(v) => patch('cityMapDefaults', { ...DEFAULT_CITY_MAP_DEFAULTS, ...draft.cityMapDefaults, pinSize: v })}
-                />
-                <Field label={`Finom skála (${Math.round((draft.cityMapDefaults?.pinScale ?? 1) * 100)}%)`}>
+                <Field label="Szöveg">
                   <input
-                    type="range"
-                    min={0.5}
-                    max={2}
-                    step={0.05}
-                    value={draft.cityMapDefaults?.pinScale ?? 1}
-                    onChange={(e) => patch('cityMapDefaults', { ...DEFAULT_CITY_MAP_DEFAULTS, ...draft.cityMapDefaults, pinScale: Number(e.target.value) })}
-                    className="w-full accent-amber-400"
+                    className={INPUT_CLS}
+                    value={draft.announcement.text}
+                    onChange={(event) => patch('announcement', { ...draft.announcement, text: event.target.value })}
+                    placeholder="Pl. Új helyi termelők csatlakoztak"
                   />
                 </Field>
-                <DevStylePickerGrid
-                  label="Alap pin stílus"
-                  options={CITY_PIN_VARIANTS}
-                  value={(draft.cityMapDefaults?.pinVariant ?? DEFAULT_CITY_MAP_DEFAULTS.pinVariant!) as CityPinVariant}
-                  onChange={(v) => patch('cityMapDefaults', { ...DEFAULT_CITY_MAP_DEFAULTS, ...draft.cityMapDefaults, pinVariant: v })}
-                  columns={2}
-                />
-                <DevStylePickerGrid
-                  label="Alap kártya stílus"
-                  options={CITY_CARD_STYLES}
-                  value={(draft.cityMapDefaults?.cardStyle ?? DEFAULT_CITY_MAP_DEFAULTS.cardStyle!) as CityCardStyle}
-                  onChange={(v) => patch('cityMapDefaults', { ...DEFAULT_CITY_MAP_DEFAULTS, ...draft.cityMapDefaults, cardStyle: v })}
-                  columns={2}
-                />
+                <Field label="Link (opcionális)" hint="Belső útvonal, például /producers, vagy teljes https:// cím.">
+                  <input
+                    className={INPUT_CLS}
+                    value={draft.announcement.link}
+                    onChange={(event) => patch('announcement', { ...draft.announcement, link: event.target.value })}
+                    placeholder="/producers"
+                    spellCheck={false}
+                  />
+                </Field>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <ColorField
+                    label="Szövegszín"
+                    value={draft.announcement.textColor}
+                    onChange={(value) => patch('announcement', { ...draft.announcement, textColor: value })}
+                  />
+                  <Field label="Háttérszín" hint="Hex vagy rgba érték, például rgba(122,31,43,0.12).">
+                    <input
+                      className={INPUT_CLS}
+                      value={draft.announcement.background}
+                      onChange={(event) => patch('announcement', { ...draft.announcement, background: event.target.value })}
+                      spellCheck={false}
+                    />
+                  </Field>
+                </div>
+              </div>
+
+              <div className="space-y-3 border-t border-[#e3d5bd] pt-5">
+                <p className={SECTION_TITLE_CLS}>Karbantartási üzenet</p>
                 <Toggle
-                  checked={draft.cityMapDefaults?.showLabel !== false}
-                  onChange={(v) => patch('cityMapDefaults', { ...DEFAULT_CITY_MAP_DEFAULTS, ...draft.cityMapDefaults, showLabel: v })}
-                  label="Címke megjelenítése alapból"
+                  checked={draft.maintenance.enabled}
+                  onChange={(value) => patch('maintenance', { ...draft.maintenance, enabled: value })}
+                  label="Karbantartási üzenet megjelenítése"
+                  hint="Csak tájékoztató sáv: az oldalt nem zárja le és a funkciókat nem tiltja le."
                 />
+                <Field label="Üzenet">
+                  <textarea
+                    className={`${INPUT_CLS} resize-none`}
+                    rows={3}
+                    value={draft.maintenance.message}
+                    onChange={(event) => patch('maintenance', { ...draft.maintenance, message: event.target.value })}
+                  />
+                </Field>
               </div>
 
-              <div className="rounded-xl border border-white/8 bg-black/20 p-4">
-                <p className="text-[10px] uppercase tracking-widest text-zinc-500 font-semibold mb-3">Élő minta (Piac tér színnel)</p>
-                <div className="flex flex-wrap justify-center gap-6 py-4">
-                  {(['icon-card', 'card', 'portal', 'ribbon'] as CityPinVariant[]).map((variant) => (
-                    <div key={variant} className="flex flex-col items-center gap-1">
-                      <CityPinVisual
-                        Icon={resolveCityIcon('shopping', Store)}
-                        label="Piac tér"
-                        sublabel="Böngéssz · vásárolj"
-                        color="#0e6b4f"
-                        glow={colorGlow('#0e6b4f')}
-                        cardStyle={(draft.cityMapDefaults?.cardStyle ?? 'glass') as CityCardStyle}
-                        pinSize={(draft.cityMapDefaults?.pinSize ?? 'sm') as CityPinSize}
-                        pinVariant={variant}
-                        pinScale={draft.cityMapDefaults?.pinScale ?? 1}
-                      />
-                      <span className="text-[9px] text-zinc-600">{variant}</span>
-                    </div>
-                  ))}
-                </div>
+              <div className="space-y-3 border-t border-[#e3d5bd] pt-5">
+                <p className={SECTION_TITLE_CLS}>Lábléc</p>
+                <Field label="Lábléc bemutatkozó szövege">
+                  <textarea
+                    className={`${INPUT_CLS} resize-none`}
+                    rows={3}
+                    value={draft.footer.tagline}
+                    onChange={(event) => patch('footer', { tagline: event.target.value })}
+                  />
+                </Field>
               </div>
-
-              <a
-                href="/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-[#07130f]"
-                style={{ background: 'linear-gradient(135deg, #0e6b4f, #0b3d2e)' }}
-              >
-                <MapPin className="w-3.5 h-3.5" />
-                Várostérkép szerkesztése (főoldal)
-              </a>
-            </>
-          )}
-
-          {section === 'zones' && (
-            <>
-              <p className="text-[11px] uppercase tracking-widest text-zinc-600 font-semibold">Modulonkénti S&F-szerű képernyők</p>
-              <p className="text-xs text-zinc-500 leading-relaxed">
-                Minden zóna saját eredeti PiacPro illusztráció. Új kép: <code className="text-[#0e6b4f]">zones-source/&#123;id&#125;.png</code> → <code className="text-[#0e6b4f]">node scripts/build-zone-assets.mjs</code>
-              </p>
-              <div className="grid sm:grid-cols-2 gap-4">
-                {Object.values(ZONE_ASSETS).map((z) => (
-                  <div key={z.id} className="rounded-xl border border-white/5 overflow-hidden bg-black/20">
-                    <img src={z.static.jpg} alt={z.label} className="w-full h-28 object-cover" />
-                    <div className="p-3 space-y-1">
-                      <p className="text-sm font-bold text-zinc-200">{z.label}</p>
-                      <p className="text-[10px] text-zinc-600 font-mono">{z.static.jpg}</p>
-                      {z.loop?.webp && <p className="text-[10px] text-emerald-600/80">Loop: {z.loop.webp}</p>}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
-
-          {section === 'quarters' && (
-            <>
-              <p className="text-[11px] uppercase tracking-widest text-zinc-600 font-semibold">Városnegyedek</p>
-              {QUARTER_META.map((meta) => {
-                const q = getQuarterOverride(meta.id);
-                return (
-                  <div key={meta.id} className="rounded-xl p-4 border border-white/5 space-y-3 bg-black/20">
-                    <div className="flex justify-between items-center">
-                      <span className="font-semibold text-zinc-200">{meta.name}</span>
-                      <Toggle checked={!!q.hidden} onChange={(v) => setQuarterOverride(meta.id, { hidden: v })} label="Rejtett" />
-                    </div>
-                    <div className="grid sm:grid-cols-2 gap-3">
-                      <Field label="Címke"><input className={inputCls()} value={q.label ?? ''} onChange={(e) => setQuarterOverride(meta.id, { label: e.target.value })} /></Field>
-                      <Field label="Alcím"><input className={inputCls()} value={q.sublabel ?? ''} onChange={(e) => setQuarterOverride(meta.id, { sublabel: e.target.value })} /></Field>
-                      <Field label="Leírás"><input className={inputCls()} value={q.desc ?? ''} onChange={(e) => setQuarterOverride(meta.id, { desc: e.target.value })} /></Field>
-                      <Field label="Szín (hex)"><input className={inputCls()} value={q.color ?? ''} onChange={(e) => setQuarterOverride(meta.id, { color: e.target.value })} /></Field>
-                      <Field label="Link"><input className={inputCls()} value={q.path ?? ''} onChange={(e) => setQuarterOverride(meta.id, { path: e.target.value })} /></Field>
-                    </div>
-                    <ImageUrlField label="Kártya kép" value={q.img ?? ''} onChange={(url) => setQuarterOverride(meta.id, { img: url })} />
-                  </div>
-                );
-              })}
-            </>
-          )}
-
-          {section === 'pages' && (
-            <>
-              <p className="text-[11px] uppercase tracking-widest text-zinc-600 font-semibold">Oldalankénti háttér és cím</p>
-              {draft.pages.map((p) => (
-                <div key={p.path} className="rounded-xl p-4 border border-white/5 space-y-3 bg-black/20">
-                  <p className="text-sm font-semibold text-[#0e6b4f]">{p.label} <span className="text-zinc-600 font-normal">{p.path}</span></p>
-                  <ImageUrlField label="Háttérkép" value={p.bgImage} onChange={(url) => updatePage(p.path, { bgImage: url })} />
-                  <Field label="Háttérszín (ha nincs kép)">
-                    <input className={inputCls()} value={p.bgColor} placeholder="#07130f"
-                      onChange={(e) => updatePage(p.path, { bgColor: e.target.value })} />
-                  </Field>
-                  <Field label="Sötét overlay (rgba)">
-                    <input className={inputCls()} value={p.overlay} placeholder="rgba(7,19,15,0.7)"
-                      onChange={(e) => updatePage(p.path, { overlay: e.target.value })} />
-                  </Field>
-                  <Field label="Oldal cím (opcionális banner)">
-                    <input className={inputCls()} value={p.title} onChange={(e) => updatePage(p.path, { title: e.target.value })} />
-                  </Field>
-                  <Field label="Alcím">
-                    <input className={inputCls()} value={p.subtitle} onChange={(e) => updatePage(p.path, { subtitle: e.target.value })} />
-                  </Field>
-                </div>
-              ))}
             </>
           )}
 
           {section === 'theme' && (
             <>
-              <p className="text-[11px] uppercase tracking-widest text-zinc-600 font-semibold">Színek és üveg mélység</p>
-              <div className="grid sm:grid-cols-2 gap-4">
-                {(['accent', 'accentSecondary', 'background', 'surface'] as const).map((key) => (
-                  <Field key={key} label={key}>
-                    <div className="flex gap-2">
-                      <input type="color" value={draft.theme[key]}
-                        onChange={(e) => patch('theme', { ...draft.theme, [key]: e.target.value })}
-                        className="w-12 h-10 rounded-lg cursor-pointer" />
-                      <input className={inputCls()} value={draft.theme[key]}
-                        onChange={(e) => patch('theme', { ...draft.theme, [key]: e.target.value })} />
-                    </div>
-                  </Field>
-                ))}
+              <p className={SECTION_TITLE_CLS}>Elefántcsont · grafit · bordó</p>
+              <p className="text-xs leading-relaxed text-[#6b5f52]">
+                Ezek globális alapok. Több oldal a jóváhagyott arculatot rögzített
+                színekkel használja, ezért egy szín módosítása nem festi át az egész
+                felületet. Az alaphelyzet gomb visszaállítja a referenciához illő értékeket.
+              </p>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <ColorField
+                  label="Elsődleges hangsúly"
+                  value={draft.theme.accent}
+                  onChange={(value) => patch('theme', { ...draft.theme, accent: value })}
+                />
+                <ColorField
+                  label="Másodlagos hangsúly"
+                  value={draft.theme.accentSecondary}
+                  onChange={(value) => patch('theme', { ...draft.theme, accentSecondary: value })}
+                />
+                <ColorField
+                  label="Oldalháttér alapja"
+                  value={draft.theme.background}
+                  onChange={(value) => patch('theme', { ...draft.theme, background: value })}
+                />
+                <ColorField
+                  label="Kártyafelület alapja"
+                  value={draft.theme.surface}
+                  onChange={(value) => patch('theme', { ...draft.theme, surface: value })}
+                />
               </div>
-              <Field label={`Üveg elmosás (${draft.theme.glassBlur}px)`}>
-                <input type="range" min={8} max={80} value={draft.theme.glassBlur}
-                  onChange={(e) => patch('theme', { ...draft.theme, glassBlur: Number(e.target.value) })}
-                  className="w-full accent-[#0e6b4f]" />
-              </Field>
-              <Field label={`Üveg szegély erősség (${draft.theme.glassBorderOpacity})`}>
-                <input type="range" min={0} max={0.6} step={0.02} value={draft.theme.glassBorderOpacity}
-                  onChange={(e) => patch('theme', { ...draft.theme, glassBorderOpacity: Number(e.target.value) })}
-                  className="w-full accent-[#0e6b4f]" />
-              </Field>
-              <Field label={`Mélység blur (${draft.world.depthBlur}px)`}>
-                <input type="range" min={0} max={80} value={draft.world.depthBlur}
-                  onChange={(e) => patch('world', { ...draft.world, depthBlur: Number(e.target.value) })}
-                  className="w-full accent-amber-500" />
+              <Field label={`Kártyák háttérelmosása (${draft.theme.glassBlur}px)`}>
+                <input
+                  type="range"
+                  min={0}
+                  max={80}
+                  value={draft.theme.glassBlur}
+                  onChange={(event) => patch('theme', { ...draft.theme, glassBlur: Number(event.target.value) })}
+                  className="w-full accent-[#7a1f2b]"
+                />
               </Field>
             </>
           )}
 
-          {section === 'media' && (
+          {section === 'effects' && (
             <>
-              <p className="text-[11px] uppercase tracking-widest text-zinc-600 font-semibold">Globális képek</p>
-              <ImageUrlField label="Ambient háttér (fallback)" value={draft.media.ambientBgUrl || WORLD_BACKGROUND_4K}
-                onChange={(url) => patch('media', { ...draft.media, ambientBgUrl: url || WORLD_BACKGROUND_4K })} />
-              <ImageUrlField label="Logo / ikon kép (opcionális)" value={draft.media.logoImageUrl}
-                onChange={(url) => patch('media', { ...draft.media, logoImageUrl: url })} />
-              <ImageUrlField label="Közösségi megosztás kép (OG)" value={draft.media.ogImageUrl || WORLD_BACKGROUND_4K}
-                onChange={(url) => patch('media', { ...draft.media, ogImageUrl: url || WORLD_BACKGROUND_4K })}
-                hint="Alapértelmezett: /zones/hub.jpg" />
+              <p className={SECTION_TITLE_CLS}>Háttéreffektek</p>
+              <p className="text-xs leading-relaxed text-[#6b5f52]">
+                Az effektek a főoldalon nem jelennek meg. Mobilon és csökkentett
+                mozgás beállításnál a lebegő elemek automatikusan kikapcsolnak.
+                A nyugodt, referenciához illő megjelenéshez kapcsold ki a főkapcsolót.
+              </p>
+              <Toggle
+                checked={draft.world.enabled}
+                onChange={(value) => patch('world', { ...draft.world, enabled: value })}
+                label="Háttéreffektek főkapcsolója"
+              />
+              <div className="grid gap-1 sm:grid-cols-2">
+                <Toggle
+                  checked={draft.world.particles}
+                  onChange={(value) => patch('world', { ...draft.world, particles: value })}
+                  label="Apró lebegő pontok"
+                />
+                <Toggle
+                  checked={draft.world.floatingOrbs}
+                  onChange={(value) => patch('world', { ...draft.world, floatingOrbs: value })}
+                  label="Lágy háttérfények"
+                />
+                <Toggle
+                  checked={draft.world.gridVisible}
+                  onChange={(value) => patch('world', { ...draft.world, gridVisible: value })}
+                  label="Finom háttérrács"
+                />
+                <Toggle
+                  checked={draft.world.cardFloat}
+                  onChange={(value) => patch('world', { ...draft.world, cardFloat: value })}
+                  label="Kártyák enyhe emelkedése rámutatáskor"
+                />
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label={`Lebegő pontok száma (${draft.world.particleCount})`}>
+                  <input
+                    type="range"
+                    min={8}
+                    max={100}
+                    value={draft.world.particleCount}
+                    onChange={(event) => patch('world', { ...draft.world, particleCount: Number(event.target.value) })}
+                    className="w-full accent-[#7a1f2b]"
+                  />
+                </Field>
+                <ColorField
+                  label="Lebegő pontok színe"
+                  value={draft.world.particleColor}
+                  onChange={(value) => patch('world', { ...draft.world, particleColor: value })}
+                />
+                <Field label={`Háttérfények mozgása (${draft.world.parallaxStrength})`}>
+                  <input
+                    type="range"
+                    min={0}
+                    max={3}
+                    step={0.1}
+                    value={draft.world.parallaxStrength}
+                    onChange={(event) => patch('world', { ...draft.world, parallaxStrength: Number(event.target.value) })}
+                    className="w-full accent-[#7a1f2b]"
+                  />
+                </Field>
+                <Field label={`Háttérfények erőssége (${draft.world.orbIntensity})`}>
+                  <input
+                    type="range"
+                    min={0}
+                    max={2}
+                    step={0.1}
+                    value={draft.world.orbIntensity}
+                    onChange={(event) => patch('world', { ...draft.world, orbIntensity: Number(event.target.value) })}
+                    className="w-full accent-[#7a1f2b]"
+                  />
+                </Field>
+                <Field label={`Háttérrács erőssége (${draft.world.gridOpacity})`}>
+                  <input
+                    type="range"
+                    min={0}
+                    max={1}
+                    step={0.05}
+                    value={draft.world.gridOpacity}
+                    onChange={(event) => patch('world', { ...draft.world, gridOpacity: Number(event.target.value) })}
+                    className="w-full accent-[#7a1f2b]"
+                  />
+                </Field>
+              </div>
             </>
           )}
 
           {section === 'css' && (
             <>
-              <p className="text-[11px] uppercase tracking-widest text-zinc-600 font-semibold">Haladó CSS</p>
-              <textarea value={draft.customCss} onChange={(e) => patch('customCss', e.target.value)} rows={18}
-                className="w-full px-3 py-3 glass-input rounded-xl text-zinc-100 font-mono text-xs leading-relaxed focus:outline-none"
-                placeholder="/* pl. .glass { box-shadow: 0 0 60px rgba(14,107,79,0.2); } */" />
-            </>
-          )}
-
-          {section === 'extra' && (
-            <>
-              <p className="text-[11px] uppercase tracking-widest text-zinc-600 font-semibold flex items-center gap-2">
-                <Navigation className="w-3.5 h-3.5" /> Navigáció
+              <p className={SECTION_TITLE_CLS}>Haladó egyéni CSS</p>
+              <p role="alert" className="rounded-xl border border-[#7a1f2b]/35 bg-[#f7f1e7] px-3 py-2 text-xs leading-relaxed text-[#7a1f2b]">
+                Az itt mentett CSS minden látogatónál érvényes, és elronthatja a
+                felületet. Csak ellenőrzött szabályt ments; hiba esetén ürítsd ki
+                ezt a mezőt, majd ments újra.
               </p>
-              <Field label="Logo alcím">
-                <input className={inputCls()} value={draft.nav.brandSubtitle}
-                  onChange={(e) => patch('nav', { ...draft.nav, brandSubtitle: e.target.value })} />
-              </Field>
-              <Field label="Kereső placeholder">
-                <input className={inputCls()} value={draft.nav.searchPlaceholder}
-                  onChange={(e) => patch('nav', { ...draft.nav, searchPlaceholder: e.target.value })} />
-              </Field>
-              <Field label="Lábléc szöveg">
-                <textarea value={draft.footer.tagline} onChange={(e) => patch('footer', { tagline: e.target.value })}
-                  rows={3} className="w-full px-3 py-2.5 glass-input rounded-xl text-zinc-100 text-sm focus:outline-none resize-none" />
-              </Field>
-              <Toggle checked={draft.announcement.enabled}
-                onChange={(v) => patch('announcement', { ...draft.announcement, enabled: v })}
-                label="Felső bejelentő sáv" />
-              <Field label="Bejelentés szöveg">
-                <input className={inputCls()} value={draft.announcement.text}
-                  onChange={(e) => patch('announcement', { ...draft.announcement, text: e.target.value })} />
-              </Field>
-              <Field label="Bejelentés link">
-                <input className={inputCls()} value={draft.announcement.link}
-                  onChange={(e) => patch('announcement', { ...draft.announcement, link: e.target.value })} />
-              </Field>
+              <textarea
+                aria-label="Egyéni CSS"
+                value={draft.customCss}
+                onChange={(event) => patch('customCss', event.target.value)}
+                rows={18}
+                spellCheck={false}
+                className="w-full rounded-xl border border-[#e3d5bd] bg-[#fffdf8] px-3 py-3 font-mono text-xs leading-relaxed text-[#211d1a] focus:outline-none focus:ring-2 focus:ring-[#7a1f2b]/35"
+                placeholder="/* Példa: .glass { box-shadow: 0 8px 30px rgba(90,60,30,0.08); } */"
+              />
             </>
           )}
         </div>

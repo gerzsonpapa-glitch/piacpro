@@ -38,7 +38,7 @@ function TypingDots() {
 }
 
 export default function PiacAIChatPage() {
-  const { user, profile } = useAuth();
+  const { user, profile, loading: authLoading } = useAuth();
   const { navigate } = useRouter();
   const hasAccess = profile?.ai_access === true;
 
@@ -117,6 +117,9 @@ export default function PiacAIChatPage() {
     setInput('');
   }
 
+  if (authLoading) {
+    return <div role="status" className="py-20 text-center text-[#6b5f52]">Betöltés…</div>;
+  }
   // Not logged in
   if (!user) {
     return (

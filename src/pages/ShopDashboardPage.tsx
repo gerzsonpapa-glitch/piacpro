@@ -287,7 +287,7 @@ function PromoForm({
 
 // ── Main Dashboard ─────────────────────────────────────────────────────────────
 export default function ShopDashboardPage() {
-  const { user, profile } = useAuth();
+  const { user, profile, loading: authLoading } = useAuth();
   const { navigate } = useRouter();
   const { showToast } = useNotification();
 
@@ -320,9 +320,10 @@ export default function ShopDashboardPage() {
   const [quickDiscountPct, setQuickDiscountPct] = useState('');
 
   useEffect(() => {
-    if (!user) { navigate('/login'); return; }
+    if (authLoading) return;
+    if (!user) { navigate('/login?next=/my-shop'); return; }
     loadData();
-  }, [user]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [user, authLoading]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function loadData() {
     const { data: shopData } = await supabase

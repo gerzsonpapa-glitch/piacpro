@@ -88,6 +88,7 @@ export default function HomePageClean() {
   useEffect(() => {
     let alive = true;
     (async () => {
+     try {
       const [fresh, auctions, jobRows, producers] = await Promise.all([
         supabase.from('listings').select('*, seller:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at)')
           .eq('status', 'active').in('listing_type', ['regular', ...COMMUNITY_TYPES.map((t) => t.type)])
@@ -114,6 +115,11 @@ export default function HomePageClean() {
       setJobs((jobRows.data as Job[]) || []);
       setProducer(((producers.data as Producer[] | null)?.[0]) ?? null);
       setLoading(false);
+     } catch {
+      if (!alive) return;
+      setLoadError(true);
+      setLoading(false);
+     }
     })();
     return () => { alive = false; };
   }, []);

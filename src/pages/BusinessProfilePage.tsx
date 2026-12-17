@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useSEO } from '../lib/seo';
 import { IMAGE_ACCEPT, imageExtension, validateImageFiles } from '../lib/uploadValidation';
+import { openConversationWithMessage } from '../lib/conversations';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -190,8 +191,11 @@ function ItemModal({ initial, onSave, onClose, businessId }: {
     e.preventDefault();
     if (!canSave || saving) return;
     setSaving(true);
-    await onSave(d, imageFiles);
-    setSaving(false);
+    try {
+      await onSave(d, imageFiles);
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -308,36 +312,26 @@ function ContactModal({ business, onClose }: { business: LocalBusiness; onClose:
 
   async function handleSend() {
     if (!user || !message.trim() || sending || user.id === business.owner_id) return;
+    if (message.trim().length > 2000) { showToast('error', 'Hiba', 'Az üzenet legfeljebb 2000 karakter lehet.'); return; }
     setSending(true);
-    const { data: existing } = await supabase
-      .from('conversations')
-      .select('id')
-      .eq('buyer_id', user.id)
-      .eq('seller_id', business.owner_id)
-      .is('listing_id', null)
-      .maybeSingle();
-    let convId = existing?.id ?? null;
-    if (!convId) {
-      const { data: newConv } = await supabase
-        .from('conversations')
-        .insert({ buyer_id: user.id, seller_id: business.owner_id, listing_id: null })
-        .select('id')
-        .single();
-      convId = newConv?.id ?? null;
+    let error: string | null = null;
+    try {
+      ({ error } = await openConversationWithMessage({
+        buyerId: user.id,
+        sellerId: business.owner_id,
+        context: { kind: 'general', tag: `business_contact:${business.id}` },
+        message: message.trim(),
+      }));
+    } catch {
+      error = 'Az üzenet küldése sikertelen. Ellenőrizd a kapcsolatot, és próbáld újra.';
     }
-    if (convId) {
-      const { error: msgError } = await supabase.from('messages').insert({ conversation_id: convId, sender_id: user.id, content: message.trim() });
-      setSending(false);
-      if (msgError) {
-        showToast('error', 'Hiba', 'Az üzenet küldése sikertelen. Próbáld újra.');
-        return;
-      }
-      showToast('success', 'Üzenet elküldve', 'A vállalkozó az üzenetek között válaszolhat.');
-      onClose();
-    } else {
-      setSending(false);
-      showToast('error', 'Hiba', 'Az üzenet küldése sikertelen.');
+    setSending(false);
+    if (error) {
+      showToast('error', 'Hiba', error);
+      return;
     }
+    showToast('success', 'Üzenet elküldve', 'A vállalkozó az üzenetek között válaszolhat.');
+    onClose();
   }
 
   return (
@@ -353,7 +347,7 @@ function ContactModal({ business, onClose }: { business: LocalBusiness; onClose:
           <p className="text-sm font-medium text-zinc-200">{business.name}</p>
           {business.location && <p className="text-xs text-zinc-500 mt-0.5">{business.location}</p>}
         </div>
-        <textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={4}
+        <textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={4} maxLength={2000}
           placeholder="Üzeneted a vállalkozónak…" aria-label="Üzenet a vállalkozónak"
           className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm resize-none" />
         <div className="flex gap-2">
@@ -400,6 +394,7 @@ export default function BusinessProfilePage({ id }: { id: string }) {
 
   async function fetchBusiness() {
     setLoading(true);
+    try {
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
     const { data, error } = await supabase
       .from('local_businesses')
@@ -411,10 +406,14 @@ export default function BusinessProfilePage({ id }: { id: string }) {
       setBusiness(data as LocalBusiness);
       await fetchItems(data.id);
     }
+    } catch {
+      setLoadError(true);
+    }
     setLoading(false);
   }
 
   async function fetchItems(businessId: string) {
+    try {
     const { data, error } = await supabase
       .from('local_business_items')
       .select('*')
@@ -423,6 +422,10 @@ export default function BusinessProfilePage({ id }: { id: string }) {
       .order('created_at', { ascending: false });
     setItemsError(Boolean(error));
     setItems((data || []) as LocalBusinessItem[]);
+    } catch {
+      setItemsError(true);
+      setItems([]);
+    }
   }
 
   async function uploadItemImages(files: File[], itemId: string): Promise<string[]> {
@@ -432,7 +435,12 @@ export default function BusinessProfilePage({ id }: { id: string }) {
     for (let i = 0; i < accepted.length; i++) {
       const ext = imageExtension(accepted[i]);
       const path = `${user.id}/${business.id}/${itemId}-${i}.${ext}`;
-      const { error } = await supabase.storage.from('business-images').upload(path, accepted[i], { upsert: true });
+      let error: { message?: string } | null = null;
+      try {
+        ({ error } = await supabase.storage.from('business-images').upload(path, accepted[i], { upsert: true }));
+      } catch {
+        error = { message: 'network' };
+      }
       if (!error) {
         const { data } = supabase.storage.from('business-images').getPublicUrl(path);
         urls.push(data.publicUrl + `?t=${Date.now()}`);
@@ -476,8 +484,10 @@ export default function BusinessProfilePage({ id }: { id: string }) {
       if (insertError || !newItem) { showToast('error', 'Hiba', 'Az elem hozzáadása nem sikerült.'); return; }
       if (imageFiles.length > 0) {
         const urls = await uploadItemImages(imageFiles, newItem.id);
-        if (urls.length) await supabase.from('local_business_items').update({ images: urls }).eq('id', newItem.id);
-        else showToast('error', 'A képek nem töltődtek fel', 'Az elem kép nélkül lett hozzáadva.');
+        if (urls.length) {
+          const { data: imgRows, error: imgError } = await supabase.from('local_business_items').update({ images: urls }).eq('id', newItem.id).eq('business_id', business.id).select('id');
+          if (imgError || !imgRows?.length) showToast('error', 'A képek mentése nem sikerült', 'Az elem kép nélkül lett hozzáadva.');
+        } else showToast('error', 'A képek nem töltődtek fel', 'Az elem kép nélkül lett hozzáadva.');
       }
       showToast('success', 'Hozzáadva', 'Az elem sikeresen hozzáadva.');
     } else if (editingItem) {
@@ -497,7 +507,13 @@ export default function BusinessProfilePage({ id }: { id: string }) {
 
   async function handleItemDelete(itemId: string) {
     if (!business || !user || business.owner_id !== user.id) { setDeletingItemId(null); return; }
-    const { data: deletedItem, error } = await supabase.from('local_business_items').delete().eq('id', itemId).eq('business_id', business.id).select('id');
+    let deletedItem: { id: string }[] | null = null;
+    let error: { message?: string } | null = null;
+    try {
+      ({ data: deletedItem, error } = await supabase.from('local_business_items').delete().eq('id', itemId).eq('business_id', business.id).select('id'));
+    } catch {
+      error = { message: 'network' };
+    }
     setDeletingItemId(null);
     if (error || !deletedItem?.length) { showToast('error', 'Hiba', 'Az elem törlése nem sikerült.'); return; }
     showToast('success', 'Törölve', 'Az elem eltávolítva.');

@@ -42,12 +42,17 @@ export default function FeedbackButton() {
     if (text.length > 2000) { setErrorText('Az üzenet legfeljebb 2000 karakter lehet.'); setStatus('error'); return; }
     setErrorText('');
     setStatus('sending');
-    const { error } = await submitFeedback({
-      userId: user?.id ?? null,
-      type,
-      message: text,
-      pageUrl: window.location.pathname,
-    });
+    let error: { message?: string } | null = null;
+    try {
+      ({ error } = await submitFeedback({
+        userId: user?.id ?? null,
+        type,
+        message: text,
+        pageUrl: window.location.pathname,
+      }));
+    } catch {
+      error = { message: 'network' };
+    }
     if (error) {
       setStatus('error');
       if (/rate|too many|429|spam|duplicate/i.test(error.message || '')) {

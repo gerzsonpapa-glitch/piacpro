@@ -83,7 +83,7 @@ function EditableField({
 }
 
 export default function AIAssistantPage() {
-  const { user, profile } = useAuth();
+  const { user, profile, loading: authLoading } = useAuth();
   const { navigate } = useRouter();
   const { showToast } = useNotification();
 
@@ -106,7 +106,8 @@ export default function AIAssistantPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (!user) { navigate('/login'); return; }
+    if (authLoading) return;
+    if (!user) { navigate('/login?next=/ai-assistant'); return; }
     const created = new Date(user.created_at ?? '');
     const days = (Date.now() - created.getTime()) / (1000 * 60 * 60 * 24);
     setAccountAgeDays(Math.floor(days));

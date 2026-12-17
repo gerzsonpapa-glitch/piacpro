@@ -125,9 +125,14 @@ export default function CreateListingPage() {
 
 
   async function fetchCategories() {
-    const { data, error } = await supabase.from('categories').select('*').order('sort_order');
-    setCategories(data || []);
-    setCategoriesError(Boolean(error));
+    try {
+      const { data, error } = await supabase.from('categories').select('*').order('sort_order');
+      setCategories(data || []);
+      setCategoriesError(Boolean(error));
+    } catch {
+      setCategories([]);
+      setCategoriesError(true);
+    }
   }
 
   // --- Image upload ---
@@ -137,6 +142,7 @@ export default function CreateListingPage() {
     setUploading(true);
     const newUrls: string[] = [];
     let failed = 0;
+    try {
     for (const file of Array.from(files)) {
       if (!file.type.startsWith('image/') || file.size > 10 * 1024 * 1024) { failed++; continue; }
       // AI-hoz is eltesszük a képet (max 4), hogy ne kelljen kétszer feltölteni
@@ -158,6 +164,9 @@ export default function CreateListingPage() {
         newUrls.push(urlData.publicUrl);
       } else failed++;
     }
+    } catch {
+      failed++;
+    }
     setImageUrls((prev) => [...prev, ...newUrls].slice(0, 8));
     setUploading(false);
     e.target.value = '';
@@ -178,14 +187,18 @@ export default function CreateListingPage() {
       return;
     }
     setUploadingVideo(true);
-    const ext = (file.name.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp4';
-    const fileName = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
-    const { error } = await supabase.storage.from('listing-videos').upload(fileName, file);
-    if (!error) {
-      const { data: urlData } = supabase.storage.from('listing-videos').getPublicUrl(fileName);
-      setVideoUrl(urlData.publicUrl);
-    } else {
-      showToast('error', 'A videó feltöltése nem sikerült', 'Próbáld újra, vagy tedd közzé videó nélkül.');
+    try {
+      const ext = (file.name.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp4';
+      const fileName = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
+      const { error } = await supabase.storage.from('listing-videos').upload(fileName, file);
+      if (!error) {
+        const { data: urlData } = supabase.storage.from('listing-videos').getPublicUrl(fileName);
+        setVideoUrl(urlData.publicUrl);
+      } else {
+        showToast('error', 'A videó feltöltése nem sikerült', 'Próbáld újra, vagy tedd közzé videó nélkül.');
+      }
+    } catch {
+      showToast('error', 'A videó feltöltése nem sikerült', 'Ellenőrizd a kapcsolatot, és próbáld újra, vagy tedd közzé videó nélkül.');
     }
     setUploadingVideo(false);
     e.target.value = '';
@@ -307,6 +320,7 @@ export default function CreateListingPage() {
       return;
     }
     setLoading(true);
+    try {
     const finalCategoryId = categoryId || null;
     const settlement = findSettlement(locationCity.trim());
 
@@ -354,6 +368,11 @@ export default function CreateListingPage() {
     } else if (data) {
       markChecklistItem('createdListing');
       navigate(`/listing/${data.id}`);
+    } else {
+      showToast('error', 'Nem sikerült közzétenni', 'A hirdetés nem mentődött el. Kérjük, próbáld újra.');
+    }
+    } catch {
+      showToast('error', 'Nem sikerült közzétenni', 'Ellenőrizd a kapcsolatot, és próbáld újra.');
     }
     setLoading(false);
   }

@@ -24,7 +24,7 @@ const CATEGORIES = [
 const MIN_TRUST_FOR_DONATION = 2;
 
 export default function CreateDonationPage() {
-  const { user, profile } = useAuth();
+  const { user, profile, loading: authLoading } = useAuth();
   const { navigate, path } = useRouter();
   const { showToast } = useNotification();
 
@@ -45,7 +45,12 @@ export default function CreateDonationPage() {
 
   useEffect(() => {
     if (!editId) return;
-    supabase.from('donations').select('*').eq('id', editId).maybeSingle().then(({ data }) => {
+    supabase.from('donations').select('*').eq('id', editId).maybeSingle().then(({ data, error }) => {
+      if (error || !data) {
+        showToast('error', 'A kampány betöltése nem sikerült', 'Frissítsd az oldalt, és próbáld újra.');
+        setLoadingData(false);
+        return;
+      }
       if (data) {
         setTitle(data.title || '');
         setDescription(data.description || '');
@@ -55,12 +60,22 @@ export default function CreateDonationPage() {
         setImages(data.images || []);
       }
       setLoadingData(false);
+    }, () => {
+      showToast('error', 'A kampány betöltése nem sikerült', 'Ellenőrizd a kapcsolatot, és frissítsd az oldalt.');
+      setLoadingData(false);
     });
-  }, [editId]);
+  }, [editId]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  if (authLoading) {
+    return <div role="status" className="py-20 text-center text-[#6b5f52]">Betöltés…</div>;
+  }
   if (!user) {
-    navigate('/login');
-    return null;
+    return (
+      <div className="max-w-lg mx-auto mt-16 text-center space-y-4">
+        <p className="font-medium">Bejelentkezés szükséges.</p>
+        <button type="button" onClick={() => navigate('/login?next=/donations/create')} className="rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Bejelentkezés</button>
+      </div>
+    );
   }
 
   const userTrust = (profile?.trust_level ?? 1) as number;
@@ -105,6 +120,7 @@ export default function CreateDonationPage() {
     setUploading(true);
     const uploaded: string[] = [];
     let failed = 0;
+    try {
     for (const file of accepted) {
       const ext = imageExtension(file);
       const path = `${user!.id}/donations/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
@@ -114,6 +130,9 @@ export default function CreateDonationPage() {
         uploaded.push(data.publicUrl);
       } else failed++;
     }
+    } catch {
+      failed++;
+    }
     setImages((prev) => [...prev, ...uploaded].slice(0, 4));
     setUploading(false);
     e.target.value = '';
@@ -122,23 +141,30 @@ export default function CreateDonationPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (loading || uploading) return;
     if (!title.trim() || !description.trim()) {
       showToast('error', 'Töltsd ki a kötelező mezőket');
       return;
     }
+    const goalValue = goalAmount.trim() === '' ? 0 : Number(goalAmount);
+    if (!Number.isInteger(goalValue) || goalValue < 0 || goalValue > 100_000_000) {
+      showToast('error', 'Érvénytelen célösszeg', 'Adj meg egész forintösszeget, vagy hagyd üresen.');
+      return;
+    }
     setLoading(true);
+    try {
 
     if (isEdit) {
-      const { error } = await supabase.from('donations').update({
+      const { data, error } = await supabase.from('donations').update({
         title: title.trim(),
         description: description.trim(),
         category,
-        goal_amount: goalAmount ? parseInt(goalAmount) : 0,
+        goal_amount: goalValue,
         images,
         location,
-      }).eq('id', editId!);
+      }).eq('id', editId!).eq('creator_id', user!.id).select('id');
 
-      if (error) {
+      if (error || !data?.length) {
         showToast('error', 'Hiba történt a mentés során');
       } else {
         showToast('success', 'Kampány frissítve!');
@@ -151,22 +177,25 @@ export default function CreateDonationPage() {
         title: title.trim(),
         description: description.trim(),
         category,
-        goal_amount: goalAmount ? parseInt(goalAmount) : 0,
+        goal_amount: goalValue,
         images,
         location,
         moderation_status: isHighTrust ? 'active' : 'pending',
         status: 'active',
       }).select().maybeSingle();
 
-      if (error) {
-        showToast('error', 'Hiba történt');
+      if (error || !data) {
+        showToast('error', 'Hiba történt', 'A kampány nem jött létre. Kérjük, próbáld újra.');
       } else if (isHighTrust) {
         showToast('success', 'Kampány sikeresen létrehozva!');
-        navigate(`/donations/${data!.id}`);
+        navigate(`/donations/${data.id}`);
       } else {
         showToast('success', 'Kampányod beküldve!', 'Admin jóváhagyás után jelenik meg nyilvánosan.');
         navigate('/donations');
       }
+    }
+    } catch {
+      showToast('error', 'Hiba történt', 'Ellenőrizd a kapcsolatot, és próbáld újra.');
     }
     setLoading(false);
   }
@@ -314,7 +343,7 @@ export default function CreateDonationPage() {
 
         <button
           type="submit"
-          disabled={loading}
+          disabled={loading || uploading}
           className="w-full py-3.5 bg-rose-500/20 border border-rose-500/40 text-rose-300 font-bold rounded-2xl hover:bg-rose-500/30 transition-all hover:scale-[1.01] disabled:opacity-50"
         >
           {loading ? (isEdit ? 'Mentés...' : 'Létrehozás...') : (isEdit ? 'Változtatások mentése' : 'Kampány indítása')}
