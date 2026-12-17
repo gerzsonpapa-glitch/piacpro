@@ -6,11 +6,11 @@ import { useNotification } from '../contexts/NotificationContext';
 import { useRouter } from '../lib/router';
 import type { LocalBusiness, LocalBusinessItem, BusinessType } from '../lib/types';
 import { BUSINESS_TYPE_LABELS } from '../lib/types';
-import { formatRelativeTime } from '../lib/utils';
+import { safeExternalUrl } from '../lib/utils';
 import {
   ArrowLeft, MapPin, Star, CheckCircle, Zap, Heart, Globe,
   Phone, Mail, Sprout, Scissors, Store, Briefcase, Home, UserCheck,
-  MessageCircle, Package, ChevronLeft, ChevronRight, X, Banknote, Search,
+  MessageCircle, Package, X, Banknote, Search,
   Pencil, Trash2, PlusCircle, AlertCircle, Tag, Leaf
 } from 'lucide-react';
 import { useSEO } from '../lib/seo';
@@ -45,36 +45,6 @@ function formatPrice(price: number | null, compareAt: number | null, unit: strin
     return { current: fmt(price) + unitLabel, original: fmt(compareAt) + unitLabel, discount: Math.round((1 - price / compareAt) * 100) };
   }
   return { current: fmt(price) + unitLabel, original: null, discount: null };
-}
-
-// ── Image gallery ─────────────────────────────────────────────────────────────
-
-function ImageGallery({ images }: { images: string[] }) {
-  const [current, setCurrent] = useState(0);
-  if (images.length === 0) return null;
-  return (
-    <div className="relative rounded-2xl overflow-hidden bg-zinc-900">
-      <img src={images[current]} alt="" className="w-full h-56 object-cover" />
-      {images.length > 1 && (
-        <>
-          <button aria-label="Előző kép" onClick={() => setCurrent((c) => (c - 1 + images.length) % images.length)}
-            className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 bg-black/50 backdrop-blur-sm rounded-full flex items-center justify-center text-white hover:bg-black/70 transition-colors">
-            <ChevronLeft className="w-4 h-4" />
-          </button>
-          <button aria-label="Következő kép" onClick={() => setCurrent((c) => (c + 1) % images.length)}
-            className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 bg-black/50 backdrop-blur-sm rounded-full flex items-center justify-center text-white hover:bg-black/70 transition-colors">
-            <ChevronRight className="w-4 h-4" />
-          </button>
-          <div className="absolute bottom-2 left-0 right-0 flex justify-center gap-1">
-            {images.map((_, i) => (
-              <button aria-label={`${i + 1}. kép kiválasztása`} key={i} onClick={() => setCurrent(i)}
-                className={`w-1.5 h-1.5 rounded-full transition-all ${i === current ? 'bg-white' : 'bg-white/40'}`} />
-            ))}
-          </div>
-        </>
-      )}
-    </div>
-  );
 }
 
 // ── Item card ─────────────────────────────────────────────────────────────────
@@ -166,7 +136,7 @@ const EMPTY_ITEM: ItemFormState = {
 
 const UNIT_OPTIONS = ['db', 'kg', 'g', 'l', 'dl', 'csomag', 'doboz', 'üveg', 'óra', 'alkalom', 'hónap'];
 
-function ItemModal({ initial, onSave, onClose, businessId }: {
+function ItemModal({ initial, onSave, onClose }: {
   initial: ItemFormState;
   onSave: (d: ItemFormState, images: File[]) => Promise<void>;
   onClose: () => void;
@@ -548,6 +518,7 @@ export default function BusinessProfilePage({ id }: { id: string }) {
   const isOwner = !!user && !!business.owner_id && user.id === business.owner_id;
   const TypeIcon = TYPE_ICONS[business.business_type] ?? Store;
   const typeColor = TYPE_COLORS[business.business_type] ?? TYPE_COLORS.shop;
+  const websiteUrl = safeExternalUrl(business.website);
 
   const filteredItems = items.filter((item) => {
     if (!itemSearch) return true;
@@ -695,8 +666,8 @@ export default function BusinessProfilePage({ id }: { id: string }) {
                 <Mail className="w-3.5 h-3.5" />{business.contact_email}
               </a>
             )}
-            {business.website && (
-              <a href={business.website} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 glass-pill text-zinc-400 hover:text-zinc-200 px-3 py-2 rounded-xl text-sm transition-colors">
+            {websiteUrl && (
+              <a href={websiteUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 glass-pill text-zinc-400 hover:text-zinc-200 px-3 py-2 rounded-xl text-sm transition-colors">
                 <Globe className="w-3.5 h-3.5" />Weboldal
               </a>
             )}

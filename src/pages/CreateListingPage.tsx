@@ -9,7 +9,7 @@ import { HUNGARIAN_COUNTIES } from '../lib/utils';
 import {
   Upload, X, MapPin, Tag, FileText, ImagePlus, Phone, Mail,
   Truck, Package, Handshake, Video, Play, Shield,
-  Image as ImageIcon, Gift, Sparkles, Lock, Clock
+  Image as Gift, Sparkles, Lock, Clock
 } from 'lucide-react';
 import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
 import { markChecklistItem } from '../lib/userOnboarding';

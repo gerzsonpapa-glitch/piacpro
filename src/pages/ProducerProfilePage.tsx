@@ -4,7 +4,7 @@ import { useRouter } from '../lib/router';
 import { useAuth } from '../contexts/AuthContext';
 import { useNotification } from '../contexts/NotificationContext';
 import type { Producer, ProducerProduct } from '../lib/types';
-import { MapPin, Star, CheckCircle2, Leaf, MessageCircle, Phone, Mail, Award, Clock, Package, Plus, Trash2, X, Save, ToggleLeft, ToggleRight, ChevronLeft, Sprout, Sun, Apple, Egg, Beef, MilkOff, FlaskConical, UtensilsCrossed, Tag, User, Camera, ImagePlus, CreditCard as Edit2, ChevronRight, ChevronLeft as ChevLeft, ShoppingCart, Minus, Send, Search, Loader2, Lock } from 'lucide-react';
+import { MapPin, Star, CheckCircle2, Leaf, MessageCircle, Phone, Mail, Award, Clock, Package, Plus, Trash2, X, Save, ToggleLeft, ToggleRight, Sprout, Sun, Apple, Egg, Beef, MilkOff, FlaskConical, UtensilsCrossed, Tag, User, Camera, ImagePlus, CreditCard as Edit2, ChevronRight, ChevronLeft as ChevLeft, ShoppingCart, Minus, Send, Search, Loader2, Lock } from 'lucide-react';
 import PiacLogo from '../components/PiacLogo';
 import { useSEO } from '../lib/seo';
 import { findOrCreateConversation, openConversationWithMessage } from '../lib/conversations';
@@ -235,18 +235,33 @@ function loadStoredCart(producerId: string): StoredCartItem[] {
     const raw = localStorage.getItem(cartStorageKey(producerId));
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) return [];
+    // Sérült/kézzel módosított tárolt érték ne kerüljön a kosárba:
+    // csak szöveges azonosító és pozitív egész mennyiség érvényes,
+    // duplikált sorok összevonva, ésszerű felső korláttal.
+    const byId = new Map<string, number>();
+    for (const row of parsed) {
+      if (!row || typeof row.productId !== 'string' || !row.productId) continue;
+      const qty = Math.floor(Number(row.quantity));
+      if (!Number.isFinite(qty) || qty <= 0) continue;
+      byId.set(row.productId, Math.min(999, (byId.get(row.productId) ?? 0) + qty));
+    }
+    return [...byId.entries()].map(([productId, quantity]) => ({ productId, quantity }));
   } catch {
     return [];
   }
 }
 
 function saveStoredCart(producerId: string, items: StoredCartItem[]) {
-  if (items.length === 0) {
-    localStorage.removeItem(cartStorageKey(producerId));
-    return;
+  try {
+    if (items.length === 0) {
+      localStorage.removeItem(cartStorageKey(producerId));
+      return;
+    }
+    localStorage.setItem(cartStorageKey(producerId), JSON.stringify(items));
+  } catch {
+    // Tárolási hiba (kvóta/privát mód) ne törje meg a rendelési folyamatot.
   }
-  localStorage.setItem(cartStorageKey(producerId), JSON.stringify(items));
 }
 
 function maxOrderQty(product: ProducerProduct, currentQty: number) {
@@ -975,7 +990,7 @@ export default function ProducerProfilePage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [showEditProfile, setShowEditProfile] = useState(false);
-  const [editingProduct, setEditingProduct] = useState<ProducerProduct | null | 'new'>('new' as any);
+  const [editingProduct, setEditingProduct] = useState<ProducerProduct | null | 'new'>('new');
   const [showProductModal, setShowProductModal] = useState(false);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [showOrderModal, setShowOrderModal] = useState(false);

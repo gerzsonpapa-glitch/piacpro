@@ -11,9 +11,7 @@ import NotificationsPanel from './NotificationsPanel';
 import PwaInstallPrompt from './PwaInstallPrompt';
 import { useSiteCustomization } from '../contexts/SiteCustomizationContext';
 import { isSiteDeveloper } from '../lib/developer';
-import { getPageSkin, getWorldBackgroundUrl, isBuiltinHubBackground } from '../lib/siteCustomization';
 import { isImmersiveHomeVariant, normalizeHomeVariant } from '../lib/homeVariants';
-import WorldGlobalBackdrop from './world/WorldGlobalBackdrop';
 import ZoneScreenBackdrop from './world/ZoneScreenBackdrop';
 import { getZoneAssetForPath } from '../lib/zoneAssets';
 import WorldEffects from './WorldEffects';
@@ -21,7 +19,6 @@ import InlineDevEditor from './InlineDevEditor';
 import PiacEditable from './PiacEditable';
 import PiacButton from './ui/PiacButton';
 import WorldPageTransition from './world/WorldPageTransition';
-import WorldAmbientLayer from './world/WorldAmbientLayer';
 import LiveActivityStrip from './world/LiveActivityStrip';
 import WorldZoneHub from './world/WorldZoneHub';
 import SecondaryWorldsSheet from './world/SecondaryWorldsSheet';
@@ -73,13 +70,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   }
 
   const navTransparent = (isHome && !scrolled) || isImmersiveHome;
-  const pageSkin = getPageSkin(config, path);
   const hideChrome = path === '/login' || path === '/register' || path === '/onboarding' || path === '/reset-password';
   const zoneAsset = hideChrome ? null : getZoneAssetForPath(path);
-  const homeBgUrl = getWorldBackgroundUrl(config);
-  const useCustomHomeBg = isHome && !isBuiltinHubBackground(homeBgUrl);
   const showZoneScreen = false;
-  const showCustomHomeBg = isHome && useCustomHomeBg;
   const showInlineQuickNav = user && !hideChrome;
   const wideNavCenter = isHome || showInlineQuickNav;
 
@@ -139,7 +132,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
           {/* Kereső + gyors linkek — egy sor, mint a főoldalon */}
           <div className={`flex-1 min-w-0 mx-1 sm:mx-2 lg:mx-0 items-center gap-2 lg:gap-4 ${isHome ? 'hidden lg:flex' : wideNavCenter ? 'flex' : 'max-w-md lg:max-w-none hidden sm:flex'}`}>
-            {path !== '/search' && (
+            {path !== '/search' && !isHome && (
             <form role="search" onSubmit={handleSearch} className={`min-w-0 hidden md:block ${wideNavCenter ? 'flex-1 max-w-sm lg:max-w-none lg:min-w-[220px]' : 'w-full'}`}>
               <div className={`relative flex items-center rounded-2xl overflow-hidden transition-colors duration-200 piac-nav-search ${isHome ? 'piac-nav-search-hero flex' : 'piac-nav-search-compact'}`}
                 style={{

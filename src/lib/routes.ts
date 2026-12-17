@@ -94,8 +94,15 @@ export function isKnownAppPath(path: string): boolean {
   if (normalized === '/') return true;
   const exact = new Set<string>([...Object.values(APP_ROUTES), ...Object.keys(LEGACY_REDIRECTS)]);
   if (exact.has(normalized)) return true;
-  // Az előtag után valódi azonosítónak kell állnia, különben 404.
-  return [...PARAM_PREFIXES, ...LEGACY_PARAM_PREFIXES].some(
-    (prefix) => normalized.startsWith(prefix) && normalized.length > prefix.length,
-  );
+  // Az előtag után pontosan egy azonosító-szegmens állhat, különben 404.
+  // (Extra szegmensnél, pl. /listing/<id>/extra, a router nem ad paramétert,
+  // a részletező oldal pedig azonosító nélkül örökre betöltésben maradna.)
+  // Egyetlen kivétel a termelő-szerkesztő: /producers/<id>/edit.
+  return [...PARAM_PREFIXES, ...LEGACY_PARAM_PREFIXES].some((prefix) => {
+    if (!normalized.startsWith(prefix)) return false;
+    const rest = normalized.slice(prefix.length);
+    if (!rest) return false;
+    if (!rest.includes('/')) return true;
+    return prefix === '/producers/' && /^[^/]+\/edit$/.test(rest);
+  });
 }

@@ -30,38 +30,38 @@ export function ImageUrlField({
 
   return (
     <div className="space-y-2">
-      <label className="text-xs text-zinc-500 block">{label}</label>
+      <label className="text-xs text-[#6b5f52] block">{label}</label>
       <div className="flex gap-2">
         <input
           type="text"
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder="/képem.jpg vagy https://…"
-          className="flex-1 px-3 py-2.5 glass-input rounded-xl text-zinc-100 text-sm focus:outline-none"
+          className="flex-1 px-3 py-2.5 glass-input rounded-xl text-[#211d1a] text-sm focus:outline-none"
         />
         <label
           className={`flex items-center justify-center w-11 h-11 rounded-xl border border-dashed cursor-pointer transition-colors ${
-            uploading ? 'border-[#0e6b4f]/40 opacity-60' : 'border-white/15 hover:border-[#0e6b4f]/40'
+            uploading ? 'border-[#7a1f2b]/40 opacity-60' : 'border-[#e3d5bd] hover:border-[#7a1f2b]/40'
           }`}
         >
           {uploading ? (
-            <Loader2 className="w-4 h-4 text-[#0e6b4f] animate-spin" />
+            <Loader2 className="w-4 h-4 text-[#7a1f2b] animate-spin" />
           ) : (
-            <Upload className="w-4 h-4 text-zinc-500" />
+            <Upload className="w-4 h-4 text-[#6b5f52]" />
           )}
           <input type="file" accept="image/*" className="hidden" disabled={uploading} onChange={onFile} />
         </label>
       </div>
-      {hint && <p className="text-[10px] text-zinc-600">{hint}</p>}
-      <p className="text-[10px] text-zinc-600">
+      {hint && <p className="text-[10px] text-[#6b5f52]">{hint}</p>}
+      <p className="text-[10px] text-[#6b5f52]">
         Feltöltés: Supabase tároló, ha nem elérhető → tömörített helyi kép. Vagy illeszd be a közvetlen URL-t.
       </p>
       {err && <p className="text-[10px] text-red-400">{err}</p>}
       {value && (
-        <div className="relative h-24 rounded-xl overflow-hidden border border-white/10 bg-black/30">
+        <div className="relative h-24 rounded-xl overflow-hidden border border-[#e3d5bd] bg-[#f7f1e7]">
           <img src={value} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" onError={(e) => (e.currentTarget.style.opacity = '0.3')} />
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-            <ImageIcon className="w-6 h-6 text-zinc-600 opacity-0" />
+            <ImageIcon className="w-6 h-6 text-[#6b5f52] opacity-0" />
           </div>
         </div>
       )}
@@ -70,13 +70,13 @@ export function ImageUrlField({
 }
 
 export function inputCls() {
-  return 'w-full px-3 py-2.5 glass-input rounded-xl text-zinc-100 placeholder-zinc-600 focus:outline-none text-sm';
+  return 'w-full px-3 py-2.5 glass-input rounded-xl text-[#211d1a] placeholder-[#6b5f52] focus:outline-none text-sm';
 }
 
 export function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <label className="text-xs text-zinc-500 mb-1.5 block">{label}</label>
+      <label className="text-xs text-[#6b5f52] mb-1.5 block">{label}</label>
       {children}
     </div>
   );

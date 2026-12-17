@@ -22,7 +22,8 @@ export interface SiteHomeWowConfig {
 }
 
 export const DEFAULT_HOME_WOW: SiteHomeWowConfig = {
-  enabled: true,
+  // Nincs admin vezérlője; a régi digitális-világ effektek nem térnek vissza.
+  enabled: false,
   cinematicEntry: true,
   livePulse: true,
   ambientMotion: true,

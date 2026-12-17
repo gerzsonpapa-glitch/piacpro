@@ -137,7 +137,7 @@ export default function Footer() {
 
       {/* Guide section toggle banner */}
       <div className="border-b border-[#e3d5bd] bg-[#f7f1e7]">
-        <div className="max-w-[1760px] mx-auto px-4 lg:px-10 xl:px-14 py-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div className="w-full px-4 lg:px-10 xl:px-14 2xl:px-20 py-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start sm:items-center gap-2 text-[#5c5145] text-sm min-w-0">
             <ScrollText aria-hidden="true" className="w-4 h-4 text-[#7a1f2b] flex-shrink-0 mt-0.5 sm:mt-0" />
             <span className="leading-snug">Útmutató és funkciók — hogyan használd a PiacPrót?</span>
@@ -160,7 +160,7 @@ export default function Footer() {
       {/* Guide expanded section */}
       {showGuide && (
         <div id={guideId} className="border-b border-[#e3d5bd] bg-[#fffdf8]">
-          <div className="max-w-[1760px] mx-auto px-4 lg:px-10 xl:px-14 py-10 space-y-10">
+          <div className="w-full px-4 lg:px-10 xl:px-14 2xl:px-20 py-10 space-y-10">
 
             {/* Feature overview */}
             <div>
@@ -247,7 +247,7 @@ export default function Footer() {
       )}
 
       {/* Main footer */}
-      <div className="max-w-[1760px] mx-auto px-3 sm:px-4 lg:px-10 xl:px-14 py-8 sm:py-10">
+      <div className="w-full px-3 sm:px-4 lg:px-10 xl:px-14 2xl:px-20 py-8 sm:py-10">
         <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8 mb-8">
           {/* Brand */}
           <div className="col-span-2 sm:col-span-1">

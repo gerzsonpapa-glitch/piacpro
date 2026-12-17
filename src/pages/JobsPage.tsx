@@ -783,7 +783,7 @@ export default function JobsPage() {
 
     let cancelled = false;
     (async () => {
-      let { data, error: seekerError } = await supabase
+      const { data: seekerData, error: seekerError } = await supabase
         .from('job_seeker_ads')
         .select('*, user:profiles(id, username, full_name, avatar_url)')
         .eq('id', seekerId)
@@ -791,6 +791,7 @@ export default function JobsPage() {
         .eq('moderation_status', 'active')
         .gt('expires_at', new Date().toISOString())
         .maybeSingle();
+      let data = seekerData;
       if (seekerError && /moderation_status|column|schema cache/i.test(seekerError.message || '')) {
         ({ data } = await supabase
           .from('job_seeker_ads')
@@ -851,7 +852,8 @@ export default function JobsPage() {
   }
 
   // moderation_status oszlop hiányában (régi séma) nélküle próbáljuk újra.
-  async function runWithModeration(build: (withModeration: boolean) => PromiseLike<any>) {
+  type ModerationResult = { data: unknown; error: { message?: string } | null; count?: number | null };
+  async function runWithModeration(build: (withModeration: boolean) => PromiseLike<ModerationResult>): Promise<ModerationResult> {
     let result = await build(true);
     if (result?.error && /moderation_status|column|schema cache/i.test(result.error.message || '')) {
       result = await build(false);
@@ -996,7 +998,7 @@ export default function JobsPage() {
     } catch { setMatchedSeekers([]); setMatchedSeekersCount(0); return; }
     if (error) { setMatchedSeekers([]); setMatchedSeekersCount(0); return; }
     setMatchedSeekers((data || []) as JobSeekerAd[]);
-    setMatchedSeekersCount(count ?? (data || []).length);
+    setMatchedSeekersCount(count ?? ((data || []) as unknown[]).length);
   }
 
   async function fetchMatchedJobs(seekerCategoryValue: string) {
@@ -1010,7 +1012,7 @@ export default function JobsPage() {
     } catch { setMatchedJobs([]); setMatchedJobsCount(0); return; }
     if (error) { setMatchedJobs([]); setMatchedJobsCount(0); return; }
     setMatchedJobs((data || []) as Job[]);
-    setMatchedJobsCount(count ?? (data || []).length);
+    setMatchedJobsCount(count ?? ((data || []) as unknown[]).length);
   }
 
   // CRUD utáni frissítés: első oldal + számlálók + saját hirdetések.
@@ -1894,7 +1896,7 @@ export default function JobsPage() {
       {/* CTA cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <button type="button"
-          onClick={() => { setMainTab('offers'); user ? setView('create') : navigate('/login?next=/jobs'); }}
+          onClick={() => { setMainTab('offers'); if (user) setView('create'); else navigate('/login?next=/jobs'); }}
           className="group text-left glass-bubble rounded-2xl p-5 border border-[#7a1f2b]/20 hover:border-[#7a1f2b]/40 hover:bg-[#7a1f2b]/5 transition-all hover:scale-[1.02]"
         >
           <div className="w-12 h-12 bg-[#7a1f2b]/15 border border-[#7a1f2b]/25 rounded-2xl flex items-center justify-center mb-4 group-hover:bg-[#7a1f2b]/25 transition-colors">
@@ -1913,7 +1915,7 @@ export default function JobsPage() {
         </button>
 
         <button type="button"
-          onClick={() => { setMainTab('seekers'); user ? setView('seeker-create') : navigate('/login?next=/jobs'); }}
+          onClick={() => { setMainTab('seekers'); if (user) setView('seeker-create'); else navigate('/login?next=/jobs'); }}
           className="group text-left glass-bubble rounded-2xl p-5 border border-[#7a1f2b]/20 hover:border-[#7a1f2b]/40 hover:bg-[#7a1f2b]/5 transition-all hover:scale-[1.02]"
         >
           <div className="w-12 h-12 bg-[#7a1f2b]/15 border border-[#7a1f2b]/25 rounded-2xl flex items-center justify-center mb-4 group-hover:bg-[#7a1f2b]/25 transition-colors">

@@ -270,9 +270,6 @@ function StarPicker({ value, onChange }: { value: number; onChange: (v: number) 
 
 // ── ReviewModal ───────────────────────────────────────────────────────────────
 function ReviewModal({
-  transactionId,
-  listingId,
-  reviewedId,
   reviewedName,
   listingTitle,
   onClose,
@@ -668,7 +665,6 @@ export default function MessagesPage() {
   async function handleCloseSale() {
     if (!activeConversation || !user || closingSale) return;
     if (activeConversation.seller_id !== user.id) { showToast('error', 'Csak az eladó zárhatja le az eladást.'); return; }
-    const otherUser = user.id === activeConversation.buyer_id ? activeConversation.buyer : activeConversation.seller;
     const buyerId = activeConversation.buyer_id;
     setClosingSale(true);
     let data: { success?: boolean; error?: string; transaction_id?: string } | null = null;

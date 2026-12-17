@@ -251,18 +251,20 @@ export const DEFAULT_SITE_CONFIG: SiteCustomizationConfig = {
     glassBorderOpacity: 0.18,
   },
   world: {
-    enabled: true,
-    particles: true,
+    // Régi digitális-világ effektek alapból és mentett konfigból is
+    // kikapcsolva (lásd mergeSiteConfig): nincs hozzájuk admin vezérlő.
+    enabled: false,
+    particles: false,
     particleCount: 48,
     particleColor: '#7a1f2b',
-    floatingOrbs: true,
+    floatingOrbs: false,
     orbIntensity: 1,
-    scanLines: true,
-    gridVisible: true,
+    scanLines: false,
+    gridVisible: false,
     gridOpacity: 0.35,
-    heroKenBurns: true,
-    cardFloat: true,
-    neonPulse: true,
+    heroKenBurns: false,
+    cardFloat: false,
+    neonPulse: false,
     parallaxStrength: 1,
     globalSaturation: 1,
     globalContrast: 1,
@@ -369,7 +371,25 @@ export function mergeSiteConfig(raw: unknown): SiteCustomizationConfig {
   merged.homeWow = {
     ...DEFAULT_HOME_WOW,
     ...(merged.homeWow && typeof merged.homeWow === 'object' ? merged.homeWow : {}),
+    // A „wow élmény” admin vezérlője megszűnt; mentett bekapcsolt érték
+    // se hozhassa vissza a régi digitális-világ belépőt/effekteket.
+    enabled: false,
   };
+  if (merged.world) {
+    // Ugyanez a particle/scan/neon/parallax effektekre: vezérlő nélkül
+    // a mentett bekapcsolt állapot kikapcsolhatatlan maradvány lenne.
+    merged.world = {
+      ...merged.world,
+      enabled: false,
+      particles: false,
+      floatingOrbs: false,
+      scanLines: false,
+      gridVisible: false,
+      heroKenBurns: false,
+      cardFloat: false,
+      neonPulse: false,
+    };
+  }
   // Régi zöld/sötét téma migrálása a bordó-krém arculatra: a mentett
   // konfiguráció (adatbázis/localStorage) zöld accentje eddig felülírta
   // az aktív gombok szövegszínét is, ezért látszott zöld felirat bordón.
@@ -460,7 +480,7 @@ export function applySiteTheme(config: SiteCustomizationConfig) {
   root.style.setProperty('--piac-surface', t.surface);
   root.style.setProperty('--piac-glass-blur', `${t.glassBlur}px`);
   root.style.setProperty('--piac-glass-border', 'rgba(227,213,189,1)');
-  root.style.setProperty('--piac-grid-opacity', String(w.gridOpacity));
+  root.style.setProperty('--piac-grid-opacity', '0');
   root.style.setProperty('--piac-saturation', String(w.globalSaturation));
   root.style.setProperty('--piac-contrast', String(w.globalContrast));
   root.style.setProperty('--piac-particle-color', w.particleColor);
@@ -478,14 +498,15 @@ export function applySiteTheme(config: SiteCustomizationConfig) {
   root.dataset.piacHomeVariant = homeVariant;
   root.dataset.piacHomeMenu = homeMenu;
 
-  root.dataset.piacWorld = w.enabled ? '1' : '0';
-  root.dataset.piacParticles = w.enabled && w.particles ? '1' : '0';
-  root.dataset.piacOrbs = w.enabled && w.floatingOrbs ? '1' : '0';
-  root.dataset.piacScanlines = w.enabled && w.scanLines ? '1' : '0';
-  root.dataset.piacGrid = w.enabled && w.gridVisible ? '1' : '0';
-  root.dataset.piacKenburns = w.enabled && w.heroKenBurns ? '1' : '0';
-  root.dataset.piacCardfloat = w.enabled && w.cardFloat ? '1' : '0';
-  root.dataset.piacNeonpulse = w.enabled && w.neonPulse ? '1' : '0';
+  // Régi effektjelzők mindig kikapcsolva, előnézeti konfigból is.
+  root.dataset.piacWorld = '0';
+  root.dataset.piacParticles = '0';
+  root.dataset.piacOrbs = '0';
+  root.dataset.piacScanlines = '0';
+  root.dataset.piacGrid = '0';
+  root.dataset.piacKenburns = '0';
+  root.dataset.piacCardfloat = '0';
+  root.dataset.piacNeonpulse = '0';
 
   let styleEl = document.getElementById('piac-custom-css') as HTMLStyleElement | null;
   if (!styleEl) {
@@ -510,7 +531,7 @@ export function applySiteTheme(config: SiteCustomizationConfig) {
         radial-gradient(ellipse 100% 70% at 50% 110%, ${t.gradientBottom} 0%, transparent 55%) !important;
     }
     body::after {
-      opacity: ${w.gridVisible ? w.gridOpacity : 0} !important;
+      opacity: 0 !important;
       background-image:
         linear-gradient(rgba(${accentRgb},0.04) 1px, transparent 1px),
         linear-gradient(90deg, rgba(${accentRgb},0.04) 1px, transparent 1px) !important;

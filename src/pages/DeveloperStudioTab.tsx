@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  Code, ExternalLink, Megaphone, Palette, RotateCcw, Save, SlidersHorizontal,
+  Code, ExternalLink, Megaphone, Palette, RotateCcw, Save,
 } from 'lucide-react';
 import { useNotification } from '../contexts/NotificationContext';
 import { useSiteCustomization } from '../contexts/SiteCustomizationContext';
@@ -9,7 +9,7 @@ import {
   type SiteCustomizationConfig,
 } from '../lib/siteCustomization';
 
-type StudioSection = 'messages' | 'theme' | 'effects' | 'css';
+type StudioSection = 'messages' | 'theme' | 'css';
 
 const INPUT_CLS =
   'w-full rounded-xl border border-[#e3d5bd] bg-[#fffdf8] px-3 py-2.5 text-sm text-[#211d1a] placeholder-[#6b5f52] focus:outline-none focus:ring-2 focus:ring-[#7a1f2b]/35';
@@ -30,8 +30,15 @@ function normalizeDraft(config: SiteCustomizationConfig): SiteCustomizationConfi
     home: { variant: 'city', menuStyle: 'rail' },
     world: {
       ...config.world,
+      // Régi digitális-világ effektek: nincs hozzájuk vezérlő, ezért
+      // mentéskor és előnézetben is kikapcsolva maradnak.
+      enabled: false,
+      particles: false,
+      floatingOrbs: false,
       scanLines: false,
+      gridVisible: false,
       heroKenBurns: false,
+      cardFloat: false,
       neonPulse: false,
       particleColor:
         config.world.particleColor?.toLowerCase() === '#0e6b4f'
@@ -217,7 +224,6 @@ export default function DeveloperStudioTab() {
   const sections: { id: StudioSection; label: string; icon: React.ElementType }[] = [
     { id: 'messages', label: 'Üzenetek és lábléc', icon: Megaphone },
     { id: 'theme', label: 'Arculat', icon: Palette },
-    { id: 'effects', label: 'Háttéreffektek', icon: SlidersHorizontal },
     { id: 'css', label: 'Egyéni CSS', icon: Code },
   ];
 
@@ -232,8 +238,8 @@ export default function DeveloperStudioTab() {
             </h3>
             <p className="mt-1 max-w-2xl text-sm leading-relaxed text-[#6b5f52]">
               Csak olyan beállítás szerepel itt, amelyet a jelenlegi élő felület valóban használ:
-              bejelentő sáv, karbantartási üzenet, lábléc, globális arculati alapok,
-              háttéreffektek és egyéni CSS. A főoldal címe, mézes képe, logója és
+              bejelentő sáv, karbantartási üzenet, lábléc, globális arculati alapok
+              és egyéni CSS. A főoldal címe, mézes képe, logója és
               keresőszövege a jóváhagyott arculat része, ezért itt nem módosítható.
               A módosítás előnézetben azonnal látszik; élővé a mentés teszi.
             </p>
@@ -421,94 +427,6 @@ export default function DeveloperStudioTab() {
                   className="w-full accent-[#7a1f2b]"
                 />
               </Field>
-            </>
-          )}
-
-          {section === 'effects' && (
-            <>
-              <p className={SECTION_TITLE_CLS}>Háttéreffektek</p>
-              <p className="text-xs leading-relaxed text-[#6b5f52]">
-                Az effektek a főoldalon nem jelennek meg. Mobilon és csökkentett
-                mozgás beállításnál a lebegő elemek automatikusan kikapcsolnak.
-                A nyugodt, referenciához illő megjelenéshez kapcsold ki a főkapcsolót.
-              </p>
-              <Toggle
-                checked={draft.world.enabled}
-                onChange={(value) => patch('world', { ...draft.world, enabled: value })}
-                label="Háttéreffektek főkapcsolója"
-              />
-              <div className="grid gap-1 sm:grid-cols-2">
-                <Toggle
-                  checked={draft.world.particles}
-                  onChange={(value) => patch('world', { ...draft.world, particles: value })}
-                  label="Apró lebegő pontok"
-                />
-                <Toggle
-                  checked={draft.world.floatingOrbs}
-                  onChange={(value) => patch('world', { ...draft.world, floatingOrbs: value })}
-                  label="Lágy háttérfények"
-                />
-                <Toggle
-                  checked={draft.world.gridVisible}
-                  onChange={(value) => patch('world', { ...draft.world, gridVisible: value })}
-                  label="Finom háttérrács"
-                />
-                <Toggle
-                  checked={draft.world.cardFloat}
-                  onChange={(value) => patch('world', { ...draft.world, cardFloat: value })}
-                  label="Kártyák enyhe emelkedése rámutatáskor"
-                />
-              </div>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field label={`Lebegő pontok száma (${draft.world.particleCount})`}>
-                  <input
-                    type="range"
-                    min={8}
-                    max={100}
-                    value={draft.world.particleCount}
-                    onChange={(event) => patch('world', { ...draft.world, particleCount: Number(event.target.value) })}
-                    className="w-full accent-[#7a1f2b]"
-                  />
-                </Field>
-                <ColorField
-                  label="Lebegő pontok színe"
-                  value={draft.world.particleColor}
-                  onChange={(value) => patch('world', { ...draft.world, particleColor: value })}
-                />
-                <Field label={`Háttérfények mozgása (${draft.world.parallaxStrength})`}>
-                  <input
-                    type="range"
-                    min={0}
-                    max={3}
-                    step={0.1}
-                    value={draft.world.parallaxStrength}
-                    onChange={(event) => patch('world', { ...draft.world, parallaxStrength: Number(event.target.value) })}
-                    className="w-full accent-[#7a1f2b]"
-                  />
-                </Field>
-                <Field label={`Háttérfények erőssége (${draft.world.orbIntensity})`}>
-                  <input
-                    type="range"
-                    min={0}
-                    max={2}
-                    step={0.1}
-                    value={draft.world.orbIntensity}
-                    onChange={(event) => patch('world', { ...draft.world, orbIntensity: Number(event.target.value) })}
-                    className="w-full accent-[#7a1f2b]"
-                  />
-                </Field>
-                <Field label={`Háttérrács erőssége (${draft.world.gridOpacity})`}>
-                  <input
-                    type="range"
-                    min={0}
-                    max={1}
-                    step={0.05}
-                    value={draft.world.gridOpacity}
-                    onChange={(event) => patch('world', { ...draft.world, gridOpacity: Number(event.target.value) })}
-                    className="w-full accent-[#7a1f2b]"
-                  />
-                </Field>
-              </div>
             </>
           )}
 

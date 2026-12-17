@@ -3,6 +3,7 @@ import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { NotificationProvider } from './contexts/NotificationContext';
 import { SiteCustomizationProvider } from './contexts/SiteCustomizationContext';
 import { Link, RouterContext, useRouterProvider, useRouter } from './lib/router';
+import { isKnownAppPath } from './lib/routes';
 import { SEO_PAGES, seoForRouteWithoutOwnMeta, useSEO, type SEOOptions } from './lib/seo';
 import Layout from './components/Layout';
 import PiacLogo from './components/PiacLogo';
@@ -130,7 +131,11 @@ function App() {
     const { path } = router;
 
     let page: JSX.Element;
-    if (path === '/') page = <HomePage />;
+    // Ismeretlen vagy extra szegmenst tartalmazó cím (pl. /listing/<id>/extra)
+    // 404-et kap: enélkül a részletező oldal azonosító nélkül, beragadó
+    // betöltéssel renderelődne a startsWith-ágakon.
+    if (!isKnownAppPath(path)) page = <NotFoundPage />;
+    else if (path === '/') page = <HomePage />;
     else if (path === '/login') page = <LoginPage />;
     else if (path === '/register') page = <RegisterPage />;
     else if (path === '/reset-password') page = <ResetPasswordPage />;

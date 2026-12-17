@@ -9,7 +9,7 @@ import { formatPrice, formatRelativeTime, getOnlineStatus, getOnlineLabel } from
 import { resolveRank } from '../lib/rank';
 import {
   Heart, MessageCircle, MapPin, Tag, Clock, ChevronLeft, ChevronRight,
-  Share2, Shield, ArrowLeft, Phone, Mail, Pencil, Trash2,
+  Share2, Shield, Phone, Mail, Pencil, Trash2,
   Star, CheckCircle, XCircle, ShieldCheck, ZoomIn, X, Play,
   Handshake, RefreshCw, Facebook, Copy, Check, Flag, BellRing, Pause
 } from 'lucide-react';

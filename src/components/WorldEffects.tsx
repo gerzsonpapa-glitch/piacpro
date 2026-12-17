@@ -31,7 +31,6 @@ function Particles({ count, color }: { count: number; color: string }) {
             opacity: d.opacity,
             animationDelay: d.delay,
             animationDuration: d.duration,
-            boxShadow: `0 0 ${d.size * 4}px ${color}`,
           }}
         />
       ))}
@@ -80,7 +79,7 @@ export default function WorldEffects({ isHome = false }: { isHome?: boolean }) {
           <div
             className="piac-orb absolute -top-20 left-[10%] w-[800px] h-[500px] rounded-full blur-[180px]"
             style={{
-              background: `rgba(14,107,79,${0.032 * w.orbIntensity})`,
+              background: `rgba(122,31,43,${0.032 * w.orbIntensity})`,
               transform: `translateY(${parallax}px) rotate(-15deg)`,
             }}
           />
@@ -94,7 +93,7 @@ export default function WorldEffects({ isHome = false }: { isHome?: boolean }) {
           <div
             className="piac-orb absolute bottom-0 left-[30%] w-[700px] h-[350px] rounded-full blur-[150px]"
             style={{
-              background: `rgba(14,107,79,${0.022 * w.orbIntensity})`,
+              background: `rgba(122,31,43,${0.022 * w.orbIntensity})`,
               transform: `translateY(${parallax * 0.3}px)`,
             }}
           />

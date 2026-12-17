@@ -139,7 +139,7 @@ const EMPTY_FORM: FormState = {
 };
 
 export default function BusinessSetupPage() {
-  const { user, profile, loading: authLoading } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const { showToast } = useNotification();
   const { navigate } = useRouter();
 

@@ -273,6 +273,15 @@ function ScamTab() {
 type AuctionAdmin = Auction & { listing?: { id: string; title: string; seller?: Pick<Profile, 'id' | 'username' | 'full_name'> } };
 type JobAdmin = Job & { poster?: Pick<Profile, 'id' | 'username' | 'full_name'> };
 type SeekerAdmin = JobSeekerAd & { user?: Pick<Profile, 'id' | 'username' | 'full_name'> };
+type ProducerAdmin = {
+  id: string; name: string; location: string | null; is_verified: boolean;
+  created_at: string; user_id: string;
+  profile: Pick<Profile, 'id' | 'username' | 'full_name'> | null;
+};
+type FeedbackAdmin = {
+  id: string; category: string | null; type: string | null; message: string;
+  status: string; page_url: string | null; page_path: string | null; created_at: string;
+};
 
 // ── Main ──────────────────────────────────────────────────────────────────────
 export default function AdminPage() {
@@ -306,13 +315,13 @@ export default function AdminPage() {
   const [seekers, setSeekers] = useState<SeekerAdmin[]>([]);
   const [reports, setReports] = useState<Report[]>([]);
   const [producerApps, setProducerApps] = useState<ProducerApplication[]>([]);
-  const [producers, setProducers] = useState<any[]>([]);
+  const [producers, setProducers] = useState<ProducerAdmin[]>([]);
   const [businesses, setBusinesses] = useState<(LocalBusiness & { owner?: Pick<Profile, 'id' | 'username' | 'full_name'> | null })[]>([]);
   const [businessApps, setBusinessApps] = useState<(LocalBusinessApplication & { applicant?: Pick<Profile, 'id' | 'username' | 'full_name'> | null })[]>([]);
-  const [pendingJobs, setPendingJobs] = useState<any[]>([]);
-  const [pendingSeekers, setPendingSeekers] = useState<any[]>([]);
+  const [pendingJobs, setPendingJobs] = useState<JobAdmin[]>([]);
+  const [pendingSeekers, setPendingSeekers] = useState<SeekerAdmin[]>([]);
   const [bugReports, setBugReports] = useState<BugReport[]>([]);
-  const [feedbackItems, setFeedbackItems] = useState<any[]>([]);
+  const [feedbackItems, setFeedbackItems] = useState<FeedbackAdmin[]>([]);
   const [feedbackError, setFeedbackError] = useState('');
   const [loadError, setLoadError] = useState('');
   const [loading, setLoading] = useState(true);
@@ -601,7 +610,7 @@ export default function AdminPage() {
   async function loadFeedback() {
     const { data, error } = await supabase.from('feedback').select('id,user_id,category,type,title,message,status,votes,page_url,page_path,rating,admin_notes,created_at,updated_at').order('created_at', { ascending: false }).limit(200);
     if (error) { setFeedbackError('A visszajelzések nem tölthetők be — a feedback tábla vagy az admin jogosultság még nincs beállítva a Supabase-ben.'); setFeedbackItems([]); return true; }
-    setFeedbackError(''); setFeedbackItems(data ?? []);
+    setFeedbackError(''); setFeedbackItems((data ?? []) as FeedbackAdmin[]);
     return false;
   }
   async function setFeedbackStatus(id: string, status: string) {
@@ -636,8 +645,8 @@ export default function AdminPage() {
       supabase.from('jobs').select('*, poster:profiles(id, username, full_name, trust_level)').eq('moderation_status', 'pending').order('created_at', { ascending: false }).limit(200),
       supabase.from('job_seeker_ads').select('*, user:profiles(id, username, full_name, trust_level)').eq('moderation_status', 'pending').order('created_at', { ascending: false }).limit(200),
     ]);
-    setPendingJobs(jobRes.data || []);
-    setPendingSeekers(seekerRes.data || []);
+    setPendingJobs((jobRes.data || []) as JobAdmin[]);
+    setPendingSeekers((seekerRes.data || []) as SeekerAdmin[]);
     return Boolean(jobRes.error || seekerRes.error);
   }
 
@@ -1541,7 +1550,7 @@ export default function AdminPage() {
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
                             <p className="font-medium text-[#211d1a] text-sm">
-                              {(app as any).profile?.full_name || (app as any).profile?.username || 'Felhasználó'}
+                              {app.profile?.full_name || app.profile?.username || 'Felhasználó'}
                             </p>
                             <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${
                               app.status === 'pending' ? 'bg-[#7a1f2b]/20 text-[#7a1f2b]' :
@@ -1663,7 +1672,7 @@ export default function AdminPage() {
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    {pendingJobs.map((j: any) => (
+                    {pendingJobs.map((j) => (
                       <div key={j.id} className="glass-bubble rounded-2xl p-4 flex items-start gap-4">
                         <div className="flex-1 min-w-0">
                           <p className="font-semibold text-[#211d1a] text-sm">{j.title}</p>
@@ -1713,7 +1722,7 @@ export default function AdminPage() {
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    {pendingSeekers.map((s: any) => (
+                    {pendingSeekers.map((s) => (
                       <div key={s.id} className="glass-bubble rounded-2xl p-4 flex items-start gap-4">
                         <div className="flex-1 min-w-0">
                           <p className="font-semibold text-[#211d1a] text-sm">{s.title}</p>

@@ -1,9 +1,7 @@
 import { useRouter } from '../../lib/router';
 import { PRIMARY_WORLD_ZONES } from '../../lib/worldZones';
 
-export default function WorldMobileDock({
-  onOpenSecondary,
-}: {
+export default function WorldMobileDock(_props: {
   onOpenSecondary: () => void;
 }) {
   const { navigate, path } = useRouter();

@@ -196,12 +196,17 @@ export default function ProducersPage() {
   // kategóriánál termék-kategória alapján. null = lekérdezési hiba.
   async function productMatchIds(): Promise<{ searchIds: string[]; categoryIds: string[] } | null> {
     const term = sanitizeSearchTerm(search);
-    const fetchIds = async (apply: (q: any) => any): Promise<string[] | null> => {
+    type ProductIdQuery = {
+      ilike: (column: string, pattern: string) => ProductIdQuery;
+      eq: (column: string, value: string) => ProductIdQuery;
+      limit: (count: number) => PromiseLike<{ data: { producer_id: string }[] | null; error: unknown }>;
+    };
+    const fetchIds = async (apply: (q: ProductIdQuery) => ProductIdQuery): Promise<string[] | null> => {
       const { data, error } = await apply(
-        supabase.from('producer_products').select('producer_id'),
+        supabase.from('producer_products').select('producer_id') as unknown as ProductIdQuery,
       ).limit(PRODUCT_MATCH_ID_CAP * 3);
       if (error) return null;
-      return [...new Set(((data || []) as any[]).map((r) => r.producer_id).filter(Boolean))]
+      return [...new Set((data || []).map((r) => r.producer_id).filter(Boolean))]
         .slice(0, PRODUCT_MATCH_ID_CAP);
     };
     const searchIds = term
@@ -215,8 +220,12 @@ export default function ProducersPage() {
     return { searchIds, categoryIds };
   }
 
-  function applyProducerFilters(query: any, match: { searchIds: string[]; categoryIds: string[] }) {
-    let q = query;
+  type ProducerFilterQuery = {
+    eq: (column: string, value: boolean) => ProducerFilterQuery;
+    or: (filter: string) => ProducerFilterQuery;
+  };
+  function applyProducerFilters<T>(query: T, match: { searchIds: string[]; categoryIds: string[] }): T {
+    let q = query as ProducerFilterQuery;
     if (filterAvailable) q = q.eq('is_available_today', true);
     if (filterVerified) q = q.eq('is_verified', true);
     const term = sanitizeSearchTerm(search);
@@ -230,7 +239,7 @@ export default function ProducersPage() {
       if (match.categoryIds.length) branches.push(`id.in.(${match.categoryIds.join(',')})`);
       q = q.or(branches.join(','));
     }
-    return q;
+    return q as T;
   }
 
   function producerListQuery(match: { searchIds: string[]; categoryIds: string[] }) {

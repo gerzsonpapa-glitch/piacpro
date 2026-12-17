@@ -59,7 +59,7 @@ export default function FavoritesPage() {
       const favRows = favs || [];
       setTotalCount(count ?? offset + favRows.length);
       setFetchedCount(offset + favRows.length);
-      const ids = [...new Set(favRows.map((f: any) => f.listing_id).filter(Boolean))];
+      const ids = [...new Set((favRows as { listing_id: string }[]).map((f) => f.listing_id).filter(Boolean))];
       if (!ids.length) {
         if (!append) setListings([]);
         setLoading(false); setLoadingMore(false);
@@ -68,8 +68,8 @@ export default function FavoritesPage() {
       const { data: rows, error: listingError } = await supabase.from('listings').select(`${PUBLIC_LISTING_COLUMNS}, seller:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at)`).in('id', ids).neq('status','deleted');
       if (requestId !== requestRef.current) return;
       if (listingError) { setFailedOffset(offset); setError('A mentett hirdetések betöltése nem sikerült.'); setLoading(false); setLoadingMore(false); return; }
-      const byId = new Map((rows || []).map((l: any) => [l.id, l]));
-      const page = ids.map((id: string) => byId.get(id)).filter(Boolean).map((l: any) => ({ ...l, is_favorited: true }));
+      const byId = new Map(((rows || []) as unknown as Listing[]).map((l) => [l.id, l]));
+      const page = ids.map((id) => byId.get(id)).filter((l): l is Listing => Boolean(l)).map((l) => ({ ...l, is_favorited: true }));
       setListings((prev) => {
         if (!append) return page;
         const seen = new Set(prev.map((l) => l.id));

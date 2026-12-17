@@ -151,7 +151,7 @@ export default function HomePageClean() {
 
   return (
     <div style={{ background: CREAM, color: INK }}>
-      <nav aria-label="Fő területek" className="mx-auto flex w-full max-w-[1760px] flex-wrap items-center gap-x-1 gap-y-1 px-4 pt-3 sm:px-6 lg:px-10 xl:px-14"
+      <nav aria-label="Fő területek" className="flex w-full flex-wrap items-center gap-x-1 gap-y-1 px-4 pt-3 sm:px-6 lg:px-10 xl:px-14 2xl:px-20"
         style={{ borderBottom: `1px solid ${LINE}` }}>
         {NAV.map(({ label, path, Icon }, i) => (
           <button key={path} onClick={() => navigate(path)}
@@ -171,14 +171,14 @@ export default function HomePageClean() {
         </span>
       </nav>
 
-      <section className="mx-auto grid w-full max-w-[1760px] items-center gap-10 px-4 pb-12 pt-10 sm:px-6 lg:grid-cols-[1.02fr_0.98fr] lg:px-10 lg:pt-10 xl:px-14"
+      <section className="grid w-full items-center gap-10 px-4 pb-14 pt-10 xl:gap-14 sm:px-6 lg:grid-cols-[0.92fr_1.08fr] lg:px-10 lg:pt-10 xl:px-14"
        >
         <div>
           <p className="flex items-center gap-3 text-[11px] font-bold uppercase sm:text-[13px]" style={{ color: BURGUNDY, letterSpacing: '0.18em' }}>
             <span className="shrink-0" style={{ height: 1, width: 34, background: BURGUNDY, display: 'inline-block' }} />
             PiacPro — Magyarország piactere
           </p>
-          <h1 style={{ fontFamily: SERIF, fontSize: 'clamp(2.9rem,5.4vw,5.6rem)', lineHeight: 1.04, fontWeight: 600, marginTop: 18 }}>
+          <h1 style={{ fontFamily: SERIF, fontSize: 'clamp(3.1rem,5.8vw,6.4rem)', lineHeight: 1.04, fontWeight: 600, marginTop: 18 }}>
             A magyarok{' '}
             <em style={{ color: BURGUNDY, fontStyle: 'italic' }}>piactere</em>
           </h1>
@@ -227,14 +227,14 @@ export default function HomePageClean() {
             </button>
           </div>
 
-          <dl className="mt-10 grid max-w-2xl grid-cols-1 gap-4 min-[430px]:grid-cols-3 min-[430px]:gap-0">
+          <dl className="mt-10 grid max-w-3xl grid-cols-1 gap-4 min-[430px]:grid-cols-3 min-[430px]:gap-0">
             {[
               ['Ingyenes', 'hirdetésfeladás'],
               ['Reklámmentes', 'magyar közösség'],
               ['Helyi', 'termelők és szakemberek'],
             ].map(([big, small], i) => (
               <div key={big} className="pr-4" style={{ borderLeft: i ? `1px solid ${LINE}` : 'none', paddingLeft: i ? 18 : 0 }}>
-                <dt style={{ fontFamily: SERIF, fontSize: 'clamp(1.05rem,3.4vw,1.55rem)', fontWeight: 600, overflowWrap: 'break-word', hyphens: 'auto' }}>{big}</dt>
+                <dt style={{ fontFamily: SERIF, fontSize: 'clamp(1rem,2.6vw,1.55rem)', fontWeight: 600, whiteSpace: 'nowrap' }}>{big}</dt>
                 <dd className="text-sm" style={{ color: '#6b5f52' }}>{small}</dd>
               </div>
             ))}
@@ -242,9 +242,9 @@ export default function HomePageClean() {
         </div>
 
         <div className="relative">
-          <div className="aspect-[16/10] overflow-hidden lg:aspect-[16/9]" style={{ borderRadius: 22, boxShadow: '0 30px 70px rgba(90,60,30,.22)', background: '#e9dcc3' }}>
+          <div className="aspect-[16/10] overflow-hidden lg:aspect-[4/3] xl:aspect-[16/11]" style={{ borderRadius: 22, boxShadow: '0 30px 70px rgba(90,60,30,.22)', background: '#e9dcc3' }}>
             {heroOk ? (
-              <img src={HERO_IMAGE} width={1600} height={1067}
+              <img src={HERO_IMAGE} width={1400} height={612}
                 alt="Magyar kerámia kancsó, akácméz és friss paradicsom hímzett terítőn"
                 fetchPriority="high" loading="eager" decoding="async"
                 className="h-full w-full object-cover"
@@ -280,7 +280,7 @@ export default function HomePageClean() {
         </div>
       </section>
 
-      <section className="mx-auto w-full max-w-[1760px] px-4 pb-4 pt-10 sm:px-6 lg:px-10 xl:px-14">
+      <section className="w-full px-4 pb-4 pt-10 sm:px-6 lg:px-10 xl:px-14 2xl:px-20">
         <SectionTitle action="Összes hirdetés megtekintése" onAction={() => navigate('/search')}>
           Friss hirdetések
         </SectionTitle>
@@ -304,7 +304,7 @@ export default function HomePageClean() {
         )}
       </section>
 
-      <section className="mx-auto grid w-full max-w-[1760px] gap-5 px-4 pb-4 pt-10 sm:px-6 lg:px-10 xl:px-14 lg:grid-cols-3">
+      <section className="grid w-full gap-5 px-4 pb-4 pt-10 sm:px-6 lg:px-10 xl:px-14 2xl:px-20 lg:grid-cols-3">
         <div className="rounded-3xl p-5" style={{ background: '#fffdf8', border: `1px solid ${LINE}` }}>
           <div className="mb-4 flex items-start justify-between gap-3">
             <div>
@@ -400,7 +400,7 @@ export default function HomePageClean() {
         <div className="overflow-hidden rounded-3xl" style={{ background: '#fffdf8', border: `1px solid ${LINE}` }}>
           <div className="relative">
             {heroOk ? (
-              <img src={HERO_IMAGE} width={1600} height={1067} alt="Akácméz és magyar kerámia" loading="lazy" decoding="async"
+              <img src={HERO_IMAGE} width={1400} height={612} alt="Akácméz és magyar kerámia" loading="lazy" decoding="async"
                 className="h-48 w-full object-cover" style={{ objectPosition: '78% 50%' }}
                 onError={() => setHeroOk(false)} />
             ) : (
@@ -428,7 +428,7 @@ export default function HomePageClean() {
           </div>
         </div>
       </section>
-      <section className="mx-auto w-full max-w-[1760px] px-4 pb-4 pt-10 sm:px-6 lg:px-10 xl:px-14" aria-label="Közösségi hirdetések">
+      <section className="w-full px-4 pb-4 pt-10 sm:px-6 lg:px-10 xl:px-14 2xl:px-20" aria-label="Közösségi hirdetések">
         <SectionTitle action="Összes közösségi hirdetés" onAction={() => navigate('/search?type=community')}>
           Közösségi sarok
         </SectionTitle>
@@ -454,7 +454,7 @@ export default function HomePageClean() {
         </div>
       </section>
 
-      <section className="mx-auto w-full max-w-[1760px] px-4 pb-16 pt-6 sm:px-6 lg:px-10 xl:px-14" aria-label="Térképes keresés">
+      <section className="w-full px-4 pb-16 pt-6 sm:px-6 lg:px-10 xl:px-14 2xl:px-20" aria-label="Térképes keresés">
         <MapSearch
           listings={mapListings}
           centerSettlement={near}

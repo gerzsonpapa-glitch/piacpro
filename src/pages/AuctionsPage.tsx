@@ -7,7 +7,7 @@ import type { Listing } from '../lib/types';
 import { formatPrice, normalizeListingAuction } from '../lib/utils';
 import {
   Gavel, Clock, TrendingUp, Plus, MapPin, Timer, Flame,
-  Search, SlidersHorizontal, ChevronDown, Users, Trophy, Zap
+  Search, SlidersHorizontal, ChevronDown, Users, Zap
 } from 'lucide-react';
 import { useSEO, SEO_PAGES } from '../lib/seo';
 import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
@@ -243,10 +243,15 @@ export default function AuctionsPage() {
   // Aktív = status active és nem járt le (az időzítő csak az első licittel
   // indul, ezért timer_started=false esetén nincs lejárat). Lezárult =
   // ended/sold, vagy aktív státuszú, de már lejárt időzítőjű.
-  function tabFilter(query: any, forTab: 'active' | 'ended', nowIso: string) {
-    return forTab === 'active'
-      ? query.eq('status', 'active').or(`timer_started.eq.false,ends_at.gt.${nowIso}`)
-      : query.or(`status.in.(ended,sold),and(status.eq.active,timer_started.eq.true,ends_at.lte.${nowIso})`);
+  type AuctionTabQuery = {
+    eq: (column: string, value: string) => AuctionTabQuery;
+    or: (filter: string) => AuctionTabQuery;
+  };
+  function tabFilter<T>(query: T, forTab: 'active' | 'ended', nowIso: string): T {
+    const q = query as AuctionTabQuery;
+    return (forTab === 'active'
+      ? q.eq('status', 'active').or(`timer_started.eq.false,ends_at.gt.${nowIso}`)
+      : q.or(`status.in.(ended,sold),and(status.eq.active,timer_started.eq.true,ends_at.lte.${nowIso})`)) as T;
   }
 
   function buildQuery(forTab: 'active' | 'ended', term: string, sort: SortKey, nowIso: string) {
@@ -276,9 +281,9 @@ export default function AuctionsPage() {
     return query.order('id', { ascending: true });
   }
 
-  function toListing(row: any): Listing {
+  function toListing(row: Record<string, unknown> & { listing: Listing }): Listing {
     const { listing, ...auction } = row;
-    return normalizeListingAuction({ ...listing, auction } as Listing);
+    return normalizeListingAuction({ ...listing, auction } as unknown as Listing);
   }
 
   /** offset=0: első oldal (szűrőváltás/frissítés); offset>0: hozzáfűzés. */
@@ -346,7 +351,7 @@ export default function AuctionsPage() {
     if (!activeRes.error) setActiveCount(activeRes.count ?? 0);
     if (!endedRes.error) setEndedCount(endedRes.count ?? 0);
     if (!activeRes.error && !endedRes.error) setCountsLoaded(true);
-    if (!featuredRes.error) setFeatured(((featuredRes.data || []) as any[]).map(toListing));
+    if (!featuredRes.error) setFeatured(((featuredRes.data || []) as (Record<string, unknown> & { listing: Listing })[]).map(toListing));
   }, []);
 
   const refresh = useCallback(() => {

@@ -150,3 +150,23 @@ export const HUNGARIAN_COUNTIES = [
 export type HungarianCounty = (typeof HUNGARIAN_COUNTIES)[number];
 
 export { RANK_CONFIG, RANK_LEVELS, resolveRank, deriveRankLevel, nextRankHint } from './rank';
+
+/**
+ * Felhasználó által megadott külső link biztonságos alakja.
+ * Csak http(s) URL-t enged át (javascript:/data: stb. -> null), a
+ * séma nélküli címet https:// előtaggal egészíti ki. Így egy közvetlenül
+ * az adatbázisba írt veszélyes séma sem kerülhet href-be.
+ */
+export function safeExternalUrl(raw: string | null | undefined): string | null {
+  const value = raw?.trim();
+  if (!value) return null;
+  const candidate = /^https?:\/\//i.test(value) ? value : `https://${value}`;
+  try {
+    const url = new URL(candidate);
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
+    if (!url.hostname.includes('.')) return null;
+    return url.toString();
+  } catch {
+    return null;
+  }
+}

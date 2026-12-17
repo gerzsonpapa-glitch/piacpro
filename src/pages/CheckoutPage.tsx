@@ -6,7 +6,7 @@ import { useRouter } from '../lib/router';
 import type { Listing } from '../lib/types';
 import { formatPrice } from '../lib/utils';
 import {
-  Package, Truck, MapPin, CheckCircle, ArrowLeft,
+  Package, Truck, MapPin, CheckCircle,
   MessageCircle, Phone, Mail, Handshake
 } from 'lucide-react';
 import { useNotification } from '../contexts/NotificationContext';

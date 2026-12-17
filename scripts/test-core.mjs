@@ -559,6 +559,16 @@ check('isKnownAppPath: élő és régi útvonal igen, kitalált nem', () => {
   assert.equal(routes.isKnownAppPath('/shops/valami'), true);
   assert.equal(routes.isKnownAppPath('/nincs-ilyen'), false);
   assert.equal(routes.isKnownAppPath('/listing/'), true); // listára irányít, nem 404
+  // Extra szegmens: a router nem adna paramétert, a részletező beragadna → 404.
+  assert.equal(routes.isKnownAppPath('/listing/abc-123/extra'), false);
+  assert.equal(routes.isKnownAppPath('/profile/abc/extra'), false);
+  assert.equal(routes.isKnownAppPath('/jobs/seeker/abc/extra'), false);
+  assert.equal(routes.isKnownAppPath('/producers/abc/extra'), false);
+  assert.equal(routes.isKnownAppPath('/admin/extra'), false);
+  // A termelő-szerkesztő két szegmense viszont érvényes.
+  assert.equal(routes.isKnownAppPath('/producers/abc/edit'), true);
+  assert.equal(routes.isKnownAppPath('/producers/abc/edit/extra'), false);
+  assert.equal(routes.isKnownAppPath('/producers/apply'), true);
 });
 check('SEO: zárt oldal noindex, nyilvános indexelhető, kanonikus út megvan', () => {
   assert.equal(seo.SEO_PAGES.admin.noindex, true);
@@ -753,7 +763,15 @@ check('térkép/chat-jelzés/főoldal-szélesség regresszió', () => {
   }
   const home = readFileSync(join(root, 'src/pages/home/HomePageClean.tsx'), 'utf8');
   assert.ok(!home.includes('max-w-[1280px]'), 'főoldal ne legyen keskeny 1280px');
-  assert.ok(home.includes('max-w-[1760px]'));
+  assert.ok(!home.includes('max-w-[1760px]'), 'főoldal tartalom PC-n teljes szélességű, korlát nélkül');
+  assert.ok(home.includes('2xl:px-20'), 'főoldal széles PC margó');
+  assert.ok(home.includes("whiteSpace: 'nowrap'"), 'Reklámmentes nem törhet kötőjellel');
+  const layout = readFileSync(join(root, 'src/components/Layout.tsx'), 'utf8');
+  assert.ok(layout.includes("path !== '/search' && !isHome"), 'főoldalon nincs dupla kereső (csak hero kereső)');
+  assert.ok(layout.includes('Üzenetek') && layout.includes('Hirdetés feladása'), 'Üzenetek/Hirdetés gomb marad');
+  const devBar = readFileSync(join(root, 'src/components/DeveloperModeBar.tsx'), 'utf8');
+  assert.ok(devBar.includes('useState(() => {\n    return true;'), 'fejlesztői sáv alapból rejtett/összecsukott');
+  assert.ok(devBar.includes('piac-dev-top-bar--collapsed fixed'), 'összecsukott fejlesztői chip nem tolja a tartalmat');
   assert.ok(readFileSync(join(root, 'src/components/Layout.tsx'), 'utf8').includes('piac-header-inner w-full'), 'fejléc PC-n teljes szélességű, korlát nélkül');
 });
 
@@ -1367,6 +1385,27 @@ check('fejléc: PC-n nincs szélességkorlát, dupla Üzenetek/Hirdetés nincs',
   assert.ok(quick.includes("item.path !== '/messages' && item.path !== '/create'"));
   assert.ok(css.includes('.piac-header-inner{width:100%;max-width:none}'));
   assert.ok(css.includes('scrollbar-gutter:stable'));
+});
+
+
+// ── admin/developer: régi digitális-világ/neon effektek nem térnek vissza ──
+check('weboldal-szerkesztő: nincs particle/scan/neon/parallax vezérlő, mentett konfig sem kapcsolja vissza', () => {
+  const studio = readFileSync(join(root, 'src/pages/DeveloperStudioTab.tsx'), 'utf8');
+  const site = readFileSync(join(root, 'src/lib/siteCustomization.ts'), 'utf8');
+  const wow = readFileSync(join(root, 'src/lib/homeWow.ts'), 'utf8');
+  const effects = readFileSync(join(root, 'src/components/WorldEffects.tsx'), 'utf8');
+  for (const dead of ['Háttéreffektek', 'Apró lebegő pontok', 'Háttérfények mozgása', 'Finom háttérrács']) {
+    assert.ok(!studio.includes(dead), `halott/régi vezérlő maradt: ${dead}`);
+  }
+  // Működő admin funkciók megmaradnak.
+  for (const live of ['Bejelentő sáv', 'Karbantartási üzenet', 'Lábléc', 'Arculat', 'Egyéni CSS', 'Mentés az élő oldalra']) {
+    assert.ok(studio.includes(live), `működő szerkesztő rész hiányzik: ${live}`);
+  }
+  assert.ok(site.includes('neonPulse: false'));
+  assert.ok(site.includes("root.dataset.piacNeonpulse = '0'"));
+  assert.ok(site.includes("root.dataset.piacScanlines = '0'"));
+  assert.ok(wow.includes('enabled: false'));
+  assert.ok(!effects.includes('14,107,79'), 'zöld orb maradt a WorldEffectsben');
 });
 
 console.log(`\n${passed} teszt rendben.`);

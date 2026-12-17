@@ -88,7 +88,7 @@ export default function DeveloperModeBar() {
   const { navigate, path } = useRouter();
   const { canEdit, devModeActive, setDevModeActive } = useSiteCustomization();
   const [collapsed, setCollapsed] = useState(() => {
-    try { return localStorage.getItem(COLLAPSE_KEY) !== '0'; } catch { return true; }
+    return true;
   });
   const [hintHidden, setHintHidden] = useState(() => {
     try { return localStorage.getItem(HINT_KEY) === '1'; } catch { return false; }
@@ -228,8 +228,8 @@ export default function DeveloperModeBar() {
 
   if (collapsed) {
     return (
-      <div className="piac-dev-top-bar piac-dev-top-bar--collapsed sticky top-[52px] z-[220] px-3 py-1">
-        <button type="button" aria-expanded={false} onClick={() => setCollapsed(false)} className="mx-auto flex min-h-[36px] items-center gap-2 rounded-full px-3 py-1.5 text-[10px] font-semibold shadow-sm" style={{ color: BURGUNDY, border: `1px solid ${BORDER}`, background: 'rgba(255,253,248,0.95)' }}>
+      <div className="piac-dev-top-bar piac-dev-top-bar--collapsed fixed right-3 top-[calc(60px+env(safe-area-inset-top,0px))] z-[220] lg:top-[84px]">
+        <button type="button" aria-expanded={false} onClick={() => setCollapsed(false)} className="flex min-h-[36px] opacity-90 hover:opacity-100 items-center gap-2 rounded-full px-3 py-1.5 text-[10px] font-semibold shadow-sm" style={{ color: BURGUNDY, border: `1px solid ${BORDER}`, background: 'rgba(255,253,248,0.95)' }}>
           <Code2 className="h-3.5 w-3.5" />
           Fejlesztői mód {devModeActive ? '· szerkesztés aktív' : ''} · {doneCount}/{DEV_CHECK_ITEMS.length} ellenőrizve
           <ChevronDown className="h-3.5 w-3.5" />

@@ -4245,6 +4245,7 @@ body.piac-chat-open #piac-chat-mount{z-index:260!important}
 .piac-chat-list__toolbar{flex-wrap:wrap;gap:.25rem .5rem}
 /* Fejlesztői sáv desktopon a fejléc alatt ragad, nem takarja azt. */
 .piac-dev-top-bar{top:4.25rem!important}
+.piac-dev-top-bar--collapsed{top:5.25rem!important;padding-bottom:0}
 @media(max-width:767px){
   body.piac-chat-open{overflow:hidden}
   .piac-chat-backdrop{
@@ -4269,6 +4270,7 @@ body.piac-chat-open #piac-chat-mount{z-index:260!important}
   .piac-chat-empty{padding:1.25rem 1rem}
   /* Mobilon a fejlesztői sáv nem lebeg tartalom fölé görgetéskor. */
   .piac-dev-top-bar{position:relative!important;top:auto!important;z-index:40!important}
+  .piac-dev-top-bar--collapsed{position:fixed!important;top:calc(3.75rem + env(safe-area-inset-top,0px))!important;z-index:220!important}
 }
 
 /* Főmenü teljes szélesség PC-n (2026-12-17): nincs 1760px-es korlát,

@@ -33,14 +33,22 @@ export const EMPTY_LISTING_CONTACT: ListingContact = {
   has_email: false,
 };
 
+import type { SupabaseClient } from '@supabase/supabase-js';
+
 type QueryError = { message?: string; code?: string } | null;
 
+type ContactResult = PromiseLike<{ data: unknown; error: QueryError }>;
+
+interface ContactSelect {
+  eq: (column: string, value: string) => ContactResult & {
+    maybeSingle: () => ContactResult;
+  };
+  in: (column: string, values: string[]) => ContactResult;
+}
+
 interface ContactClient {
-  rpc: (fn: string, args?: Record<string, unknown>) => PromiseLike<{
-    data: unknown;
-    error: QueryError;
-  }>;
-  from: (table: string) => any;
+  rpc: (fn: string, args?: Record<string, unknown>) => ContactResult;
+  from: (table: string) => { select: (columns: string) => ContactSelect };
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -89,9 +97,10 @@ export function isMissingContactRpc(error: QueryError): boolean {
  * az út jogosultság miatt már nem ad adatot, az RPC viszont működik.
  */
 export async function fetchListingContact(
-  client: ContactClient,
+  clientInput: SupabaseClient | ContactClient,
   listingId: string,
 ): Promise<{ contact: ListingContact; error: QueryError }> {
+  const client = clientInput as ContactClient;
   if (!listingId) return { contact: { ...EMPTY_LISTING_CONTACT }, error: null };
   try {
     const { data, error } = await client.rpc('get_listing_contact', {
@@ -119,9 +128,10 @@ export async function fetchListingContact(
 
 /** Admin csalásvizsgálathoz: legfeljebb 500 hirdetés elérhetősége. */
 export async function fetchAdminListingContacts(
-  client: ContactClient,
+  clientInput: SupabaseClient | ContactClient,
   listingIds: string[],
 ): Promise<{ contacts: ListingContactRow[]; error: QueryError }> {
+  const client = clientInput as ContactClient;
   const ids = [...new Set(listingIds.filter(Boolean))].slice(0, 500);
   if (!ids.length) return { contacts: [], error: null };
   try {
@@ -147,9 +157,10 @@ export async function fetchAdminListingContacts(
 
 /** GDPR-exporthoz: a bejelentkezett felhasználó saját elérhetőségei. */
 export async function fetchMyListingContacts(
-  client: ContactClient,
+  clientInput: SupabaseClient | ContactClient,
   userId: string,
 ): Promise<{ data: ListingContactRow[]; error: QueryError }> {
+  const client = clientInput as ContactClient;
   try {
     const { data, error } = await client.rpc('get_my_listing_contacts');
     if (!error) return { data: normalizeListingContactRows(data), error: null };

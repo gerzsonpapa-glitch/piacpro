@@ -9,7 +9,7 @@ import { BUSINESS_TYPE_LABELS } from '../lib/types';
 import {
   Search, MapPin, Star, CheckCircle, Zap, Sprout, Scissors,
   Store, Briefcase, Home, UserCheck, PlusCircle, ArrowRight,
-  SlidersHorizontal, X, Heart, Filter
+  SlidersHorizontal, X, Heart
 } from 'lucide-react';
 import { useSEO, SEO_PAGES } from '../lib/seo';
 import WorldZonePageHeader from '../components/world/WorldZonePageHeader';

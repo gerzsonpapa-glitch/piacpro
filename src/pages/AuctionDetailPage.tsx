@@ -9,7 +9,7 @@ import { formatPrice, formatRelativeTime, getOnlineStatus, getOnlineLabel, norma
 import ReportModal from '../components/ReportModal';
 import { findOrCreateConversation } from '../lib/conversations';
 import {
-  Gavel, Timer, TrendingUp, User, MapPin, ArrowLeft,
+  Gavel, Timer, TrendingUp, MapPin, ArrowLeft,
   ChevronLeft, ChevronRight, Crown, AlertCircle, Tag, Clock,
   CheckCircle, XCircle, Zap, Flag, RefreshCw, Undo2, ShieldCheck, MessageCircle
 } from 'lucide-react';
