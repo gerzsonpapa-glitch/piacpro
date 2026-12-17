@@ -10,7 +10,7 @@ import { ensureChatMount, syncChatViewportOffset, computeChatBottomPx } from '..
 import { useIsMobile } from '../hooks/useMediaQuery';
 import type { Conversation, Message } from '../lib/types';
 import { formatRelativeTime } from '../lib/utils';
-import { X, Send, ArrowLeft, Minimize2, MessageCircle, ExternalLink, CheckCheck } from 'lucide-react';
+import { X, Send, ArrowLeft, ChevronDown, ChevronUp, MessageCircle, ExternalLink, CheckCheck } from 'lucide-react';
 import Avatar from './Avatar';
 import PiacChatBrand from './chat/PiacChatBrand';
 import PiacLogo from './PiacLogo';
@@ -33,6 +33,8 @@ export default function ChatWidget() {
   const [messagesError, setMessagesError] = useState(false);
   const [conversationsError, setConversationsError] = useState(false);
   const [conversationsLoading, setConversationsLoading] = useState(false);
+  const [conversationsLoaded, setConversationsLoaded] = useState(false);
+  const conversationsRequestRef = useRef(0);
   const [clearingUnread, setClearingUnread] = useState(false);
   const conversationsRef = useRef<Conversation[]>([]);
   conversationsRef.current = conversations;
@@ -48,6 +50,13 @@ export default function ChatWidget() {
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [open]);
+
+  // Nyitott chat mobilon modális lap: a fejléc és a fejlesztői sáv fölé
+  // kerül, a háttér pedig nem görgethető/ kattintható át rajta.
+  useEffect(() => {
+    document.body.classList.toggle('piac-chat-open', open && !minimized);
+    return () => document.body.classList.remove('piac-chat-open');
+  }, [open, minimized]);
 
   useEffect(() => {
     setMounted(true);
@@ -79,27 +88,33 @@ export default function ChatWidget() {
 
   const fetchConversations = useCallback(async () => {
     if (!user) return;
-    setConversationsLoading(true);
+    const requestId = ++conversationsRequestRef.current;
+    // Csak első betöltésnél mutatunk töltést; újranyitásnál a meglévő
+    // lista marad a helyén, nem villan üresre és nem ugrik a panel.
+    if (conversationsRef.current.length === 0) setConversationsLoading(true);
     try {
-    const { data, error } = await supabase
-      .from('conversations')
-      .select('*')
-      .or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`)
-      .order('last_message_at', { ascending: false })
-      .limit(20);
-
-    setConversationsError(Boolean(error));
-    if (data && data.length > 0) {
-      setConversations((await enrichConversations(data as unknown as Record<string, unknown>[])) as unknown as Conversation[]);
-    } else if (!error) {
-      setConversations(data || []);
-    }
+      const { data, error } = await supabase
+        .from('conversations')
+        .select('*')
+        .or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`)
+        .order('last_message_at', { ascending: false, nullsFirst: false })
+        .limit(20);
+      if (requestId !== conversationsRequestRef.current) return;
+      setConversationsError(Boolean(error));
+      if (!error) {
+        setConversationsLoaded(true);
+        setConversations(data && data.length > 0
+          ? (await enrichConversations(data as unknown as Record<string, unknown>[])) as unknown as Conversation[]
+          : []);
+        // Jelvény és lista ugyanarra a saját körre vonatkozzon.
+        void refreshUnread();
+      }
     } catch {
-      setConversationsError(true);
+      if (requestId === conversationsRequestRef.current) setConversationsError(true);
     } finally {
-      setConversationsLoading(false);
+      if (requestId === conversationsRequestRef.current) setConversationsLoading(false);
     }
-  }, [user]);
+  }, [user, refreshUnread]);
 
   const userIdRef = useRef<string | null>(null);
   useEffect(() => {
@@ -107,6 +122,7 @@ export default function ChatWidget() {
       // Kijelentkezés / fiókváltás: az előző fiók üzenetei nem maradhatnak.
       userIdRef.current = user?.id ?? null;
       setConversations([]);
+      setConversationsLoaded(false);
       setActiveConv(null);
       setMessages([]);
       setNewMsg('');
@@ -147,11 +163,15 @@ export default function ChatWidget() {
           }
         } else {
           await refreshUnread();
-          setConversations((prev) => prev.map((c) =>
-            c.id === msg.conversation_id
-              ? { ...c, last_message_at: msg.created_at }
-              : c
-          ).sort((a, b) => new Date(b.last_message_at).getTime() - new Date(a.last_message_at).getTime()));
+          if (!conversationsRef.current.some((c) => c.id === msg.conversation_id)) {
+            void fetchConversations();
+          } else {
+            setConversations((prev) => prev.map((c) =>
+              c.id === msg.conversation_id
+                ? { ...c, last_message_at: msg.created_at }
+                : c
+            ).sort((a, b) => new Date(b.last_message_at).getTime() - new Date(a.last_message_at).getTime()));
+          }
 
           if (!open) {
             const conv = conversationsRef.current.find((c) => c.id === msg.conversation_id);
@@ -165,7 +185,7 @@ export default function ChatWidget() {
       .subscribe();
 
     return () => { supabase.removeChannel(channel); };
-  }, [user, open, isMessagesPage, refreshUnread, scrollToBottom, showToast]);
+  }, [user, open, isMessagesPage, refreshUnread, scrollToBottom, showToast, fetchConversations]);
 
   const fetchMessages = useCallback(async (convId: string) => {
     setMessagesLoading(true);
@@ -269,8 +289,16 @@ export default function ChatWidget() {
         </button>
       )}
 
+      {open && !minimized && (
+        <button
+          type="button"
+          className="piac-chat-backdrop"
+          aria-label="Üzenetek bezárása"
+          onClick={() => { setOpen(false); setActiveConv(null); }}
+        />
+      )}
       {open && (
-        <div role="dialog" aria-label="PiacPro Üzenetek" className={`piac-chat-panel ${minimized ? 'piac-chat-panel--min' : ''}`}>
+        <div role="dialog" aria-modal="true" aria-label="PiacPro Üzenetek" className={`piac-chat-panel ${minimized ? 'piac-chat-panel--min' : ''}`}>
           <header className="piac-chat-header">
             <div className="flex items-center gap-2 min-w-0 flex-1">
               {activeConv && !minimized && (
@@ -296,7 +324,7 @@ export default function ChatWidget() {
                 </button>
               )}
               <button type="button" onClick={() => setMinimized(!minimized)} className="piac-chat-icon-btn" aria-label={minimized ? 'Csevegés kibontása' : 'Csevegés minimalizálása'} aria-expanded={!minimized}>
-                <Minimize2 className="w-3.5 h-3.5" />
+                {minimized ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
               </button>
               <button type="button" onClick={() => { setOpen(false); setActiveConv(null); }} className="piac-chat-icon-btn" aria-label="Bezárás">
                 <X className="w-3.5 h-3.5" />
@@ -324,7 +352,7 @@ export default function ChatWidget() {
                       </button>
                     </span>
                   </div>
-                  {conversationsLoading && conversations.length === 0 ? (
+                  {conversationsLoading && !conversationsLoaded && conversations.length === 0 ? (
                     <p role="status" className="text-center text-zinc-500 text-xs py-8 px-4">Beszélgetések betöltése…</p>
                   ) : conversationsError && conversations.length === 0 ? (
                     <div role="alert" className="text-center py-8 px-4">
@@ -334,10 +362,19 @@ export default function ChatWidget() {
                   ) : conversations.length === 0 ? (
                     <div className="piac-chat-empty">
                       <div className="mx-auto flex justify-center"><PiacLogo variant="icon" alt="" className="h-14 w-14 rounded-2xl object-cover" /></div>
-                      <p className="text-[#211d1a] text-sm font-semibold">Még nincs beszélgetésed</p>
-                      <p className="text-zinc-500 text-xs mt-1 max-w-[14rem] leading-relaxed">
-                        Hirdetésnél az „Üzenet az eladónak” gombbal indíthatsz beszélgetést; ugyanaz jelenik meg itt és az Üzenetek oldalon.
+                      <p className="text-[#211d1a] text-sm font-semibold">
+                        {unreadCount > 0 ? 'A jelzés frissítése folyamatban' : 'Még nincs beszélgetésed'}
                       </p>
+                      <p className="text-zinc-500 text-xs mt-1 max-w-[14rem] leading-relaxed">
+                        {unreadCount > 0
+                          ? 'Olvasatlan jelzés látszik, de saját beszélgetés nem található. Frissíts, vagy töröld a jelzést a fenti gombbal.'
+                          : 'Hirdetésnél az „Üzenet az eladónak” gombbal indíthatsz beszélgetést; ugyanaz jelenik meg itt és az Üzenetek oldalon.'}
+                      </p>
+                      {unreadCount > 0 && (
+                        <button type="button" onClick={() => void fetchConversations()} className="mt-3 min-h-[44px] rounded-full bg-[#7a1f2b] px-4 py-2 text-sm font-bold text-white">
+                          Újrapróbálom
+                        </button>
+                      )}
                     </div>
                   ) : (
                     conversations.map((conv) => {

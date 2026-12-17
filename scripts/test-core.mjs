@@ -697,6 +697,22 @@ check('térkép/chat-jelzés/főoldal-szélesség regresszió', () => {
   assert.ok(readFileSync(join(root, 'src/components/Layout.tsx'), 'utf8').includes('max-w-[1760px]'));
 });
 
+check('mobil chat: panel réteg/méret és saját olvasatlan számláló regresszió', () => {
+  const css = readFileSync(join(root, 'src/index.css'), 'utf8');
+  assert.ok(css.includes('body.piac-chat-open #piac-chat-mount{z-index:260!important}'));
+  assert.ok(css.includes('@media(max-width:767px)'));
+  assert.ok(css.includes('.piac-chat-panel{\n    position:fixed!important'));
+  assert.ok(css.includes('bottom:calc(var(--piac-chat-bottom,5.625rem)'));
+  assert.ok(css.includes('.piac-dev-top-bar{position:relative!important'));
+  const auth = readFileSync(join(root, 'src/contexts/AuthContext.tsx'), 'utf8');
+  assert.ok(auth.includes('fetchOwnConversationIds'));
+  assert.ok(auth.includes(".in('conversation_id', conversationIds.slice(i, i + 100))"));
+  const chat = readFileSync(join(root, 'src/components/ChatWidget.tsx'), 'utf8');
+  assert.ok(chat.includes('piac-chat-backdrop'));
+  assert.ok(chat.includes('conversationsLoaded'));
+  assert.ok(chat.includes('A jelzés frissítése folyamatban'));
+});
+
 // ── lapozás + megtekintésszámláló (Search/Auctions/Jobs/Producers/
 //    LocalBusinesses/Favorites) ─────────────────────────────────────────────
 check('listázó oldalak: nincs kemény limit, range-lapozás és load more van', () => {

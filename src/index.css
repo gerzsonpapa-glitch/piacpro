@@ -4227,3 +4227,46 @@ header .piac-nav-search{border-radius:999px!important}
 [class*="stroke-emerald-"],[class*="stroke-teal-"],[class*="stroke-green-"]{stroke:#7a1f2b!important}
 [class*="border-t-emerald-"],[class*="border-t-teal-"],[class*="border-t-green-"],
 [class*="border-t-cyan-"],[class*="border-t-violet-"]{border-top-color:#7a1f2b!important}
+
+/* ── Mobil chat javítás (2026-12-17): panel ne csússzon fejléc/dev sáv alá,
+   ne zsugorodjon/ugorjon, minden kattintás elérhető maradjon ── */
+.piac-chat-backdrop{display:none}
+body.piac-chat-open #piac-chat-mount{z-index:260!important}
+.piac-chat-panel{
+  height:min(34rem,calc(100dvh - var(--piac-chat-bottom,1.25rem) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 1.5rem));
+  max-height:min(34rem,calc(100dvh - var(--piac-chat-bottom,1.25rem) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 1.5rem));
+  overscroll-behavior:contain;
+}
+.piac-chat-header,.piac-chat-list__toolbar,.piac-chat-compose{flex:0 0 auto}
+.piac-chat-list,.piac-chat-thread,.piac-chat-messages{min-height:0;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.piac-chat-icon-btn{min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
+.piac-chat-conv-row{min-height:64px;text-align:left}
+.piac-chat-compose__send{width:44px;height:44px;flex:0 0 auto}
+.piac-chat-list__toolbar{flex-wrap:wrap;gap:.25rem .5rem}
+/* Fejlesztői sáv desktopon a fejléc alatt ragad, nem takarja azt. */
+.piac-dev-top-bar{top:4.25rem!important}
+@media(max-width:767px){
+  body.piac-chat-open{overflow:hidden}
+  .piac-chat-backdrop{
+    display:block;position:fixed;inset:0;z-index:0;border:0;padding:0;
+    background:rgba(33,29,26,.38);cursor:pointer;
+  }
+  .piac-chat-anchor{max-width:none}
+  .piac-chat-panel{
+    position:fixed!important;z-index:1;
+    top:calc(env(safe-area-inset-top,0px) + .75rem)!important;
+    left:max(.75rem,env(safe-area-inset-left,0px))!important;
+    right:max(.75rem,env(safe-area-inset-right,0px))!important;
+    bottom:calc(var(--piac-chat-bottom,5.625rem) + env(safe-area-inset-bottom,0px))!important;
+    width:auto!important;height:auto!important;max-height:none!important;margin:0!important;
+    border-radius:1.25rem;
+  }
+  .piac-chat-panel--min{
+    top:auto!important;height:3.75rem!important;max-height:3.75rem!important;
+  }
+  .piac-chat-header{padding:.5rem .65rem}
+  .piac-chat-list__toolbar{padding:.25rem .65rem}
+  .piac-chat-empty{padding:1.25rem 1rem}
+  /* Mobilon a fejlesztői sáv nem lebeg tartalom fölé görgetéskor. */
+  .piac-dev-top-bar{position:relative!important;top:auto!important;z-index:40!important}
+}

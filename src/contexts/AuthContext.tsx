@@ -33,18 +33,41 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profileError, setProfileError] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
 
+  // Az olvasatlan jelvényt kizárólag a saját beszélgetésekre számoljuk.
+  // Admin/developer fióknál az RLS mások üzeneteit is láthatja; szűrés
+  // nélkül a jelvény 2-t mutatott, miközben a saját lista üres volt, és a
+  // „jelzés törlése” mások üzeneteit is olvasottnak jelölhette volna.
+  const fetchOwnConversationIds = useCallback(async (userId: string): Promise<string[] | null> => {
+    const { data, error } = await supabase
+      .from('conversations')
+      .select('id')
+      .or(`buyer_id.eq.${userId},seller_id.eq.${userId}`);
+    if (error || !data) return null;
+    return data.map((row) => String(row.id));
+  }, []);
+
   const refreshUnread = useCallback(async () => {
     try {
       const { data: { user: currentUser } } = await supabase.auth.getUser();
       if (!currentUser) { setUnreadCount(0); return; }
-      const { count, error } = await supabase
-        .from('messages')
-        .select('id', { count: 'exact', head: true })
-        .eq('is_read', false)
-        .neq('sender_id', currentUser.id);
-      if (!error) setUnreadCount(count || 0);
+      const conversationIds = await fetchOwnConversationIds(currentUser.id);
+      if (conversationIds === null) return;
+      if (conversationIds.length === 0) { setUnreadCount(0); return; }
+      let total = 0;
+      // Darabolva, hogy sok beszélgetésnél se legyen túl hosszú a lekérdezés.
+      for (let i = 0; i < conversationIds.length; i += 100) {
+        const { count, error } = await supabase
+          .from('messages')
+          .select('id', { count: 'exact', head: true })
+          .in('conversation_id', conversationIds.slice(i, i + 100))
+          .eq('is_read', false)
+          .neq('sender_id', currentUser.id);
+        if (error) return;
+        total += count || 0;
+      }
+      setUnreadCount(total);
     } catch { /* hálózati hiba: a jelvény a következő körben frissül */ }
-  }, []);
+  }, [fetchOwnConversationIds]);
 
   const markAllMessagesRead = useCallback(async () => {
     try {
@@ -53,19 +76,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Optimista törlés: a jelzés azonnal eltűnik, hiba esetén visszaállítjuk
       // a valós számlálóval, hogy ne mutassunk hamis „olvasott” állapotot.
       setUnreadCount(0);
-      const { error } = await supabase
-        .from('messages')
-        .update({ is_read: true, seen_at: new Date().toISOString() })
-        .neq('sender_id', currentUser.id)
-        .eq('is_read', false);
-      if (error) { await refreshUnread(); return false; }
+      const conversationIds = await fetchOwnConversationIds(currentUser.id);
+      if (conversationIds === null) { await refreshUnread(); return false; }
+      for (let i = 0; i < conversationIds.length; i += 100) {
+        const { error } = await supabase
+          .from('messages')
+          .update({ is_read: true, seen_at: new Date().toISOString() })
+          .in('conversation_id', conversationIds.slice(i, i + 100))
+          .neq('sender_id', currentUser.id)
+          .eq('is_read', false);
+        if (error) { await refreshUnread(); return false; }
+      }
       await refreshUnread();
       return true;
     } catch {
       await refreshUnread();
       return false;
     }
-  }, [refreshUnread]);
+  }, [refreshUnread, fetchOwnConversationIds]);
 
   const lastSeenAtRef = useRef(0);
   const profileRequestRef = useRef(0);

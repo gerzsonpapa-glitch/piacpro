@@ -114,7 +114,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       )}
 
       {/* ── NAVBAR ───────────────────────────────────────────────── */}
-      <header className="sticky top-0 z-50 pt-[env(safe-area-inset-top,0px)] transition-all duration-500"
+      <header className="sticky top-0 z-50 pt-[env(safe-area-inset-top,0px)] transition-shadow duration-200"
         style={navTransparent ? {
           background: 'rgba(247,241,231,0.97)',
           borderBottom: '1px solid #e3d5bd',
