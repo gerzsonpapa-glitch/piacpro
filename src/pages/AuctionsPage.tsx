@@ -80,17 +80,17 @@ function AuctionCard({ listing, featured }: { listing: Listing; featured?: boole
             </div>
           )}
           <div className="absolute bottom-0 left-0 right-0 p-4">
-            <h3 className="font-bold text-white text-lg leading-tight mb-2 group-hover:text-[#7a1f2b] transition-colors">
+            <h3 className="font-bold text-white text-lg leading-tight mb-2 transition-colors">
               {listing.title}
             </h3>
             <div className="flex items-end justify-between">
               <div>
-                <p className="text-zinc-400 text-xs mb-0.5">Jelenlegi ajánlat</p>
-                <p className="text-[#7a1f2b] font-bold text-2xl">{formatPrice(auction?.current_price || listing.price)}</p>
+                <p className="text-[#f3e7cf] text-xs mb-0.5">Jelenlegi ajánlat</p>
+                <p className="text-white font-bold text-2xl">{formatPrice(auction?.current_price || listing.price)}</p>
               </div>
               <div className="text-right">
                 {countdown.waiting ? (
-                  <span className="text-zinc-400 text-sm">Első licit indítja</span>
+                  <span className="text-[#f3e7cf] text-sm font-medium">Első licit indítja</span>
                 ) : countdown.done ? (
                   <span className="text-red-400 text-sm font-semibold">Lezárult</span>
                 ) : (
@@ -102,7 +102,7 @@ function AuctionCard({ listing, featured }: { listing: Listing; featured?: boole
                   </div>
                 )}
                 {bidCount > 0 && (
-                  <p className="text-zinc-500 text-xs mt-1 flex items-center justify-end gap-1">
+                  <p className="text-[#f3e7cf] text-xs mt-1 flex items-center justify-end gap-1">
                     <Users className="w-3 h-3" /> {bidCount} licit
                   </p>
                 )}

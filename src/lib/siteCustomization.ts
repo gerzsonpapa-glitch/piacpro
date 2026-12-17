@@ -233,16 +233,16 @@ export const DEFAULT_SITE_CONFIG: SiteCustomizationConfig = {
     enabled: false,
     text: '',
     link: '',
-    background: 'rgba(14,107,79,0.15)',
-    textColor: '#0e6b4f',
+    background: 'rgba(122,31,43,0.12)',
+    textColor: '#7a1f2b',
   },
   theme: {
-    accent: '#0e6b4f',
-    accentSecondary: '#0e6b4f',
-    background: '#07130f',
-    surface: '#0d1b2a',
-    gradientTop: 'rgba(14,107,79,0.05)',
-    gradientBottom: 'rgba(14,107,79,0.03)',
+    accent: '#7a1f2b',
+    accentSecondary: '#7a1f2b',
+    background: '#f7f1e7',
+    surface: '#fffdf8',
+    gradientTop: 'rgba(122,31,43,0.05)',
+    gradientBottom: 'rgba(122,31,43,0.03)',
     glassBlur: 48,
     glassBorderOpacity: 0.18,
   },
@@ -250,7 +250,7 @@ export const DEFAULT_SITE_CONFIG: SiteCustomizationConfig = {
     enabled: true,
     particles: true,
     particleCount: 48,
-    particleColor: '#0e6b4f',
+    particleColor: '#7a1f2b',
     floatingOrbs: true,
     orbIntensity: 1,
     scanLines: true,
@@ -366,6 +366,26 @@ export function mergeSiteConfig(raw: unknown): SiteCustomizationConfig {
     ...DEFAULT_HOME_WOW,
     ...(merged.homeWow && typeof merged.homeWow === 'object' ? merged.homeWow : {}),
   };
+  // Régi zöld/sötét téma migrálása a bordó-krém arculatra: a mentett
+  // konfiguráció (adatbázis/localStorage) zöld accentje eddig felülírta
+  // az aktív gombok szövegszínét is, ezért látszott zöld felirat bordón.
+  const LEGACY_GREEN = new Set(['#0e6b4f', '#159a6c', '#0e3b2e', '#35a37c']);
+  const LEGACY_DARK_BG = new Set(['#07130f', '#0a1a13', '#0d1b2a', '#0d1f18']);
+  if (merged.theme) {
+    if (LEGACY_GREEN.has((merged.theme.accent || '').toLowerCase())) merged.theme.accent = '#7a1f2b';
+    if (LEGACY_GREEN.has((merged.theme.accentSecondary || '').toLowerCase())) merged.theme.accentSecondary = '#7a1f2b';
+    if (LEGACY_DARK_BG.has((merged.theme.background || '').toLowerCase())) merged.theme.background = '#f7f1e7';
+    if (LEGACY_DARK_BG.has((merged.theme.surface || '').toLowerCase())) merged.theme.surface = '#fffdf8';
+    if ((merged.theme.gradientTop || '').includes('14,107,79')) merged.theme.gradientTop = 'rgba(122,31,43,0.05)';
+    if ((merged.theme.gradientBottom || '').includes('14,107,79')) merged.theme.gradientBottom = 'rgba(122,31,43,0.03)';
+  }
+  if (merged.world && LEGACY_GREEN.has((merged.world.particleColor || '').toLowerCase())) {
+    merged.world.particleColor = '#7a1f2b';
+  }
+  if (merged.announcement && LEGACY_GREEN.has((merged.announcement.textColor || '').toLowerCase())) {
+    merged.announcement.textColor = '#7a1f2b';
+    merged.announcement.background = 'rgba(122,31,43,0.12)';
+  }
   return merged;
 }
 
@@ -435,7 +455,7 @@ export function applySiteTheme(config: SiteCustomizationConfig) {
   root.style.setProperty('--piac-bg', t.background);
   root.style.setProperty('--piac-surface', t.surface);
   root.style.setProperty('--piac-glass-blur', `${t.glassBlur}px`);
-  root.style.setProperty('--piac-glass-border', `rgba(14,107,79,${t.glassBorderOpacity})`);
+  root.style.setProperty('--piac-glass-border', 'rgba(227,213,189,1)');
   root.style.setProperty('--piac-grid-opacity', String(w.gridOpacity));
   root.style.setProperty('--piac-saturation', String(w.globalSaturation));
   root.style.setProperty('--piac-contrast', String(w.globalContrast));
@@ -492,10 +512,18 @@ export function applySiteTheme(config: SiteCustomizationConfig) {
         linear-gradient(90deg, rgba(${accentRgb},0.04) 1px, transparent 1px) !important;
     }
     .glass, .glass-bubble, .glass-pill {
-      border-color: var(--piac-glass-border, rgba(14,107,79,0.18)) !important;
+      border-color: var(--piac-glass-border, rgba(227,213,189,1)) !important;
     }
-    .glass-pill-active, .breathe-green {
-      color: var(--piac-accent, #0e6b4f) !important;
+    .glass-pill-active {
+      background: #7a1f2b !important;
+      color: #fff !important;
+      border-color: #7a1f2b !important;
+    }
+    .glass-pill-active * {
+      color: #fff !important;
+    }
+    .breathe-green {
+      color: #7a1f2b !important;
     }
   `;
 }

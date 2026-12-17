@@ -121,6 +121,7 @@ export default function ProducersPage() {
   const { user } = useAuth();
   const [producers, setProducers] = useState<Producer[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [search, setSearch] = useState('');
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<'grid' | 'map'>('grid');
@@ -149,11 +150,13 @@ export default function ProducersPage() {
 
   async function fetchProducers() {
     setLoading(true);
-    const { data } = await supabase
+    setLoadError(false);
+    const { data, error } = await supabase
       .from('producers')
       .select('*, products:producer_products(id, name, category_tag, is_available, price, unit, is_fresh_harvest)')
       .order('is_verified', { ascending: false })
       .order('avg_rating', { ascending: false });
+    if (error) setLoadError(true);
     setProducers(data ?? []);
     setLoading(false);
   }
@@ -433,11 +436,19 @@ export default function ProducersPage() {
                 <div key={i} className="glass rounded-2xl h-72 animate-pulse" />
               ))}
             </div>
+          ) : loadError ? (
+            <div className="glass rounded-3xl p-12 text-center space-y-3">
+              <AlertCircle className="w-10 h-10 text-[#7a1f2b] mx-auto" />
+              <p className="text-zinc-400 font-medium">Nem sikerült betölteni a termelőket</p>
+              <p className="text-zinc-600 text-sm">Ez betöltési hiba, nem azt jelenti, hogy nincs termelő.</p>
+              <button onClick={fetchProducers} className="glass-pill-active px-5 py-2.5 rounded-xl text-sm font-semibold">Újrapróbálom</button>
+            </div>
           ) : filtered.length === 0 ? (
             <div className="glass rounded-3xl p-12 text-center space-y-3">
               <Leaf className="w-10 h-10 text-zinc-600 mx-auto" />
-              <p className="text-zinc-400 font-medium">Nem találtunk termelőt</p>
-              <p className="text-zinc-600 text-sm">Próbálj más szűrőkkel keresni</p>
+              <p className="text-zinc-400 font-medium">Még nincs termelő ezen a listán</p>
+              <p className="text-zinc-600 text-sm">Próbálj más szűrőkkel keresni, vagy legyél te az első helyi termelő.</p>
+              <button onClick={() => navigate('/producers/apply')} className="glass-pill-active px-5 py-2.5 rounded-xl text-sm font-semibold">Termelői profil létrehozása</button>
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">

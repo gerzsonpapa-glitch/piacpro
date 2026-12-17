@@ -105,7 +105,7 @@ export default function ListingCard({ listing, priority = false }: { listing: Li
       </div>
 
       <div className="p-4">
-        <h3 className="font-semibold truncate text-[15px] leading-snug transition-colors duration-200"
+        <h3 className="font-semibold line-clamp-2 min-h-[2.6em] text-[15px] leading-snug transition-colors duration-200"
           style={{ textShadow: 'none', fontFamily: "Georgia, 'Times New Roman', serif", color: '#211d1a' }}
           onMouseEnter={e => (e.currentTarget.style.color = '#7a1f2b')}
           onMouseLeave={e => (e.currentTarget.style.color = '')}>
@@ -128,9 +128,9 @@ export default function ListingCard({ listing, priority = false }: { listing: Li
         </div>
         <div className="flex items-center justify-between mt-2.5 text-zinc-600 text-[11px]">
           {listing.location && (
-            <span className="flex items-center gap-1 truncate mr-2">
+            <span className="flex items-center gap-1 mr-2 min-w-0">
               <MapPin className="w-3 h-3 flex-shrink-0 text-zinc-700" />
-              <span className="truncate text-zinc-500">{listing.location}</span>
+              <span className="text-zinc-500 break-words">{listing.location}</span>
             </span>
           )}
           <span className="flex-shrink-0 ml-auto text-zinc-600">{formatRelativeTime(listing.created_at)}</span>

@@ -3920,3 +3920,21 @@ footer button{border-radius:0!important}
   header .piac-nav-search{border-radius:18px!important}
 }
 nav{background:#fffaf0!important}
+
+/* Kontraszt-kör (2026-12-17): bordó gombon mindig fehér felirat.
+   A fejléc sötét szövegszabálya eddig a bordó gombokat is sötétre
+   festette (Keresés / Hirdetés feladása / Bejelentkezés). */
+header .glass-pill-active,
+header button[class*="bg-[#7a1f2b]"],
+header a[class*="bg-[#7a1f2b]"],
+.glass-pill-active {
+  background: #7a1f2b !important;
+  color: #fff !important;
+  border-color: #7a1f2b !important;
+}
+header .glass-pill-active *,
+header button[class*="bg-[#7a1f2b]"] *,
+header a[class*="bg-[#7a1f2b]"] *,
+.glass-pill-active * {
+  color: #fff !important;
+}
