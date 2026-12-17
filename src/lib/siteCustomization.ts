@@ -199,20 +199,24 @@ export function getWorldBackgroundSources(config: SiteCustomizationConfig): { jp
 
 export const PAGE_SKIN_DEFAULTS: PageSkinConfig[] = [
   { path: '/', label: 'Főoldal', bgImage: '', bgColor: '', overlay: '', title: '', subtitle: '' },
-  { path: '/search', label: 'Piactér', bgImage: '', bgColor: '', overlay: '', title: 'Piactér', subtitle: 'Hirdetések böngészése és keresés' },
+  { path: '/search', label: 'Hirdetések', bgImage: '', bgColor: '', overlay: '', title: 'Hirdetések', subtitle: 'Hirdetések böngészése és keresés' },
   { path: '/discover', label: 'Felfedezés', bgImage: '', bgColor: '', overlay: '', title: 'Felfedezés', subtitle: 'Globális keresés a piacon' },
   { path: '/create', label: 'Hirdetés feladása', bgImage: '', bgColor: '', overlay: '', title: 'Új hirdetés', subtitle: '' },
   { path: '/favorites', label: 'Kedvencek', bgImage: '', bgColor: '', overlay: '', title: 'Kedvencek', subtitle: '' },
-  { path: '/auctions', label: 'Licitek', bgImage: '', bgColor: '', overlay: '', title: 'Licit Csarnok', subtitle: 'Élő aukciók és licitek' },
-  { path: '/jobs', label: 'Állások', bgImage: '', bgColor: '', overlay: '', title: 'Munka Negyed', subtitle: 'Álláshirdetések és jelentkezés' },
+  { path: '/auctions', label: 'Aukciók', bgImage: '', bgColor: '', overlay: '', title: 'Aukciók', subtitle: 'Élő aukciók és licitek' },
+  { path: '/jobs', label: 'Állások', bgImage: '', bgColor: '', overlay: '', title: 'Állások', subtitle: 'Álláshirdetések és jelentkezés' },
   { path: '/donations', label: 'Adományok', bgImage: '', bgColor: '', overlay: '', title: 'Adomány Központ', subtitle: 'Segítség és támogatás' },
   { path: '/forum', label: 'Fórum', bgImage: '', bgColor: '', overlay: '', title: 'Közösségi Tér', subtitle: 'Beszélgetések és hírek' },
-  { path: '/messages', label: 'Üzenetek', bgImage: '', bgColor: '', overlay: '', title: 'Üzenet Torony', subtitle: 'Azonnali chat' },
-  { path: '/helyi-vallalkozasok', label: 'Helyi vállalkozások', bgImage: '', bgColor: '', overlay: '', title: 'Boltok Utcája', subtitle: 'Helyi boltok és szolgáltatók' },
+  { path: '/messages', label: 'Üzenetek', bgImage: '', bgColor: '', overlay: '', title: 'Üzenetek', subtitle: 'Azonnali chat' },
+  { path: '/helyi-vallalkozasok', label: 'Helyi vállalkozások', bgImage: '', bgColor: '', overlay: '', title: 'Helyi vállalkozások', subtitle: 'Helyi boltok és szolgáltatók' },
   { path: '/shops', label: 'Boltok', bgImage: '', bgColor: '', overlay: '', title: 'Boltok', subtitle: '' },
-  { path: '/producers', label: 'Termelők', bgImage: '', bgColor: '', overlay: '', title: 'Termelők Piaca', subtitle: 'Friss helyi termékek' },
+  { path: '/producers', label: 'Termelők', bgImage: '', bgColor: '', overlay: '', title: 'Helyi termelők', subtitle: 'Friss helyi termékek' },
   { path: '/piac-ai', label: 'PiacAI', bgImage: '', bgColor: '', overlay: '', title: 'PiacAI Torony', subtitle: 'Intelligens asszisztens' },
-  { path: '/admin', label: 'Admin', bgImage: '', bgColor: '', overlay: '', title: 'Vezérlőközpont', subtitle: 'Rendszerkezelés' },
+  { path: '/otletfal', label: 'Ötletfal', bgImage: '', bgColor: '', overlay: '', title: 'Ötletfal', subtitle: 'Ötletek és hibajelentések' },
+  { path: '/uzleti', label: 'Vállalkozások', bgImage: '', bgColor: '', overlay: '', title: 'Vállalkozások', subtitle: 'Helyi szolgáltatók' },
+  { path: '/rules', label: 'Szabályzat', bgImage: '', bgColor: '', overlay: '', title: 'Szabályzat', subtitle: '' },
+  { path: '/adatvedelem', label: 'Adatvédelem', bgImage: '', bgColor: '', overlay: '', title: 'Adatvédelem', subtitle: '' },
+  { path: '/admin', label: 'Admin', bgImage: '', bgColor: '', overlay: '', title: 'Admin vezérlő', subtitle: 'Rendszerkezelés' },
 ];
 
 export const DEFAULT_SITE_CONFIG: SiteCustomizationConfig = {
