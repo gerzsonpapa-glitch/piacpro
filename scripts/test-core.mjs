@@ -754,7 +754,7 @@ check('térkép/chat-jelzés/főoldal-szélesség regresszió', () => {
   const home = readFileSync(join(root, 'src/pages/home/HomePageClean.tsx'), 'utf8');
   assert.ok(!home.includes('max-w-[1280px]'), 'főoldal ne legyen keskeny 1280px');
   assert.ok(home.includes('max-w-[1760px]'));
-  assert.ok(readFileSync(join(root, 'src/components/Layout.tsx'), 'utf8').includes('max-w-[1760px]'));
+  assert.ok(readFileSync(join(root, 'src/components/Layout.tsx'), 'utf8').includes('piac-header-inner w-full'), 'fejléc PC-n teljes szélességű, korlát nélkül');
 });
 
 check('mobil chat: panel réteg/méret és saját olvasatlan számláló regresszió', () => {
@@ -1191,6 +1191,10 @@ check('contact migráció: oszlopgrant, RPC-k, nincs táblaszintű select/adatt�
   const grantBlock = sql.slice(sql.indexOf('grant select ('), sql.indexOf(') on table public.listings'));
   assert.ok(!grantBlock.includes('phone'), grantBlock);
   assert.ok(!grantBlock.includes('contact_email'), grantBlock);
+  assert.ok(!grantBlock.includes('contact_phone'), grantBlock);
+  assert.ok(sql.includes('add column if not exists contact_phone text'));
+  assert.ok(sql.includes('sync_listing_contact_phone'));
+  assert.ok(sql.includes('nullif(btrim(l.contact_phone)'));
   assert.ok(sql.includes('create or replace function public.get_listing_contact'));
   assert.ok(sql.includes('create or replace function public.admin_list_listing_contacts'));
   assert.ok(sql.includes('create or replace function public.get_my_listing_contacts'));
@@ -1287,6 +1291,11 @@ check('unread/publish migráció: résztvevő-only policy, null is_banned nem ti
   assert.ok(sql.includes('p.is_banned is true'));
   assert.ok(sql.includes('update public.profiles set is_banned = false where is_banned is null'));
   assert.ok(sql.includes('create policy piacpro_listings_insert'));
+  assert.ok(sql.includes('create table if not exists public.notifications'));
+  assert.ok(sql.includes('alter table public.notifications enable row level security'));
+  assert.ok(sql.includes('create policy piacpro_notifications_select'));
+  assert.ok(sql.includes('recipient_id = (select auth.uid())'));
+  assert.ok(sql.includes('add column if not exists contact_phone text'));
   // Kontaktvédelem: táblaszintű listings SELECT nem kerül vissza.
   assert.ok(!sql.includes('grant select on public.listings'));
   assert.ok(!sql.includes('delete from'));
@@ -1345,5 +1354,19 @@ check('errorColumn: check-constraint és enum hibából is mezőt olvas', () => 
     assert.equal(seen[seen.length - 1].condition, 'used');
   });
 }
+
+// ── főmenü: teljes szélesség PC-n, nincs dupla gomb/jelvény ──
+check('fejléc: PC-n nincs szélességkorlát, dupla Üzenetek/Hirdetés nincs', () => {
+  const layout = readFileSync(join(root, 'src/components/Layout.tsx'), 'utf8');
+  const quick = readFileSync(join(root, 'src/components/world/HomeHeaderQuickNav.tsx'), 'utf8');
+  const css = readFileSync(join(root, 'src/index.css'), 'utf8');
+  assert.ok(layout.includes('piac-header-inner w-full'));
+  assert.ok(!layout.includes('max-w-[1760px] mx-auto px-3 sm:px-4 lg:px-10'));
+  assert.ok(layout.includes('lg:h-[76px]'));
+  assert.ok(layout.includes('lg:max-w-none lg:min-w-[220px]'));
+  assert.ok(quick.includes("item.path !== '/messages' && item.path !== '/create'"));
+  assert.ok(css.includes('.piac-header-inner{width:100%;max-width:none}'));
+  assert.ok(css.includes('scrollbar-gutter:stable'));
+});
 
 console.log(`\n${passed} teszt rendben.`);

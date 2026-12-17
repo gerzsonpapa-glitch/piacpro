@@ -18,6 +18,9 @@
 -- "grant select on public.listings" utasítást tartalmaz, ezután nem szabad
 -- újrafuttatni, mert visszaadná a táblaszintű olvasást.
 -- Idempotens, adatot nem töröl. Futtatás csak külön jóváhagyással.
+-- Élő séma-javítás: a listings.contact_phone oszlop hiányozhat; a migráció
+-- létrehozza, a meglévő phone értékkel szinkronban tartja, de SELECT jogot
+-- erre az oszlopra sem ad.
 
 begin;
 
@@ -34,6 +37,7 @@ alter table public.listings
   add column if not exists lat double precision,
   add column if not exists lng double precision,
   add column if not exists phone text not null default '',
+  add column if not exists contact_phone text not null default '',
   add column if not exists contact_email text not null default '',
   add column if not exists images text[] not null default '{}',
   add column if not exists video_url text not null default '',
@@ -52,6 +56,58 @@ alter table public.listings
   add column if not exists updated_at timestamptz not null default now();
 
 alter table public.listings enable row level security;
+
+-- Régebbi élő sémán a contact_phone hiányozhatott, vagy nullable lehetett.
+-- Csak üres értéket töltünk a másik oszlopból; eltérő, nem üres értékek
+-- közül a kanonikus phone marad az RPC elsődleges forrása, adat nem vész el.
+update public.listings
+set phone = coalesce(phone, ''),
+    contact_phone = coalesce(contact_phone, '')
+where phone is null or contact_phone is null;
+update public.listings
+set phone = contact_phone,
+    contact_phone = contact_phone
+where btrim(coalesce(phone, '')) = ''
+  and btrim(coalesce(contact_phone, '')) <> '';
+update public.listings
+set contact_phone = phone,
+    phone = phone
+where btrim(coalesce(contact_phone, '')) = ''
+  and btrim(coalesce(phone, '')) <> '';
+alter table public.listings
+  alter column phone set default '',
+  alter column phone set not null,
+  alter column contact_phone set default '',
+  alter column contact_phone set not null;
+
+-- Régi kliens contact_phone-t, új kliens phone-t írhat. A trigger a két
+-- mezőt egy értéken tartja; törlésnél (phone üresre állítása) a régi szám
+-- nem támad fel a contact_phone másolatból.
+create or replace function public.sync_listing_contact_phone()
+returns trigger
+language plpgsql
+set search_path = public, pg_temp
+as $$
+begin
+  new.phone := coalesce(new.phone, '');
+  new.contact_phone := coalesce(new.contact_phone, '');
+  if tg_op = 'INSERT' then
+    if btrim(new.phone) = '' and btrim(new.contact_phone) <> '' then
+      new.phone := new.contact_phone;
+    end if;
+  elsif new.contact_phone is distinct from old.contact_phone
+        and new.phone is not distinct from old.phone then
+    new.phone := new.contact_phone;
+  end if;
+  new.contact_phone := new.phone;
+  return new;
+end;
+$$;
+revoke all on function public.sync_listing_contact_phone() from public, anon, authenticated;
+drop trigger if exists piacpro_listings_contact_phone_sync on public.listings;
+create trigger piacpro_listings_contact_phone_sync
+  before insert or update of phone, contact_phone on public.listings
+  for each row execute function public.sync_listing_contact_phone();
 
 -- Táblaszintű SELECT megszüntetése, majd csak biztonságos oszlopok.
 -- Az INSERT/UPDATE jog megmarad, hogy a tulajdonos továbbra is megadhassa
@@ -132,7 +188,7 @@ begin
   end if;
 
   select l.seller_id, l.status, coalesce(l.moderation_status, 'active'),
-         coalesce(l.phone, ''), coalesce(l.contact_email, '')
+         coalesce(nullif(btrim(l.phone), ''), nullif(btrim(l.contact_phone), ''), ''), coalesce(l.contact_email, '')
     into v_seller_id, v_status, v_moderation_status, v_phone, v_contact_email
   from public.listings l
   where l.id = p_listing_id;
@@ -182,9 +238,9 @@ set search_path = public, pg_temp
 as $$
   select
     l.id,
-    coalesce(l.phone, ''),
+    coalesce(nullif(btrim(l.phone), ''), nullif(btrim(l.contact_phone), ''), ''),
     coalesce(l.contact_email, ''),
-    coalesce(l.phone, '') <> '',
+    coalesce(nullif(btrim(l.phone), ''), nullif(btrim(l.contact_phone), ''), '') <> '',
     coalesce(l.contact_email, '') <> ''
   from public.listings l
   where public.is_admin()
@@ -209,9 +265,9 @@ set search_path = public, pg_temp
 as $$
   select
     l.id,
-    coalesce(l.phone, ''),
+    coalesce(nullif(btrim(l.phone), ''), nullif(btrim(l.contact_phone), ''), ''),
     coalesce(l.contact_email, ''),
-    coalesce(l.phone, '') <> '',
+    coalesce(nullif(btrim(l.phone), ''), nullif(btrim(l.contact_phone), ''), '') <> '',
     coalesce(l.contact_email, '') <> ''
   from public.listings l
   where (select auth.uid()) is not null
@@ -250,5 +306,7 @@ begin
     );
   end if;
 end $$;
+
+notify pgrst, 'reload schema';
 
 commit;

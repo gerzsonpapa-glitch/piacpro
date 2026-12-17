@@ -31,7 +31,7 @@ import HomeHeaderQuickNav from './world/HomeHeaderQuickNav';
 import { getZoneForPath } from '../lib/worldZones';
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  const { user, profile } = useAuth();
+  const { user, profile, unreadCount } = useAuth();
   const { navigate, path } = useRouter();
   const { config, canEdit } = useSiteCustomization();
   const homeVariant = normalizeHomeVariant(config.home?.variant);
@@ -129,8 +129,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           <div className="absolute top-0 left-0 right-0 h-[1px]"
             style={{ background: 'linear-gradient(90deg, transparent 0%, rgba(122,31,43,0.45) 30%, rgba(122,31,43,0.8) 50%, rgba(122,31,43,0.45) 70%, transparent 100%)' }} />
         )}
-        <div className="max-w-[1760px] mx-auto px-3 sm:px-4 lg:px-10 xl:px-14 w-full">
-        <div className="flex items-center gap-2 sm:gap-3 min-h-[52px] h-auto py-1.5 min-w-0 w-full">
+        <div className="piac-header-inner w-full px-3 sm:px-4 lg:px-8 xl:px-10 2xl:px-14">
+        <div className="flex items-center gap-2 sm:gap-3 lg:gap-4 min-h-[52px] lg:h-[76px] h-auto py-1.5 lg:py-0 min-w-0 w-full">
 
           {/* Logo */}
           <button type="button" onClick={() => navigate('/')} aria-label="PiacPro főoldal" className="flex min-h-[44px] items-center rounded-xl hover:opacity-90 transition-opacity flex-shrink-0 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
@@ -138,10 +138,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           </button>
 
           {/* Kereső + gyors linkek — egy sor, mint a főoldalon */}
-          <div className={`flex-1 min-w-0 mx-1 sm:mx-2 lg:mx-3 items-center gap-2 ${isHome ? 'hidden lg:flex' : wideNavCenter ? 'flex' : 'max-w-md hidden sm:flex'}`}>
+          <div className={`flex-1 min-w-0 mx-1 sm:mx-2 lg:mx-0 items-center gap-2 lg:gap-4 ${isHome ? 'hidden lg:flex' : wideNavCenter ? 'flex' : 'max-w-md lg:max-w-none hidden sm:flex'}`}>
             {path !== '/search' && (
-            <form role="search" onSubmit={handleSearch} className={`min-w-0 hidden md:block ${wideNavCenter ? 'flex-1 max-w-sm lg:max-w-xl' : 'w-full'}`}>
-              <div className={`relative flex items-center rounded-2xl overflow-hidden transition-all duration-300 piac-nav-search ${isHome ? 'piac-nav-search-hero flex' : 'piac-nav-search-compact'}`}
+            <form role="search" onSubmit={handleSearch} className={`min-w-0 hidden md:block ${wideNavCenter ? 'flex-1 max-w-sm lg:max-w-none lg:min-w-[220px]' : 'w-full'}`}>
+              <div className={`relative flex items-center rounded-2xl overflow-hidden transition-colors duration-200 piac-nav-search ${isHome ? 'piac-nav-search-hero flex' : 'piac-nav-search-compact'}`}
                 style={{
                   background: '#fffdf8',
                   border: '1px solid #e3d5bd',
@@ -178,12 +178,18 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             {!hideChrome && (
               <>
                 <button type="button" onClick={() => navigate(user ? '/messages' : '/login')}
-                  className="hidden min-h-[44px] md:inline-flex items-center gap-2 rounded-xl text-sm font-semibold px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]"
+                  aria-label={unreadCount > 0 ? `Üzenetek, ${unreadCount} olvasatlan` : 'Üzenetek'}
+                  className="relative hidden min-h-[44px] shrink-0 whitespace-nowrap md:inline-flex items-center gap-2 rounded-xl text-sm font-semibold px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]"
                   style={{ color: '#211d1a', background: 'transparent' }}>
                   <Mail aria-hidden="true" className="w-5 h-5" style={{ color: '#7a1f2b' }} /> Üzenetek
+                  {unreadCount > 0 && (
+                    <span aria-hidden="true" className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-black text-white">
+                      {unreadCount > 9 ? '9+' : unreadCount}
+                    </span>
+                  )}
                 </button>
                 <button type="button" onClick={() => navigate('/create')}
-                  className="piac-btn-burgundy hidden min-h-[44px] sm:inline-flex items-center gap-1.5 rounded-full px-5 py-2.5 text-sm font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2"
+                  className="piac-btn-burgundy hidden min-h-[44px] shrink-0 whitespace-nowrap sm:inline-flex items-center gap-1.5 rounded-full px-5 py-2.5 text-sm font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2"
                   style={{ background: '#7a1f2b' }}>
                   <Plus aria-hidden="true" className="w-4 h-4" /> Hirdetés feladása
                 </button>

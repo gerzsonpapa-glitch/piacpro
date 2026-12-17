@@ -4270,3 +4270,11 @@ body.piac-chat-open #piac-chat-mount{z-index:260!important}
   /* Mobilon a fejlesztői sáv nem lebeg tartalom fölé görgetéskor. */
   .piac-dev-top-bar{position:relative!important;top:auto!important;z-index:40!important}
 }
+
+/* Főmenü teljes szélesség PC-n (2026-12-17): nincs 1760px-es korlát,
+   rögzített sormagasság, görgetősáv-hely fenntartva — nincs ugrálás.
+   Mobil érintetlen. */
+@media(min-width:1024px){
+  html{scrollbar-gutter:stable}
+  .piac-header-inner{width:100%;max-width:none}
+}

@@ -13,7 +13,7 @@ export default function HomeHeaderQuickNav({ compact = false }: { compact?: bool
   const profilePath = `/profile/${user.id}`;
   const isAdmin = profile?.is_admin || profile?.is_super_admin;
 
-  const items = [
+  const allItems = [
     { icon: Home, label: 'Főoldal', path: '/', match: path === '/' },
     { icon: User, label: 'Profilom', path: profilePath, match: path === profilePath },
     { icon: MessageCircle, label: 'Üzenetek', path: '/messages', badge: unreadCount, match: path === '/messages' },
@@ -22,11 +22,17 @@ export default function HomeHeaderQuickNav({ compact = false }: { compact?: bool
       ? [{ icon: LayoutDashboard, label: 'Admin vezérlő', path: '/admin', match: path === '/admin' }]
       : []),
   ];
+  // PC-n az Üzenetek és a Hirdetés feladása már a fejléc jobb oldalán
+  // szerepel egyetlen jelvénnyel — itt nem duplikáljuk. Mobil (compact)
+  // változatlanul minden gyorslinket mutat.
+  const items = compact
+    ? allItems
+    : allItems.filter((item) => item.path !== '/messages' && item.path !== '/create');
 
   return (
     <nav
       className={`home-header-quick-nav flex items-center gap-1 flex-shrink-0 ${
-        compact ? 'overflow-x-auto scrollbar-none max-w-full py-0.5' : 'hidden lg:flex'
+        compact ? 'overflow-x-auto scrollbar-none max-w-full py-0.5' : 'hidden xl:flex'
       }`}
       aria-label="Gyors navigáció"
     >
@@ -38,7 +44,7 @@ export default function HomeHeaderQuickNav({ compact = false }: { compact?: bool
             type="button"
             onClick={() => navigate(item.path)}
             title={item.label}
-            className={`home-header-quick-nav__btn flex items-center gap-1.5 px-2 py-1.5 rounded-xl text-[10px] font-semibold whitespace-nowrap transition-colors ${
+            className={`home-header-quick-nav__btn flex shrink-0 items-center gap-1.5 px-2 py-1.5 xl:min-h-[44px] xl:px-3 xl:text-xs rounded-xl text-[10px] font-semibold whitespace-nowrap transition-colors ${
               item.match
                 ? 'bg-[#7a1f2b]/15 text-[#7a1f2b] border border-[#7a1f2b]/30'
                 : 'text-[#4a4239] hover:text-[#7a1f2b] hover:bg-[#f7f1e7] border border-transparent'
