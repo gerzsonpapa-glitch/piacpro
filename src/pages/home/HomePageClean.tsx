@@ -147,7 +147,7 @@ export default function HomePageClean() {
       </nav>
 
       <section className="mx-auto grid w-full max-w-[1280px] items-center gap-10 px-4 pb-14 pt-10 sm:px-6 lg:grid-cols-2 lg:pt-14"
-        style={{ margin: 0 }}>
+       >
         <div>
           <p className="flex items-center gap-3 text-[13px] font-bold uppercase" style={{ color: BURGUNDY, letterSpacing: '0.28em' }}>
             <span style={{ height: 1, width: 34, background: BURGUNDY, display: 'inline-block' }} />
@@ -255,7 +255,7 @@ export default function HomePageClean() {
         </div>
       </section>
 
-      <section className="mx-auto w-full max-w-[1280px] px-4 pb-4 pt-10 sm:px-6" style={{ margin: 0 }}>
+      <section className="mx-auto w-full max-w-[1280px] px-4 pb-4 pt-10 sm:px-6">
         <SectionTitle action="Összes hirdetés megtekintése" onAction={() => navigate('/search')}>
           Friss hirdetések
         </SectionTitle>
@@ -279,7 +279,7 @@ export default function HomePageClean() {
         )}
       </section>
 
-      <section className="mx-auto grid w-full max-w-[1280px] gap-5 px-4 pb-16 pt-10 sm:px-6 lg:grid-cols-3" style={{ margin: 0 }}>
+      <section className="mx-auto grid w-full max-w-[1280px] gap-5 px-4 pb-16 pt-10 sm:px-6 lg:grid-cols-3">
         <div className="rounded-3xl p-5" style={{ background: '#fffdf8', border: `1px solid ${LINE}` }}>
           <div className="mb-4 flex items-start justify-between gap-3">
             <div>
