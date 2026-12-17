@@ -31,6 +31,7 @@ const textSizes = {
   xl: 'text-xl',
 };
 const roundedMap = { full: 'rounded-full', '2xl': 'rounded-2xl', xl: 'rounded-xl' };
+const pxDims = { xs: 24, sm: 32, md: 40, lg: 56, xl: 96 };
 
 export default function Avatar({ src, name, size = 'md', rounded = '2xl', className = '' }: AvatarProps) {
   const [err, setErr] = useState(false);
@@ -48,6 +49,8 @@ export default function Avatar({ src, name, size = 'md', rounded = '2xl', classN
       <img
         src={src}
         alt={name || 'Avatar'}
+        width={pxDims[size]}
+        height={pxDims[size]}
         loading="lazy"
         decoding="async"
         onError={() => setErr(true)}

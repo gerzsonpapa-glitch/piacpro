@@ -131,10 +131,7 @@ export default function HowItWorksPage() {
         </Link>
       </div>
       <p className="text-center text-sm text-zinc-400">
-        Nem találtad a választ? Írj nekünk:{' '}
-        <a href="mailto:support@piacpro.hu" className="font-medium text-[#7a1f2b] underline underline-offset-2">
-          support@piacpro.hu
-        </a>
+        Nem találtad a választ? Küldj üzenetet a „Hiba vagy ötlet?” gombbal — az ötletek az Ötletfalon is megjelenhetnek.
       </p>
     </div>
   );

@@ -29,11 +29,19 @@ export default function RegisterPage() {
     if (!/^[a-zA-Z0-9_.-]{3,30}$/.test(username.trim())) { setError('A felhasználónév 3–30 karakter lehet: betű, szám, pont, kötőjel vagy aláhúzás.'); return; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { setError('Adj meg érvényes e-mail-címet.'); return; }
     if (password.length < 10) {
-      setError('A jelszónak legalább 10 karakter hosszúnak kell lennie');
+      setError('A jelszónak legalább 10 karakter hosszúnak kell lennie.');
       return;
     }
     setLoading(true);
-    const { error, needsConfirmation } = await signUp(email.trim().toLowerCase(), password, username.trim(), fullName.trim());
+    let result: Awaited<ReturnType<typeof signUp>>;
+    try {
+      result = await signUp(email.trim().toLowerCase(), password, username.trim(), fullName.trim());
+    } catch {
+      setError('A regisztráció most nem sikerült. Ellenőrizd a kapcsolatot, és próbáld újra.');
+      setLoading(false);
+      return;
+    }
+    const { error, needsConfirmation } = result;
     if (error) {
       if (/túl sok|rate|429/i.test(error)) { setCooldown(60); setError('Túl sok regisztrációs kísérlet. Várj 60 másodpercet, majd próbáld újra egyszer.'); } else setError(error);
       setLoading(false);

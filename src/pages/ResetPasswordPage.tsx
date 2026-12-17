@@ -45,7 +45,14 @@ export default function ResetPasswordPage() {
       return;
     }
     setLoading(true);
-    const { error: updateError } = await supabase.auth.updateUser({ password });
+    let updateError: { message: string; code?: string } | null = null;
+    try {
+      ({ error: updateError } = await supabase.auth.updateUser({ password }));
+    } catch {
+      setLoading(false);
+      setError('A jelszó mentése most nem sikerült. Ellenőrizd a kapcsolatot, és próbáld újra.');
+      return;
+    }
     setLoading(false);
     if (updateError) {
       setError(translateMessage((updateError as { code?: string }).code || updateError.message));
@@ -53,7 +60,7 @@ export default function ResetPasswordPage() {
     }
     setSuccess(true);
     // A recovery munkamenet ne maradjon bejelentkezve a gépen.
-    await supabase.auth.signOut();
+    await supabase.auth.signOut().catch(() => undefined);
     window.setTimeout(() => navigate('/login'), 2500);
   }
 

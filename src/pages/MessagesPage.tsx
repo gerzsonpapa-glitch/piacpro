@@ -67,15 +67,22 @@ function ConfirmOrderModal({
   // Products with IDs — load from DB
   const [products, setProducts] = useState<{ id: string; name: string; unit: string; stock_quantity: number | null }[]>([]);
   const [loadingProducts, setLoadingProducts] = useState(true);
+  const [productsError, setProductsError] = useState(false);
 
   useEffect(() => {
     (async () => {
-      const { data } = await supabase
-        .from('producer_products')
-        .select('id, name, unit, stock_quantity')
-        .eq('producer_id', producerId);
-      setProducts(data ?? []);
-      setLoadingProducts(false);
+      try {
+        const { data, error } = await supabase
+          .from('producer_products')
+          .select('id, name, unit, stock_quantity')
+          .eq('producer_id', producerId);
+        setProductsError(Boolean(error));
+        setProducts(data ?? []);
+      } catch {
+        setProductsError(true);
+      } finally {
+        setLoadingProducts(false);
+      }
     })();
   }, [producerId]);
 
@@ -89,12 +96,18 @@ function ConfirmOrderModal({
     if (!user) return;
     setConfirming(true);
 
+    const parsedQuantities = parsedItems.map((item, i) => parseFloat(String(quantities[i]).replace(',', '.')));
+    if (parsedQuantities.some((q) => !Number.isFinite(q) || q <= 0)) {
+      showToast('error', 'Hiba', 'Minden mennyiségnek 0-nál nagyobb számnak kell lennie.');
+      setConfirming(false);
+      return;
+    }
     const items = parsedItems.map((item, i) => {
       const matched = matchProduct(item.name);
       return {
         product_id: matched?.id ?? null,
         product_name: item.name,
-        quantity: parseFloat(quantities[i]) || item.quantity,
+        quantity: parsedQuantities[i],
         unit: matched?.unit ?? item.unit,
       };
     }).filter((it) => it.product_id !== null);
@@ -105,16 +118,22 @@ function ConfirmOrderModal({
       return;
     }
 
-    const { data, error } = await supabase.rpc('confirm_producer_order', {
+    let data: { error?: string } | null = null;
+    let error: { message?: string } | null = null;
+    try {
+      ({ data, error } = await supabase.rpc('confirm_producer_order', {
       p_conversation_id: conversationId,
       p_producer_id: producerId,
       p_items: items,
       p_note: note.trim(),
-    });
+      }));
+    } catch {
+      error = { message: 'network' };
+    }
 
     setConfirming(false);
     if (error || data?.error) {
-      showToast('error', 'Hiba', data?.error || error?.message);
+      showToast('error', 'Hiba', typeof data?.error === 'string' && /[áéíóöőüű]/i.test(data.error) ? data.error : 'A rendelés elfogadása sikertelen. Próbáld újra.');
       return;
     }
     showToast('success', 'Rendelés elfogadva!', 'A készlet automatikusan frissült.');
@@ -133,6 +152,9 @@ function ConfirmOrderModal({
         </div>
         <p className="text-xs text-[#6b5f52]">A jóváhagyott mennyiségek levonódnak a készletből.</p>
 
+        {productsError && !loadingProducts && (
+          <p role="alert" className="rounded-xl border border-[#e3d5bd] bg-[#fffdf8] p-3 text-xs text-[#7a1f2b]">A termékek betöltése nem sikerült, a rendelés most nem fogadható el. Zárd be, és próbáld újra.</p>
+        )}
         {loadingProducts ? (
           <div className="space-y-2 animate-pulse">
             {parsedItems.map((_, i) => <div key={i} className="h-12 glass rounded-xl" />)}
@@ -189,7 +211,7 @@ function ConfirmOrderModal({
         <button
           type="button"
           onClick={confirm}
-          disabled={confirming || loadingProducts}
+          disabled={confirming || loadingProducts || productsError}
           className="w-full min-h-[44px] py-3 glass-pill-active text-white rounded-xl font-medium text-sm transition-all disabled:opacity-50 flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2"
         >
           <CheckCircle2 className="w-4 h-4" />
@@ -255,7 +277,7 @@ function ReviewModal({
   reviewedName: string;
   listingTitle: string;
   onClose: () => void;
-  onSubmit: (review: { score: number; comment: string; recommended: boolean }) => void;
+  onSubmit: (review: { score: number; comment: string; recommended: boolean }) => Promise<void>;
 }) {
   const [score, setScore] = useState(5);
   const [comment, setComment] = useState('');
@@ -266,7 +288,11 @@ function ReviewModal({
     e.preventDefault();
     if (!comment.trim()) return;
     setSubmitting(true);
-    onSubmit({ score, comment: comment.trim(), recommended });
+    try {
+      await onSubmit({ score, comment: comment.trim(), recommended });
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -406,6 +432,7 @@ export default function MessagesPage() {
   const [myProducerId, setMyProducerId] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const activeConvRef = useRef<Conversation | null>(null);
+  const messagesRequestRef = useRef(0);
   const chatId = params.id || new URLSearchParams(search).get('conv') || undefined;
 
   activeConvRef.current = activeConversation;
@@ -453,6 +480,7 @@ export default function MessagesPage() {
   }, [user]);
 
   const fetchMessages = useCallback(async (conversationId: string) => {
+    const requestId = ++messagesRequestRef.current;
     setMessagesLoading(true);
     try {
     const { data, error } = await supabase
@@ -460,8 +488,9 @@ export default function MessagesPage() {
       .select('*, sender:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at)')
       .eq('conversation_id', conversationId)
       .order('created_at', { ascending: true });
+    if (requestId !== messagesRequestRef.current) return;
     setMessagesError(Boolean(error));
-    setMessages(data || []);
+    setMessages(error ? [] : data || []);
     setMessagesLoading(false);
 
     if (user) {
@@ -476,6 +505,7 @@ export default function MessagesPage() {
       await refreshUnread();
     }
     } catch {
+      if (requestId !== messagesRequestRef.current) return;
       setMessagesError(true);
       setMessagesLoading(false);
     }
@@ -575,6 +605,7 @@ export default function MessagesPage() {
       return;
     }
     setSending(true);
+    try {
     const { data, error } = await supabase
       .from('messages')
       .insert({ conversation_id: activeConversation.id, sender_id: user.id, content: newMessage.trim() })
@@ -587,7 +618,11 @@ export default function MessagesPage() {
       await supabase.from('conversations').update({ last_message_at: new Date().toISOString() }).eq('id', activeConversation.id);
       scrollToBottom();
     }
-    setSending(false);
+    } catch {
+      showToast('error', 'Üzenet küldése sikertelen', 'Az üzenet nem mentődött el, a szöveg megmaradt. Próbáld újra.');
+    } finally {
+      setSending(false);
+    }
   }
 
   async function handleCloseSale() {
@@ -596,11 +631,17 @@ export default function MessagesPage() {
     const otherUser = user.id === activeConversation.buyer_id ? activeConversation.buyer : activeConversation.seller;
     const buyerId = activeConversation.buyer_id;
     setClosingSale(true);
-    const { data, error } = await supabase.rpc('close_sale', {
+    let data: { error?: string; transaction_id?: string } | null = null;
+    let error: { message?: string } | null = null;
+    try {
+      ({ data, error } = await supabase.rpc('close_sale', {
       p_listing_id: activeConversation.listing_id,
       p_buyer_id: buyerId,
       p_conversation_id: activeConversation.id,
-    });
+      }));
+    } catch {
+      error = { message: 'network' };
+    }
     setClosingSale(false);
     setShowCloseSale(false);
 
@@ -613,7 +654,7 @@ export default function MessagesPage() {
     // Refresh conversation
     await fetchConversations();
     // Prompt buyer to review (buyer kapjon értesítést — ezt a chatben mutatjuk)
-    const updatedConv = { ...activeConversation, sold_status: 'sold' as const, transaction_id: data.transaction_id };
+    const updatedConv = { ...activeConversation, sold_status: 'sold' as const, transaction_id: data?.transaction_id ?? activeConversation.transaction_id };
     setActiveConversation(updatedConv);
   }
 
@@ -621,7 +662,9 @@ export default function MessagesPage() {
     if (!reviewModal || !user) return;
     if (reviewModal.reviewedId === user.id) { showToast('error', 'Saját magadat nem értékelheted.'); return; }
     if (!Number.isInteger(score) || score < 1 || score > 5) { showToast('error', 'Adj 1–5 közötti értékelést.'); return; }
-    const { error } = await supabase.from('listing_reviews').insert({
+    let error: { message?: string } | null = null;
+    try {
+      ({ error } = await supabase.from('listing_reviews').insert({
       transaction_id: reviewModal.transactionId,
       listing_id: reviewModal.listingId,
       reviewer_id: user.id,
@@ -629,7 +672,10 @@ export default function MessagesPage() {
       score,
       comment,
       recommended,
-    });
+      }));
+    } catch {
+      error = { message: 'network' };
+    }
     if (error) {
       showToast('error', 'Hiba', 'Az értékelés elküldése sikertelen.');
       return;
@@ -690,6 +736,11 @@ export default function MessagesPage() {
           <PiacChatBrand subtitle="Összes beszélgetésed" />
         </div>
         <div className="flex-1 overflow-y-auto">
+          {!loading && !loadError && chatId && conversations.length > 0 && !conversations.some((c) => c.id === chatId) && (
+            <div role="alert" className="m-4 rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-4 text-sm text-[#7a1f2b]">
+              Ez a beszélgetés nem található, vagy nem vagy a résztvevője.
+            </div>
+          )}
           {loadError && <div role="alert" className="m-4 rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-4 text-sm text-[#7a1f2b]">{loadError} <button type="button" onClick={fetchConversations} className="inline-flex min-h-[44px] items-center px-2 font-bold underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">Újrapróbálom</button></div>}
           {loading ? (
             <div role="status" aria-label="Beszélgetések betöltése" className="p-4 space-y-3">
@@ -988,7 +1039,7 @@ export default function MessagesPage() {
                     <div className="flex items-center gap-1.5">
                       <Tag className="w-3.5 h-3.5 text-[#7a1f2b] flex-shrink-0" />
                       <span className="text-[#7a1f2b] font-bold text-base">
-                        {productPanel.price ? new Intl.NumberFormat('hu-HU').format(productPanel.price) + ' Ft' : '—'}
+                        {productPanel.price != null && Number.isFinite(productPanel.price) ? new Intl.NumberFormat('hu-HU').format(productPanel.price) + ' Ft' : '—'}
                       </span>
                     </div>
                     {productPanel.subtitle && (
@@ -1047,7 +1098,7 @@ export default function MessagesPage() {
                           {[1,2,3,4,5].map((i) => (
                             <Star key={i} className={`w-3 h-3 ${i <= Math.round(otherUser.avg_rating ?? 0) ? 'text-[#7a1f2b] fill-[#7a1f2b]' : 'text-[#c9b48c]'}`} />
                           ))}
-                          <span className="text-xs text-[#6b5f52] ml-1">{(otherUser.avg_rating ?? 0).toFixed(1)}</span>
+                          <span className="text-xs text-[#6b5f52] ml-1">{(otherUser.avg_rating ?? 0).toFixed(1).replace('.', ',')}</span>
                         </div>
                       )}
                     </div>

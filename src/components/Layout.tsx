@@ -114,7 +114,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       )}
 
       {/* ── NAVBAR ───────────────────────────────────────────────── */}
-      <header className="sticky top-0 z-50 transition-all duration-500"
+      <header className="sticky top-0 z-50 pt-[env(safe-area-inset-top,0px)] transition-all duration-500"
         style={navTransparent ? {
           background: 'rgba(247,241,231,0.97)',
           borderBottom: '1px solid #e3d5bd',
@@ -140,7 +140,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           {/* Kereső + gyors linkek — egy sor, mint a főoldalon */}
           <div className={`flex-1 min-w-0 mx-1 sm:mx-2 lg:mx-3 items-center gap-2 ${isHome ? 'hidden lg:flex' : wideNavCenter ? 'flex' : 'max-w-md hidden sm:flex'}`}>
             {path !== '/search' && (
-            <form role="search" onSubmit={handleSearch} className={`min-w-0 ${wideNavCenter ? 'flex-1 max-w-sm lg:max-w-md' : 'w-full hidden sm:block'}`}>
+            <form role="search" onSubmit={handleSearch} className={`min-w-0 hidden md:block ${wideNavCenter ? 'flex-1 max-w-sm lg:max-w-md' : 'w-full'}`}>
               <div className={`relative flex items-center rounded-2xl overflow-hidden transition-all duration-300 piac-nav-search ${isHome ? 'piac-nav-search-hero flex' : 'piac-nav-search-compact'}`}
                 style={{
                   background: '#fffdf8',
@@ -216,7 +216,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             )}
 
             {!hideChrome && (
-              <button type="button" onClick={() => setMobileOpen(!mobileOpen)} className="min-h-[44px] min-w-[44px] p-2.5 rounded-xl hover:bg-white/[0.05] transition-all flex-shrink-0 sm:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]" aria-label={mobileOpen ? 'Menü bezárása' : 'Menü megnyitása'} aria-expanded={mobileOpen} aria-controls="piac-mobile-menu">
+              <button type="button" onClick={() => setMobileOpen(!mobileOpen)} className="min-h-[44px] min-w-[44px] p-2.5 rounded-xl hover:bg-[#f3e7cf] transition-all flex-shrink-0 sm:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]" aria-label={mobileOpen ? 'Menü bezárása' : 'Menü megnyitása'} aria-expanded={mobileOpen} aria-controls="piac-mobile-menu">
                 {mobileOpen ? <X aria-hidden="true" className="w-5 h-5 text-[#211d1a]" /> : <Menu aria-hidden="true" className="w-5 h-5 text-[#211d1a]" />}
               </button>
             )}
@@ -238,7 +238,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             style={{ background: '#fffdf8', border: '1px solid #e3d5bd' }}>
             <Search aria-hidden="true" className="absolute left-2.5 w-3.5 h-3.5 text-[#6b5f52] pointer-events-none" />
             <input type="text" value={searchQ} onChange={e => setSearchQ(e.target.value)}
-              placeholder="Keresés a hirdetések között…" aria-label="Keresés a hirdetések között" className="w-full min-h-[44px] bg-transparent pl-8 pr-3 py-2 text-xs text-[#211d1a] placeholder-[#6b5f52] focus:outline-none" style={{ border: 'none' }} />
+              placeholder="Keresés…" aria-label="Keresés a hirdetések között" className="w-full min-w-0 min-h-[44px] bg-transparent pl-8 pr-3 py-2 text-xs text-[#211d1a] placeholder-[#6b5f52] focus:outline-none" style={{ border: 'none' }} />
           </form>
         </div>
         )}

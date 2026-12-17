@@ -156,7 +156,7 @@ export default function MapSearch({
     >
       <div className="flex flex-wrap items-center gap-3 px-5 pt-5">
         <div className="min-w-0 flex-1">
-          <h2 className="text-xl" style={{ fontFamily: SERIF, color: INK }}>
+          <h2 className="text-xl [overflow-wrap:anywhere]" style={{ fontFamily: SERIF, color: INK }}>
             Térkép — {center.name} környéke
           </h2>
           <p className="text-sm" style={{ color: '#6b5f52' }}>
@@ -167,7 +167,7 @@ export default function MapSearch({
           type="button"
           onClick={handleLocate}
           disabled={locating}
-          className="inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-bold text-white disabled:opacity-60"
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 py-2.5 text-sm font-bold text-white disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2"
           style={{ background: BURGUNDY }}
         >
           <LocateFixed className="h-4 w-4" aria-hidden="true" />
@@ -272,7 +272,7 @@ export default function MapSearch({
             value={settlementQuery}
             onChange={(e) => setSettlementQuery(e.target.value)}
             placeholder="pl. Kesztölc, Dorog, Esztergom…"
-            className="w-full rounded-xl px-4 py-2.5 text-sm focus:outline-none"
+            className="min-h-[44px] w-full rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#7a1f2b]/40"
             style={{ background: CREAM, border: `1px solid ${LINE}`, color: INK }}
           />
         </label>
@@ -283,7 +283,7 @@ export default function MapSearch({
               type="button"
               onClick={() => pickSettlement(settlement)}
               aria-pressed={settlement.name === center.name}
-              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold"
+              className="inline-flex min-h-[44px] max-w-full items-center gap-1.5 rounded-full px-3.5 py-1.5 text-left text-sm font-semibold [overflow-wrap:anywhere] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-1"
               style={
                 settlement.name === center.name
                   ? { background: BURGUNDY, color: '#fff', border: `1px solid ${BURGUNDY}` }
@@ -313,7 +313,7 @@ export default function MapSearch({
                   <button
                     type="button"
                     onClick={() => navigate(`/listing/${listing.id}`)}
-                    className="flex w-full items-center justify-between gap-3 py-2 text-left text-sm"
+                    className="flex min-h-[44px] w-full items-center justify-between gap-3 py-2 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]"
                     style={{ background: 'transparent', color: INK }}
                   >
                     <span className="min-w-0 truncate font-semibold">{listing.title}</span>
@@ -327,7 +327,7 @@ export default function MapSearch({
             <button
               type="button"
               onClick={() => onSelectSettlement?.(activeCluster.name)}
-              className="mt-2 text-sm font-bold"
+              className="mt-2 inline-flex min-h-[44px] items-center text-sm font-bold [overflow-wrap:anywhere] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] rounded-lg"
               style={{ color: BURGUNDY, background: 'transparent' }}
             >
               Keresés {activeCluster.name} környékén →

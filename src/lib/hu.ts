@@ -5,7 +5,7 @@ const AUTH_ERRORS: Record<string, string> = {
   'User already registered': 'Ez az e-mail cím már regisztrálva van',
   'Email not confirmed': 'Az e-mail cím még nincs megerősítve',
   'Signup requires a valid password': 'Érvényes jelszót adj meg',
-  'Password should be at least 6 characters': 'A jelszónak legalább 6 karakter hosszúnak kell lennie',
+  'Password should be at least 6 characters': 'A jelszónak legalább 10 karakter hosszúnak kell lennie',
   'Unable to validate email address: invalid format': 'Érvénytelen e-mail cím formátum',
   'User not found': 'Nem található felhasználó ezzel az e-mail címmel',
   'Email rate limit exceeded': 'Túl sok kérés. Próbáld újra később.',
@@ -79,12 +79,13 @@ export function translateMessage(message: string | null | undefined): string {
   if (/[áéíóöőúüűÁÉÍÓÖŐÚÜŰ]/.test(trimmed)) return trimmed;
   if (/\b(nem|hiba|sikertelen|kötelező|jelentkezz|próbáld)\b/i.test(trimmed)) return trimmed;
 
-  return 'Hiba történt. Próbáld újra, vagy vedd fel a kapcsolatot az ügyfélszolgálattal.';
+  return 'Hiba történt. Próbáld újra később.';
 }
 
 /** Belső státuszkódok megjelenítése (ha nincs dedikált címke). */
 export function translateStatus(status: string): string {
-  return STATUS_LABELS[status] ?? status.replace(/_/g, ' ');
+  // Ismeretlen belső kód ne angolul szivárogjon a felületre.
+  return STATUS_LABELS[status] ?? 'Ismeretlen státusz';
 }
 
 export const REMOTE_BADGE = 'Távmunka';

@@ -21,13 +21,18 @@ export function normalizeListingAuction(listing: Listing): Listing {
 }
 
 export function formatPrice(price: number): string {
+  if (!Number.isFinite(price)) return '— Ft';
   return new Intl.NumberFormat('hu-HU').format(price) + ' Ft';
 }
 
 export function formatRelativeTime(date: string): string {
   const now = new Date();
   const then = new Date(date);
+  if (Number.isNaN(then.getTime())) return 'Ismeretlen időpont';
   const diffMs = now.getTime() - then.getTime();
+  // Jövőbeli időpont (óraeltérés / hibás adat) ne „Most”-ként jelenjen meg
+  // korlátlanul: egy napnál távolabbi jövő a dátumot mutatja.
+  if (diffMs < -24 * 3600000) return then.toLocaleDateString('hu-HU');
   const diffMins = Math.floor(diffMs / 60000);
   const diffHours = Math.floor(diffMs / 3600000);
   const diffDays = Math.floor(diffMs / 86400000);
@@ -68,7 +73,10 @@ export type OnlineStatus = 'online' | 'recently' | 'offline';
 
 export function getOnlineStatus(lastSeen: string | null | undefined): OnlineStatus {
   if (!lastSeen) return 'offline';
-  const diffMs = Date.now() - new Date(lastSeen).getTime();
+  const seenAt = new Date(lastSeen).getTime();
+  if (Number.isNaN(seenAt)) return 'offline';
+  const diffMs = Date.now() - seenAt;
+  if (diffMs < -5 * 60 * 1000) return 'offline';
   if (diffMs < 3 * 60 * 1000) return 'online';
   if (diffMs < 30 * 60 * 1000) return 'recently';
   return 'offline';

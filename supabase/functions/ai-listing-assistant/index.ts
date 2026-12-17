@@ -78,7 +78,7 @@ Deno.serve(async (req: Request) => {
     const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
     if (!OPENAI_API_KEY) {
       return new Response(
-        JSON.stringify({ error: "OpenAI API kulcs nincs konfigurálva." }),
+        JSON.stringify({ error: "Az AI szolgáltatás jelenleg nem elérhető." }),
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
@@ -185,9 +185,8 @@ Válaszolj KIZÁRÓLAG valid JSON-ban, így:
         const errJson = JSON.parse(errText);
         const code = errJson?.error?.code;
         const msg = errJson?.error?.message;
-        if (code === "invalid_api_key") errDetail = "Érvénytelen OpenAI API kulcs.";
-        else if (code === "insufficient_quota") errDetail = "Nincs elég OpenAI kredit.";
-        else if (msg) errDetail = "Az AI szolgáltatás hibát jelzett. Próbáld újra később.";
+        // A szolgáltatói hiba részlete (kulcs/kredit) nem a felhasználóra tartozik.
+        if (code || msg) errDetail = "Az AI szolgáltatás jelenleg nem elérhető. Próbáld újra később.";
       } catch { /* ignore */ }
       return new Response(
         JSON.stringify({ error: errDetail, status: openAIResponse.status }),

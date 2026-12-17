@@ -24,8 +24,8 @@ const SERIF = "Georgia, 'Times New Roman', serif";
 const PREF_ROWS: Array<{ key: keyof Omit<NotificationPrefs, 'emailDigest'>; label: string; hint: string }> = [
   { key: 'savedSearch', label: 'Mentett keresés találata', hint: 'A felületen jelezzük, ha új hirdetés érkezik a mentett keresésedre.' },
   { key: 'priceDrop', label: 'Árcsökkenés', hint: 'A felületen jelezzük, ha a figyelt ár a célár alá megy.' },
-  { key: 'messages', label: 'Új üzenet', hint: 'Értesítés új chatüzenetről.' },
-  { key: 'community', label: 'Közösségi hirdetések', hint: 'Ingyenes, csere és segítség a környékeden.' },
+  { key: 'messages', label: 'Új üzenet', hint: 'A felületen jelezzük, ha új chatüzeneted érkezik.' },
+  { key: 'community', label: 'Közösségi hirdetések', hint: 'A felületen jelezzük az új ingyenes, csere és segítség hirdetéseket.' },
 ];
 
 function Switch({ on }: { on: boolean }) {
@@ -166,7 +166,7 @@ export default function NotificationsPanel() {
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-label={badgeCount ? `Értesítések és mentett keresések (${badgeCount} aktív)` : 'Értesítések és mentett keresések'}
-        className="fixed bottom-[9.25rem] left-3 z-40 flex h-12 w-12 items-center justify-center rounded-full shadow-lg sm:bottom-20 sm:left-5"
+        className="fixed bottom-[calc(9.25rem+env(safe-area-inset-bottom,0px))] left-[max(0.75rem,env(safe-area-inset-left,0px))] z-40 flex h-12 w-12 items-center justify-center rounded-full shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2 sm:bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] sm:left-5"
         style={{ background: '#fffdf8', border: `1px solid ${LINE}`, color: BURGUNDY }}
       >
         <Bell className="h-5 w-5" aria-hidden="true" />
@@ -185,7 +185,7 @@ export default function NotificationsPanel() {
         <div
           role="dialog"
           aria-label="Értesítések és mentett keresések"
-          className="fixed bottom-[13.25rem] left-3 right-3 z-40 max-h-[min(68vh,calc(100dvh-14.25rem))] overflow-y-auto rounded-3xl p-5 shadow-2xl sm:bottom-36 sm:left-5 sm:right-auto sm:w-[390px] sm:max-h-[min(68vh,calc(100dvh-10rem))]"
+          className="fixed bottom-[calc(13.25rem+env(safe-area-inset-bottom,0px))] left-3 right-3 z-40 max-h-[min(68dvh,calc(100dvh-14.25rem-env(safe-area-inset-bottom,0px)))] overflow-y-auto overscroll-contain rounded-3xl p-5 shadow-2xl sm:bottom-[calc(9rem+env(safe-area-inset-bottom,0px))] sm:left-5 sm:right-auto sm:w-[min(390px,calc(100vw-2.5rem))] sm:max-h-[min(68dvh,calc(100dvh-10rem-env(safe-area-inset-bottom,0px)))]"
           style={{ background: '#fffdf8', border: `1px solid ${LINE}`, color: INK }}
         >
           <div className="flex items-start justify-between gap-3">
@@ -195,7 +195,7 @@ export default function NotificationsPanel() {
               type="button"
               onClick={() => setOpen(false)}
               aria-label="Értesítések bezárása"
-              className="min-h-10 min-w-10 rounded-full p-2.5"
+              className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]"
               style={{ background: CREAM, color: '#5f1620' }}
             >
               <X className="h-4 w-4" aria-hidden="true" />
@@ -237,7 +237,7 @@ export default function NotificationsPanel() {
                 id="notification-email-digest"
                 value={prefs.emailDigest}
                 onChange={(e) => void updatePrefs({ ...prefs, emailDigest: e.target.value as NotificationPrefs['emailDigest'] })}
-                className="min-h-11 w-full rounded-xl px-3 py-2 text-sm focus:outline-none"
+                className="min-h-11 w-full rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#7a1f2b]/40"
                 style={{ background: '#fffdf8', border: `1px solid ${LINE}`, color: INK }}
               >
                 <option value="off">Kikapcsolva</option>
@@ -254,7 +254,7 @@ export default function NotificationsPanel() {
           {searches.length ? (
             <ul className="mt-2 space-y-2">
               {searches.map((search) => (
-                <li key={search.id} className="flex items-center gap-1.5 rounded-2xl px-3 py-2" style={{ background: CREAM, border: `1px solid ${LINE}`, opacity: search.notify ? 1 : 0.75 }}>
+                <li key={search.id} className="flex items-center gap-1.5 rounded-2xl px-3 py-2" style={{ background: CREAM, border: `1px solid ${LINE}`, opacity: search.notify ? 1 : 0.92 }}>
                   <button
                     type="button"
                     onClick={() => { setOpen(false); navigate(savedSearchUrl(search)); }}
@@ -298,7 +298,7 @@ export default function NotificationsPanel() {
               ))}
             </ul>
           ) : (
-            <div className="mt-2">
+            <div className="mt-2 rounded-2xl border border-dashed p-4" style={{ borderColor: LINE, background: CREAM }}>
               <p className="text-sm" style={{ color: MUTED }}>
                 Még nincs mentett keresésed. A keresőoldalon a „Keresés mentése” gombbal tudsz menteni.
               </p>
@@ -317,7 +317,7 @@ export default function NotificationsPanel() {
           {alerts.length ? (
             <ul className="mt-2 space-y-2">
               {alerts.map((alert) => (
-                <li key={alert.id} className="flex items-center gap-1.5 rounded-2xl px-3 py-2" style={{ background: CREAM, border: `1px solid ${LINE}`, opacity: alert.active ? 1 : 0.75 }}>
+                <li key={alert.id} className="flex items-center gap-1.5 rounded-2xl px-3 py-2" style={{ background: CREAM, border: `1px solid ${LINE}`, opacity: alert.active ? 1 : 0.92 }}>
                   <button
                     type="button"
                     onClick={() => {
@@ -363,7 +363,7 @@ export default function NotificationsPanel() {
               ))}
             </ul>
           ) : (
-            <div className="mt-2">
+            <div className="mt-2 rounded-2xl border border-dashed p-4" style={{ borderColor: LINE, background: CREAM }}>
               <p className="text-sm" style={{ color: MUTED }}>
                 Még nincs árfigyelésed. Keresésnél vagy egy hirdetés oldalán megadhatod, milyen ár alatt szóljunk.
               </p>

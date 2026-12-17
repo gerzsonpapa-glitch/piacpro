@@ -6,6 +6,7 @@ import type { Producer } from '../lib/types';
 import { MapPin, Star, CheckCircle2, Leaf, Search, Map, Grid2x2 as Grid, Sprout, Apple, Sun, Egg, Beef, Milk, FlaskConical, UtensilsCrossed, MessageCircle, User, Store, Clock, Award, Navigation, LocateFixed, AlertCircle, ChevronRight } from 'lucide-react';
 import PiacLogo from '../components/PiacLogo';
 import { useSEO, SEO_PAGES } from '../lib/seo';
+import { useNotification } from '../contexts/NotificationContext';
 import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
 
 type GeoState = 'idle' | 'loading' | 'granted' | 'denied' | 'unsupported';
@@ -120,6 +121,7 @@ export default function ProducersPage() {
   useSEO(SEO_PAGES.producers);
   const { navigate } = useRouter();
   const { user } = useAuth();
+  const { showToast } = useNotification();
   const [producers, setProducers] = useState<Producer[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -164,8 +166,8 @@ export default function ProducersPage() {
 
   async function startChat(producer: Producer) {
     if (!user) { navigate('/login?next=/producers'); return; }
-    if (user.id === producer.user_id) return;
-    const { data: existing } = await supabase
+    if (user.id === producer.user_id) { navigate(`/producers/${producer.id}`); return; }
+    const { data: existing, error: existingError } = await supabase
       .from('conversations')
       .select('id')
       .eq('buyer_id', user.id)
@@ -173,19 +175,21 @@ export default function ProducersPage() {
       .is('listing_id', null)
       .is('shop_product_id', null)
       .maybeSingle();
+    if (existingError) { showToast('error', 'Hiba', 'A beszélgetés megnyitása sikertelen. Próbáld újra.'); return; }
     if (existing) {
       navigate(`/chat/${existing.id}`);
     } else {
-      const { data: newConv } = await supabase
+      const { data: newConv, error: insertError } = await supabase
         .from('conversations')
         .insert({ buyer_id: user.id, seller_id: producer.user_id, listing_id: null })
         .select('id').maybeSingle();
-      if (newConv) navigate(`/chat/${newConv.id}`);
+      if (insertError || !newConv) { showToast('error', 'Hiba', 'A beszélgetés megnyitása sikertelen. Próbáld újra.'); return; }
+      navigate(`/chat/${newConv.id}`);
     }
   }
 
   const filtered = producers.filter((p) => {
-    if (search && !(p.name || '').toLowerCase().includes(search.trim().toLowerCase()) && !(p.location || '').toLowerCase().includes(search.trim().toLowerCase())) return false;
+    if (search && !(p.name || '').toLowerCase().includes(search.trim().toLowerCase()) && !(p.location || '').toLowerCase().includes(search.trim().toLowerCase()) && !(p.products ?? []).some((prod) => (prod.name || '').toLowerCase().includes(search.trim().toLowerCase()))) return false;
     if (activeCategory && !(p.categories ?? []).includes(activeCategory)) return false;
     if (filterAvailable && !p.is_available_today) return false;
     if (filterVerified && !p.is_verified) return false;

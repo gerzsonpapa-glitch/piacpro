@@ -151,7 +151,7 @@ export function validateCommunityListing(
 ): string | null {
   if (!isListingType(type)) return 'Válassz hirdetéstípust.';
   const amount = Number(price ?? 0);
-  if (!Number.isFinite(amount) || amount < 0) return 'Az ár nem lehet negatív vagy érvénytelen.';
+  if (!Number.isFinite(amount) || amount < 0 || !Number.isInteger(amount)) return 'Az ár egész forintösszeg legyen, és nem lehet negatív.';
   if (type === 'free' && amount !== 0) return 'Ingyen elvihető hirdetésnél az ár mindig 0 Ft.';
   return null;
 }
@@ -272,6 +272,7 @@ export interface ListingPointLike {
 }
 
 function validPoint(lat: unknown, lng: unknown): GeoPoint | null {
+  if (lat == null || lng == null || lat === '' || lng === '') return null;
   const la = Number(lat);
   const ln = Number(lng);
   // A (0, 0) jellemzően hiányzó koordináta, nem valós hely.

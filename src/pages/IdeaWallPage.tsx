@@ -30,6 +30,10 @@ export default function IdeaWallPage() {
         setError(Boolean(fetchError));
         setIdeas((data as Idea[]) || []);
         setLoading(false);
+      }, () => {
+        setError(true);
+        setIdeas([]);
+        setLoading(false);
       });
   }, []);
   useEffect(() => { load(); }, [load]);

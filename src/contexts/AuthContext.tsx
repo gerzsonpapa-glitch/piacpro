@@ -9,6 +9,10 @@ interface AuthContextType {
   profile: Profile | null;
   session: Session | null;
   loading: boolean;
+  /** A saját profil betöltése sikertelen (user van, profile nincs) — nem „nincs jogosultság”. */
+  profileError: boolean;
+  /** Tiltott fiók: a felület jelezze, az írásokat az RLS is blokkolja. */
+  isBanned: boolean;
   unreadCount: number;
   refreshUnread: () => Promise<void>;
   refreshProfile: () => Promise<void>;
@@ -24,17 +28,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
+  const [profileError, setProfileError] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
 
   const refreshUnread = useCallback(async () => {
-    const { data: { user: currentUser } } = await supabase.auth.getUser();
-    if (!currentUser) return;
-    const { count } = await supabase
-      .from('messages')
-      .select('id', { count: 'exact', head: true })
-      .eq('is_read', false)
-      .neq('sender_id', currentUser.id);
-    setUnreadCount(count || 0);
+    try {
+      const { data: { user: currentUser } } = await supabase.auth.getUser();
+      if (!currentUser) { setUnreadCount(0); return; }
+      const { count, error } = await supabase
+        .from('messages')
+        .select('id', { count: 'exact', head: true })
+        .eq('is_read', false)
+        .neq('sender_id', currentUser.id);
+      if (!error) setUnreadCount(count || 0);
+    } catch { /* hálózati hiba: a jelvény a következő körben frissül */ }
   }, []);
 
   const lastSeenAtRef = useRef(0);
@@ -45,9 +52,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const now = Date.now();
     if (now - lastSeenAtRef.current < 5 * 60 * 1000) return;
     lastSeenAtRef.current = now;
-    const { data: { user: currentUser } } = await supabase.auth.getUser();
-    if (!currentUser) return;
-    await supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', currentUser.id);
+    try {
+      const { data: { user: currentUser } } = await supabase.auth.getUser();
+      if (!currentUser) return;
+      await supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', currentUser.id);
+    } catch { /* last_seen best-effort */ }
   }, []);
 
   // Realtime subscription for new messages → instantly update unread badge
@@ -103,12 +112,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true;
-    const applySession = (session: Session | null) => {
+    let currentUserId: string | null = null;
+    const applySession = (session: Session | null, event?: string) => {
       if (!active) return;
+      const nextUserId = session?.user?.id ?? null;
+      // Tokenfrissítés / azonos fiók: a profil és a loading állapot marad,
+      // különben óránként villogna az admin/profil felület.
+      if (nextUserId && nextUserId === currentUserId && event !== 'SIGNED_IN') {
+        setSession(session);
+        setUser(session?.user ?? null);
+        return;
+      }
+      currentUserId = nextUserId;
       // Never carry the previous account's profile (admin/contact data)
       // across sign-out or an account switch.
       profileRequestRef.current += 1;
       setProfile(null);
+      setProfileError(false);
       setSession(session);
       setUser(session?.user ?? null);
       if (session?.user) {
@@ -119,29 +139,42 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setLoading(false);
       }
     };
-    supabase.auth.getSession().then(({ data: { session } }) => applySession(session));
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => applySession(session));
+    supabase.auth.getSession()
+      .then(({ data: { session } }) => applySession(session))
+      .catch(() => { if (active) { setLoading(false); } });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => applySession(session, event));
     return () => { active = false; subscription.unsubscribe(); };
   }, []);
 
   const refreshProfile = useCallback(async () => {
-    const { data: { user: currentUser } } = await supabase.auth.getUser();
-    if (currentUser) await fetchProfile(currentUser.id);
+    try {
+      const { data: { user: currentUser } } = await supabase.auth.getUser();
+      if (currentUser) await fetchProfile(currentUser.id);
+    } catch { setProfileError(true); setLoading(false); }
   }, []);
 
   async function fetchProfile(userId: string) {
     const requestId = ++profileRequestRef.current;
-    let { data, error } = await supabase.rpc('get_my_profile');
-    if (error || !data) {
-      // Pre-migration fallback; after the tightening migration the RPC is
-      // the only path that returns privileged own-profile fields.
-      ({ data } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle());
+    try {
+      let { data, error } = await supabase.rpc('get_my_profile');
+      if (error || !data) {
+        // Pre-migration fallback; after the tightening migration the RPC is
+        // the only path that returns privileged own-profile fields.
+        ({ data, error } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle());
+      }
+      if (Array.isArray(data)) data = data[0] ?? null;
+      if (requestId !== profileRequestRef.current) return;
+      // A profile is only trusted when it belongs to the current auth user.
+      const own = data?.id === userId ? data : null;
+      setProfile(own);
+      setProfileError(!own);
+    } catch {
+      if (requestId !== profileRequestRef.current) return;
+      setProfile(null);
+      setProfileError(true);
+    } finally {
+      if (requestId === profileRequestRef.current) setLoading(false);
     }
-    if (Array.isArray(data)) data = data[0] ?? null;
-    if (requestId !== profileRequestRef.current) return;
-    // A profile is only trusted when it belongs to the current auth user.
-    setProfile(data?.id === userId ? data : null);
-    setLoading(false);
   }
 
   async function signUp(email: string, password: string, username: string, fullName: string) {
@@ -166,15 +199,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   async function signOut() {
     profileRequestRef.current += 1;
     setProfile(null);
+    setProfileError(false);
     setUser(null);
     setSession(null);
     setUnreadCount(0);
     setLoading(false);
-    await supabase.auth.signOut();
+    try {
+      const { error } = await supabase.auth.signOut();
+      // Ha a szerveroldali kijelentkezés hibázik, a helyi munkamenetet
+      // akkor is töröljük, különben újratöltéskor visszajelentkezne.
+      if (error) await supabase.auth.signOut({ scope: 'local' });
+    } catch {
+      try { await supabase.auth.signOut({ scope: 'local' }); } catch { /* helyi állapot már törölve */ }
+    }
   }
 
   return (
-    <AuthContext.Provider value={{ user, profile, session, loading, unreadCount, refreshUnread, refreshProfile, signUp, signIn, signOut }}>
+    <AuthContext.Provider value={{ user, profile, session, loading, profileError, isBanned: profile?.is_banned === true, unreadCount, refreshUnread, refreshProfile, signUp, signIn, signOut }}>
       {children}
     </AuthContext.Provider>
   );

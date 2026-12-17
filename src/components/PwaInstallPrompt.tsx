@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Download, Share, X } from 'lucide-react';
+import PiacLogo from './PiacLogo';
 
 /**
  * PWA telepítési felhívás. Csak akkor jelenik meg, ha a böngésző valóban
@@ -92,16 +93,19 @@ export default function PwaInstallPrompt() {
     <div
       role="complementary"
       aria-label="PiacPro telepítése"
-      className="fixed bottom-24 right-4 z-40 w-[min(92vw,340px)] rounded-3xl p-5 shadow-2xl md:bottom-6"
+      className="fixed bottom-[calc(9.75rem+env(safe-area-inset-bottom,0px))] right-[max(0.75rem,env(safe-area-inset-right,0px))] z-40 w-[min(calc(100vw-1.5rem),340px)] rounded-3xl p-5 shadow-2xl md:bottom-[calc(6rem+env(safe-area-inset-bottom,0px))] md:right-5"
       style={{ background: '#fffdf8', border: `1px solid ${LINE}`, color: INK }}
     >
       <div className="flex items-start justify-between gap-3">
-        <h2 className="text-lg" style={{ fontFamily: SERIF }}>PiacPro a kezdőképernyőre</h2>
+        <div className="flex min-w-0 items-center gap-3">
+          <PiacLogo variant="icon" alt="" loading="lazy" className="h-10 w-10 shrink-0 rounded-xl border object-cover" />
+          <h2 className="text-lg leading-snug" style={{ fontFamily: SERIF }}>PiacPro a kezdőképernyőre</h2>
+        </div>
         <button
           type="button"
           onClick={dismiss}
           aria-label="Telepítési felhívás bezárása"
-          className="rounded-full p-1.5"
+          className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]"
           style={{ background: CREAM, color: '#5f1620' }}
         >
           <X className="h-4 w-4" aria-hidden="true" />
@@ -114,7 +118,7 @@ export default function PwaInstallPrompt() {
         <button
           type="button"
           onClick={install}
-          className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full px-5 py-3 font-bold text-white"
+          className="mt-4 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full px-5 py-3 font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2"
           style={{ background: BURGUNDY }}
         >
           <Download className="h-4 w-4" aria-hidden="true" />

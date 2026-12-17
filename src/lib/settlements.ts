@@ -45,12 +45,18 @@ export const SETTLEMENTS: Settlement[] = [
   { name: 'Miskolc', county: 'Borsod-Abaúj-Zemplén', lat: 48.1035, lng: 20.7784 },
 ];
 
+function foldName(value: string): string {
+  return value.trim().toLocaleLowerCase('hu-HU').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+
 export function findSettlement(name: string): Settlement | undefined {
-  const normalized = name.trim().toLocaleLowerCase('hu-HU');
-  return SETTLEMENTS.find((s) => s.name.toLocaleLowerCase('hu-HU') === normalized);
+  if (!name?.trim()) return undefined;
+  const normalized = foldName(name);
+  return SETTLEMENTS.find((s) => foldName(s.name) === normalized);
 }
 
 export function distanceKm(a: Pick<Settlement, 'lat' | 'lng'>, b: Pick<Settlement, 'lat' | 'lng'>): number {
+  if (![a.lat, a.lng, b.lat, b.lng].every(Number.isFinite)) return Number.NaN;
   const toRad = (value: number) => (value * Math.PI) / 180;
   const earthKm = 6371;
   const dLat = toRad(b.lat - a.lat);

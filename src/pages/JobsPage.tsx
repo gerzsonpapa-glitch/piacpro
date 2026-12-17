@@ -121,7 +121,7 @@ function ContactSeekerModal({ seekerAd, onClose }: { seekerAd: JobSeekerAd; onCl
   const [sending, setSending] = useState(false);
 
   async function handleSend() {
-    if (!user || !message.trim()) return;
+    if (!user || !message.trim() || sending || user.id === seekerAd.user_id) return;
     setSending(true);
 
     const fullMsg = `Üzenet állást kereső hirdetésedre ("${seekerAd.title}"):\n\n${message.trim()}`;
@@ -198,7 +198,7 @@ function ApplyJobModal({ job, onClose }: { job: Job; onClose: () => void }) {
   const [sending, setSending] = useState(false);
 
   async function handleApply() {
-    if (!user || !message.trim()) return;
+    if (!user || !message.trim() || sending || user.id === job.poster_id) return;
     setSending(true);
 
     const fullMsg = `Jelentkezés az állásra: "${job.title}" (${job.company})\n\n${message.trim()}`;
@@ -273,12 +273,23 @@ interface JobFormState {
 
 function parseLocationParts(raw: string): [string, string] {
   const idx = raw.lastIndexOf(', ');
-  if (idx > -1) return [raw.slice(0, idx), raw.slice(idx + 2)];
-  return ['', raw];
+  const suffix = idx > -1 ? raw.slice(idx + 2) : raw;
+  if ((HUNGARIAN_COUNTIES as readonly string[]).includes(suffix)) {
+    return [idx > -1 ? raw.slice(0, idx) : '', suffix];
+  }
+  return [raw, ''];
 }
 
 function buildLocation(city: string, county: string): string {
-  return city.trim() ? `${city.trim()}, ${county}` : county;
+  return [city.trim(), county].filter(Boolean).join(', ');
+}
+
+function salaryRangeOk(min: string, max: string): boolean {
+  const lo = min ? Number(min) : null;
+  const hi = max ? Number(max) : null;
+  return (lo == null || (Number.isInteger(lo) && lo > 0))
+    && (hi == null || (Number.isInteger(hi) && hi > 0))
+    && (lo == null || hi == null || lo <= hi);
 }
 
 function JobOfferForm({ initial, onSave, onCancel }: {
@@ -292,7 +303,7 @@ function JobOfferForm({ initial, onSave, onCancel }: {
   const logoRef = useRef<HTMLInputElement>(null);
   const [locCounty, setLocCounty] = useState(() => parseLocationParts(initial.location)[1]);
   const [locCity, setLocCity] = useState(() => parseLocationParts(initial.location)[0]);
-  const salaryOk = (!d.salaryMin || Number(d.salaryMin) > 0) && (!d.salaryMax || Number(d.salaryMax) > 0) && (!d.salaryMin || !d.salaryMax || Number(d.salaryMin) <= Number(d.salaryMax));
+  const salaryOk = salaryRangeOk(d.salaryMin, d.salaryMax);
   const canSave = d.title.trim().length >= 3 && d.company.trim().length >= 2 && d.description.trim().length >= 20 && salaryOk;
 
   const [logoError, setLogoError] = useState('');
@@ -434,6 +445,12 @@ function JobOfferForm({ initial, onSave, onCancel }: {
             className="w-full pl-10 pr-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
         </div>
       </div>
+      {!canSave && (
+        <p role="status" className="text-sm text-[#b42318]">
+          {!salaryOk ? 'A bérsáv egész forintösszeg legyen, és az alsó határ ne legyen nagyobb a felsőnél.'
+            : 'A mentéshez add meg a pozíciót (legalább 3 karakter), a cég nevét (legalább 2 karakter) és a leírást (legalább 20 karakter).'}
+        </p>
+      )}
       <div className="flex gap-3">
         <button type="submit" disabled={!canSave || saving}
           className="flex-1 py-4 glass-pill-active text-white font-semibold rounded-2xl transition-all hover:scale-[1.01] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2">
@@ -465,7 +482,7 @@ function JobSeekerForm({ initial, onSave, onCancel }: {
   const [saving, setSaving] = useState(false);
   const [locCounty, setLocCounty] = useState(() => parseLocationParts(initial.location)[1]);
   const [locCity, setLocCity] = useState(() => parseLocationParts(initial.location)[0]);
-  const salaryOk = (!d.salaryMin || Number(d.salaryMin) > 0) && (!d.salaryMax || Number(d.salaryMax) > 0) && (!d.salaryMin || !d.salaryMax || Number(d.salaryMin) <= Number(d.salaryMax));
+  const salaryOk = salaryRangeOk(d.salaryMin, d.salaryMax);
   const canSave = d.title.trim().length >= 3 && d.description.trim().length >= 20 && salaryOk;
 
   async function handleSubmit(e: React.FormEvent) {
@@ -574,6 +591,12 @@ function JobSeekerForm({ initial, onSave, onCancel }: {
             className="w-full pl-10 pr-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
         </div>
       </div>
+      {!canSave && (
+        <p role="status" className="text-sm text-[#b42318]">
+          {!salaryOk ? 'A bérigény egész forintösszeg legyen, és az alsó határ ne legyen nagyobb a felsőnél.'
+            : 'A mentéshez add meg a keresett pozíciót (legalább 3 karakter) és a bemutatkozást (legalább 20 karakter).'}
+        </p>
+      )}
       <div className="flex gap-3">
         <button type="submit" disabled={!canSave || saving}
           className="flex-1 py-4 glass-pill-active text-white font-semibold rounded-2xl transition-all hover:scale-[1.01] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2">
@@ -705,13 +728,23 @@ export default function JobsPage() {
 
     let cancelled = false;
     (async () => {
-      const { data } = await supabase
+      let { data, error: seekerError } = await supabase
         .from('job_seeker_ads')
         .select('*, user:profiles(id, username, full_name, avatar_url)')
         .eq('id', seekerId)
         .eq('status', 'active')
+        .eq('moderation_status', 'active')
         .gt('expires_at', new Date().toISOString())
         .maybeSingle();
+      if (seekerError && /moderation_status|column|schema cache/i.test(seekerError.message || '')) {
+        ({ data } = await supabase
+          .from('job_seeker_ads')
+          .select('*, user:profiles(id, username, full_name, avatar_url)')
+          .eq('id', seekerId)
+          .eq('status', 'active')
+          .gt('expires_at', new Date().toISOString())
+          .maybeSingle());
+      }
       if (cancelled) return;
       if (data) {
         setSelectedSeekerAd(data);
@@ -945,6 +978,7 @@ export default function JobsPage() {
     if (logoFile) {
       const url = await uploadLogo(logoFile, newJob.id);
       if (url) await supabase.from('jobs').update({ logo_url: url }).eq('id', newJob.id).eq('poster_id', user.id);
+      else showToast('error', 'A logó nem töltődött fel', 'A hirdetés logó nélkül jelent meg; szerkesztéssel pótolhatod.');
     }
     setUploadingLogo(false);
     if (isHighTrust) {
@@ -961,32 +995,32 @@ export default function JobsPage() {
     setUploadingLogo(true);
     let logoUrl = editingJob.logo_url;
     if (logoFile) { const url = await uploadLogo(logoFile, editingJob.id); if (url) logoUrl = url; }
-    const { error } = await supabase.from('jobs').update({
+    const { data: updated, error } = await supabase.from('jobs').update({
       title: d.title.trim(), company: d.company.trim(), description: d.description.trim(),
       category: d.category, type: d.type, location: d.location.trim(), remote: d.remote,
       salary_min: d.salaryMin ? parseInt(d.salaryMin) : null,
       salary_max: d.salaryMax ? parseInt(d.salaryMax) : null,
       contact_email: d.contactEmail.trim(), contact_phone: d.contactPhone.trim(), logo_url: logoUrl,
-    }).eq('id', editingJob.id).eq('poster_id', user.id);
+    }).eq('id', editingJob.id).eq('poster_id', user.id).select('id');
     setUploadingLogo(false);
-    if (error) { showToast('error', 'Hiba', 'Mentés sikertelen.'); return; }
+    if (error || !updated?.length) { showToast('error', 'Hiba', 'Mentés sikertelen: a hirdetés nem található vagy nem a tiéd.'); return; }
     showToast('success', 'Mentve', 'Hirdetés frissítve.');
     await fetchJobs();
     setView('list'); setEditingJob(null);
   }
 
   async function handleJobDelete(id: string) {
-    if (!user) return; const { error } = await supabase.from('jobs').delete().eq('id', id).eq('poster_id', user.id);
+    if (!user) return; const { data: deleted, error } = await supabase.from('jobs').delete().eq('id', id).eq('poster_id', user.id).select('id');
     setDeletingJobId(null);
-    if (error) { showToast('error', 'Hiba', 'A törlés sikertelen.'); return; }
+    if (error || !deleted?.length) { showToast('error', 'Hiba', 'A törlés sikertelen: a hirdetés nem található vagy nem a tiéd.'); return; }
     showToast('success', 'Törölve', 'Hirdetés eltávolítva.');
     await fetchJobs();
     if (selectedJob?.id === id) { setSelectedJob(null); setView('list'); navigate('/jobs'); }
   }
 
   async function handleJobClose(id: string) {
-    if (!user) return; const { error } = await supabase.from('jobs').update({ status: 'closed' }).eq('id', id).eq('poster_id', user.id);
-    if (error) { showToast('error', 'Hiba', 'A hirdetés lezárása sikertelen.'); return; }
+    if (!user) return; const { data: closed, error } = await supabase.from('jobs').update({ status: 'closed' }).eq('id', id).eq('poster_id', user.id).select('id');
+    if (error || !closed?.length) { showToast('error', 'Hiba', 'A hirdetés lezárása sikertelen: nem található vagy nem a tiéd.'); return; }
     showToast('success', 'Lezárva', 'Az álláshirdetés lezárult — a pozíció betelt.');
     await fetchJobs();
     if (selectedJob?.id === id) { setSelectedJob(null); setView('list'); navigate('/jobs'); }
@@ -1026,24 +1060,24 @@ export default function JobsPage() {
 
   async function handleSeekerEdit(d: SeekerFormState) {
     if (!editingSeekerAd || !user || editingSeekerAd.user_id !== user.id) return;
-    const { error } = await supabase.from('job_seeker_ads').update({
+    const { data: updatedSeeker, error } = await supabase.from('job_seeker_ads').update({
       title: d.title.trim(), description: d.description.trim(),
       category: d.category, type: d.type, location: d.location.trim(), remote: d.remote,
       expected_salary_min: d.salaryMin ? parseInt(d.salaryMin) : null,
       expected_salary_max: d.salaryMax ? parseInt(d.salaryMax) : null,
       contact_email: d.contactEmail.trim(), contact_phone: d.contactPhone.trim(),
       experience: d.experience,
-    }).eq('id', editingSeekerAd.id).eq('user_id', user.id);
-    if (error) { showToast('error', 'Hiba', 'Mentés sikertelen.'); return; }
+    }).eq('id', editingSeekerAd.id).eq('user_id', user.id).select('id');
+    if (error || !updatedSeeker?.length) { showToast('error', 'Hiba', 'Mentés sikertelen: a hirdetés nem található vagy nem a tiéd.'); return; }
     showToast('success', 'Mentve', 'Hirdetés frissítve.');
     await fetchSeekerAds();
     setView('list'); setEditingSeekerAd(null);
   }
 
   async function handleSeekerDelete(id: string) {
-    if (!user) return; const { error } = await supabase.from('job_seeker_ads').delete().eq('id', id).eq('user_id', user.id);
+    if (!user) return; const { data: deletedSeeker, error } = await supabase.from('job_seeker_ads').delete().eq('id', id).eq('user_id', user.id).select('id');
     setDeletingSeekerAdId(null);
-    if (error) { showToast('error', 'Hiba', 'A törlés sikertelen.'); return; }
+    if (error || !deletedSeeker?.length) { showToast('error', 'Hiba', 'A törlés sikertelen: a hirdetés nem található vagy nem a tiéd.'); return; }
     showToast('success', 'Törölve', 'Hirdetés eltávolítva.');
     await fetchSeekerAds();
     if (selectedSeekerAd?.id === id) { setSelectedSeekerAd(null); setView('list'); }
@@ -1258,7 +1292,7 @@ export default function JobsPage() {
           )}
           {!isOwn && user && (
             <button onClick={() => setReportUserId(selectedJob.poster_id)} className="flex items-center gap-2 glass-pill px-3 py-2 rounded-xl text-zinc-500 hover:text-zinc-300 text-sm">
-              <Flag className="w-3.5 h-3.5" />Bejelentés
+              <Flag className="w-3.5 h-3.5" />Jelentés
             </button>
           )}
         </div>
@@ -1477,7 +1511,7 @@ export default function JobsPage() {
           )}
           {!isOwn && user && (
             <button onClick={() => setReportUserId(selectedSeekerAd.user_id)} className="flex items-center gap-2 glass-pill px-3 py-2 rounded-xl text-zinc-500 hover:text-zinc-300 text-sm">
-              <Flag className="w-3.5 h-3.5" />Bejelentés
+              <Flag className="w-3.5 h-3.5" />Jelentés
             </button>
           )}
         </div>

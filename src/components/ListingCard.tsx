@@ -117,7 +117,7 @@ export default function ListingCard({ listing, priority = false, distanceKm }: {
       </div>
 
       <div className="p-3.5 sm:p-4">
-        <h3 className="font-semibold line-clamp-2 sm:min-h-[2.6em] text-[15px] leading-snug transition-colors duration-200 [overflow-wrap:anywhere]"
+        <h3 className="font-semibold line-clamp-2 min-h-[2.6em] text-[15px] leading-snug transition-colors duration-200 [overflow-wrap:anywhere]"
           style={{ textShadow: 'none', fontFamily: "Georgia, 'Times New Roman', serif", color: '#211d1a' }}
           onMouseEnter={e => (e.currentTarget.style.color = '#7a1f2b')}
           onMouseLeave={e => (e.currentTarget.style.color = '')}>
@@ -138,7 +138,7 @@ export default function ListingCard({ listing, priority = false, distanceKm }: {
             </span>
           )}
         </div>
-        <div className="flex items-center justify-between gap-2 mt-2.5 text-[#6b5f52] text-[11px]">
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 mt-2.5 text-[#6b5f52] text-[11px]">
           {listing.location && (
             <span className="flex items-center gap-1 mr-2 min-w-0">
               <MapPin aria-hidden="true" className="w-3 h-3 flex-shrink-0 text-[#7a1f2b]" />
@@ -151,11 +151,11 @@ export default function ListingCard({ listing, priority = false, distanceKm }: {
           <span className="flex-shrink-0 ml-auto text-[#6b5f52]">{formatRelativeTime(listing.created_at)}</span>
         </div>
         {listing.seller && (
-          <div className="mt-2 flex items-center gap-2">
+          <div className="mt-2 flex min-w-0 items-center gap-2">
             <span className="min-w-0 truncate text-[11px] font-semibold text-[#4a4239]">
               {listing.seller.full_name || listing.seller.username || 'PiacPro-tag'}
             </span>
-            <VerifiedBadge profile={listing.seller} />
+            <VerifiedBadge profile={listing.seller} className="shrink-0" />
           </div>
         )}
       </div>

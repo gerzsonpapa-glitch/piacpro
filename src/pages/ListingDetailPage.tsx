@@ -24,6 +24,7 @@ import Breadcrumb from '../components/navigation/Breadcrumb';
 import FlowInfoBar from '../components/navigation/FlowInfoBar';
 import { markChecklistItem } from '../lib/userOnboarding';
 import PiacLogo from '../components/PiacLogo';
+import { communityPriceLabel, isCommunityType } from '../lib/community';
 
 const RECENTLY_VIEWED_KEY = 'recently_viewed_listings';
 const MAX_RECENTLY_VIEWED = 10;
@@ -50,7 +51,7 @@ function RatingModal({ listingId, sellerId, sellerName, onClose, onSubmitted }: 
   const [submitError, setSubmitError] = useState('');
 
   async function submit() {
-    if (!user) return;
+    if (!user || submitting) return;
     setSubmitting(true);
     const { error } = await supabase.from('listing_ratings').insert({
       listing_id: listingId,
@@ -137,6 +138,7 @@ function BadgeDisplay({ badge }: { badge: SellerBadge }) {
     neutral: { label: 'Semleges', color: 'text-zinc-400', bg: 'bg-zinc-500/10 border-zinc-500/20', icon: '🔘' },
     low_reliability: { label: 'Alacsony megbízhatóság', color: 'text-[#b42318]', bg: 'bg-red-500/10 border-red-500/20', icon: '⚠️' },
   }[badge.badge_type];
+  if (!config) return null;
 
   return (
     <div className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-medium ${config.bg} ${config.color}`}>
@@ -150,7 +152,7 @@ function BadgeDisplay({ badge }: { badge: SellerBadge }) {
 }
 
 export default function ListingDetailPage() {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const { params, navigate } = useRouter();
   const { showToast } = useNotification();
   const [listing, setListing] = useState<Listing | null>(null);
@@ -182,6 +184,7 @@ export default function ListingDetailPage() {
   const [showReport, setShowReport] = useState(false);
   const [copied, setCopied] = useState(false);
   const shareRef = useRef<HTMLDivElement>(null);
+  const viewCountedRef = useRef(false);
   const [priceAlert, setPriceAlert] = useState<PriceAlert | null>(null);
   const [targetPriceInput, setTargetPriceInput] = useState('');
   const [priceAlertMessage, setPriceAlertMessage] = useState('');
@@ -243,7 +246,10 @@ export default function ListingDetailPage() {
     if (data) {
       setListing(data);
       markChecklistItem('browsedListings');
-      supabase.from('listings').update({ views: data.views + 1 }).eq('id', id).then(() => {});
+      if (data.seller_id !== user?.id && !viewCountedRef.current) {
+        viewCountedRef.current = true;
+        supabase.from('listings').update({ views: (data.views ?? 0) + 1 }).eq('id', id).then(() => {});
+      }
 
       // Fetch seller badge
       const { data: badge } = await supabase
@@ -313,8 +319,10 @@ export default function ListingDetailPage() {
     if (next) markChecklistItem('savedFavorite');
   }
 
+  const [convBusy, setConvBusy] = useState(false);
   async function startConversation() {
-    if (!user || !listing) return;
+    if (!user || !listing || convBusy) return;
+    setConvBusy(true);
     if (user.id === listing.seller_id) return;
 
     const { id, error } = await findOrCreateConversation({
@@ -323,6 +331,7 @@ export default function ListingDetailPage() {
       context: { kind: 'listing', listingId: listing.id },
     });
 
+    setConvBusy(false);
     if (error || !id) {
       showToast('error', 'Hiba', error ?? 'A beszélgetés megnyitása sikertelen.');
       return;
@@ -350,7 +359,7 @@ export default function ListingDetailPage() {
     );
   }
 
-  if (!listing) {
+  if (!listing || (listing.status === 'deleted' && !authLoading && user?.id !== listing.seller_id)) {
     return (
       <div className="text-center py-20 px-4">
         <div className="mx-auto mb-4 flex justify-center"><PiacLogo variant="icon" alt="" className="h-16 w-16 rounded-2xl object-cover" /></div>
@@ -609,7 +618,7 @@ export default function ListingDetailPage() {
               </span>
             </div>
             <div className="flex items-center gap-3 mt-2 flex-wrap">
-              <p className="text-3xl font-bold text-[#7a1f2b]">{formatPrice(listing.price)}</p>
+              <p className="text-3xl font-bold text-[#7a1f2b]">{isCommunityType(listing.listing_type) ? communityPriceLabel(listing.listing_type, listing.price, formatPrice) : formatPrice(listing.price)}</p>
               {listing.negotiable && (
                 <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-amber-500/10 border border-amber-500/25 text-[#8a5a00] text-xs font-semibold">
                   <Handshake className="w-3.5 h-3.5" />Alkuképes
@@ -652,7 +661,7 @@ export default function ListingDetailPage() {
                 </button>
               )}
               {!isOwner && listing.status === 'active' && !user && (
-                <button onClick={() => navigate('/login')}
+                <button onClick={() => navigate(`/login?next=${encodeURIComponent(`/listing/${listing.id}`)}`)}
                   className="flex items-center gap-2 px-5 py-3 bg-[#7a1f2b]/20 border border-[#7a1f2b]/30 text-[#7a1f2b] font-semibold rounded-xl transition-all hover:scale-[1.02]">
                   <MessageCircle className="w-4 h-4" />Üzenet az eladónak
                 </button>
@@ -829,7 +838,7 @@ export default function ListingDetailPage() {
                       </button>
                     </div>
                   )}
-                  {listing.status === 'active' && (
+                  {listing.status === 'active' && listing.listing_type !== 'auction' && (
                     <button onClick={async () => {
                       const { error } = await supabase.from('listings').update({ status: 'sold', sold_at: new Date().toISOString() }).eq('id', listing.id).eq('seller_id', user!.id);
                       if (error) { showToast('error', 'Hiba', 'Az elkeltként jelölés nem sikerült.'); return; }
@@ -840,7 +849,7 @@ export default function ListingDetailPage() {
                     </button>
                   )}
                 </div>
-                {listing.status === 'active' && (
+                {listing.status === 'active' && listing.listing_type !== 'auction' && (
                   <div>
                     <button onClick={bumpListing} disabled={bumping}
                       className="w-full flex items-center justify-center gap-2 py-2.5 bg-amber-500/10 border border-amber-500/20 text-[#8a5a00] rounded-xl hover:bg-amber-500/20 transition-colors text-sm font-medium disabled:opacity-60">
@@ -979,7 +988,7 @@ export default function ListingDetailPage() {
                       <span className="text-sm text-zinc-600">E-mail-cím bejelentkezés után látható</span>
                     </div>
                   )}
-                  <button onClick={() => navigate('/login')}
+                  <button onClick={() => navigate(`/login?next=${encodeURIComponent(`/listing/${listing.id}`)}`)}
                     className="w-full mt-1 py-2.5 text-sm text-[#7a1f2b] hover:text-[#7a1f2b] transition-colors text-center font-medium">
                     Bejelentkezés az elérhetőség megtekintéséhez
                   </button>

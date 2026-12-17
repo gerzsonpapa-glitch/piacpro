@@ -219,8 +219,10 @@ export default function AuctionsPage() {
 
     setLoadError(Boolean(error));
     const all = (data || []).map(normalizeListingAuction);
-    setActiveAuctions(all.filter((l: Listing) => l.auction?.status === 'active'));
-    setEndedAuctions(all.filter((l: Listing) => l.auction?.status === 'ended' || l.auction?.status === 'sold'));
+    const now = Date.now();
+    const isExpired = (l: Listing) => l.auction?.status === 'active' && !!l.auction.timer_started && new Date(l.auction.ends_at).getTime() <= now;
+    setActiveAuctions(all.filter((l: Listing) => l.auction?.status === 'active' && !isExpired(l)));
+    setEndedAuctions(all.filter((l: Listing) => l.auction?.status === 'ended' || l.auction?.status === 'sold' || isExpired(l)));
     setLoading(false);
   }, []);
 
@@ -277,16 +279,16 @@ export default function AuctionsPage() {
         ]}
         showLiveCount={false}
         actions={
-          user ? (
+          (
             <button
-              onClick={() => navigate('/create-auction')}
+              onClick={() => navigate(user ? '/create-auction' : '/login?next=/create-auction')}
               className="flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-sm transition-all hover:scale-[1.03] whitespace-nowrap"
               style={{ background: 'rgba(122,31,43,0.08)', border: '1px solid rgba(122,31,43,0.30)', color: '#7a1f2b' }}
             >
               <Plus className="w-4 h-4" />
               Aukció indítása
             </button>
-          ) : undefined
+          )
         }
       />
 

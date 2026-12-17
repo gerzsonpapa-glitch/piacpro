@@ -36,11 +36,11 @@ export default function PageShell({
       {(title || subtitle) && !zoneId && (
         <header className="mb-6 sm:mb-8">
           {title && (
-            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-zinc-50 uppercase">
+            <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#211d1a] [overflow-wrap:anywhere]" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>
               {title}
             </h1>
           )}
-          {subtitle && <p className="text-zinc-500 text-sm mt-2 max-w-2xl">{subtitle}</p>}
+          {subtitle && <p className="text-[#6b5f52] text-sm mt-2 max-w-2xl">{subtitle}</p>}
         </header>
       )}
       {children}

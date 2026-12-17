@@ -239,7 +239,7 @@ function ItemModal({ initial, onSave, onClose, businessId }: {
               className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
           </div>
           <div>
-            <label className="block text-xs text-zinc-500 mb-1.5">Kategória / Cimke</label>
+            <label className="block text-xs text-zinc-500 mb-1.5">Kategória / Címke</label>
             <div className="relative">
               <Tag className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
               <input type="text" value={d.categoryTag} onChange={(e) => setD({ ...d, categoryTag: e.target.value })} maxLength={50}
@@ -307,7 +307,7 @@ function ContactModal({ business, onClose }: { business: LocalBusiness; onClose:
   const [sending, setSending] = useState(false);
 
   async function handleSend() {
-    if (!user || !message.trim()) return;
+    if (!user || !message.trim() || sending || user.id === business.owner_id) return;
     setSending(true);
     const { data: existing } = await supabase
       .from('conversations')
@@ -326,13 +326,18 @@ function ContactModal({ business, onClose }: { business: LocalBusiness; onClose:
       convId = newConv?.id ?? null;
     }
     if (convId) {
-      await supabase.from('messages').insert({ conversation_id: convId, sender_id: user.id, content: message.trim() });
-      showToast('success', 'Üzenet elküldve', 'A vállalkozó értesítést kap.');
+      const { error: msgError } = await supabase.from('messages').insert({ conversation_id: convId, sender_id: user.id, content: message.trim() });
+      setSending(false);
+      if (msgError) {
+        showToast('error', 'Hiba', 'Az üzenet küldése sikertelen. Próbáld újra.');
+        return;
+      }
+      showToast('success', 'Üzenet elküldve', 'A vállalkozó az üzenetek között válaszolhat.');
+      onClose();
     } else {
+      setSending(false);
       showToast('error', 'Hiba', 'Az üzenet küldése sikertelen.');
     }
-    setSending(false);
-    onClose();
   }
 
   return (
@@ -395,10 +400,11 @@ export default function BusinessProfilePage({ id }: { id: string }) {
 
   async function fetchBusiness() {
     setLoading(true);
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
     const { data, error } = await supabase
       .from('local_businesses')
       .select('*, owner:profiles(id, username, full_name, avatar_url)')
-      .or(`slug.eq.${id},id.eq.${id}`)
+      .eq(isUuid ? 'id' : 'slug', id)
       .maybeSingle();
     setLoadError(Boolean(error));
     if (data) {
@@ -436,13 +442,26 @@ export default function BusinessProfilePage({ id }: { id: string }) {
   }
 
   async function handleItemSave(d: ItemFormState, imageFiles: File[]) {
-    if (!business) return;
+    if (!business || !user || business.owner_id !== user.id) return;
+    const priceValue = d.price ? Number(d.price) : null;
+    const compareValue = d.compareAt ? Number(d.compareAt) : null;
+    const stockValue = d.stockQty ? Number(d.stockQty) : null;
+    if ((priceValue != null && (!Number.isFinite(priceValue) || priceValue < 0))
+      || (compareValue != null && (!Number.isFinite(compareValue) || compareValue < 0))
+      || (stockValue != null && (!Number.isInteger(stockValue) || stockValue < 0))) {
+      showToast('error', 'Érvénytelen ár vagy készlet', 'Az ár és a készlet csak nullánál nem kisebb szám lehet.');
+      return;
+    }
+    if (priceValue != null && compareValue != null && compareValue < priceValue) {
+      showToast('error', 'Érvénytelen eredeti ár', 'Az eredeti ár nem lehet kisebb a jelenlegi árnál.');
+      return;
+    }
     const payload = {
       business_id: business.id,
       name: d.name.trim(),
       description: d.description.trim(),
-      price: d.price ? parseFloat(d.price) : null,
-      compare_at_price: d.compareAt ? parseFloat(d.compareAt) : null,
+      price: priceValue,
+      compare_at_price: compareValue,
       unit: d.unit,
       category_tag: d.categoryTag.trim(),
       is_available: d.isAvailable,
@@ -450,7 +469,7 @@ export default function BusinessProfilePage({ id }: { id: string }) {
       is_seasonal: d.isSeasonal,
       is_fresh: d.isFresh,
       stock_note: d.stockNote.trim(),
-      stock_quantity: d.stockQty ? parseInt(d.stockQty) : null,
+      stock_quantity: stockValue,
     };
     if (editingItem === 'new') {
       const { data: newItem, error: insertError } = await supabase.from('local_business_items').insert(payload).select().single();
@@ -468,8 +487,8 @@ export default function BusinessProfilePage({ id }: { id: string }) {
         if (urls.length) images = urls;
         else showToast('error', 'A képek nem töltődtek fel', 'A korábbi képek megmaradtak.');
       }
-      const { error: updateError } = await supabase.from('local_business_items').update({ ...payload, images }).eq('id', editingItem.id);
-      if (updateError) { showToast('error', 'Hiba', 'Az elem mentése nem sikerült.'); return; }
+      const { data: updatedItem, error: updateError } = await supabase.from('local_business_items').update({ ...payload, images }).eq('id', editingItem.id).eq('business_id', business.id).select('id');
+      if (updateError || !updatedItem?.length) { showToast('error', 'Hiba', 'Az elem mentése nem sikerült.'); return; }
       showToast('success', 'Mentve', 'Az elem frissítve.');
     }
     setEditingItem(null);
@@ -477,9 +496,10 @@ export default function BusinessProfilePage({ id }: { id: string }) {
   }
 
   async function handleItemDelete(itemId: string) {
-    const { error } = await supabase.from('local_business_items').delete().eq('id', itemId);
+    if (!business || !user || business.owner_id !== user.id) { setDeletingItemId(null); return; }
+    const { data: deletedItem, error } = await supabase.from('local_business_items').delete().eq('id', itemId).eq('business_id', business.id).select('id');
     setDeletingItemId(null);
-    if (error) { showToast('error', 'Hiba', 'Az elem törlése nem sikerült.'); return; }
+    if (error || !deletedItem?.length) { showToast('error', 'Hiba', 'Az elem törlése nem sikerült.'); return; }
     showToast('success', 'Törölve', 'Az elem eltávolítva.');
     if (business) await fetchItems(business.id);
   }
@@ -602,7 +622,7 @@ export default function BusinessProfilePage({ id }: { id: string }) {
             </div>
             <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-xl border text-xs font-semibold flex-shrink-0 ${typeColor}`}>
               <TypeIcon className="w-3.5 h-3.5" />
-              {BUSINESS_TYPE_LABELS[business.business_type]}
+              {BUSINESS_TYPE_LABELS[business.business_type] ?? 'Vállalkozás'}
             </span>
           </div>
 
@@ -622,7 +642,7 @@ export default function BusinessProfilePage({ id }: { id: string }) {
             )}
           </div>
 
-          {business.categories.length > 0 && (
+          {(business.categories?.length ?? 0) > 0 && (
             <div className="flex flex-wrap gap-1.5">
               {business.categories.map((cat) => (
                 <span key={cat} className="text-xs px-2.5 py-1 rounded-xl glass-pill text-zinc-400">{cat}</span>
@@ -632,6 +652,14 @@ export default function BusinessProfilePage({ id }: { id: string }) {
 
           {/* Contact row */}
           <div className="flex flex-wrap gap-2 pt-1">
+            {!isOwner && !user && (
+              <button
+                onClick={() => navigate(`/login?next=${encodeURIComponent(window.location.pathname)}`)}
+                className="flex items-center gap-2 glass-pill-active text-white px-4 py-2 rounded-xl text-sm font-medium hover:scale-[1.02] transition-all"
+              >
+                <MessageCircle className="w-4 h-4" />Bejelentkezés üzenethez
+              </button>
+            )}
             {!isOwner && user && (
               <button
                 onClick={() => setShowContact(true)}

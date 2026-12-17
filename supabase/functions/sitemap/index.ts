@@ -16,9 +16,13 @@ const STATIC_PAGES = [
   { path: '/rules',               priority: '0.4', changefreq: 'monthly' },
 ];
 
+function xmlEscape(value: string): string {
+  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
 function url(path: string, lastmod?: string, priority = '0.6', changefreq = 'weekly'): string {
   return `  <url>
-    <loc>${BASE_URL}${path}</loc>${lastmod ? `\n    <lastmod>${lastmod}</lastmod>` : ''}
+    <loc>${xmlEscape(BASE_URL + path)}</loc>${lastmod ? `\n    <lastmod>${lastmod}</lastmod>` : ''}
     <changefreq>${changefreq}</changefreq>
     <priority>${priority}</priority>
   </url>`;
@@ -97,8 +101,8 @@ ${urls.join('\n')}
         'Access-Control-Allow-Origin': '*',
       },
     });
-  } catch (err) {
-    return new Response(JSON.stringify({ error: String(err) }), {
+  } catch {
+    return new Response(JSON.stringify({ error: 'A sitemap jelenleg nem elérhető.' }), {
       status: 500,
       headers: { 'Content-Type': 'application/json' },
     });

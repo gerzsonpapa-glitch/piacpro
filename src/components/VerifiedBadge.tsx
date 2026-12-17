@@ -33,7 +33,7 @@ export default function VerifiedBadge({
     <span
       title={info.description}
       aria-label={`${info.label}: ${info.description}`}
-      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold ${className}`}
+      className={`inline-flex max-w-full items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-bold ${className}`}
       style={
         info.level === 'verified'
           ? { background: BURGUNDY, borderColor: BURGUNDY, color: '#fff' }
@@ -69,7 +69,7 @@ export function ListingTypeBadge({
   return (
     <span
       title={meta.description}
-      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold ${className}`}
+      className={`inline-flex max-w-full items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-bold ${className}`}
       style={{ background: CREAM, borderColor: LINE, color: '#5f1620' }}
     >
       <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />

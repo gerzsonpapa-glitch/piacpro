@@ -17,6 +17,8 @@ export default function PiacLogo({
       src={variant === 'icon' ? PIACPRO_LOGO_ICON : PIACPRO_LOGO_LOCKUP}
       alt={alt}
       className={className}
+      width={variant === 'icon' ? 384 : 704}
+      height={variant === 'icon' ? 384 : 477}
       draggable={false}
       loading={loading}
       decoding="async"

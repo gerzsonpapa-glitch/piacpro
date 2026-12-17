@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import type { Listing } from '../lib/types';
@@ -16,28 +16,33 @@ export default function FavoritesPage() {
   const [error, setError] = useState('');
   const [listings, setListings] = useState<Listing[]>([]);
   const [loading, setLoading] = useState(true);
+  const requestRef = useRef(0);
 
   useEffect(() => {
     if (authLoading) return;
     if (user) fetchFavorites();
-    else setLoading(false);
+    else { requestRef.current += 1; setListings([]); setLoading(false); }
   }, [user?.id, authLoading]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function fetchFavorites() {
+    const requestId = ++requestRef.current;
     setLoading(true); setError('');
     try {
     const { data: favs, error: favError } = await supabase
       .from('favorites').select('listing_id, created_at')
       .eq('user_id', user!.id).order('created_at', { ascending: false });
+    if (requestId !== requestRef.current) return;
     if (favError) { setError('A kedvencek betöltése nem sikerült. Kérjük, próbáld újra.'); setLoading(false); return; }
     const ids = [...new Set((favs || []).map((f: any) => f.listing_id).filter(Boolean))];
     if (!ids.length) { setListings([]); setLoading(false); return; }
     const { data: rows, error: listingError } = await supabase.from('listings').select('*, seller:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at)').in('id', ids).neq('status','deleted');
+    if (requestId !== requestRef.current) return;
     if (listingError) { setError('A mentett hirdetések betöltése nem sikerült.'); setLoading(false); return; }
     const byId = new Map((rows || []).map((l: any) => [l.id, l]));
     setListings(ids.map((id: string) => byId.get(id)).filter(Boolean).map((l: any) => ({ ...l, is_favorited: true })));
     setLoading(false);
     } catch {
+      if (requestId !== requestRef.current) return;
       // Hálózati hiba esetén se maradjon örökre a betöltő állapot.
       setError('A kedvencek betöltése nem sikerült. Kérjük, próbáld újra.');
       setLoading(false);

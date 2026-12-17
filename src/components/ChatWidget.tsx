@@ -30,6 +30,10 @@ export default function ChatWidget() {
   const [newMsg, setNewMsg] = useState('');
   const [sending, setSending] = useState(false);
   const [messagesError, setMessagesError] = useState(false);
+  const [conversationsError, setConversationsError] = useState(false);
+  const [conversationsLoading, setConversationsLoading] = useState(false);
+  const conversationsRef = useRef<Conversation[]>([]);
+  conversationsRef.current = conversations;
   const [messagesLoading, setMessagesLoading] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const activeConvRef = useRef<Conversation | null>(null);
@@ -73,13 +77,16 @@ export default function ChatWidget() {
 
   const fetchConversations = useCallback(async () => {
     if (!user) return;
-    const { data } = await supabase
+    setConversationsLoading(true);
+    try {
+    const { data, error } = await supabase
       .from('conversations')
       .select('*, listing:listings(id, title, images, price)')
       .or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`)
       .order('last_message_at', { ascending: false })
       .limit(20);
 
+    setConversationsError(Boolean(error));
     if (data && data.length > 0) {
       const profileIds = data.flatMap((c: Conversation) => [c.buyer_id, c.seller_id]);
       const { data: profiles } = await supabase
@@ -87,13 +94,29 @@ export default function ChatWidget() {
       const pm = new Map<string, Profile>();
       (profiles as unknown as Profile[] | null)?.forEach((p: Profile) => pm.set(p.id, p));
       setConversations(data.map((c: Conversation) => ({ ...c, buyer: pm.get(c.buyer_id), seller: pm.get(c.seller_id) })));
-    } else {
+    } else if (!error) {
       setConversations(data || []);
+    }
+    } catch {
+      setConversationsError(true);
+    } finally {
+      setConversationsLoading(false);
     }
   }, [user]);
 
+  const userIdRef = useRef<string | null>(null);
   useEffect(() => {
-    if (!user) { setConversations([]); return; }
+    if (userIdRef.current !== (user?.id ?? null)) {
+      // Kijelentkezés / fiókváltás: az előző fiók üzenetei nem maradhatnak.
+      userIdRef.current = user?.id ?? null;
+      setConversations([]);
+      setActiveConv(null);
+      setMessages([]);
+      setNewMsg('');
+      setOpen(false);
+      setMinimized(false);
+    }
+    if (!user) return;
     fetchConversations();
   }, [user, open, fetchConversations]);
 
@@ -134,7 +157,7 @@ export default function ChatWidget() {
           ).sort((a, b) => new Date(b.last_message_at).getTime() - new Date(a.last_message_at).getTime()));
 
           if (!open) {
-            const conv = conversations.find((c) => c.id === msg.conversation_id);
+            const conv = conversationsRef.current.find((c) => c.id === msg.conversation_id);
             const sender = conv
               ? (user.id === conv.buyer_id ? conv.seller : conv.buyer)
               : null;
@@ -145,10 +168,11 @@ export default function ChatWidget() {
       .subscribe();
 
     return () => { supabase.removeChannel(channel); };
-  }, [user, open, isMessagesPage, refreshUnread, scrollToBottom, showToast, conversations]);
+  }, [user, open, isMessagesPage, refreshUnread, scrollToBottom, showToast]);
 
   const fetchMessages = useCallback(async (convId: string) => {
     setMessagesLoading(true);
+    try {
     const { data, error } = await supabase
       .from('messages')
       .select('*, sender:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at)')
@@ -159,10 +183,15 @@ export default function ChatWidget() {
     setMessages(((data || []) as Message[]).slice().reverse());
     setMessagesLoading(false);
 
-    if (user) {
+    if (user && !error) {
       await supabase.from('messages').update({ is_read: true })
         .eq('conversation_id', convId).neq('sender_id', user.id).eq('is_read', false);
       await refreshUnread();
+    }
+    } catch {
+      setMessagesError(true);
+    } finally {
+      setMessagesLoading(false);
     }
   }, [user, refreshUnread]);
 
@@ -174,9 +203,12 @@ export default function ChatWidget() {
 
   async function sendMessage(e: React.FormEvent) {
     e.preventDefault();
-    if (!newMsg.trim() || !activeConv || !user) return;
+    if (sending || !newMsg.trim() || !activeConv || !user) return;
+    if (activeConv.buyer_id !== user.id && activeConv.seller_id !== user.id) return;
+    if (newMsg.trim().length > 2000) { showToast('error', 'Az üzenet legfeljebb 2000 karakter lehet.'); return; }
     if (/https?:\/\/|www\./i.test(newMsg)) { showToast('error', 'Biztonsági okból http://, https:// vagy www. kezdetű link nem küldhető.'); return; }
     setSending(true);
+    try {
     const { data, error } = await supabase
       .from('messages')
       .insert({ conversation_id: activeConv.id, sender_id: user.id, content: newMsg.trim() })
@@ -188,7 +220,11 @@ export default function ChatWidget() {
       await supabase.from('conversations').update({ last_message_at: new Date().toISOString() }).eq('id', activeConv.id);
       scrollToBottom();
     }
-    setSending(false);
+    } catch {
+      showToast('error', 'Üzenet küldése sikertelen', 'Az üzenet nem mentődött el. Kérjük, próbáld újra.');
+    } finally {
+      setSending(false);
+    }
   }
 
   function openFullMessages() {
@@ -272,7 +308,14 @@ export default function ChatWidget() {
                       Teljes nézet
                     </button>
                   </div>
-                  {conversations.length === 0 ? (
+                  {conversationsLoading && conversations.length === 0 ? (
+                    <p role="status" className="text-center text-zinc-500 text-xs py-8 px-4">Beszélgetések betöltése…</p>
+                  ) : conversationsError && conversations.length === 0 ? (
+                    <div role="alert" className="text-center py-8 px-4">
+                      <p className="text-sm font-medium">A beszélgetések betöltése nem sikerült.</p>
+                      <button type="button" onClick={() => void fetchConversations()} className="mt-2 rounded-full bg-[#7a1f2b] px-4 py-2 text-sm font-bold text-white">Újrapróbálom</button>
+                    </div>
+                  ) : conversations.length === 0 ? (
                     <div className="piac-chat-empty">
                       <div className="mx-auto flex justify-center"><PiacLogo variant="icon" alt="" className="h-14 w-14 rounded-2xl object-cover" /></div>
                       <p className="text-[#211d1a] text-sm font-semibold">Még nincs beszélgetésed</p>

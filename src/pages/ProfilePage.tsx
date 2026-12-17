@@ -25,24 +25,6 @@ function StarRating({ score }: { score: number }) {
   );
 }
 
-function BadgeDisplay({ badge }: { badge: SellerBadge }) {
-  const configs = {
-    reliable:        { label: 'Megbízható eladó',      color: 'text-[#7a1f2b]', bg: 'bg-[#7a1f2b]/10 border-[#7a1f2b]/20', Icon: ShieldCheck },
-    neutral:         { label: 'Semleges eladó',         color: 'text-[#4a4239]',    bg: 'bg-[#f3e7cf] border-[#e3d5bd]',       Icon: User },
-    low_reliability: { label: 'Alacsony megbízhatóság', color: 'text-[#7a1f2b]',     bg: 'bg-[#7a1f2b]/10 border-[#7a1f2b]/25',         Icon: AlertTriangle },
-  } as const;
-  const cfg = configs[badge.badge_type] ?? configs.neutral;
-  return (
-    <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-sm font-medium ${cfg.bg} ${cfg.color}`}>
-      <cfg.Icon className="w-4 h-4" />
-      {cfg.label}
-      {badge.total_ratings > 0 && badge.avg_score != null && (
-        <span className="opacity-60 text-xs">({Number(badge.avg_score).toFixed(1).replace('.', ',')} · {badge.total_ratings} ért.)</span>
-      )}
-    </div>
-  );
-}
-
 function AvatarImage({ src, size = 'lg', name }: { src?: string | null; size?: 'sm' | 'md' | 'lg' | 'xl'; name?: string | null }) {
   const [err, setErr] = useState(false);
   const dim = { sm: 'w-8 h-8', md: 'w-10 h-10', lg: 'w-20 h-20', xl: 'w-24 h-24' }[size];
@@ -224,6 +206,7 @@ export default function ProfilePage() {
     }
 
     setUploadingAvatar(true);
+    try {
     const ext = imageExtension(file);
     const path = `${user.id}/avatar.${ext}`;
 
@@ -245,6 +228,12 @@ export default function ProfilePage() {
     if (profileError) { showToast('error', 'A profilkép mentése sikertelen.', 'Próbáld újra pár perc múlva.'); return; }
     setProfile((prev) => prev ? { ...prev, avatar_url: urlData.publicUrl } : prev);
     showToast('success', 'Profilkép frissítve!');
+    } catch {
+      showToast('error', 'Kép feltöltése sikertelen.', 'Próbáld újra pár perc múlva.');
+    } finally {
+      setUploadingAvatar(false);
+      e.target.value = '';
+    }
   }
 
   async function saveProfile() {
@@ -261,12 +250,16 @@ export default function ProfilePage() {
     }
     // Username uniqueness check (exclude own record)
     if (editUsername.trim()) {
-      const { data: existing } = await supabase
+      const { data: existing, error: usernameCheckError } = await supabase
         .from('profiles')
         .select('id')
         .eq('username', editUsername.trim())
         .neq('id', user.id)
         .maybeSingle();
+      if (usernameCheckError) {
+        showToast('error', 'A felhasználónév ellenőrzése nem sikerült.', 'Próbáld újra pár perc múlva.');
+        return;
+      }
       if (existing) {
         setUsernameError('Ez a felhasználónév már foglalt.');
         return;
@@ -274,6 +267,7 @@ export default function ProfilePage() {
     }
 
     setSaving(true);
+    try {
     const { error } = await supabase.from('profiles').update({
       full_name: editName.trim(),
       username: editUsername.trim() || null,
@@ -300,7 +294,11 @@ export default function ProfilePage() {
       showToast('success', 'Profil mentve!');
       setEditing(false);
     }
-    setSaving(false);
+    } catch {
+      showToast('error', 'Mentés sikertelen.', 'Ellenőrizd a kapcsolatot, és próbáld újra.');
+    } finally {
+      setSaving(false);
+    }
   }
 
   // ── GDPR: adatexport + fióktörlés (csak saját profil) ─────────────────────
@@ -328,12 +326,22 @@ export default function ProfilePage() {
       vallalkozas: supabase.from('local_businesses').select('*').eq('owner_id', uid),
       visszajelzesek: supabase.from('feedback').select('*').eq('user_id', uid),
       bejelentesek: supabase.from('reports').select('*').eq('reporter_id', uid),
+      aukciok: supabase.from('auctions').select('*').eq('seller_id', uid),
+      ertekelesek_adott: supabase.from('listing_reviews').select('*').eq('reviewer_id', uid),
+      ertekelesek_kapott: supabase.from('listing_reviews').select('*').eq('reviewed_id', uid),
+      mentett_keresesek: supabase.from('saved_searches').select('*').eq('user_id', uid),
+      arfigyelesek: supabase.from('price_alerts').select('*').eq('user_id', uid),
+      elado_kovetesek: supabase.from('seller_follows').select('*').eq('follower_id', uid),
+      hirdetes_hozzaszolasok: supabase.from('listing_comments').select('*').eq('user_id', uid),
+      csoport_uzenetek: supabase.from('group_messages').select('*').eq('sender_id', uid),
+      ertesitesi_beallitasok: supabase.from('notification_preferences').select('*').eq('user_id', uid),
     };
     const result: Record<string, unknown> = {
       exportalt: new Date().toISOString(),
       felhasznalo: { id: uid, email: user.email ?? null },
     };
     const failed: string[] = [];
+    try {
     for (const [key, query] of Object.entries(queries)) {
       try {
         const { data, error } = await query;
@@ -348,9 +356,13 @@ export default function ProfilePage() {
     a.download = `piacpro-adataim-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    setExporting(false);
     if (failed.length) showToast('error', 'Az export részleges', `Ezek nem töltődtek be: ${failed.join(', ')}. Próbáld újra később a teljes exporthoz.`);
     else showToast('success', 'Adataid letöltve', 'A JSON fájl tartalmazza a fiókodhoz tartozó adatokat.');
+    } catch {
+      showToast('error', 'Az export nem sikerült', 'Próbáld újra később. Ha továbbra sem megy, jelezd a „Hiba vagy ötlet?” gombbal.');
+    } finally {
+      setExporting(false);
+    }
   }
 
   async function deleteMyAccount() {
@@ -360,7 +372,13 @@ export default function ProfilePage() {
       return;
     }
     setDeletingAccount(true);
-    const { data, error } = await supabase.rpc('delete_my_account');
+    let data: { success?: boolean } | null = null;
+    let error: { message?: string } | null = null;
+    try {
+      ({ data, error } = await supabase.rpc('delete_my_account'));
+    } catch {
+      error = { message: 'network' };
+    }
     if (!error && (data == null || data?.success !== false)) {
       showToast('success', 'Fiókod törölve');
       await signOut();
@@ -369,12 +387,23 @@ export default function ProfilePage() {
     }
     // Ha az RPC még nincs telepítve: rögzített törlési kérelem, amit az
     // üzemeltető legkésőbb 30 napon belül teljesít (GDPR).
-    const { error: requestError } = await supabase
-      .from('account_deletion_requests')
-      .insert({ user_id: user.id, email: user.email ?? null, status: 'pending' });
+    let requestError: { message?: string; code?: string } | null = null;
+    try {
+      ({ error: requestError } = await supabase
+        .from('account_deletion_requests')
+        .insert({ user_id: user.id, email: user.email ?? null, status: 'pending' }));
+    } catch {
+      requestError = { message: 'network' };
+    }
     setDeletingAccount(false);
+    if (requestError && !/duplicate|unique|already/i.test(requestError.message || '')) {
+      showToast('error', 'A törlés most nem indítható el', 'Próbáld újra később. Ha továbbra sem megy, jelezd a „Hiba vagy ötlet?” gombbal, vagy postai úton az üzemeltető címén (Szabályzat oldal).');
+      return;
+    }
     if (requestError) {
-      showToast('error', 'A törlés most nem indítható el', 'Próbáld újra később, vagy írj az üzemeltetőnek a regisztrált e-mail-címedről.');
+      showToast('success', 'Törlési kérelmed már rögzítve van', 'Fiókodat és adataidat legkésőbb 30 napon belül töröljük. Most kijelentkeztetünk.');
+      await signOut();
+      navigate('/');
       return;
     }
     showToast('success', 'Törlési kérelmed rögzítve', 'Fiókodat és adataidat legkésőbb 30 napon belül töröljük. Most kijelentkeztetünk.');
@@ -567,6 +596,9 @@ export default function ProfilePage() {
                     <select value={editLocation} onChange={(e) => setEditLocation(e.target.value)}
                       className="w-full px-3 min-h-[44px] py-2.5 glass-input rounded-xl text-zinc-100 focus:outline-none text-sm">
                       <option value="">Válassz megyét</option>
+                      {editLocation && !(HUNGARIAN_COUNTIES as readonly string[]).includes(editLocation) && (
+                        <option value={editLocation}>{editLocation} (jelenlegi)</option>
+                      )}
                       {HUNGARIAN_COUNTIES.map((c) => <option key={c} value={c}>{c}</option>)}
                     </select>
                   </div>
@@ -670,7 +702,7 @@ export default function ProfilePage() {
                     </span>
                     {(profile.positive_ratio ?? 0) > 0 && (
                       <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#e3d5bd] bg-[#f7f1e7] text-xs text-[#4a4239]">
-                        <ThumbsUp className="w-3 h-3 text-[#7a1f2b]" />{profile.positive_ratio}% pozitív
+                        <ThumbsUp className="w-3 h-3 text-[#7a1f2b]" />{Math.round(profile.positive_ratio)}% pozitív
                       </span>
                     )}
                   </div>
@@ -679,8 +711,7 @@ export default function ProfilePage() {
                   </div>
                   <p className="mt-2 text-xs text-[#6b5f52]">{rankHint ?? 'Elérted a legmagasabb rangot. Köszönjük, hogy a közösség megbízható tagja vagy!'}</p>
                 </div>
-                {/* Seller badge (legacy) */}
-                {badge && <div className="mt-2"><BadgeDisplay badge={badge} /></div>}
+                {/* A régi seller-badge szándékosan nem jelenik meg: a rang az egyetlen jelvény. */}
               </>
             )}
           </div>

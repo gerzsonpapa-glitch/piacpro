@@ -74,9 +74,13 @@ export function deriveRankLevel(stats: {
   total_reviews?: number | null;
   positive_ratio?: number | null;
 }): 1 | 2 | 3 | 4 | 5 {
-  const sales = Math.max(0, Number(stats.total_sales ?? 0));
-  const reviews = Math.max(0, Number(stats.total_reviews ?? 0));
-  const positive = Math.max(0, Number(stats.positive_ratio ?? 0));
+  const num = (v: number | null | undefined) => {
+    const n = Number(v ?? 0);
+    return Number.isFinite(n) ? Math.max(0, n) : 0;
+  };
+  const sales = Math.floor(num(stats.total_sales));
+  const reviews = Math.floor(num(stats.total_reviews));
+  const positive = Math.min(100, num(stats.positive_ratio));
   if (sales >= 50 && positive >= 90) return 5;
   if (sales >= 50) return 4;
   if (sales >= 25) return 3;
@@ -108,9 +112,13 @@ export function resolveRank(profile: RankProfileLike | null | undefined): RankIn
 export function nextRankHint(profile: RankProfileLike | null | undefined): string | null {
   const current = resolveRank(profile).level;
   if (current >= 5) return null;
-  const sales = Math.max(0, Number(profile?.total_sales ?? 0));
-  const reviews = Math.max(0, Number(profile?.total_reviews ?? 0));
-  const positive = Math.max(0, Number(profile?.positive_ratio ?? 0));
+  const num = (v: number | null | undefined) => {
+    const n = Number(v ?? 0);
+    return Number.isFinite(n) ? Math.max(0, n) : 0;
+  };
+  const sales = Math.floor(num(profile?.total_sales));
+  const reviews = Math.floor(num(profile?.total_reviews));
+  const positive = Math.min(100, num(profile?.positive_ratio));
   const next = RANK_CONFIG[current + 1];
   if (current === 1) {
     const missing: string[] = [];
@@ -122,5 +130,5 @@ export function nextRankHint(profile: RankProfileLike | null | undefined): strin
   if (current === 3) return `A „${next.title}” ranghoz még ${Math.max(0, 50 - sales)} sikeres eladás kell.`;
   return positive >= 90
     ? `A „${next.title}” rang feltétele teljesül, a rang az értékelések frissülésekor lép életbe.`
-    : `A „${next.title}” ranghoz legalább 90% pozitív értékelés kell (jelenleg ${positive}%).`;
+    : `A „${next.title}” ranghoz legalább 90% pozitív értékelés kell (jelenleg ${Math.round(positive)}%).`;
 }

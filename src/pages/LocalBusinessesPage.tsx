@@ -108,7 +108,7 @@ function BusinessCard({ business, onClick }: { business: LocalBusiness; onClick:
           </div>
           <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border text-[10px] font-semibold flex-shrink-0 ${typeColor}`}>
             <TypeIcon className="w-3 h-3" />
-            {BUSINESS_TYPE_LABELS[business.business_type]}
+            {BUSINESS_TYPE_LABELS[business.business_type] ?? 'Vállalkozás'}
           </span>
         </div>
 
@@ -167,6 +167,7 @@ export default function LocalBusinessesPage() {
   useEffect(() => { fetchBusinesses(); }, []);
   useEffect(() => {
     if (user) fetchMyBusiness();
+    else setMyBusiness(null);
   }, [user]);
 
   async function fetchBusinesses() {

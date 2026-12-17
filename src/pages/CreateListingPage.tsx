@@ -120,6 +120,9 @@ export default function CreateListingPage() {
     fetchCategories();
   }, [user, authLoading]);
 
+  // A gyanús tartalom megerősítése csak az ellenőrzött szövegre érvényes.
+  useEffect(() => { setScamConfirmed(false); }, [title, description, phone, contactEmail]);
+
 
   async function fetchCategories() {
     const { data, error } = await supabase.from('categories').select('*').order('sort_order');
@@ -274,7 +277,7 @@ export default function CreateListingPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!user) return;
+    if (!user || loading || uploading || uploadingVideo) return;
 
     if (!scamConfirmed) {
       const text = `${title} ${description} ${phone} ${contactEmail}`.toLowerCase();
@@ -294,6 +297,10 @@ export default function CreateListingPage() {
 
     // Ingyenes hirdetésnél az ár mindig 0 Ft.
     const finalPrice = listingType === 'free' ? 0 : price.trim() === '' ? 0 : Number(price);
+    if (contactEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail.trim())) {
+      showToast('error', 'Érvénytelen e-mail-cím', 'Adj meg érvényes kapcsolattartási e-mail-címet, vagy hagyd üresen.');
+      return;
+    }
     const typeError = validateCommunityListing(listingType, finalPrice);
     if (typeError || !Number.isFinite(finalPrice) || finalPrice < 0 || !Number.isInteger(finalPrice)) {
       showToast('error', 'Érvénytelen ár', typeError ?? 'Adj meg egész forintösszeget (üresen hagyva ingyenes).');
@@ -555,6 +562,7 @@ export default function CreateListingPage() {
             {communityMeta ? 'Cím' : 'Termék neve'}
           </label>
           <input
+            id="create-title"
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
@@ -572,6 +580,7 @@ export default function CreateListingPage() {
             Leírás
           </label>
           <textarea
+            id="create-desc"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             rows={4}
@@ -636,7 +645,6 @@ export default function CreateListingPage() {
             className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 focus:outline-none transition-all"
           >
             <option value="">Válassz kategóriát</option>
-            {categoriesError && <p role="alert" className="text-sm text-red-700">A kategórialista betöltése nem sikerült — frissítsd az oldalt.</p>}
             {categories.filter((c) => !c.parent_id).map((parent) => {
               const children = categories.filter((c) => c.parent_id === parent.id);
               return children.length > 0 ? (
@@ -651,6 +659,7 @@ export default function CreateListingPage() {
               );
             })}
           </select>
+          {categoriesError && <p role="alert" className="text-sm text-red-700 mt-1.5">A kategórialista betöltése nem sikerült — frissítsd az oldalt.</p>}
         </div>
 
         {/* Condition */}

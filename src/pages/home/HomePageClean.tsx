@@ -1,7 +1,7 @@
 import { HERO_IMAGE } from '../../lib/heroImage';
 import { useEffect, useState } from 'react';
 import {
-  ArrowRight, BadgeCheck, Briefcase, Gavel, Leaf, MapPin,
+  ArrowRight, BadgeCheck, Briefcase, Gavel, Leaf, Mail, MapPin,
   MessageCircle, Search, Store, Tag,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
@@ -33,6 +33,7 @@ const NAV = [
   { label: 'Állások', path: '/jobs', Icon: Briefcase },
   { label: 'Helyi vállalkozások', path: '/helyi-vallalkozasok', Icon: Store },
   { label: 'Termelők', path: '/producers', Icon: Leaf },
+  { label: 'Üzenetek', path: '/messages', Icon: Mail },
   { label: 'Ötletfal', path: '/otletfal', Icon: MessageCircle },
 ];
 
@@ -62,8 +63,8 @@ function SectionTitle({ children, action, onAction }: {
         </div>
       </div>
       {action && onAction && (
-        <button onClick={onAction} className="inline-flex items-center gap-1.5 text-sm font-semibold"
-          style={{ color: BURGUNDY, background: 'transparent', padding: '0.4rem 0.2rem' }}>
+        <button onClick={onAction} className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]"
+          style={{ color: BURGUNDY, background: 'transparent', padding: '0.4rem 0.35rem' }}>
           {action} <ArrowRight className="h-4 w-4" />
         </button>
       )}
@@ -93,7 +94,7 @@ export default function HomePageClean() {
           .order('created_at', { ascending: false }).limit(4),
         supabase.from('listings').select('*, seller:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at), auction:auctions(*)')
           .eq('status', 'active').eq('listing_type', 'auction')
-          .order('created_at', { ascending: false }).limit(1),
+          .order('created_at', { ascending: false }).limit(10),
         supabase.from('jobs').select('*')
           .eq('status', 'active').eq('moderation_status', 'active')
           .gt('expires_at', new Date().toISOString())
@@ -105,8 +106,11 @@ export default function HomePageClean() {
       if (!alive) return;
       setLoadError(Boolean(fresh.error || auctions.error || jobRows.error || producers.error));
       setListings((fresh.data as Listing[]) || []);
-      const firstAuction = (auctions.data as Listing[] | null)?.[0];
-      setAuction(firstAuction ? normalizeListingAuction(firstAuction) : null);
+      const liveAuction = ((auctions.data as Listing[] | null) || [])
+        .map(normalizeListingAuction)
+        .find((l) => l.auction?.status === 'active'
+          && !(l.auction.timer_started && new Date(l.auction.ends_at).getTime() <= Date.now()));
+      setAuction(liveAuction ?? null);
       setJobs((jobRows.data as Job[]) || []);
       setProducer(((producers.data as Producer[] | null)?.[0]) ?? null);
       setLoading(false);
@@ -135,7 +139,7 @@ export default function HomePageClean() {
         style={{ borderBottom: `1px solid ${LINE}` }}>
         {NAV.map(({ label, path, Icon }, i) => (
           <button key={path} onClick={() => navigate(path)}
-            className="inline-flex items-center gap-2 text-[15px]"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-lg text-[15px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]"
             style={{
               color: i === 0 ? BURGUNDY : INK, fontWeight: i === 0 ? 700 : 500,
               background: 'transparent', padding: '0.65rem 0.8rem',
@@ -154,8 +158,8 @@ export default function HomePageClean() {
       <section className="mx-auto grid w-full max-w-[1280px] items-start gap-10 px-4 pb-14 pt-10 sm:px-6 lg:grid-cols-2 lg:pt-14"
        >
         <div>
-          <p className="flex items-center gap-3 text-[13px] font-bold uppercase" style={{ color: BURGUNDY, letterSpacing: '0.28em' }}>
-            <span style={{ height: 1, width: 34, background: BURGUNDY, display: 'inline-block' }} />
+          <p className="flex items-center gap-3 text-[11px] font-bold uppercase sm:text-[13px]" style={{ color: BURGUNDY, letterSpacing: '0.18em' }}>
+            <span className="shrink-0" style={{ height: 1, width: 34, background: BURGUNDY, display: 'inline-block' }} />
             PiacPro — Magyarország piactere
           </p>
           <h1 style={{ fontFamily: SERIF, fontSize: 'clamp(2.9rem,6.2vw,5rem)', lineHeight: 1.04, fontWeight: 600, marginTop: 18 }}>
@@ -172,7 +176,7 @@ export default function HomePageClean() {
           </p>
 
           <form onSubmit={submitSearch}
-            className="mt-7 flex max-w-xl flex-col gap-2 rounded-[28px] p-2 sm:flex-row sm:items-center sm:rounded-full sm:p-1.5"
+            className="mt-7 flex max-w-xl flex-col gap-2 rounded-[28px] p-2 focus-within:ring-2 focus-within:ring-[#7a1f2b]/40 sm:flex-row sm:items-center sm:rounded-full sm:p-1.5"
             style={{ background: '#fffdf8', border: `1px solid ${LINE}`, boxShadow: '0 14px 36px rgba(90,60,30,.10)' }}>
             <label className="flex min-w-0 flex-1 items-center gap-2 px-3">
               <Search className="h-5 w-5 shrink-0" style={{ color: BURGUNDY }} />
@@ -188,7 +192,7 @@ export default function HomePageClean() {
                 className="w-full min-w-0 bg-transparent py-2.5 text-[15px] outline-none sm:w-32"
                 style={{ border: 'none', background: 'transparent' }} />
             </label>
-            <button type="submit" className="shrink-0 rounded-full px-6 py-3 font-bold text-white"
+            <button type="submit" className="min-h-[44px] shrink-0 rounded-full px-6 py-3 font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2"
               style={{ background: BURGUNDY }}>
               Keresés
             </button>
@@ -214,7 +218,7 @@ export default function HomePageClean() {
               ['Helyi', 'termelők és szakemberek'],
             ].map(([big, small], i) => (
               <div key={big} className="pr-4" style={{ borderLeft: i ? `1px solid ${LINE}` : 'none', paddingLeft: i ? 18 : 0 }}>
-                <dt style={{ fontFamily: SERIF, fontSize: 'clamp(1.15rem,4.5vw,1.55rem)', fontWeight: 600, overflowWrap: 'anywhere' }}>{big}</dt>
+                <dt style={{ fontFamily: SERIF, fontSize: 'clamp(1.05rem,3.4vw,1.55rem)', fontWeight: 600, overflowWrap: 'break-word', hyphens: 'auto' }}>{big}</dt>
                 <dd className="text-sm" style={{ color: '#6b5f52' }}>{small}</dd>
               </div>
             ))}
@@ -224,7 +228,7 @@ export default function HomePageClean() {
         <div className="relative">
           <div className="aspect-[16/10] overflow-hidden lg:aspect-[4/3]" style={{ borderRadius: 22, boxShadow: '0 30px 70px rgba(90,60,30,.22)', background: '#e9dcc3' }}>
             {heroOk ? (
-              <img src={HERO_IMAGE}
+              <img src={HERO_IMAGE} width={1600} height={1067}
                 alt="Magyar kerámia kancsó, akácméz és friss paradicsom hímzett terítőn"
                 fetchPriority="high" decoding="async"
                 className="h-full w-full object-cover"
@@ -238,14 +242,14 @@ export default function HomePageClean() {
             )}
           </div>
           <button onClick={() => navigate(producer ? `/producers/${producer.id}` : '/producers')}
-            className="absolute -bottom-5 left-4 flex max-w-[92%] items-center gap-3 rounded-2xl px-4 py-3 text-left sm:left-8"
+            className="absolute -bottom-5 left-4 flex min-h-[44px] max-w-[92%] items-center gap-3 rounded-2xl px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2 sm:left-8"
             style={{ background: '#fffdf8', border: `1px solid ${LINE}`, boxShadow: '0 18px 44px rgba(90,60,30,.18)' }}>
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
               style={{ background: '#f3e7cf', color: BURGUNDY }}>
               <Leaf className="h-5 w-5" />
             </span>
-            <span>
-              <span className="flex items-center gap-1.5 font-bold">
+            <span className="min-w-0">
+              <span className="flex items-center gap-1.5 font-bold [overflow-wrap:anywhere]">
                 {producer ? producer.name : 'Helyi termelők'}
                 {producer?.is_verified && <BadgeCheck className="h-4 w-4" style={{ color: BURGUNDY }} />}
               </span>
@@ -255,7 +259,7 @@ export default function HomePageClean() {
                   : 'Ismerd meg a környék termelőit'}
               </span>
             </span>
-            <FolkMark size={20} />
+            <span className="shrink-0"><FolkMark size={20} /></span>
           </button>
         </div>
       </section>
@@ -274,10 +278,10 @@ export default function HomePageClean() {
               <span className="font-bold" style={{ fontFamily: SERIF, color: INK }}>{meta.label}</span>
               <span className="mt-1 flex-1 text-[13px] leading-snug" style={{ color: '#6b5f52' }}>{meta.description}</span>
               <span className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-sm font-bold">
-                <button type="button" onClick={() => navigate(`/search?type=${meta.type}`)} style={{ color: BURGUNDY, background: 'transparent', padding: 0 }}>
+                <button type="button" onClick={() => navigate(`/search?type=${meta.type}`)} className="-ml-1 inline-flex min-h-[44px] items-center rounded-lg px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]" style={{ color: BURGUNDY, background: 'transparent' }}>
                   Böngészem
                 </button>
-                <button type="button" onClick={() => navigate(`/create?type=${meta.type}`)} style={{ color: '#5f1620', background: 'transparent', padding: 0 }}>
+                <button type="button" onClick={() => navigate(`/create?type=${meta.type}`)} className="inline-flex min-h-[44px] items-center rounded-lg px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]" style={{ color: '#5f1620', background: 'transparent' }}>
                   Feladom
                 </button>
               </span>
@@ -328,8 +332,8 @@ export default function HomePageClean() {
               </h3>
               <p className="text-sm" style={{ color: '#6b5f52' }}>Legfrissebb aukció</p>
             </div>
-            <button onClick={() => navigate('/auctions')} className="inline-flex items-center gap-1 text-sm font-semibold"
-              style={{ color: BURGUNDY, background: 'transparent', padding: '0.3rem 0.1rem' }}>
+            <button onClick={() => navigate('/auctions')} className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-lg px-1 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]"
+              style={{ color: BURGUNDY, background: 'transparent' }}>
               Összes aukció <ArrowRight className="h-4 w-4" />
             </button>
           </div>
@@ -337,15 +341,15 @@ export default function HomePageClean() {
             <button onClick={() => navigate(`/auction/${auction.id}`)} className="block w-full text-left"
               style={{ background: 'transparent', padding: 0, borderRadius: 16 }}>
               {auction.images?.[0] && (
-                <img src={auction.images[0]} alt={auction.title} loading="lazy" decoding="async"
+                <img src={auction.images[0]} alt={auction.title} width={640} height={400} loading="lazy" decoding="async"
                   className="mb-4 h-44 w-full object-cover" style={{ borderRadius: 16 }} />
               )}
-              <span className="block text-lg font-bold" style={{ fontFamily: SERIF }}>{auction.title}</span>
+              <span className="block text-lg font-bold [overflow-wrap:anywhere]" style={{ fontFamily: SERIF }}>{auction.title}</span>
               <span className="mt-1 block text-sm" style={{ color: '#6b5f52' }}>
                 {auction.location || 'Magyarország'}
                 {auction.auction?.bid_count ? ` • ${auction.auction.bid_count} licit` : ' • Még nincs licit – az első indítja a visszaszámlálást'}
               </span>
-              <span className="mt-3 flex items-center justify-between gap-3">
+              <span className="mt-3 flex flex-wrap items-center justify-between gap-3">
                 <span style={{ fontFamily: SERIF, fontSize: '1.6rem', fontWeight: 700, color: BURGUNDY }}>
                   {formatPrice(auction.auction?.current_price ?? auction.price)}
                 </span>
@@ -358,7 +362,7 @@ export default function HomePageClean() {
               <p className="font-bold" style={{ fontFamily: SERIF, fontSize: '1.15rem' }}>{loading ? 'Aukciók betöltése…' : loadError ? 'Az aukciók most nem tölthetők be.' : 'Még nincs élő aukció.'}</p>
               {!loading && !loadError && <p className="mt-1 text-sm" style={{ color: '#6b5f52' }}>Indítsd el az elsőt a hirdetésedből.</p>}
               {!loading && !loadError && (
-              <button type="button" onClick={() => navigate('/create-auction')} className="mt-4 rounded-full px-5 py-2.5 font-bold text-white" style={{ background: BURGUNDY }}>
+              <button type="button" onClick={() => navigate('/create-auction')} className="mt-4 min-h-[44px] rounded-full px-5 py-2.5 font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2" style={{ background: BURGUNDY }}>
                 Aukció indítása
               </button>)}
             </div>
@@ -373,8 +377,8 @@ export default function HomePageClean() {
               </h3>
               <p className="text-sm" style={{ color: '#6b5f52' }}>Friss lehetőségek</p>
             </div>
-            <button onClick={() => navigate('/jobs')} className="inline-flex items-center gap-1 text-sm font-semibold"
-              style={{ color: BURGUNDY, background: 'transparent', padding: '0.3rem 0.1rem' }}>
+            <button onClick={() => navigate('/jobs')} className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-lg px-1 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]"
+              style={{ color: BURGUNDY, background: 'transparent' }}>
               Összes állás <ArrowRight className="h-4 w-4" />
             </button>
           </div>
@@ -405,7 +409,7 @@ export default function HomePageClean() {
               <p className="font-bold" style={{ fontFamily: SERIF, fontSize: '1.15rem' }}>{loading ? 'Állások betöltése…' : loadError ? 'Az állások most nem tölthetők be.' : 'Még nincs friss állás.'}</p>
               {!loading && !loadError && <p className="mt-1 text-sm" style={{ color: '#6b5f52' }}>Munkaadóként ingyen feladhatod az elsőt.</p>}
               {!loading && !loadError && (
-              <button type="button" onClick={() => navigate('/create-job')} className="mt-4 rounded-full px-5 py-2.5 font-bold text-white" style={{ background: BURGUNDY }}>
+              <button type="button" onClick={() => navigate('/create-job')} className="mt-4 min-h-[44px] rounded-full px-5 py-2.5 font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2" style={{ background: BURGUNDY }}>
                 Állás feladása
               </button>)}
             </div>
@@ -415,7 +419,7 @@ export default function HomePageClean() {
         <div className="overflow-hidden rounded-3xl" style={{ background: '#fffdf8', border: `1px solid ${LINE}` }}>
           <div className="relative">
             {heroOk ? (
-              <img src={HERO_IMAGE} alt="Akácméz és magyar kerámia" loading="lazy" decoding="async"
+              <img src={HERO_IMAGE} width={1600} height={1067} alt="Akácméz és magyar kerámia" loading="lazy" decoding="async"
                 className="h-48 w-full object-cover" style={{ objectPosition: '78% 50%' }}
                 onError={() => setHeroOk(false)} />
             ) : (

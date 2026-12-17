@@ -58,6 +58,11 @@ globalThis.dispatchEvent = (event) => {
   return originalDispatch ? originalDispatch(event) : true;
 };
 
+// React-stub: a seo.ts csak useEffectet importál, a teszt a tiszta
+// konfigurációt ellenőrzi, nem renderel.
+const reactStub = join(tmp, 'react-stub.mjs');
+writeFileSync(reactStub, 'export function useEffect() {}\n');
+
 const prepared = new Map();
 function prepareTs(rel) {
   if (prepared.has(rel)) return prepared.get(rel);
@@ -66,6 +71,7 @@ function prepareTs(rel) {
     compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
   }).outputText;
   // Relatív importok átírása a transzpilált fájlokra (rekurzívan).
+  code = code.replace(/from\s+['"]react['"]/g, `from ${JSON.stringify(pathToFileURL(reactStub).href)}`);
   code = code.replace(/from\s+['"](\.[^'"]+)['"]/g, (match, spec) => {
     if (spec.endsWith('/supabase') || spec === './supabase') {
       return `from ${JSON.stringify(pathToFileURL(supabaseStub).href)}`;
@@ -394,6 +400,99 @@ check('sérült localStorage tartalom nem töri a listázást', () => {
   assert.equal(alerts.length, 1);
   assert.equal(alerts[0].active, false);
   globalThis.localStorage.clear();
+});
+
+
+// ── routes / featureFlags / seo / hu / utils (mag-audit) ────────────────────
+const routes = await loadTs('src/lib/routes.ts');
+const flags = await loadTs('src/lib/featureFlags.ts');
+const seo = await loadTs('src/lib/seo.ts');
+const hu = await loadTs('src/lib/hu.ts');
+const utils = await loadTs('src/lib/utils.ts');
+
+check('rejtett modulok átirányítása a regiszterben', () => {
+  assert.equal(routes.LEGACY_REDIRECTS['/discover'], '/search');
+  assert.equal(routes.LEGACY_REDIRECTS['/shops'], '/helyi-vallalkozasok');
+  assert.equal(routes.LEGACY_REDIRECTS['/donations'], '/');
+  assert.equal(routes.LEGACY_REDIRECTS['/forum'], '/otletfal');
+  assert.equal(routes.LEGACY_REDIRECTS['/vedelem'], '/');
+  assert.equal(routes.LEGACY_REDIRECTS['/piac-ai'], '/');
+  assert.equal(routes.LEGACY_REDIRECTS['/ai-assistant'], '/');
+  assert.equal(routes.APP_ROUTES.privacy, '/adatvedelem');
+  // A zászlók és az átirányítások nem mondanak ellent egymásnak.
+  assert.equal(flags.FEATURES.donations, false);
+  assert.equal(flags.FEATURES.forum, false);
+  assert.equal(flags.FEATURES.shops, false);
+  assert.equal(flags.FEATURES.protection, false);
+  assert.equal(flags.FEATURES.discover, false);
+  assert.equal(flags.FEATURES.piacAiPage, false);
+});
+check('isKnownAppPath: élő és régi útvonal igen, kitalált nem', () => {
+  assert.equal(routes.isKnownAppPath('/'), true);
+  assert.equal(routes.isKnownAppPath('/adatvedelem'), true);
+  assert.equal(routes.isKnownAppPath('/adatvedelem/'), true);
+  assert.equal(routes.isKnownAppPath('/listing/abc-123'), true);
+  assert.equal(routes.isKnownAppPath('/shops/valami'), true);
+  assert.equal(routes.isKnownAppPath('/nincs-ilyen'), false);
+  assert.equal(routes.isKnownAppPath('/listing/'), true); // listára irányít, nem 404
+});
+check('SEO: zárt oldal noindex, nyilvános indexelhető, kanonikus út megvan', () => {
+  assert.equal(seo.SEO_PAGES.admin.noindex, true);
+  assert.equal(seo.SEO_PAGES.messages.noindex, true);
+  assert.equal(seo.SEO_PAGES.favorites.noindex, true);
+  assert.equal(seo.SEO_PAGES.privacy.path, '/adatvedelem');
+  assert.ok(!seo.SEO_PAGES.privacy.noindex);
+  assert.ok(!seo.SEO_PAGES.rules.noindex);
+  assert.equal(seo.seoForRouteWithoutOwnMeta('/piac-ai').noindex, true);
+  assert.equal(seo.seoForRouteWithoutOwnMeta('/profile/abc').noindex, true);
+  assert.equal(seo.seoForRouteWithoutOwnMeta('/search'), null); // saját meta
+});
+check('hu fordítás: auth hibák magyarul, ismeretlen nem angolul szivárog', () => {
+  assert.match(hu.translateMessage('Invalid login credentials'), /Hibás e-mail/);
+  assert.match(hu.translateMessage('user_banned'), /le van tiltva/);
+  assert.match(hu.translateMessage('Password should be at least 6 characters'), /10 karakter/);
+  assert.doesNotMatch(hu.translateMessage('Some totally unknown backend failure'), /unknown backend/);
+  assert.equal(hu.translateStatus('active'), 'Aktív');
+  assert.equal(hu.translateStatus('valami_uj_kod'), 'Ismeretlen státusz');
+});
+check('utils: ár/idő/online érvénytelen adatra sem mutat NaN-t', () => {
+  assert.match(utils.formatPrice(12000), /12\s?000 Ft/);
+  assert.equal(utils.formatPrice(Number.NaN), '— Ft');
+  assert.equal(utils.formatPrice(Number.POSITIVE_INFINITY), '— Ft');
+  assert.equal(utils.formatRelativeTime('nem-dátum'), 'Ismeretlen időpont');
+  assert.equal(utils.getOnlineStatus('nem-dátum'), 'offline');
+  assert.equal(utils.getOnlineStatus(null), 'offline');
+  assert.equal(utils.getOnlineStatus(new Date(Date.now() + 3600000).toISOString()), 'offline');
+  assert.equal(utils.getOnlineStatus(new Date().toISOString()), 'online');
+});
+check('settlements ékezet nélküli keresés és érvénytelen koordináta', () => {
+  assert.equal(settlements.findSettlement('esztergom')?.name, 'Esztergom');
+  assert.equal(settlements.findSettlement('Kesztolc')?.name, 'Kesztölc');
+  assert.equal(settlements.findSettlement(''), undefined);
+  assert.ok(Number.isNaN(settlements.distanceKm({ lat: Number.NaN, lng: 18 }, { lat: 47, lng: 18 })));
+});
+check('rank NaN/tört statisztikára is a küszöb szerint dönt', () => {
+  assert.equal(rank.deriveRankLevel({ total_sales: Number.NaN, total_reviews: 'sok' }), 1);
+  assert.equal(rank.deriveRankLevel({ total_sales: 4.9, total_reviews: 9 }), 1);
+  assert.equal(rank.deriveRankLevel({ total_sales: 50, positive_ratio: 150 }), 5);
+  assert.match(rank.nextRankHint({ total_sales: 50, total_reviews: 10, positive_ratio: 89.6 }), /90%/);
+});
+check('robots/sitemap/jogi oldal konzisztencia (fájlszinten)', () => {
+  const robots = readFileSync(join(root, 'public/robots.txt'), 'utf8');
+  const sitemap = readFileSync(join(root, 'public/sitemap.xml'), 'utf8');
+  const rules = readFileSync(join(root, 'src/pages/RulesPage.tsx'), 'utf8');
+  for (const hidden of ['/shops', '/donations', '/forum', '/vedelem', '/piac-ai']) {
+    assert.ok(robots.includes(`Disallow: ${hidden}`), `robots: ${hidden}`);
+    assert.ok(!sitemap.includes(`piacpro.hu${hidden}`), `sitemap ne ígérje: ${hidden}`);
+  }
+  assert.ok(sitemap.includes('https://piacpro.hu/adatvedelem'));
+  assert.ok(sitemap.includes('https://piacpro.hu/rules'));
+  // Nem valós support postafiók nem szerepelhet kapcsolatként.
+  assert.ok(!rules.includes('mailto:support@piacpro.hu'));
+  assert.ok(!rules.includes('support@piacpro.hu'));
+  assert.ok(rules.includes('[KITÖLTENDŐ'));
+  assert.ok(rules.includes('Vörös Gergely'));
+  assert.ok(rules.includes('2517 Kesztölc, Széchenyi István 30'));
 });
 
 console.log(`\n${passed} teszt rendben.`);

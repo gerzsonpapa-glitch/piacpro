@@ -81,8 +81,9 @@ function cleanPrice(value: unknown): string {
 }
 
 function cleanRadius(value: unknown): number {
+  if (value == null || value === '') return 25;
   const radius = Number(value);
-  return Number.isFinite(radius) ? Math.min(200, Math.max(1, Math.round(radius))) : 25;
+  return Number.isFinite(radius) && radius > 0 ? Math.min(200, Math.max(1, Math.round(radius))) : 25;
 }
 
 function cleanCreatedAt(value: unknown): string {

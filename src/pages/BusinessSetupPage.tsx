@@ -151,9 +151,11 @@ export default function BusinessSetupPage() {
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [coverFile, setCoverFile] = useState<File | null>(null);
+  const [logoCleared, setLogoCleared] = useState(false);
+  const [coverCleared, setCoverCleared] = useState(false);
   const [activeTab, setActiveTab] = useState<'info' | 'apply'>('info');
 
-  useEffect(() => { setMyBusiness(null); setApplication(null); setForm(EMPTY_FORM); setLogoFile(null); setCoverFile(null); if (authLoading) return; if (user) load(user.id); else setLoading(false); }, [user?.id, authLoading]);
+  useEffect(() => { setMyBusiness(null); setApplication(null); setForm(EMPTY_FORM); setLogoFile(null); setCoverFile(null); setLogoCleared(false); setCoverCleared(false); if (authLoading) return; if (user) load(user.id); else setLoading(false); }, [user?.id, authLoading]);
 
   async function load(uid = user?.id) {
     if (!uid) return;
@@ -205,6 +207,7 @@ export default function BusinessSetupPage() {
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     if (!user || saving) return;
+    if (loadError) { showToast('error', 'Hiba', 'Az adatok betöltése nem sikerült — frissítsd az oldalt mentés előtt.'); return; }
     if (myBusiness && myBusiness.owner_id !== user.id) { showToast('error', 'Hiba', 'Ez a vállalkozás nem a te fiókodhoz tartozik.'); return; }
     if (form.name.trim().length < 2) { showToast('error', 'Hiba', 'A vállalkozás neve kötelező.'); return; }
     if (form.contactEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.contactEmail.trim())) { showToast('error', 'Hiba', 'Adj meg érvényes e-mail-címet, vagy hagyd üresen.'); return; }
@@ -250,6 +253,8 @@ export default function BusinessSetupPage() {
 
     if (bizId) {
       const updates: Partial<LocalBusiness> = {};
+      if (logoCleared && !logoFile) updates.logo_url = null;
+      if (coverCleared && !coverFile) updates.cover_url = null;
       let imageFailed = false;
       if (logoFile) {
         const url = await uploadImage(logoFile, `${bizId}/logo`);
@@ -268,6 +273,22 @@ export default function BusinessSetupPage() {
     showToast('success', myBusiness ? 'Mentve' : 'Létrehozva', myBusiness ? 'Vállalkozásod frissítve.' : 'Vállalkozásod sikeresen regisztrálva!');
     await load();
     setSaving(false);
+  }
+
+  async function handleDeleteBusiness() {
+    if (!user || !myBusiness || myBusiness.owner_id !== user.id || saving) return;
+    if (!confirm('Biztosan törlöd a vállalkozásod profilját? A termékek és szolgáltatások is törlődnek. Ez visszavonhatatlan.')) return;
+    setSaving(true);
+    const { data: deleted, error } = await supabase.from('local_businesses').delete().eq('id', myBusiness.id).eq('owner_id', user.id).select('id');
+    if (error || !deleted?.length) {
+      setSaving(false);
+      showToast('error', 'Hiba', 'A törlés nem történt meg. Kérjük, próbáld újra.');
+      return;
+    }
+    await supabase.from('profiles').update({ is_business_owner: false }).eq('id', user.id);
+    setSaving(false);
+    showToast('success', 'Törölve', 'A vállalkozás profilja törölve.');
+    navigate('/helyi-vallalkozasok');
   }
 
   async function handleApply(message: string, type: BusinessType) {
@@ -351,30 +372,35 @@ export default function BusinessSetupPage() {
       {/* ── Apply / Status tab ── */}
       {myBusiness && activeTab === 'apply' && (
         <div className="space-y-4">
-          {application ? (
+          {application && application.status !== 'rejected' ? (
             <div className="glass rounded-3xl p-6 space-y-3">
               <div className={`w-12 h-12 rounded-2xl flex items-center justify-center mx-auto ${
                 application.status === 'approved' ? 'bg-[#7a1f2b]/15' :
-                application.status === 'rejected' ? 'bg-red-500/15' : 'bg-amber-500/15'
+                (application.status as string) === 'rejected' ? 'bg-red-500/15' : 'bg-amber-500/15'
               }`}>
                 {application.status === 'approved' ? <CheckCircle className="w-6 h-6 text-[#7a1f2b]" /> :
-                 application.status === 'rejected' ? <AlertCircle className="w-6 h-6 text-red-400" /> :
+                 (application.status as string) === 'rejected' ? <AlertCircle className="w-6 h-6 text-red-400" /> :
                  <Clock className="w-6 h-6 text-amber-400" />}
               </div>
               <div className="text-center">
                 <p className="font-semibold text-zinc-100">
                   {application.status === 'approved' ? 'Ellenőrzött vállalkozás' :
-                   application.status === 'rejected' ? 'Kérelem elutasítva' : 'Kérelem elbírálás alatt'}
+                   (application.status as string) === 'rejected' ? 'Kérelem elutasítva' : 'Kérelem elbírálás alatt'}
                 </p>
                 <p className="text-zinc-500 text-sm mt-1">
                   {application.status === 'approved' ? 'Vállalkozásod "Ellenőrzött" jelzést kapott.' :
-                   application.status === 'rejected' ? 'A kérelem nem felelt meg a feltételeknek.' :
+                   (application.status as string) === 'rejected' ? 'A kérelem nem felelt meg a feltételeknek.' :
                    'A kérelem állapota ezen az oldalon követhető.'}
                 </p>
               </div>
             </div>
           ) : (
-            <VerificationRequest onSubmit={handleApply} businessType={myBusiness.business_type} />
+            <div className="space-y-3">
+              {application?.status === 'rejected' && (
+                <p role="status" className="glass rounded-2xl p-4 text-sm text-[#b42318]">A korábbi ellenőrzési kérelmed elutasítva. Új bemutatkozással újra kérheted.</p>
+              )}
+              <VerificationRequest onSubmit={handleApply} businessType={myBusiness.business_type} />
+            </div>
           )}
         </div>
       )}
@@ -443,14 +469,14 @@ export default function BusinessSetupPage() {
               <ImageUploader
                 label="Logó / Profilkép"
                 value={myBusiness?.logo_url || null}
-                onFile={setLogoFile}
-                onClear={() => setLogoFile(null)}
+                onFile={(file) => { setLogoFile(file); setLogoCleared(false); }}
+                onClear={() => { setLogoFile(null); setLogoCleared(true); }}
               />
               <ImageUploader
                 label="Borítókép"
                 value={myBusiness?.cover_url || null}
-                onFile={setCoverFile}
-                onClear={() => setCoverFile(null)}
+                onFile={(file) => { setCoverFile(file); setCoverCleared(false); }}
+                onClear={() => { setCoverFile(null); setCoverCleared(true); }}
               />
             </div>
           </div>
@@ -511,7 +537,7 @@ export default function BusinessSetupPage() {
           </div>
 
           <div className="flex gap-3">
-            <button type="submit" disabled={saving || form.name.trim().length < 2}
+            <button type="submit" disabled={saving || loadError || form.name.trim().length < 2}
               className="flex-1 py-4 glass-pill-active text-[#d4af37] font-semibold rounded-2xl transition-all hover:scale-[1.01] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2">
               <Save className="w-5 h-5" />{saving ? 'Mentés…' : myBusiness ? 'Változások mentése' : 'Vállalkozás létrehozása'}
             </button>
@@ -520,6 +546,12 @@ export default function BusinessSetupPage() {
               Mégse
             </button>
           </div>
+          {myBusiness && (
+            <button type="button" onClick={handleDeleteBusiness} disabled={saving}
+              className="w-full py-3 rounded-2xl font-medium text-sm text-[#b42318] bg-red-500/10 hover:bg-red-500/15 border border-red-500/20 disabled:opacity-50 flex items-center justify-center gap-2">
+              <Trash2 className="w-4 h-4" /> Vállalkozás profiljának törlése
+            </button>
+          )}
         </form>
       )}
     </div>

@@ -41,7 +41,8 @@ export default function CreateAuctionPage() {
     if (authLoading) return;
     if (!user) { navigate('/login?next=/create-auction'); return; }
     supabase.from('categories').select('*').order('sort_order')
-      .then(({ data, error }) => { setCategories(data || []); setCategoriesError(Boolean(error)); });
+      .then(({ data, error }) => { setCategories(data || []); setCategoriesError(Boolean(error)); },
+        () => { setCategories([]); setCategoriesError(true); });
   }, [user, authLoading]);
 
   async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {

@@ -436,7 +436,7 @@ function OrderModal({ cart, producer, onClose, onSent }: {
     sum + (item.product.price != null ? item.product.price * item.quantity : 0), 0);
 
   async function send() {
-    if (!user) return;
+    if (!user || sending || user.id === producer.user_id || cart.length === 0) return;
     setSending(true);
 
     // Build message text
@@ -592,7 +592,15 @@ function ProductModal({
   }
 
   async function save() {
+    if (!user) { showToast('error', 'Bejelentkezés szükséges'); return; }
+    if (saving) return;
     if (!form.name.trim()) { showToast('error', 'Add meg a termék nevét'); return; }
+    const priceValue = form.price ? Number(form.price) : null;
+    const stockValue = form.stock_quantity ? Number(form.stock_quantity) : null;
+    if ((priceValue != null && (!Number.isFinite(priceValue) || priceValue < 0)) || (stockValue != null && (!Number.isFinite(stockValue) || stockValue < 0))) {
+      showToast('error', 'Érvénytelen ár vagy készlet', 'Az ár és a készlet csak nullánál nem kisebb szám lehet.');
+      return;
+    }
     setSaving(true);
 
     // Upload new images
@@ -604,17 +612,20 @@ function ProductModal({
       const url = await uploadImage(file, path);
       if (url) uploadedUrls.push(url);
     }
+    if (uploadedUrls.length < form.newImageFiles.length) {
+      showToast('error', 'Nem minden kép töltődött fel', 'A termék a feltöltött képekkel mentődik; a hiányzót próbáld újra.');
+    }
 
     const images = [...form.existingImages, ...uploadedUrls];
     const payload = {
       producer_id: producerId,
       name: form.name.trim(),
       description: form.description.trim(),
-      price: form.price ? parseFloat(form.price) : null,
+      price: priceValue,
       unit: form.unit.trim() || 'db',
       category_tag: form.category_tag || null,
       stock_note: form.stock_note.trim() || null,
-      stock_quantity: form.stock_quantity ? parseFloat(form.stock_quantity) : null,
+      stock_quantity: stockValue,
       is_seasonal: form.is_seasonal,
       is_fresh_harvest: form.is_fresh_harvest,
       is_available: form.is_available,
@@ -623,7 +634,7 @@ function ProductModal({
 
     let error;
     if (product) {
-      ({ error } = await supabase.from('producer_products').update(payload).eq('id', product.id));
+      ({ error } = await supabase.from('producer_products').update(payload).eq('id', product.id).eq('producer_id', producerId));
     } else {
       ({ error } = await supabase.from('producer_products').insert(payload));
     }
@@ -778,7 +789,13 @@ function ProfileEditModal({ producer, onClose, onSaved }: {
   }
 
   async function save() {
-    if (!form.name.trim()) { showToast('error', 'Add meg a termelő nevét'); return; }
+    if (!user || user.id !== producer.user_id) { showToast('error', 'Ez a profil nem a tiéd.'); return; }
+    if (saving) return;
+    if (form.name.trim().length < 2) { showToast('error', 'Add meg a termelő nevét'); return; }
+    if (form.contact_email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.contact_email.trim())) {
+      showToast('error', 'Adj meg érvényes e-mail-címet, vagy hagyd üresen.');
+      return;
+    }
     setSaving(true);
 
     let avatar_url = producer.avatar_url;
@@ -789,30 +806,32 @@ function ProfileEditModal({ producer, onClose, onSaved }: {
       const path = `${user!.id}/avatar.${ext}`;
       const url = await uploadImage(avatarFile, path);
       if (url) avatar_url = url;
+      else showToast('error', 'A profilkép nem töltődött fel', 'A többi adat mentődik; a képet próbáld újra.');
     }
     if (coverFile) {
       const ext = coverFile.name.split('.').pop();
       const path = `${user!.id}/cover.${ext}`;
       const url = await uploadImage(coverFile, path);
       if (url) cover_url = url;
+      else showToast('error', 'A borítókép nem töltődött fel', 'A többi adat mentődik; a képet próbáld újra.');
     }
 
-    const { error } = await supabase.from('producers').update({
+    const { data: updatedProducer, error } = await supabase.from('producers').update({
       name: form.name.trim(),
       bio: form.bio.trim(),
       location: locationVal.display || locationVal.city || producer.location,
       lat: locationVal.lat ?? producer.lat,
       lng: locationVal.lng ?? producer.lng,
-      contact_phone: form.contact_phone || null,
-      contact_email: form.contact_email || null,
+      contact_phone: form.contact_phone.trim() || null,
+      contact_email: form.contact_email.trim() || null,
       categories: form.categories,
       is_available_today: form.is_available_today,
       avatar_url,
       cover_url,
-    }).eq('id', producer.id);
+    }).eq('id', producer.id).eq('user_id', user.id).select('id');
 
     setSaving(false);
-    if (error) { showToast('error', 'Hiba', 'Kérjük, próbáld újra pár perc múlva.'); return; }
+    if (error || !updatedProducer?.length) { showToast('error', 'Hiba', 'A mentés nem történt meg: a profil nem található vagy nem a tiéd.'); return; }
     showToast('success', 'Profil frissítve');
     onSaved();
     onClose();
@@ -1008,7 +1027,7 @@ export default function ProducerProfilePage() {
   }, [producerId, isOwner, products]);
 
   useEffect(() => {
-    if (!producerId || isOwner) return;
+    if (!producerId || isOwner || !cartHydratedRef.current) return;
     saveStoredCart(producerId, cart.map((c) => ({ productId: c.product.id, quantity: c.quantity })));
   }, [cart, producerId, isOwner]);
 
@@ -1033,8 +1052,10 @@ export default function ProducerProfilePage() {
   }
 
   async function deleteProduct(productId: string) {
-    const { error } = await supabase.from('producer_products').delete().eq('id', productId);
-    if (error) { showToast('error', 'Hiba', 'Kérjük, próbáld újra pár perc múlva.'); return; }
+    if (!producer || !isOwner) return;
+    if (!confirm('Biztosan törlöd ezt a terméket?')) return;
+    const { data: deleted, error } = await supabase.from('producer_products').delete().eq('id', productId).eq('producer_id', producer.id).select('id');
+    if (error || !deleted?.length) { showToast('error', 'Hiba', 'A törlés nem történt meg. Kérjük, próbáld újra.'); return; }
     setProducts((prev) => prev.filter((p) => p.id !== productId));
     showToast('success', 'Termék törölve');
   }

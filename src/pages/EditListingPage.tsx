@@ -6,6 +6,7 @@ import type { Category, Listing } from '../lib/types';
 import { HUNGARIAN_COUNTIES } from '../lib/utils';
 import { hungarianCategoryLabel } from '../lib/categoryLabels';
 import { findSettlement } from '../lib/settlements';
+import { validateCommunityListing } from '../lib/community';
 import { IMAGE_ACCEPT, VIDEO_ACCEPT, imageExtension, validateImageFiles, validateVideoFile, videoExtension } from '../lib/uploadValidation';
 import { Upload, X, MapPin, Tag, FileText, Phone, Mail, Save, Truck, Package, Handshake, Video, Play } from 'lucide-react';
 import PiacLogo from '../components/PiacLogo';
@@ -73,7 +74,7 @@ export default function EditListingPage() {
   useEffect(() => {
     if (authLoading) return;
     if (!user) { navigate(`/login?next=${encodeURIComponent(`/edit-listing/${id}`)}`); return; }
-    if (!id) return;
+    if (!id) { setNotFound(true); setPageLoading(false); return; }
 
     Promise.all([
       supabase.from('listings').select('*').eq('id', id).maybeSingle(),
@@ -91,12 +92,13 @@ export default function EditListingPage() {
       {
         const raw = listingData.location || '';
         const commaIdx = raw.lastIndexOf(', ');
-        if (commaIdx > -1) {
-          setLocationCity(raw.slice(0, commaIdx));
-          setLocationCounty(raw.slice(commaIdx + 2));
+        const suffix = commaIdx > -1 ? raw.slice(commaIdx + 2) : raw;
+        if ((HUNGARIAN_COUNTIES as readonly string[]).includes(suffix)) {
+          setLocationCounty(suffix);
+          setLocationCity(commaIdx > -1 ? raw.slice(0, commaIdx) : '');
         } else {
-          setLocationCounty(raw);
-          setLocationCity('');
+          setLocationCounty('');
+          setLocationCity(raw);
         }
       }
       setPhone(listingData.phone || '');
@@ -162,9 +164,23 @@ export default function EditListingPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!user || !listing || listing.seller_id !== user.id || loading || uploading || uploadingVideo) return;
-    const priceValue = Number(price);
-    if (!title.trim() || !categoryId || !locationCounty || !Number.isFinite(priceValue) || priceValue < 0 || !Number.isInteger(priceValue)) {
-      setError('Add meg a termék nevét, a kategóriát, a megyét és egy egész forintösszeget (0 = ingyenes).');
+    if (listing.listing_type === 'auction') {
+      setError('Aukciós hirdetés itt nem szerkeszthető, mert az ár és a licitállapot az aukcióhoz tartozik.');
+      return;
+    }
+    if (listing.status === 'deleted') {
+      setError('Törölt hirdetés nem szerkeszthető.');
+      return;
+    }
+    const categoryOptional = listing.listing_type === 'help' || listing.listing_type === 'lost' || listing.listing_type === 'event';
+    const priceValue = listing.listing_type === 'free' ? 0 : Number(price);
+    const typeError = validateCommunityListing(listing.listing_type ?? 'regular', priceValue);
+    if (!title.trim() || (!categoryId && !categoryOptional) || !locationCounty || !Number.isFinite(priceValue) || priceValue < 0 || !Number.isInteger(priceValue) || typeError) {
+      setError(typeError ?? 'Add meg a címet, a kategóriát, a megyét és egy egész forintösszeget (0 = ingyenes).');
+      return;
+    }
+    if (contactEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail.trim())) {
+      setError('Adj meg érvényes e-mail-címet, vagy hagyd üresen.');
       return;
     }
     setLoading(true);
@@ -185,14 +201,19 @@ export default function EditListingPage() {
         negotiable,
         delivery_options: selectedDelivery,
         settlement: settlement?.name ?? (locationCity.trim() || null),
-        latitude: settlement?.lat ?? null,
-        longitude: settlement?.lng ?? null,
+        lat: settlement?.lat ?? null,
+        lng: settlement?.lng ?? null,
         updated_at: new Date().toISOString(),
     };
-    let { error: updateError } = await supabase.from('listings').update(payload).eq('id', listing.id).eq('seller_id', user.id);
-    if (updateError && /settlement|latitude|longitude|column|schema cache/i.test(updateError.message || '')) {
-      const { settlement: _s, latitude: _lat, longitude: _lng, ...rest } = payload;
-      ({ error: updateError } = await supabase.from('listings').update(rest).eq('id', listing.id).eq('seller_id', user.id));
+    let { data: updatedRows, error: updateError } = await supabase.from('listings').update(payload).eq('id', listing.id).eq('seller_id', user.id).select('id');
+    if (updateError && /settlement|\blat\b|\blng\b|column|schema cache/i.test(updateError.message || '')) {
+      const { settlement: _s, lat: _lat, lng: _lng, ...rest } = payload;
+      ({ data: updatedRows, error: updateError } = await supabase.from('listings').update(rest).eq('id', listing.id).eq('seller_id', user.id).select('id'));
+    }
+    if (!updateError && !updatedRows?.length) {
+      setError('A mentés nem történt meg: a hirdetés nem található vagy nem a tiéd.');
+      setLoading(false);
+      return;
     }
 
     if (updateError) {
@@ -208,7 +229,9 @@ export default function EditListingPage() {
       <div className="text-center py-20 px-4">
         <div className="mx-auto mb-4 flex justify-center"><PiacLogo variant="icon" alt="" className="h-16 w-16 rounded-2xl object-cover" /></div>
         <p role={loadError ? 'alert' : undefined} className="text-lg font-medium">{loadError ? 'A hirdetés betöltése nem sikerült.' : 'Ez a hirdetés nem található vagy nem a tiéd.'}</p>
-        <button type="button" onClick={() => window.location.reload()} className="mt-4 rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">{loadError ? 'Újrapróbálom' : 'Oldal frissítése'}</button>
+        {loadError
+          ? <button type="button" onClick={() => window.location.reload()} className="mt-4 rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Újrapróbálom</button>
+          : <button type="button" onClick={() => navigate('/search')} className="mt-4 rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Hirdetések böngészése</button>}
       </div>
     );
   }
@@ -321,7 +344,7 @@ export default function EditListingPage() {
           <label htmlFor="edit-price" className="block text-sm font-medium text-zinc-300 mb-1.5">
             <span className="mr-1 font-bold text-[#7a1f2b]">Ft</span>Ár
           </label>
-          <input id="edit-price" type="number" inputMode="numeric" step="1" value={price} onChange={(e) => setPrice(e.target.value)} required min="0"
+          <input id="edit-price" type="number" inputMode="numeric" step="1" value={listing?.listing_type === 'free' ? '0' : price} onChange={(e) => setPrice(e.target.value)} required min="0" disabled={listing?.listing_type === 'free'}
             className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none transition-all" />
         </div>
 

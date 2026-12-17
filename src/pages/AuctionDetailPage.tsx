@@ -390,8 +390,12 @@ export default function AuctionDetailPage() {
 
   async function handleBidSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const val = parseFloat(bidAmount);
-    if (!isNaN(val)) await placeBid(val);
+    const val = Number(bidAmount);
+    if (!bidAmount.trim() || !Number.isFinite(val)) {
+      setBidError('Adj meg érvényes, egész forintösszeget.');
+      return;
+    }
+    await placeBid(val);
   }
 
   if (loading || authLoading) {
@@ -409,7 +413,7 @@ export default function AuctionDetailPage() {
     );
   }
 
-  if (!listing || !listing.auction) {
+  if (!listing || !listing.auction || listing.status === 'deleted') {
     return (
       <div className="text-center py-20 px-4">
         <div className="mx-auto mb-4 flex justify-center"><PiacLogo variant="icon" alt="" className="h-16 w-16 rounded-2xl object-cover" /></div>
@@ -428,7 +432,7 @@ export default function AuctionDetailPage() {
   const images = listing.images?.length ? listing.images : [];
   const isOwner = !!user && user.id === listing.seller_id;
   const timerExpired = auction.timer_started && new Date(auction.ends_at) <= new Date();
-  const canBid = auction.status === 'active' && !isOwner && !!user && !timerExpired;
+  const canBid = auction.status === 'active' && listing.status === 'active' && !isOwner && !!user && !timerExpired;
   const hasBids = (auction.bid_count ?? bids.length) > 0;
   const minNextBid = hasBids ? auction.current_price + auction.min_bid_increment : auction.current_price;
 

@@ -4007,3 +4007,113 @@ body { overflow-x: clip; }
 @media (hover: none) {
   .piac-listing-card:hover { transform: none !important; box-shadow: 0 10px 30px rgba(90,60,30,.08) !important; }
 }
+
+/* ── 100% kör vizuális polír (2026-12-17): zöld/sötét maradványok zárása ──
+   Csak felülírás a fájl végén; a korábbi rétegekhez nem nyúlunk.
+   Elefántcsont #f7f1e7 · grafit #211d1a · bordó #7a1f2b · vonal #e3d5bd. */
+:root{
+  --piac-accent:#7a1f2b; --piac-accent-2:#5f1620;
+  --piac-bg:#f7f1e7; --piac-surface:#fffdf8;
+  --piac-glass:rgba(255,253,248,.92); --piac-gold:#a9824b;
+  --world-bg:#f7f1e7; --world-cyan:#7a1f2b; --world-neon:#7a1f2b;
+}
+/* Háttér-rétegek: zöld fátyol és rács helyett alig látható bordó/arany */
+body::before{background:
+  radial-gradient(ellipse 120% 60% at 15% -10%, rgba(122,31,43,.045) 0%, transparent 55%),
+  radial-gradient(ellipse 80% 50% at 85% 10%, rgba(169,130,75,.05) 0%, transparent 50%),
+  radial-gradient(ellipse 100% 70% at 50% 110%, rgba(122,31,43,.03) 0%, transparent 55%)}
+body::after{background-image:
+  linear-gradient(rgba(122,31,43,.016) 1px, transparent 1px),
+  linear-gradient(90deg, rgba(122,31,43,.016) 1px, transparent 1px)}
+/* Sötét panel-osztályok, amiket a korábbi körök nem írtak felül */
+.piac-glass-panel,.home-hero-dock .piac-glass-panel,.piac-rec-card,
+.world-system-menu,.world-ai-panel,.home-live-pulse-bar__inner,
+.city-pin-preview,.glass-nav,.glass-bottom,.holo-panel,.quarter-card{
+  background:#fffdf8!important;border:1px solid #e3d5bd!important;
+  color:#211d1a!important;box-shadow:0 14px 36px rgba(90,60,30,.10)!important;
+  backdrop-filter:none!important}
+.piac-page-shell{background:#f7f1e7!important}
+.home-live-pulse-bar__dot{background:#7a1f2b!important;box-shadow:0 0 8px rgba(122,31,43,.45)!important}
+.home-live-pulse-bar__text strong{color:#211d1a!important}
+.city-pin-preview__price{color:#7a1f2b!important}
+.city-pin-preview__loading,.city-pin-preview__empty{color:#6b5f52!important}
+/* Neon/glow/gradient segédosztályok semlegesítése */
+.neon-green,.neon-blue,.neon-purple,.neon-amber,.neon-pink,.piac-neon-text{
+  color:#7a1f2b!important;text-shadow:none!important}
+.glow-green,.glow-blue,.glow-purple,.glow-amber{box-shadow:0 10px 30px rgba(90,60,30,.12)!important}
+.text-gradient-green,.text-gradient-blue,.text-gradient-purple{
+  background:linear-gradient(135deg,#7a1f2b,#5f1620)!important;
+  -webkit-background-clip:text!important;background-clip:text!important}
+.text-gradient-gold{background:linear-gradient(135deg,#8a6d3b,#a9824b)!important;
+  -webkit-background-clip:text!important;background-clip:text!important}
+.premium-badge{background:#f3e7cf!important;border:1px solid #e3d5bd!important;
+  box-shadow:none!important;color:#5f1620!important}
+.world-entry-cta,.piac-city-search-btn,.world-ai-fab{
+  background:#7a1f2b!important;color:#fff!important;
+  box-shadow:0 14px 36px rgba(90,60,30,.22)!important;border-color:#7a1f2b!important}
+.piac-city-search:focus-within{border-color:rgba(122,31,43,.45)!important;
+  box-shadow:0 0 0 3px rgba(122,31,43,.12)!important}
+/* Zöld utility-osztályok más körök fájljaiban (szóköz-trükk: csak alap-, nem hover-variáns) */
+[class^="text-[#0e6b4f]"],[class*=" text-[#0e6b4f]"],
+[class^="text-[#35a37c]"],[class*=" text-[#35a37c]"],
+[class^="text-[#159a6c]"],[class*=" text-[#159a6c]"]{color:#7a1f2b!important}
+[class*="hover:text-[#35a37c]"]:hover,[class*="hover:text-[#0e6b4f]"]:hover{color:#5f1620!important}
+[class^="border-[#0e6b4f]"],[class*=" border-[#0e6b4f]"],
+[class^="border-[#35a37c]"],[class*=" border-[#35a37c]"]{border-color:rgba(122,31,43,.35)!important}
+[class*="hover:border-[#0e6b4f]"]:hover{border-color:rgba(122,31,43,.5)!important}
+[class*="ring-[#0e6b4f]"],[class*="ring-[#35a37c]"]{--tw-ring-color:rgba(122,31,43,.4)!important}
+[class*="from-[#0e6b4f]"]{--tw-gradient-from:#7a1f2b var(--tw-gradient-from-position)!important;
+  --tw-gradient-to:rgba(122,31,43,0) var(--tw-gradient-to-position)!important}
+[class*="to-[#35a37c]"],[class*="to-[#0e6b4f]"]{--tw-gradient-to:#5f1620 var(--tw-gradient-to-position)!important}
+/* Áttetsző zöld hátterek: korábban tömör bordóvá váltak fehér szöveggel —
+   most bordó tónus, a szövegszín marad az elemé (zöld szöveg fent bordó lett) */
+[class][class^="bg-[#0e6b4f]/"],[class][class*=" bg-[#0e6b4f]/"],
+[class][class^="bg-[#35a37c]/"],[class][class*=" bg-[#35a37c]/"]{
+  background:rgba(122,31,43,.09)!important;color:#5f1620!important;border-color:rgba(122,31,43,.25)!important}
+[class*="hover:bg-[#0e6b4f]/"]:hover,[class*="hover:bg-[#35a37c]/"]:hover{
+  background:rgba(122,31,43,.16)!important}
+.group:hover [class*="group-hover:bg-[#0e6b4f]/"]{background:rgba(122,31,43,.16)!important}
+/* Sötét utility felületek: belső fehér/világos szöveg ne tűnjön el elefántcsonton */
+[class*="bg-zinc-8"],[class*="bg-zinc-9"],[class*="bg-slate-8"],[class*="bg-slate-9"],
+[class*="bg-gray-8"],[class*="bg-gray-9"]{background:#fffaf0!important;color:#2b2118!important}
+[class*="bg-zinc-8"] .text-white,[class*="bg-zinc-9"] .text-white,
+[class*="bg-slate-8"] .text-white,[class*="bg-slate-9"] .text-white,
+[class*="bg-gray-8"] .text-white,[class*="bg-gray-9"] .text-white{color:#211d1a!important}
+.bg-zinc-50,.bg-zinc-100{background:#f7f1e7!important}
+.bg-zinc-200{background:#f3e7cf!important}
+.border-zinc-200,.border-zinc-100{border-color:#e3d5bd!important}
+.text-zinc-400,.text-zinc-500{color:#6b5f52!important}
+.text-zinc-600{color:#5c5145!important}
+.text-zinc-700,.text-zinc-800,.text-zinc-900{color:#211d1a!important}
+/* Láblécben bordó gomb/link felirata fehér (footer * sötétre festette) */
+footer button[class*="bg-[#7a1f2b]"],footer a[class*="bg-[#7a1f2b]"],
+footer button[class*="bg-[#7a1f2b]"] *,footer a[class*="bg-[#7a1f2b]"] *{color:#fff!important}
+/* Select: világos legördülő + bordó nyíl (volt neon zöld #00d084) */
+select option{background-color:#fffdf8;color:#211d1a}
+select option:hover,select option:checked{background-color:#f3e7cf;color:#5f1620}
+select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%237a1f2b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")}
+/* Fókusz: mindenhol látható bordó gyűrű; fejléc-keresőnél a kapszulán */
+:focus-visible{outline:2px solid #7a1f2b;outline-offset:2px}
+input:focus-visible,select:focus-visible,textarea:focus-visible{
+  outline:2px solid #7a1f2b;outline-offset:1px}
+header input:focus-visible{outline:none}
+.piac-nav-search:focus-within{border-color:#7a1f2b!important;
+  box-shadow:0 0 0 3px rgba(122,31,43,.22)!important}
+input::placeholder,textarea::placeholder{text-overflow:ellipsis}
+/* Címsor-méretek aloldalakon: ne nyomja szét a mobil elrendezést
+   (a főoldal inline méretei változatlanok) */
+h1{font-size:clamp(2.15rem,5vw,4rem);overflow-wrap:break-word}
+h2{font-size:clamp(1.55rem,2.8vw,2.3rem);overflow-wrap:break-word}
+h3{overflow-wrap:break-word}
+@media(max-width:640px){h1{font-size:2.05rem}}
+/* Safe-area: lábléc alja és oldal-notch */
+footer{padding-bottom:env(safe-area-inset-bottom,0px)!important}
+/* Érintésnél ne ragadjon be hover-nagyítás */
+@media(hover:none){
+  [class*="hover:scale"]:hover{transform:none!important}
+  .piac-listing-card:hover img{transform:none!important}
+  .glass:hover{transform:none!important}
+}
+/* Chat-indító ne ússzon dialogok fölé (volt z-index:2147483647);
+   fejléc és feedback-dialog z-50, így azok fölötte maradnak. */
+#piac-chat-mount{z-index:45!important}

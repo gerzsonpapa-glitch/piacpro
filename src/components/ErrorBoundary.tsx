@@ -52,7 +52,7 @@ export default class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBo
           Valami elromlott ezen az oldalon
         </h1>
         <p className="mt-3 text-sm leading-relaxed text-[#5c5145]">
-          A hibát rögzítettük. Töltsd újra az oldalt — ha újra előjön, a
+          Töltsd újra az oldalt — ha újra előjön, a
           „Hiba vagy ötlet?” gombbal jelezd nekünk, mit csináltál éppen.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">

@@ -55,7 +55,12 @@ export async function findOrCreateConversation(options: {
   const { buyerId, sellerId, context } = options;
   if (!buyerId || !sellerId) return { id: null, error: 'A beszélgetés résztvevői hiányoznak.' };
   if (buyerId === sellerId) return { id: null, error: 'Saját magaddal nem indíthatsz beszélgetést.' };
-  const { data: { user: authUser } } = await supabase.auth.getUser();
+  let authUser;
+  try {
+    ({ data: { user: authUser } } = await supabase.auth.getUser());
+  } catch {
+    return { id: null, error: 'A beszélgetés megnyitása sikertelen. Ellenőrizd a kapcsolatot, majd próbáld újra.' };
+  }
   if (!authUser) return { id: null, error: 'Bejelentkezés szükséges.' };
   if (authUser.id !== buyerId && authUser.id !== sellerId) return { id: null, error: 'Csak a saját beszélgetéseidet nyithatod meg.' };
   const key = contextKey(context);

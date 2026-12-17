@@ -218,6 +218,7 @@ export default function SearchPage() {
   const [categoriesLoaded, setCategoriesLoaded] = useState(false);
   const [dismissedAlerts, setDismissedAlerts] = useState<Set<string>>(new Set());
   const [alertsVersion, setAlertsVersion] = useState(0);
+  const [visibleCount, setVisibleCount] = useState(60);
   const [priceDropEnabled, setPriceDropEnabled] = useState(() => loadNotificationPrefs().priceDrop);
   const [savedSearchEnabled, setSavedSearchEnabled] = useState(() => loadNotificationPrefs().savedSearch);
   const requestSeq = useRef(0);
@@ -269,6 +270,7 @@ export default function SearchPage() {
     };
   }, []);
 
+  useEffect(() => { setVisibleCount(60); }, [query, categorySlug, locationFilter, nearSettlement, radiusKm, minPrice, maxPrice, sortBy, statusFilter, typeFilter]);
   useEffect(() => { const t=setTimeout(fetchListings,350); return ()=>clearTimeout(t); }, [query, categorySlug, locationFilter, nearSettlement, radiusKm, minPrice, maxPrice, sortBy, statusFilter, typeFilter]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function fetchListings() {
@@ -288,7 +290,7 @@ export default function SearchPage() {
     }
 
     if (statusFilter) dbQuery = dbQuery.eq('status', statusFilter);
-    const safeQuery = query.trim().replace(/[%_,()]/g, ' '); if (safeQuery) dbQuery = dbQuery.or(`title.ilike.%${safeQuery}%,description.ilike.%${safeQuery}%`);
+    const safeQuery = query.trim().replace(/[%_,()*\\]/g, ' '); if (safeQuery) dbQuery = dbQuery.or(`title.ilike.%${safeQuery}%,description.ilike.%${safeQuery}%`);
 
     if (categorySlug) {
       let cats = categories;
@@ -335,7 +337,7 @@ export default function SearchPage() {
         .map(({ listing }) => listing);
     }
     setTotalCount(rows.length);
-    setListings(rows.slice(0, 60));
+    setListings(rows);
     setLoading(false);
   }
 
@@ -469,7 +471,7 @@ export default function SearchPage() {
       <WorldZonePageHeader
         zoneId="marketplace"
         title="Hirdetések"
-        meta={[{ label: totalCount > 60 ? 'első találat' : 'találat', value: loading ? '…' : listings.length }]}
+        meta={[{ label: totalCount > visibleCount ? 'első találat' : 'találat', value: loading ? '…' : Math.min(visibleCount, listings.length) }]}
         showLiveCount={false}
         actions={
           user ? (
@@ -764,7 +766,7 @@ export default function SearchPage() {
       {/* Results */}
       <div>
         <p role={error ? 'alert' : 'status'} className="text-sm text-zinc-500 mb-4">
-          {error || categoryWarning || (nearSettlement && !findSettlement(nearSettlement) ? `„${nearSettlement}” település nem található a listában, ezért a távolságszűrő nem aktív. Válassz települést a listából.` : loading ? 'Keresés…' : totalCount > 60 ? `Első ${listings.length} találat (összesen legalább ${totalCount})` : `${listings.length} hirdetés`)}
+          {error || categoryWarning || (nearSettlement && !findSettlement(nearSettlement) ? `„${nearSettlement}” település nem található a listában, ezért a távolságszűrő nem aktív. Válassz települést a listából.` : loading ? 'Keresés…' : totalCount > visibleCount ? `Első ${Math.min(visibleCount, listings.length)} találat (összesen ${totalCount}${totalCount >= 200 ? '+' : ''})` : `${listings.length} hirdetés`)}
         </p>
         {error && !loading ? (
           <div className="text-center py-16 glass rounded-3xl px-4">
@@ -787,11 +789,19 @@ export default function SearchPage() {
           </div>
         ) : listings.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {listings.map((listing) => (
+            {listings.slice(0, visibleCount).map((listing) => (
               <ListingCard key={listing.id} listing={listing} distanceKm={listingDistance(listing)} />
             ))}
           </div>
-        ) : (
+        ) : null}
+        {!loading && !error && listings.length > visibleCount && (
+          <div className="mt-6 text-center">
+            <button type="button" onClick={() => setVisibleCount((c) => c + 60)} className="rounded-full bg-[#7a1f2b] px-6 py-3 text-sm font-bold text-white">
+              További hirdetések ({listings.length - visibleCount} maradt)
+            </button>
+          </div>
+        )}
+        {!loading && !error && listings.length === 0 && (
           <div className="text-center py-20 glass rounded-3xl">
             <div className="mx-auto mb-3 flex justify-center"><PiacLogo variant="icon" className="h-14 w-14 rounded-2xl object-cover" /></div>
             <p className="text-zinc-500 text-lg">Nincs találat</p>

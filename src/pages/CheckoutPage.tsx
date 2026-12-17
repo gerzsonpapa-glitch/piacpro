@@ -59,10 +59,10 @@ export default function CheckoutPage() {
   useEffect(() => {
     if (authLoading) return;
     if (!user) { navigate(`/login?next=${encodeURIComponent(`/checkout/${id}`)}`); return; }
-    if (!id) return;
+    if (!id) { setUnavailable(true); return; }
     supabase.from('listings').select('*, seller:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at)').eq('id', id).maybeSingle()
-      .then(({ data }) => {
-        if (!data || data.status !== 'active') { setUnavailable(true); return; }
+      .then(({ data, error }) => {
+        if (error || !data || data.status !== 'active') { setUnavailable(true); return; }
         if (data.seller_id === user.id) { navigate(`/listing/${id}`); return; }
         setListing(data);
         setMessage(`Szia! Érdeklődöm a(z) "${data.title}" hirdetésed iránt. Megvan még?`);
@@ -76,7 +76,7 @@ export default function CheckoutPage() {
   const canProceed = !!selectedDelivery && (selectedDelivery === 'personal' || deliveryAddress.trim().length > 5) && message.trim();
 
   async function confirmAndContact() {
-    if (!listing || !user || !canProceed) return;
+    if (!listing || !user || !canProceed || loading) return;
     setLoading(true);
 
     const { id: cid, error: convError } = await findOrCreateConversation({

@@ -3,6 +3,7 @@ import { CheckCircle, AlertCircle, Info, X, Crown, MessageCircle, Gavel, Leaf, C
 import { supabase } from '../lib/supabase';
 import { translateMessage } from '../lib/hu';
 import { formatPrice } from '../lib/utils';
+import { loadNotificationPrefs } from '../lib/community';
 
 export type ToastType = 'success' | 'error' | 'info' | 'outbid' | 'winner' | 'message' | 'auction_end' | 'producer_app';
 
@@ -50,7 +51,8 @@ function ToastItem({ toast, onRemove }: { toast: Toast; onRemove: (id: string) =
   const Icon = cfg.icon;
 
   const handleClick = () => {
-    if (toast.href) {
+    // Csak belső útvonal nyitható; külső / protokollos cím nem.
+    if (toast.href && toast.href.startsWith('/') && !toast.href.startsWith('//')) {
       window.history.pushState({}, '', toast.href);
       window.dispatchEvent(new PopStateEvent('popstate'));
     }
@@ -104,32 +106,39 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
-  // Global watchers — auction wins + admin producer application alerts
+  // Global watchers — auction wins + admin producer application alerts.
+  // A figyelő a bejelentkezett fiókhoz kötött: kijelentkezéskor leáll,
+  // fiókváltáskor újraindul (korábban csak az első betöltéskor indult,
+  // ezért későbbi bejelentkezésnél nem volt értesítés, váltásnál pedig
+  // az előző fiók admin-joga maradt érvényben).
   useEffect(() => {
-    let userId: string | null = null;
+    let cancelled = false;
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+    let watchedUserId: string | null = null;
     let isAdmin = false;
 
-    const init = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-      userId = user.id;
+    const stop = () => {
+      if (channel) { supabase.removeChannel(channel); channel = null; }
+      watchedUserId = null;
+      isAdmin = false;
+    };
 
-      // Check if admin
+    const start = async (userId: string) => {
+      if (watchedUserId === userId) return;
+      stop();
+      watchedUserId = userId;
       const { data: adminFlag, error: adminError } = await supabase.rpc('is_admin');
-      if (!adminError) isAdmin = adminFlag === true;
-      else {
-        const { data: profile } = await supabase.from('profiles').select('is_admin, is_super_admin').eq('id', user.id).maybeSingle();
-        isAdmin = !!(profile?.is_admin || profile?.is_super_admin);
-      }
+      if (cancelled || watchedUserId !== userId) return;
+      isAdmin = !adminError && adminFlag === true;
 
-      const channel = supabase
-        .channel('global-notifications')
+      channel = supabase
+        .channel(`global-notifications-${userId}`)
         .on('postgres_changes', {
           event: 'UPDATE',
           schema: 'public',
           table: 'auctions',
         }, (payload) => {
-          if (!userId) return;
+          if (watchedUserId !== userId) return;
           const updated = payload.new as { status: string; winner_id: string | null; current_price: number };
           if (updated.status !== 'ended' && updated.status !== 'sold') return;
           if (updated.winner_id === userId) {
@@ -141,24 +150,48 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
           schema: 'public',
           table: 'producer_applications',
         }, () => {
-          if (!isAdmin) return;
+          if (watchedUserId !== userId || !isAdmin) return;
           showToast('producer_app', 'Új termelői igénylés', 'Kattints a kérelem elbírálásához.', 12000, '/admin?tab=producers');
         })
+        .on('postgres_changes', {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'messages',
+        }, (payload) => {
+          if (watchedUserId !== userId) return;
+          if (!loadNotificationPrefs().messages) return;
+          const msg = payload.new as { sender_id: string | null; conversation_id: string | null };
+          if (!msg.sender_id || msg.sender_id === userId) return;
+          showToast('message', 'Új üzeneted érkezett', 'Kattints az üzenetek megnyitásához.', 8000,
+            msg.conversation_id ? `/chat/${msg.conversation_id}` : '/messages');
+        })
+        .on('postgres_changes', {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'listings',
+        }, (payload) => {
+          if (watchedUserId !== userId) return;
+          if (!loadNotificationPrefs().community) return;
+          const listing = payload.new as { id: string; title: string | null; listing_type: string | null; seller_id: string | null; status: string | null };
+          const communityTypes = ['free', 'swap', 'help', 'lost', 'event', 'wanted'];
+          if (!listing.listing_type || !communityTypes.includes(listing.listing_type)) return;
+          if (listing.seller_id === userId || (listing.status && listing.status !== 'active')) return;
+          showToast('info', 'Új közösségi hirdetés', listing.title ?? 'Nézd meg a közösségi hirdetéseket.', 8000, `/listing/${listing.id}`);
+        })
         .subscribe();
-
-      return channel;
     };
 
-    let channel: ReturnType<typeof supabase.channel> | null = null;
-    init().then((ch) => { if (ch) channel = ch; });
-
+    supabase.auth.getSession()
+      .then(({ data: { session } }) => { if (!cancelled && session?.user) void start(session.user.id); })
+      .catch(() => { /* értesítés best-effort */ });
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      userId = session?.user?.id ?? null;
-      if (!userId) isAdmin = false;
+      if (session?.user) void start(session.user.id);
+      else stop();
     });
 
     return () => {
-      if (channel) supabase.removeChannel(channel);
+      cancelled = true;
+      stop();
       subscription.unsubscribe();
     };
   }, [showToast]);

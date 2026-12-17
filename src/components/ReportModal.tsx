@@ -44,17 +44,22 @@ export default function ReportModal({ listingId, userId, onClose }: ReportModalP
     setLoading(true);
     setError('');
 
-    const { error: err } = await supabase.from('reports').insert({
-      reporter_id: user.id,
-      reported_listing_id: listingId || null,
-      reported_user_id: userId || null,
-      reason,
-      description: description.trim(),
-    });
+    let err: { message?: string } | null = null;
+    try {
+      ({ error: err } = await supabase.from('reports').insert({
+        reporter_id: user.id,
+        reported_listing_id: listingId || null,
+        reported_user_id: userId || null,
+        reason,
+        description: description.trim(),
+      }));
+    } catch {
+      err = { message: 'network' };
+    }
 
     if (err) {
       setError(/duplicate|unique|already/i.test(err.message || '')
-        ? 'Ezt már bejelentetted, a bejelentésed elbírálás alatt áll.'
+        ? 'Ezt már bejelentetted korábban.'
         : /rate|too many|spam/i.test(err.message || '')
           ? 'Túl sok bejelentés rövid idő alatt. Várj egy kicsit, majd próbáld újra.'
           : 'Hiba a bejelentés küldésekor. Kérjük, próbáld újra.');
@@ -85,7 +90,7 @@ export default function ReportModal({ listingId, userId, onClose }: ReportModalP
           <div role="status" className="text-center py-6">
             <CheckCircle className="w-12 h-12 text-[#7a1f2b] mx-auto mb-3" />
             <p className="font-semibold text-[#211d1a]">Bejelentés elküldve</p>
-            <p className="text-sm text-[#6b5f52] mt-1">Moderátoraink hamarosan megvizsgálják.</p>
+            <p className="text-sm text-[#6b5f52] mt-1">A bejelentést rögzítettük, moderáció során átnézzük.</p>
           </div>
         ) : (
           <form onSubmit={submit} className="space-y-4">

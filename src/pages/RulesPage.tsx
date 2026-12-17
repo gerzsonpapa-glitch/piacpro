@@ -96,7 +96,7 @@ const sections = [
     title: 'Értékelési és tranzakciós rendszer',
     color: 'text-[#7a1f2b]',
     items: [
-      'Sikeres tranzakció (eladás/vétel) lezárása után mindkét fél értékelhet.',
+      'Sikeres tranzakció lezárása után a vásárló értékelheti az eladót.',
       'Az értékelések 1–5 csillag skálán adhatók, szöveges megjegyzéssel.',
       'Az értékelések nyilvánosak és a felhasználói profilon láthatók.',
       'Hamis értékelés leadása szabálysértés.',
@@ -123,7 +123,7 @@ const sections = [
       'A vásárló joga ellenőrizni a terméket átvétel előtt.',
       'Megtévesztő leírás esetén jogod van visszalépni az üzlettől.',
       'Gyanús hirdetést a Bejelentés gombbal jelezz nekünk.',
-      'Az ellenőrzött jelvénnyel ellátott profilokat az adminisztrátorok ellenőrizték.',
+      'Az „Ellenőrzött” jelvényt az adminisztrátor állítja be; önmagában nem garancia, a személyes átvételt javasoljuk.',
     ],
   },
   {
@@ -147,9 +147,9 @@ const sections = [
     items: [
       'Szabálysértő tartalmat az adminisztrátorok eltávolíthatnak.',
       'Ismételt szabálysértés esetén a fiók korlátozásra, illetve tiltásra kerül.',
-      'Súlyos esetekben (pl. csalás) az adatokat hatóságoknak adjuk át.',
-      'Jogellenes vagy szabálysértő tartalmat a Bejelentés gombbal, illetve e-mailben jelezhetsz: support@piacpro.hu — a bejelentésben add meg a tartalom címét és a kifogás okát.',
-      'A moderációs döntések ellen panaszt küldhetsz az ügyfélszolgálatnak: support@piacpro.hu',
+      'Súlyos esetben (pl. csalás) jogszabályi kötelezettség vagy hatósági megkeresés esetén adatot adhatunk át a hatóságnak.',
+      'Jogellenes vagy szabálysértő tartalmat a tartalomnál lévő Bejelentés gombbal jelezhetsz — add meg a kifogás okát.',
+      'A moderációs döntés ellen a „Hiba vagy ötlet?” gombbal, illetve postai úton az üzemeltető címére küldött levélben tehetsz panaszt. Működő ügyfélszolgálati e-mail-címünk jelenleg nincs, ezért e-mailes panaszt nem tudunk fogadni.',
       'Súlyos vagy ismételt szabálysértés esetén a fiók korlátozható vagy megszüntethető.',
     ],
   },
@@ -159,8 +159,8 @@ const sections = [
     color: 'text-zinc-400',
     items: [
       'Adataidat bizalmasan kezeljük, harmadik félnek nem adjuk el.',
-      'Regisztrációkor megadott adataid GDPR szerint törlését kérheted.',
-      'Kérdés vagy panasz esetén: support@piacpro.hu',
+      'Adataid letöltését és fiókod törlését a Profil oldal „Adataid és fiókod” részében kezdeményezheted.',
+      'Kérdést vagy panaszt a „Hiba vagy ötlet?” gombbal, az Ötletfalon vagy postai úton az üzemeltető címén jelezhetsz. Működő ügyfélszolgálati e-mail-címünk jelenleg nincs.',
       'A szabályzat változását ezen az oldalon tesszük közzé.',
     ],
   },
@@ -206,7 +206,7 @@ const privacySections = [
   ]},
   { icon: Mail, title: 'Jogaid és kapcsolat', color: 'text-[#7a1f2b]', items: [
     'Kérheted adataidhoz való hozzáférést, azok helyesbítését, törlését vagy kezelésének korlátozását, tiltakozhatsz bizonyos adatkezelések ellen, és kérheted adataid hordozhatóságát.',
-    'Kérelmedet erre a címre küldheted: support@piacpro.hu',
+    'Kérelmedet a Profil oldal „Adataid és fiókod” részében (letöltés, törlés), a „Hiba vagy ötlet?” gombbal, vagy postai úton az üzemeltető címére küldött levélben jelezheted. Működő ügyfélszolgálati e-mail-címünk jelenleg nincs, ezért e-mailben kérelmet nem tudunk fogadni.',
     'Ha úgy érzed, adataid kezelése jogsértő, panaszt tehetsz a Nemzeti Adatvédelmi és Információszabadság Hatóságnál (NAIH), illetve bírósághoz fordulhatsz.',
     'A tájékoztató változását ezen az oldalon tesszük közzé.',
   ]},
@@ -221,25 +221,14 @@ const OPERATOR_PLACEHOLDERS: { label: string; value: string }[] = [
   { label: 'Adószám', value: '[KITÖLTENDŐ; cég esetén a cégjegyzékszám is]' },
   {
     label: 'Ügyfélszolgálat',
-    value: 'support@piacpro.hu [MEGERŐSÍTENDŐ: működő, rendszeresen olvasott postafiók-e]',
+    value: '[KITÖLTENDŐ: működő, rendszeresen olvasott postafiók — jelenleg nincs ilyen cím, ezért nem írunk ki e-mail-címet]',
   },
   { label: 'Telefon', value: '[KITÖLTENDŐ, vagy törlendő, ha nincs nyilvános telefonszám]' },
   { label: 'Hatálybalépés', value: '[KITÖLTENDŐ: a szabályzat és a tájékoztató hatálybalépésének dátuma]' },
 ];
 
 function renderItem(item: string) {
-  const email = 'support@piacpro.hu';
-  const index = item.indexOf(email);
-  if (index === -1) return item;
-  return (
-    <>
-      {item.slice(0, index)}
-      <a href={`mailto:${email}`} className="font-medium text-[#7a1f2b] underline underline-offset-2">
-        {email}
-      </a>
-      {item.slice(index + email.length)}
-    </>
-  );
+  return item;
 }
 
 export default function RulesPage() {
@@ -378,8 +367,9 @@ export default function RulesPage() {
       {/* Footer CTA */}
       <div className="glass rounded-3xl p-6 text-center">
         <p className="text-zinc-400 text-sm leading-relaxed mb-4">
-          {isPrivacy ? 'Ha adatvédelmi kérdésed van, írj nekünk.' : 'A PiacPro használatával elfogadod a fenti szabályzatot. Ha kérdésed van,'}
-          lépj kapcsolatba ügyfélszolgálatunkkal.
+          {isPrivacy
+            ? 'Ha adatvédelmi kérdésed van, jelezd a „Hiba vagy ötlet?” gombbal vagy postai úton az üzemeltető címén.'
+            : 'A PiacPro használatával elfogadod a fenti szabályzatot. Kérdést az Ötletfalon vagy a „Hiba vagy ötlet?” gombbal jelezhetsz.'}
         </p>
         <div className="flex flex-wrap items-center justify-center gap-3">
           <Link to="/"
@@ -390,10 +380,10 @@ export default function RulesPage() {
             className="px-5 py-2.5 glass-pill text-zinc-300 text-sm font-medium rounded-xl hover:text-zinc-100 transition-colors">
             {isPrivacy ? 'Felhasználási szabályzat' : 'Adatvédelem'}
           </Link>
-          <a href="mailto:support@piacpro.hu"
+          <Link to="/otletfal"
             className="px-5 py-2.5 glass-pill-active text-white text-sm font-medium rounded-xl transition-all hover:scale-[1.02]">
-            Kapcsolatfelvétel
-          </a>
+            Ötletfal megnyitása
+          </Link>
         </div>
       </div>
     </div>

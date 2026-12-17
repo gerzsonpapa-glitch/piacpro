@@ -108,7 +108,7 @@ export default function ProducerSetupPage() {
     if (form.contact_email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.contact_email.trim())) { showToast('error', 'Adj meg érvényes e-mail-címet, vagy hagyd üresen.'); return; }
     setSaving(true);
     if (hasProducer && producerId) {
-      const { error } = await supabase.from('producers').update({
+      const { data: updated, error } = await supabase.from('producers').update({
         name: form.name.trim(),
         bio: form.bio.trim(),
         location: form.location.trim(),
@@ -116,9 +116,9 @@ export default function ProducerSetupPage() {
         contact_email: form.contact_email.trim() || null,
         categories: form.categories,
         is_available_today: form.is_available_today,
-      }).eq('id', producerId).eq('user_id', user!.id);
+      }).eq('id', producerId).eq('user_id', user!.id).select('id');
       setSaving(false);
-      if (error) { showToast('error', 'Hiba', 'Kérjük, próbáld újra pár perc múlva.'); return; }
+      if (error || !updated?.length) { showToast('error', 'Hiba', 'A mentés nem történt meg: a profil nem található vagy nem a tiéd.'); return; }
       showToast('success', 'Profil frissítve');
       navigate(`/producers/${producerId}`);
     } else {
@@ -238,7 +238,7 @@ export default function ProducerSetupPage() {
                 </p>
                 <p className="text-xs text-zinc-500 mt-0.5">
                   {application.status === 'pending' && 'A kérelmed elbírálásra vár.'}
-                  {application.status === 'rejected' && 'Sajnos a kérelmed nem lett jóváhagyva. Lépj kapcsolatba az adminnal.'}
+                  {application.status === 'rejected' && 'Sajnos a kérelmed nem lett jóváhagyva. Új kérelem jelenleg nem adható be az alkalmazásban; felülvizsgálatot a „Hiba vagy ötlet?” gombbal kérhetsz.'}
                   {application.status === 'approved' && 'Már létrehozhatod a termelői profilodat!'}
                 </p>
               </div>

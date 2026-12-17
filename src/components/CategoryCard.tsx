@@ -21,12 +21,12 @@ export default function CategoryCard({ category }: { category: Category }) {
     <button
       type="button"
       onClick={() => navigate(`/search?category=${category.slug}`)}
-      className="group flex flex-col items-center gap-3 p-5 piac-glass-panel rounded-3xl transition-all duration-300 hover:scale-[1.03] hover:border-[#0e6b4f]/30"
+      className="group flex min-h-[44px] min-w-0 flex-col items-center gap-3 p-5 piac-glass-panel rounded-3xl transition-all duration-300 hover:scale-[1.03] hover:border-[#7a1f2b]/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2"
     >
-      <div className="w-12 h-12 rounded-2xl bg-[#0e6b4f]/10 flex items-center justify-center group-hover:bg-[#0e6b4f]/20 transition-colors border border-[#0e6b4f]/15">
-        <span aria-hidden="true"><Icon className="w-6 h-6 text-[#0e6b4f]" /></span>
+      <div className="w-12 h-12 shrink-0 rounded-2xl bg-[#f3e7cf] flex items-center justify-center group-hover:bg-[#e9dcc3] transition-colors border border-[#e3d5bd]">
+        <span aria-hidden="true"><Icon className="w-6 h-6 text-[#7a1f2b]" /></span>
       </div>
-      <span className="text-sm font-medium text-[#4a4239] group-hover:text-[#7a1f2b] transition-colors text-center leading-tight">
+      <span className="max-w-full text-sm font-medium text-[#4a4239] group-hover:text-[#7a1f2b] transition-colors text-center leading-tight [overflow-wrap:anywhere]">
         {category.name}
       </span>
     </button>

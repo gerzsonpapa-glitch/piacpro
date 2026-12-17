@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react';
-import { AuthProvider } from './contexts/AuthContext';
+import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { NotificationProvider } from './contexts/NotificationContext';
 import { SiteCustomizationProvider } from './contexts/SiteCustomizationContext';
 import { Link, RouterContext, useRouterProvider, useRouter } from './lib/router';
@@ -53,7 +53,7 @@ function RouteSEO({ config }: { config: SEOOptions }) {
   useSEO(config);
   return null;
 }
-function PiacAIRedirect() { return <RedirectTo to="/create?mode=ai" />; }
+function PiacAIRedirect() { return <RedirectTo to="/" />; }
 function ShopSlugRedirect() {
   const { params, search } = useRouter();
   const target = params.slug
@@ -98,6 +98,26 @@ function NotFoundPage() {
       <div className="mt-6 flex flex-wrap justify-center gap-3">
         <Link to="/search" className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#7a1f2b] px-6 py-3 text-sm font-bold text-white hover:bg-[#5f1620] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">Hirdetések böngészése</Link>
         <Link to="/" className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#e3d5bd] bg-[#fffdf8] px-6 py-3 text-sm font-bold text-[#7a1f2b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">Vissza a főoldalra</Link>
+      </div>
+    </div>
+  );
+}
+
+/** Tiltott fiók: őszinte jelzés minden oldalon, kijelentkezési lehetőséggel. */
+function BannedBanner() {
+  const { isBanned, signOut } = useAuth();
+  if (!isBanned) return null;
+  return (
+    <div role="alert" className="mx-auto max-w-3xl px-4 pt-4">
+      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-[#7a1f2b]/40 bg-[#fffdf8] p-4 text-sm text-[#7a1f2b]">
+        <p className="flex-1 min-w-[12rem]">
+          Ez a fiók le van tiltva: hirdetés, üzenet és licit nem küldhető róla.
+          Ha szerinted tévedés, a „Hiba vagy ötlet?” gombbal jelezd.
+        </p>
+        <button type="button" onClick={() => void signOut()}
+          className="min-h-[44px] rounded-full bg-[#7a1f2b] px-4 py-2 font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
+          Kijelentkezés
+        </button>
       </div>
     </div>
   );
@@ -180,7 +200,7 @@ function App() {
         <SiteCustomizationProvider>
           <NotificationProvider>
             <LiveWorldStatsProvider>
-            <Layout>{renderPage()}</Layout>
+            <Layout><BannedBanner />{renderPage()}</Layout>
             {(() => {
               const routeSeo = seoForRouteWithoutOwnMeta(router.path);
               return routeSeo ? <RouteSEO config={routeSeo} /> : null;

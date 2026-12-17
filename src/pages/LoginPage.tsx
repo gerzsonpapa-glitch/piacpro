@@ -28,14 +28,21 @@ export default function LoginPage() {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { setError('Adj meg érvényes e-mail-címet.'); return; }
     if (!password) { setError('Add meg a jelszavad.'); return; }
     setLoading(true);
-    const { error } = await signIn(email.trim(), password);
+    let error: string | null;
+    try {
+      ({ error } = await signIn(email.trim(), password));
+    } catch {
+      setError('A bejelentkezés most nem sikerült. Ellenőrizd a kapcsolatot, és próbáld újra.');
+      setLoading(false);
+      return;
+    }
     if (error) {
       if (/túl sok|60 másodperc/i.test(error)) setCooldown(60);
       setError(error);
       setLoading(false);
     } else {
       const next = new URLSearchParams(search).get('next');
-      navigate(next && next.startsWith('/') && !next.startsWith('//') ? next : '/');
+      navigate(next && next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/\\') ? next : '/');
     }
   }
 
@@ -45,9 +52,16 @@ export default function LoginPage() {
     setError('');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(resetEmail.trim())) { setError('Adj meg érvényes e-mail-címet.'); return; }
     setLoading(true);
-    const { error } = await supabase.auth.resetPasswordForEmail(resetEmail.trim().toLowerCase(), {
-      redirectTo: `${window.location.origin}/reset-password`,
-    });
+    let error: { message: string; code?: string } | null = null;
+    try {
+      ({ error } = await supabase.auth.resetPasswordForEmail(resetEmail.trim().toLowerCase(), {
+        redirectTo: `${window.location.origin}/reset-password`,
+      }));
+    } catch {
+      setLoading(false);
+      setError('A visszaállítási link küldése most nem sikerült. Ellenőrizd a kapcsolatot, és próbáld újra.');
+      return;
+    }
     setLoading(false);
     // Rate-limitnél pontos visszajelzés + cooldown; más hibánál nem áruljuk
     // el, létezik-e fiók a címhez (fiók-felderítés ellen), ezért ugyanaz a
@@ -96,7 +110,7 @@ export default function LoginPage() {
               <Mail className="w-7 h-7 text-[#7a1f2b]" />
             </div>
             <h1 className="text-2xl font-bold">Elfelejtett jelszó</h1>
-            <p className="text-[#6b5f52] mt-1 text-sm">Add meg az email címed, küldünk egy visszaállítási linket</p>
+            <p className="text-[#6b5f52] mt-1 text-sm">Add meg az e-mail-címedet, küldünk egy visszaállítási linket</p>
           </div>
 
           <form onSubmit={handleForgotSubmit} className="space-y-4 rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-6">

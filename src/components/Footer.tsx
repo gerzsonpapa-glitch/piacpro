@@ -5,7 +5,7 @@ import PiacEditable from './PiacEditable';
 import PiacLogo from './PiacLogo';
 import { RANK_LEVELS } from '../lib/rank';
 import {
-  ShoppingBag, ScrollText, Shield, Lightbulb, Mail, Heart, Users,
+  ShoppingBag, ScrollText, Shield, Lightbulb, Heart, Users,
   ChevronDown, ChevronUp, Gavel, Briefcase, Store, Leaf,
   Star, Award, Zap, MessageCircle, Search, PlusCircle,
   TrendingUp, Lock, CheckCircle, Sparkles, Package,
@@ -212,11 +212,11 @@ export default function Footer() {
             </div>
 
             {/* AI feature note */}
-            <div className="flex items-start gap-4 glass rounded-2xl p-5">
+            <div className="flex flex-wrap items-start gap-4 glass rounded-2xl p-5">
               <div className="w-10 h-10 bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 rounded-xl flex items-center justify-center flex-shrink-0">
                 <Sparkles aria-hidden="true" className="w-5 h-5 text-[#7a1f2b]" />
               </div>
-              <div>
+              <div className="min-w-0 flex-1 basis-56">
                 <h3 className="font-semibold text-[#211d1a] text-sm mb-1">AI-hirdetésasszisztens</h3>
                 <p className="text-[#6b5f52] text-xs leading-relaxed">
                   Tölts fel képeket vagy írj pár szót a termékről — az AI automatikusan megírja a hirdetés szövegét, becsüli az árat és ajánl kategóriát.
@@ -280,13 +280,14 @@ export default function Footer() {
                 { label: 'Állások', path: '/jobs', icon: Briefcase },
                 { label: 'Termelők', path: '/producers', icon: Leaf },
                 { label: 'Helyi vállalkozások', path: '/helyi-vallalkozasok', icon: Store },
+                { label: 'Üzenetek', path: '/messages', icon: MessageCircle },
                 { label: 'Hirdetés feladása', path: '/create', icon: PlusCircle },
                 { label: 'Regisztráció', path: '/register', icon: Users },
               ].map((item) => (
                 <li key={item.path}>
                   <Link to={item.path} onClick={closeGuide}
-                    className="flex min-h-[36px] w-full items-center gap-1.5 rounded-lg text-left text-[#4a4239] hover:text-[#7a1f2b] text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]">
-                    <item.icon className="w-3.5 h-3.5 text-[#6b5f52]" aria-hidden="true" />
+                    className="flex min-h-[44px] w-full items-center gap-1.5 rounded-lg text-left text-[#4a4239] hover:text-[#7a1f2b] text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]">
+                    <item.icon className="w-3.5 h-3.5 shrink-0 text-[#6b5f52]" aria-hidden="true" />
                     {item.label}
                   </Link>
                 </li>
@@ -300,31 +301,31 @@ export default function Footer() {
             <ul className="space-y-2">
               <li>
                 <Link to="/rules" onClick={closeGuide}
-                  className="flex min-h-[36px] w-full items-center gap-1.5 rounded-lg text-left text-[#4a4239] hover:text-[#7a1f2b] text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]">
+                  className="flex min-h-[44px] w-full items-center gap-1.5 rounded-lg text-left text-[#4a4239] hover:text-[#7a1f2b] text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]">
                   <ScrollText className="w-3.5 h-3.5" aria-hidden="true" />Felhasználási szabályzat
                 </Link>
               </li>
               <li>
                 <Link to="/adatvedelem" onClick={closeGuide}
-                  className="flex min-h-[36px] w-full items-center gap-1.5 rounded-lg text-left text-[#4a4239] hover:text-[#7a1f2b] text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]">
+                  className="flex min-h-[44px] w-full items-center gap-1.5 rounded-lg text-left text-[#4a4239] hover:text-[#7a1f2b] text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]">
                   <Shield className="w-3.5 h-3.5" aria-hidden="true" />Adatvédelem
                 </Link>
               </li>
               <li>
                 <Link to="/hogyan-mukodik" onClick={closeGuide}
-                  className="flex min-h-[36px] w-full items-center gap-1.5 rounded-lg text-left text-[#4a4239] hover:text-[#7a1f2b] text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]">
+                  className="flex min-h-[44px] w-full items-center gap-1.5 rounded-lg text-left text-[#4a4239] hover:text-[#7a1f2b] text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]">
                   <ScrollText className="w-3.5 h-3.5" aria-hidden="true" />Hogyan működik?
                 </Link>
               </li>
               <li>
                 <Link to="/otletfal" onClick={closeGuide}
-                  className="flex min-h-[36px] w-full items-center gap-1.5 rounded-lg text-left text-[#4a4239] hover:text-[#7a1f2b] text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]">
+                  className="flex min-h-[44px] w-full items-center gap-1.5 rounded-lg text-left text-[#4a4239] hover:text-[#7a1f2b] text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]">
                   <Lightbulb className="w-3.5 h-3.5" aria-hidden="true" />Ötletfal
                 </Link>
               </li>
               <li>
                 <button type="button" onClick={() => setShowGuide(true)} aria-expanded={showGuide} aria-controls={guideId}
-                  className="flex min-h-[36px] w-full items-center gap-1.5 rounded-lg text-left text-[#4a4239] hover:text-[#7a1f2b] text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]">
+                  className="flex min-h-[44px] w-full items-center gap-1.5 rounded-lg text-left text-[#4a4239] hover:text-[#7a1f2b] text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]">
                   <ScrollText className="w-3.5 h-3.5" aria-hidden="true" />Használati útmutató
                 </button>
               </li>
@@ -349,13 +350,10 @@ export default function Footer() {
             <h2 className="text-xs font-semibold uppercase tracking-widest text-[#5c5145] mb-3">Kapcsolat</h2>
             <ul className="space-y-2.5">
               <li>
-                <a href="mailto:support@piacpro.hu"
-                  className="flex min-h-[36px] items-center gap-1.5 rounded-lg text-[#5c5145] hover:text-[#7a1f2b] text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]">
-                  <Mail className="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true" />support@piacpro.hu
-                </a>
-                <p className="text-xs text-[#6b5f52] leading-relaxed">
-                  Kérdés, panasz vagy bejelentés esetén írd le röviden, miről van
-                  szó, és ha hirdetésről van szó, add meg a címét vagy linkjét is.
+                <p className="text-sm text-[#5c5145] leading-relaxed">
+                  Kérdés, panasz vagy bejelentés esetén használd a „Hiba vagy ötlet?”
+                  gombot vagy az Ötletfalat, és írd le röviden, miről van szó. Ha
+                  hirdetésről van szó, add meg a címét vagy linkjét is.
                 </p>
               </li>
               <li className="pt-1">
@@ -363,14 +361,14 @@ export default function Footer() {
                 <ul className="space-y-1.5">
                   <li>
                     <a href="https://www.facebook.com/groups/391889140975247" target="_blank" rel="noopener noreferrer"
-                      className="flex min-h-[36px] items-center gap-1.5 rounded-lg text-[#5c5145] hover:text-[#7a1f2b] text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]">
+                      className="flex min-h-[44px] items-center gap-1.5 rounded-lg text-[#5c5145] hover:text-[#7a1f2b] text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]">
                       <Users className="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true" />
                       <span>Esztergom és környéke adok-veszek<span className="sr-only"> (új lapon nyílik)</span></span>
                     </a>
                   </li>
                   <li>
                     <a href="https://www.facebook.com/groups/175432696584567" target="_blank" rel="noopener noreferrer"
-                      className="flex min-h-[36px] items-center gap-1.5 rounded-lg text-[#5c5145] hover:text-[#7a1f2b] text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]">
+                      className="flex min-h-[44px] items-center gap-1.5 rounded-lg text-[#5c5145] hover:text-[#7a1f2b] text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]">
                       <Users className="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true" />
                       <span>Állás hírdetés (Komárom-Esztergom)<span className="sr-only"> (új lapon nyílik)</span></span>
                     </a>
