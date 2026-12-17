@@ -100,6 +100,7 @@ const settlements = await loadTs('src/lib/settlements.ts');
 const rank = await loadTs('src/lib/rank.ts');
 const category = await loadTs('src/lib/categoryLabels.ts');
 const upload = await loadTs('src/lib/uploadValidation.ts');
+const feedbackLib = await loadTs('src/lib/feedback.ts');
 
 // ── settlements / distance ──────────────────────────────────────────────────
 check('findSettlement ékezet- és kisbetű-független trim után', () => {
@@ -493,6 +494,30 @@ check('robots/sitemap/jogi oldal konzisztencia (fájlszinten)', () => {
   assert.ok(rules.includes('[KITÖLTENDŐ'));
   assert.ok(rules.includes('Vörös Gergely'));
   assert.ok(rules.includes('2517 Kesztölc, Széchenyi István 30'));
+});
+
+check('feedback séma-változatok: category/type és page_url/page_path is megy', () => {
+  const variants = feedbackLib.feedbackPayloadVariants({ userId: 'u1', type: 'idea', message: 'mukodik?', pageUrl: '/messages' });
+  assert.ok(variants.some((v) => v.category === 'idea' && v.page_url === '/messages'));
+  assert.ok(variants.some((v) => v.type === 'idea' && v.page_path === '/messages'));
+  assert.ok(variants.every((v) => v.message === 'mukodik?'));
+  assert.equal(feedbackLib.isFeedbackSchemaError({ code: '42703', message: 'column x does not exist' }), true);
+  assert.equal(feedbackLib.isFeedbackSchemaError({ code: '23502', message: 'null value in column rating' }), true);
+  // Rate-limit / RLS esetén nem próbálunk újra (nem küldjük többször).
+  assert.equal(feedbackLib.isFeedbackSchemaError({ message: 'Túl sok beküldés rövid idő alatt' }), false);
+  assert.equal(feedbackLib.isFeedbackSchemaError({ code: '42501', message: 'row-level security' }), false);
+});
+check('üzenetek join nélkül töltenek (kapcsolódó tábla hibája nem dobja el a listát)', () => {
+  for (const file of ['src/pages/MessagesPage.tsx', 'src/components/ChatWidget.tsx']) {
+    const src = readFileSync(join(root, file), 'utf8');
+    assert.ok(!src.includes('sender:profiles('), file);
+    assert.ok(!src.includes('listing:listings('), file);
+    assert.ok(!src.includes('shop_product:shop_products('), file);
+    assert.ok(src.includes('enrichConversations'), file);
+  }
+  const migration = readFileSync(join(root, 'supabase/migrations/20261217180000_messages_feedback_fix.sql'), 'utf8');
+  assert.ok(migration.includes('sync_feedback_category'));
+  assert.ok(migration.includes('drop not null'));
 });
 
 console.log(`\n${passed} teszt rendben.`);

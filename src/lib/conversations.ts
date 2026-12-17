@@ -221,3 +221,64 @@ export async function openConversationWithMessage(options: {
 
   return { conversationId: null, error: /[áéíóöőüű]/i.test(rpcError) ? rpcError : 'A beszélgetés megnyitása sikertelen. Próbáld újra.' };
 }
+
+// ── Betöltés beágyazott join nélkül ─────────────────────────────────────────
+// Korábban egyetlen PostgREST lekérdezés kérte a beszélgetést + hirdetést +
+// shop_terméket + profilokat. Ha bármelyik kapcsolódó tábla/oszlop hiányzott
+// az élő sémából (pl. shop_products.category_tag), az EGÉSZ lista hibára
+// futott („A beszélgetések betöltése nem sikerült"), miközben az olvasatlan
+// jelvény (messages count) működött. Ezért a magot külön kérjük, a
+// kapcsolódó adatokat best-effort, külön lekérdezésekben csatoljuk.
+
+const PROFILE_COLUMNS =
+  'id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,last_seen,total_sales,avg_rating,total_reviews,rank_level,rank_title,created_at,updated_at';
+const PROFILE_COLUMNS_MINIMAL = 'id,username,full_name,avatar_url';
+
+export async function fetchProfilesMap(ids: string[]): Promise<Map<string, Record<string, unknown>>> {
+  const unique = [...new Set(ids.filter(Boolean))];
+  const map = new Map<string, Record<string, unknown>>();
+  if (unique.length === 0) return map;
+  for (const columns of [PROFILE_COLUMNS, PROFILE_COLUMNS_MINIMAL]) {
+    const { data, error } = await supabase.from('profiles').select(columns).in('id', unique);
+    if (!error && data) {
+      (data as unknown as Record<string, unknown>[]).forEach((p) => map.set(String(p.id), p));
+      return map;
+    }
+  }
+  return map;
+}
+
+async function fetchByIds(table: string, columns: string, ids: (string | null | undefined)[]) {
+  const unique = [...new Set(ids.filter((id): id is string => Boolean(id)))];
+  const map = new Map<string, Record<string, unknown>>();
+  if (unique.length === 0) return map;
+  const { data, error } = await supabase.from(table).select(columns).in('id', unique);
+  if (!error && data) {
+    (data as unknown as Record<string, unknown>[]).forEach((row) => map.set(String(row.id), row));
+  }
+  return map;
+}
+
+/** Beszélgetések csatolt hirdetéssel/termékkel/profilokkal, join nélkül. */
+export async function enrichConversations<T extends Record<string, unknown>>(rows: T[]): Promise<T[]> {
+  if (rows.length === 0) return rows;
+  const [profiles, listings, shopProducts] = await Promise.all([
+    fetchProfilesMap(rows.flatMap((c) => [String(c.buyer_id ?? ''), String(c.seller_id ?? '')])),
+    fetchByIds('listings', 'id,title,images,price,status', rows.map((c) => c.listing_id as string | null)),
+    fetchByIds('shop_products', 'id,name,images,price', rows.map((c) => c.shop_product_id as string | null)),
+  ]);
+  return rows.map((c) => ({
+    ...c,
+    buyer: profiles.get(String(c.buyer_id)),
+    seller: profiles.get(String(c.seller_id)),
+    listing: c.listing_id ? listings.get(String(c.listing_id)) : undefined,
+    shop_product: c.shop_product_id ? shopProducts.get(String(c.shop_product_id)) : undefined,
+  }));
+}
+
+/** Üzenetek csatolt feladó-profillal, join nélkül. */
+export async function enrichMessages<T extends Record<string, unknown>>(rows: T[]): Promise<T[]> {
+  if (rows.length === 0) return rows;
+  const profiles = await fetchProfilesMap(rows.map((m) => String(m.sender_id ?? '')));
+  return rows.map((m) => ({ ...m, sender: profiles.get(String(m.sender_id)) }));
+}

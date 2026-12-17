@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Bug, Lightbulb, MessageCircleQuestion, X } from 'lucide-react';
-import { supabase } from '../lib/supabase';
+import { submitFeedback } from '../lib/feedback';
 import { useAuth } from '../contexts/AuthContext';
 import PiacLogo from './PiacLogo';
 
@@ -42,15 +42,11 @@ export default function FeedbackButton() {
     if (text.length > 2000) { setErrorText('Az üzenet legfeljebb 2000 karakter lehet.'); setStatus('error'); return; }
     setErrorText('');
     setStatus('sending');
-    const { error } = await supabase.from('feedback').insert({
-      user_id: user?.id ?? null,
-      // Élő feedback séma: category/title/message/page_url (20261217160000).
-      category: type,
-      title: text.slice(0, 120),
+    const { error } = await submitFeedback({
+      userId: user?.id ?? null,
+      type,
       message: text,
-      page_url: window.location.pathname.slice(0, 500),
-      status: 'new',
-      votes: 0,
+      pageUrl: window.location.pathname,
     });
     if (error) {
       setStatus('error');

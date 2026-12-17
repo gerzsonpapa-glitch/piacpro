@@ -1,13 +1,14 @@
 import { useEffect, useState, useRef, useCallback, useMemo, useLayoutEffect, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { supabase } from '../lib/supabase';
+import { enrichConversations, enrichMessages } from '../lib/conversations';
 import { useAuth } from '../contexts/AuthContext';
 import { useSiteCustomization } from '../contexts/SiteCustomizationContext';
 import { useNotification } from '../contexts/NotificationContext';
 import { useRouter } from '../lib/router';
 import { ensureChatMount, syncChatViewportOffset, computeChatBottomPx } from '../lib/chatPortalRoot';
 import { useIsMobile } from '../hooks/useMediaQuery';
-import type { Conversation, Message, Profile } from '../lib/types';
+import type { Conversation, Message } from '../lib/types';
 import { formatRelativeTime } from '../lib/utils';
 import { X, Send, ArrowLeft, Minimize2, MessageCircle, ExternalLink } from 'lucide-react';
 import Avatar from './Avatar';
@@ -81,19 +82,14 @@ export default function ChatWidget() {
     try {
     const { data, error } = await supabase
       .from('conversations')
-      .select('*, listing:listings(id, title, images, price)')
+      .select('*')
       .or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`)
       .order('last_message_at', { ascending: false })
       .limit(20);
 
     setConversationsError(Boolean(error));
     if (data && data.length > 0) {
-      const profileIds = data.flatMap((c: Conversation) => [c.buyer_id, c.seller_id]);
-      const { data: profiles } = await supabase
-        .from('profiles').select('id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at').in('id', [...new Set(profileIds)]);
-      const pm = new Map<string, Profile>();
-      (profiles as unknown as Profile[] | null)?.forEach((p: Profile) => pm.set(p.id, p));
-      setConversations(data.map((c: Conversation) => ({ ...c, buyer: pm.get(c.buyer_id), seller: pm.get(c.seller_id) })));
+      setConversations((await enrichConversations(data as unknown as Record<string, unknown>[])) as unknown as Conversation[]);
     } else if (!error) {
       setConversations(data || []);
     }
@@ -136,7 +132,7 @@ export default function ChatWidget() {
         if (open && activeConvRef.current && msg.conversation_id === activeConvRef.current.id) {
           const { data: full } = await supabase
             .from('messages')
-            .select('*, sender:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at)')
+            .select('*')
             .eq('id', msg.id)
             .maybeSingle();
           if (full) {
@@ -175,12 +171,12 @@ export default function ChatWidget() {
     try {
     const { data, error } = await supabase
       .from('messages')
-      .select('*, sender:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at)')
+      .select('*')
       .eq('conversation_id', convId)
       .order('created_at', { ascending: false })
       .limit(50);
     setMessagesError(Boolean(error));
-    setMessages(((data || []) as Message[]).slice().reverse());
+    setMessages(((await enrichMessages((data || []) as unknown as Record<string, unknown>[])) as unknown as Message[]).slice().reverse());
     setMessagesLoading(false);
 
     if (user && !error) {
@@ -212,7 +208,7 @@ export default function ChatWidget() {
     const { data, error } = await supabase
       .from('messages')
       .insert({ conversation_id: activeConv.id, sender_id: user.id, content: newMsg.trim() })
-      .select('*, sender:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at)').single();
+      .select('*').single();
     if (error) showToast('error', 'Üzenet küldése sikertelen', 'Az üzenet nem mentődött el. Kérjük, próbáld újra.');
     if (data) {
       setMessages((prev) => [...prev, data]);

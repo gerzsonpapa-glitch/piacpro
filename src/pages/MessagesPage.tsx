@@ -1,9 +1,10 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { supabase } from '../lib/supabase';
+import { enrichConversations, enrichMessages } from '../lib/conversations';
 import { useAuth } from '../contexts/AuthContext';
 import { useNotification } from '../contexts/NotificationContext';
 import { useRouter } from '../lib/router';
-import type { Conversation, Message, Profile, ListingReview } from '../lib/types';
+import type { Conversation, Message, ListingReview } from '../lib/types';
 import { formatRelativeTime } from '../lib/utils';
 import { RANK_CONFIG, clampRankLevel, resolveRank } from '../lib/rank';
 import PiacLogo from '../components/PiacLogo';
@@ -444,30 +445,27 @@ export default function MessagesPage() {
   const fetchConversations = useCallback(async () => {
     if (!user) return;
     try {
+    // Join nélkül: kapcsolódó tábla/oszlop hibája nem dobhatja el a listát.
     const { data, error } = await supabase
       .from('conversations')
-      .select('*, listing:listings(id, title, images, price, status, condition, sold_at), shop_product:shop_products(id, name, images, price, category_tag)')
+      .select('*')
       .or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`)
       .order('last_message_at', { ascending: false });
 
     if (error) { setLoadError('A beszélgetések betöltése nem sikerült.'); setConversations([]); setLoading(false); return; }
     setLoadError('');
     if (data && data.length > 0) {
-      const profileIds = data.flatMap((c: Conversation) => [c.buyer_id, c.seller_id]);
-      const { data: profiles } = await supabase.from('profiles').select('id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at').in('id', [...new Set(profileIds)]);
-      const pm = new Map<string, Profile>();
-      (profiles as unknown as Profile[] | null)?.forEach((p: Profile) => pm.set(p.id, p));
-
-      const enriched = await Promise.all(data.map(async (c: Conversation) => {
+      const withRelated = await enrichConversations(data as unknown as Record<string, unknown>[]);
+      const enriched = await Promise.all(withRelated.map(async (c) => {
         const { count } = await supabase
           .from('messages')
           .select('id', { count: 'exact', head: true })
-          .eq('conversation_id', c.id)
+          .eq('conversation_id', c.id as string)
           .neq('sender_id', user.id)
           .eq('is_read', false);
-        return { ...c, buyer: pm.get(c.buyer_id), seller: pm.get(c.seller_id), unread_count: count || 0 };
+        return { ...c, unread_count: count || 0 };
       }));
-      setConversations(enriched);
+      setConversations(enriched as unknown as Conversation[]);
     } else {
       setConversations(data || []);
     }
@@ -485,12 +483,12 @@ export default function MessagesPage() {
     try {
     const { data, error } = await supabase
       .from('messages')
-      .select('*, sender:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at)')
+      .select('*')
       .eq('conversation_id', conversationId)
       .order('created_at', { ascending: true });
     if (requestId !== messagesRequestRef.current) return;
     setMessagesError(Boolean(error));
-    setMessages(error ? [] : data || []);
+    setMessages(error ? [] : (await enrichMessages((data || []) as unknown as Record<string, unknown>[])) as unknown as Message[]);
     setMessagesLoading(false);
 
     if (user) {
@@ -548,7 +546,8 @@ export default function MessagesPage() {
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, async (payload) => {
         const msg = payload.new as Message;
         if (activeConvRef.current && msg.conversation_id === activeConvRef.current.id) {
-          const { data: full } = await supabase.from('messages').select('*, sender:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at)').eq('id', msg.id).maybeSingle();
+          const { data: rawFull } = await supabase.from('messages').select('*').eq('id', msg.id).maybeSingle();
+          const full = rawFull ? (await enrichMessages([rawFull as unknown as Record<string, unknown>]))[0] as unknown as Message : null;
           if (full) {
             setMessages((prev) => prev.some((m) => m.id === full.id) ? prev : [...prev, full]);
             scrollToBottom();
@@ -609,7 +608,7 @@ export default function MessagesPage() {
     const { data, error } = await supabase
       .from('messages')
       .insert({ conversation_id: activeConversation.id, sender_id: user.id, content: newMessage.trim() })
-      .select('*, sender:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at)')
+      .select('*')
       .single();
     if (error) showToast('error', 'Üzenet küldése sikertelen', 'Az üzenet nem mentődött el, a szöveg megmaradt. Próbáld újra.');
     if (data) {

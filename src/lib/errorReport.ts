@@ -1,4 +1,4 @@
-import { supabase } from './supabase';
+import { submitFeedback } from './feedback';
 
 /**
  * Kliensoldali hibajelentés — szándékosan óvatos:
@@ -78,15 +78,7 @@ async function sendToFeedback(entry: ClientErrorEntry): Promise<void> {
     2000,
   );
   try {
-    await supabase.from('feedback').insert({
-      user_id: null,
-      category: 'bug',
-      title: '[automatikus hibajelentés]',
-      message,
-      page_url: truncate(entry.path, 500),
-      status: 'new',
-      votes: 0,
-    });
+    await submitFeedback({ userId: null, type: 'bug', message, pageUrl: entry.path });
   } catch {
     // Csendben elnyeljük: a jelentés hibája nem okozhat újabb hibát.
   }
