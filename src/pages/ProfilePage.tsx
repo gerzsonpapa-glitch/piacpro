@@ -7,7 +7,20 @@ import type { Profile, Listing, SellerBadge, ListingRating } from '../lib/types'
 import ListingCard from '../components/ListingCard';
 import { formatRelativeTime, HUNGARIAN_COUNTIES, getOnlineStatus, getOnlineLabel } from '../lib/utils';
 import { resolveRank, nextRankHint } from '../lib/rank';
-import { User, MapPin, Calendar, Save, X, Phone, Mail, Star, Shield, ShieldCheck, Award, MessageCircle, TrendingUp, Package, CheckCircle, AlertTriangle, UserX, Camera, CreditCard as Edit3, FileText, Gavel, Settings, ThumbsUp, Heart } from 'lucide-react';
+import { PUBLIC_PROFILE_COLUMNS } from '../lib/profileColumns';
+import {
+  countyForSettlement, locationVisibilityPreview, normalizeSettlement,
+  publicLocationLabel, validateSettlement,
+} from '../lib/profileLocation';
+import { SETTLEMENTS } from '../lib/settlements';
+import {
+  loadPriceAlerts, loadSavedSearches, removePriceAlert, removeSavedSearch,
+  savedSearchUrl, togglePriceAlertActive, toggleSavedSearchNotify,
+  type PriceAlert, type SavedSearch,
+} from '../lib/savedSearch';
+import { buildProfileActivity } from '../lib/profileActivity';
+import ProfileOverview from '../components/profile/ProfileOverview';
+import { User, MapPin, Calendar, Save, X, Phone, Mail, Star, ShieldCheck, Award, MessageCircle, Package, Camera, FileText, Settings, ThumbsUp, Heart, Eye, EyeOff } from 'lucide-react';
 import OnboardingChecklist from '../components/onboarding/OnboardingChecklist';
 import PiacLogo from '../components/PiacLogo';
 import { IMAGE_ACCEPT, MB, imageExtension, validateImageFile } from '../lib/uploadValidation';
@@ -83,6 +96,10 @@ export default function ProfilePage() {
   const [loadError, setLoadError] = useState(false);
   const [listingTab, setListingTab] = useState<ListingTab>('active');
   const [favorites, setFavorites] = useState<Listing[]>([]);
+  const [favoriteDates, setFavoriteDates] = useState<Record<string, string>>({});
+  const [savedSearches, setSavedSearches] = useState<SavedSearch[]>([]);
+  const [priceAlerts, setPriceAlerts] = useState<PriceAlert[]>([]);
+  const [savedSynced, setSavedSynced] = useState(false);
   const [listingsError, setListingsError] = useState(false);
 
   // edit state
@@ -93,10 +110,13 @@ export default function ProfilePage() {
   const [editUsername, setEditUsername] = useState('');
   const [editBio, setEditBio] = useState('');
   const [editLocation, setEditLocation] = useState('');
+  const [editSettlement, setEditSettlement] = useState('');
+  const [editSettlementVisible, setEditSettlementVisible] = useState(false);
   const [editPhone, setEditPhone] = useState('');
   const [editEmail, setEditEmail] = useState('');
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const [usernameError, setUsernameError] = useState('');
+  const [settlementError, setSettlementError] = useState('');
 
   const avatarInputRef = useRef<HTMLInputElement>(null);
 
@@ -112,11 +132,36 @@ export default function ProfilePage() {
     }
   }, [profileId, authLoading]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  async function fetchProfileRow(): Promise<{ data: Profile | null; error: unknown }> {
+    if (!!user && user.id === profileId) {
+      // Saját profil: minden mező, a rejtett településbeállítással együtt.
+      const rpc = await supabase.rpc('get_my_profile');
+      if (!rpc.error && rpc.data) {
+        return { data: (Array.isArray(rpc.data) ? rpc.data[0] ?? null : rpc.data) as Profile | null, error: null };
+      }
+      const fallback = await supabase.from('profiles').select('*').eq('id', profileId).maybeSingle();
+      return { data: fallback.data as Profile | null, error: fallback.error };
+    }
+    // Nyilvános profil: a település csak akkor érkezik, ha a tulajdonos
+    // láthatóvá tette (get_public_profile). Migráció előtt a közvetlen
+    // nyilvános oszloplista a tartalék — abban település sosem szerepel.
+    const rpc = await supabase.rpc('get_public_profile', { p_profile_id: profileId });
+    if (!rpc.error) {
+      return { data: (Array.isArray(rpc.data) ? rpc.data[0] ?? null : rpc.data) as Profile | null, error: null };
+    }
+    const fallback = await supabase
+      .from('profiles')
+      .select(PUBLIC_PROFILE_COLUMNS)
+      .eq('id', profileId)
+      .maybeSingle();
+    return { data: fallback.data as Profile | null, error: fallback.error };
+  }
+
   async function fetchAll() {
     try {
     const [profileRes, listingsRes, badgeRes, ratingsRes, reviewsRes] = await Promise.all([
-      (!!user && user.id === profileId ? supabase.rpc('get_my_profile').then(async (r: any) => r.error || !r.data ? supabase.from('profiles').select('*').eq('id', profileId).maybeSingle() : { data: Array.isArray(r.data) ? r.data[0] ?? null : r.data, error: null }) : supabase.from('profiles').select('id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at').eq('id', profileId).maybeSingle()),
-      supabase.from('listings').select('*, seller:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at)')
+      fetchProfileRow(),
+      supabase.from('listings').select(`*, seller:profiles(${PUBLIC_PROFILE_COLUMNS})`)
         .eq('seller_id', profileId).neq('status', 'deleted').order('created_at', { ascending: false }),
       supabase.from('seller_badges').select('*').eq('seller_id', profileId).maybeSingle(),
       supabase.from('listing_ratings').select('*, rater:profiles(id, username, full_name, avatar_url)')
@@ -135,18 +180,46 @@ export default function ProfilePage() {
     setListingsError(Boolean(listingsRes.error));
     setBadge(badgeRes.data);
 
-    // Fetch favorites only for own profile
+    // Kedvencek, mentett keresések és árfigyelések csak saját profilnál —
+    // ezek magánadatok, nyilvános profilon sosem jelennek meg.
     if (!!user && user.id === profileId) {
-      const { data: favData, error: favError } = await supabase
-        .from('favorites').select('listing_id, created_at')
-        .eq('user_id', profileId).order('created_at', { ascending: false });
-      if (favError) setListingsError(true);
-      const favIds = (favData || []).map((d: any) => d.listing_id).filter(Boolean);
+      const [favRes, savedRes, alertsRes] = await Promise.all([
+        supabase
+          .from('favorites').select('listing_id, created_at')
+          .eq('user_id', profileId).order('created_at', { ascending: false }),
+        loadSavedSearches(user.id),
+        loadPriceAlerts(user.id),
+      ]);
+      setSavedSearches(savedRes.searches);
+      setPriceAlerts(alertsRes.alerts);
+      setSavedSynced(savedRes.synced && alertsRes.synced);
+      if (favRes.error) setListingsError(true);
+      const favRowsMeta = ((favRes.data || []) as Array<{ listing_id: string | null; created_at: string }>)
+        .filter((d): d is { listing_id: string; created_at: string } => Boolean(d.listing_id));
+      setFavoriteDates(Object.fromEntries(
+        favRowsMeta.map((d) => [d.listing_id, d.created_at]),
+      ));
+      const favIds = favRowsMeta.map((d) => d.listing_id);
       if (favIds.length) {
-        const { data: favRows } = await supabase.from('listings').select('*, seller:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at)').in('id', favIds).neq('status','deleted');
-        const byId = new Map((favRows || []).map((l: any) => [l.id, l]));
-        setFavorites(favIds.map((id: string) => byId.get(id)).filter(Boolean).map((l: any) => ({ ...l, is_favorited: true })));
+        const { data: favRows, error: favListingsError } = await supabase
+          .from('listings')
+          .select(`*, seller:profiles(${PUBLIC_PROFILE_COLUMNS})`)
+          .in('id', favIds).neq('status', 'deleted');
+        if (favListingsError) setListingsError(true);
+        const byId = new Map(((favRows || []) as Listing[]).map((l) => [l.id, l]));
+        setFavorites(
+          favIds
+            .map((id) => byId.get(id))
+            .filter((l): l is Listing => Boolean(l))
+            .map((l) => ({ ...l, is_favorited: true })),
+        );
       } else setFavorites([]);
+    } else {
+      setFavorites([]);
+      setFavoriteDates({});
+      setSavedSearches([]);
+      setPriceAlerts([]);
+      setSavedSynced(false);
     }
 
     // Merge both rating sources, deduplicate by id, sort by date
@@ -175,23 +248,80 @@ export default function ProfilePage() {
     }
   }
 
+  // ── Mentett keresések / árfigyelések (saját profil) ─────────────────────
+  function savedSyncToast(synced: boolean, persisted: boolean, doneMessage: string) {
+    if (!persisted) {
+      showToast('error', 'Nem sikerült tartósan elmenteni ezen az eszközön.');
+    } else if (user && !synced) {
+      showToast('success', doneMessage, 'Ezen az eszközön kész, a fiókodba most nem sikerült szinkronizálni.');
+      setSavedSynced(false);
+    } else {
+      showToast('success', doneMessage);
+    }
+  }
+
+  async function handleToggleSavedSearch(search: SavedSearch) {
+    if (!isOwnProfile) return;
+    const { search: updated, synced, persisted } = await toggleSavedSearchNotify(search.id, !search.notify, user?.id);
+    if (updated) {
+      setSavedSearches((prev) => prev.map((s) => (s.id === updated.id ? updated : s)));
+    }
+    savedSyncToast(synced, persisted, updated?.notify ? 'Jelzés bekapcsolva' : 'Jelzés kikapcsolva');
+  }
+
+  async function handleRemoveSavedSearch(search: SavedSearch) {
+    if (!isOwnProfile) return;
+    const { synced, persisted } = await removeSavedSearch(search.id, user?.id);
+    setSavedSearches((prev) => prev.filter((s) => s.id !== search.id));
+    savedSyncToast(synced, persisted, 'Mentett keresés törölve');
+  }
+
+  async function handleTogglePriceAlert(alert: PriceAlert) {
+    if (!isOwnProfile) return;
+    const { alert: updated, synced, persisted } = await togglePriceAlertActive(alert.id, !alert.active, user?.id);
+    if (updated) {
+      setPriceAlerts((prev) => prev.map((a) => (a.id === updated.id ? updated : a)));
+    }
+    savedSyncToast(synced, persisted, updated?.active ? 'Árfigyelés folytatva' : 'Árfigyelés szünetel');
+  }
+
+  async function handleRemovePriceAlert(alert: PriceAlert) {
+    if (!isOwnProfile) return;
+    const { synced, persisted } = await removePriceAlert(alert.id, user?.id);
+    setPriceAlerts((prev) => prev.filter((a) => a.id !== alert.id));
+    savedSyncToast(synced, persisted, 'Árfigyelés törölve');
+  }
+
   function startEditing() {
     if (!profile || !isOwnProfile) return;
     setEditName(profile.full_name || '');
     setEditUsername(profile.username || '');
     setEditBio(profile.bio || '');
     setEditLocation(profile.location || '');
+    setEditSettlement(profile.settlement || '');
+    setEditSettlementVisible(profile.settlement_visible === true);
     setEditPhone(profile.phone || '');
     setEditEmail(profile.contact_email || '');
     setAvatarPreview(null);
     setUsernameError('');
+    setSettlementError('');
     setEditing(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   function cancelEditing() {
     setEditing(false);
     setAvatarPreview(null);
     setUsernameError('');
+    setSettlementError('');
+  }
+
+  function handleSettlementChange(value: string) {
+    setEditSettlement(value);
+    setSettlementError('');
+    // Ismert településnél a megyét automatikusan kitöltjük.
+    const county = countyForSettlement(value);
+    if (county) setEditLocation(county);
   }
 
   async function handleAvatarChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -239,10 +369,21 @@ export default function ProfilePage() {
   async function saveProfile() {
     if (!user || !isOwnProfile || profile?.id !== user.id || saving) return;
     setUsernameError('');
+    setSettlementError('');
     if (editName.trim().length < 2 || editName.trim().length > 80) { showToast('error', 'A teljes név 2–80 karakter legyen.'); return; }
     if (editBio.trim().length > 300) { showToast('error', 'A bemutatkozás legfeljebb 300 karakter lehet.'); return; }
     if (editEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(editEmail.trim())) { showToast('error', 'Adj meg érvényes kapcsolati e-mail-címet, vagy hagyd üresen.'); return; }
     if (editPhone.trim() && !/^[+0-9][0-9 \-/()]{6,24}$/.test(editPhone.trim())) { showToast('error', 'Adj meg érvényes telefonszámot, vagy hagyd üresen.'); return; }
+    // Település: csak név menthető, pontos cím soha.
+    const settlementValidationError = validateSettlement(editSettlement);
+    if (settlementValidationError) {
+      setSettlementError(settlementValidationError);
+      showToast('error', settlementValidationError);
+      return;
+    }
+    const settlement = normalizeSettlement(editSettlement);
+    const settlementVisible = Boolean(settlement) && editSettlementVisible;
+    const county = countyForSettlement(settlement) || editLocation || null;
 
     if (editUsername.trim() && !/^[a-zA-Z0-9_.-]{3,30}$/.test(editUsername.trim())) {
       setUsernameError('A felhasználónév 3–30 karakter lehet: betű, szám, pont, kötőjel vagy aláhúzás.');
@@ -268,15 +409,34 @@ export default function ProfilePage() {
 
     setSaving(true);
     try {
-    const { error } = await supabase.from('profiles').update({
+    const basePayload = {
       full_name: editName.trim(),
       username: editUsername.trim() || null,
       bio: editBio.trim(),
-      location: editLocation,
+      location: county,
       phone: editPhone.trim(),
       contact_email: editEmail.trim(),
       updated_at: new Date().toISOString(),
+    };
+    // Csak változott településbeállítást küldünk: migráció előtt így a
+    // változatlan (üres/rejtett) állapot nem okoz részleges mentést.
+    const settlementChanged =
+      normalizeSettlement(profile?.settlement) !== settlement ||
+      (profile?.settlement_visible === true) !== settlementVisible;
+    let { error } = await supabase.from('profiles').update({
+      ...basePayload,
+      ...(settlementChanged ? { settlement, settlement_visible: settlementVisible } : {}),
     }).eq('id', user.id);
+
+    // Migráció előtt a settlement-oszlopok még hiányozhatnak: ilyenkor a
+    // többi adatot elmentjük, de a településbeállítást nem hallgatjuk el —
+    // a szerkesztő nyitva marad, hogy a beállítás ne vesszen el.
+    let settlementPending = false;
+    if (settlementChanged && error && /settlement|column|schema cache/i.test(error.message || '')) {
+      const retry = await supabase.from('profiles').update(basePayload).eq('id', user.id);
+      error = retry.error;
+      settlementPending = !retry.error;
+    }
 
     if (error) {
       if (/username|duplicate|unique/i.test(error.message || '')) setUsernameError('Ez a felhasználónév már foglalt.');
@@ -287,12 +447,18 @@ export default function ProfilePage() {
         full_name: editName.trim(),
         username: editUsername.trim() || null,
         bio: editBio.trim(),
-        location: editLocation,
+        location: county,
+        ...(settlementPending ? {} : { settlement, settlement_visible: settlementVisible }),
         phone: editPhone.trim(),
         contact_email: editEmail.trim(),
       } : prev);
-      showToast('success', 'Profil mentve!');
-      setEditing(false);
+      if (settlementPending) {
+        setSettlementError('A többi adatod elmentődött. A településbeállítás az adatbázis-frissítés után lesz menthető — addig a településed nem jelenik meg nyilvánosan.');
+        showToast('error', 'Profil mentve, település még nem', 'A településbeállítás az adatbázis-frissítés után menthető.');
+      } else {
+        showToast('success', 'Profil mentve!');
+        setEditing(false);
+      }
     }
     } catch {
       showToast('error', 'Mentés sikertelen.', 'Ellenőrizd a kapcsolatot, és próbáld újra.');
@@ -312,7 +478,7 @@ export default function ProfilePage() {
     setExporting(true);
     const uid = user.id;
     const queries: Record<string, PromiseLike<{ data: unknown; error: unknown }>> = {
-      profil: supabase.rpc('get_my_profile').then(async (r: any) => r.error || !r.data
+      profil: supabase.rpc('get_my_profile').then(async (r: { data: unknown; error: unknown }) => r.error || !r.data
         ? supabase.from('profiles').select('*').eq('id', uid)
         : { data: r.data, error: null }),
       hirdetesek: supabase.from('listings').select('*').eq('seller_id', uid),
@@ -415,7 +581,7 @@ export default function ProfilePage() {
 
   if (loading || authLoading) {
     return (
-      <div role="status" aria-label="Profil betöltése" className="max-w-4xl mx-auto space-y-6 animate-pulse">
+      <div role="status" aria-label="Profil betöltése" className="mx-auto w-full max-w-6xl space-y-6 animate-pulse">
         <div className="h-64 glass-bubble rounded-3xl" />
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-56 glass-bubble rounded-2xl" />)}
@@ -457,20 +623,64 @@ export default function ProfilePage() {
   const rankHint = nextRankHint(profile);
   const onlineStatus = getOnlineStatus(profile.last_seen);
   const displayName = profile.full_name || profile.username || 'Névtelen felhasználó';
+  // Nyilvános helyszín: település csak látható beállításnál (az RPC is így adja).
+  const locationLabel = publicLocationLabel(profile);
+  const ownSettlement = normalizeSettlement(profile.settlement);
+  const ownLocationDetail = isOwnProfile
+    ? ownSettlement
+      ? profile.settlement_visible
+        ? `${ownSettlement} — nyilvánosan látszik a profilodon${profile.location ? ` (${profile.location})` : ''}.`
+        : `${ownSettlement} — csak te látod, másoknak ${profile.location ? `csak a megye (${profile.location})` : 'nem jelenik meg helyszín'}.`
+      : profile.location
+        ? `Település nincs megadva; mások a megyét látják (${profile.location}).`
+        : 'Még nem adtál meg települést vagy megyét.'
+    : null;
+  const activity = buildProfileActivity({
+    listings,
+    ratings,
+    joinedAt: profile.created_at,
+    // Magánesemények kizárólag saját profilnál kerülnek az aktivitásba.
+    favorites: isOwnProfile
+      ? favorites.map((listing) => ({ listing, favoritedAt: favoriteDates[listing.id] }))
+      : undefined,
+    savedSearches: isOwnProfile
+      ? savedSearches.map((search) => ({
+          id: search.id, name: search.name, createdAt: search.createdAt, path: savedSearchUrl(search),
+        }))
+      : undefined,
+    priceAlerts: isOwnProfile
+      ? priceAlerts.map((alert) => ({
+          id: alert.id,
+          title: alert.title,
+          createdAt: alert.createdAt,
+          path: alert.listingId
+            ? `/listing/${alert.listingId}`
+            : `/search?q=${encodeURIComponent(alert.query)}&maxPrice=${alert.targetPrice}`,
+        }))
+      : undefined,
+    limit: 8,
+  });
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
+    <div className="mx-auto w-full max-w-6xl space-y-6 pb-4">
       {isOwnProfile && <OnboardingChecklist />}
 
       {/* ── PROFILE HEADER ─────────────────────────────────────────── */}
       <div className="world-identity-card glass rounded-3xl overflow-hidden">
-        {/* Cover gradient — digitális identitás */}
-        <div className="h-32 relative" style={{ background: 'linear-gradient(135deg,#f3e7cf 0%,#f7f1e7 55%,rgba(122,31,43,.14) 100%)' }}>
-          <div className="absolute inset-x-0 bottom-0 h-px" style={{ background: '#e3d5bd' }} />
-          <div className="absolute right-6 top-6 hidden sm:block text-[11px] font-semibold uppercase tracking-[.22em] text-[#7a1f2b]/70">PiacPro · magyar közösség</div>
+        {/* Borító: elefántcsont alap, bordó kiemelés, vékony magyar minta */}
+        <div className="relative h-32 sm:h-36" style={{ background: 'linear-gradient(135deg,#f3e7cf 0%,#f7f1e7 55%,rgba(122,31,43,.16) 100%)' }}>
+          <div
+            aria-hidden="true"
+            className="absolute inset-x-0 bottom-0 h-3 opacity-70"
+            style={{
+              background:
+                'repeating-linear-gradient(45deg, rgba(122,31,43,.55) 0 2px, transparent 2px 10px), repeating-linear-gradient(-45deg, rgba(169,130,75,.55) 0 2px, transparent 2px 10px)',
+            }}
+          />
+          <div className="absolute right-6 top-6 hidden text-[11px] font-semibold uppercase tracking-[.22em] text-[#7a1f2b]/70 sm:block">PiacPro · magyar közösség</div>
         </div>
 
-        <div className="px-4 sm:px-6 pb-6 -mt-14 relative">
+        <div className="relative -mt-14 px-4 pb-6 sm:px-6">
           <div className="flex items-end justify-between gap-4 flex-wrap">
             {/* Avatar */}
             <div className="relative group">
@@ -588,39 +798,127 @@ export default function ProfilePage() {
                   <p className="text-right text-[10px] text-zinc-600 mt-0.5">{editBio.length}/300</p>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div>
-                    <label className="block text-xs text-zinc-500 mb-1 flex items-center gap-1.5">
-                      <MapPin className="w-3 h-3" />Helyszín
-                    </label>
-                    <select value={editLocation} onChange={(e) => setEditLocation(e.target.value)}
-                      className="w-full px-3 min-h-[44px] py-2.5 glass-input rounded-xl text-zinc-100 focus:outline-none text-sm">
-                      <option value="">Válassz megyét</option>
-                      {editLocation && !(HUNGARIAN_COUNTIES as readonly string[]).includes(editLocation) && (
-                        <option value={editLocation}>{editLocation} (jelenlegi)</option>
+                {/* Település + láthatóság — pontos cím sosem kérünk */}
+                <fieldset className="rounded-2xl border border-[#e3d5bd] bg-[#f7f1e7] p-4">
+                  <legend className="flex items-center gap-1.5 px-1 text-sm font-bold text-[#211d1a]">
+                    <MapPin className="h-4 w-4 text-[#7a1f2b]" aria-hidden="true" />
+                    Település és láthatóság
+                  </legend>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                      <label htmlFor="profile-settlement" className="mb-1 block text-xs font-semibold text-[#6b5f52]">
+                        Település (csak a neve)
+                      </label>
+                      <input
+                        id="profile-settlement"
+                        type="text"
+                        value={editSettlement}
+                        onChange={(e) => handleSettlementChange(e.target.value)}
+                        placeholder="Pl. Kesztölc"
+                        maxLength={80}
+                        autoComplete="address-level2"
+                        list="piacpro-profile-settlements"
+                        aria-invalid={Boolean(settlementError)}
+                        aria-describedby="profile-settlement-help"
+                        className={`min-h-[44px] w-full rounded-xl px-3 py-2.5 text-sm glass-input focus:outline-none ${settlementError ? 'ring-1 ring-red-500/60' : ''}`}
+                      />
+                      <datalist id="piacpro-profile-settlements">
+                        {SETTLEMENTS.map((settlement) => (
+                          <option key={settlement.name} value={settlement.name} label={settlement.county} />
+                        ))}
+                      </datalist>
+                      <p id="profile-settlement-help" className="mt-1 text-xs leading-relaxed text-[#6b5f52]">
+                        Utcát, házszámot vagy irányítószámot ne írj be — pontos címet a PiacPro nem kér és nem tárol.
+                      </p>
+                      {settlementError && (
+                        <p role="alert" className="mt-1 text-xs font-semibold text-red-700">{settlementError}</p>
                       )}
-                      {HUNGARIAN_COUNTIES.map((c) => <option key={c} value={c}>{c}</option>)}
-                    </select>
+                    </div>
+                    <div>
+                      <label htmlFor="profile-county" className="mb-1 block text-xs font-semibold text-[#6b5f52]">
+                        Megye (nyilvánosan látszik)
+                      </label>
+                      <select
+                        id="profile-county"
+                        value={editLocation}
+                        onChange={(e) => setEditLocation(e.target.value)}
+                        className="min-h-[44px] w-full rounded-xl px-3 py-2.5 text-sm glass-input focus:outline-none"
+                      >
+                        <option value="">Válassz megyét</option>
+                        {editLocation && !(HUNGARIAN_COUNTIES as readonly string[]).includes(editLocation) && (
+                          <option value={editLocation}>{editLocation} (jelenlegi)</option>
+                        )}
+                        {HUNGARIAN_COUNTIES.map((c) => <option key={c} value={c}>{c}</option>)}
+                      </select>
+                      <p className="mt-1 text-xs leading-relaxed text-[#6b5f52]">
+                        Ismert településnél a megyét automatikusan kitöltjük.
+                      </p>
+                    </div>
                   </div>
+
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={editSettlementVisible}
+                    aria-label={`Település láthatósága mások számára: ${editSettlementVisible ? 'bekapcsolva' : 'kikapcsolva'}`}
+                    onClick={() => setEditSettlementVisible((v) => !v)}
+                    className="mt-3 flex min-h-[52px] w-full items-center gap-3 rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2"
+                  >
+                    {editSettlementVisible
+                      ? <Eye className="h-5 w-5 shrink-0 text-[#7a1f2b]" aria-hidden="true" />
+                      : <EyeOff className="h-5 w-5 shrink-0 text-[#7a1f2b]" aria-hidden="true" />}
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-bold text-[#211d1a]">
+                        {editSettlementVisible ? 'A településem látszik másoknak' : 'A településem rejtve van mások elől'}
+                      </span>
+                      <span className="block text-xs text-[#6b5f52]">
+                        {editSettlementVisible
+                          ? 'Csak a település neve jelenik meg, pontos cím soha.'
+                          : 'Mások legfeljebb a megyét láthatják.'}
+                      </span>
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className="relative h-6 w-11 shrink-0 rounded-full transition-colors"
+                      style={{ background: editSettlementVisible ? '#7a1f2b' : '#d8c9a8' }}
+                    >
+                      <span
+                        className="absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all"
+                        style={{ left: editSettlementVisible ? 22 : 2 }}
+                      />
+                    </span>
+                  </button>
+
+                  <p className="mt-3 rounded-xl bg-[#fffdf8] px-3 py-2 text-sm text-[#4a4239]" aria-live="polite">
+                    <span className="font-bold text-[#211d1a]">Mások ezt látják:</span>{' '}
+                    {locationVisibilityPreview(
+                      editSettlement,
+                      countyForSettlement(editSettlement) || editLocation,
+                      editSettlementVisible,
+                    )}
+                  </p>
+                </fieldset>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
-                    <label className="block text-xs text-zinc-500 mb-1 flex items-center gap-1.5">
-                      <Phone className="w-3 h-3" />Telefon
+                    <label className="mb-1 flex items-center gap-1.5 text-xs text-zinc-500">
+                      <Phone className="h-3 w-3" aria-hidden="true" />Telefon
                     </label>
                     <input type="tel" value={editPhone} onChange={(e) => setEditPhone(e.target.value)}
                       placeholder="+36 30 000 0000" aria-label="Telefonszám"
-                      className="w-full px-3 min-h-[44px] py-2.5 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
+                      className="min-h-[44px] w-full rounded-xl px-3 py-2.5 text-sm glass-input placeholder-zinc-500 focus:outline-none" />
                   </div>
                   <div>
-                    <label className="block text-xs text-zinc-500 mb-1 flex items-center gap-1.5">
-                      <Mail className="w-3 h-3" />Kapcsolati email
+                    <label className="mb-1 flex items-center gap-1.5 text-xs text-zinc-500">
+                      <Mail className="h-3 w-3" aria-hidden="true" />Kapcsolati email
                     </label>
                     <input type="email" value={editEmail} onChange={(e) => setEditEmail(e.target.value)}
                       placeholder="email@pelda.hu" aria-label="E-mail-cím"
-                      className="w-full px-3 min-h-[44px] py-2.5 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
+                      className="min-h-[44px] w-full rounded-xl px-3 py-2.5 text-sm glass-input placeholder-zinc-500 focus:outline-none" />
                   </div>
                 </div>
 
-                <p className="text-xs text-zinc-600 leading-relaxed">
+                <p className="text-xs leading-relaxed text-zinc-600">
                   A telefonszám és email csak akkor látható mások számára, ha azt a hirdetéseidben is megadod.
                 </p>
               </div>
@@ -667,11 +965,20 @@ export default function ProfilePage() {
 
                 {/* Meta chips */}
                 <div className="flex flex-wrap gap-2 mt-3">
-                  {profile.location && (
-                    <span className="flex items-center gap-1 glass-pill px-3 py-1 rounded-lg text-xs text-zinc-400">
-                      <MapPin className="w-3 h-3 text-[#7a1f2b]" />{profile.location}
+                  {isOwnProfile && ownSettlement ? (
+                    <span className="flex items-center gap-1 glass-pill px-3 py-1 rounded-lg text-xs text-[#4a4239]">
+                      <MapPin className="w-3 h-3 text-[#7a1f2b]" aria-hidden="true" />
+                      {ownSettlement}
+                      {profile.location ? ` · ${profile.location}` : ''}
+                      <span className="font-semibold text-[#7a1f2b]">
+                        {profile.settlement_visible ? '· nyilvánosan látszik' : '· csak te látod'}
+                      </span>
                     </span>
-                  )}
+                  ) : locationLabel ? (
+                    <span className="flex items-center gap-1 glass-pill px-3 py-1 rounded-lg text-xs text-zinc-400">
+                      <MapPin className="w-3 h-3 text-[#7a1f2b]" aria-hidden="true" />{locationLabel}
+                    </span>
+                  ) : null}
                   <span className="flex items-center gap-1 glass-pill px-3 py-1 rounded-lg text-xs text-zinc-400">
                     <Calendar className="w-3 h-3 text-[#7a1f2b]" />{formatRelativeTime(profile.created_at)} óta tag
                   </span>
@@ -716,50 +1023,57 @@ export default function ProfilePage() {
             )}
           </div>
 
-          {/* Stats */}
-          {!editing && (
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-5 border-t border-white/5">
-              <div className="glass-subtle rounded-2xl p-3 text-center">
-                <p className="text-2xl font-bold text-[#7a1f2b]">{activeListings.length}</p>
-                <p className="text-xs text-zinc-500 mt-0.5">Aktív hirdetés</p>
-              </div>
-              <div className="glass-subtle rounded-2xl p-3 text-center">
-                <p className="text-2xl font-bold text-[#7a1f2b]">{soldListings.length}</p>
-                <p className="text-xs text-zinc-500 mt-0.5">Eladott</p>
-              </div>
-              <div className="glass-subtle rounded-2xl p-3 text-center">
-                <p className="text-2xl font-bold text-[#7a1f2b]" style={{fontFamily:"Georgia, serif"}}>{auctionListings.length}</p>
-                <p className="text-xs text-zinc-500 mt-0.5">Aukciók</p>
-              </div>
-              <div className="glass-subtle rounded-2xl p-3 text-center">
-                {(profile?.avg_rating ?? 0) > 0 || (badge && badge.total_ratings > 0) ? (
-                  <>
-                    <div className="flex items-center justify-center gap-1">
-                      <p className="text-2xl font-bold text-[#7a1f2b]" style={{fontFamily:"Georgia, serif"}}>
-                        {Number(profile?.avg_rating ?? badge?.avg_score ?? 0).toFixed(1).replace('.', ',')}
-                      </p>
-                      <Star className="w-4 h-4 text-[#7a1f2b] fill-[#7a1f2b] mb-0.5" />
-                    </div>
-                    <p className="text-xs text-zinc-500 mt-0.5">
-                      {(profile?.total_reviews ?? badge?.total_ratings ?? 0)} értékelés
-                    </p>
-                  </>
-                ) : (
-                  <>
-                    <p className="text-2xl font-bold text-zinc-600">—</p>
-                    <p className="text-xs text-zinc-600 mt-0.5">Nincs értékelés</p>
-                  </>
-                )}
-              </div>
-            </div>
-          )}
         </div>
       </div>
 
+      {/* ── ÁTTEKINTÉS: mentések, rang, aktivitás, beállítások ─────── */}
+      <ProfileOverview
+        isOwnProfile={isOwnProfile}
+        userId={user?.id}
+        navigate={navigate}
+        onEditProfile={() => {
+          if (editing) window.scrollTo({ top: 0, behavior: 'smooth' });
+          else startEditing();
+        }}
+        onSelectListingTab={setListingTab}
+        counts={{
+          active: activeListings.length,
+          auctions: auctionListings.length,
+          sold: soldListings.length,
+          favorites: favorites.length,
+          ratings: ratings.length,
+        }}
+        rank={rank}
+        rankHint={rankHint}
+        totalSales={profile.total_sales ?? 0}
+        totalReviews={profile.total_reviews ?? ratings.length}
+        positiveRatio={profile.positive_ratio ?? 0}
+        avgRating={Number(profile.avg_rating ?? badge?.avg_score ?? 0)}
+        locationLabel={locationLabel}
+        ownLocationDetail={ownLocationDetail}
+        settlementVisible={profile.settlement_visible === true}
+        savedSearches={savedSearches}
+        priceAlerts={priceAlerts}
+        savedSynced={savedSynced}
+        onToggleSavedSearch={handleToggleSavedSearch}
+        onRemoveSavedSearch={handleRemoveSavedSearch}
+        onTogglePriceAlert={handleTogglePriceAlert}
+        onRemovePriceAlert={handleRemovePriceAlert}
+        activity={activity}
+      />
+
       {/* ── LISTINGS ───────────────────────────────────────────────── */}
-      <div>
+      <section id="profile-listings" aria-labelledby="profile-listings-title" className="scroll-mt-24">
         <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
-          <h2 className="text-lg font-bold">Hirdetések</h2>
+          <div>
+            <h2 id="profile-listings-title" className="text-xl font-bold text-[#211d1a]" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>
+              {isOwnProfile ? 'Hirdetéseim és kedvenceim' : 'Hirdetések'}
+            </h2>
+            <p className="mt-0.5 text-sm text-[#6b5f52]">
+              {activeListings.length} aktív · {auctionListings.length} aukció · {soldListings.length} eladott
+              {isOwnProfile ? ` · ${favorites.length} kedvenc` : ''}
+            </p>
+          </div>
           <div className="flex flex-wrap gap-1.5">
             {([
               { key: 'active',   label: 'Aktív',      count: activeListings.length },
@@ -787,7 +1101,7 @@ export default function ProfilePage() {
           </div>
         )}
         {displayedListings.length > 0 ? (
-          <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-4">
             {displayedListings.map((listing, i) => (
               <ListingCard key={listing.id} listing={listing} priority={i < 2} />
             ))}
@@ -810,7 +1124,7 @@ export default function ProfilePage() {
             )}
           </div>
         )}
-      </div>
+      </section>
 
       {/* ── GDPR ───────────────────────────────────────────────────── */}
       {isOwnProfile && (
@@ -858,9 +1172,8 @@ export default function ProfilePage() {
       )}
 
       {/* ── RATINGS ────────────────────────────────────────────────── */}
-      {ratings.length > 0 && (
-        <div>
-          <h2 className="text-lg font-bold mb-4 flex items-center gap-2">
+      <section id="profile-ratings" aria-labelledby="profile-ratings-title" className="scroll-mt-24">
+          <h2 id="profile-ratings-title" className="mb-4 flex flex-wrap items-center gap-2 text-xl font-bold text-[#211d1a]" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>
             Értékelések
             <span className="text-sm font-normal text-zinc-500">({ratings.length})</span>
             {(profile?.avg_rating ?? 0) > 0 && (
@@ -870,7 +1183,17 @@ export default function ProfilePage() {
               </div>
             )}
           </h2>
-          <div className="space-y-3">
+          {ratings.length === 0 ? (
+            <div className="rounded-3xl border border-dashed border-[#e3d5bd] bg-[#fffdf8] p-6 text-center">
+              <Star className="mx-auto h-6 w-6 text-[#7a1f2b]" aria-hidden="true" />
+              <p className="mt-2 text-sm text-[#6b5f52]">
+                {isOwnProfile
+                  ? 'Még nem kaptál értékelést. Az első sikeres eladások és a pontos kommunikáció alapozzák meg a rangodat.'
+                  : 'Ez a felhasználó még nem kapott értékelést.'}
+              </p>
+            </div>
+          ) : (
+          <div className="grid gap-3 lg:grid-cols-2">
             {ratings.map((rating) => {
               const recommended = (rating as ListingRating & { recommended?: boolean }).recommended;
               return (
@@ -905,8 +1228,8 @@ export default function ProfilePage() {
               );
             })}
           </div>
-        </div>
-      )}
+          )}
+      </section>
 
     </div>
   );

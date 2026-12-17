@@ -15,6 +15,8 @@ interface AuthContextType {
   isBanned: boolean;
   unreadCount: number;
   refreshUnread: () => Promise<void>;
+  /** Minden bejövő üzenet olvasottnak jelölése (chat-jelzés törlése). */
+  markAllMessagesRead: () => Promise<boolean>;
   refreshProfile: () => Promise<void>;
   signUp: (email: string, password: string, username: string, fullName: string) => Promise<{ error: string | null; needsConfirmation: boolean }>;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
@@ -43,6 +45,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!error) setUnreadCount(count || 0);
     } catch { /* hálózati hiba: a jelvény a következő körben frissül */ }
   }, []);
+
+  const markAllMessagesRead = useCallback(async () => {
+    try {
+      const { data: { user: currentUser } } = await supabase.auth.getUser();
+      if (!currentUser) { setUnreadCount(0); return true; }
+      // Optimista törlés: a jelzés azonnal eltűnik, hiba esetén visszaállítjuk
+      // a valós számlálóval, hogy ne mutassunk hamis „olvasott” állapotot.
+      setUnreadCount(0);
+      const { error } = await supabase
+        .from('messages')
+        .update({ is_read: true, seen_at: new Date().toISOString() })
+        .neq('sender_id', currentUser.id)
+        .eq('is_read', false);
+      if (error) { await refreshUnread(); return false; }
+      await refreshUnread();
+      return true;
+    } catch {
+      await refreshUnread();
+      return false;
+    }
+  }, [refreshUnread]);
 
   const lastSeenAtRef = useRef(0);
   const profileRequestRef = useRef(0);
@@ -215,7 +238,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, profile, session, loading, profileError, isBanned: profile?.is_banned === true, unreadCount, refreshUnread, refreshProfile, signUp, signIn, signOut }}>
+    <AuthContext.Provider value={{ user, profile, session, loading, profileError, isBanned: profile?.is_banned === true, unreadCount, refreshUnread, markAllMessagesRead, refreshProfile, signUp, signIn, signOut }}>
       {children}
     </AuthContext.Provider>
   );

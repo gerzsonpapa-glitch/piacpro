@@ -135,7 +135,7 @@ export default function HomePageClean() {
 
   return (
     <div style={{ background: CREAM, color: INK }}>
-      <nav aria-label="Fő területek" className="mx-auto flex w-full max-w-[1280px] flex-wrap items-center gap-x-1 gap-y-1 px-4 pt-3 sm:px-6"
+      <nav aria-label="Fő területek" className="mx-auto flex w-full max-w-[1760px] flex-wrap items-center gap-x-1 gap-y-1 px-4 pt-3 sm:px-6 lg:px-10 xl:px-14"
         style={{ borderBottom: `1px solid ${LINE}` }}>
         {NAV.map(({ label, path, Icon }, i) => (
           <button key={path} onClick={() => navigate(path)}
@@ -155,14 +155,14 @@ export default function HomePageClean() {
         </span>
       </nav>
 
-      <section className="mx-auto grid w-full max-w-[1280px] items-start gap-10 px-4 pb-14 pt-10 sm:px-6 lg:grid-cols-2 lg:pt-14"
+      <section className="mx-auto grid w-full max-w-[1760px] items-start gap-10 px-4 pb-14 pt-10 sm:px-6 lg:grid-cols-[1.02fr_0.98fr] lg:px-10 lg:pt-14 xl:px-14"
        >
         <div>
           <p className="flex items-center gap-3 text-[11px] font-bold uppercase sm:text-[13px]" style={{ color: BURGUNDY, letterSpacing: '0.18em' }}>
             <span className="shrink-0" style={{ height: 1, width: 34, background: BURGUNDY, display: 'inline-block' }} />
             PiacPro — Magyarország piactere
           </p>
-          <h1 style={{ fontFamily: SERIF, fontSize: 'clamp(2.9rem,6.2vw,5rem)', lineHeight: 1.04, fontWeight: 600, marginTop: 18 }}>
+          <h1 style={{ fontFamily: SERIF, fontSize: 'clamp(2.9rem,5.4vw,5.6rem)', lineHeight: 1.04, fontWeight: 600, marginTop: 18 }}>
             A magyarok{' '}
             <em style={{ color: BURGUNDY, fontStyle: 'italic' }}>piactere</em>
           </h1>
@@ -171,12 +171,12 @@ export default function HomePageClean() {
             <FolkMark size={16} />
             <span style={{ height: 1, width: 110, background: LINE, display: 'inline-block' }} />
           </div>
-          <p className="mt-5 max-w-xl text-[17px] leading-relaxed" style={{ color: '#4a4239' }}>
+          <p className="mt-5 max-w-2xl text-[17px] leading-relaxed" style={{ color: '#4a4239' }}>
             Hirdetések, aukciók, állások és helyi termelők egy helyen, reklám nélkül.
           </p>
 
           <form onSubmit={submitSearch}
-            className="mt-7 flex max-w-xl flex-col gap-2 rounded-[28px] p-2 focus-within:ring-2 focus-within:ring-[#7a1f2b]/40 sm:flex-row sm:items-center sm:rounded-full sm:p-1.5"
+            className="mt-7 flex max-w-2xl flex-col gap-2 rounded-[28px] p-2 focus-within:ring-2 focus-within:ring-[#7a1f2b]/40 sm:flex-row sm:items-center sm:rounded-full sm:p-1.5"
             style={{ background: '#fffdf8', border: `1px solid ${LINE}`, boxShadow: '0 14px 36px rgba(90,60,30,.10)' }}>
             <label className="flex min-w-0 flex-1 items-center gap-2 px-3">
               <Search className="h-5 w-5 shrink-0" style={{ color: BURGUNDY }} />
@@ -211,7 +211,7 @@ export default function HomePageClean() {
             </button>
           </div>
 
-          <dl className="mt-10 grid max-w-xl grid-cols-1 gap-4 min-[430px]:grid-cols-3 min-[430px]:gap-0">
+          <dl className="mt-10 grid max-w-2xl grid-cols-1 gap-4 min-[430px]:grid-cols-3 min-[430px]:gap-0">
             {[
               ['Ingyenes', 'hirdetésfeladás'],
               ['Reklámmentes', 'magyar közösség'],
@@ -264,7 +264,7 @@ export default function HomePageClean() {
         </div>
       </section>
 
-      <section className="mx-auto w-full max-w-[1280px] px-4 pb-4 pt-10 sm:px-6" aria-label="Közösségi hirdetések">
+      <section className="mx-auto w-full max-w-[1760px] px-4 pb-4 pt-10 sm:px-6 lg:px-10 xl:px-14" aria-label="Közösségi hirdetések">
         <SectionTitle action="Összes közösségi hirdetés" onAction={() => navigate('/search?type=community')}>
           Közösségi sarok
         </SectionTitle>
@@ -290,7 +290,7 @@ export default function HomePageClean() {
         </div>
       </section>
 
-      <section className="mx-auto w-full max-w-[1280px] px-4 pb-4 pt-6 sm:px-6" aria-label="Térképes keresés">
+      <section className="mx-auto w-full max-w-[1760px] px-4 pb-4 pt-6 sm:px-6 lg:px-10 xl:px-14" aria-label="Térképes keresés">
         <MapSearch
           listings={listings}
           centerSettlement={near}
@@ -299,7 +299,7 @@ export default function HomePageClean() {
         />
       </section>
 
-      <section className="mx-auto w-full max-w-[1280px] px-4 pb-4 pt-10 sm:px-6">
+      <section className="mx-auto w-full max-w-[1760px] px-4 pb-4 pt-10 sm:px-6 lg:px-10 xl:px-14">
         <SectionTitle action="Összes hirdetés megtekintése" onAction={() => navigate('/search')}>
           Friss hirdetések
         </SectionTitle>
@@ -323,7 +323,7 @@ export default function HomePageClean() {
         )}
       </section>
 
-      <section className="mx-auto grid w-full max-w-[1280px] gap-5 px-4 pb-16 pt-10 sm:px-6 lg:grid-cols-3">
+      <section className="mx-auto grid w-full max-w-[1760px] gap-5 px-4 pb-16 pt-10 sm:px-6 lg:px-10 xl:px-14 lg:grid-cols-3">
         <div className="rounded-3xl p-5" style={{ background: '#fffdf8', border: `1px solid ${LINE}` }}>
           <div className="mb-4 flex items-start justify-between gap-3">
             <div>

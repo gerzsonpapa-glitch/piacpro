@@ -404,6 +404,128 @@ check('sérült localStorage tartalom nem töri a listázást', () => {
 });
 
 
+// ── profil: település + láthatóság, aktivitás, mentések egyesítése ─────────
+const profileLocation = await loadTs('src/lib/profileLocation.ts');
+const profileActivity = await loadTs('src/lib/profileActivity.ts');
+
+check('validateSettlement: településnév igen, pontos cím soha', () => {
+  assert.equal(profileLocation.validateSettlement('Kesztölc'), null);
+  assert.equal(profileLocation.validateSettlement('  Esztergom '), null);
+  assert.equal(profileLocation.validateSettlement(''), null);
+  assert.equal(profileLocation.validateSettlement(null), null);
+  assert.match(profileLocation.validateSettlement('Kesztölc, Széchenyi utca 30'), /pontos cím/);
+  assert.match(profileLocation.validateSettlement('2517 Kesztölc'), /pontos cím/);
+  assert.match(profileLocation.validateSettlement('Széchenyi utca'), /utcát/);
+  assert.match(profileLocation.validateSettlement('Kesztölc 30'), /pontos cím/);
+  assert.match(profileLocation.validateSettlement('A'), /2–80/);
+});
+check('normalizeSettlement / countyForSettlement kanonikus név és megye', () => {
+  assert.equal(profileLocation.normalizeSettlement('  kesztolc '), 'Kesztölc');
+  assert.equal(profileLocation.normalizeSettlement('Ismeretlenfalu'), 'Ismeretlenfalu');
+  assert.equal(profileLocation.normalizeSettlement('   '), null);
+  assert.equal(profileLocation.countyForSettlement('Esztergom'), 'Komárom-Esztergom megye');
+  assert.equal(profileLocation.countyForSettlement('Budapest'), 'Budapest');
+  assert.equal(profileLocation.countyForSettlement('Ismeretlenfalu'), null);
+});
+check('publicLocationLabel: rejtett település nem szivárog, látható megjelenik', () => {
+  const county = 'Komárom-Esztergom megye';
+  assert.equal(
+    profileLocation.publicLocationLabel({ location: county, settlement: 'Kesztölc', settlement_visible: false }),
+    county,
+  );
+  assert.equal(
+    profileLocation.publicLocationLabel({ location: county, settlement: 'Kesztölc', settlement_visible: true }),
+    `Kesztölc · ${county}`,
+  );
+  // Nyilvános RPC-válasz: nincs settlement_visible, a település megléte = engedély.
+  assert.equal(
+    profileLocation.publicLocationLabel({ location: county, settlement: 'Kesztölc' }),
+    `Kesztölc · ${county}`,
+  );
+  assert.equal(profileLocation.publicLocationLabel({ location: null, settlement: null }), null);
+  assert.equal(
+    profileLocation.locationVisibilityPreview('Kesztölc', county, false),
+    county,
+  );
+  assert.equal(
+    profileLocation.locationVisibilityPreview('', '', false),
+    'Nem jelenik meg helyszín a profilodon.',
+  );
+});
+check('buildProfileActivity: sorrend, magánesemény csak átadva, érvénytelen dátum kimarad', () => {
+  const items = profileActivity.buildProfileActivity({
+    listings: [
+      { id: 'l1', title: 'Bicikli', status: 'sold', listing_type: 'regular', created_at: '2026-12-01T10:00:00Z', sold_at: '2026-12-10T10:00:00Z' },
+      { id: 'l2', title: 'Aukciós tétel', status: 'active', listing_type: 'auction', created_at: '2026-12-12T10:00:00Z' },
+      { id: 'l3', title: 'Hibás dátum', status: 'active', created_at: 'nem-dátum' },
+    ],
+    ratings: [{ id: 'r1', score: 5, created_at: '2026-12-11T10:00:00Z', rater: { full_name: 'Teszt Elek' } }],
+    joinedAt: '2026-01-01T10:00:00Z',
+    favorites: [{ listing: { id: 'l9', title: 'Kedvenc', status: 'active', created_at: '2026-12-01T10:00:00Z' }, favoritedAt: '2026-12-13T10:00:00Z' }],
+    limit: 10,
+  });
+  assert.deepEqual(items.map((i) => i.kind), ['favorite', 'listing', 'rating', 'sold', 'listing', 'joined']);
+  assert.equal(items[1].path, '/auction/l2');
+  assert.equal(items[2].detail, '5 csillag · Teszt Elek');
+  // Nyilvános profil: kedvenc/mentett keresés átadás nélkül nem jelenik meg.
+  const publicItems = profileActivity.buildProfileActivity({
+    listings: [], ratings: [], joinedAt: '2026-01-01T10:00:00Z',
+  });
+  assert.deepEqual(publicItems.map((i) => i.kind), ['joined']);
+});
+check('savedSearch/priceAlert sor-mapping és egyesítés: fiók nyer azonos id-nél', () => {
+  const remoteSearch = saved.savedSearchFromRow({
+    id: 's1', name: 'Bicikli', query: 'bicikli', category_slug: null, location: null,
+    near_settlement: 'Esztergom', radius_km: 10, min_price: 10000, max_price: null,
+    listing_type: null, notify: false, created_at: '2026-12-10T10:00:00Z',
+  });
+  assert.equal(remoteSearch.nearSettlement, 'Esztergom');
+  assert.equal(remoteSearch.minPrice, '10000');
+  assert.equal(remoteSearch.notify, false);
+  assert.equal(saved.savedSearchFromRow(null), null);
+  assert.equal(saved.savedSearchFromRow({ id: 5 }), null);
+
+  const localSearch = { ...remoteSearch, name: 'Régi név', notify: true, createdAt: '2026-12-01T10:00:00Z' };
+  const onlyLocal = { ...remoteSearch, id: 's2', name: 'Csak helyi', createdAt: '2026-12-11T10:00:00Z' };
+  const mergedSearches = saved.mergeSavedSearches([localSearch, onlyLocal], [remoteSearch]);
+  assert.deepEqual(mergedSearches.map((s) => s.id), ['s2', 's1']);
+  assert.equal(mergedSearches[1].notify, false);
+
+  const remoteAlert = saved.priceAlertFromRow({
+    id: 'a1', listing_id: 'l1', title: 'Bicikli', query: null, target_price: '35000',
+    last_seen_price: 48000, active: true, created_at: '2026-12-10T10:00:00Z',
+  });
+  assert.equal(remoteAlert.targetPrice, 35000);
+  assert.equal(remoteAlert.listingId, 'l1');
+  assert.equal(saved.priceAlertFromRow({ id: 'x', target_price: 'sok' }), null);
+  const mergedAlerts = saved.mergePriceAlerts(
+    [{ ...remoteAlert, targetPrice: 40000 }],
+    [remoteAlert],
+  );
+  assert.equal(mergedAlerts.length, 1);
+  assert.equal(mergedAlerts[0].targetPrice, 35000);
+});
+check('profil-település migráció: rejtett alap, RPC, nincs közvetlen oszlopjog', () => {
+  const migration = readFileSync(
+    join(root, 'supabase/migrations/20261217190000_profile_settlement_visibility.sql'),
+    'utf8',
+  );
+  assert.ok(migration.includes('add column if not exists settlement text'));
+  assert.ok(migration.includes('settlement_visible boolean not null default false'));
+  assert.ok(migration.includes('create or replace function public.get_public_profile'));
+  assert.ok(migration.includes('case when p.settlement_visible then p.settlement::text else null end'));
+  assert.ok(migration.includes('revoke all on public.profiles from anon, authenticated'));
+  // A nyilvános oszlopgrant nem tartalmazhatja a települést.
+  const grantBlock = migration.slice(
+    migration.indexOf('grant select ('),
+    migration.indexOf(') on public.profiles to anon, authenticated'),
+  );
+  assert.ok(!grantBlock.includes('settlement'), grantBlock);
+  assert.ok(!grantBlock.includes('phone'), grantBlock);
+  assert.ok(migration.includes('normalize_profile_settlement'));
+  assert.ok(migration.includes('Pontos cím') || migration.includes('pontos cím'));
+});
+
 // ── routes / featureFlags / seo / hu / utils (mag-audit) ────────────────────
 const routes = await loadTs('src/lib/routes.ts');
 const flags = await loadTs('src/lib/featureFlags.ts');
@@ -518,6 +640,56 @@ check('üzenetek join nélkül töltenek (kapcsolódó tábla hibája nem dobja 
   const migration = readFileSync(join(root, 'supabase/migrations/20261217180000_messages_feedback_fix.sql'), 'utf8');
   assert.ok(migration.includes('sync_feedback_category'));
   assert.ok(migration.includes('drop not null'));
+});
+
+// ── fejlesztői mód regiszter ────────────────────────────────────────────────
+const devMode = await loadTs('src/lib/developerMode.ts');
+check('fejlesztői mód: minden élő funkció valódi útvonalra mutat, rejtett modul nincs közte', () => {
+  const ids = new Set();
+  for (const item of devMode.DEV_FUNCTIONS) {
+    assert.ok(!ids.has(item.id), `duplikált id: ${item.id}`);
+    ids.add(item.id);
+    assert.ok(routes.isKnownAppPath(item.path), `ismeretlen útvonal: ${item.id} -> ${item.path}`);
+    assert.notEqual(item.status, 'hidden', item.id);
+    assert.ok(item.check.length > 0, `hiányzó ellenőrzési pont: ${item.id}`);
+    // Rejtett modul útvonala élő funkcióként nem szerepelhet.
+    for (const hidden of ['/donations', '/forum', '/shops', '/piac-ai', '/vedelem', '/offers', '/discover']) {
+      assert.ok(!item.path.startsWith(hidden), `${item.id} rejtett modulra mutat: ${item.path}`);
+    }
+  }
+  // A kanonikus útvonalak mindegyike szerepel a funkciólistában vagy
+  // tudatosan kimarad (főoldal a Tartalom fülön, profil a rangnál).
+  const covered = new Set(devMode.DEV_FUNCTIONS.map((f) => f.path.split('?')[0]));
+  for (const route of Object.values(routes.APP_ROUTES)) {
+    if (route === '/') continue;
+    assert.ok(covered.has(route), `kanonikus útvonal hiányzik a fejlesztői listából: ${route}`);
+  }
+  for (const hidden of devMode.DEV_HIDDEN_MODULES) {
+    assert.equal(hidden.status, 'hidden', hidden.id);
+    assert.ok(routes.isKnownAppPath(hidden.path), `rejtett modul célja ismeretlen: ${hidden.id}`);
+  }
+  assert.equal(devMode.DEV_CHECK_ITEMS.length, devMode.DEV_FUNCTIONS.length);
+  assert.ok(devMode.devFunctionGroups().every((g) => g.items.length > 0));
+});
+
+check('térkép/chat-jelzés/főoldal-szélesség regresszió', () => {
+  const map = readFileSync(join(root, 'src/components/MapSearch.tsx'), 'utf8');
+  assert.ok(!map.includes('Duna-vázlat'), 'hamis folyóvázlat ne legyen');
+  assert.ok(map.includes('Felirat-ütközés elkerülése'));
+  assert.ok(map.includes('még nincs hirdetés a térképen'));
+  assert.ok(map.includes('lg:grid-cols-[minmax(0,1.55fr)'));
+  const auth = readFileSync(join(root, 'src/contexts/AuthContext.tsx'), 'utf8');
+  assert.ok(auth.includes('markAllMessagesRead'));
+  assert.ok(auth.includes(".update({ is_read: true, seen_at:"));
+  for (const file of ['src/components/ChatWidget.tsx', 'src/pages/MessagesPage.tsx']) {
+    const src = readFileSync(join(root, file), 'utf8');
+    assert.ok(src.includes('Jelzés törlése'), file);
+    assert.ok(src.includes('markAllMessagesRead'), file);
+  }
+  const home = readFileSync(join(root, 'src/pages/home/HomePageClean.tsx'), 'utf8');
+  assert.ok(!home.includes('max-w-[1280px]'), 'főoldal ne legyen keskeny 1280px');
+  assert.ok(home.includes('max-w-[1760px]'));
+  assert.ok(readFileSync(join(root, 'src/components/Layout.tsx'), 'utf8').includes('max-w-[1760px]'));
 });
 
 console.log(`\n${passed} teszt rendben.`);

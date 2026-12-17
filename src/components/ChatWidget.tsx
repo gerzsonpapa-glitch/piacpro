@@ -10,13 +10,13 @@ import { ensureChatMount, syncChatViewportOffset, computeChatBottomPx } from '..
 import { useIsMobile } from '../hooks/useMediaQuery';
 import type { Conversation, Message } from '../lib/types';
 import { formatRelativeTime } from '../lib/utils';
-import { X, Send, ArrowLeft, Minimize2, MessageCircle, ExternalLink } from 'lucide-react';
+import { X, Send, ArrowLeft, Minimize2, MessageCircle, ExternalLink, CheckCheck } from 'lucide-react';
 import Avatar from './Avatar';
 import PiacChatBrand from './chat/PiacChatBrand';
 import PiacLogo from './PiacLogo';
 
 export default function ChatWidget() {
-  const { user, unreadCount, refreshUnread } = useAuth();
+  const { user, unreadCount, refreshUnread, markAllMessagesRead } = useAuth();
   const { devModeActive } = useSiteCustomization();
   const { showToast } = useNotification();
   const { path, navigate } = useRouter();
@@ -33,6 +33,7 @@ export default function ChatWidget() {
   const [messagesError, setMessagesError] = useState(false);
   const [conversationsError, setConversationsError] = useState(false);
   const [conversationsLoading, setConversationsLoading] = useState(false);
+  const [clearingUnread, setClearingUnread] = useState(false);
   const conversationsRef = useRef<Conversation[]>([]);
   conversationsRef.current = conversations;
   const [messagesLoading, setMessagesLoading] = useState(false);
@@ -223,6 +224,15 @@ export default function ChatWidget() {
     }
   }
 
+  async function clearUnreadBadge() {
+    if (clearingUnread || unreadCount === 0) return;
+    setClearingUnread(true);
+    const ok = await markAllMessagesRead();
+    setClearingUnread(false);
+    if (ok) showToast('success', 'Jelzés törölve', 'Minden üzenetet olvasottnak jelöltünk.');
+    else showToast('error', 'A jelzés törlése nem sikerült', 'Próbáld újra.');
+  }
+
   function openFullMessages() {
     setOpen(false);
     setActiveConv(null);
@@ -300,9 +310,19 @@ export default function ChatWidget() {
                 <div className="piac-chat-list">
                   <div className="piac-chat-list__toolbar">
                     <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">Beszélgetések</p>
-                    <button type="button" onClick={openFullMessages} className="piac-chat-link-btn">
-                      Teljes nézet
-                    </button>
+                    <span className="flex items-center gap-1">
+                      {unreadCount > 0 && (
+                        <button type="button" onClick={() => void clearUnreadBadge()} disabled={clearingUnread}
+                          className="piac-chat-link-btn inline-flex min-h-[44px] items-center gap-1 disabled:opacity-60"
+                          aria-label={`${unreadCount} olvasatlan üzenet jelzésének törlése`}>
+                          <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                          {clearingUnread ? 'Törlés…' : 'Jelzés törlése'}
+                        </button>
+                      )}
+                      <button type="button" onClick={openFullMessages} className="piac-chat-link-btn min-h-[44px]">
+                        Teljes nézet
+                      </button>
+                    </span>
                   </div>
                   {conversationsLoading && conversations.length === 0 ? (
                     <p role="status" className="text-center text-zinc-500 text-xs py-8 px-4">Beszélgetések betöltése…</p>

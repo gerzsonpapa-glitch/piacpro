@@ -22,8 +22,8 @@ const LINE = '#e3d5bd';
 const CREAM = '#f7f1e7';
 const SERIF = "Georgia, 'Times New Roman', serif";
 const W = 800;
-const H = 500;
-const PAD = 56;
+const H = 360;
+const PAD = 44;
 
 interface Cluster {
   key: string;
@@ -71,8 +71,8 @@ export default function MapSearch({
       settlement,
       km: distanceKm(center, settlement),
     })).sort((a, b) => a.km - b.km);
-    const near = withDistance.filter(({ km }) => km <= Math.max(radiusKm * 1.8, 30));
-    return (near.length >= 6 ? near : withDistance.slice(0, 14)).map(({ settlement }) => settlement);
+    const near = withDistance.filter(({ km }) => km <= Math.max(radiusKm * 1.35, 22));
+    return (near.length >= 6 ? near : withDistance.slice(0, 12)).slice(0, 18).map(({ settlement }) => settlement);
   }, [center, radiusKm]);
 
   const project = useMemo(() => {
@@ -106,11 +106,29 @@ export default function MapSearch({
 
   const centerXY = project.toXY(center);
   const activeCluster = clusters.find((c) => c.key === selectedCluster) ?? null;
-  const labelled = new Set<string>([
-    center.name,
-    ...clusters.map((c) => c.name),
-    ...visibleSettlements.slice(0, 5).map((s) => s.name),
-  ]);
+  // Felirat-ütközés elkerülése: középpont és hirdetéses település elsőbbséget kap,
+  // a többi csak akkor kap nevet, ha nem lóg rá egy már elhelyezett feliratra.
+  const labelled = (() => {
+    const placed: { x: number; y: number; half: number }[] = [];
+    const names = new Set<string>();
+    const candidates = [
+      center.name,
+      ...clusters.map((c) => c.name),
+      ...visibleSettlements.map((s) => s.name),
+    ];
+    for (const name of candidates) {
+      if (names.has(name)) continue;
+      const settlement = visibleSettlements.find((s) => s.name === name)
+        ?? (name === center.name ? center : null);
+      const point = settlement ?? clusters.find((c) => c.name === name)?.point;
+      if (!point) continue;
+      const { x, y } = project.toXY(point);
+      const half = Math.max(24, name.length * 4.2);
+      const collides = placed.some((o) => Math.abs(o.x - x) < o.half + half && Math.abs(o.y - y) < 26);
+      if (!collides) { names.add(name); placed.push({ x, y, half }); }
+    }
+    return names;
+  })();
 
   const settlementMatches = useMemo(() => {
     const q = settlementQuery.trim().toLocaleLowerCase('hu-HU');
@@ -160,7 +178,9 @@ export default function MapSearch({
             Térkép — {center.name} környéke
           </h2>
           <p className="text-sm" style={{ color: '#6b5f52' }}>
-            Vázlatos térkép településszintű pontokkal, nem méretarányos. Pontos címet nem mutatunk.
+            {clusters.length > 0
+              ? `${clusters.reduce((sum, c) => sum + c.listings.length, 0)} hirdetés ${clusters.length} településen, ${radiusKm} km-es körben. Településszintű pontok, pontos cím nélkül.`
+              : `Ebben a körben még nincs hirdetés. Válassz másik települést, vagy böngéssz az összes hirdetés között.`}
           </p>
         </div>
         <button
@@ -181,26 +201,15 @@ export default function MapSearch({
         </p>
       )}
 
+      <div className="grid gap-0 lg:grid-cols-[minmax(0,1.55fr)_minmax(300px,0.85fr)]">
+      <div className="relative min-w-0">
       <svg
         viewBox={`0 0 ${W} ${H}`}
         role="img"
         aria-label={`Vázlatos térkép ${center.name} környékéről, ${clusters.length} településen van hirdetés`}
-        className="mt-2 block h-auto w-full"
+        className="mt-2 block h-auto max-h-[420px] w-full"
         style={{ background: `linear-gradient(160deg, ${CREAM}, #f3e7cf)` }}
       >
-        {/* Duna-vázlat (díszítő, nem földrajzi pontosságú) */}
-        <path
-          d={`M -20 ${H * 0.32} C ${W * 0.25} ${H * 0.18}, ${W * 0.45} ${H * 0.38}, ${W * 0.68} ${H * 0.26} S ${W * 1.02} ${H * 0.34}, ${W + 20} ${H * 0.28}`}
-          fill="none" stroke="#c9a86a" strokeWidth="10" strokeLinecap="round" opacity="0.35"
-        />
-        {/* Rácsvonalak */}
-        {Array.from({ length: 7 }, (_, i) => (
-          <line key={`v${i}`} x1={(W / 8) * (i + 1)} y1="0" x2={(W / 8) * (i + 1)} y2={H} stroke={LINE} strokeWidth="1" opacity="0.6" />
-        ))}
-        {Array.from({ length: 5 }, (_, i) => (
-          <line key={`h${i}`} x1="0" y1={(H / 6) * (i + 1)} x2={W} y2={(H / 6) * (i + 1)} stroke={LINE} strokeWidth="1" opacity="0.6" />
-        ))}
-
         {/* Keresési sugár */}
         <circle
           cx={centerXY.x} cy={centerXY.y} r={project.kmToPx(radiusKm)}
@@ -217,7 +226,7 @@ export default function MapSearch({
           return (
             <g key={settlement.name}>
               <circle
-                cx={x} cy={y} r={isCenter ? 7 : 4}
+                cx={x} cy={y} r={isCenter ? 7 : 3.5}
                 fill={isCenter ? BURGUNDY : '#fffdf8'} stroke={BURGUNDY} strokeWidth="2"
                 style={{ cursor: 'pointer' }}
                 onClick={() => pickSettlement(settlement)}
@@ -246,9 +255,12 @@ export default function MapSearch({
           return (
             <g
               key={cluster.key}
-              style={{ cursor: 'pointer' }}
+              style={{ cursor: 'pointer', outline: 'none' }}
               onClick={() => setSelectedCluster(active ? null : cluster.key)}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedCluster(active ? null : cluster.key); } }}
+              tabIndex={0}
               role="button"
+              aria-pressed={active}
               aria-label={`${cluster.name}: ${cluster.listings.length} hirdetés`}
             >
               <circle cx={x} cy={y} r={active ? 20 : 16} fill={BURGUNDY} stroke="#fffdf8" strokeWidth="3" />
@@ -260,9 +272,17 @@ export default function MapSearch({
           );
         })}
       </svg>
+      {clusters.length === 0 && (
+        <div className="pointer-events-none absolute inset-x-4 bottom-4 flex justify-center sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2">
+          <p className="rounded-full px-4 py-2 text-center text-sm font-semibold shadow-sm" style={{ background: 'rgba(255,253,248,.94)', border: `1px solid ${LINE}`, color: '#5f1620' }}>
+            {center.name} környékén még nincs hirdetés a térképen
+          </p>
+        </div>
+      )}
+      </div>
 
       {/* Településválasztó + távolságok */}
-      <div className="space-y-3 px-5 pb-5">
+      <div className="space-y-3 px-5 pb-5 pt-4 lg:max-h-[440px] lg:overflow-y-auto lg:border-l lg:pt-5" style={{ borderColor: LINE }}>
         <label className="block">
           <span className="mb-1.5 block text-xs font-bold uppercase tracking-wide" style={{ color: '#6b5f52' }}>
             Település keresése
@@ -334,6 +354,7 @@ export default function MapSearch({
             </button>
           </div>
         )}
+      </div>
       </div>
     </section>
   );

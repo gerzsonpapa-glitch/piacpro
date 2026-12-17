@@ -25,7 +25,16 @@ export interface Profile {
   full_name: string | null;
   avatar_url: string | null;
   bio: string | null;
+  /** Megye (nyilvános). Pontos cím sosem kerül a profilba. */
   location: string | null;
+  /**
+   * Településnév. Saját profilnál a beállított érték; nyilvános profilnál
+   * csak akkor érkezik, ha a tulajdonos láthatóvá tette
+   * (get_public_profile RPC). Migráció előtt hiányozhat.
+   */
+  settlement?: string | null;
+  /** Település láthatósága; csak a saját profilban ismert. */
+  settlement_visible?: boolean | null;
   phone: string | null;
   contact_email: string | null;
   is_banned: boolean;

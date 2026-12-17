@@ -198,6 +198,68 @@ export function listSavedSearches(): SavedSearch[] {
   return readList(SEARCHES_KEY, sanitizeSavedSearch).sort(byNewest);
 }
 
+/** Supabase-sor (snake_case) → SavedSearch; érvénytelen sorból null. */
+export function savedSearchFromRow(row: unknown): SavedSearch | null {
+  if (!row || typeof row !== 'object') return null;
+  const r = row as Record<string, unknown>;
+  return sanitizeSavedSearch({
+    id: r.id,
+    name: r.name,
+    query: r.query ?? '',
+    categorySlug: r.category_slug ?? '',
+    location: r.location ?? '',
+    nearSettlement: r.near_settlement ?? '',
+    radiusKm: r.radius_km ?? 25,
+    minPrice: r.min_price ?? '',
+    maxPrice: r.max_price ?? '',
+    listingType: r.listing_type ?? '',
+    notify: r.notify !== false,
+    createdAt: r.created_at,
+  });
+}
+
+/**
+ * Helyi és fiókban tárolt mentett keresések egyesítése azonosító alapján.
+ * Ugyanannál az azonosítónál a fiókbeli változat az irányadó (másik
+ * eszközön módosíthatták); a csak helyben lévő mentés megmarad.
+ */
+export function mergeSavedSearches(local: SavedSearch[], remote: SavedSearch[]): SavedSearch[] {
+  const byId = new Map<string, SavedSearch>();
+  for (const search of local) byId.set(search.id, search);
+  for (const search of remote) byId.set(search.id, search);
+  return [...byId.values()].sort(byNewest).slice(0, MAX_ITEMS);
+}
+
+/**
+ * Mentett keresések betöltése a profilhoz: helyi lista + fiók (ha van).
+ * A fiókbeli tételeket helyben is eltároljuk, hogy a kapcsoló/törlés
+ * (amely a helyi listából dolgozik) azokra is működjön. Ha a tábla még
+ * nem elérhető, a helyi lista érvényes marad, `synced: false` jelzéssel.
+ */
+export async function loadSavedSearches(
+  userId?: string | null,
+): Promise<{ searches: SavedSearch[]; synced: boolean }> {
+  const local = listSavedSearches();
+  if (!userId) return { searches: local, synced: false };
+  try {
+    const { data, error } = await supabase
+      .from('saved_searches')
+      .select('*')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false })
+      .limit(MAX_ITEMS);
+    if (error || !Array.isArray(data)) return { searches: local, synced: false };
+    const remote = data
+      .map(savedSearchFromRow)
+      .filter((search): search is SavedSearch => search != null);
+    const merged = mergeSavedSearches(local, remote);
+    writeList(SEARCHES_KEY, merged);
+    return { searches: merged, synced: true };
+  } catch {
+    return { searches: local, synced: false };
+  }
+}
+
 export function describeSavedSearch(search: SavedSearchInput): string {
   const normalized = normalizeSearchInput(search);
   const parts: string[] = [];
@@ -426,6 +488,59 @@ export function listPriceAlerts(): PriceAlert[] {
 
 export function findPriceAlertForListing(listingId: string): PriceAlert | null {
   return listPriceAlerts().find((alert) => alert.listingId === listingId) ?? null;
+}
+
+/** Supabase-sor (snake_case) → PriceAlert; érvénytelen sorból null. */
+export function priceAlertFromRow(row: unknown): PriceAlert | null {
+  if (!row || typeof row !== 'object') return null;
+  const r = row as Record<string, unknown>;
+  return sanitizePriceAlert({
+    id: r.id,
+    listingId: r.listing_id ?? null,
+    title: r.title,
+    query: r.query ?? '',
+    targetPrice: r.target_price,
+    lastSeenPrice: r.last_seen_price ?? null,
+    active: r.active !== false,
+    createdAt: r.created_at,
+  });
+}
+
+/** Helyi és fiókban tárolt árfigyelések egyesítése; azonos id-nél a fiók nyer. */
+export function mergePriceAlerts(local: PriceAlert[], remote: PriceAlert[]): PriceAlert[] {
+  const byId = new Map<string, PriceAlert>();
+  for (const alert of local) byId.set(alert.id, alert);
+  for (const alert of remote) byId.set(alert.id, alert);
+  return [...byId.values()].sort(byNewest).slice(0, MAX_ITEMS);
+}
+
+/**
+ * Árfigyelések betöltése a profilhoz: helyi lista + fiók (ha van).
+ * A fiókbeli tételeket helyben is eltároljuk, hogy a szüneteltetés/törlés
+ * azokra is működjön; elérhetetlen táblánál a helyi lista marad érvényes.
+ */
+export async function loadPriceAlerts(
+  userId?: string | null,
+): Promise<{ alerts: PriceAlert[]; synced: boolean }> {
+  const local = listPriceAlerts();
+  if (!userId) return { alerts: local, synced: false };
+  try {
+    const { data, error } = await supabase
+      .from('price_alerts')
+      .select('*')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false })
+      .limit(MAX_ITEMS);
+    if (error || !Array.isArray(data)) return { alerts: local, synced: false };
+    const remote = data
+      .map(priceAlertFromRow)
+      .filter((alert): alert is PriceAlert => alert != null);
+    const merged = mergePriceAlerts(local, remote);
+    writeList(ALERTS_KEY, merged);
+    return { alerts: merged, synced: true };
+  } catch {
+    return { alerts: local, synced: false };
+  }
 }
 
 function alertRow(alert: PriceAlert, userId: string) {

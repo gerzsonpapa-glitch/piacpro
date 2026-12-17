@@ -412,7 +412,7 @@ function CloseSaleModal({
 // ── Main component ─────────────────────────────────────────────────────────────
 export default function MessagesPage() {
   useSEO(SEO_PAGES.messages);
-  const { user, loading: authLoading, refreshUnread } = useAuth();
+  const { user, loading: authLoading, refreshUnread, unreadCount, markAllMessagesRead } = useAuth();
   const [loadError, setLoadError] = useState('');
   const { showToast } = useNotification();
   const { params, search, navigate } = useRouter();
@@ -431,6 +431,7 @@ export default function MessagesPage() {
   const [myReview, setMyReview] = useState<ListingReview | null>(null);
   const [confirmOrderModal, setConfirmOrderModal] = useState<{ message: Message; producerId: string } | null>(null);
   const [myProducerId, setMyProducerId] = useState<string | null>(null);
+  const [clearingUnread, setClearingUnread] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const activeConvRef = useRef<Conversation | null>(null);
   const messagesRequestRef = useRef(0);
@@ -584,6 +585,20 @@ export default function MessagesPage() {
     return () => { supabase.removeChannel(channel); };
   }, [user, fetchConversations]);
 
+  async function clearUnreadBadge() {
+    if (clearingUnread || unreadCount === 0) return;
+    setClearingUnread(true);
+    const ok = await markAllMessagesRead();
+    setClearingUnread(false);
+    if (ok) {
+      setConversations((prev) => prev.map((c) => ({ ...c, unread_count: 0 })));
+      showToast('success', 'Jelzés törölve', 'Minden üzenetet olvasottnak jelöltünk.');
+    } else {
+      showToast('error', 'A jelzés törlése nem sikerült', 'Próbáld újra.');
+      void fetchConversations();
+    }
+  }
+
   async function openConversation(conv: Conversation) {
     if (!user || (conv.buyer_id !== user.id && conv.seller_id !== user.id)) return;
     setActiveConversation(conv);
@@ -731,8 +746,16 @@ export default function MessagesPage() {
     <div className="piac-chat-page flex gap-4 h-[calc(100dvh-14rem)] md:h-[calc(100dvh-13rem)] min-h-[min(420px,75dvh)]">
       {/* Conversation list */}
       <div className={`${activeConversation ? 'hidden md:flex' : 'flex'} flex-col w-full md:w-80 lg:w-96 piac-chat-page__sidebar overflow-hidden flex-shrink-0`}>
-        <div className="p-4 border-b border-[#e3d5bd] bg-[#f7f1e7]">
+        <div className="flex items-center justify-between gap-3 p-4 border-b border-[#e3d5bd] bg-[#f7f1e7]">
           <PiacChatBrand subtitle="Összes beszélgetésed" />
+          {unreadCount > 0 && (
+            <button type="button" onClick={() => void clearUnreadBadge()} disabled={clearingUnread}
+              className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border border-[#7a1f2b]/30 bg-[#fffdf8] px-3.5 py-2 text-sm font-bold text-[#7a1f2b] disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2"
+              aria-label={`${unreadCount} olvasatlan üzenet jelzésének törlése`}>
+              <CheckCheck className="h-4 w-4" aria-hidden="true" />
+              {clearingUnread ? 'Törlés…' : 'Jelzés törlése'}
+            </button>
+          )}
         </div>
         <div className="flex-1 overflow-y-auto">
           {!loading && !loadError && chatId && conversations.length > 0 && !conversations.some((c) => c.id === chatId) && (

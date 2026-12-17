@@ -1,126 +1,169 @@
-import { X, Globe, Palette, Type, Image as ImageIcon, MapPin, Sparkles, Layers } from 'lucide-react';
+import { X, Palette, Type, MapPin, Layers, Settings2 } from 'lucide-react';
 import { useRouter } from '../../lib/router';
 import { useSiteCustomization } from '../../contexts/SiteCustomizationContext';
-import { APP_PAGE_OPTIONS, CITY_CARD_STYLES, CITY_PIN_SIZES, CITY_PIN_VARIANTS } from '../../lib/cityMapPages';
+import { CITY_CARD_STYLES, CITY_PIN_SIZES, CITY_PIN_VARIANTS } from '../../lib/cityMapPages';
+import { DEV_FUNCTIONS } from '../../lib/developerMode';
 
+const BURGUNDY = '#7a1f2b';
+const IVORY = '#fffdf8';
+const CREAM = '#f7f1e7';
+const BORDER = '#e3d5bd';
+const INK = '#211d1a';
+const MUTED = '#6b5f52';
+const SERIF = "Georgia, 'Times New Roman', serif";
+
+/**
+ * Helyben szerkeszthető mezők — csak olyan kulcs, amelyhez tényleg
+ * tartozik PiacEditable elem a felületen (grep: editKey=).
+ */
 const QUICK_EDITS = [
-  { key: 'hero.title', label: 'Főoldal cím', icon: Type },
-  { key: 'hero.subtitle', label: 'Főoldal alcím', icon: Type },
-  { key: 'hero.imageUrl', label: 'Városkép URL', icon: ImageIcon },
-  { key: 'theme.accentColor', label: 'Accent szín', icon: Palette },
-  { key: 'nav.searchPlaceholder', label: 'Kereső szöveg', icon: Globe },
+  { key: 'hero.title', label: 'Főoldal cím', where: 'Főoldal hero', icon: Type },
+  { key: 'hero.subtitle', label: 'Főoldal alcím', where: 'Főoldal hero', icon: Type },
+  { key: 'hero.badgeTop', label: 'Jelvény felső sor', where: 'Főoldal hero', icon: Type },
+  { key: 'hero.badgeBottom', label: 'Jelvény alsó sor', where: 'Főoldal hero', icon: Type },
+  { key: 'announcement.text', label: 'Bejelentő sáv szövege', where: 'Minden oldal teteje (ha be van kapcsolva)', icon: Type },
+  { key: 'footer.tagline', label: 'Lábléc szöveg', where: 'Minden oldal alja', icon: Type },
 ];
 
-const DEV_CATALOG = [
-  { label: 'Pin stílusok', count: CITY_PIN_VARIANTS.length, desc: 'icon → portal (10 db)' },
-  { label: 'Kártya stílusok', count: CITY_CARD_STYLES.length, desc: 'glass → royal (10 db)' },
-  { label: 'Pin méretek', count: CITY_PIN_SIZES.length, desc: '2XS → Mega + skála 50–200%' },
-  { label: 'Ikonok', count: 15, desc: 'Piac, licit, AI, védelem…' },
+const PIN_CATALOG = [
+  { label: 'Pin stílusok', count: CITY_PIN_VARIANTS.length, desc: 'Csak város/fantasy arculatnál' },
+  { label: 'Kártya stílusok', count: CITY_CARD_STYLES.length, desc: 'Csak város/fantasy arculatnál' },
+  { label: 'Pin méretek', count: CITY_PIN_SIZES.length, desc: 'Skála 50–200%' },
 ];
 
 export default function DevPageStudioDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { navigate, path } = useRouter();
-  const { setDevModeActive } = useSiteCustomization();
+  const { setDevModeActive, devModeActive } = useSiteCustomization();
 
   if (!open) return null;
 
+  // Navigáció csak élő útvonalakra, duplikált cél nélkül.
+  const navItems = DEV_FUNCTIONS.filter(
+    (item, index, all) => all.findIndex((other) => other.path === item.path) === index,
+  );
+
   return (
-    <div className="fixed inset-0 z-[200] flex justify-end" onClick={onClose}>
+    <div className="fixed inset-0 z-[200] flex justify-end" onClick={onClose} role="presentation">
       <div
-        className="w-full max-w-md h-full overflow-y-auto shadow-2xl p-5 space-y-5"
-        style={{ background: 'rgba(7,19,15,0.98)', borderLeft: '1px solid rgba(14,107,79,0.2)' }}
+        className="h-full w-full max-w-md space-y-5 overflow-y-auto p-5 shadow-2xl"
+        style={{ background: CREAM, borderLeft: `1px solid ${BORDER}` }}
         onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-label="Oldalszerkesztő fiók"
       >
-        <div className="flex items-center justify-between">
+        <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-base font-black text-white flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-amber-400" />
-              Oldal Studio Pro
+            <h2 className="flex items-center gap-2 text-base font-bold" style={{ color: INK, fontFamily: SERIF }}>
+              <Palette className="h-4 w-4" style={{ color: BURGUNDY }} />
+              Oldalszerkesztő
             </h2>
-            <p className="text-xs text-zinc-500 mt-0.5">Fejlesztői mód · prémium pin/kártya katalógus</p>
+            <p className="mt-0.5 text-xs" style={{ color: MUTED }}>
+              Fejlesztői mód · helyszíni szerkesztés {devModeActive ? 'aktív' : 'kikapcsolva'}
+            </p>
           </div>
-          <button type="button" onClick={onClose} className="p-2 rounded-xl hover:bg-white/5 text-zinc-400">
-            <X className="w-5 h-5" />
+          <button type="button" onClick={onClose} className="min-h-[44px] min-w-[44px] rounded-xl p-2" style={{ color: MUTED }} aria-label="Fiók bezárása">
+            <X className="h-5 w-5" />
           </button>
         </div>
 
-        <section className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-3 space-y-2">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-amber-300/90 flex items-center gap-1.5">
-            <Layers className="w-3.5 h-3.5" />
-            Prémium katalógus
-          </p>
-          <div className="grid grid-cols-2 gap-2">
-            {DEV_CATALOG.map((item) => (
-              <div key={item.label} className="rounded-lg border border-white/8 bg-black/20 px-2.5 py-2">
-                <p className="text-[10px] font-bold text-zinc-200">{item.label}</p>
-                <p className="text-lg font-black text-amber-400 leading-none mt-0.5">{item.count}×</p>
-                <p className="text-[9px] text-zinc-600 mt-1 leading-snug">{item.desc}</p>
-              </div>
-            ))}
-          </div>
-        </section>
+        {!devModeActive && (
+          <button
+            type="button"
+            onClick={() => setDevModeActive(true)}
+            className="min-h-[44px] w-full rounded-xl px-4 py-2.5 text-xs font-bold text-white"
+            style={{ background: BURGUNDY }}
+          >
+            Helyszíni szerkesztés bekapcsolása
+          </button>
+        )}
 
         <section className="space-y-2">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-[#0e6b4f]/80">Gyors mezők (kattints fejlesztői módban)</p>
+          <p className="text-[10px] font-bold uppercase tracking-wider" style={{ color: BURGUNDY }}>
+            Helyben szerkeszthető mezők
+          </p>
           <div className="grid gap-2">
             {QUICK_EDITS.map((item) => {
               const Icon = item.icon;
               return (
                 <div
                   key={item.key}
-                  className="flex items-center gap-2 px-3 py-2.5 rounded-xl border border-white/8 bg-white/[0.03] text-xs text-zinc-300"
+                  className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-xs"
+                  style={{ background: IVORY, border: `1px solid ${BORDER}`, color: INK }}
                 >
-                  <Icon className="w-3.5 h-3.5 text-[#0e6b4f]" />
-                  <span className="font-medium">{item.label}</span>
-                  <code className="ml-auto text-[9px] text-zinc-600">{item.key}</code>
+                  <Icon className="h-3.5 w-3.5 flex-shrink-0" style={{ color: BURGUNDY }} />
+                  <span className="min-w-0">
+                    <span className="block font-semibold">{item.label}</span>
+                    <span className="block text-[10px]" style={{ color: MUTED }}>{item.where}</span>
+                  </span>
+                  <code className="ml-auto text-[9px]" style={{ color: MUTED }}>{item.key}</code>
                 </div>
               );
             })}
           </div>
-          <p className="text-[10px] text-zinc-600">Kapcsold be a fejlesztői módot, majd kattints a lila keretes elemre.</p>
+          <p className="text-[11px]" style={{ color: MUTED }}>
+            Kapcsold be a szerkesztést, majd kattints a keretes elemre az oldalon. Kép, szín és
+            oldalháttér a teljes weboldal-szerkesztőben állítható.
+          </p>
         </section>
 
         <section className="space-y-2">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-[#0e6b4f]/80">Oldal navigáció</p>
-          <div className="grid gap-1 max-h-48 overflow-y-auto scrollbar-none">
-            {APP_PAGE_OPTIONS.filter((p) => !p.path.includes('login') && !p.path.includes('register')).map((p) => (
-              <button
-                key={p.path}
-                type="button"
-                onClick={() => { navigate(p.path); onClose(); setDevModeActive(true); }}
-                className={`text-left px-3 py-2 rounded-xl text-xs transition-colors ${path === p.path ? 'bg-[#0e6b4f]/15 text-[#0e6b4f] border border-[#0e6b4f]/30' : 'text-zinc-400 hover:bg-white/5'}`}
-              >
-                {p.label}
-                <span className="block text-[10px] text-zinc-600">{p.path}</span>
-              </button>
-            ))}
+          <p className="text-[10px] font-bold uppercase tracking-wider" style={{ color: BURGUNDY }}>
+            Élő oldalak
+          </p>
+          <div className="grid max-h-64 gap-1 overflow-y-auto pr-1">
+            {navItems.map((item) => {
+              const isCurrent = path === item.path.split('?')[0];
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => { navigate(item.path); onClose(); setDevModeActive(true); }}
+                  className="min-h-[44px] rounded-xl px-3 py-2 text-left text-xs"
+                  style={isCurrent
+                    ? { background: IVORY, color: BURGUNDY, border: `1px solid ${BURGUNDY}` }
+                    : { background: 'transparent', color: INK, border: `1px solid transparent` }}
+                >
+                  {item.label}
+                  <span className="block font-mono text-[10px]" style={{ color: MUTED }}>{item.path}</span>
+                </button>
+              );
+            })}
           </div>
         </section>
 
-        <section className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-3 space-y-2">
-          <p className="text-xs text-amber-200 font-semibold flex items-center gap-1.5">
-            <MapPin className="w-3.5 h-3.5" />
-            Főoldal térkép — Pro szerkesztő
+        <section className="space-y-2 rounded-2xl p-3" style={{ background: IVORY, border: `1px solid ${BORDER}` }}>
+          <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider" style={{ color: BURGUNDY }}>
+            <Layers className="h-3.5 w-3.5" /> Várostérkép katalógus
           </p>
-          <ul className="text-[10px] text-zinc-500 space-y-1 leading-relaxed list-disc list-inside">
-            <li>Sárga fogantyú = pozíció húzás</li>
-            <li>Kattintás = 10 pin + 10 kártya + méret + skála</li>
-            <li>Admin → Szerkesztő → Pin / kártya Pro = globális alapok</li>
+          <div className="grid grid-cols-3 gap-2">
+            {PIN_CATALOG.map((item) => (
+              <div key={item.label} className="rounded-xl px-2.5 py-2" style={{ background: CREAM, border: `1px solid ${BORDER}` }}>
+                <p className="text-[10px] font-bold" style={{ color: INK }}>{item.label}</p>
+                <p className="mt-0.5 text-lg font-bold leading-none" style={{ color: BURGUNDY, fontFamily: SERIF }}>{item.count}×</p>
+                <p className="mt-1 text-[9px] leading-snug" style={{ color: MUTED }}>{item.desc}</p>
+              </div>
+            ))}
+          </div>
+          <ul className="list-inside list-disc space-y-1 text-[11px] leading-relaxed" style={{ color: MUTED }}>
+            <li>Fogantyú húzása = pin pozíció</li>
+            <li>Pinre kattintás = stílus, kártya, méret és skála</li>
+            <li>Globális alapok: Admin → Weboldal-szerkesztő → Pin / kártya</li>
           </ul>
           <button
             type="button"
             onClick={() => { navigate('/'); onClose(); setDevModeActive(true); }}
-            className="mt-1 w-full py-2 rounded-xl text-xs font-bold text-[#07130f]"
-            style={{ background: 'linear-gradient(135deg, #0e6b4f, #0e6b4f)' }}
+            className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white"
+            style={{ background: BURGUNDY }}
           >
-            Ugrás a várostérképre
+            <MapPin className="h-3.5 w-3.5" /> Ugrás a főoldalra
           </button>
           <button
             type="button"
             onClick={() => { navigate('/admin?tab=developer'); onClose(); }}
-            className="w-full py-2 rounded-xl text-xs font-semibold border border-amber-500/30 text-amber-200 hover:bg-amber-500/10"
+            className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold"
+            style={{ background: CREAM, color: BURGUNDY, border: `1px solid ${BORDER}` }}
           >
-            Teljes weboldal-szerkesztő
+            <Settings2 className="h-3.5 w-3.5" /> Teljes weboldal-szerkesztő
           </button>
         </section>
       </div>

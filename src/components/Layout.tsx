@@ -129,7 +129,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           <div className="absolute top-0 left-0 right-0 h-[1px]"
             style={{ background: 'linear-gradient(90deg, transparent 0%, rgba(122,31,43,0.45) 30%, rgba(122,31,43,0.8) 50%, rgba(122,31,43,0.45) 70%, transparent 100%)' }} />
         )}
-        <div className="max-w-[1440px] mx-auto px-3 sm:px-4 w-full">
+        <div className="max-w-[1760px] mx-auto px-3 sm:px-4 lg:px-10 xl:px-14 w-full">
         <div className="flex items-center gap-2 sm:gap-3 min-h-[52px] h-auto py-1.5 min-w-0 w-full">
 
           {/* Logo */}
