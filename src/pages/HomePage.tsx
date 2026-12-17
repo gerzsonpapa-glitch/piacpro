@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { useSiteCustomization } from '../contexts/SiteCustomizationContext';
 import HomeVariantTransition from '../components/home/HomeVariantTransition';
 import {
@@ -5,10 +6,9 @@ import {
   isBuildingSceneVariant,
   type HomeVariantId,
 } from '../lib/homeVariants';
-import HomePageCity from './home/HomePageCity';
 import HomePageClean from './home/HomePageClean';
-import HomePageFantasy from './home/HomePageFantasy';
-import HomePageImmersive from './home/HomePageImmersive';
+const HomePageFantasy = lazy(() => import('./home/HomePageFantasy'));
+const HomePageImmersive = lazy(() => import('./home/HomePageImmersive'));
 
 function renderHomeVariant(variant: HomeVariantId) {
   if (variant === 'city') return <HomePageClean />;
@@ -24,7 +24,7 @@ export default function HomePage() {
 
   return (
     <HomeVariantTransition variant={variant}>
-      {renderHomeVariant(variant)}
+      <Suspense fallback={<HomePageClean />}>{renderHomeVariant(variant)}</Suspense>
     </HomeVariantTransition>
   );
 }

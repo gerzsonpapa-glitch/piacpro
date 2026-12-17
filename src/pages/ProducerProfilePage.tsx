@@ -893,7 +893,7 @@ function ProfileEditModal({ producer, onClose, onSaved }: {
               : <ToggleLeft className="w-6 h-6 text-zinc-500" />}
           </button>
           <div>
-            <p className="text-sm text-zinc-300 font-medium">Elérhetőséget jelzett</p>
+            <p className="text-sm text-zinc-300 font-medium">Ma elérhető</p>
             <p className="text-xs text-zinc-600">Jelöld be, ha ma személyesen vagy átvételre elérhető vagy</p>
           </div>
         </label>
@@ -1119,7 +1119,7 @@ export default function ProducerProfilePage() {
                 <h1 className="text-xl font-bold text-zinc-100">{producer.name}</h1>
                 {producer.is_available_today && (
                   <span className="text-xs px-2 py-0.5 rounded-full bg-green-500/20 text-green-400 border border-green-500/30 flex items-center gap-1">
-                    <Clock className="w-3 h-3" /> Elérhetőséget jelzett
+                    <Clock className="w-3 h-3" /> Ma elérhető
                   </span>
                 )}
               </div>

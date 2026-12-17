@@ -44,20 +44,20 @@ function Countdown({ endsAt, timerStarted, extensionCount }: { endsAt: string; t
     </div>
   );
   if (time.done) return (
-    <div className="flex items-center gap-2 text-red-400 font-semibold">
+    <div className="flex items-center gap-2 text-[#b42318] font-semibold">
       <XCircle className="w-4 h-4" /><span>Lejárt</span>
     </div>
   );
   return (
     <div>
-      <div className={`flex items-center gap-2 ${time.lastFive ? 'text-red-400' : 'text-amber-400'}`}>
+      <div className={`flex items-center gap-2 ${time.lastFive ? 'text-[#b42318]' : 'text-[#8a5a00]'}`}>
         <Timer className={`w-4 h-4 ${time.lastFive ? 'animate-pulse' : ''}`} />
         <span className="font-mono text-2xl font-bold tracking-tight">
           {String(time.h).padStart(2, '0')}:{String(time.m).padStart(2, '0')}:{String(time.s).padStart(2, '0')}
         </span>
       </div>
       {time.lastFive && (
-        <p className="text-xs text-red-400/80 mt-1 flex items-center gap-1">
+        <p className="text-xs text-[#b42318]/80 mt-1 flex items-center gap-1">
           <Zap className="w-3 h-3" />
           Utolsó 5 perc! Minden új licit +3 percet ad.
           {extensionCount > 0 && ` (${extensionCount}× hosszabbítva)`}
@@ -97,7 +97,7 @@ const statusConfig = {
   active: { label: 'Aktív', cls: 'bg-[#7a1f2b]/15 border border-[#7a1f2b]/30 text-[#7a1f2b]', icon: CheckCircle },
   ended: { label: 'Lezárult', cls: 'bg-zinc-500/15 border border-zinc-500/30 text-zinc-400', icon: XCircle },
   sold: { label: 'Elkelt', cls: 'bg-[#7a1f2b]/15 border border-[#7a1f2b]/30 text-[#7a1f2b]', icon: CheckCircle },
-  cancelled: { label: 'Visszavont', cls: 'bg-red-500/15 border border-red-500/30 text-red-400', icon: XCircle },
+  cancelled: { label: 'Visszavont', cls: 'bg-red-500/15 border border-red-500/30 text-[#b42318]', icon: XCircle },
 };
 
 const UNDO_WINDOW_SECONDS = 60;
@@ -527,7 +527,7 @@ export default function AuctionDetailPage() {
                   <div key={bid.id}
                     className={`flex items-center justify-between px-4 py-3 rounded-2xl ${i === 0 ? 'bg-[#7a1f2b]/10 border border-[#7a1f2b]/20' : 'glass-subtle'}`}>
                     <div className="flex items-center gap-3">
-                      <div className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold flex-shrink-0 ${i === 0 ? 'bg-amber-500/20 text-amber-400' : 'glass-bubble text-zinc-500'}`}>
+                      <div className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold flex-shrink-0 ${i === 0 ? 'bg-amber-500/20 text-[#8a5a00]' : 'glass-bubble text-zinc-500'}`}>
                         {i === 0 ? <Crown className="w-3.5 h-3.5" /> : i + 1}
                       </div>
                       <div>
@@ -618,7 +618,7 @@ export default function AuctionDetailPage() {
                 <span>Min. lépés: {formatPrice(auction.min_bid_increment)}</span>
               </div>
               {bids.length === 0 && (
-                <p className="text-xs text-amber-400/80 mt-2 flex items-center gap-1">
+                <p className="text-xs text-[#8a5a00]/80 mt-2 flex items-center gap-1">
                   <Clock className="w-3 h-3" />Még nincs licit — az első indítja az órát
                 </p>
               )}
@@ -653,7 +653,7 @@ export default function AuctionDetailPage() {
             <div className="glass rounded-3xl p-5 space-y-4">
               <div className="flex items-center justify-between">
                 <h2 className="font-semibold flex items-center gap-2">
-                  <Gavel className="w-4 h-4 text-amber-400" />
+                  <Gavel className="w-4 h-4 text-[#8a5a00]" />
                   {bids.length === 0 ? 'Első licit' : 'Licit leadása'}
                 </h2>
                 <span className="text-xs text-zinc-500">Legalacsonyabb licit: <span className="text-[#7a1f2b] font-semibold">{formatPrice(minNextBid)}</span></span>
@@ -713,7 +713,7 @@ export default function AuctionDetailPage() {
                   </div>
                 </div>
                 {bidError && (
-                  <div role="alert" className="flex items-center gap-2 bg-red-500/10 border border-red-500/20 text-red-400 text-sm px-3 py-2.5 rounded-xl">
+                  <div role="alert" className="flex items-center gap-2 bg-red-500/10 border border-red-500/20 text-[#b42318] text-sm px-3 py-2.5 rounded-xl">
                     <AlertCircle className="w-4 h-4 flex-shrink-0" />{bidError}
                   </div>
                 )}
@@ -780,7 +780,7 @@ export default function AuctionDetailPage() {
                   </div>
                   <p className={`text-xs ${
                     getOnlineStatus(listing.seller.last_seen) === 'online' ? 'text-[#7a1f2b]' :
-                    getOnlineStatus(listing.seller.last_seen) === 'recently' ? 'text-amber-400' : 'text-zinc-500'
+                    getOnlineStatus(listing.seller.last_seen) === 'recently' ? 'text-[#8a5a00]' : 'text-zinc-500'
                   }`}>
                     {getOnlineLabel(listing.seller.last_seen)}
                   </p>

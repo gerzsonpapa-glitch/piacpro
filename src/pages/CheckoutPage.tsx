@@ -172,21 +172,21 @@ export default function CheckoutPage() {
                 const active = selectedDelivery === opt.id;
                 return (
                   <div key={opt.id}>
-                    <button type="button" onClick={() => setSelectedDelivery(opt.id)}
+                    <button type="button" aria-pressed={active} onClick={() => setSelectedDelivery(opt.id)}
                       className={`w-full flex items-center gap-4 p-4 rounded-2xl transition-all border ${
                         active
-                          ? 'bg-[#7a1f2b]/10 border-[#7a1f2b]/30 text-[#ffffff]'
+                          ? 'bg-[#7a1f2b]/10 border-[#7a1f2b]/30 text-[#5f1620]'
                           : 'glass-pill border-transparent hover:border-white/10'
                       }`}>
                       <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${active ? 'bg-[#7a1f2b]/20' : 'glass-bubble'}`}>
                         <Icon className={`w-5 h-5 ${active ? 'text-[#7a1f2b]' : 'text-zinc-400'}`} />
                       </div>
                       <div className="flex-1 text-left">
-                        <p className={`font-medium text-sm ${active ? 'text-[#ffffff]' : 'text-zinc-200'}`}>{opt.name}</p>
+                        <p className={`font-medium text-sm ${active ? 'text-[#5f1620]' : 'text-[#211d1a]'}`}>{opt.name}</p>
                         <p className="text-xs text-zinc-500 mt-0.5">{opt.desc}</p>
                       </div>
                       <span className={`font-semibold text-sm flex-shrink-0 ${active ? 'text-[#7a1f2b]' : 'text-zinc-400'}`}>
-                        {opt.price === 0 ? 'Ingyenes' : formatPrice(opt.price)}
+                        {opt.price === 0 ? 'Ingyenes' : `kb. ${formatPrice(opt.price)}`}
                       </span>
                     </button>
                     {active && (
@@ -202,10 +202,10 @@ export default function CheckoutPage() {
 
             {selectedDelivery && selectedDelivery !== 'personal' && (
               <div>
-                <label className="block text-sm font-medium text-zinc-300 mb-1.5 flex items-center gap-1.5">
+                <label htmlFor="checkout-address" className="block text-sm font-medium text-zinc-300 mb-1.5 flex items-center gap-1.5">
                   <MapPin className="w-3.5 h-3.5 text-zinc-500" />Szállítási cím
                 </label>
-                <textarea value={deliveryAddress} onChange={(e) => setDeliveryAddress(e.target.value)}
+                <textarea id="checkout-address" value={deliveryAddress} onChange={(e) => setDeliveryAddress(e.target.value)}
                   rows={2} placeholder="Irányítószám, város, utca, házszám"
                   className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none resize-none text-sm" />
               </div>
@@ -217,7 +217,7 @@ export default function CheckoutPage() {
             <h2 className="font-semibold flex items-center gap-2 text-zinc-100">
               <MessageCircle className="w-5 h-5 text-[#7a1f2b]" />Üzenet az eladónak
             </h2>
-            <textarea value={message} onChange={(e) => setMessage(e.target.value)}
+            <textarea id="checkout-message" aria-label="Üzenet az eladónak" value={message} onChange={(e) => setMessage(e.target.value)}
               rows={4} placeholder="Írj üzenetet az eladónak…"
               className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none resize-none text-sm leading-relaxed" />
             <p className="text-xs text-zinc-600">Az átvételi mód és a megadott cím bekerül az üzenetbe, az eladó látni fogja.</p>
@@ -298,14 +298,14 @@ export default function CheckoutPage() {
                 </div>
                 <div className="flex justify-between text-zinc-400">
                   <span>Szállítás</span>
-                  <span>{deliveryOption.price === 0 ? 'Ingyenes' : formatPrice(deliveryOption.price)}</span>
+                  <span>{deliveryOption.price === 0 ? 'Ingyenes' : `kb. ${formatPrice(deliveryOption.price)}`}</span>
                 </div>
                 <div className="flex justify-between font-bold text-zinc-100 pt-1.5 border-t border-white/5">
                   <span>Tájékoztató összeg</span>
                   <span className="text-[#7a1f2b]">{formatPrice(listing.price + deliveryOption.price)}</span>
                 </div>
-                <p className="text-[10px] text-zinc-600 leading-relaxed">
-                  A pontos árat, a szállítási díj fizetőjét és a fizetési módot az eladóval egyezteted az üzenetekben.
+                <p className="text-xs text-[#6b5f52] leading-relaxed">
+                  A szállítási díj tájékoztató jellegű. A pontos árat, a szállítási díj fizetőjét és a fizetési módot az eladóval egyezteted az üzenetekben.
                 </p>
               </div>
             )}

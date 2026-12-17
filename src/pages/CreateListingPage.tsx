@@ -100,7 +100,7 @@ export default function CreateListingPage() {
   const [uploadingVideo, setUploadingVideo] = useState(false);
   const [scamWarning, setScamWarning] = useState<string[]>([]);
   const [scamConfirmed, setScamConfirmed] = useState(false);
-  // AI generálás: elég egy kép + rövid leírás, a többit kitölti magától
+  // AI-generálás: elég egy kép + rövid leírás, a többit kitölti magától
   const [aiShortText, setAiShortText] = useState('');
   const [aiImageBase64, setAiImageBase64] = useState<string[]>([]);
   const [aiLoading, setAiLoading] = useState(false);
@@ -261,7 +261,7 @@ export default function CreateListingPage() {
       );
       const json = await res.json().catch(() => ({}));
       if (!res.ok || json.error || !json.data) {
-        setAiError(json.error || `Az AI generálás nem sikerült (hiba: ${res.status}). Próbáld újra pár másodperc múlva.`);
+        setAiError(json.error || `Az AI-generálás nem sikerült (hiba: ${res.status}). Próbáld újra pár másodperc múlva.`);
         return;
       }
       const r = json.data;
@@ -372,13 +372,13 @@ export default function CreateListingPage() {
           className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-semibold transition-all duration-200 ${
             mode === 'ai'
               ? aiEligible
-                ? 'bg-[#7a1f2b]/20 border border-[#7a1f2b]/30 text-white shadow-sm'
+                ? 'bg-[#7a1f2b] border border-[#7a1f2b] text-white shadow-sm'
                 : 'bg-amber-500/10 border border-[#e3d5bd] text-[#7a1f2b] shadow-sm'
               : 'text-zinc-500 hover:text-zinc-300'
           }`}
         >
           <Sparkles className="w-4 h-4" />
-          AI generálás
+          AI-generálás
           {!aiEligible && <Lock className="w-3.5 h-3.5 opacity-70" />}
         </button>
       </div>
@@ -390,7 +390,7 @@ export default function CreateListingPage() {
             <Lock className="w-6 h-6 text-[#7a1f2b]" />
           </div>
           <div>
-            <p className="text-zinc-100 font-semibold text-sm">Az AI Asszisztens még zárolt</p>
+            <p className="text-zinc-100 font-semibold text-sm">Az AI-asszisztens még zárolt</p>
             <p className="text-zinc-500 text-xs mt-1">90 napos fiókkortól vagy külön AI-engedéllyel érhető el</p>
           </div>
           <div className="flex items-center justify-center gap-2 px-4 py-3 bg-[#f7f1e7] border border-[#e3d5bd] rounded-xl">
@@ -405,12 +405,12 @@ export default function CreateListingPage() {
       )}
 
 
-      {/* AI generálás: egy kép + rövid leírás, a többit kitölti */}
+      {/* AI-generálás: egy kép + rövid leírás, a többit kitölti */}
       {mode === 'ai' && aiEligible && (
         <div className="rounded-3xl p-6 mb-6 space-y-4" style={{ background: '#fffaf0', border: '1px solid #e3d5bd' }}>
           <div>
             <p className="font-semibold text-base" style={{ color: '#211d1a', fontFamily: "Georgia, 'Times New Roman', serif" }}>
-              AI generálás — elég egy kép és pár szó
+              AI-generálás — elég egy kép és pár szó
             </p>
             <p className="text-sm mt-1" style={{ color: '#5c554d' }}>
               1. Tölts fel lent legalább egy képet a termékről. 2. Írj ide röviden róla pár szót.
@@ -568,7 +568,7 @@ export default function CreateListingPage() {
           {(price === '' || price === '0') && (
             <div className="mt-2 flex items-start gap-2.5 px-3.5 py-3 bg-[#7a1f2b]/8 border border-[#7a1f2b]/20 rounded-xl">
               <Gift className="w-4 h-4 text-[#7a1f2b] flex-shrink-0 mt-0.5" />
-              <p className="text-xs text-white leading-relaxed">
+              <p className="text-xs text-[#5f1620] leading-relaxed">
                 Ár nélkül a hirdetés <strong>0 Ft</strong>-tal jelenik meg. Ha ingyen adod, ezt a címben vagy a leírásban is jelezd.
               </p>
             </div>
@@ -588,7 +588,7 @@ export default function CreateListingPage() {
               <span className={`text-sm font-bold ${negotiable ? 'text-[#7a1f2b]' : 'text-[#6b5f52]'}`}>Ft</span>
             </div>
             <div className="flex-1 text-left">
-              <p className={`font-medium text-sm ${negotiable ? 'text-white' : 'text-zinc-200'}`}>Alkuképes ár</p>
+              <p className={`font-medium text-sm ${negotiable ? 'text-[#5f1620]' : 'text-[#211d1a]'}`}>Alkuképes ár</p>
               <p className="text-xs text-zinc-500 mt-0.5">A vevők alkudozhatnak az áron</p>
             </div>
             <div className={`w-5 h-5 rounded-full border-2 flex-shrink-0 flex items-center justify-center transition-all ${negotiable ? 'bg-[#7a1f2b] border-[#7a1f2b]' : 'border-zinc-600'}`}>
@@ -704,7 +704,7 @@ export default function CreateListingPage() {
                       <Icon className={`w-5 h-5 ${active ? 'text-[#7a1f2b]' : 'text-zinc-400'}`} />
                     </div>
                     <div className="flex-1 text-left">
-                      <p className={`font-medium text-sm ${active ? 'text-white' : 'text-zinc-200'}`}>{opt.name}</p>
+                      <p className={`font-medium text-sm ${active ? 'text-[#5f1620]' : 'text-[#211d1a]'}`}>{opt.name}</p>
                       <p className="text-xs text-zinc-500 mt-0.5">{opt.price === 0 ? 'Ingyenes' : `tájékoztató díj: kb. ${opt.price.toLocaleString('hu-HU')} Ft`}</p>
                     </div>
                     <div className={`w-5 h-5 rounded-full border-2 flex-shrink-0 flex items-center justify-center transition-all ${active ? 'bg-[#7a1f2b] border-[#7a1f2b]' : 'border-zinc-600'}`}>

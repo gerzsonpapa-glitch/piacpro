@@ -39,7 +39,7 @@ export default function IdeaWallPage() {
         <p className="mt-2 text-sm text-[#6b5f52]">Itt láthatod, milyen ötleteket vizsgálunk, tervezünk vagy készítettünk el. Új ötletet a „Hiba vagy ötlet?” gombbal küldhetsz.</p>
       </header>
       {loading ? <p role="status" aria-live="polite" className="rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-6 text-center text-[#6b5f52]">Ötletek betöltése…</p> : error ? (
-        <div role="alert" className="rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-6 text-center text-[#6b5f52]"><p>Az ötletek most nem tölthetők be. Lehet, hogy a visszajelzés-tábla még nincs beállítva.</p><button type="button" onClick={load} className="mt-4 rounded-full bg-[#7a1f2b] px-5 py-2.5 font-bold text-white">Újrapróbálom</button></div>
+        <div role="alert" className="rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-6 text-center text-[#6b5f52]"><p>Az ötletek most nem tölthetők be. Próbáld újra később.</p><button type="button" onClick={load} className="mt-4 rounded-full bg-[#7a1f2b] px-5 py-2.5 font-bold text-white">Újrapróbálom</button></div>
       ) : ideas.length === 0 ? (
         <div className="rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-6 text-center text-[#6b5f52]">Még nincs jóváhagyott ötlet. Küldj egyet a „Hiba vagy ötlet?” gombbal!</div>
       ) : ideas.map((idea) => (

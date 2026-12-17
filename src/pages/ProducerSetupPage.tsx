@@ -329,7 +329,7 @@ export default function ProducerSetupPage() {
               }
             </button>
             <div>
-              <p className="text-sm text-zinc-300 font-medium">Elérhetőséget jelzett</p>
+              <p className="text-sm text-zinc-300 font-medium">Ma elérhető</p>
               <p className="text-xs text-zinc-600">Jelöld be, ha ma személyesen vagy átvételre elérhető vagy</p>
             </div>
           </div>

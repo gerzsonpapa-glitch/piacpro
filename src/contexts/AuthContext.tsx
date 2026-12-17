@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, useCallback, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, useCallback, type ReactNode } from 'react';
 import { supabase } from '../lib/supabase';
 import { translateMessage } from '../lib/hu';
 import type { Profile } from '../lib/types';
@@ -37,7 +37,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUnreadCount(count || 0);
   }, []);
 
+  const lastSeenAtRef = useRef(0);
   const updateLastSeen = useCallback(async () => {
+    // Legfeljebb 5 percenként írunk last_seen-t, különben minden
+    // kattintás/fókusz DB-írást indítana.
+    const now = Date.now();
+    if (now - lastSeenAtRef.current < 5 * 60 * 1000) return;
+    lastSeenAtRef.current = now;
     const { data: { user: currentUser } } = await supabase.auth.getUser();
     if (!currentUser) return;
     await supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', currentUser.id);
@@ -64,6 +70,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         event: 'UPDATE',
         schema: 'public',
         table: 'messages',
+        filter: `sender_id=neq.${user.id}`,
       }, () => {
         refreshUnread();
       })
@@ -73,7 +80,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const iv = setInterval(() => {
       refreshUnread();
       updateLastSeen();
-    }, 30000);
+    }, 60000);
 
     return () => {
       supabase.removeChannel(channel);
@@ -84,12 +91,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Update last_seen on user activity
   useEffect(() => {
     if (!user) return;
-    const handleActivity = () => updateLastSeen();
+    const handleActivity = () => { if (!document.hidden) updateLastSeen(); };
     window.addEventListener('focus', handleActivity);
-    window.addEventListener('click', handleActivity);
+    document.addEventListener('visibilitychange', handleActivity);
     return () => {
       window.removeEventListener('focus', handleActivity);
-      window.removeEventListener('click', handleActivity);
+      document.removeEventListener('visibilitychange', handleActivity);
     };
   }, [user, updateLastSeen]);
 

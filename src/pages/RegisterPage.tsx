@@ -55,7 +55,7 @@ export default function RegisterPage() {
             </div>
             <div className="flex items-center gap-2 bg-amber-500/10 border border-amber-500/20 rounded-xl px-4 py-3">
               <CheckCircle className="w-4 h-4 text-amber-400 flex-shrink-0" />
-              <p className="text-amber-800 text-xs">Ha nem látod a levelet, nézd meg a spam mappát is.</p>
+              <p className="text-amber-800 text-xs">Ha nem látod a levelet, nézd meg a levélszemét-mappát is.</p>
             </div>
             <button type="button"
               onClick={() => navigate('/login')}

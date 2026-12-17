@@ -224,6 +224,7 @@ export default function HomePageClean() {
             {heroOk ? (
               <img src={HERO_IMAGE}
                 alt="Magyar kerámia kancsó, akácméz és friss paradicsom hímzett terítőn"
+                fetchPriority="high" decoding="async"
                 className="h-full w-full object-cover"
                 onError={() => setHeroOk(false)} />
             ) : (
@@ -299,7 +300,7 @@ export default function HomePageClean() {
             <button onClick={() => navigate(`/auction/${auction.id}`)} className="block w-full text-left"
               style={{ background: 'transparent', padding: 0, borderRadius: 16 }}>
               {auction.images?.[0] && (
-                <img src={auction.images[0]} alt={auction.title}
+                <img src={auction.images[0]} alt={auction.title} loading="lazy" decoding="async"
                   className="mb-4 h-44 w-full object-cover" style={{ borderRadius: 16 }} />
               )}
               <span className="block text-lg font-bold" style={{ fontFamily: SERIF }}>{auction.title}</span>
@@ -377,7 +378,7 @@ export default function HomePageClean() {
         <div className="overflow-hidden rounded-3xl" style={{ background: '#fffdf8', border: `1px solid ${LINE}` }}>
           <div className="relative">
             {heroOk ? (
-              <img src={HERO_IMAGE} alt="Akácméz és magyar kerámia"
+              <img src={HERO_IMAGE} alt="Akácméz és magyar kerámia" loading="lazy" decoding="async"
                 className="h-48 w-full object-cover" style={{ objectPosition: '78% 50%' }}
                 onError={() => setHeroOk(false)} />
             ) : (

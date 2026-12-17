@@ -56,7 +56,7 @@ export default function Avatar({ src, name, size = 'md', rounded = '2xl', classN
 
   if (initials) {
     return (
-      <div className={`${dim} ${roundedCls} glass-bubble flex items-center justify-center font-bold text-[#35a37c] select-none flex-shrink-0 ${textSize} ${className}`}>
+      <div className={`${dim} ${roundedCls} glass-bubble flex items-center justify-center font-bold text-[#7a1f2b] select-none flex-shrink-0 ${textSize} ${className}`}>
         {initials}
       </div>
     );
@@ -64,7 +64,7 @@ export default function Avatar({ src, name, size = 'md', rounded = '2xl', classN
 
   return (
     <div className={`${dim} ${roundedCls} glass-bubble flex items-center justify-center flex-shrink-0 ${className}`}>
-      <User className={`${iconDim} text-[#35a37c]`} />
+      <User className={`${iconDim} text-[#7a1f2b]`} />
     </div>
   );
 }

@@ -1644,7 +1644,7 @@ export default function JobsPage() {
 
       <WorldZonePageHeader
         zoneId="jobs"
-        title="Állásbörzénk"
+        title="Állások"
         meta={[
           { label: 'állásajánlat', value: jobsLoading ? '…' : jobs.length },
           { label: 'álláskereső hirdetés', value: seekersLoading ? '…' : seekerAds.length },
@@ -1818,7 +1818,7 @@ export default function JobsPage() {
                   className={`w-10 h-5 rounded-full transition-all relative flex-shrink-0 ${remoteOnly ? 'bg-[#7a1f2b]' : 'bg-zinc-700'}`}>
                   <span className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-all ${remoteOnly ? 'left-5' : 'left-0.5'}`} />
                 </div>
-                <span className="text-sm text-zinc-300 flex items-center gap-1.5"><Wifi className="w-3.5 h-3.5 text-[#7a1f2b]" />Csak távmunkás állások</span>
+                <span className="text-sm text-zinc-300 flex items-center gap-1.5"><Wifi className="w-3.5 h-3.5 text-[#7a1f2b]" />Csak távmunkában végezhető állások</span>
               </label>
             </div>
           )}

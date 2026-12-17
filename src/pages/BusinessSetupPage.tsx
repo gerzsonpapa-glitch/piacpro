@@ -64,7 +64,7 @@ function ImageUploader({ label, value, onFile, onClear, accept = 'image/*' }: {
             </button>
           </div>
         ) : (
-          <label className="flex flex-col items-center justify-center h-24 glass-bubble rounded-2xl border border-dashed border-zinc-700 cursor-pointer hover:border-[#0e6b4f]/40 transition-colors">
+          <label className="flex flex-col items-center justify-center h-24 glass-bubble rounded-2xl border border-dashed border-zinc-700 cursor-pointer hover:border-[#7a1f2b]/40 transition-colors">
             <Camera className="w-6 h-6 text-zinc-600 mb-1" />
             <span className="text-xs text-zinc-600">Kattints a feltöltéshez</span>
             <input type="file" accept={accept} onChange={handleChange} className="hidden" />
@@ -309,7 +309,7 @@ export default function BusinessSetupPage() {
 
       <div>
         <h1 className="text-2xl font-bold text-zinc-100 flex items-center gap-3">
-          <Store className="w-6 h-6 text-[#35a37c]" />
+          <Store className="w-6 h-6 text-[#7a1f2b]" />
           {myBusiness ? 'Vállalkozásom' : 'Vállalkozás regisztrálása'}
         </h1>
         <p className="text-zinc-500 text-sm mt-1">
@@ -341,10 +341,10 @@ export default function BusinessSetupPage() {
           {application ? (
             <div className="glass rounded-3xl p-6 space-y-3">
               <div className={`w-12 h-12 rounded-2xl flex items-center justify-center mx-auto ${
-                application.status === 'approved' ? 'bg-[#0e6b4f]/15' :
+                application.status === 'approved' ? 'bg-[#7a1f2b]/15' :
                 application.status === 'rejected' ? 'bg-red-500/15' : 'bg-amber-500/15'
               }`}>
-                {application.status === 'approved' ? <CheckCircle className="w-6 h-6 text-[#35a37c]" /> :
+                {application.status === 'approved' ? <CheckCircle className="w-6 h-6 text-[#7a1f2b]" /> :
                  application.status === 'rejected' ? <AlertCircle className="w-6 h-6 text-red-400" /> :
                  <Clock className="w-6 h-6 text-amber-400" />}
               </div>
@@ -379,8 +379,8 @@ export default function BusinessSetupPage() {
                   const selected = form.businessType === t;
                   return (
                     <button type="button" key={t} onClick={() => setForm({ ...form, businessType: t })}
-                      className={`flex flex-col items-start gap-2 p-3 rounded-2xl border text-left transition-all ${selected ? 'border-[#0e6b4f]/40 bg-[#0e6b4f]/5 text-[#d4af37]' : 'border-transparent glass-bubble text-zinc-400 hover:text-zinc-200'}`}>
-                      <Icon className={`w-5 h-5 ${selected ? 'text-[#35a37c]' : 'text-zinc-500'}`} />
+                      className={`flex flex-col items-start gap-2 p-3 rounded-2xl border text-left transition-all ${selected ? 'border-[#7a1f2b]/40 bg-[#7a1f2b]/5 text-[#d4af37]' : 'border-transparent glass-bubble text-zinc-400 hover:text-zinc-200'}`}>
+                      <Icon className={`w-5 h-5 ${selected ? 'text-[#7a1f2b]' : 'text-zinc-500'}`} />
                       <div>
                         <p className="text-xs font-semibold">{BUSINESS_TYPE_LABELS[t]}</p>
                         <p className="text-[10px] text-zinc-600 leading-snug mt-0.5">{TYPE_DESCRIPTIONS[t]}</p>
@@ -485,12 +485,12 @@ export default function BusinessSetupPage() {
           <div className="glass rounded-3xl p-5">
             <label className="flex items-center gap-3 cursor-pointer select-none">
               <div onClick={() => setForm({ ...form, isAvailableToday: !form.isAvailableToday })}
-                className={`w-11 h-6 rounded-full transition-all relative flex-shrink-0 ${form.isAvailableToday ? 'bg-[#0e6b4f]' : 'bg-zinc-700'}`}>
+                className={`w-11 h-6 rounded-full transition-all relative flex-shrink-0 ${form.isAvailableToday ? 'bg-[#7a1f2b]' : 'bg-zinc-700'}`}>
                 <span className={`absolute top-1 w-4 h-4 bg-white rounded-full shadow transition-all ${form.isAvailableToday ? 'left-6' : 'left-1'}`} />
               </div>
               <div>
                 <p className="text-sm text-zinc-300 flex items-center gap-1.5 font-medium">
-                  <Zap className="w-4 h-4 text-[#35a37c]" />Elérhetőséget jelzett
+                  <Zap className="w-4 h-4 text-[#7a1f2b]" />Ma elérhető
                 </p>
                 <p className="text-xs text-zinc-600 mt-0.5">Jelzi, hogy ma nyitva vagy / elérhető vagy személyesen is</p>
               </div>
@@ -530,7 +530,7 @@ function VerificationRequest({ onSubmit, businessType }: { onSubmit: (msg: strin
   return (
     <div className="glass rounded-3xl p-6 space-y-4">
       <h2 className="font-semibold text-zinc-100 flex items-center gap-2">
-        <CheckCircle className="w-5 h-5 text-[#35a37c]" />Ellenőrzés kérése
+        <CheckCircle className="w-5 h-5 text-[#7a1f2b]" />Ellenőrzés kérése
       </h2>
       <p className="text-zinc-500 text-sm leading-relaxed">
         Az „Admin által jóváhagyott” jelzés azt mutatja, hogy a profilt admin jóváhagyta; ez nem jelenti a termékek vagy adatok teljes ellenőrzését.

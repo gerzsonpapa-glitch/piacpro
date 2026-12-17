@@ -36,14 +36,14 @@ function ToastItem({ toast, onRemove }: { toast: Toast; onRemove: (id: string) =
   const dismiss = () => { setVisible(false); setTimeout(() => onRemove(toast.id), 300); };
 
   const configs: Record<ToastType, { bg: string; border: string; icon: React.ElementType; iconCls: string }> = {
-    success: { bg: 'bg-[#0e6b4f]/15', border: 'border-[#0e6b4f]/30', icon: CheckCircle, iconCls: 'text-[#35a37c]' },
+    success: { bg: 'bg-[#7a1f2b]/15', border: 'border-[#7a1f2b]/30', icon: CheckCircle, iconCls: 'text-[#7a1f2b]' },
     error: { bg: 'bg-red-500/15', border: 'border-red-500/30', icon: AlertCircle, iconCls: 'text-red-400' },
-    info: { bg: 'bg-emerald-500/15', border: 'border-emerald-500/30', icon: Info, iconCls: 'text-emerald-400' },
+    info: { bg: 'bg-[#7a1f2b]/15', border: 'border-[#7a1f2b]/30', icon: Info, iconCls: 'text-[#7a1f2b]' },
     outbid: { bg: 'bg-red-500/15', border: 'border-red-500/30', icon: AlertCircle, iconCls: 'text-red-400' },
     winner: { bg: 'bg-amber-500/15', border: 'border-amber-500/30', icon: Crown, iconCls: 'text-amber-400' },
-    message: { bg: 'bg-[#0e6b4f]/12', border: 'border-[#0e6b4f]/25', icon: MessageCircle, iconCls: 'text-[#35a37c]' },
+    message: { bg: 'bg-[#7a1f2b]/12', border: 'border-[#7a1f2b]/25', icon: MessageCircle, iconCls: 'text-[#7a1f2b]' },
     auction_end: { bg: 'bg-zinc-700/60', border: 'border-zinc-500/30', icon: Gavel, iconCls: 'text-zinc-300' },
-    producer_app: { bg: 'bg-[#0e6b4f]/12', border: 'border-[#0e6b4f]/25', icon: Leaf, iconCls: 'text-[#35a37c]' },
+    producer_app: { bg: 'bg-[#7a1f2b]/12', border: 'border-[#7a1f2b]/25', icon: Leaf, iconCls: 'text-[#7a1f2b]' },
   };
 
   const cfg = configs[toast.type];
@@ -59,6 +59,8 @@ function ToastItem({ toast, onRemove }: { toast: Toast; onRemove: (id: string) =
 
   return (
     <div
+      role={toast.type === 'error' ? 'alert' : 'status'}
+      aria-live={toast.type === 'error' ? 'assertive' : 'polite'}
       onClick={toast.href ? handleClick : undefined}
       className={`flex items-start gap-3 px-4 py-3.5 rounded-2xl border backdrop-blur-xl shadow-2xl transition-all duration-300 max-w-sm w-full ${cfg.bg} ${cfg.border} ${
         visible ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-2'
@@ -71,12 +73,14 @@ function ToastItem({ toast, onRemove }: { toast: Toast; onRemove: (id: string) =
           <p className="text-xs text-zinc-400 mt-0.5 leading-relaxed">{toast.message}</p>
         )}
         {toast.href && (
-          <p className="text-xs text-[#35a37c] mt-1 flex items-center gap-0.5 font-medium">
+          <p className="text-xs text-[#7a1f2b] mt-1 flex items-center gap-0.5 font-medium">
             Megnyitás <ChevronRight className="w-3 h-3" />
           </p>
         )}
       </div>
       <button
+        type="button"
+        aria-label="Értesítés bezárása"
         onClick={(e) => { e.stopPropagation(); dismiss(); }}
         className="flex-shrink-0 text-zinc-500 hover:text-zinc-300 transition-colors mt-0.5"
       >
@@ -129,7 +133,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
           const updated = payload.new as { status: string; winner_id: string | null; current_price: number };
           if (updated.status !== 'ended' && updated.status !== 'sold') return;
           if (updated.winner_id === userId) {
-            showToast('winner', 'Gratulalunk! Nyerted az aukciót!', `Nyero ajanlat: ${formatPrice(updated.current_price)}`, 12000);
+            showToast('winner', 'Gratulálunk! Nyerted az aukciót!', `Nyerő ajánlat: ${formatPrice(updated.current_price)}`, 12000);
           }
         })
         .on('postgres_changes', {

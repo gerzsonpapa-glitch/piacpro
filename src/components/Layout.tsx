@@ -88,6 +88,12 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen relative" style={{ background: '#f7f1e7' }} data-world-zone={activeZone?.id ?? 'hub'}>
+      <a
+        href="#piac-main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:rounded-full focus:bg-[#7a1f2b] focus:px-5 focus:py-3 focus:text-sm focus:font-bold focus:text-white"
+      >
+        Ugrás a tartalomra
+      </a>
 
       
       
@@ -145,7 +151,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                   value={searchQ}
                   onChange={e => setSearchQ(e.target.value)}
                   placeholder={isHome ? 'Mit keresel?' : 'Keresés a hirdetések között…'}
-                  aria-label="Keresés hirdetések, állások és termelők között"
+                  aria-label="Keresés a hirdetések között"
                   data-piac-edit="nav.searchPlaceholder"
                   className={`w-full bg-transparent placeholder-zinc-500 focus:outline-none min-w-0 ${isHome ? 'pl-9 sm:pl-11 pr-24 sm:pr-28 py-2 sm:py-3 text-xs sm:text-sm' : 'pl-8 pr-3 py-2 text-xs'}`} style={{ color: '#211d1a', border: 'none' }}
                 />
@@ -230,7 +236,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             style={{ background: '#fffdf8', border: '1px solid #e3d5bd' }}>
             <Search className="absolute left-2.5 w-3.5 h-3.5 text-zinc-500 pointer-events-none" />
             <input type="text" value={searchQ} onChange={e => setSearchQ(e.target.value)}
-              placeholder="Keresés a hirdetések között…" className="w-full bg-transparent pl-8 pr-3 py-2 text-xs text-[#211d1a] placeholder-[#8a7a68] focus:outline-none" style={{ border: 'none' }} />
+              placeholder="Keresés a hirdetések között…" aria-label="Keresés a hirdetések között" className="w-full bg-transparent pl-8 pr-3 py-2 text-xs text-[#211d1a] placeholder-[#8a7a68] focus:outline-none" style={{ border: 'none' }} />
           </form>
         </div>
         )}
@@ -299,13 +305,15 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       )}
 
       {config.maintenance.enabled && config.maintenance.message && (
-        <div className="relative z-40 bg-amber-500/10 border-b border-amber-500/25 px-4 py-2 text-center text-xs text-amber-200">
+        <div className="relative z-40 bg-[#f3e7cf] border-b border-[#e3d5bd] px-4 py-2 text-center text-xs font-semibold text-[#5f1620]" role="status">
           {config.maintenance.message}
         </div>
       )}
 
       {/* Main */}
       <main
+        id="piac-main"
+        tabIndex={-1}
         className={`relative z-10 ${isHome ? 'world-home-main pb-0' : 'py-0 pb-40 md:pb-24'} ${!isHome ? 'piac-page-shell world-page-shell' : ''} ${isImmersiveHome ? 'immersive-home-main' : ''}`}
         data-zone={activeZone?.id}
       >

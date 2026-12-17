@@ -60,7 +60,7 @@ export default function LoginPage() {
               Ha a címhez tartozik fiók, elküldtük a visszaállítási linket erre a címre:
             </p>
             <p className="text-[#7a1f2b] font-medium text-sm break-all">{resetEmail}</p>
-            <p className="text-zinc-500 text-xs">Ellenőrizd a spam mappát is.</p>
+            <p className="text-zinc-500 text-xs">Ellenőrizd a levélszemét-mappát is.</p>
             <button
               onClick={() => { setView('login'); setResetEmail(''); }}
               className="w-full py-3 bg-[#7a1f2b] hover:bg-[#5f1620] text-white font-semibold rounded-xl transition-all hover:scale-[1.01] mt-2"

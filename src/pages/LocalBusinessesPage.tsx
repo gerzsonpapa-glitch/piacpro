@@ -26,7 +26,7 @@ const TYPE_ICONS: Record<BusinessType, React.ComponentType<{ className?: string 
 
 const TYPE_COLORS: Record<BusinessType, string> = {
   producer: 'text-[#7a1f2b] bg-[#7a1f2b]/10 border-[#7a1f2b]/20',
-  craftsman: 'text-amber-400 bg-amber-500/10 border-amber-500/20',
+  craftsman: 'text-[#8a5a00] bg-amber-500/10 border-amber-500/20',
   shop: 'text-[#7a1f2b] bg-[#7a1f2b]/10 border-[#7a1f2b]/20',
   service: 'text-[#7a1f2b] bg-[#7a1f2b]/10 border-[#7a1f2b]/20',
   family: 'text-rose-400 bg-rose-500/10 border-rose-500/20',
@@ -76,7 +76,7 @@ function BusinessCard({ business, onClick }: { business: LocalBusiness; onClick:
         </div>
         {business.is_available_today && (
           <span className="absolute top-3 right-3 flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-lg bg-[#fffdf8]/95 backdrop-blur-sm text-[#7a1f2b] border border-[#e3d5bd]">
-            <Zap className="w-3 h-3" />Elérhetőséget jelzett
+            <Zap className="w-3 h-3" />Ma elérhető
           </span>
         )}
         {/* Logo */}
@@ -120,7 +120,7 @@ function BusinessCard({ business, onClick }: { business: LocalBusiness; onClick:
             </span>
           )}
           {business.avg_rating != null && business.avg_rating > 0 && (
-            <span className="flex items-center gap-1 flex-shrink-0 text-amber-400">
+            <span className="flex items-center gap-1 flex-shrink-0 text-[#8a5a00]">
               <Star className="w-3 h-3 fill-amber-400" />
               {Number(business.avg_rating).toFixed(1).replace('.', ',')}
               <span className="text-zinc-600">({business.review_count})</span>
@@ -318,7 +318,7 @@ export default function LocalBusinessesPage() {
                   <span className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-all ${availableOnly ? 'left-5' : 'left-0.5'}`} />
                 </button>
                 <span className="text-sm text-zinc-300 flex items-center gap-1.5">
-                  <Zap className="w-3.5 h-3.5 text-[#7a1f2b]" />Elérhetőséget jelzett
+                  <Zap className="w-3.5 h-3.5 text-[#7a1f2b]" />Ma elérhető
                 </span>
               </div>
               <div className="flex items-center gap-2.5 select-none">

@@ -71,7 +71,7 @@ function ProducerCard({ producer, onChat }: { producer: Producer; onChat: () => 
         </div>
         {producer.is_available_today && (
           <span className="absolute top-2 right-2 text-[10px] px-2 py-0.5 rounded-full bg-[#7a1f2b] text-white font-semibold flex items-center gap-1">
-            <Clock className="w-2.5 h-2.5" /> Elérhetőséget jelzett
+            <Clock className="w-2.5 h-2.5" /> Ma elérhető
           </span>
         )}
         {/* Avatar */}
@@ -247,7 +247,7 @@ export default function ProducersPage() {
           onClick={() => setFilterAvailable(!filterAvailable)}
           className={`flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${filterAvailable ? 'glass-pill-active text-white' : 'glass-bubble text-zinc-400 hover:text-zinc-200'}`}
         >
-          <Clock className="w-3.5 h-3.5" /> Elérhetőséget jelzett
+          <Clock className="w-3.5 h-3.5" /> Ma elérhető
         </button>
         <button
           onClick={() => setFilterVerified(!filterVerified)}
@@ -414,7 +414,7 @@ export default function ProducersPage() {
                         <div className="flex flex-col items-end gap-1 flex-shrink-0">
                           <span className="text-sm font-bold text-[#7a1f2b]">{p.distKm < 1 ? `${Math.round(p.distKm * 1000)} m` : `${p.distKm.toFixed(1).replace('.', ',')} km`}</span>
                           {p.is_available_today && (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-[#7a1f2b]/10 text-[#7a1f2b] border border-[#7a1f2b]/25">Elérhetőséget jelzett</span>
+                            <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-[#7a1f2b]/10 text-[#7a1f2b] border border-[#7a1f2b]/25">Ma elérhető</span>
                           )}
                         </div>
                         <ChevronRight className="w-4 h-4 text-zinc-600 group-hover:text-[#7a1f2b] transition-colors flex-shrink-0" />

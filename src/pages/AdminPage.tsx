@@ -806,7 +806,7 @@ export default function AdminPage() {
 
               {/* User levels */}
               <div className="glass rounded-2xl p-5">
-                <SectionTitle>Felhasználói rangok (admin szint szerint)</SectionTitle>
+                <SectionTitle>Admin szintek (kézi beállítás, nem nyilvános rang)</SectionTitle>
                 <div className="grid grid-cols-5 gap-2">
                   {[1, 2, 3, 4, 5].map((lvl) => {
                     const count = users.filter((u) => (u.level ?? 1) === lvl).length;
@@ -814,7 +814,7 @@ export default function AdminPage() {
                     return (
                       <div key={lvl} className={`rounded-xl p-3 text-center border ${LEVEL_COLORS[lvl]}`}>
                         <p className="text-lg font-bold">{count}</p>
-                        <p className="text-[10px] opacity-70 mt-0.5">{lvl}. rang</p><p className="text-[10px] opacity-70">{LEVEL_TITLES[lvl]}</p>
+                        <p className="text-[10px] opacity-70 mt-0.5">{lvl}. admin szint</p><p className="text-[10px] opacity-70">{LEVEL_TITLES[lvl]}</p>
                         <p className="text-[10px] opacity-50">{pct}%</p>
                       </div>
                     );
@@ -1072,7 +1072,7 @@ export default function AdminPage() {
               <div className="glass rounded-2xl px-4 py-3 flex items-center gap-3">
                 <Search className="w-4 h-4 text-[#6b5f52] flex-shrink-0" />
                 <input type="text" value={search} onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Licithirdetés keresése…"
+                  placeholder="Aukció keresése…"
                   className="flex-1 bg-transparent text-[#211d1a] placeholder-[#6b5f52] focus:outline-none text-sm" />
                 <span className="text-xs text-[#6b5f52] flex-shrink-0">{filteredAuctions.length} db</span>
               </div>
@@ -1084,7 +1084,7 @@ export default function AdminPage() {
                         <th className="text-left px-4 py-3">Hirdetés</th>
                         <th className="text-left px-4 py-3">Eladó</th>
                         <th className="text-left px-4 py-3">Jelenlegi ár</th>
-                        <th className="text-left px-4 py-3">Licitek</th>
+                        <th className="text-left px-4 py-3">Licitek száma</th>
                         <th className="text-left px-4 py-3">Állapot</th>
                         <th className="text-left px-4 py-3">Lejár</th>
                         <th className="text-right px-4 py-3">Műveletek</th>

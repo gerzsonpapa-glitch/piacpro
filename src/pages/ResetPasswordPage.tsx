@@ -64,7 +64,7 @@ export default function ResetPasswordPage() {
     return (
       <div className="min-h-[60vh] flex items-center justify-center px-4">
         <div className="text-center max-w-md">
-          <CheckCircle className="w-12 h-12 text-[#35a37c] mx-auto mb-4" />
+          <CheckCircle className="w-12 h-12 text-[#7a1f2b] mx-auto mb-4" />
           <h1 className="text-xl font-bold text-[#211d1a] mb-2">Jelszó frissítve</h1>
           <p role="status" className="text-sm text-[#6b5f52]">Átirányítás a bejelentkezéshez…</p>
         </div>

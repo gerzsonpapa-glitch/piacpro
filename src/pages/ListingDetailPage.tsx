@@ -86,7 +86,7 @@ function RatingModal({ listingId, sellerId, sellerName, onClose, onSubmitted }: 
               {[1, 2, 3, 4, 5].map((i) => (
                 <button key={i} type="button" aria-label={`${i} csillag`} aria-pressed={score === i} onClick={() => setScore(i)}
                   className="p-1 transition-transform hover:scale-110">
-                  <Star className={`w-8 h-8 transition-colors ${i <= score ? 'text-amber-400 fill-amber-400' : 'text-zinc-600'}`} />
+                  <Star className={`w-8 h-8 transition-colors ${i <= score ? 'text-[#8a5a00] fill-amber-400' : 'text-zinc-600'}`} />
                 </button>
               ))}
             </div>
@@ -124,14 +124,14 @@ const statusConfig: Record<string, { label: string; className: string; icon: Rea
   active: { label: 'Aktív', className: 'bg-[#7a1f2b] border border-[#7a1f2b] text-white', icon: CheckCircle },
   sold: { label: 'Elkelt', className: 'bg-[#7a1f2b]/15 border border-[#7a1f2b]/30 text-[#7a1f2b]', icon: CheckCircle },
   ended: { label: 'Lezárult', className: 'bg-zinc-500/15 border border-zinc-500/30 text-zinc-400', icon: XCircle },
-  deleted: { label: 'Törölve', className: 'bg-red-500/15 border border-red-500/30 text-red-400', icon: XCircle },
+  deleted: { label: 'Törölve', className: 'bg-red-500/15 border border-red-500/30 text-[#b42318]', icon: XCircle },
 };
 
 function BadgeDisplay({ badge }: { badge: SellerBadge }) {
   const config = {
     reliable: { label: 'Megbízható eladó', color: 'text-[#7a1f2b]', bg: 'bg-[#7a1f2b]/10 border-[#7a1f2b]/20', icon: '⭐' },
     neutral: { label: 'Semleges', color: 'text-zinc-400', bg: 'bg-zinc-500/10 border-zinc-500/20', icon: '🔘' },
-    low_reliability: { label: 'Alacsony megbízhatóság', color: 'text-red-400', bg: 'bg-red-500/10 border-red-500/20', icon: '⚠️' },
+    low_reliability: { label: 'Alacsony megbízhatóság', color: 'text-[#b42318]', bg: 'bg-red-500/10 border-red-500/20', icon: '⚠️' },
   }[badge.badge_type];
 
   return (
@@ -514,7 +514,7 @@ export default function ListingDetailPage() {
             <div className="flex items-center gap-3 mt-2 flex-wrap">
               <p className="text-3xl font-bold text-[#7a1f2b]">{formatPrice(listing.price)}</p>
               {listing.negotiable && (
-                <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-400 text-xs font-semibold">
+                <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-amber-500/10 border border-amber-500/25 text-[#8a5a00] text-xs font-semibold">
                   <Handshake className="w-3.5 h-3.5" />Alkuképes
                 </span>
               )}
@@ -645,13 +645,13 @@ export default function ListingDetailPage() {
                   </button>
                   {!deleteConfirm ? (
                     <button onClick={() => setDeleteConfirm(true)}
-                      className="flex items-center justify-center gap-2 px-4 py-2.5 bg-red-500/10 border border-red-500/20 text-red-400 rounded-xl hover:bg-red-500/20 transition-colors text-sm font-medium">
+                      className="flex items-center justify-center gap-2 px-4 py-2.5 bg-red-500/10 border border-red-500/20 text-[#b42318] rounded-xl hover:bg-red-500/20 transition-colors text-sm font-medium">
                       <Trash2 className="w-4 h-4" />Törlés
                     </button>
                   ) : (
                     <div className="flex gap-1.5">
                       <button onClick={deleteListing} disabled={deleting}
-                        className="px-3 py-2.5 bg-red-500/20 border border-red-500/30 text-red-400 rounded-xl text-xs font-medium hover:bg-red-500/30 transition-colors">
+                        className="px-3 py-2.5 bg-red-500/20 border border-red-500/30 text-[#b42318] rounded-xl text-xs font-medium hover:bg-red-500/30 transition-colors">
                         {deleting ? 'Törlés…' : 'Igen, törlöm'}
                       </button>
                       <button onClick={() => setDeleteConfirm(false)}
@@ -674,12 +674,12 @@ export default function ListingDetailPage() {
                 {listing.status === 'active' && (
                   <div>
                     <button onClick={bumpListing} disabled={bumping}
-                      className="w-full flex items-center justify-center gap-2 py-2.5 bg-amber-500/10 border border-amber-500/20 text-amber-400 rounded-xl hover:bg-amber-500/20 transition-colors text-sm font-medium disabled:opacity-60">
+                      className="w-full flex items-center justify-center gap-2 py-2.5 bg-amber-500/10 border border-amber-500/20 text-[#8a5a00] rounded-xl hover:bg-amber-500/20 transition-colors text-sm font-medium disabled:opacity-60">
                       <RefreshCw className={`w-4 h-4 ${bumping ? 'animate-spin' : ''}`} />
                       {bumping ? 'Frissítés…' : 'Hirdetés frissítése (naponta egyszer)'}
                     </button>
                     {bumpMessage && (
-                      <p className="text-xs text-center mt-1.5 text-amber-400/80">{bumpMessage}</p>
+                      <p className="text-xs text-center mt-1.5 text-[#8a5a00]/80">{bumpMessage}</p>
                     )}
                   </div>
                 )}
@@ -696,7 +696,7 @@ export default function ListingDetailPage() {
                   </div>
                 ) : (
                   <button onClick={() => setShowRatingModal(true)}
-                    className="w-full flex items-center justify-center gap-2 py-2.5 bg-amber-500/10 border border-amber-500/20 text-amber-400 rounded-xl hover:bg-amber-500/20 transition-colors text-sm font-medium">
+                    className="w-full flex items-center justify-center gap-2 py-2.5 bg-amber-500/10 border border-amber-500/20 text-[#8a5a00] rounded-xl hover:bg-amber-500/20 transition-colors text-sm font-medium">
                     <Star className="w-4 h-4" />Értékelem az eladót
                   </button>
                 )}
@@ -749,12 +749,12 @@ export default function ListingDetailPage() {
                   <div className="flex items-center gap-2 mt-0.5">
                     <p className={`text-xs ${
                       getOnlineStatus(listing.seller.last_seen) === 'online' ? 'text-[#7a1f2b]' :
-                      getOnlineStatus(listing.seller.last_seen) === 'recently' ? 'text-amber-400' : 'text-zinc-500'
+                      getOnlineStatus(listing.seller.last_seen) === 'recently' ? 'text-[#8a5a00]' : 'text-zinc-500'
                     }`}>
                       {getOnlineLabel(listing.seller.last_seen)}
                     </p>
                     {(listing.seller.avg_rating ?? 0) > 0 && (
-                      <span className="flex items-center gap-0.5 text-xs text-amber-400">
+                      <span className="flex items-center gap-0.5 text-xs text-[#8a5a00]">
                         <Star className="w-3 h-3 fill-amber-400" />
                         {(listing.seller.avg_rating ?? 0).toFixed(1)}
                         <span className="text-zinc-600">({listing.seller.total_reviews ?? 0})</span>

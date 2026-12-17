@@ -3988,3 +3988,15 @@ form select option{background:#fffdf8;color:#211d1a}
 .world-identity-card{background:#fffdf8!important;border:1px solid #e3d5bd!important;color:#211d1a!important}
 .world-identity-card .text-zinc-100,.world-identity-card .text-zinc-200,.world-identity-card .text-zinc-300{color:#211d1a!important}
 .world-identity-card .text-zinc-400,.world-identity-card .text-zinc-500,.world-identity-card .text-zinc-600{color:#6b5f52!important}
+
+/* Folytatás kör (2026-12-17): végső csiszolás — kontraszt, görgetősáv, tördelés */
+input::placeholder,textarea::placeholder{color:#6b5f52!important;opacity:1}
+::-webkit-scrollbar-track{background:#f1e8d8}
+::-webkit-scrollbar-thumb{background:#c9b48c;border:2px solid #f1e8d8}
+::-webkit-scrollbar-thumb:hover{background:#7a1f2b}
+h1,h2,h3{text-wrap:balance}
+p,li,td,th{overflow-wrap:break-word}
+img{max-width:100%}
+#piac-main:focus{outline:none}
+@media (hover:none){button:hover{transform:none}}
+@media (max-width:767px){input,select,textarea{font-size:16px!important}}

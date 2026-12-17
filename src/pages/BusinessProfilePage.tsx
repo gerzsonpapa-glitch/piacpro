@@ -28,7 +28,7 @@ const TYPE_ICONS: Record<BusinessType, React.ComponentType<{ className?: string 
 
 const TYPE_COLORS: Record<BusinessType, string> = {
   producer: 'text-[#7a1f2b] bg-[#7a1f2b]/10 border-[#7a1f2b]/20',
-  craftsman: 'text-amber-400 bg-amber-500/10 border-amber-500/20',
+  craftsman: 'text-[#8a5a00] bg-amber-500/10 border-amber-500/20',
   shop: 'text-[#7a1f2b] bg-[#7a1f2b]/10 border-[#7a1f2b]/20',
   service: 'text-[#7a1f2b] bg-[#7a1f2b]/10 border-[#7a1f2b]/20',
   family: 'text-rose-400 bg-rose-500/10 border-rose-500/20',
@@ -103,7 +103,7 @@ function ItemCard({ item, isOwner, onEdit, onDelete }: {
               <button onClick={onEdit} className="w-7 h-7 bg-black/70 rounded-lg flex items-center justify-center text-zinc-300 hover:text-[#7a1f2b] transition-colors">
                 <Pencil className="w-3.5 h-3.5" />
               </button>
-              <button onClick={onDelete} className="w-7 h-7 bg-black/70 rounded-lg flex items-center justify-center text-zinc-300 hover:text-red-400 transition-colors">
+              <button onClick={onDelete} className="w-7 h-7 bg-black/70 rounded-lg flex items-center justify-center text-zinc-300 hover:text-[#b42318] transition-colors">
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -116,7 +116,7 @@ function ItemCard({ item, isOwner, onEdit, onDelete }: {
           {isOwner && (item.images?.length ?? 0) === 0 && (
             <div className="flex gap-1 flex-shrink-0">
               <button onClick={onEdit} className="p-1 glass-pill rounded-lg text-zinc-500 hover:text-[#7a1f2b] transition-colors"><Pencil className="w-3 h-3" /></button>
-              <button onClick={onDelete} className="p-1 glass-pill rounded-lg text-zinc-500 hover:text-red-400 transition-colors"><Trash2 className="w-3 h-3" /></button>
+              <button onClick={onDelete} className="p-1 glass-pill rounded-lg text-zinc-500 hover:text-[#b42318] transition-colors"><Trash2 className="w-3 h-3" /></button>
             </div>
           )}
         </div>
@@ -136,12 +136,12 @@ function ItemCard({ item, isOwner, onEdit, onDelete }: {
             <span className="text-xs text-zinc-600">Ár: egyedi</span>
           )}
           {item.is_seasonal && (
-            <span className="text-[10px] text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-md">Szezonális</span>
+            <span className="text-[10px] text-[#8a5a00] bg-amber-500/10 px-2 py-0.5 rounded-md">Szezonális</span>
           )}
         </div>
         {item.stock_note && <p className="text-[10px] text-zinc-600">{item.stock_note}</p>}
         {!item.is_available && (
-          <p className="text-[10px] text-red-400 font-medium">Nem elérhető</p>
+          <p className="text-[10px] text-[#b42318] font-medium">Nem elérhető</p>
         )}
       </div>
     </div>
@@ -555,13 +555,13 @@ export default function BusinessProfilePage({ id }: { id: string }) {
               </span>
             )}
             {business.is_local_favorite && (
-              <span className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-lg bg-black/60 backdrop-blur-sm text-amber-400 border border-amber-500/30">
+              <span className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-lg bg-black/60 backdrop-blur-sm text-[#8a5a00] border border-amber-500/30">
                 <Heart className="w-3 h-3" />Helyi kedvenc
               </span>
             )}
             {business.is_available_today && (
               <span className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-lg bg-black/60 backdrop-blur-sm text-[#7a1f2b] border border-[#7a1f2b]/30">
-                <Zap className="w-3 h-3" />Elérhetőséget jelzett
+                <Zap className="w-3 h-3" />Ma elérhető
               </span>
             )}
           </div>
@@ -609,7 +609,7 @@ export default function BusinessProfilePage({ id }: { id: string }) {
               <span className="flex items-center gap-1.5"><MapPin className="w-4 h-4 text-zinc-600" />{business.location}</span>
             )}
             {business.avg_rating != null && business.avg_rating > 0 && (
-              <span className="flex items-center gap-1.5 text-amber-400">
+              <span className="flex items-center gap-1.5 text-[#8a5a00]">
                 <Star className="w-4 h-4 fill-amber-400" />
                 {Number(business.avg_rating).toFixed(1).replace('.', ',')} ({business.review_count} értékelés)
               </span>
@@ -730,7 +730,7 @@ export default function BusinessProfilePage({ id }: { id: string }) {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
           <div className="glass rounded-3xl p-6 w-full max-w-sm space-y-4">
             <div className="w-12 h-12 bg-red-500/15 rounded-2xl flex items-center justify-center mx-auto">
-              <AlertCircle className="w-6 h-6 text-red-400" />
+              <AlertCircle className="w-6 h-6 text-[#b42318]" />
             </div>
             <div className="text-center">
               <h3 className="font-bold text-zinc-100 mb-1">Törlés megerősítése</h3>
@@ -738,7 +738,7 @@ export default function BusinessProfilePage({ id }: { id: string }) {
             </div>
             <div className="flex gap-2">
               <button onClick={() => handleItemDelete(deletingItemId)}
-                className="flex-1 py-3 bg-red-500/20 border border-red-500/30 text-red-400 rounded-xl font-medium text-sm hover:bg-red-500/30 transition-colors">
+                className="flex-1 py-3 bg-red-500/20 border border-red-500/30 text-[#b42318] rounded-xl font-medium text-sm hover:bg-red-500/30 transition-colors">
                 Törlés
               </button>
               <button onClick={() => setDeletingItemId(null)}

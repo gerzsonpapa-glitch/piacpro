@@ -42,7 +42,7 @@ export type LiveWorldStatsContextValue = ReturnType<typeof useLiveWorldStatsPoll
 
 export const LiveWorldStatsContext = createContext<LiveWorldStatsContextValue | null>(null);
 
-export function useLiveWorldStatsPolling(pollMs = 60000) {
+export function useLiveWorldStatsPolling(pollMs = 5 * 60 * 1000) {
   const [stats, setStats] = useState<LiveWorldStats>(EMPTY);
   const [activity, setActivity] = useState<LiveActivityItem[]>([]);
 
@@ -106,15 +106,23 @@ export function useLiveWorldStatsPolling(pollMs = 60000) {
 
   useEffect(() => {
     refresh();
-    const id = setInterval(refresh, pollMs);
+    const id = setInterval(() => { if (!document.hidden) refresh(); }, pollMs);
+    // Realtime eseményekre debounce: forgalmas piactéren ne induljon
+    // minden változásra 10 lekérdezés minden látogatónál.
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const scheduleRefresh = () => {
+      if (timer) return;
+      timer = setTimeout(() => { timer = undefined; if (!document.hidden) refresh(); }, 30000);
+    };
     const ch = supabase
       .channel('world-live-stats')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'listings' }, refresh)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'jobs' }, refresh)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'auctions' }, refresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'listings' }, scheduleRefresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'jobs' }, scheduleRefresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'auctions' }, scheduleRefresh)
       .subscribe();
     return () => {
       clearInterval(id);
+      if (timer) clearTimeout(timer);
       supabase.removeChannel(ch);
     };
   }, [refresh, pollMs]);
@@ -122,7 +130,7 @@ export function useLiveWorldStatsPolling(pollMs = 60000) {
   return { stats, activity, refresh };
 }
 
-export function useLiveWorldStats(pollMs = 60000) {
+export function useLiveWorldStats(pollMs = 5 * 60 * 1000) {
   const ctx = useContext(LiveWorldStatsContext);
   if (ctx) return ctx;
   return useLiveWorldStatsPolling(pollMs);
