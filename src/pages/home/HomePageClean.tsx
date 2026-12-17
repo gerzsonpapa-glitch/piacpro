@@ -218,7 +218,7 @@ export default function HomePageClean() {
         </div>
 
         <div className="relative">
-          <div className="overflow-hidden" style={{ borderRadius: 22, boxShadow: '0 30px 70px rgba(90,60,30,.22)', background: '#e9dcc3', aspectRatio: '4 / 3' }}>
+          <div className="overflow-hidden" style={{ borderRadius: 22, boxShadow: '0 30px 70px rgba(90,60,30,.22)', background: '#e9dcc3', aspectRatio: '16 / 7' }}>
             {heroOk ? (
               <img src={HERO_IMAGE}
                 alt="Magyar kerámia kancsó, akácméz és friss paradicsom hímzett terítőn"
