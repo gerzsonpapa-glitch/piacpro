@@ -1,3 +1,4 @@
+import { HERO_IMAGE } from '../../lib/heroImage';
 import { useEffect, useState } from 'react';
 import {
   ArrowRight, BadgeCheck, Briefcase, Gavel, Leaf, MapPin,
@@ -219,7 +220,7 @@ export default function HomePageClean() {
         <div className="relative">
           <div className="overflow-hidden" style={{ borderRadius: 22, boxShadow: '0 30px 70px rgba(90,60,30,.22)', background: '#e9dcc3', aspectRatio: '4 / 3' }}>
             {heroOk ? (
-              <img src="/piacpro-hero-mezes.jpg"
+              <img src={HERO_IMAGE}
                 alt="Magyar kerámia kancsó, akácméz és friss paradicsom hímzett terítőn"
                 className="h-full w-full object-cover"
                 onError={() => setHeroOk(false)} />
@@ -370,7 +371,7 @@ export default function HomePageClean() {
         <div className="overflow-hidden rounded-3xl" style={{ background: '#fffdf8', border: `1px solid ${LINE}` }}>
           <div className="relative">
             {heroOk ? (
-              <img src="/piacpro-hero-mezes.jpg" alt="Akácméz és magyar kerámia"
+              <img src={HERO_IMAGE} alt="Akácméz és magyar kerámia"
                 className="h-48 w-full object-cover" style={{ objectPosition: '78% 50%' }}
                 onError={() => setHeroOk(false)} />
             ) : (
