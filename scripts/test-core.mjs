@@ -762,4 +762,98 @@ check('listing views migráció: idempotens, biztonságos RPC, adatot nem törö
   assert.ok(!sql.includes('truncate'), 'migráció nem üríthet táblát');
 });
 
+// ── hirdetésközzététel (listingPublish) ─────────────────────────────────────
+const listingPublish = await loadTs('src/lib/listingPublish.ts');
+const publishInput = {
+  id: '11111111-1111-4111-8111-111111111111',
+  sellerId: '22222222-2222-4222-8222-222222222222',
+  title: '2 db fekete műbőr kanapé 200x100 cm',
+  description: 'Párban 59 900 Ft, külön 34 900 Ft/db.',
+  price: 59900,
+  categoryId: '33333333-3333-4333-8333-333333333333',
+  condition: 'used',
+  location: 'Kesztölc, Komárom-Esztergom',
+  settlement: 'Kesztölc',
+  lat: 47.7167,
+  lng: 18.8167,
+  phone: '',
+  contactEmail: '',
+  images: ['https://example.test/kanape1.jpg'],
+  videoUrl: '',
+  negotiable: true,
+  deliveryOptions: ['personal'],
+  listingType: 'regular',
+};
+check('listingPayloadVariants: üres elérhetőség üres szöveg, nem null; lat és latitude változat is van', () => {
+  const variants = listingPublish.listingPayloadVariants(publishInput);
+  assert.equal(variants[0].phone, '');
+  assert.equal(variants[0].contact_email, '');
+  assert.equal(variants[0].video_url, '');
+  assert.equal(variants[0].lat, 47.7167);
+  assert.equal(variants[1].latitude, 47.7167);
+  assert.ok(!('lat' in variants[1]));
+  assert.ok(!('settlement' in variants[2]));
+  assert.ok(!('status' in variants[3]));
+});
+check('describeListingPublishError: mezőpontos magyar üzenet hibakóddal', () => {
+  assert.match(listingPublish.describeListingPublishError({ code: '42501', message: 'new row violates row-level security policy' }), /jogosultság.*42501/);
+  assert.match(listingPublish.describeListingPublishError({ code: '23503', message: 'insert violates foreign key', details: 'Key (category_id)=(x) is not present' }), /kategória már nem létezik/);
+  assert.match(listingPublish.describeListingPublishError({ code: '23502', message: 'null value in column "phone" of relation "listings"' }), /telefonszám mező kötelező/);
+  assert.match(listingPublish.describeListingPublishError({ code: 'PGRST204', message: "Could not find the 'lat' column of 'listings' in the schema cache" }), /hiányzó oszlop: lat/);
+});
+{
+  // Hiányzó lat oszlopnál latitude változatra vált, nem bukik el.
+  const seen = [];
+  const client = { from: () => ({ insert: async (payload) => {
+    seen.push({ ...payload });
+    if ('lat' in payload) return { error: { code: 'PGRST204', message: "Could not find the 'lat' column of 'listings' in the schema cache" } };
+    return { error: null };
+  } }) };
+  const result = await listingPublish.publishListing(publishInput, client);
+  check('publishListing: hiányzó lat oszlopnál oszlop nélkül sikerül', () => {
+    assert.equal(result.error, null);
+    assert.equal(result.id, publishInput.id);
+    assert.ok(!('lat' in seen[seen.length - 1]));
+  });
+}
+{
+  // RLS hibánál nem próbál újra, pontos hibát ad vissza.
+  let calls = 0;
+  const client = { from: () => ({ insert: async () => { calls += 1; return { error: { code: '42501', message: 'row-level security' } }; } }) };
+  const result = await listingPublish.publishListing(publishInput, client);
+  check('publishListing: RLS hibánál egyszer próbál, nem duplikál', () => {
+    assert.equal(calls, 1);
+    assert.equal(result.error.code, '42501');
+  });
+}
+{
+  // Ugyanaz az id már létrejött (23505) = idempotens siker.
+  const client = { from: () => ({ insert: async () => ({ error: { code: '23505', message: 'duplicate key' } }) }) };
+  const result = await listingPublish.publishListing(publishInput, client);
+  check('publishListing: duplikált id sikernek számít, nincs második hirdetés', () => {
+    assert.equal(result.error, null);
+  });
+}
+check('listing publish migráció: oszlopok, grantok, policy-k, adatot nem töröl', () => {
+  const sql = readFileSync(join(root, 'supabase/migrations/20261217194500_listing_publish_fix.sql'), 'utf8').toLowerCase();
+  for (const col of ['settlement', 'lat', 'lng', 'phone', 'contact_email', 'images', 'video_url', 'negotiable', 'delivery_options', 'listing_type', 'moderation_status']) {
+    assert.ok(sql.includes(`add column if not exists ${col}`), `hiányzó oszlop: ${col}`);
+  }
+  assert.ok(sql.includes('grant insert, update, delete on public.listings to authenticated'));
+  assert.ok(sql.includes('create policy piacpro_listings_insert'));
+  assert.ok(sql.includes("bucket_id = 'listing-images'"));
+  assert.ok(!sql.includes('delete from'), 'migráció nem törölhet adatot');
+  assert.ok(!sql.includes('drop table'), 'migráció nem dobhat táblát');
+  assert.ok(!sql.includes('drop column'), 'migráció nem dobhat oszlopot');
+});
+check('CreateListingPage: publishListing helper, inline pontos hiba, nincs generikus üzenet', () => {
+  const src = readFileSync(join(root, 'src/pages/CreateListingPage.tsx'), 'utf8');
+  assert.ok(src.includes('publishListing({'));
+  assert.ok(src.includes('describeListingPublishError(error)'));
+  assert.ok(src.includes('role="alert"'));
+  assert.ok(!src.includes('Kérjük, ellenőrizd az adatokat, és próbáld újra.'));
+  assert.ok(!src.includes(".insert({"));
+});
+
+
 console.log(`\n${passed} teszt rendben.`);

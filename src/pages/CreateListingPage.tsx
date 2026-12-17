@@ -16,6 +16,8 @@ import { SETTLEMENTS, findSettlement } from '../lib/settlements';
 import { COMMUNITY_TYPES, communityTypeMeta, isCommunityType, validateCommunityListing } from '../lib/community';
 import { SafeMeetingCard } from '../components/VerifiedBadge';
 import { hungarianCategoryLabel } from '../lib/categoryLabels';
+import { describeListingPublishError, newListingId, publishListing } from '../lib/listingPublish';
+import { IMAGE_ACCEPT, imageExtension, validateImageFiles, validateVideoFile, videoExtension } from '../lib/uploadValidation';
 
 const DELIVERY_OPTIONS = [
   {
@@ -113,6 +115,9 @@ export default function CreateListingPage() {
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState('');
   const [aiDone, setAiDone] = useState(false);
+  const [submitError, setSubmitError] = useState('');
+  // Ugyanaz az azonosító újraküldésnél is: nem keletkezik duplikátum.
+  const publishIdRef = useRef(newListingId());
 
   useEffect(() => {
     if (authLoading) return;
@@ -139,13 +144,11 @@ export default function CreateListingPage() {
   async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const files = e.target.files;
     if (!files || !user) return;
+    const { accepted, errors } = validateImageFiles(Array.from(files), { maxCount: 8, existingCount: imageUrls.length });
+    const uploadErrors = [...errors];
     setUploading(true);
     const newUrls: string[] = [];
-    let failed = 0;
-    try {
-    for (const file of Array.from(files)) {
-      if (!file.type.startsWith('image/') || file.size > 10 * 1024 * 1024) { failed++; continue; }
-      // AI-hoz is eltesszük a képet (max 4), hogy ne kelljen kétszer feltölteni
+    for (const file of accepted) {
       if (file.size <= 4 * 1024 * 1024) {
         const b64 = await new Promise<string>((resolve) => {
           const reader = new FileReader();
@@ -155,22 +158,23 @@ export default function CreateListingPage() {
         });
         if (b64) setAiImageBase64((prev) => [...prev, b64].slice(0, 4));
       }
-      if (imageUrls.length + newUrls.length >= 8) break;
-      const fileExt = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
-      const fileName = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2)}.${fileExt}`;
-      const { error } = await supabase.storage.from('listing-images').upload(fileName, file);
-      if (!error) {
-        const { data: urlData } = supabase.storage.from('listing-images').getPublicUrl(fileName);
-        newUrls.push(urlData.publicUrl);
-      } else failed++;
-    }
-    } catch {
-      failed++;
+      const fileName = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2)}.${imageExtension(file)}`;
+      try {
+        const { error } = await supabase.storage.from('listing-images').upload(fileName, file);
+        if (!error) {
+          const { data: urlData } = supabase.storage.from('listing-images').getPublicUrl(fileName);
+          newUrls.push(urlData.publicUrl);
+        } else {
+          uploadErrors.push(`„${file.name}” feltöltése nem sikerült: ${error.message}`);
+        }
+      } catch {
+        uploadErrors.push(`„${file.name}” feltöltése hálózati hiba miatt nem sikerült.`);
+      }
     }
     setImageUrls((prev) => [...prev, ...newUrls].slice(0, 8));
     setUploading(false);
     e.target.value = '';
-    if (failed) showToast('error', 'Nem minden kép töltődött fel', 'Csak képfájl tölthető fel, legfeljebb 10 MB méretben.');
+    if (uploadErrors.length) showToast('error', 'Nem minden kép töltődött fel', uploadErrors.join(' '));
   }
 
   function removeImage(index: number) {
@@ -181,21 +185,22 @@ export default function CreateListingPage() {
   async function handleVideoUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file || !user) return;
-    if (!file.type.startsWith('video/') || file.size > 100 * 1024 * 1024) {
-      showToast('error', 'A videó nem tölthető fel', 'Csak videófájl tölthető fel, legfeljebb 100 MB méretben.');
+    const videoError = validateVideoFile(file);
+    if (videoError) {
+      showToast('error', 'A videó nem tölthető fel', videoError);
       e.target.value = '';
       return;
     }
     setUploadingVideo(true);
     try {
-      const ext = (file.name.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp4';
+      const ext = videoExtension(file);
       const fileName = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
       const { error } = await supabase.storage.from('listing-videos').upload(fileName, file);
       if (!error) {
         const { data: urlData } = supabase.storage.from('listing-videos').getPublicUrl(fileName);
         setVideoUrl(urlData.publicUrl);
       } else {
-        showToast('error', 'A videó feltöltése nem sikerült', 'Próbáld újra, vagy tedd közzé videó nélkül.');
+        showToast('error', 'A videó feltöltése nem sikerült', `${error.message} Próbáld újra, vagy tedd közzé videó nélkül.`);
       }
     } catch {
       showToast('error', 'A videó feltöltése nem sikerült', 'Ellenőrizd a kapcsolatot, és próbáld újra, vagy tedd közzé videó nélkül.');
@@ -298,13 +303,22 @@ export default function CreateListingPage() {
       if (matched.length > 0) { setScamWarning(matched); return; }
     }
 
+    setSubmitError('');
     const missing: string[] = [];
     if (!title.trim()) missing.push('cím');
     const categoryOptional = listingType === 'help' || listingType === 'lost' || listingType === 'event';
     if (!categoryId && !categoryOptional) missing.push('kategória');
     if (!locationCounty) missing.push('megye');
     if (missing.length > 0) {
-      showToast('error', 'Még hiányzik valami', `Töltsd ki ezt: ${missing.join(', ')}. Kép nélkül is feladhatod, de képpel sokkal többen megnézik.`);
+      const text = `Töltsd ki ezt: ${missing.join(', ')}. Kép nélkül is feladhatod, de képpel sokkal többen megnézik.`;
+      setSubmitError(text);
+      showToast('error', 'Még hiányzik valami', text);
+      return;
+    }
+    if (categoryId && categories.length > 0 && !categories.some((c) => c.id === categoryId)) {
+      const text = 'A kiválasztott kategória már nem létezik. Frissítsd az oldalt, és válassz kategóriát újra.';
+      setSubmitError(text);
+      showToast('error', 'Érvénytelen kategória', text);
       return;
     }
 
@@ -321,58 +335,41 @@ export default function CreateListingPage() {
     }
     setLoading(true);
     try {
-    const finalCategoryId = categoryId || null;
-    const settlement = findSettlement(locationCity.trim());
-
-    const baseRow = {
-      seller_id: user.id,
-      title: title.trim(),
-      description: description.trim(),
-      price: finalPrice,
-      category_id: finalCategoryId,
-      condition,
-      location: locationCity.trim() ? `${locationCity.trim()}, ${locationCounty}` : locationCounty,
-      phone: phone.trim() || null,
-      contact_email: contactEmail.trim() || null,
-      images: imageUrls,
-      video_url: videoUrl || null,
-      negotiable: listingType === 'regular' ? negotiable : false,
-      delivery_options: selectedDelivery,
-      listing_type: listingType,
-    };
-
-    let { data, error } = await supabase
-      .from('listings')
-      .insert({
-        ...baseRow,
+      const settlement = findSettlement(locationCity.trim());
+      const { id, error } = await publishListing({
+        id: publishIdRef.current,
+        sellerId: user.id,
+        title,
+        description,
+        price: finalPrice,
+        categoryId: categoryId || null,
+        condition,
+        location: locationCity.trim() ? `${locationCity.trim()}, ${locationCounty}` : locationCounty,
         settlement: settlement?.name ?? (locationCity.trim() || null),
         lat: settlement?.lat ?? null,
         lng: settlement?.lng ?? null,
-      })
-      .select()
-      .single();
-
-    // Ha a távolságkeresés oszlopai még nincsenek az adatbázisban, azok nélkül is menjen fel a hirdetés.
-    // A listing_type viszont nem hagyható el: közösségi típus sima hirdetésként félrevezető lenne.
-    if (error && /settlement|\blat\b|\blng\b|column|schema cache/i.test(error.message || '') && !/listing_type/i.test(error.message || '')) {
-      const retry = await supabase.from('listings').insert(baseRow).select().single();
-      data = retry.data;
-      error = retry.error;
-    }
-
-    if (error) {
-      const typeNotActive = isCommunityType(listingType) && /listing_type|check constraint/i.test(error.message || '');
-      showToast('error', 'Nem sikerült közzétenni', typeNotActive
-        ? 'Ez a közösségi hirdetéstípus még nem aktív az adatbázisban. Add fel sima hirdetésként, vagy próbáld újra később.'
-        : 'Kérjük, ellenőrizd az adatokat, és próbáld újra.');
-    } else if (data) {
-      markChecklistItem('createdListing');
-      navigate(`/listing/${data.id}`);
-    } else {
-      showToast('error', 'Nem sikerült közzétenni', 'A hirdetés nem mentődött el. Kérjük, próbáld újra.');
-    }
-    } catch {
-      showToast('error', 'Nem sikerült közzétenni', 'Ellenőrizd a kapcsolatot, és próbáld újra.');
+        phone,
+        contactEmail,
+        images: imageUrls,
+        videoUrl,
+        negotiable: listingType === 'regular' ? negotiable : false,
+        deliveryOptions: selectedDelivery,
+        listingType,
+      });
+      if (error) {
+        const text = describeListingPublishError(error);
+        setSubmitError(text);
+        showToast('error', 'Nem sikerült közzétenni', text);
+      } else {
+        markChecklistItem('createdListing');
+        navigate(`/listing/${id}`);
+      }
+    } catch (thrown) {
+      const text = describeListingPublishError({
+        message: thrown instanceof Error ? thrown.message : 'network error',
+      });
+      setSubmitError(text);
+      showToast('error', 'Nem sikerült közzétenni', text);
     }
     setLoading(false);
   }
@@ -534,7 +531,7 @@ export default function CreateListingPage() {
               <label className="aspect-square rounded-2xl glass-subtle border-2 border-dashed border-white/10 hover:border-[#7a1f2b]/40 flex flex-col items-center justify-center cursor-pointer transition-all">
                 <Upload className="w-6 h-6 text-zinc-500 mb-1" />
                 <span className="text-xs text-zinc-500">{uploading ? 'Feltöltés…' : 'Feltöltés'}</span>
-                <input type="file" accept="image/*" multiple onChange={handleImageUpload} className="hidden" disabled={uploading} />
+                <input type="file" accept={IMAGE_ACCEPT} multiple onChange={handleImageUpload} className="hidden" disabled={uploading} />
               </label>
             )}
           </div>
@@ -843,6 +840,11 @@ export default function CreateListingPage() {
           </div>
         )}
 
+        {submitError && (
+          <p role="alert" className="px-4 py-3 rounded-xl text-sm" style={{ background: '#fbeaea', color: '#7a1f2b', border: '1px solid #e5b8be' }}>
+            <strong>Nem sikerült közzétenni.</strong> {submitError}
+          </p>
+        )}
         <button
           type="submit"
           disabled={loading || uploading || uploadingVideo || aiLoading || !title.trim()}
