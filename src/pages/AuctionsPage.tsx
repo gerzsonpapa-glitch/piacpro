@@ -381,11 +381,11 @@ export default function AuctionsPage() {
             {search ? 'Nincs találat a keresésre' : tab === 'active' ? 'Nincs aktív aukció' : 'Nincs lezárult aukció'}
           </p>
           <p className="text-zinc-600 text-sm mt-1">
-            {search ? 'Próbálj más keresési kifejezést' : tab === 'active' && user ? 'Légy az első, aki aukcióz!' : ''}
+            {search ? 'Próbálj más keresési kifejezést' : tab === 'active' ? (user ? 'Légy az első, aki aukciót indít.' : 'Bejelentkezés után te is indíthatsz aukciót.') : 'A lezárult aukciók eredménye itt jelenik meg.'}
           </p>
-          {tab === 'active' && !search && user && (
+          {tab === 'active' && !search && (
             <button
-              onClick={() => navigate('/create-auction')}
+              onClick={() => navigate(user ? '/create-auction' : '/login')}
               className="mt-5 glass-pill-active text-white px-6 py-3 rounded-xl text-sm font-semibold"
             >
               <Zap className="w-4 h-4 inline mr-1.5" />

@@ -5,14 +5,15 @@ import { useRouter } from '../lib/router';
 import { useNotification } from '../contexts/NotificationContext';
 import type { Category } from '../lib/types';
 import { HUNGARIAN_COUNTIES } from '../lib/utils';
+import { hungarianCategoryLabel } from '../lib/categoryLabels';
 import { Upload, X, MapPin, Gavel, Tag, FileText, ImagePlus, Clock, TrendingUp } from 'lucide-react';
 
 const conditions = [
-  { value: 'new', label: 'Új', emoji: '✨' },
-  { value: 'like-new', label: 'Újszerű', emoji: '💎' },
-  { value: 'used', label: 'Használt', emoji: '👍' },
-  { value: 'fair', label: 'Közepes', emoji: '🔧' },
-  { value: 'poor', label: 'Rossz', emoji: '⚠️' },
+  { value: 'new', label: 'Új' },
+  { value: 'like-new', label: 'Újszerű' },
+  { value: 'used', label: 'Használt' },
+  { value: 'fair', label: 'Közepes' },
+  { value: 'poor', label: 'Rossz' },
 ];
 
 const BID_INCREMENTS = [100, 250, 500, 1000, 2500, 5000, 10000];
@@ -36,7 +37,7 @@ export default function CreateAuctionPage() {
 
   useEffect(() => {
     if (!user) { navigate('/login'); return; }
-    supabase.from('categories').select('*').is('parent_id', null).order('sort_order')
+    supabase.from('categories').select('*').order('sort_order')
       .then(({ data }) => setCategories(data || []));
   }, [user]);
 
@@ -85,7 +86,7 @@ export default function CreateAuctionPage() {
       .single();
 
     if (listingError || !listing) {
-      showToast('error', 'Hiba történt', 'Az aukció létrehozása sikertelen. Kérjük, próbáld újra.');
+      showToast('error', 'Nem sikerült elindítani', `Ok: ${listingError?.message || 'ismeretlen hiba'}`);
       setLoading(false);
       return;
     }
@@ -107,7 +108,7 @@ export default function CreateAuctionPage() {
     if (auctionError) {
       // Clean up orphan listing if auction creation failed
       await supabase.from('listings').update({ status: 'deleted' }).eq('id', listing.id);
-      showToast('error', 'Hiba történt', 'Az aukció adatainak mentése sikertelen. Kérjük, próbáld újra.');
+      showToast('error', 'Nem sikerült elindítani', `Ok: ${auctionError.message}`);
     } else {
       navigate(`/auction/${listing.id}`);
     }
@@ -120,7 +121,7 @@ export default function CreateAuctionPage() {
     <div className="max-w-2xl mx-auto">
       <div className="flex items-center gap-3 mb-8">
         <div className="w-10 h-10 glass-bubble rounded-xl flex items-center justify-center">
-          <Gavel className="w-5 h-5 text-amber-400" />
+          <Gavel className="w-5 h-5 text-[#7a1f2b]" />
         </div>
         <h1 className="text-2xl font-bold">Aukció indítása</h1>
       </div>
@@ -139,11 +140,11 @@ export default function CreateAuctionPage() {
                   className="absolute top-1 right-1 w-6 h-6 bg-red-500/80 rounded-full flex items-center justify-center hover:bg-red-500 transition-colors">
                   <X className="w-3 h-3 text-white" />
                 </button>
-                {i === 0 && <span className="absolute bottom-1 left-1 text-[10px] glass-pill-active text-[#d4af37] px-1.5 py-0.5 rounded-lg font-medium">Borító</span>}
+                {i === 0 && <span className="absolute bottom-1 left-1 text-[10px] glass-pill-active text-white px-1.5 py-0.5 rounded-lg font-medium">Borító</span>}
               </div>
             ))}
             {imageUrls.length < 8 && (
-              <label className="aspect-square rounded-2xl glass-subtle border-2 border-dashed border-white/10 hover:border-amber-500/40 flex flex-col items-center justify-center cursor-pointer transition-all">
+              <label className="aspect-square rounded-2xl glass-subtle border-2 border-dashed border-white/10 hover:border-[#7a1f2b]/40 flex flex-col items-center justify-center cursor-pointer transition-all">
                 <Upload className="w-6 h-6 text-zinc-500 mb-1" />
                 <span className="text-xs text-zinc-500">{uploading ? 'Feltöltés...' : 'Feltöltés'}</span>
                 <input type="file" accept="image/*" multiple onChange={handleImageUpload} className="hidden" disabled={uploading} />
@@ -188,7 +189,7 @@ export default function CreateAuctionPage() {
           <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
             {BID_INCREMENTS.map((inc) => (
               <button key={inc} type="button" onClick={() => setMinIncrement(inc)}
-                className={`py-2.5 rounded-xl text-sm font-medium transition-all ${minIncrement === inc ? 'glass-pill-active text-[#d4af37]' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}>
+                className={`py-2.5 rounded-xl text-sm font-medium transition-all ${minIncrement === inc ? 'glass-pill-active text-white' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}>
                 {inc >= 1000 ? `${inc / 1000}k` : inc}
               </button>
             ))}
@@ -204,7 +205,7 @@ export default function CreateAuctionPage() {
           <div className="grid grid-cols-2 gap-3">
             {([24, 48] as const).map((h) => (
               <button key={h} type="button" onClick={() => setDurationHours(h)}
-                className={`flex flex-col items-center py-4 rounded-2xl transition-all ${durationHours === h ? 'glass-pill-active text-[#d4af37]' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}>
+                className={`flex flex-col items-center py-4 rounded-2xl transition-all ${durationHours === h ? 'glass-pill-active text-white' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}>
                 <span className="text-2xl font-bold">{h}</span>
                 <span className="text-sm">óra</span>
               </button>
@@ -216,26 +217,27 @@ export default function CreateAuctionPage() {
         </div>
 
         {/* Category & Condition */}
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium text-zinc-300 mb-1.5">Kategória</label>
             <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)}
               className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 focus:outline-none transition-all">
-              <option value="">Kategória</option>
+              <option value="">{categories.length ? 'Válassz kategóriát' : 'Kategória nélkül is indítható'}</option>
               {categories.filter((c) => !c.parent_id).map((parent) => {
                 const children = categories.filter((c) => c.parent_id === parent.id);
                 return children.length > 0 ? (
-                  <optgroup key={parent.id} label={parent.name}>
-                    <option value={parent.id}>{parent.name} — összes</option>
+                  <optgroup key={parent.id} label={hungarianCategoryLabel(parent.name)}>
+                    <option value={parent.id}>{hungarianCategoryLabel(parent.name)} — összes</option>
                     {children.map((child) => (
-                      <option key={child.id} value={child.id}>{child.name}</option>
+                      <option key={child.id} value={child.id}>{hungarianCategoryLabel(child.name)}</option>
                     ))}
                   </optgroup>
                 ) : (
-                  <option key={parent.id} value={parent.id}>{parent.name}</option>
+                  <option key={parent.id} value={parent.id}>{hungarianCategoryLabel(parent.name)}</option>
                 );
               })}
             </select>
+            {categories.length === 0 && <p className="text-xs text-[#6b5f52] mt-1.5">A kategórialista most nem töltődött be — kategória nélkül is elindíthatod az aukciót.</p>}
           </div>
           <div>
             <label className="block text-sm font-medium text-zinc-300 mb-2">Állapot</label>
@@ -243,8 +245,8 @@ export default function CreateAuctionPage() {
               {conditions.map((c) => (
                 <button key={c.value} type="button" onClick={() => setCondition(c.value)}
                   title={c.label}
-                  className={`flex-1 py-3 rounded-xl text-lg transition-all ${condition === c.value ? 'glass-pill-active scale-[1.05]' : 'glass-pill opacity-60 hover:opacity-100'}`}>
-                  {c.emoji}
+                  className={`flex-1 py-3 px-1 rounded-xl text-xs font-semibold transition-all ${condition === c.value ? 'glass-pill-active scale-[1.03]' : 'glass-pill opacity-80 hover:opacity-100'}`}>
+                  {c.label}
                 </button>
               ))}
             </div>
@@ -264,7 +266,7 @@ export default function CreateAuctionPage() {
         </div>
 
         <button type="submit" disabled={loading || !title || !startingPrice}
-          className="w-full py-3 bg-amber-500/20 border border-amber-500/30 text-amber-300 font-semibold rounded-xl transition-all hover:scale-[1.01] disabled:opacity-50">
+          className="w-full py-3 bg-[#7a1f2b] text-white font-semibold rounded-xl transition-all hover:bg-[#5f1620] disabled:opacity-50">
           {loading ? 'Aukció indítása...' : 'Aukció indítása'}
         </button>
       </form>

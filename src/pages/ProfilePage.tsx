@@ -16,7 +16,7 @@ const LEVEL_CONFIG: Record<number, { title: string; color: string; bg: string; b
   2: { title: 'Aktív',      color: 'text-[#7a1f2b]',    bg: 'bg-[#7a1f2b]/10',    border: 'border-[#7a1f2b]/20',    icon: TrendingUp },
   3: { title: 'Tapasztalt', color: 'text-[#7a1f2b]',    bg: 'bg-[#7a1f2b]/10',    border: 'border-[#7a1f2b]/20',    icon: Package },
   4: { title: 'Megbízható', color: 'text-[#7a1f2b]', bg: 'bg-[#7a1f2b]/10', border: 'border-[#7a1f2b]/20', icon: CheckCircle },
-  5: { title: 'VIP',        color: 'text-amber-400',   bg: 'bg-amber-500/10',   border: 'border-amber-500/20',   icon: Award },
+  5: { title: 'Kiemelt tag', color: 'text-[#7a1f2b]', bg: 'bg-[#7a1f2b]/10', border: 'border-[#7a1f2b]/20', icon: Award },
 };
 
 function LevelBadge({ level, title }: { level: number; title?: string | null }) {
@@ -365,16 +365,16 @@ export default function ProfilePage() {
       {/* ── PROFILE HEADER ─────────────────────────────────────────── */}
       <div className="world-identity-card glass rounded-3xl overflow-hidden">
         {/* Cover gradient — digitális identitás */}
-        <div className="h-32 bg-gradient-to-br from-[#7a1f2b]/15 via-amber-500/10 to-transparent relative">
-          <div className="absolute inset-0 bg-gradient-to-t from-[#07130f]/80 to-transparent" />
-          <div className="absolute inset-0 opacity-40" style={{ background: 'radial-gradient(circle at 80% 20%, rgba(124,58,237,0.25), transparent 50%)' }} />
+        <div className="h-32 relative" style={{ background: 'linear-gradient(135deg,#f3e7cf 0%,#f7f1e7 55%,rgba(122,31,43,.14) 100%)' }}>
+          <div className="absolute inset-x-0 bottom-0 h-px" style={{ background: '#e3d5bd' }} />
+          <div className="absolute right-6 top-6 hidden sm:block text-[11px] font-semibold uppercase tracking-[.22em] text-[#7a1f2b]/70">PiacPro · magyar közösség</div>
         </div>
 
         <div className="px-6 pb-6 -mt-14 relative">
           <div className="flex items-end justify-between gap-4 flex-wrap">
             {/* Avatar */}
             <div className="relative group">
-              <div className="w-24 h-24 rounded-2xl ring-4 ring-[#050507] overflow-hidden">
+              <div className="w-24 h-24 rounded-2xl ring-4 ring-[#fffdf8] overflow-hidden">
                 <AvatarImage
                   src={avatarPreview || profile.avatar_url}
                   size="xl"
@@ -383,14 +383,14 @@ export default function ProfilePage() {
               </div>
 
               {/* Online dot */}
-              <span className={`absolute bottom-1 right-1 w-4 h-4 rounded-full border-2 border-[#050507] ${
+              <span className={`absolute bottom-1 right-1 w-4 h-4 rounded-full border-2 border-[#fffdf8] ${
                 onlineStatus === 'online' ? 'bg-[#7a1f2b]' :
                 onlineStatus === 'recently' ? 'bg-amber-400' : 'bg-zinc-600'
               }`} />
 
               {/* Verified badge */}
               {profile.verified && (
-                <div className="absolute -top-1.5 -right-1.5 w-6 h-6 bg-[#7a1f2b] rounded-full flex items-center justify-center border-2 border-[#050507]">
+                <div className="absolute -top-1.5 -right-1.5 w-6 h-6 bg-[#7a1f2b] rounded-full flex items-center justify-center border-2 border-[#fffdf8]">
                   <ShieldCheck className="w-3.5 h-3.5 text-white" />
                 </div>
               )}
@@ -538,7 +538,7 @@ export default function ProfilePage() {
               <>
                 <div className="flex items-start gap-3 flex-wrap">
                   <div className="flex-1 min-w-0">
-                    <h1 className="text-2xl font-bold text-zinc-100 leading-tight">{displayName}</h1>
+                    <h1 className="text-3xl font-bold text-[#211d1a] leading-tight" style={{fontFamily:"Georgia, 'Times New Roman', serif"}}>{displayName}</h1>
                     {profile.username && profile.full_name && (
                       <p className="text-zinc-500 text-sm mt-0.5">@{profile.username}</p>
                     )}
@@ -548,7 +548,7 @@ export default function ProfilePage() {
                 {/* OVB Insurance Agent banner */}
                 {profile.is_insurance_agent && (
                   <div className="mb-3 flex items-center gap-3 px-4 py-3 rounded-2xl"
-                    style={{ background: 'linear-gradient(135deg, #0f1e2e 0%, #0a1520 100%)', border: '1px solid rgba(155,34,38,0.3)' }}>
+                    style={{ background: '#f7f1e7', border: '1px solid rgba(155,34,38,0.3)' }}>
                     <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
                       style={{ background: 'rgba(155,34,38,0.15)', border: '1px solid rgba(155,34,38,0.25)' }}>
                       <ShieldCheck className="w-5 h-5" style={{ color: '#7a1f2b' }} />
@@ -563,7 +563,7 @@ export default function ProfilePage() {
                           OVB
                         </span>
                       </div>
-                      <p className="text-xs mt-0.5" style={{ color: '#64748b' }}>
+                      <p className="text-xs mt-0.5" style={{ color: '#6b5f52' }}>
                         {profile.insurance_agent_title || 'Pénzügyi tanácsadó'} · {profile.insurance_company || 'OVB'} · Ellenőrzött és hitelesített profil
                       </p>
                     </div>
@@ -578,15 +578,9 @@ export default function ProfilePage() {
                       <ShieldCheck className="w-3.5 h-3.5" />Ellenőrzött
                     </div>
                   )}
-                  {profile.is_insurance_agent && (
+                  {profile.is_ovb_client && !viewerIsInsuranceAgent && (
                     <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold"
-                      style={{ background: 'rgba(155,34,38,0.1)', borderColor: 'rgba(155,34,38,0.25)', color: '#7a1f2b' }}>
-                      <ShieldCheck className="w-3.5 h-3.5" />OVB Biztosítói tanácsadó
-                    </div>
-                  )}
-                  {profile.is_ovb_client && (
-                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold"
-                      style={{ background: 'rgba(16,185,129,0.1)', borderColor: 'rgba(16,185,129,0.25)', color: '#7a1f2b' }}>
+                      style={{ background: 'rgba(122,31,43,0.08)', borderColor: 'rgba(122,31,43,0.25)', color: '#7a1f2b' }}>
                       <ShieldCheck className="w-3.5 h-3.5" />OVB ügyfél
                     </div>
                   )}
@@ -619,12 +613,12 @@ export default function ProfilePage() {
                   <span className="flex items-center gap-1 glass-pill px-3 py-1 rounded-lg text-xs text-zinc-400">
                     <Calendar className="w-3 h-3 text-[#7a1f2b]" />{formatRelativeTime(profile.created_at)} óta tag
                   </span>
-                  {profile.phone && (
+                  {isOwnProfile && profile.phone && (
                     <a href={`tel:${profile.phone}`} className="flex items-center gap-1 glass-pill px-3 py-1 rounded-lg text-xs text-zinc-400 hover:text-[#7a1f2b] transition-colors">
                       <Phone className="w-3 h-3 text-[#7a1f2b]" />{profile.phone}
                     </a>
                   )}
-                  {profile.contact_email && (
+                  {isOwnProfile && profile.contact_email && (
                     <a href={`mailto:${profile.contact_email}`} className="flex items-center gap-1 glass-pill px-3 py-1 rounded-lg text-xs text-zinc-400 hover:text-[#7a1f2b] transition-colors">
                       <Mail className="w-3 h-3 text-[#7a1f2b]" />{profile.contact_email}
                     </a>
@@ -673,17 +667,17 @@ export default function ProfilePage() {
                 <p className="text-xs text-zinc-500 mt-0.5">Eladott</p>
               </div>
               <div className="glass-subtle rounded-2xl p-3 text-center">
-                <p className="text-2xl font-bold text-amber-400">{auctionListings.length}</p>
+                <p className="text-2xl font-bold text-[#7a1f2b]" style={{fontFamily:"Georgia, serif"}}>{auctionListings.length}</p>
                 <p className="text-xs text-zinc-500 mt-0.5">Aukciók</p>
               </div>
               <div className="glass-subtle rounded-2xl p-3 text-center">
                 {(profile?.avg_rating ?? 0) > 0 || (badge && badge.total_ratings > 0) ? (
                   <>
                     <div className="flex items-center justify-center gap-1">
-                      <p className="text-2xl font-bold text-amber-400">
+                      <p className="text-2xl font-bold text-[#7a1f2b]" style={{fontFamily:"Georgia, serif"}}>
                         {(profile?.avg_rating ?? badge?.avg_score ?? 0).toFixed(1)}
                       </p>
-                      <Star className="w-4 h-4 text-amber-400 fill-amber-400 mb-0.5" />
+                      <Star className="w-4 h-4 text-[#7a1f2b] fill-[#7a1f2b] mb-0.5" />
                     </div>
                     <p className="text-xs text-zinc-500 mt-0.5">
                       {(profile?.total_reviews ?? badge?.total_ratings ?? 0)} értékelés
@@ -741,10 +735,10 @@ export default function ProfilePage() {
                listingTab === 'favorites' ? 'Még nincs kedvenc hirdetés' :
                'Nincs hirdetés'}
             </p>
-            {isOwnProfile && listingTab === 'active' && (
-              <button onClick={() => navigate('/create')}
-                className="mt-4 px-5 py-2 glass-pill-active text-white text-sm font-medium rounded-xl transition-all hover:scale-[1.02]">
-                + Hirdetés feladása
+            {isOwnProfile && (
+              <button onClick={() => navigate(listingTab === 'auctions' ? '/create-auction' : listingTab === 'favorites' ? '/search' : '/create')}
+                className="mt-4 px-5 py-2.5 bg-[#7a1f2b] text-white text-sm font-semibold rounded-full transition-all hover:bg-[#5f1620]">
+                {listingTab === 'auctions' ? 'Aukció indítása' : listingTab === 'favorites' ? 'Hirdetések böngészése' : '+ Hirdetés feladása'}
               </button>
             )}
           </div>

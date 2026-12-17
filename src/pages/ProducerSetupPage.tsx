@@ -144,9 +144,9 @@ export default function ProducerSetupPage() {
   if (!user) {
     return (
       <div className="max-w-lg mx-auto glass rounded-3xl p-10 text-center space-y-4">
-        <Leaf className="w-10 h-10 text-emerald-500 mx-auto" />
-        <p className="text-zinc-300">Jelentkezéshez be kell jelentkezned.</p>
-        <button onClick={() => navigate('/login')} className="px-5 py-2.5 glass-pill-active text-[#d4af37] rounded-xl text-sm font-medium">Bejelentkezés</button>
+        <Leaf className="w-10 h-10 text-[#7a1f2b] mx-auto" />
+        <p className="font-serif text-2xl text-[#211d1a]">Termelői jelentkezés</p><p className="text-[#6b5f52] text-sm">A jelentkezéshez jelentkezz be, vagy hozz létre fiókot — utána rövid bemutatkozással kérheted a termelői profilt.</p>
+        <div className="flex flex-wrap justify-center gap-2"><button onClick={() => navigate('/login')} className="px-5 py-2.5 bg-[#7a1f2b] text-white rounded-full text-sm font-semibold">Bejelentkezés</button><button onClick={() => navigate('/register')} className="px-5 py-2.5 glass-pill rounded-full text-sm font-semibold">Regisztráció</button></div>
       </div>
     );
   }
@@ -171,21 +171,21 @@ export default function ProducerSetupPage() {
 
       <div className="text-center space-y-1">
         <div className="flex items-center justify-center gap-2 mb-2">
-          <Leaf className="w-7 h-7 text-[#35a37c]" />
-          <h1 className="text-2xl font-bold text-zinc-100">Termelői profil</h1>
+          <Leaf className="w-7 h-7 text-[#7a1f2b]" />
+          <h1 className="text-3xl font-bold text-[#211d1a]" style={{fontFamily:"Georgia, 'Times New Roman', serif"}}>Termelői profil</h1>
         </div>
         <p className="text-zinc-500 text-sm">Regisztrálj kistermelőként és érd el a helyi vásárlókat</p>
       </div>
 
       {/* Already has producer profile */}
       {hasProducer && (
-        <div className="glass rounded-2xl p-4 border border-[#0e6b4f]/20 flex items-center gap-3">
-          <CheckCircle2 className="w-5 h-5 text-[#35a37c] flex-shrink-0" />
+        <div className="glass rounded-2xl p-4 border border-[#7a1f2b]/20 flex items-center gap-3">
+          <CheckCircle2 className="w-5 h-5 text-[#7a1f2b] flex-shrink-0" />
           <div>
             <p className="text-sm font-medium text-zinc-200">Aktív termelői profilod van</p>
             <p className="text-xs text-zinc-500">Szerkesztheted az adatokat lentebb, vagy megnyithatod a profiloldalad.</p>
           </div>
-          <button type="button" onClick={() => navigate(`/producers/${producerId}`)} className="ml-auto text-xs px-3 py-1.5 glass-bubble text-[#d4af37] hover:text-emerald-200 rounded-xl transition-colors flex-shrink-0">
+          <button type="button" onClick={() => navigate(`/producers/${producerId}`)} className="ml-auto text-xs px-3 py-1.5 glass-bubble text-white hover:text-[#5f1620] rounded-xl transition-colors flex-shrink-0">
             Termelő megnyitása
           </button>
         </div>
@@ -203,11 +203,11 @@ export default function ProducerSetupPage() {
             <div className={`rounded-2xl p-4 border flex items-start gap-3 ${
               application.status === 'pending' ? 'bg-amber-500/10 border-amber-500/20' :
               application.status === 'rejected' ? 'bg-red-500/10 border-red-500/20' :
-              'bg-[#0e6b4f]/10 border-[#0e6b4f]/20'
+              'bg-[#7a1f2b]/10 border-[#7a1f2b]/20'
             }`}>
               {application.status === 'pending' && <Clock className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" />}
               {application.status === 'rejected' && <XCircle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />}
-              {application.status === 'approved' && <CheckCircle2 className="w-5 h-5 text-[#35a37c] flex-shrink-0 mt-0.5" />}
+              {application.status === 'approved' && <CheckCircle2 className="w-5 h-5 text-[#7a1f2b] flex-shrink-0 mt-0.5" />}
               <div>
                 <p className="text-sm font-medium text-zinc-200">
                   {application.status === 'pending' && 'Kérelem elbírálás alatt'}
@@ -233,7 +233,7 @@ export default function ProducerSetupPage() {
               <button
                 onClick={submitApplication}
                 disabled={submitting}
-                className="w-full py-3 glass-pill-active text-[#d4af37] rounded-xl font-medium text-sm hover:scale-[1.02] transition-all disabled:opacity-50"
+                className="w-full py-3 glass-pill-active text-white rounded-xl font-medium text-sm hover:scale-[1.02] transition-all disabled:opacity-50"
               >
                 {submitting ? 'Küldés...' : 'Kérelem elküldése'}
               </button>
@@ -293,7 +293,7 @@ export default function ProducerSetupPage() {
                   type="button"
                   onClick={() => toggleCategory(key)}
                   className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium transition-all ${
-                    form.categories.includes(key) ? 'glass-pill-active text-[#d4af37]' : 'glass-bubble text-zinc-400 hover:text-zinc-200'
+                    form.categories.includes(key) ? 'glass-pill-active text-white' : 'glass-bubble text-zinc-400 hover:text-zinc-200'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" /> {label}
@@ -310,7 +310,7 @@ export default function ProducerSetupPage() {
               className="text-zinc-400"
             >
               {form.is_available_today
-                ? <ToggleRight className="w-6 h-6 text-[#35a37c]" />
+                ? <ToggleRight className="w-6 h-6 text-[#7a1f2b]" />
                 : <ToggleLeft className="w-6 h-6" />
               }
             </button>
@@ -323,7 +323,7 @@ export default function ProducerSetupPage() {
           <button
             onClick={saveProducerProfile}
             disabled={saving}
-            className="w-full py-3 glass-pill-active text-[#d4af37] rounded-xl font-medium text-sm hover:scale-[1.02] transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+            className="w-full py-3 glass-pill-active text-white rounded-xl font-medium text-sm hover:scale-[1.02] transition-all disabled:opacity-50 flex items-center justify-center gap-2"
           >
             <Save className="w-4 h-4" />
             {saving ? 'Mentés...' : hasProducer ? 'Változtatások mentése' : 'Profil létrehozása'}

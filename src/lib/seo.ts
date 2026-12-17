@@ -2,9 +2,9 @@ import { useEffect } from 'react';
 
 const SITE_NAME = 'PiacPro';
 const BASE_URL = 'https://piacpro.hu';
-const DEFAULT_IMAGE = '/kell.png';
+const DEFAULT_IMAGE = '/zones/hub.jpg';
 const DEFAULT_DESC =
-  'PiacPro – Magyarország modern közösségi piactere. Adj el, vegyél, licitálj, keress munkát, találj helyi termelőt. Ingyenes hirdetésfeladás.';
+  'PiacPro – reklámmentes magyar közösségi piactér. Adj el, vegyél, licitálj, keress munkát, találj helyi termelőt a közeledben. Ingyenes hirdetésfeladás.';
 
 interface SEOOptions {
   title?: string;
@@ -75,35 +75,19 @@ export const SEO_PAGES = {
   },
   search: {
     title: 'Hirdetések',
-    description: 'Böngéssz ezrek között: használt és új termékek, elektronika, bútor, ruha, autó és sok más – PiacPro ingyen hirdetési piactér.',
+    description: 'Használt és új termékek a közeledben: elektronika, bútor, ruha, autó és sok más, reklám nélkül – PiacPro hirdetések.',
   },
   auctions: {
-    title: 'Licitek',
-    description: 'Valós idejű online licitek Magyarországon. Ajánlj árat, nyerd meg a legjobb termékeket – PiacPro aukciók.',
+    title: 'Aukciók',
+    description: 'Online aukciók Magyarországon, reklám nélkül. Licitálj helyi eladók termékeire – PiacPro Aukciók.',
   },
   jobs: {
     title: 'Álláskeresés és álláshirdetések',
     description: 'Keress munkát vagy hirdess meg állásokat Magyarországon. Teljes és részmunka, távmunka lehetőségek, fizikai és szellemi munkák – PiacPro Állások.',
   },
-  shops: {
-    title: 'Online boltok',
-    description: 'Fedezz fel helyi vállalkozások online boltjait. Egyedi termékek, kézműves áruk, hazai márkák – PiacPro Boltok.',
-  },
   producers: {
     title: 'Helyi termelők',
     description: 'Vásárolj közvetlenül a termelőtől! Bioélelmiszer, friss zöldség, tejtermék, méz, tojás – helyi gazdáktól PiacPro-n.',
-  },
-  donations: {
-    title: 'Adománygyűjtés és felajánlások',
-    description: 'Indíts adománygyűjtő kampányt vagy ajánlj fel tárgyakat és szolgáltatásokat ingyenesen. Közösségi segítségnyújtás – PiacPro.',
-  },
-  forum: {
-    title: 'Közösségi fórum',
-    description: 'Kérdezz, segíts másoknak, osszd meg tapasztalataid a PiacPro közösségi fórumán. Piactér tippek, ötletek, kérdések.',
-  },
-  discover: {
-    title: 'Felfedezés – keresés mindenhol',
-    description: 'Keress egyszerre hirdetések, licitek, állások, boltok és termelők között – PiacPro globális keresés.',
   },
   favorites: {
     title: 'Kedvenceim',
@@ -124,9 +108,15 @@ export const SEO_PAGES = {
     title: 'Felhasználási szabályzat',
     description: 'A PiacPro felhasználási feltételei, adatvédelmi szabályzat és közösségi irányelvek.',
   },
-  vedelem: {
-    title: 'Pénzügyi tanácsadás és védelem',
-    description: 'Nyugdíjelőtakarékosság, lakáshitel, életbiztosítás, KGFB – pénzügyi megoldások és személyes tanácsadás OVB partneren keresztül.',
+  // Rejtett funkciók: útvonaluk átirányít, keresőben nem ígérjük őket.
+  shops: { title: 'Helyi vállalkozások', description: undefined, noindex: true },
+  donations: { title: 'PiacPro', description: undefined, noindex: true },
+  forum: { title: 'Ötletfal', description: undefined, noindex: true },
+  discover: { title: 'Hirdetések', description: undefined, noindex: true },
+  vedelem: { title: 'PiacPro', description: undefined, noindex: true },
+  ideaWall: {
+    title: 'Ötletfal',
+    description: 'Mondd el, mit fejlesszünk a PiacPrón – közösségi ötletek és visszajelzések egy helyen.',
   },
   localBusinesses: {
     title: 'Helyi vállalkozások',
