@@ -57,17 +57,17 @@ export default function WorldZonePageHeader({
         className={`world-zone-glass-header rounded-2xl border backdrop-blur-xl ${compact ? 'p-4' : 'p-5 md:p-6'}`}
         style={{
           background: 'rgba(255,253,248,0.92)',
-          borderColor: `${zone.color}33`,
+          borderColor: '#e3d5bd',
           boxShadow: `0 8px 32px rgba(90,60,30,0.10), inset 0 1px 0 rgba(255,255,255,0.6)`,
         }}
       >
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div className="min-w-0">
             <div className="flex items-center gap-2 mb-1.5">
-              <div className="w-2 h-2 rounded-full pulse-dot flex-shrink-0" style={{ background: zone.color }} />
+              <div className="w-2 h-2 rounded-full pulse-dot flex-shrink-0" style={{ background: '#7a1f2b' }} />
               <span
                 className="text-[11px] font-bold uppercase tracking-[0.18em] truncate"
-                style={{ color: zone.color }}
+                style={{ color: '#7a1f2b' }}
               >
                 {zone.title}
               </span>
@@ -80,7 +80,6 @@ export default function WorldZonePageHeader({
                 {subtitle && <p className="text-xs text-[#6b5f52]">{subtitle}</p>}
                 {statRows.map((row) => (
                   <div key={row.label} className="flex items-center gap-1.5 text-xs text-[#6b5f52]">
-                    <div className="w-1.5 h-1.5 rounded-full animate-pulse flex-shrink-0" style={{ background: zone.color }} />
                     <span>
                       <strong className="text-[#211d1a] tabular-nums">
                         {typeof row.value === 'number' ? row.value.toLocaleString('hu-HU') : row.value}
@@ -120,8 +119,8 @@ export default function WorldZonePageHeader({
         <div className="flex items-end justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <div className="w-2 h-2 rounded-full pulse-dot" style={{ background: zone.color }} />
-              <span className="text-xs font-bold uppercase tracking-[0.2em]" style={{ color: zone.color }}>
+              <div className="w-2 h-2 rounded-full pulse-dot" style={{ background: '#7a1f2b' }} />
+              <span className="text-xs font-bold uppercase tracking-[0.2em]" style={{ color: '#7a1f2b' }}>
                 {zone.title}
               </span>
             </div>
@@ -133,7 +132,6 @@ export default function WorldZonePageHeader({
                 {subtitle && <p className="text-xs text-[#6b5f52]">{subtitle}</p>}
                 {statRows.map((row) => (
                   <div key={row.label} className="flex items-center gap-1.5 text-xs text-[#6b5f52]">
-                    <div className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: zone.color }} />
                     <span>
                       <strong className="text-[#211d1a] tabular-nums">
                         {typeof row.value === 'number' ? row.value.toLocaleString('hu-HU') : row.value}

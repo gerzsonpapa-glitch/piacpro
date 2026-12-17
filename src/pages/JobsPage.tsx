@@ -1745,7 +1745,7 @@ export default function JobsPage() {
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
               <input type="text" value={search} onChange={(e) => setSearch(e.target.value)}
                 placeholder="Keresés: pozíció, cég..."
-                className="w-full pl-10 pr-4 py-3 glass-input rounded-2xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
+                className="w-full pl-10 pr-4 py-3 glass-input rounded-2xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none text-sm" />
             </div>
             <button onClick={() => setShowFilters(!showFilters)}
               className={`flex items-center gap-2 px-4 py-3 rounded-2xl font-medium text-sm transition-all ${showFilters ? 'glass-pill-active text-white' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}>
@@ -1841,7 +1841,7 @@ export default function JobsPage() {
           {jobsLoading ? (
             <div className="space-y-3">{Array.from({ length: 5 }).map((_, i) => <div key={i} className="glass-bubble rounded-2xl h-28 animate-pulse" />)}</div>
           ) : filteredJobs.length === 0 ? (
-            <div className="text-center py-20 glass rounded-3xl space-y-4">
+            <div className="text-center py-10 glass rounded-3xl space-y-4">
               <div className="w-16 h-16 glass-bubble rounded-2xl flex items-center justify-center mx-auto">
                 <Briefcase className="w-7 h-7 text-zinc-600" />
               </div>
@@ -1976,7 +1976,7 @@ export default function JobsPage() {
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
               <input type="text" value={seekerSearch} onChange={(e) => setSeekerSearch(e.target.value)}
                 placeholder="Keresés: pozíció, leírás..."
-                className="w-full pl-10 pr-4 py-3 glass-input rounded-2xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
+                className="w-full pl-10 pr-4 py-3 glass-input rounded-2xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none text-sm" />
             </div>
             <label className="flex items-center gap-2 px-4 glass-pill rounded-2xl cursor-pointer select-none">
               <div onClick={() => setSeekerRemoteOnly(!seekerRemoteOnly)}
@@ -2021,7 +2021,7 @@ export default function JobsPage() {
           {seekersLoading ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="glass-bubble rounded-2xl h-40 animate-pulse" />)}</div>
           ) : filteredSeekers.length === 0 ? (
-            <div className="text-center py-20 glass rounded-3xl space-y-4">
+            <div className="text-center py-10 glass rounded-3xl space-y-4">
               <div className="w-16 h-16 glass-bubble rounded-2xl flex items-center justify-center mx-auto">
                 <UserSearch className="w-7 h-7 text-zinc-600" />
               </div>

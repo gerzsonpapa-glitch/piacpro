@@ -92,7 +92,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       {/* Ambient glow — nem a főoldalon (tiszta városkép) */}
       {!isHome && !config.world.floatingOrbs && (
         <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
-          <div className="absolute -top-20 left-[10%] w-[800px] h-[500px] rounded-full blur-[180px]" style={{ background: 'rgba(14,107,79,0.032)', transform: 'rotate(-15deg)' }} />
+          <div className="absolute -top-20 left-[10%] w-[800px] h-[500px] rounded-full blur-[180px]" style={{ background: 'rgba(122,31,43,0.035)', transform: 'rotate(-15deg)' }} />
           <div className="absolute top-[30%] right-[5%] w-[600px] h-[400px] rounded-full blur-[160px]" style={{ background: 'rgba(155,34,38,0.025)' }} />
         </div>
       )}
@@ -130,14 +130,14 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <div className="text-xl lg:text-2xl font-semibold tracking-tight truncate" style={{ color: '#211d1a', fontFamily: "Georgia, 'Times New Roman', serif" }}>
                 Piac<span style={{ color: '#7a1f2b' }}>Pro</span>
               </div>
-              <PiacEditable editKey="nav.brandSubtitle" as="div" className="text-[8px] lg:text-[9px] font-bold tracking-[0.12em] uppercase truncate block max-w-[140px] lg:max-w-[200px]" style={{ color: '#6b5f52' }}>
+              <PiacEditable editKey="nav.brandSubtitle" as="div" className="hidden sm:block text-[8px] lg:text-[9px] font-bold tracking-[0.12em] uppercase truncate max-w-[140px] lg:max-w-[200px]" style={{ color: '#6b5f52' }}>
                 {config.nav.brandSubtitle}
               </PiacEditable>
             </div>
           </button>
 
           {/* Kereső + gyors linkek — egy sor, mint a főoldalon */}
-          <div className={`flex-1 min-w-0 mx-1 sm:mx-2 lg:mx-3 flex items-center gap-2 ${wideNavCenter ? '' : 'max-w-md hidden sm:flex'}`}>
+          <div className={`flex-1 min-w-0 mx-1 sm:mx-2 lg:mx-3 items-center gap-2 ${isHome ? 'hidden lg:flex' : wideNavCenter ? 'flex' : 'max-w-md hidden sm:flex'}`}>
             <form onSubmit={handleSearch} className={`min-w-0 ${wideNavCenter ? 'flex-1 max-w-sm lg:max-w-md' : 'w-full hidden sm:block'}`}>
               <div className={`relative flex items-center rounded-2xl overflow-hidden transition-all duration-300 piac-nav-search ${isHome ? 'piac-nav-search-hero flex' : 'piac-nav-search-compact'}`}
                 style={{
@@ -192,7 +192,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 <button
                   type="button"
                   onClick={() => navigate('/hogyan-mukodik')}
-                  className="hidden md:inline-flex text-xs text-zinc-500 hover:text-[#d4af37] transition-colors px-2"
+                  className="hidden md:inline-flex text-xs text-zinc-500 hover:text-[#7a1f2b] transition-colors px-2"
                 >
                   Hogyan működik?
                 </button>
@@ -231,10 +231,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         {!isHome && (
         <div className="md:hidden px-3 pb-2">
           <form onSubmit={handleSearch} className="relative flex items-center rounded-xl"
-            style={{ background: 'rgba(7,19,15,0.7)', border: '1px solid rgba(255,255,255,0.08)' }}>
+            style={{ background: '#fffdf8', border: '1px solid #e3d5bd' }}>
             <Search className="absolute left-2.5 w-3.5 h-3.5 text-zinc-500 pointer-events-none" />
             <input type="text" value={searchQ} onChange={e => setSearchQ(e.target.value)}
-              placeholder="Keresés az egész oldalon…" className="w-full bg-transparent pl-8 pr-3 py-2 text-xs text-zinc-300 placeholder-zinc-600 focus:outline-none" />
+              placeholder="Keresés az egész oldalon…" className="w-full bg-transparent pl-8 pr-3 py-2 text-xs text-[#211d1a] placeholder-[#8a7a68] focus:outline-none" style={{ border: 'none' }} />
           </form>
         </div>
         )}
@@ -282,7 +282,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           style={{
             background: config.announcement.background,
             color: config.announcement.textColor,
-            borderBottom: '1px solid rgba(14,107,79,0.15)',
+            borderBottom: '1px solid #e3d5bd',
           }}
         >
           {config.announcement.link ? (

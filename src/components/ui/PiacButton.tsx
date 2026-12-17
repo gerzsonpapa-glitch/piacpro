@@ -4,12 +4,12 @@ type Variant = 'primary' | 'secondary' | 'ghost' | 'outline';
 
 const variants: Record<Variant, string> = {
   primary:
-    'text-[#0B0F14] font-bold shadow-[0_0_24px_rgba(14,107,79,0.35)] bg-gradient-to-br from-[#0e6b4f] to-[#0b3d2e] hover:shadow-[0_0_32px_rgba(14,107,79,0.5)] hover:scale-[1.03] active:scale-[0.97]',
+    'text-white font-bold bg-[#7a1f2b] shadow-[0_10px_28px_rgba(122,31,43,0.25)] hover:bg-[#651824] hover:scale-[1.03] active:scale-[0.97]',
   secondary:
-    'text-zinc-100 bg-white/[0.06] border border-white/10 hover:bg-white/[0.1] hover:border-white/20 hover:scale-[1.03] active:scale-[0.97]',
-  ghost: 'text-zinc-300 hover:text-white hover:bg-white/[0.06] hover:scale-[1.03] active:scale-[0.97]',
+    'text-[#211d1a] bg-[#fffdf8] border border-[#e3d5bd] hover:border-[#7a1f2b]/50 hover:scale-[1.03] active:scale-[0.97]',
+  ghost: 'text-[#4a4239] hover:text-[#7a1f2b] hover:bg-[#f3e7cf] hover:scale-[1.03] active:scale-[0.97]',
   outline:
-    'text-zinc-200 border border-white/25 bg-transparent hover:border-[#0e6b4f]/50 hover:text-[#0e6b4f] hover:scale-[1.03] active:scale-[0.97]',
+    'text-[#7a1f2b] border border-[#7a1f2b]/45 bg-[#fffdf8] hover:border-[#7a1f2b] hover:bg-[#f7f1e7] hover:scale-[1.03] active:scale-[0.97]',
 };
 
 export default function PiacButton({

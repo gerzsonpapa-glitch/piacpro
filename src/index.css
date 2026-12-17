@@ -3862,7 +3862,7 @@ h1{font-size:clamp(2.6rem,6vw,4.8rem);line-height:1.02;font-weight:850}
 h2{font-size:clamp(1.8rem,3vw,2.6rem);line-height:1.1;font-weight:800}
 h3{font-size:1.25rem;font-weight:750}
 p{line-height:1.65}
-button{border-radius:999px!important;padding:.8rem 1.2rem}
+button{padding:.8rem 1.2rem}
 main{max-width:1280px;margin:0 auto;padding:2rem 1.25rem}
 .glass,.glass-strong{border-radius:1.75rem!important;padding:1.5rem}
 img{border-radius:1.25rem}
@@ -3900,5 +3900,22 @@ h1,h2{font-family:Georgia,'Times New Roman',serif}
 :focus-visible{outline:2px solid #7a1f2b;outline-offset:3px}
 ::selection{background:#7a1f2b;color:#fff}
 /* Régi színes pöttyök elrejtése, villogó marad */
-span[class*="rounded-full"][class*="bg-"]:not([class*="animate"]){display:none!important}
-footer{padding:3rem 1rem}
+
+/* Éjszakai javítókör (2026-12-16): mobil fejléc, kártyák, alsó menü, lábléc */
+.world-home-main,.home-footer-wrap{background:#f7f1e7!important;border-top:1px solid #e3d5bd}
+.home-footer-wrap footer{background:#f1e8d8!important}
+.world-live-strip{background:rgba(247,241,231,.96)!important;border-bottom:1px solid #e3d5bd!important}
+.world-live-dot{background:#7a1f2b!important;box-shadow:0 0 8px rgba(122,31,43,.45)!important}
+.world-mobile-dock{background:rgba(255,253,248,.97)!important;border-top:1px solid #e3d5bd!important;box-shadow:0 -10px 32px rgba(90,60,30,.12)!important;padding-bottom:env(safe-area-inset-bottom)}
+.world-dock-item{color:#6b5f52!important;border-radius:0!important}
+.world-dock-item-active{color:#7a1f2b!important}
+.glass-input{background:#fffdf8!important;color:#211d1a!important;border:1px solid #e3d5bd!important}
+.glass-input::placeholder{color:#8a7a68!important}
+.glass-input:focus{background:#fff!important;border-color:#7a1f2b!important;box-shadow:0 0 0 3px rgba(122,31,43,.12)!important}
+.piac-listing-card{border-radius:18px!important;padding:0!important;text-align:left}
+.piac-listing-card img{border-radius:0!important}
+footer{margin-top:0!important}
+footer button{border-radius:0!important}
+@media(max-width:640px){
+  header .piac-nav-search{border-radius:18px!important}
+}

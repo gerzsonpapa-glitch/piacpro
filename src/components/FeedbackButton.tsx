@@ -41,28 +41,28 @@ export default function FeedbackButton() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="fixed bottom-24 right-3 z-40 flex items-center gap-2 rounded-full bg-[#0e6b4f] px-3 py-2 text-xs font-bold text-[#07130f] shadow-xl sm:bottom-5"
+        className="fixed bottom-[5.5rem] right-3 z-40 flex items-center gap-2 rounded-full bg-[#7a1f2b] px-3 py-2 text-xs font-bold text-white shadow-xl sm:bottom-5"
       >
         <Lightbulb className="h-4 w-4" /> Hiba vagy ötlet?
       </button>
       {open && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-3 sm:items-center" role="dialog" aria-modal="true">
-          <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#0b1728] p-4 text-white shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-3 sm:items-center" role="dialog" aria-modal="true">
+          <div className="w-full max-w-md rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-4 text-[#211d1a] shadow-2xl">
             <div className="mb-3 flex items-center justify-between">
               <h2 className="text-lg font-bold">Segíts jobbá tenni a PiacPrót</h2>
               <button type="button" onClick={() => setOpen(false)} aria-label="Bezárás"><X className="h-5 w-5" /></button>
             </div>
             <div className="mb-3 grid grid-cols-3 gap-2">
               {TYPES.map(({ id, label, Icon }) => (
-                <button key={id} type="button" onClick={() => setType(id)} className={type === id ? 'rounded-xl bg-[#0e6b4f] px-3 py-2 font-bold text-[#07130f]' : 'rounded-xl border border-white/10 px-3 py-2'}>
+                <button key={id} type="button" onClick={() => setType(id)} className={type === id ? 'rounded-xl bg-[#7a1f2b] px-3 py-2 font-bold text-white' : 'rounded-xl border border-[#e3d5bd] bg-white px-3 py-2'}>
                   <Icon className="mx-auto mb-1 h-4 w-4" />{label}
                 </button>
               ))}
             </div>
-            <textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={5} maxLength={2000} placeholder="Írd le röviden, mit láttál vagy mit szeretnél…" className="w-full rounded-xl border border-white/10 bg-white/[0.04] p-3 text-sm outline-none focus:border-[#0e6b4f]" />
-            {status === 'sent' && <p className="mt-2 text-sm text-[#d4af37]">Köszönjük, megkaptuk!</p>}
-            {status === 'error' && <p className="mt-2 text-sm text-red-300">Nem sikerült elküldeni. Próbáld újra később.</p>}
-            <button type="button" disabled={!message.trim() || status === 'sending'} onClick={submit} className="mt-3 w-full rounded-xl bg-[#0e6b4f] px-4 py-3 font-bold text-[#07130f] disabled:opacity-50">
+            <textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={5} maxLength={2000} placeholder="Írd le röviden, mit láttál vagy mit szeretnél…" className="w-full rounded-xl border border-[#e3d5bd] bg-white p-3 text-sm text-[#211d1a] outline-none focus:border-[#7a1f2b]" />
+            {status === 'sent' && <p className="mt-2 text-sm text-[#7a1f2b]">Köszönjük, megkaptuk!</p>}
+            {status === 'error' && <p className="mt-2 text-sm text-red-700">Nem sikerült elküldeni. Próbáld újra később.</p>}
+            <button type="button" disabled={!message.trim() || status === 'sending'} onClick={submit} className="mt-3 w-full rounded-xl bg-[#7a1f2b] px-4 py-3 font-bold text-white disabled:opacity-50">
               {status === 'sending' ? 'Küldés…' : 'Elküldöm'}
             </button>
           </div>

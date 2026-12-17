@@ -21,7 +21,7 @@ export default function ListingCard({ listing, priority = false }: { listing: Li
     <button
       onClick={() => navigate(href)}
       aria-label={`${listing.title} — ${formatPrice(displayPrice)}`}
-      className="group text-left w-full overflow-hidden relative"
+      className="piac-listing-card group text-left w-full overflow-hidden relative"
       style={{
         borderRadius: '18px',
         background: '#fffdf8',
@@ -38,7 +38,7 @@ export default function ListingCard({ listing, priority = false }: { listing: Li
       onMouseLeave={(e) => {
         const el = e.currentTarget;
         el.style.transform = '';
-        el.style.boxShadow = 'inset 0 1px 0 rgba(14,107,79,0.08), 0 2px 16px -4px rgba(0,0,0,0.55)';
+        el.style.boxShadow = '0 10px 30px rgba(90,60,30,.08)';
         el.style.borderColor = '#e3d5bd';
       }}
     >
@@ -60,11 +60,11 @@ export default function ListingCard({ listing, priority = false }: { listing: Li
 
         {/* Bottom gradient for text legibility */}
         <div className="absolute inset-x-0 bottom-0 h-20 pointer-events-none"
-          style={{ background: 'linear-gradient(to top, rgba(33,29,26,0.28) 0%, transparent 100%)' }} />
+          style={{ background: 'linear-gradient(to top, rgba(247,241,231,0.18) 0%, transparent 100%)' }} />
 
         {/* Status overlay */}
         {status && (
-          <div className="absolute inset-0 flex items-center justify-center" style={{ backdropFilter: 'blur(2px)', background: 'rgba(7,19,15,0.3)' }}>
+          <div className="absolute inset-0 flex items-center justify-center" style={{ backdropFilter: 'blur(2px)', background: 'rgba(247,241,231,0.55)' }}>
             <span className={`text-sm font-bold px-4 py-1.5 rounded-2xl border shadow-xl ${status.cls} -rotate-6`}>
               {status.text}
             </span>
@@ -90,7 +90,7 @@ export default function ListingCard({ listing, priority = false }: { listing: Li
         {/* Favorite heart */}
         {listing.is_favorited && (
           <div className="absolute top-2.5 right-2.5 w-7 h-7 rounded-full flex items-center justify-center"
-            style={{ background: 'rgba(7,19,15,0.75)', backdropFilter: 'blur(12px)', border: '1px solid rgba(239,68,68,0.4)' }}>
+            style={{ background: 'rgba(255,253,248,0.92)', backdropFilter: 'blur(12px)', border: '1px solid #e3d5bd' }}>
             <Heart className="w-3.5 h-3.5 text-red-400 fill-red-400" />
           </div>
         )}
@@ -98,7 +98,7 @@ export default function ListingCard({ listing, priority = false }: { listing: Li
         {/* Views badge — bottom right on hover */}
         {listing.views > 0 && (
           <div className="absolute bottom-2 right-2 flex items-center gap-1 px-1.5 py-0.5 rounded-lg text-[9px] text-zinc-400 opacity-0 group-hover:opacity-100 transition-opacity"
-            style={{ background: 'rgba(7,19,15,0.8)', backdropFilter: 'blur(8px)' }}>
+            style={{ background: 'rgba(255,253,248,0.92)', backdropFilter: 'blur(8px)' }}>
             <Eye className="w-2.5 h-2.5" />{listing.views}
           </div>
         )}
@@ -106,7 +106,7 @@ export default function ListingCard({ listing, priority = false }: { listing: Li
 
       <div className="p-4">
         <h3 className="font-semibold truncate text-[15px] leading-snug transition-colors duration-200"
-          style={{ textShadow: 'none' }}
+          style={{ textShadow: 'none', fontFamily: "Georgia, 'Times New Roman', serif", color: '#211d1a' }}
           onMouseEnter={e => (e.currentTarget.style.color = '#7a1f2b')}
           onMouseLeave={e => (e.currentTarget.style.color = '')}>
           {listing.title}

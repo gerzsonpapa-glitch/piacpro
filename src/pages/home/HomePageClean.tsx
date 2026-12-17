@@ -77,6 +77,7 @@ export default function HomePageClean() {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [producer, setProducer] = useState<Producer | null>(null);
   const [heroOk, setHeroOk] = useState(true);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let alive = true;
@@ -102,6 +103,7 @@ export default function HomePageClean() {
       setAuction(firstAuction ? normalizeListingAuction(firstAuction) : null);
       setJobs((jobRows.data as Job[]) || []);
       setProducer(((producers.data as Producer[] | null)?.[0]) ?? null);
+      setLoading(false);
     })();
     return () => { alive = false; };
   }, []);
@@ -165,12 +167,12 @@ export default function HomePageClean() {
           </p>
 
           <form onSubmit={submitSearch}
-            className="mt-7 flex max-w-xl flex-col gap-2 rounded-full p-1.5 sm:flex-row sm:items-center"
+            className="mt-7 flex max-w-xl flex-col gap-2 rounded-[28px] p-2 sm:flex-row sm:items-center sm:rounded-full sm:p-1.5"
             style={{ background: '#fffdf8', border: `1px solid ${LINE}`, boxShadow: '0 14px 36px rgba(90,60,30,.10)' }}>
             <label className="flex min-w-0 flex-1 items-center gap-2 px-3">
               <Search className="h-5 w-5 shrink-0" style={{ color: BURGUNDY }} />
               <input value={query} onChange={(e) => setQuery(e.target.value)}
-                placeholder="Mit keresel? Pl. kerámia, asztal, állás, méz…"
+                placeholder="Mit keresel?"
                 className="min-w-0 flex-1 bg-transparent py-2.5 text-[15px] outline-none"
                 style={{ border: 'none', background: 'transparent' }} />
             </label>
@@ -178,7 +180,7 @@ export default function HomePageClean() {
               <MapPin className="h-5 w-5 shrink-0" style={{ color: BURGUNDY }} />
               <input value={near} onChange={(e) => setNear(e.target.value)}
                 placeholder="Közelben keresek"
-                className="w-36 bg-transparent py-2.5 text-[15px] outline-none"
+                className="w-full min-w-0 bg-transparent py-2.5 text-[15px] outline-none sm:w-36"
                 style={{ border: 'none', background: 'transparent' }} />
             </label>
             <button type="submit" className="shrink-0 rounded-full px-6 py-3 font-bold text-white"
@@ -200,14 +202,14 @@ export default function HomePageClean() {
             </button>
           </div>
 
-          <dl className="mt-10 grid max-w-xl grid-cols-3">
+          <dl className="mt-10 grid max-w-xl grid-cols-1 gap-4 min-[430px]:grid-cols-3 min-[430px]:gap-0">
             {[
               ['Ingyenes', 'hirdetésfeladás'],
               ['Reklámmentes', 'magyar közösség'],
               ['Helyi', 'termelők és szakemberek'],
             ].map(([big, small], i) => (
               <div key={big} className="pr-4" style={{ borderLeft: i ? `1px solid ${LINE}` : 'none', paddingLeft: i ? 18 : 0 }}>
-                <dt style={{ fontFamily: SERIF, fontSize: '1.55rem', fontWeight: 600 }}>{big}</dt>
+                <dt style={{ fontFamily: SERIF, fontSize: 'clamp(1.15rem,4.5vw,1.55rem)', fontWeight: 600, overflowWrap: 'anywhere' }}>{big}</dt>
                 <dd className="text-sm" style={{ color: '#6b5f52' }}>{small}</dd>
               </div>
             ))}
@@ -256,7 +258,11 @@ export default function HomePageClean() {
         <SectionTitle action="Összes hirdetés megtekintése" onAction={() => navigate('/search')}>
           Friss hirdetések
         </SectionTitle>
-        {listings.length ? (
+        {loading ? (
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4" aria-label="Hirdetések betöltése">
+            {[0,1,2,3].map((i) => <div key={i} className="animate-pulse" style={{ height: 280, borderRadius: 18, background: '#fffdf8', border: '1px solid #e3d5bd' }} />)}
+          </div>
+        ) : listings.length ? (
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {listings.map((listing) => <ListingCard key={listing.id} listing={listing} />)}
           </div>
