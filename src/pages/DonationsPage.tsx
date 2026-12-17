@@ -310,7 +310,7 @@ export default function DonationsPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {recentOffers.map((o: any) => {
               const isItem = o.type === 'item';
-              const isOwn = user?.id === o.user_id;
+              const isOwn = !!user && user.id === o.user_id;
               return (
                 <div key={o.id} onClick={() => navigate(`/offers/${o.id}`)} className="glass-bubble rounded-2xl p-3.5 flex items-start gap-3 group cursor-pointer hover:bg-white/3 transition-colors">
                   <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${isItem ? 'bg-[#0e6b4f]/10' : 'bg-emerald-500/10'}`}>

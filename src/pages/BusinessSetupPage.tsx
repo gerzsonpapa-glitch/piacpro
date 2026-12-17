@@ -147,7 +147,7 @@ export default function BusinessSetupPage() {
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [activeTab, setActiveTab] = useState<'info' | 'apply'>('info');
 
-  useEffect(() => { if (authLoading) return; if (user) load(); else setLoading(false); }, [user, authLoading]);
+  useEffect(() => { setMyBusiness(null); setApplication(null); setForm(EMPTY_FORM); setLogoFile(null); setCoverFile(null); if (authLoading) return; if (user) load(); else setLoading(false); }, [user?.id, authLoading]);
 
   async function load() {
     setLoading(true);
@@ -226,7 +226,7 @@ export default function BusinessSetupPage() {
     let bizId = myBusiness?.id;
 
     if (myBusiness) {
-      const { error } = await supabase.from('local_businesses').update(payload).eq('id', myBusiness.id);
+      const { error } = await supabase.from('local_businesses').update(payload).eq('id', myBusiness.id).eq('owner_id', user.id);
       if (error) { showToast('error', 'Hiba', 'Mentés sikertelen.'); setSaving(false); return; }
     } else {
       const { data: newBiz, error } = await supabase.from('local_businesses').insert(payload).select().single();
@@ -250,7 +250,7 @@ export default function BusinessSetupPage() {
       }
       if (imageFailed) showToast('error', 'Nem minden kép töltődött fel', 'Az adatok mentve lettek, a képet próbáld újra feltölteni.');
       if (Object.keys(updates).length > 0) {
-        await supabase.from('local_businesses').update(updates).eq('id', bizId);
+        await supabase.from('local_businesses').update(updates).eq('id', bizId).eq('owner_id', user.id);
       }
     }
 

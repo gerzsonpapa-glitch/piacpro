@@ -259,8 +259,8 @@ export default function SearchPage() {
       rows = rows
         .map((listing) => {
           const fallback = listing.settlement ? findSettlement(listing.settlement) : undefined;
-          const lat = listing.lat ?? fallback?.lat;
-          const lng = listing.lng ?? fallback?.lng;
+          const lat = (listing as any).latitude ?? listing.lat ?? fallback?.lat;
+          const lng = (listing as any).longitude ?? listing.lng ?? fallback?.lng;
           const km = lat != null && lng != null ? distanceKm(center, { lat, lng }) : Number.POSITIVE_INFINITY;
           return { listing, km };
         })

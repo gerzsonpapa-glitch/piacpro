@@ -127,7 +127,7 @@ export default function CreateAuctionPage() {
 
   const previewEndTime = new Date(Date.now() + durationHours * 3600 * 1000);
 
-  if (authLoading) return <div role="status" className="py-20 text-center text-[#6b5f52]">Betöltés…</div>;
+  if (authLoading || !user) return <div role="status" className="py-20 text-center text-[#6b5f52]">{authLoading ? 'Betöltés…' : 'Bejelentkezés szükséges.'}</div>;
   return (
     <div className="max-w-2xl mx-auto">
       <div className="flex items-center gap-3 mb-8">

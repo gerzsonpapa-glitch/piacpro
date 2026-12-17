@@ -330,7 +330,7 @@ export default function ListingDetailPage() {
   }
 
   const images = listing.images?.length ? listing.images : [];
-  const isOwner = user?.id === listing.seller_id;
+  const isOwner = !!user && user.id === listing.seller_id;
   const status = statusConfig[listing.status] || statusConfig.active;
   const StatusIcon = status.icon;
   const canBuy = !isOwner && listing.status === 'active' && user;

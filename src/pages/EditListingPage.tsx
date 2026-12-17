@@ -186,13 +186,13 @@ export default function EditListingPage() {
         negotiable,
         delivery_options: selectedDelivery,
         settlement: settlement?.name ?? (locationCity.trim() || null),
-        lat: settlement?.lat ?? null,
-        lng: settlement?.lng ?? null,
+        latitude: settlement?.lat ?? null,
+        longitude: settlement?.lng ?? null,
         updated_at: new Date().toISOString(),
     };
     let { error: updateError } = await supabase.from('listings').update(payload).eq('id', listing.id).eq('seller_id', user.id);
-    if (updateError && /settlement|lat|lng|column|schema cache/i.test(updateError.message || '')) {
-      const { settlement: _s, lat: _lat, lng: _lng, ...rest } = payload;
+    if (updateError && /settlement|latitude|longitude|column|schema cache/i.test(updateError.message || '')) {
+      const { settlement: _s, latitude: _lat, longitude: _lng, ...rest } = payload;
       ({ error: updateError } = await supabase.from('listings').update(rest).eq('id', listing.id).eq('seller_id', user.id));
     }
 

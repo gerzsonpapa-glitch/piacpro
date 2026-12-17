@@ -111,7 +111,6 @@ export default function CreateListingPage() {
     if (authLoading) return;
     if (!user) { navigate('/login?next=/create'); return; }
     fetchCategories();
-    loadProfileContact();
   }, [user, authLoading]);
 
 
@@ -119,19 +118,6 @@ export default function CreateListingPage() {
     const { data, error } = await supabase.from('categories').select('*').order('sort_order');
     setCategories(data || []);
     setCategoriesError(Boolean(error));
-  }
-
-  async function loadProfileContact() {
-    if (!user) return;
-    const { data } = await supabase
-      .from('profiles')
-      .select('phone, contact_email')
-      .eq('id', user.id)
-      .maybeSingle();
-    if (data) {
-      setPhone(data.phone || '');
-      setContactEmail(data.contact_email || '');
-    }
   }
 
   // --- Image upload ---
@@ -328,14 +314,14 @@ export default function CreateListingPage() {
       .insert({
         ...baseRow,
         settlement: settlement?.name ?? (locationCity.trim() || null),
-        lat: settlement?.lat ?? null,
-        lng: settlement?.lng ?? null,
+        latitude: settlement?.lat ?? null,
+        longitude: settlement?.lng ?? null,
       })
       .select()
       .single();
 
     // Ha a távolságkeresés oszlopai még nincsenek az adatbázisban, azok nélkül is menjen fel a hirdetés.
-    if (error && /settlement|lat|lng|column|schema cache/i.test(error.message || '')) {
+    if (error && /settlement|latitude|longitude|column|schema cache/i.test(error.message || '')) {
       const retry = await supabase.from('listings').insert(baseRow).select().single();
       data = retry.data;
       error = retry.error;
@@ -350,7 +336,7 @@ export default function CreateListingPage() {
     setLoading(false);
   }
 
-  if (authLoading) return <div role="status" className="py-20 text-center text-[#6b5f52]">Betöltés…</div>;
+  if (authLoading || !user) return <div role="status" className="py-20 text-center text-[#6b5f52]">{authLoading ? 'Betöltés…' : 'Bejelentkezés szükséges.'}</div>;
   return (
     <div className="max-w-2xl mx-auto space-y-5">
       <WorldZonePageHeader zoneId="marketplace" title="Új hirdetés" subtitle="Add fel a termékedet a PiacPróra" showLiveCount={false} compact />

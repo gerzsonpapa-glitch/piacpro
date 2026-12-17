@@ -419,7 +419,7 @@ function ThreadDetail({ thread: initialThread, categories, allThreads, onBack, o
   const [replyingTo, setReplyingTo] = useState<ForumReply | null>(null);
   const replyRef = useRef<HTMLTextAreaElement>(null);
 
-  const isOwner = user?.id === thread.author_id;
+  const isOwner = !!user && user.id === thread.author_id;
   const isAdmin = profile?.is_admin || profile?.is_super_admin;
 
   useEffect(() => {
@@ -588,7 +588,7 @@ function ThreadDetail({ thread: initialThread, categories, allThreads, onBack, o
             const parent = reply.parent_reply_id ? replies.find((r) => r.id === reply.parent_reply_id) : null;
             const replyReactions = reactions.filter((r) => r.reply_id === reply.id);
             const myReplyReactions = myReactions.filter((r) => r.reply_id === reply.id).map((r) => r.reaction_type);
-            const canEdit = user?.id === reply.author_id;
+            const canEdit = !!user && user.id === reply.author_id;
             const canDelete = canEdit || isAdmin;
 
             return (

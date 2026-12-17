@@ -753,13 +753,14 @@ export default function JobsPage() {
   // ── Data fetching ──────────────────────────────────────────────────────────
 
   function isHighTrustUser() {
-    return (profile?.trust_level ?? 1) >= 3 || !!profile?.is_admin || !!profile?.is_super_admin;
+    const own = user && profile?.id === user.id ? profile : null;
+    return (own?.trust_level ?? 1) >= 3 || !!own?.is_admin || !!own?.is_super_admin;
   }
 
   async function fetchJobs() {
     setJobsLoading(true);
     const now = new Date().toISOString();
-    const { data, error } = await supabase
+    let { data, error } = await supabase
       .from('jobs')
       .select('*, poster:profiles(id, username, full_name, avatar_url)')
       .eq('status', 'active')
@@ -767,6 +768,9 @@ export default function JobsPage() {
       .gt('expires_at', now)
       .order('created_at', { ascending: false })
       .limit(200);
+    if (error && /moderation_status|column|schema cache/i.test(error.message || '')) {
+      ({ data, error } = await supabase.from('jobs').select('*, poster:profiles(id, username, full_name, avatar_url)').eq('status', 'active').gt('expires_at', now).order('created_at', { ascending: false }).limit(200));
+    }
     setJobsError(Boolean(error));
     setJobs(data || []);
     setJobsLoading(false);
@@ -775,7 +779,7 @@ export default function JobsPage() {
   async function fetchSeekerAds() {
     setSeekersLoading(true);
     const now = new Date().toISOString();
-    const { data, error } = await supabase
+    let { data, error } = await supabase
       .from('job_seeker_ads')
       .select('*, user:profiles(id, username, full_name, avatar_url)')
       .eq('status', 'active')
@@ -783,6 +787,9 @@ export default function JobsPage() {
       .gt('expires_at', now)
       .order('created_at', { ascending: false })
       .limit(200);
+    if (error && /moderation_status|column|schema cache/i.test(error.message || '')) {
+      ({ data, error } = await supabase.from('job_seeker_ads').select('*, user:profiles(id, username, full_name, avatar_url)').eq('status', 'active').gt('expires_at', now).order('created_at', { ascending: false }).limit(200));
+    }
     setSeekersError(Boolean(error));
     setSeekerAds(data || []);
     setSeekersLoading(false);
@@ -908,21 +915,27 @@ export default function JobsPage() {
     if (!user) return;
     setUploadingLogo(true);
     const isHighTrust = isHighTrustUser();
-    const { data: newJob, error } = await supabase.from('jobs').insert({
+    const baseJob = {
       poster_id: user.id,
       title: d.title.trim(), company: d.company.trim(), description: d.description.trim(),
       category: d.category, type: d.type, location: d.location.trim(), remote: d.remote,
-      salary_min: d.salaryMin ? parseInt(d.salaryMin) : null,
-      salary_max: d.salaryMax ? parseInt(d.salaryMax) : null,
+      salary_min: d.salaryMin ? parseInt(d.salaryMin, 10) : null,
+      salary_max: d.salaryMax ? parseInt(d.salaryMax, 10) : null,
       contact_email: d.contactEmail.trim(), contact_phone: d.contactPhone.trim(),
       status: 'active',
+    };
+    let { data: newJob, error } = await supabase.from('jobs').insert({
+      ...baseJob,
       moderation_status: isHighTrust ? 'active' : 'pending',
-      poster_trust_level: profile?.trust_level ?? 1,
+      poster_trust_level: profile?.id === user.id ? profile.trust_level ?? 1 : 1,
     }).select().single();
-    if (error || !newJob) { setUploadingLogo(false); showToast('error', 'Hiba', 'A hirdetés feladása sikertelen.'); return; }
+    if (error && /moderation_status|poster_trust_level|column|schema cache/i.test(error.message || '')) {
+      ({ data: newJob, error } = await supabase.from('jobs').insert(baseJob).select().single());
+    }
+    if (error || !newJob) { setUploadingLogo(false); showToast('error', 'Hiba', error?.message || 'A hirdetés feladása sikertelen.'); return; }
     if (logoFile) {
       const url = await uploadLogo(logoFile, newJob.id);
-      if (url) await supabase.from('jobs').update({ logo_url: url }).eq('id', newJob.id);
+      if (url) await supabase.from('jobs').update({ logo_url: url }).eq('id', newJob.id).eq('poster_id', user.id);
     }
     setUploadingLogo(false);
     if (isHighTrust) {
@@ -935,7 +948,7 @@ export default function JobsPage() {
   }
 
   async function handleJobEdit(d: JobFormState, logoFile: File | null) {
-    if (!editingJob) return;
+    if (!editingJob || !user || editingJob.poster_id !== user.id) return;
     setUploadingLogo(true);
     let logoUrl = editingJob.logo_url;
     if (logoFile) { const url = await uploadLogo(logoFile, editingJob.id); if (url) logoUrl = url; }
@@ -945,7 +958,7 @@ export default function JobsPage() {
       salary_min: d.salaryMin ? parseInt(d.salaryMin) : null,
       salary_max: d.salaryMax ? parseInt(d.salaryMax) : null,
       contact_email: d.contactEmail.trim(), contact_phone: d.contactPhone.trim(), logo_url: logoUrl,
-    }).eq('id', editingJob.id);
+    }).eq('id', editingJob.id).eq('poster_id', user.id);
     setUploadingLogo(false);
     if (error) { showToast('error', 'Hiba', 'Mentés sikertelen.'); return; }
     showToast('success', 'Mentve', 'Hirdetés frissítve.');
@@ -954,7 +967,7 @@ export default function JobsPage() {
   }
 
   async function handleJobDelete(id: string) {
-    const { error } = await supabase.from('jobs').delete().eq('id', id);
+    if (!user) return; const { error } = await supabase.from('jobs').delete().eq('id', id).eq('poster_id', user.id);
     setDeletingJobId(null);
     if (error) { showToast('error', 'Hiba', 'A törlés sikertelen.'); return; }
     showToast('success', 'Törölve', 'Hirdetés eltávolítva.');
@@ -963,7 +976,7 @@ export default function JobsPage() {
   }
 
   async function handleJobClose(id: string) {
-    const { error } = await supabase.from('jobs').update({ status: 'closed' }).eq('id', id);
+    if (!user) return; const { error } = await supabase.from('jobs').update({ status: 'closed' }).eq('id', id).eq('poster_id', user.id);
     if (error) { showToast('error', 'Hiba', error.message); return; }
     showToast('success', 'Lezárva', 'Az álláshirdetés lezárult — a pozíció betelt.');
     await fetchJobs();
@@ -975,17 +988,20 @@ export default function JobsPage() {
   async function handleSeekerCreate(d: SeekerFormState) {
     if (!user) return;
     const isHighTrust = isHighTrustUser();
-    const { error } = await supabase.from('job_seeker_ads').insert({
+    const baseSeeker = {
       user_id: user.id,
       title: d.title.trim(), description: d.description.trim(),
       category: d.category, type: d.type, location: d.location.trim(), remote: d.remote,
-      expected_salary_min: d.salaryMin ? parseInt(d.salaryMin) : null,
-      expected_salary_max: d.salaryMax ? parseInt(d.salaryMax) : null,
+      expected_salary_min: d.salaryMin ? parseInt(d.salaryMin, 10) : null,
+      expected_salary_max: d.salaryMax ? parseInt(d.salaryMax, 10) : null,
       contact_email: d.contactEmail.trim(), contact_phone: d.contactPhone.trim(),
       experience: d.experience, status: 'active',
-      moderation_status: isHighTrust ? 'active' : 'pending',
-    });
-    if (error) { showToast('error', 'Hiba', 'A hirdetés feladása sikertelen.'); return; }
+    };
+    let { error } = await supabase.from('job_seeker_ads').insert({ ...baseSeeker, moderation_status: isHighTrust ? 'active' : 'pending' });
+    if (error && /moderation_status|column|schema cache/i.test(error.message || '')) {
+      ({ error } = await supabase.from('job_seeker_ads').insert(baseSeeker));
+    }
+    if (error) { showToast('error', 'Hiba', error.message || 'A hirdetés feladása sikertelen.'); return; }
     if (isHighTrust) {
       showToast('success', 'Hirdetés feladva', 'Álláskeresési hirdetésed megjelent.');
     } else {
@@ -996,7 +1012,7 @@ export default function JobsPage() {
   }
 
   async function handleSeekerEdit(d: SeekerFormState) {
-    if (!editingSeekerAd) return;
+    if (!editingSeekerAd || !user || editingSeekerAd.user_id !== user.id) return;
     const { error } = await supabase.from('job_seeker_ads').update({
       title: d.title.trim(), description: d.description.trim(),
       category: d.category, type: d.type, location: d.location.trim(), remote: d.remote,
@@ -1004,7 +1020,7 @@ export default function JobsPage() {
       expected_salary_max: d.salaryMax ? parseInt(d.salaryMax) : null,
       contact_email: d.contactEmail.trim(), contact_phone: d.contactPhone.trim(),
       experience: d.experience,
-    }).eq('id', editingSeekerAd.id);
+    }).eq('id', editingSeekerAd.id).eq('user_id', user.id);
     if (error) { showToast('error', 'Hiba', 'Mentés sikertelen.'); return; }
     showToast('success', 'Mentve', 'Hirdetés frissítve.');
     await fetchSeekerAds();
@@ -1012,7 +1028,7 @@ export default function JobsPage() {
   }
 
   async function handleSeekerDelete(id: string) {
-    const { error } = await supabase.from('job_seeker_ads').delete().eq('id', id);
+    if (!user) return; const { error } = await supabase.from('job_seeker_ads').delete().eq('id', id).eq('user_id', user.id);
     setDeletingSeekerAdId(null);
     if (error) { showToast('error', 'Hiba', 'A törlés sikertelen.'); return; }
     showToast('success', 'Törölve', 'Hirdetés eltávolítva.');
@@ -1199,7 +1215,7 @@ export default function JobsPage() {
   if (view === 'detail' && selectedJob) {
     const typeInfo = JOB_TYPES[selectedJob.type] ?? JOB_TYPES.teljes;
     const salary = formatSalary(selectedJob.salary_min, selectedJob.salary_max, selectedJob.salary_currency);
-    const isOwn = user?.id === selectedJob.poster_id;
+    const isOwn = !!user && user.id === selectedJob.poster_id;
     return (
       <div className="max-w-3xl mx-auto">
         {reportUserId && (
@@ -1421,7 +1437,7 @@ export default function JobsPage() {
   if (view === 'seeker-detail' && selectedSeekerAd) {
     const typeInfo = JOB_TYPES[selectedSeekerAd.type] ?? JOB_TYPES.teljes;
     const salary = formatSalary(selectedSeekerAd.expected_salary_min, selectedSeekerAd.expected_salary_max, selectedSeekerAd.salary_currency);
-    const isOwn = user?.id === selectedSeekerAd.user_id;
+    const isOwn = !!user && user.id === selectedSeekerAd.user_id;
     const expLabel = EXPERIENCE_LIST.find((e) => e.value === selectedSeekerAd.experience)?.label || 'Nem megadott';
 
     return (
@@ -1887,7 +1903,7 @@ export default function JobsPage() {
               {filteredJobs.map((job, idx) => {
                 const typeInfo = JOB_TYPES[job.type] ?? JOB_TYPES.teljes;
                 const salary = formatSalary(job.salary_min, job.salary_max, job.salary_currency);
-                const isOwn = user?.id === job.poster_id;
+                const isOwn = !!user && user.id === job.poster_id;
                 const jobScore = scoreJob(job);
                 const isRecommended = hasPersonalization && category === 'Összes' && !search && !typeFilter && !remoteOnly && idx < 3 && jobScore > 0;
                 return (
@@ -2076,7 +2092,7 @@ export default function JobsPage() {
                 const typeInfo = JOB_TYPES[ad.type] ?? JOB_TYPES.teljes;
                 const salary = formatSalary(ad.expected_salary_min, ad.expected_salary_max, ad.salary_currency);
                 const expLabel = EXPERIENCE_LIST.find((e) => e.value === ad.experience)?.label;
-                const isOwn = user?.id === ad.user_id;
+                const isOwn = !!user && user.id === ad.user_id;
                 const adScore = scoreSeekerAd(ad);
                 const isRecommended = hasPersonalization && seekerCategory === 'Összes' && !seekerSearch && !seekerRemoteOnly && idx < 2 && adScore > 0;
                 return (

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useRouter } from '../lib/router';
 import { Mail, Lock, User, Eye, EyeOff, CheckCircle } from 'lucide-react';
@@ -16,10 +16,13 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
+  useEffect(() => { if (!cooldown) return; const t = setInterval(() => setCooldown((c) => Math.max(0, c - 1)), 1000); return () => clearInterval(t); }, [cooldown > 0]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError('');
+    if (loading || cooldown > 0) return;
     if (password.length < 6) {
       setError('A jelszónak legalább 6 karakter hosszúnak kell lennie');
       return;
@@ -27,7 +30,7 @@ export default function RegisterPage() {
     setLoading(true);
     const { error, needsConfirmation } = await signUp(email.trim(), password, username.trim(), fullName.trim());
     if (error) {
-      setError(error);
+      if (/túl sok|rate|429/i.test(error)) { setCooldown(60); setError('Túl sok regisztrációs kísérlet. Várj 60 másodpercet, majd próbáld újra egyszer.'); } else setError(error);
       setLoading(false);
     } else if (needsConfirmation) {
       setConfirming(true);
@@ -181,10 +184,10 @@ export default function RegisterPage() {
 
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || cooldown > 0}
             className="w-full py-3 bg-[#7a1f2b] hover:bg-[#5f1620] text-white font-semibold rounded-xl transition-all hover:scale-[1.01] disabled:opacity-50"
           >
-            {loading ? 'Regisztráció…' : 'Regisztráció'}
+            {loading ? 'Regisztráció…' : cooldown > 0 ? `Várj ${cooldown} mp-et` : 'Regisztráció'}
           </button>
         </form>
 

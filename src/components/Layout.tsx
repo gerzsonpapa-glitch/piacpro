@@ -57,13 +57,13 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (!profile?.is_admin && !profile?.is_super_admin) return;
+    if (!user || profile?.id !== user.id || (!profile?.is_admin && !profile?.is_super_admin)) return;
     fetchPending();
     const ch = supabase.channel('layout-apps')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'producer_applications' }, fetchPending)
       .subscribe();
     return () => { supabase.removeChannel(ch); };
-  }, [profile?.is_admin, profile?.is_super_admin]);
+  }, [user?.id, profile?.id, profile?.is_admin, profile?.is_super_admin]);
 
   async function fetchPending() {
     const { count } = await supabase.from('producer_applications').select('id', { count: 'exact', head: true }).eq('status', 'pending');

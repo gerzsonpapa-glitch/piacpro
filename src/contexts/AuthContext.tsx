@@ -38,6 +38,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const lastSeenAtRef = useRef(0);
+  const profileRequestRef = useRef(0);
   const updateLastSeen = useCallback(async () => {
     // Legfeljebb 5 percenként írunk last_seen-t, különben minden
     // kattintás/fókusz DB-írást indítana.
@@ -101,28 +102,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [user, updateLastSeen]);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    let active = true;
+    const applySession = (session: Session | null) => {
+      if (!active) return;
+      // Never carry the previous account's profile (admin/contact data)
+      // across sign-out or an account switch.
+      profileRequestRef.current += 1;
+      setProfile(null);
       setSession(session);
       setUser(session?.user ?? null);
       if (session?.user) {
+        setLoading(true);
         fetchProfile(session.user.id);
       } else {
+        setUnreadCount(0);
         setLoading(false);
       }
-    });
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      if (session?.user) {
-        fetchProfile(session.user.id);
-      } else {
-        setProfile(null);
-        setLoading(false);
-      }
-    });
-
-    return () => subscription.unsubscribe();
+    };
+    supabase.auth.getSession().then(({ data: { session } }) => applySession(session));
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => applySession(session));
+    return () => { active = false; subscription.unsubscribe(); };
   }, []);
 
   const refreshProfile = useCallback(async () => {
@@ -131,12 +130,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   async function fetchProfile(userId: string) {
+    const requestId = ++profileRequestRef.current;
     const { data } = await supabase
       .from('profiles')
       .select('*')
       .eq('id', userId)
       .maybeSingle();
-    setProfile(data);
+    if (requestId !== profileRequestRef.current) return;
+    // A profile is only trusted when it belongs to the current auth user.
+    setProfile(data?.id === userId ? data : null);
     setLoading(false);
   }
 
@@ -146,7 +148,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       password,
       options: {
         data: { username, full_name: fullName },
-        emailRedirectTo: 'https://www.piacpro.hu',
+        emailRedirectTo: `${window.location.origin}/login`,
       },
     });
     const needsConfirmation = !error && !data.session;
@@ -159,9 +161,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function signOut() {
-    await supabase.auth.signOut();
+    profileRequestRef.current += 1;
     setProfile(null);
+    setUser(null);
+    setSession(null);
     setUnreadCount(0);
+    setLoading(false);
+    await supabase.auth.signOut();
   }
 
   return (

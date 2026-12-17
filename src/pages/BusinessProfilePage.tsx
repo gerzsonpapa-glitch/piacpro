@@ -502,7 +502,7 @@ export default function BusinessProfilePage({ id }: { id: string }) {
     );
   }
 
-  const isOwner = user?.id === business.owner_id;
+  const isOwner = !!user && !!business.owner_id && user.id === business.owner_id;
   const TypeIcon = TYPE_ICONS[business.business_type] ?? Store;
   const typeColor = TYPE_COLORS[business.business_type] ?? TYPE_COLORS.shop;
 

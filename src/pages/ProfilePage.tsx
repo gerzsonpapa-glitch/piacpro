@@ -86,7 +86,7 @@ export default function ProfilePage() {
   const { showToast } = useNotification();
   const { params, navigate } = useRouter();
   const profileId = params.id || user?.id;
-  const isOwnProfile = user?.id === profileId;
+  const isOwnProfile = !!user && !!profileId && user.id === profileId;
 
   const [profile, setProfile] = useState<Profile | null>(null);
   const [listings, setListings] = useState<Listing[]>([]);
@@ -147,7 +147,7 @@ export default function ProfilePage() {
     setBadge(badgeRes.data);
 
     // Fetch favorites only for own profile
-    if (user?.id === profileId) {
+    if (!!user && user.id === profileId) {
       const { data: favData } = await supabase
         .from('favorites').select('listing_id, created_at')
         .eq('user_id', profileId).order('created_at', { ascending: false });
@@ -181,7 +181,7 @@ export default function ProfilePage() {
   }
 
   function startEditing() {
-    if (!profile) return;
+    if (!profile || !isOwnProfile) return;
     setEditName(profile.full_name || '');
     setEditUsername(profile.username || '');
     setEditBio(profile.bio || '');
@@ -201,7 +201,7 @@ export default function ProfilePage() {
 
   async function handleAvatarChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
-    if (!file || !user) return;
+    if (!file || !user || !isOwnProfile) return;
 
     if (!file.type.startsWith('image/') || file.size > 2 * 1024 * 1024) {
       showToast('error', 'Csak képfájl tölthető fel, legfeljebb 2 MB méretben.');
@@ -232,7 +232,7 @@ export default function ProfilePage() {
   }
 
   async function saveProfile() {
-    if (!user) return;
+    if (!user || !isOwnProfile || profile?.id !== user.id) return;
     setUsernameError('');
 
     if (editUsername.trim() && !/^[a-zA-Z0-9_.-]{3,30}$/.test(editUsername.trim())) {

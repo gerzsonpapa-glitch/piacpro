@@ -31,12 +31,15 @@ export default function FeedbackButton() {
   async function submit() {
     if (message.trim().length < 3) return;
     setStatus('sending');
+    const text = message.trim();
     const { error } = await supabase.from('feedback').insert({
       user_id: user?.id ?? null,
-      type,
-      message: message.trim(),
-      page_path: window.location.pathname + window.location.search,
-      user_agent: navigator.userAgent,
+      category: type,
+      title: text.slice(0, 120),
+      message: text,
+      page_url: window.location.pathname + window.location.search,
+      status: 'new',
+      votes: 0,
     });
     if (error) {
       setStatus('error');

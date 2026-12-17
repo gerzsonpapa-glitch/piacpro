@@ -934,7 +934,7 @@ export default function ProducerProfilePage() {
   const [showOrderModal, setShowOrderModal] = useState(false);
   const cartHydratedRef = useRef(false);
 
-  const isOwner = user?.id === producer?.user_id;
+  const isOwner = !!user && !!producer?.user_id && user.id === producer.user_id;
 
   function getCartQty(productId: string) {
     return cart.find((c) => c.product.id === productId)?.quantity ?? 0;

@@ -525,7 +525,7 @@ export default function ShopDetailPage() {
   const [showOrderModal, setShowOrderModal] = useState(false);
   const cartHydratedRef = useRef(false);
 
-  const isOwner = user?.id === shop?.owner_id || profile?.is_admin;
+  const isOwner = !!user && (user.id === shop?.owner_id || (profile?.id === user.id && !!profile?.is_admin));
 
   function getCartQty(productId: string) {
     return cart.find((c) => c.product.id === productId)?.quantity ?? 0;

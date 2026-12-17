@@ -417,7 +417,7 @@ export default function AuctionDetailPage() {
 
   const { auction } = listing;
   const images = listing.images?.length ? listing.images : [];
-  const isOwner = user?.id === listing.seller_id;
+  const isOwner = !!user && user.id === listing.seller_id;
   const timerExpired = auction.timer_started && new Date(auction.ends_at) <= new Date();
   const canBid = auction.status === 'active' && !isOwner && !!user && !timerExpired;
   const minNextBid = auction.current_price + auction.min_bid_increment;

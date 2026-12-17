@@ -290,14 +290,15 @@ export default function AdminPage() {
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [editingUser, setEditingUser] = useState<Profile | null>(null);
 
-  const isSuperAdmin = profile?.is_super_admin === true;
-  const isAdmin = profile?.is_admin === true || isSuperAdmin;
+  const ownProfile = user && profile?.id === user.id ? profile : null;
+  const isSuperAdmin = ownProfile?.is_super_admin === true;
+  const isAdmin = ownProfile?.is_admin === true || isSuperAdmin;
 
   useEffect(() => {
-    if (authLoading || !user || !profile) return;
+    if (authLoading || !user || !ownProfile) return;
     if (!isAdmin) return;
     loadAll();
-  }, [authLoading, user, profile, isAdmin]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [authLoading, user, ownProfile, isAdmin]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function loadAll() {
     setLoading(true);
@@ -639,7 +640,7 @@ export default function AdminPage() {
     setActionLoading(null);
   }
 
-  if (authLoading || (user && !profile)) {
+  if (authLoading || (user && !ownProfile)) {
     return <div className="piac-page-content mx-auto max-w-3xl px-4 py-16 text-center"><p className="font-serif text-2xl text-[#211d1a]">Admin vezérlő betöltése…</p><p className="mt-2 text-sm text-[#6b5f52]">A jogosultság ellenőrzése folyamatban van.</p></div>;
   }
   if (!user || !isAdmin) {
@@ -1701,12 +1702,12 @@ export default function AdminPage() {
               {feedbackItems.map((f) => (
                 <div key={f.id} className="glass rounded-2xl p-4 space-y-2">
                   <div className="flex flex-wrap items-center gap-2 text-xs">
-                    <span className="rounded-full bg-[#7a1f2b]/10 px-2 py-1 font-bold text-[#7a1f2b]">{{ bug: 'Hiba', idea: 'Ötlet', question: 'Kérdés' }[f.type as string] || f.type}</span>
-                    <span className="text-[#6b5f52]">{formatRelativeTime(f.created_at)}{f.page_path ? ` • ${f.page_path}` : ''}</span>
+                    <span className="rounded-full bg-[#7a1f2b]/10 px-2 py-1 font-bold text-[#7a1f2b]">{{ bug: 'Hiba', idea: 'Ötlet', question: 'Kérdés' }[(f.category || f.type) as string] || f.category || f.type}</span>
+                    <span className="text-[#6b5f52]">{formatRelativeTime(f.created_at)}{(f.page_url || f.page_path) ? ` • ${f.page_url || f.page_path}` : ''}</span>
                   </div>
                   <p className="text-sm text-[#211d1a]">{f.message}</p>
                   <div className="flex flex-wrap gap-1.5">
-                    {[['new','Új'],['reviewing','Vizsgáljuk'],['planned','Tervezve'],['done','Elkészült'],['rejected','Elutasítva']].map(([value,label]) => (
+                    {[['new','Új'],['reviewed','Vizsgáljuk'],['planned','Tervezve'],['done','Elkészült'],['rejected','Elutasítva']].map(([value,label]) => (
                       <button key={value} type="button" aria-pressed={f.status === value} onClick={() => setFeedbackStatus(f.id, value)} className={f.status === value ? 'rounded-full bg-[#7a1f2b] px-3 py-1.5 text-xs font-bold text-white' : 'glass-pill rounded-full px-3 py-1.5 text-xs text-[#6b5f52]'}>{label}</button>
                     ))}
                   </div>

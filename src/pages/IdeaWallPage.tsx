@@ -7,7 +7,7 @@ type Idea = { id: string; message: string; status: string; votes: number; create
 const STATUS_LABEL: Record<string, string> = {
   planned: 'Tervezve',
   done: 'Elkészült',
-  reviewing: 'Vizsgáljuk',
+  reviewed: 'Vizsgáljuk',
 };
 
 export default function IdeaWallPage() {
@@ -20,8 +20,8 @@ export default function IdeaWallPage() {
     supabase
       .from('feedback')
       .select('id,message,status,votes,created_at')
-      .eq('type', 'idea')
-      .in('status', ['reviewing', 'planned', 'done'])
+      .eq('category', 'idea')
+      .in('status', ['reviewed', 'planned', 'done'])
       .order('votes', { ascending: false })
       .limit(50)
       .then(({ data, error: fetchError }) => {
