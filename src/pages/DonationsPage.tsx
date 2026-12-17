@@ -230,11 +230,11 @@ export default function DonationsPage() {
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Keresés a kampányok között..."
+            placeholder="Keresés a kampányok között..." aria-label="Keresés a kampányok között"
             className="w-full pl-12 pr-10 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none"
           />
           {query && (
-            <button onClick={() => setQuery('')} className="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300">
+            <button aria-label="Keresés törlése" onClick={() => setQuery('')} className="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300">
               <X className="w-4 h-4" />
             </button>
           )}
@@ -312,7 +312,7 @@ export default function DonationsPage() {
               const isItem = o.type === 'item';
               const isOwn = !!user && user.id === o.user_id;
               return (
-                <div key={o.id} onClick={() => navigate(`/offers/${o.id}`)} className="glass-bubble rounded-2xl p-3.5 flex items-start gap-3 group cursor-pointer hover:bg-white/3 transition-colors">
+                <div key={o.id} role="button" tabIndex={0} aria-label={o.title} onClick={() => navigate(`/offers/${o.id}`)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate(`/offers/${o.id}`); } }} className="glass-bubble rounded-2xl p-3.5 flex items-start gap-3 group cursor-pointer hover:bg-white/3 transition-colors">
                   <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${isItem ? 'bg-[#0e6b4f]/10' : 'bg-emerald-500/10'}`}>
                     {o.images?.[0]
                       ? <img src={o.images[0]} alt="" className="w-full h-full object-cover rounded-xl" />

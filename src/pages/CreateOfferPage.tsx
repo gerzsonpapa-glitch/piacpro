@@ -206,7 +206,7 @@ export default function CreateOfferPage() {
     <div className="max-w-2xl mx-auto space-y-6">
       {/* Header */}
       <div className="flex items-center gap-3">
-        <button onClick={() => navigate('/donations')}
+        <button aria-label="Vissza" onClick={() => navigate('/donations')}
           className="p-2 glass-pill rounded-xl text-zinc-500 hover:text-zinc-200 transition-colors">
           <ArrowLeft className="w-4 h-4" />
         </button>
@@ -357,7 +357,7 @@ export default function CreateOfferPage() {
             {images.map((url, i) => (
               <div key={i} className="relative w-24 h-24 rounded-xl overflow-hidden bg-zinc-800">
                 <img src={url} alt="" className="w-full h-full object-cover" />
-                <button type="button" onClick={() => setImages((p) => p.filter((_, idx) => idx !== i))}
+                <button aria-label="Kép eltávolítása" type="button" onClick={() => setImages((p) => p.filter((_, idx) => idx !== i))}
                   className="absolute top-1 right-1 w-5 h-5 bg-black/80 rounded-full flex items-center justify-center text-zinc-300 hover:text-white">
                   <X className="w-3 h-3" />
                 </button>
@@ -412,7 +412,7 @@ export default function CreateOfferPage() {
                     <p className="text-xs text-zinc-500">{selectedDonation.location}</p>
                   </div>
                   <CheckCircle2 className="w-4 h-4 text-[#35a37c] flex-shrink-0" />
-                  <button type="button" onClick={() => setSelectedDonation(null)} className="text-zinc-500 hover:text-zinc-300">
+                  <button aria-label="Kiválasztás törlése" type="button" onClick={() => setSelectedDonation(null)} className="text-zinc-500 hover:text-zinc-300">
                     <X className="w-4 h-4" />
                   </button>
                 </div>

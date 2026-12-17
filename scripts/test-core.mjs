@@ -577,6 +577,10 @@ check('hu fordítás: auth hibák magyarul, ismeretlen nem angolul szivárog', (
   assert.doesNotMatch(hu.translateMessage('Some totally unknown backend failure'), /unknown backend/);
   assert.equal(hu.translateStatus('active'), 'Aktív');
   assert.equal(hu.translateStatus('valami_uj_kod'), 'Ismeretlen státusz');
+  assert.equal(hu.translateStatus('expired'), 'Lejárt');
+  assert.equal(hu.translateStatus('draft'), 'Piszkozat');
+  assert.equal(hu.translateStatus('planned'), 'Tervezve');
+  assert.doesNotMatch(hu.translateMessage('violates row-level security policy for table'), /row-level/);
 });
 check('utils: ár/idő/online érvénytelen adatra sem mutat NaN-t', () => {
   assert.match(utils.formatPrice(12000), /12\s?000 Ft/);

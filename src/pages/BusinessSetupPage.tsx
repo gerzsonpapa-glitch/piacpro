@@ -552,7 +552,7 @@ export default function BusinessSetupPage() {
           {/* Availability toggle */}
           <div className="glass rounded-3xl p-5">
             <label className="flex items-center gap-3 cursor-pointer select-none">
-              <div onClick={() => setForm({ ...form, isAvailableToday: !form.isAvailableToday })}
+              <div role="switch" aria-checked={form.isAvailableToday} aria-label="Ma elérhető" tabIndex={0} onClick={() => setForm({ ...form, isAvailableToday: !form.isAvailableToday })} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setForm({ ...form, isAvailableToday: !form.isAvailableToday }); } }}
                 className={`w-11 h-6 rounded-full transition-all relative flex-shrink-0 ${form.isAvailableToday ? 'bg-[#7a1f2b]' : 'bg-zinc-700'}`}>
                 <span className={`absolute top-1 w-4 h-4 bg-white rounded-full shadow transition-all ${form.isAvailableToday ? 'left-6' : 'left-1'}`} />
               </div>

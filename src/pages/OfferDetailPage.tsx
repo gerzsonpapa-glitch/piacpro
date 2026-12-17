@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
+import { translateMessage } from '../lib/hu';
 import { useRouter } from '../lib/router';
 import { useAuth } from '../contexts/AuthContext';
 import { useNotification } from '../contexts/NotificationContext';
@@ -95,7 +96,7 @@ export default function OfferDetailPage() {
     setActionLoading('claim');
     const { data: convId, error } = await supabase.rpc('claim_support_offer', { offer_id: offer.id });
     if (error) {
-      showToast('error', 'Hiba az igénylésnél', error.message);
+      showToast('error', 'Hiba az igénylésnél', translateMessage(error.message));
     } else {
       showToast('success', 'Sikeresen igényelted a felajánlást!');
       await fetchOffer(offer.id);
@@ -112,7 +113,7 @@ export default function OfferDetailPage() {
     if (!offer) return;
     setActionLoading('fulfill');
     const { error } = await supabase.rpc('fulfill_support_offer', { offer_id: offer.id });
-    if (error) showToast('error', 'Hiba', error.message);
+    if (error) showToast('error', 'Hiba', translateMessage(error.message));
     else { showToast('success', 'Felajánlás teljesítettnek jelölve'); fetchOffer(offer.id); }
     setActionLoading(null);
   }
@@ -122,7 +123,7 @@ export default function OfferDetailPage() {
     if (!offer) return;
     setActionLoading('repost');
     const { error } = await supabase.rpc('repost_support_offer', { offer_id: offer.id });
-    if (error) showToast('error', 'Hiba', error.message);
+    if (error) showToast('error', 'Hiba', translateMessage(error.message));
     else {
       showToast('success', 'Felajánlás visszaposztolva — újra aktív!');
       setConfirmRepost(false);
@@ -205,7 +206,7 @@ export default function OfferDetailPage() {
             <p className="text-sm font-semibold text-amber-300 flex items-center gap-2">
               <Settings className="w-4 h-4" />Felajánlás kezelése
             </p>
-            <button onClick={() => setShowOwnerPanel(false)} className="text-zinc-500 hover:text-zinc-300">
+            <button aria-label="Bezárás" onClick={() => setShowOwnerPanel(false)} className="text-zinc-500 hover:text-zinc-300">
               <X className="w-4 h-4" />
             </button>
           </div>
@@ -347,17 +348,17 @@ export default function OfferDetailPage() {
           <img src={images[imageIdx]} alt={offer.title} className="w-full h-full object-contain" />
           {images.length > 1 && (
             <>
-              <button onClick={() => setImageIdx((i) => (i - 1 + images.length) % images.length)}
+              <button aria-label="Előző kép" onClick={() => setImageIdx((i) => (i - 1 + images.length) % images.length)}
                 className="absolute left-3 top-1/2 -translate-y-1/2 w-8 h-8 glass rounded-full flex items-center justify-center text-zinc-300 hover:text-white transition-colors">
                 <ChevronLeft className="w-4 h-4" />
               </button>
-              <button onClick={() => setImageIdx((i) => (i + 1) % images.length)}
+              <button aria-label="Következő kép" onClick={() => setImageIdx((i) => (i + 1) % images.length)}
                 className="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 glass rounded-full flex items-center justify-center text-zinc-300 hover:text-white transition-colors">
                 <ChevronRight className="w-4 h-4" />
               </button>
               <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5">
                 {images.map((_, i) => (
-                  <button key={i} onClick={() => setImageIdx(i)}
+                  <button aria-label={`${i + 1}. kép kiválasztása`} key={i} onClick={() => setImageIdx(i)}
                     className={`w-2 h-2 rounded-full transition-all ${i === imageIdx ? 'bg-white' : 'bg-white/30'}`} />
                 ))}
               </div>
@@ -368,7 +369,7 @@ export default function OfferDetailPage() {
       {images.length > 1 && (
         <div className="flex gap-2">
           {images.map((url, i) => (
-            <button key={i} onClick={() => setImageIdx(i)}
+            <button aria-label={`${i + 1}. kép kiválasztása`} key={i} onClick={() => setImageIdx(i)}
               className={`w-16 h-16 rounded-xl overflow-hidden flex-shrink-0 border-2 transition-all ${i === imageIdx ? 'border-teal-500/60' : 'border-white/5 opacity-60 hover:opacity-100'}`}>
               <img src={url} alt="" className="w-full h-full object-cover" />
             </button>
@@ -426,7 +427,7 @@ export default function OfferDetailPage() {
       {/* ── Offerer info ─────────────────────────────────────────────── */}
       {offer.user && (
         <div className="glass rounded-2xl p-4 flex items-center gap-4">
-          <button onClick={() => navigate(`/profile/${offer.user_id}`)} className="flex-shrink-0">
+          <button aria-label="Felajánló profiljának megnyitása" onClick={() => navigate(`/profile/${offer.user_id}`)} className="flex-shrink-0">
             <Avatar src={offer.user.avatar_url} name={offer.user.full_name || offer.user.username} size="md" rounded="full" />
           </button>
           <div className="flex-1 min-w-0">

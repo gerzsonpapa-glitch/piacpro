@@ -67,7 +67,7 @@ function ImageGallery({ images }: { images: string[] }) {
           </button>
           <div className="absolute bottom-2 left-0 right-0 flex justify-center gap-1">
             {images.map((_, i) => (
-              <button key={i} onClick={() => setCurrent(i)}
+              <button aria-label={`${i + 1}. kép kiválasztása`} key={i} onClick={() => setCurrent(i)}
                 className={`w-1.5 h-1.5 rounded-full transition-all ${i === current ? 'bg-white' : 'bg-white/40'}`} />
             ))}
           </div>
@@ -102,10 +102,10 @@ function ItemCard({ item, isOwner, onEdit, onDelete }: {
           )}
           {isOwner && (
             <div className="absolute bottom-2 right-2 flex gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
-              <button onClick={onEdit} className="w-7 h-7 bg-black/70 rounded-lg flex items-center justify-center text-zinc-300 hover:text-[#7a1f2b] transition-colors">
+              <button aria-label="Szerkesztés" onClick={onEdit} className="w-7 h-7 bg-black/70 rounded-lg flex items-center justify-center text-zinc-300 hover:text-[#7a1f2b] transition-colors">
                 <Pencil className="w-3.5 h-3.5" />
               </button>
-              <button onClick={onDelete} className="w-7 h-7 bg-black/70 rounded-lg flex items-center justify-center text-zinc-300 hover:text-[#b42318] transition-colors">
+              <button aria-label="Törlés" onClick={onDelete} className="w-7 h-7 bg-black/70 rounded-lg flex items-center justify-center text-zinc-300 hover:text-[#b42318] transition-colors">
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -117,8 +117,8 @@ function ItemCard({ item, isOwner, onEdit, onDelete }: {
           <p className="font-medium text-zinc-200 text-sm line-clamp-2 leading-snug">{item.name}</p>
           {isOwner && (item.images?.length ?? 0) === 0 && (
             <div className="flex gap-1 flex-shrink-0">
-              <button onClick={onEdit} className="p-1 glass-pill rounded-lg text-zinc-500 hover:text-[#7a1f2b] transition-colors"><Pencil className="w-3 h-3" /></button>
-              <button onClick={onDelete} className="p-1 glass-pill rounded-lg text-zinc-500 hover:text-[#b42318] transition-colors"><Trash2 className="w-3 h-3" /></button>
+              <button aria-label="Szerkesztés" onClick={onEdit} className="p-1 glass-pill rounded-lg text-zinc-500 hover:text-[#7a1f2b] transition-colors"><Pencil className="w-3 h-3" /></button>
+              <button aria-label="Törlés" onClick={onDelete} className="p-1 glass-pill rounded-lg text-zinc-500 hover:text-[#b42318] transition-colors"><Trash2 className="w-3 h-3" /></button>
             </div>
           )}
         </div>
@@ -203,7 +203,7 @@ function ItemModal({ initial, onSave, onClose, businessId }: {
       <div className="glass rounded-t-3xl sm:rounded-3xl w-full sm:max-w-lg max-h-[90vh] overflow-y-auto">
         <div className="sticky top-0 glass rounded-t-3xl sm:rounded-t-3xl px-6 py-4 flex items-center justify-between border-b border-white/5">
           <h3 className="font-semibold text-zinc-100">Termék / Szolgáltatás</h3>
-          <button onClick={onClose} className="w-8 h-8 glass-pill rounded-xl flex items-center justify-center text-zinc-500 hover:text-zinc-200"><X className="w-4 h-4" /></button>
+          <button aria-label="Bezárás" onClick={onClose} className="w-8 h-8 glass-pill rounded-xl flex items-center justify-center text-zinc-500 hover:text-zinc-200"><X className="w-4 h-4" /></button>
         </div>
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           <div>
@@ -278,7 +278,7 @@ function ItemModal({ initial, onSave, onClose, businessId }: {
               { key: 'isFresh', label: 'Friss', color: 'bg-[#7a1f2b]' },
             ].map(({ key, label, color }) => (
               <label key={key} className="flex items-center gap-2 cursor-pointer select-none">
-                <div onClick={() => setD({ ...d, [key]: !d[key as keyof ItemFormState] })}
+                <div role="switch" aria-checked={Boolean(d[key as keyof ItemFormState])} aria-label={label} tabIndex={0} onClick={() => setD({ ...d, [key]: !d[key as keyof ItemFormState] })} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setD({ ...d, [key]: !d[key as keyof ItemFormState] }); } }}
                   className={`w-8 h-4 rounded-full transition-all relative flex-shrink-0 ${d[key as keyof ItemFormState] ? color : 'bg-zinc-700'}`}>
                   <span className={`absolute top-0.5 w-3 h-3 bg-white rounded-full shadow transition-all ${d[key as keyof ItemFormState] ? 'left-4' : 'left-0.5'}`} />
                 </div>
@@ -341,7 +341,7 @@ function ContactModal({ business, onClose }: { business: LocalBusiness; onClose:
           <h3 className="font-bold text-zinc-100 flex items-center gap-2">
             <MessageCircle className="w-5 h-5 text-[#7a1f2b]" />Üzenet küldése
           </h3>
-          <button onClick={onClose} className="w-8 h-8 glass-pill rounded-xl flex items-center justify-center text-zinc-500 hover:text-zinc-200"><X className="w-4 h-4" /></button>
+          <button aria-label="Bezárás" onClick={onClose} className="w-8 h-8 glass-pill rounded-xl flex items-center justify-center text-zinc-500 hover:text-zinc-200"><X className="w-4 h-4" /></button>
         </div>
         <div className="glass-bubble rounded-2xl p-3">
           <p className="text-sm font-medium text-zinc-200">{business.name}</p>

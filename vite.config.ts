@@ -25,7 +25,9 @@ export default defineConfig({
         // "icons" chunk minden oldallal betöltődne, így viszont az ikonok
         // az őket használó route-chunkokkal együtt, megosztva töltődnek.
         manualChunks: {
-          'react-vendor': ['react', 'react-dom'],
+          // A scheduler a react-dom függősége: ugyanabba a hosszú
+          // cache-elésű vendor chunkba kerül, nem külön kis fájlba.
+          'react-vendor': ['react', 'react-dom', 'scheduler'],
           supabase: ['@supabase/supabase-js'],
           motion: ['framer-motion'],
         },

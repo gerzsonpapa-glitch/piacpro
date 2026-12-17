@@ -288,7 +288,7 @@ export default function PiacAIChatPage() {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder="Írj PiacAI-nak... (Enter = küldés)"
+          placeholder="Írj PiacAI-nak... (Enter = küldés)" aria-label="Üzenet PiacAI-nak"
           rows={1}
           disabled={loading}
           className="flex-1 px-4 py-3 rounded-xl text-sm text-zinc-100 placeholder-zinc-500 resize-none focus:outline-none transition-all"

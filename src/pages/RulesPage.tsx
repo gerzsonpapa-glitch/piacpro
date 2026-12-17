@@ -204,6 +204,13 @@ const privacySections = [
     'Hirdetési vagy látogatottságmérő követőkódot (például Google Analytics vagy Meta-pixel) jelenleg nem használunk. Ha ez megváltozik, ezt a tájékoztatót előbb frissítjük.',
     'A böngésződben a tárolt adatokat bármikor törölheted; ekkor újra be kell jelentkezned, és az eszközön mentett keresések, beállítások is elveszhetnek.',
   ]},
+  { icon: Megaphone, title: 'Értesítések (e-mail és push)', color: 'text-[#7a1f2b]', items: [
+    'Alkalmazáson belüli jelzést (például új üzenetről) csak akkor kapsz, ha az oldal nyitva van; ennek beállításait a Profil oldalon kapcsolhatod ki és be.',
+    'E-mail összefoglalót és böngésző-push értesítést jelenleg nem küldünk. Ha a Profil oldalon e-mail összefoglalót kapcsolsz be, azzal előzetesen hozzájárulsz ahhoz, hogy a szolgáltatás indulásától a választott gyakorisággal (naponta vagy hetente) értesítést küldjünk a mentett kereséseidről, árfigyeléseidről és üzeneteidről — a bekapcsolás időpontját rögzítjük.',
+    'A hozzájárulásodat bármikor visszavonhatod a Profil oldalon; kikapcsolás után nem küldünk e-mail vagy push értesítést. A rendszerüzenetek (például regisztráció megerősítése, jelszó-visszaállítás) ettől függetlenül érkeznek, mert azok a fiók működéséhez szükségesek.',
+    'Push értesítés csak akkor működhet, ha azt külön bekapcsolod, és a böngésződben is engedélyezed; ilyenkor az eszközöd push-feliratkozása (a böngésző által adott végpont és titkosítási kulcsok) tárolódik nálunk, amíg ki nem kapcsolod vagy a feliratkozás le nem jár.',
+    '[MEGERŐSÍTENDŐ: az e-mail/push küldő szolgáltató neve — indulás előtt itt nevesítjük adatfeldolgozóként, és a „jelenleg nem küldünk” mondatot is ekkor cseréljük]',
+  ]},
   { icon: Mail, title: 'Jogaid és kapcsolat', color: 'text-[#7a1f2b]', items: [
     'Kérheted adataidhoz való hozzáférést, azok helyesbítését, törlését vagy kezelésének korlátozását, tiltakozhatsz bizonyos adatkezelések ellen, és kérheted adataid hordozhatóságát.',
     'Kérelmedet a Profil oldal „Adataid és fiókod” részében (letöltés, törlés), a „Hiba vagy ötlet?” gombbal, vagy postai úton az üzemeltető címére küldött levélben jelezheted. Működő ügyfélszolgálati e-mail-címünk jelenleg nincs, ezért e-mailben kérelmet nem tudunk fogadni.',

@@ -107,7 +107,7 @@ function ShopOrderModal({
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-sm" onClick={onClose}>
       <div className="relative w-full sm:max-w-md glass rounded-t-3xl sm:rounded-3xl p-6 space-y-4 max-h-[85vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-        <button onClick={onClose} className="absolute top-4 right-4 w-8 h-8 glass-bubble rounded-full flex items-center justify-center text-zinc-400 hover:text-zinc-100">
+        <button aria-label="Bezárás" onClick={onClose} className="absolute top-4 right-4 w-8 h-8 glass-bubble rounded-full flex items-center justify-center text-zinc-400 hover:text-zinc-100">
           <X className="w-4 h-4" />
         </button>
         <div className="flex items-center gap-3">
@@ -227,7 +227,7 @@ function ProductModal({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Close */}
-        <button
+        <button aria-label="Bezárás"
           onClick={onClose}
           className="absolute top-3 right-3 z-10 w-8 h-8 glass-bubble rounded-full flex items-center justify-center text-zinc-400 hover:text-zinc-100 transition-colors"
         >
@@ -244,13 +244,13 @@ function ProductModal({
               ))}
               {images.length > 1 && (
                 <>
-                  <button
+                  <button aria-label="Előző kép"
                     onClick={() => setImgIdx((i) => (i - 1 + images.length) % images.length)}
                     className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 glass-bubble rounded-full flex items-center justify-center text-zinc-200 hover:text-white transition-colors z-10"
                   >
                     <ChevronLeft className="w-4 h-4" />
                   </button>
-                  <button
+                  <button aria-label="Következő kép"
                     onClick={() => setImgIdx((i) => (i + 1) % images.length)}
                     className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 glass-bubble rounded-full flex items-center justify-center text-zinc-200 hover:text-white transition-colors z-10"
                   >
@@ -258,7 +258,7 @@ function ProductModal({
                   </button>
                   <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1.5 z-10">
                     {images.map((_, i) => (
-                      <button
+                      <button aria-label={`${i + 1}. kép kiválasztása`}
                         key={i}
                         onClick={() => setImgIdx(i)}
                         className={`h-1.5 rounded-full transition-all ${i === imgIdx ? 'bg-white w-3' : 'w-1.5 bg-white/40'}`}
@@ -480,14 +480,14 @@ function ProductCard({
             </button>
           ) : (
             <div className="flex items-center gap-2">
-              <button type="button" onClick={() => onChangeQty(-1)} className="w-8 h-8 rounded-xl glass flex items-center justify-center text-zinc-400 hover:text-red-400 transition-colors flex-shrink-0">
+              <button aria-label="Mennyiség csökkentése" type="button" onClick={() => onChangeQty(-1)} className="w-8 h-8 rounded-xl glass flex items-center justify-center text-zinc-400 hover:text-red-400 transition-colors flex-shrink-0">
                 <Minus className="w-3.5 h-3.5" />
               </button>
               <div className="flex-1 text-center">
                 <span className="font-bold text-[#d4af37] text-sm">{cartQty}</span>
                 <span className="text-zinc-500 text-xs ml-1">db</span>
               </div>
-              <button type="button" onClick={() => onChangeQty(1)} className="w-8 h-8 rounded-xl glass flex items-center justify-center text-zinc-400 hover:text-[#35a37c] transition-colors flex-shrink-0">
+              <button aria-label="Mennyiség növelése" type="button" onClick={() => onChangeQty(1)} className="w-8 h-8 rounded-xl glass flex items-center justify-center text-zinc-400 hover:text-[#35a37c] transition-colors flex-shrink-0">
                 <Plus className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -804,11 +804,11 @@ export default function ShopDetailPage() {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Termék keresése..."
+              placeholder="Termék keresése..." aria-label="Keresés a termékek között"
               className="w-full pl-10 pr-4 py-2.5 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm"
             />
             {search && (
-              <button onClick={() => setSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300">
+              <button aria-label="Keresés törlése" onClick={() => setSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300">
                 <X className="w-4 h-4" />
               </button>
             )}

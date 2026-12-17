@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from 'react';
 import { supabase } from '../lib/supabase';
+import { translateMessage } from '../lib/hu';
 import { useAuth } from '../contexts/AuthContext';
 import { useNotification } from '../contexts/NotificationContext';
 import { formatRelativeTime } from '../lib/utils';
@@ -199,10 +200,10 @@ function ForumHome({ categories, threads, onSelectCategory, onSelectThread, onNe
       <div className="relative">
         <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
         <input type="text" value={search} onChange={(e) => setSearch(e.target.value)}
-          placeholder="Keresés a témák között..."
+          placeholder="Keresés a témák között..." aria-label="Keresés a témák között"
           className="w-full pl-10 pr-10 py-3 glass-input rounded-2xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
         {search && (
-          <button onClick={() => setSearch('')} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-600 hover:text-zinc-300">
+          <button aria-label="Keresés törlése" onClick={() => setSearch('')} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-600 hover:text-zinc-300">
             <X className="w-4 h-4" />
           </button>
         )}
@@ -635,13 +636,13 @@ function ThreadDetail({ thread: initialThread, categories, allThreads, onBack, o
                           </button>
                         )}
                         {canEdit && (
-                          <button onClick={() => { setEditingReplyId(reply.id); setEditText(reply.content); }}
+                          <button aria-label="Szerkesztés" onClick={() => { setEditingReplyId(reply.id); setEditText(reply.content); }}
                             className="p-1 glass-pill rounded-lg text-zinc-600 hover:text-zinc-300 transition-colors">
                             <Pencil className="w-3.5 h-3.5" />
                           </button>
                         )}
                         {canDelete && (
-                          <button onClick={() => setDeletingId(reply.id)}
+                          <button aria-label="Törlés" onClick={() => setDeletingId(reply.id)}
                             className="p-1 glass-pill rounded-lg text-zinc-600 hover:text-red-400 transition-colors">
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -682,7 +683,7 @@ function ThreadDetail({ thread: initialThread, categories, allThreads, onBack, o
                 <CornerDownRight className="w-3 h-3 inline mr-1 text-zinc-600" />
                 Válasz: <span className="text-zinc-400">{replyingTo.author?.username}</span>
               </p>
-              <button onClick={() => setReplyingTo(null)} className="text-zinc-600 hover:text-zinc-400"><X className="w-3.5 h-3.5" /></button>
+              <button aria-label="Válasz címzettjének törlése" onClick={() => setReplyingTo(null)} className="text-zinc-600 hover:text-zinc-400"><X className="w-3.5 h-3.5" /></button>
             </div>
           )}
           <textarea
@@ -1008,12 +1009,12 @@ export default function ForumPage() {
           .limit(200),
       ]);
       if (catsRes.error) {
-        setFetchError('Kategóriák betöltése sikertelen: ' + catsRes.error.message);
+        setFetchError('Kategóriák betöltése sikertelen. ' + translateMessage(catsRes.error.message));
       } else {
         setCategories((catsRes.data ?? []) as ForumCategory[]);
       }
       if (thsRes.error) {
-        setFetchError('Témák betöltése sikertelen: ' + thsRes.error.message);
+        setFetchError('Témák betöltése sikertelen. ' + translateMessage(thsRes.error.message));
       } else {
         setThreads((thsRes.data ?? []) as ForumThread[]);
       }

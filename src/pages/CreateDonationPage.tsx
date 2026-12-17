@@ -308,7 +308,7 @@ export default function CreateDonationPage() {
               {images.map((img, i) => (
                 <div key={i} className="relative aspect-square rounded-xl overflow-hidden">
                   <img src={img} alt="" className="w-full h-full object-cover" />
-                  <button
+                  <button aria-label="Kép eltávolítása"
                     type="button"
                     onClick={() => setImages(images.filter((_, j) => j !== i))}
                     className="absolute top-1 right-1 w-5 h-5 bg-black/70 rounded-full flex items-center justify-center text-white"

@@ -319,7 +319,7 @@ function ImageGallery({ images, alt }: { images: string[]; alt: string }) {
           </button>
           <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1 z-10">
             {images.map((_, i) => (
-              <button key={i} onClick={() => setIdx(i)} className={`h-1.5 rounded-full transition-all ${i === idx ? 'bg-white w-3' : 'w-1.5 bg-white/40'}`} />
+              <button aria-label={`${i + 1}. kép kiválasztása`} key={i} onClick={() => setIdx(i)} className={`h-1.5 rounded-full transition-all ${i === idx ? 'bg-white w-3' : 'w-1.5 bg-white/40'}`} />
             ))}
           </div>
         </>
@@ -347,10 +347,10 @@ function ProductCard({ product, isOwner, onEdit, onDelete, cartQty, onAddToCart,
           <p className="font-semibold text-zinc-100 text-sm leading-snug">{product.name}</p>
           {isOwner && (
             <div className="flex gap-1 flex-shrink-0 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
-              <button onClick={onEdit} className="p-1 rounded-lg glass text-zinc-400 hover:text-[#7a1f2b] transition-colors">
+              <button aria-label="Szerkesztés" onClick={onEdit} className="p-1 rounded-lg glass text-zinc-400 hover:text-[#7a1f2b] transition-colors">
                 <Edit2 className="w-3.5 h-3.5" />
               </button>
-              <button onClick={onDelete} className="p-1 rounded-lg glass text-zinc-400 hover:text-red-400 transition-colors">
+              <button aria-label="Törlés" onClick={onDelete} className="p-1 rounded-lg glass text-zinc-400 hover:text-red-400 transition-colors">
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -402,7 +402,7 @@ function ProductCard({ product, isOwner, onEdit, onDelete, cartQty, onAddToCart,
               </button>
             ) : (
               <div className="flex items-center gap-2">
-                <button
+                <button aria-label="Mennyiség csökkentése"
                   onClick={() => onChangeQty(-1)}
                   className="w-8 h-8 rounded-xl glass flex items-center justify-center text-zinc-400 hover:text-red-400 transition-colors flex-shrink-0"
                 >
@@ -412,7 +412,7 @@ function ProductCard({ product, isOwner, onEdit, onDelete, cartQty, onAddToCart,
                   <span className="font-bold text-[#7a1f2b] text-sm">{cartQty}</span>
                   <span className="text-zinc-500 text-xs ml-1">{product.unit}</span>
                 </div>
-                <button
+                <button aria-label="Mennyiség növelése"
                   onClick={() => onChangeQty(1)}
                   className="w-8 h-8 rounded-xl glass flex items-center justify-center text-zinc-400 hover:text-[#7a1f2b] transition-colors flex-shrink-0"
                 >
@@ -479,7 +479,7 @@ function OrderModal({ cart, producer, onClose, onSent }: {
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-sm" onClick={onClose}>
       <div className="relative w-full sm:max-w-md glass rounded-t-3xl sm:rounded-3xl p-6 space-y-4 max-h-[85vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-        <button onClick={onClose} className="absolute top-4 right-4 w-8 h-8 glass-bubble rounded-full flex items-center justify-center text-zinc-400 hover:text-zinc-100">
+        <button aria-label="Bezárás" onClick={onClose} className="absolute top-4 right-4 w-8 h-8 glass-bubble rounded-full flex items-center justify-center text-zinc-400 hover:text-zinc-100">
           <X className="w-4 h-4" />
         </button>
         <div className="flex items-center gap-3">
@@ -668,7 +668,7 @@ function ProductModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm" onClick={onClose}>
       <div className="relative w-full max-w-lg glass rounded-3xl p-6 space-y-4 max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-        <button onClick={onClose} className="absolute top-4 right-4 w-8 h-8 glass-bubble rounded-full flex items-center justify-center text-zinc-400 hover:text-zinc-100">
+        <button aria-label="Bezárás" onClick={onClose} className="absolute top-4 right-4 w-8 h-8 glass-bubble rounded-full flex items-center justify-center text-zinc-400 hover:text-zinc-100">
           <X className="w-4 h-4" />
         </button>
         <h3 className="font-bold text-zinc-100 text-lg">{product ? 'Termék szerkesztése' : 'Új termék'}</h3>
@@ -680,7 +680,7 @@ function ProductModal({
             {allImages.map(({ url, isNew, idx }) => (
               <div key={url} className="relative aspect-square rounded-xl overflow-hidden bg-zinc-800">
                 <img src={url} alt="" className="w-full h-full object-cover" />
-                <button
+                <button aria-label="Kép eltávolítása"
                   onClick={() => isNew ? removeNew(idx) : removeExisting(idx)}
                   className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/60 flex items-center justify-center text-white hover:bg-red-500/80 transition-colors"
                 >
@@ -748,7 +748,7 @@ function ProductModal({
             { key: 'is_available', label: 'Elérhető' },
           ].map(({ key, label }) => (
             <label key={key} className="flex items-center gap-2 cursor-pointer">
-              <button type="button"
+              <button aria-label={label} aria-pressed={Boolean(form[key as keyof ProductFormData])} type="button"
                 onClick={() => setForm((f) => ({ ...f, [key]: !f[key as keyof ProductFormData] }))}
                 className="text-zinc-400">
                 {form[key as keyof ProductFormData]
@@ -859,7 +859,7 @@ function ProfileEditModal({ producer, onClose, onSaved }: {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm" onClick={onClose}>
       <div className="relative w-full max-w-lg glass rounded-3xl p-6 space-y-4 max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-        <button onClick={onClose} className="absolute top-4 right-4 w-8 h-8 glass-bubble rounded-full flex items-center justify-center text-zinc-400 hover:text-zinc-100">
+        <button aria-label="Bezárás" onClick={onClose} className="absolute top-4 right-4 w-8 h-8 glass-bubble rounded-full flex items-center justify-center text-zinc-400 hover:text-zinc-100">
           <X className="w-4 h-4" />
         </button>
         <h3 className="font-bold text-zinc-100 text-lg">Profil szerkesztése</h3>
@@ -930,7 +930,7 @@ function ProfileEditModal({ producer, onClose, onSaved }: {
         </div>
 
         <label className="flex items-center gap-3 cursor-pointer">
-          <button type="button" onClick={() => setForm({ ...form, is_available_today: !form.is_available_today })}>
+          <button aria-label="Ma elérhető" aria-pressed={form.is_available_today} type="button" onClick={() => setForm({ ...form, is_available_today: !form.is_available_today })}>
             {form.is_available_today
               ? <ToggleRight className="w-6 h-6 text-[#7a1f2b]" />
               : <ToggleLeft className="w-6 h-6 text-zinc-500" />}

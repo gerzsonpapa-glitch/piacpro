@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="manifest" type="application/manifest+json" href="/manifest.webmanifest" />
     <meta name="apple-mobile-web-app-title" content="PiacPro" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -12,7 +12,14 @@
     <meta name="application-name" content="PiacPro" />
     <meta name="format-detection" content="telephone=no" />
     <meta name="color-scheme" content="light" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <!-- Nincs maximum-scale/user-scalable=no: a nagyítás akadálymentességi
+         okból engedélyezett marad. interactive-widget: mobil billentyűzet
+         nyitásakor a tartalom méreteződik át, nem takaródik el. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+    <!-- Kritikus háttér a CSS betöltése előtt: nincs fehér villanás,
+         az elefántcsont alap azonnal megjelenik (CLS/flash ellen). -->
+    <style>html{background:#f7f1e7;color-scheme:light}body{margin:0;background:#f7f1e7}</style>
 
     <!-- Primary SEO: az alapértékeknek egyezniük kell a src/lib/seo.ts
          DEFAULT_DESC / DEFAULT_IMAGE / DEFAULT_IMAGE_ALT értékeivel;
@@ -48,10 +55,14 @@
     <meta name="twitter:image:alt" content="PiacPro – A magyarok piactere" />
 
 
-    <!-- Fonts -->
+    <!-- Fonts: csak az Inter töltődik külső forrásból (a címsorok
+         Georgia rendszerfontot használnak). Variábilis súly 400–800 egy
+         fájlban, display=swap: a szöveg azonnal látszik rendszerfonttal,
+         nem blokkolja a megjelenítést. A latin-ext részhalmazt (ő, ű)
+         a Google Fonts unicode-range alapján automatikusan adja. -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&display=swap" rel="stylesheet" />
 
     <!-- Structured Data: Organization. Az ügyfélszolgálati e-mail csak akkor
          kerüljön a contactPointba, ha a support@piacpro.hu postafiók
@@ -96,7 +107,7 @@
   <body>
     <div id="root"></div>
     <noscript>
-      <p style="font-family: Georgia, serif; text-align: center; padding: 3rem 1rem;">
+      <p style="font-family: Georgia, serif; text-align: center; padding: 3rem 1rem; color: #211d1a; background: #f7f1e7;">
         A PiacPro használatához engedélyezd a JavaScriptet a böngésződben.
       </p>
     </noscript>

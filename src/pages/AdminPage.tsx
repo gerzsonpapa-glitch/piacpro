@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
+import { translateStatus } from '../lib/hu';
 import { useAuth } from '../contexts/AuthContext';
 import { useNotification } from '../contexts/NotificationContext';
 import { useRouter } from '../lib/router';
@@ -90,7 +91,7 @@ function LevelEditor({ user, onSave, onClose }: {
       <div role="dialog" aria-modal="true" aria-label="Admin szint szerkesztése" className="glass rounded-3xl p-6 w-full max-w-sm space-y-4">
         <div className="flex items-center justify-between">
           <h3 className="font-bold text-[#211d1a]">Admin szint szerkesztése</h3>
-          <button onClick={onClose} className="p-1.5 glass-pill rounded-xl text-[#6b5f52] hover:text-[#7a1f2b] transition-colors">
+          <button aria-label="Bezárás" onClick={onClose} className="p-1.5 glass-pill rounded-xl text-[#6b5f52] hover:text-[#7a1f2b] transition-colors">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -204,7 +205,7 @@ function ScamTab() {
           {keywords.map((kw) => (
             <div key={kw} className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 rounded-xl text-xs text-[#7a1f2b] font-medium">
               <AlertTriangle className="w-3 h-3" />{kw}
-              <button onClick={() => removeKeyword(kw)} className="ml-0.5 text-[#7a1f2b] hover:text-[#5f1620] transition-colors"><X className="w-3 h-3" /></button>
+              <button aria-label="Kulcsszó eltávolítása" onClick={() => removeKeyword(kw)} className="ml-0.5 text-[#7a1f2b] hover:text-[#5f1620] transition-colors"><X className="w-3 h-3" /></button>
             </div>
           ))}
         </div>
@@ -244,7 +245,7 @@ function ScamTab() {
                     </div>
                   </div>
                   <div className="flex gap-1.5 flex-shrink-0">
-                    <button onClick={() => navigate(`/listing/${l.id}`)} className="p-1.5 glass-pill rounded-lg text-[#6b5f52] hover:text-[#7a1f2b] transition-colors"><Eye className="w-3.5 h-3.5" /></button>
+                    <button aria-label="Megnyitás" onClick={() => navigate(`/listing/${l.id}`)} className="p-1.5 glass-pill rounded-lg text-[#6b5f52] hover:text-[#7a1f2b] transition-colors"><Eye className="w-3.5 h-3.5" /></button>
                     <button aria-label="Hirdetés törlése" onClick={async () => { if (!confirm(`Biztosan törlöd ezt a hirdetést?\n\n${l.title}`)) return; const { data: deleted, error } = await supabase.from('listings').update({ status: 'deleted' }).eq('id', l.id).select('id'); if (error || !deleted?.length) { showToast('error', 'Hiba', 'A törlés nem történt meg. Ellenőrizd a jogosultságot, és próbáld újra.'); } else { setSuspiciousListings((prev) => prev.filter((x) => x.id !== l.id)); showToast('success', 'Törölve', 'Hirdetés eltávolítva.'); } }}
                       className="p-1.5 glass-pill rounded-lg text-[#7a1f2b] hover:text-[#5f1620] transition-colors"><Trash2 className="w-3.5 h-3.5" /></button>
                   </div>
@@ -950,13 +951,13 @@ export default function AdminPage() {
         </div>
         <div className="flex items-center gap-2">
           {pendingReports.length > 0 && (
-            <button onClick={() => { setTab('reports'); setSearch(''); }}
+            <button aria-label={`Függő bejelentések: ${pendingReports.length}`} onClick={() => { setTab('reports'); setSearch(''); }}
               className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/15 transition-colors">
               <Flag className="w-3.5 h-3.5" />{pendingReports.length}
             </button>
           )}
           {pendingProducerApps.length > 0 && (
-            <button onClick={() => { setTab('producers'); setSearch(''); }}
+            <button aria-label={`Függő termelői kérelmek: ${pendingProducerApps.length}`} onClick={() => { setTab('producers'); setSearch(''); }}
               className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/15 transition-colors">
               <Leaf className="w-3.5 h-3.5" />{pendingProducerApps.length}
             </button>
@@ -1250,12 +1251,12 @@ export default function AdminPage() {
                               l.status === 'active' ? 'bg-[#7a1f2b]/10 border-[#7a1f2b]/20 text-[#7a1f2b]' :
                               l.status === 'sold' ? 'bg-[#7a1f2b]/10 border-[#7a1f2b]/20 text-[#7a1f2b]' :
                               'bg-[#f7f1e7] border-[#e3d5bd] text-[#6b5f52]'
-                            }`}>{{ active: 'Aktív', sold: 'Eladva', ended: 'Lezárult', deleted: 'Törölve' }[l.status] ?? l.status}</span>
+                            }`}>{{ active: 'Aktív', sold: 'Eladva', ended: 'Lezárult', deleted: 'Törölve' }[l.status] ?? translateStatus(l.status)}</span>
                           </td>
                           <td className="px-4 py-3 text-right">
                             <div className="flex items-center justify-end gap-1">
-                              <button onClick={() => navigate(`/listing/${l.id}`)} className="p-1.5 glass-pill rounded-lg text-[#6b5f52] hover:text-[#7a1f2b] transition-colors"><Eye className="w-3.5 h-3.5" /></button>
-                              <button onClick={() => deleteListing(l.id)} disabled={actionLoading === l.id}
+                              <button aria-label="Megnyitás" onClick={() => navigate(`/listing/${l.id}`)} className="p-1.5 glass-pill rounded-lg text-[#6b5f52] hover:text-[#7a1f2b] transition-colors"><Eye className="w-3.5 h-3.5" /></button>
+                              <button aria-label="Törlés" onClick={() => deleteListing(l.id)} disabled={actionLoading === l.id}
                                 className="p-1.5 glass-pill rounded-lg text-[#7a1f2b] hover:text-[#5f1620] transition-colors disabled:opacity-50"><Trash2 className="w-3.5 h-3.5" /></button>
                             </div>
                           </td>
@@ -1349,18 +1350,18 @@ export default function AdminPage() {
                               a.status === 'active' ? 'bg-[#7a1f2b]/10 border-[#7a1f2b]/20 text-[#7a1f2b]' :
                               a.status === 'sold' ? 'bg-[#7a1f2b]/10 border-[#7a1f2b]/20 text-[#7a1f2b]' :
                               'bg-[#f7f1e7] border-[#e3d5bd] text-[#6b5f52]'
-                            }`}>{{ active: 'Aktív', sold: 'Eladva', ended: 'Lezárult', cancelled: 'Törölve' }[a.status] ?? a.status}</span>
+                            }`}>{{ active: 'Aktív', sold: 'Eladva', ended: 'Lezárult', cancelled: 'Törölve' }[a.status] ?? translateStatus(a.status)}</span>
                           </td>
                           <td className="px-4 py-3 text-[#6b5f52] text-xs">{a.ends_at ? new Date(a.ends_at).toLocaleDateString('hu-HU') : '—'}</td>
                           <td className="px-4 py-3 text-right">
                             <div className="flex items-center justify-end gap-1">
                               {a.listing?.id && (
-                                <button onClick={() => navigate(`/auction/${a.listing!.id}`)}
+                                <button aria-label="Megnyitás" onClick={() => navigate(`/auction/${a.listing!.id}`)}
                                   className="p-1.5 glass-pill rounded-lg text-[#6b5f52] hover:text-[#7a1f2b] transition-colors">
                                   <Eye className="w-3.5 h-3.5" />
                                 </button>
                               )}
-                              <button onClick={() => deleteAuction(a.id, a.listing_id)} disabled={actionLoading === a.id}
+                              <button aria-label="Törlés" onClick={() => deleteAuction(a.id, a.listing_id)} disabled={actionLoading === a.id}
                                 className="p-1.5 glass-pill rounded-lg text-[#7a1f2b] hover:text-[#5f1620] transition-colors disabled:opacity-50">
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
@@ -1425,7 +1426,7 @@ export default function AdminPage() {
                               j.status === 'active' ? 'bg-[#7a1f2b]/10 border-[#7a1f2b]/20 text-[#7a1f2b]' :
                               j.status === 'closed' ? 'bg-[#f7f1e7] border-[#e3d5bd] text-[#6b5f52]' :
                               'bg-[#7a1f2b]/10 border-[#7a1f2b]/20 text-[#7a1f2b]'
-                            }`}>{{ active: 'Aktív', closed: 'Lezárva', deleted: 'Törölve', expired: 'Lejárt' }[j.status] ?? j.status}</span>
+                            }`}>{{ active: 'Aktív', closed: 'Lezárva', deleted: 'Törölve', expired: 'Lejárt' }[j.status] ?? translateStatus(j.status)}</span>
                           </td>
                           <td className="px-4 py-3 text-[#6b5f52] text-xs">{formatRelativeTime(j.created_at)}</td>
                           <td className="px-4 py-3 text-right">
@@ -2171,11 +2172,11 @@ function BugReportAdminCard({ report, actionLoading, onUpdate, onDelete }: {
               className="text-[10px] glass-input rounded-lg px-2 py-1 text-[#211d1a] focus:outline-none cursor-pointer">
               {BUG_STATUS_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
             </select>
-            <button onClick={() => setExpanded(!expanded)}
+            <button aria-label={expanded ? 'Részletek elrejtése' : 'Részletek megjelenítése'} aria-expanded={expanded} onClick={() => setExpanded(!expanded)}
               className="p-1.5 glass-pill rounded-lg text-[#6b5f52] hover:text-[#7a1f2b] transition-colors">
               {expanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
             </button>
-            <button onClick={() => onDelete(report.id)} disabled={actionLoading === report.id}
+            <button aria-label="Törlés" onClick={() => onDelete(report.id)} disabled={actionLoading === report.id}
               className="p-1.5 glass-pill rounded-lg text-[#7a1f2b] hover:text-[#5f1620] transition-colors disabled:opacity-50">
               <Trash2 className="w-3.5 h-3.5" />
             </button>
@@ -2231,7 +2232,7 @@ function ReportCard({ report, actionLoading, onResolve, onBan }: {
               report.status === 'pending' ? 'bg-[#7a1f2b]/10 border-[#7a1f2b]/20 text-[#7a1f2b]' :
               report.status === 'resolved' ? 'bg-[#7a1f2b]/10 border-[#7a1f2b]/20 text-[#7a1f2b]' :
               'bg-[#f7f1e7] border-[#e3d5bd] text-[#6b5f52]'
-            }`}>{{ pending: 'Függőben', reviewed: 'Átnézve', resolved: 'Megoldva', dismissed: 'Elutasítva' }[report.status] ?? report.status}</span>
+            }`}>{{ pending: 'Függőben', reviewed: 'Átnézve', resolved: 'Megoldva', dismissed: 'Elutasítva' }[report.status] ?? translateStatus(report.status)}</span>
             <span className="text-[10px] glass-pill px-2 py-0.5 rounded-lg text-[#6b5f52]">{{ spam: 'Spam', scam: 'Csalásgyanú', inappropriate: 'Nem megfelelő tartalom', duplicate: 'Duplikált', offensive: 'Sértő tartalom', other: 'Egyéb' }[report.reason] ?? report.reason}</span>
             <span className="text-[10px] text-[#6b5f52]">{formatRelativeTime(report.created_at)}</span>
           </div>

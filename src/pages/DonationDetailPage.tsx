@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
+import { translateMessage } from '../lib/hu';
 import { useRouter } from '../lib/router';
 import { useAuth } from '../contexts/AuthContext';
 import { useNotification } from '../contexts/NotificationContext';
@@ -292,7 +293,7 @@ export default function DonationDetailPage() {
     if (!user) { navigate('/login'); return; }
     const { data: convId, error } = await supabase.rpc('claim_support_offer', { offer_id: offerId });
     if (error) {
-      showToast('error', 'Hiba', error.message);
+      showToast('error', 'Hiba', translateMessage(error.message));
     } else {
       showToast('success', 'Sikeresen igényelted a felajánlást!');
       setOffers((prev) => prev.map((o) => o.id === offerId ? { ...o, status: 'claimed', claimed_by: user.id } : o));
@@ -303,7 +304,7 @@ export default function DonationDetailPage() {
   async function handleRepostOffer(offerId: string) {
     setActionLoading('repost-' + offerId);
     const { error } = await supabase.rpc('repost_support_offer', { offer_id: offerId });
-    if (error) showToast('error', 'Hiba', error.message);
+    if (error) showToast('error', 'Hiba', translateMessage(error.message));
     else {
       showToast('success', 'Felajánlás visszaposztolva — újra aktív!');
       setOffers((prev) => prev.map((o) => o.id === offerId ? { ...o, status: 'active', claimed_by: null, claimed_at: null } : o));
@@ -315,7 +316,7 @@ export default function DonationDetailPage() {
     setActionLoading(offerId);
     const { error } = await supabase.rpc('fulfill_support_offer', { offer_id: offerId });
     if (error) {
-      showToast('error', 'Hiba', error.message);
+      showToast('error', 'Hiba', translateMessage(error.message));
     } else {
       showToast('success', 'Felajánlás teljesítettnek jelölve');
       setOffers((prev) => prev.map((o) => o.id === offerId ? { ...o, status: 'fulfilled' } : o));
@@ -645,7 +646,7 @@ export default function DonationDetailPage() {
                 {donation.images.length > 1 && (
                   <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-1.5 z-10">
                     {donation.images.map((_, i) => (
-                      <button key={i} onClick={() => setCurrentImage(i)}
+                      <button aria-label={`${i + 1}. kép kiválasztása`} key={i} onClick={() => setCurrentImage(i)}
                         className={`h-2 rounded-full transition-all ${i === currentImage ? 'bg-white w-4' : 'w-2 bg-white/40'}`} />
                     ))}
                   </div>

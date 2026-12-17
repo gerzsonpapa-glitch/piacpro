@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
+import { translateMessage } from '../lib/hu';
 import { useAuth } from '../contexts/AuthContext';
 import { useRouter } from '../lib/router';
 import { useNotification } from '../contexts/NotificationContext';
@@ -169,7 +170,7 @@ function ProductForm({
           {images.map((url, i) => (
             <div key={i} className="relative aspect-square rounded-xl overflow-hidden glass-bubble">
               <img src={url} alt="" className="w-full h-full object-cover" />
-              <button type="button" onClick={() => setImages(images.filter((_, j) => j !== i))}
+              <button aria-label="Kép eltávolítása" type="button" onClick={() => setImages(images.filter((_, j) => j !== i))}
                 className="absolute top-1 right-1 w-5 h-5 bg-red-500/80 rounded-full flex items-center justify-center hover:bg-red-500 transition-colors">
                 <X className="w-2.5 h-2.5 text-white" />
               </button>
@@ -418,7 +419,7 @@ export default function ShopDashboardPage() {
       }
     }
 
-    if (error) { showToast('error', 'Hiba: ' + (error.message || 'Ismeretlen hiba')); }
+    if (error) { showToast('error', 'Hiba', translateMessage(error.message)); }
     else if (newShop) {
       setShop(newShop);
       showToast('success', 'Bolt mentve!');
@@ -758,11 +759,11 @@ export default function ShopDashboardPage() {
                       className="w-8 h-8 glass-pill rounded-xl flex items-center justify-center text-zinc-500 hover:text-zinc-200 transition-colors">
                       {product.is_active ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
                     </button>
-                    <button onClick={() => setEditingProduct(product)}
+                    <button aria-label="Szerkesztés" onClick={() => setEditingProduct(product)}
                       className="w-8 h-8 glass-pill rounded-xl flex items-center justify-center text-zinc-500 hover:text-[#35a37c] transition-colors">
                       <Edit2 className="w-4 h-4" />
                     </button>
-                    <button onClick={() => deleteProduct(product.id)}
+                    <button aria-label="Törlés" onClick={() => deleteProduct(product.id)}
                       className="w-8 h-8 glass-pill rounded-xl flex items-center justify-center text-zinc-500 hover:text-red-400 transition-colors">
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -853,11 +854,11 @@ export default function ShopDashboardPage() {
                     className="w-8 h-8 glass-pill rounded-xl flex items-center justify-center text-zinc-500 hover:text-zinc-200 transition-colors">
                     {promo.is_active ? <Check className="w-4 h-4 text-[#35a37c]" /> : <Eye className="w-4 h-4" />}
                   </button>
-                  <button onClick={() => setEditingPromo(promo)}
+                  <button aria-label="Szerkesztés" onClick={() => setEditingPromo(promo)}
                     className="w-8 h-8 glass-pill rounded-xl flex items-center justify-center text-zinc-500 hover:text-[#35a37c] transition-colors">
                     <Edit2 className="w-4 h-4" />
                   </button>
-                  <button onClick={() => deletePromo(promo.id)}
+                  <button aria-label="Törlés" onClick={() => deletePromo(promo.id)}
                     className="w-8 h-8 glass-pill rounded-xl flex items-center justify-center text-zinc-500 hover:text-red-400 transition-colors">
                     <Trash2 className="w-4 h-4" />
                   </button>

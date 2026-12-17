@@ -160,8 +160,10 @@ export default function ShopsPage() {
             )}
             {user && !canOpenShop && (
               <button
-                disabled
-                className="flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-sm cursor-not-allowed opacity-50 text-zinc-400"
+                type="button"
+                onClick={() => navigate('/my-shop')}
+                title="Bolt nyitásához adminisztrátori jóváhagyás szükséges"
+                className="flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-sm opacity-70 text-zinc-400"
                 style={{ background: 'rgba(13,27,42,0.7)', border: '1px solid rgba(255,255,255,0.1)' }}
               >
                 <Plus className="w-4 h-4" />
@@ -179,7 +181,7 @@ export default function ShopsPage() {
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Bolt keresése..."
+          placeholder="Bolt keresése..." aria-label="Keresés a boltok között"
           className="w-full pl-11 pr-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm"
         />
       </div>

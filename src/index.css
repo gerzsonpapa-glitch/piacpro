@@ -4117,3 +4117,62 @@ footer{padding-bottom:env(safe-area-inset-bottom,0px)!important}
 /* Chat-indító ne ússzon dialogok fölé (volt z-index:2147483647);
    fejléc és feedback-dialog z-50, így azok fölötte maradnak. */
 #piac-chat-mount{z-index:45!important}
+
+/* ── Teljesítmény + akadálymentesítés záró kör (2026-12-17) ──
+   Csak felülírás a fájl végén; elefántcsont/grafit/bordó változatlan. */
+html{
+  color-scheme:light;
+  /* iOS Safari ne nagyítsa fel önkényesen a szöveget fekvő módban;
+     a felhasználói nagyítás ettől még működik. */
+  -webkit-text-size-adjust:100%;
+  text-size-adjust:100%;
+  /* Görgetősáv helye mindig fenntartva: oldalváltáskor/modál nyitáskor
+     nem ugrik oldalra a tartalom (CLS). */
+  scrollbar-gutter:stable;
+}
+/* Beágyazott média ne lógjon ki a tárolójából (img/video a Tailwind
+   preflightban már max-width:100% + height:auto, ezért a width/height
+   attribútumokból számolt képarány CLS nélkül fenntartja a helyet). */
+iframe,embed,object{max-width:100%}
+/* Horgony-célpontok ne csússzanak a ragadós fejléc alá. */
+#piac-main,:target{scroll-margin-top:5.5rem}
+/* Skip-link (Layout.tsx: „Ugrás a tartalomra” → #piac-main): a bordó
+   kapszulán grafit fókuszgyűrű látszik elefántcsont háttéren is. */
+a[href="#piac-main"]:focus-visible{
+  outline:3px solid #211d1a;outline-offset:2px;
+  box-shadow:0 10px 30px rgba(90,60,30,.25);
+}
+/* Osztály nélküli, szövegközi linkek ne csak színnel különbözzenek
+   (bordó vs. grafit kontrasztja önmagában kevés). Kártya-/gomb-linkek
+   osztályt kapnak, azokat ez nem érinti. */
+:where(p,li) a:not([class]){
+  text-decoration:underline;text-underline-offset:.18em;
+  text-decoration-thickness:.06em;
+}
+[disabled],[aria-disabled="true"]{cursor:not-allowed}
+/* Csökkentett mozgás: a korábbi kör a durationt rövidítette; itt az
+   ismétlődő animációk (pulzálás) és a hover-eltolások is leállnak,
+   a sima görgetés pedig kifejezetten az html-en kapcsol ki.
+   Megjegyzés: a framer-motion JS-animációkat CSS nem állítja le. */
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto!important}
+  *,*::before,*::after{
+    animation-iteration-count:1!important;
+    animation-delay:0s!important;
+    transition-delay:0s!important;
+  }
+  button:hover,.glass:hover,.piac-listing-card:hover{transform:none!important}
+}
+/* Erősebb kontrasztot kérő felhasználóknál: sötétebb másodlagos szöveg
+   és placeholder, vastagabb fókuszgyűrű. */
+@media (prefers-contrast:more){
+  :focus-visible{outline:3px solid #5f1620;outline-offset:2px}
+  input::placeholder,textarea::placeholder{color:#4a4239!important}
+  .text-zinc-400,.text-zinc-500{color:#4a4239!important}
+}
+/* Windows nagy kontrasztú (forced-colors) mód: a fókusz rendszer-
+   színnel jelenjen meg, a skip-link kapjon látható keretet. */
+@media (forced-colors:active){
+  :focus-visible{outline:2px solid Highlight;outline-offset:2px}
+  a[href="#piac-main"]:focus-visible{border:2px solid ButtonText;box-shadow:none}
+}

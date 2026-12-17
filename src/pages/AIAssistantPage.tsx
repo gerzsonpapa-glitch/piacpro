@@ -335,7 +335,7 @@ export default function AIAssistantPage() {
                   <div key={i} className="relative aspect-square rounded-xl overflow-hidden group">
                     <img src={img.url} alt="" className="w-full h-full object-cover" />
                     <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-colors" />
-                    <button
+                    <button aria-label="Kép eltávolítása"
                       onClick={() => removeImage(i)}
                       className="absolute top-1 right-1 w-5 h-5 bg-red-500 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
                     >
@@ -486,13 +486,13 @@ export default function AIAssistantPage() {
               <div className="glass rounded-2xl p-4 space-y-3">
                 <label className="flex items-center gap-1.5 text-xs font-medium text-zinc-400">
                   <Tag className="w-3.5 h-3.5 text-[#35a37c]" />
-                  Tagek ({editTags.length}/8)
+                  Címkék ({editTags.length}/8)
                 </label>
                 <div className="flex flex-wrap gap-1.5">
                   {editTags.map((t) => (
                     <span key={t} className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#0e6b4f]/10 border border-[#0e6b4f]/20 rounded-xl text-xs text-[#d4af37]">
                       #{t}
-                      <button onClick={() => removeTag(t)} className="text-emerald-500 hover:text-red-400 transition-colors ml-0.5">
+                      <button aria-label="Címke eltávolítása" onClick={() => removeTag(t)} className="text-emerald-500 hover:text-red-400 transition-colors ml-0.5">
                         <X className="w-2.5 h-2.5" />
                       </button>
                     </span>

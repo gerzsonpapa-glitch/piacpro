@@ -57,6 +57,14 @@ const STATUS_LABELS: Record<string, string> = {
   reviewed: 'Átnézve',
   in_progress: 'Folyamatban',
   duplicate: 'Duplikált',
+  expired: 'Lejárt',
+  draft: 'Piszkozat',
+  paused: 'Szünetel',
+  archived: 'Archivált',
+  planned: 'Tervezve',
+  done: 'Elkészült',
+  reported: 'Bejelentve',
+  under_review: 'Vizsgálat alatt',
 };
 
 /** Auth és API hibaüzenetek magyarítása. */

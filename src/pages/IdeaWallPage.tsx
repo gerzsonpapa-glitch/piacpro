@@ -52,7 +52,7 @@ export default function IdeaWallPage() {
         <article key={idea.id} className="rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-4">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0"><p className="break-words text-[#211d1a]">{idea.message}</p><p className="mt-2 text-xs text-[#6b5f52]">{new Date(idea.created_at).toLocaleDateString('hu-HU')}{idea.votes > 0 ? ` · ${idea.votes} szavazat` : ''}</p></div>
-            <span className="shrink-0 rounded-full border border-[#7a1f2b]/40 px-2 py-1 text-xs font-bold text-[#7a1f2b]">{STATUS_LABEL[idea.status] || idea.status}</span>
+            <span className="shrink-0 rounded-full border border-[#7a1f2b]/40 px-2 py-1 text-xs font-bold text-[#7a1f2b]">{STATUS_LABEL[idea.status] || 'Ismeretlen státusz'}</span>
           </div>
         </article>
       ))}

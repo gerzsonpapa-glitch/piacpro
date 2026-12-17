@@ -44,7 +44,7 @@ export default function AIWorldGuide() {
         }}
         whileHover={{ scale: 1.08 }}
         whileTap={{ scale: 0.95 }}
-        aria-label="PiacPro AI Guide"
+        aria-label="PiacPro AI segítő"
       >
         <Bot className="w-5 h-5 text-emerald-300" />
         <span className="world-ai-pulse absolute top-0.5 right-0.5 w-2 h-2 rounded-full bg-[#7a1f2b]" />
@@ -77,11 +77,11 @@ export default function AIWorldGuide() {
                     <Sparkles className="w-5 h-5 text-amber-300" />
                   </div>
                   <div>
-                    <p className="text-sm font-black text-zinc-100">PiacPro AI Guide</p>
+                    <p className="text-sm font-black text-zinc-100">PiacPro AI segítő</p>
                     <p className="text-[10px] text-emerald-400/80">Mit keresel ma?</p>
                   </div>
                 </div>
-                <button type="button" onClick={() => setOpen(false)} className="p-2 text-zinc-500 hover:text-zinc-200">
+                <button aria-label="Bezárás" type="button" onClick={() => setOpen(false)} className="p-2 text-zinc-500 hover:text-zinc-200">
                   <X className="w-4 h-4" />
                 </button>
               </div>

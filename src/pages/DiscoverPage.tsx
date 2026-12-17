@@ -325,11 +325,11 @@ export default function DiscoverPage() {
                   type="text"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Termék, állás, termelő, bolt, adomány..."
+                  placeholder="Termék, állás, termelő, bolt, adomány..." aria-label="Keresés a PiacPrón"
                   className="w-full pl-11 pr-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none"
                 />
                 {query && (
-                  <button type="button" onClick={() => setQuery('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300">
+                  <button aria-label="Keresés törlése" type="button" onClick={() => setQuery('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300">
                     <X className="w-4 h-4" />
                   </button>
                 )}

@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { supabase } from '../lib/supabase';
+import { translateMessage } from '../lib/hu';
 import { useAuth } from '../contexts/AuthContext';
 import { useRouter } from '../lib/router';
 import { useNotification } from '../contexts/NotificationContext';
@@ -165,7 +166,7 @@ export default function CreateListingPage() {
           const { data: urlData } = supabase.storage.from('listing-images').getPublicUrl(fileName);
           newUrls.push(urlData.publicUrl);
         } else {
-          uploadErrors.push(`„${file.name}” feltöltése nem sikerült: ${error.message}`);
+          uploadErrors.push(`„${file.name}” feltöltése nem sikerült: ${translateMessage(error.message)}`);
         }
       } catch {
         uploadErrors.push(`„${file.name}” feltöltése hálózati hiba miatt nem sikerült.`);
@@ -200,7 +201,7 @@ export default function CreateListingPage() {
         const { data: urlData } = supabase.storage.from('listing-videos').getPublicUrl(fileName);
         setVideoUrl(urlData.publicUrl);
       } else {
-        showToast('error', 'A videó feltöltése nem sikerült', `${error.message} Próbáld újra, vagy tedd közzé videó nélkül.`);
+        showToast('error', 'A videó feltöltése nem sikerült', `${translateMessage(error.message)} Próbáld újra, vagy tedd közzé videó nélkül.`);
       }
     } catch {
       showToast('error', 'A videó feltöltése nem sikerült', 'Ellenőrizd a kapcsolatot, és próbáld újra, vagy tedd közzé videó nélkül.');
@@ -546,7 +547,7 @@ export default function CreateListingPage() {
           {videoUrl ? (
             <div className="relative rounded-2xl overflow-hidden glass-bubble">
               <video src={videoUrl} controls className="w-full rounded-2xl max-h-52 object-cover" />
-              <button
+              <button aria-label="Videó eltávolítása"
                 type="button"
                 onClick={() => setVideoUrl('')}
                 className="absolute top-2 right-2 w-7 h-7 bg-red-500/80 rounded-full flex items-center justify-center hover:bg-red-500 transition-colors"

@@ -753,7 +753,7 @@ export default function AuctionDetailPage() {
                       />
                       <span className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 text-sm pointer-events-none">Ft</span>
                     </div>
-                    <button
+                    <button aria-label="Licitálok"
                       type="submit"
                       disabled={bidLoading || !bidAmount}
                       className="px-5 py-3 bg-amber-500 hover:bg-amber-400 disabled:bg-amber-500/30 disabled:text-amber-600 text-black font-bold rounded-xl transition-all flex items-center gap-1.5 text-sm whitespace-nowrap">

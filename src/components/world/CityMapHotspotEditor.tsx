@@ -143,7 +143,7 @@ export default function CityMapHotspotEditor({
             </h3>
             <p className="text-[10px] text-zinc-500 mt-0.5">{building.id} · 10×10 stílus katalógus</p>
           </div>
-          <button type="button" onClick={onClose} className="p-1.5 rounded-lg hover:bg-white/5 text-zinc-500">
+          <button aria-label="Bezárás" type="button" onClick={onClose} className="p-1.5 rounded-lg hover:bg-white/5 text-zinc-500">
             <X className="w-4 h-4" />
           </button>
         </div>
