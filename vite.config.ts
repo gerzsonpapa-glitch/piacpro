@@ -11,6 +11,8 @@ export default defineConfig({
     drop: ['debugger'],
   },
   build: {
+    // Modern böngészőcél: kevesebb transzformált/polyfill-jellegű kód.
+    target: 'es2020',
     sourcemap: false,
     // A modulepreload-polyfill modern böngészőkben felesleges súly.
     modulePreload: { polyfill: false },

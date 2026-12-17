@@ -89,7 +89,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="min-h-screen relative" style={{ background: '#f7f1e7' }} data-world-zone={activeZone?.id ?? 'hub'}>
+    <div className="min-h-screen relative overflow-x-clip" style={{ background: '#f7f1e7' }} data-world-zone={activeZone?.id ?? 'hub'}>
       <a
         href="#piac-main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:rounded-full focus:bg-[#7a1f2b] focus:px-5 focus:py-3 focus:text-sm focus:font-bold focus:text-white"
@@ -155,12 +155,12 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                   placeholder={isHome ? 'Mit keresel?' : 'Keresés a hirdetések között…'}
                   aria-label="Keresés a hirdetések között"
                   data-piac-edit="nav.searchPlaceholder"
-                  className={`w-full bg-transparent placeholder-[#6b5f52] focus:outline-none min-w-0 ${isHome ? 'pl-9 sm:pl-11 pr-24 sm:pr-28 py-2 sm:py-3 text-xs sm:text-sm' : 'pl-8 pr-3 py-2 text-xs'}`} style={{ color: '#211d1a', border: 'none' }}
+                  className={`w-full min-h-[44px] bg-transparent placeholder-[#6b5f52] focus:outline-none min-w-0 ${isHome ? 'pl-9 sm:pl-11 pr-24 sm:pr-28 py-2 sm:py-3 text-xs sm:text-sm' : 'pl-8 pr-3 py-2 text-xs'}`} style={{ color: '#211d1a', border: 'none' }}
                 />
                 {isHome && (
                   <button
                     type="submit"
-                    className="piac-btn-burgundy absolute right-1.5 sm:right-2 h-8 sm:h-9 px-4 rounded-full flex items-center justify-center text-white font-bold text-sm hover:scale-105 transition-transform"
+                    className="piac-btn-burgundy absolute right-1.5 sm:right-2 top-1/2 min-h-[44px] -translate-y-1/2 px-4 rounded-full flex items-center justify-center text-white font-bold text-sm transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2"
                     style={{ background: '#7a1f2b' }}
                     aria-label="Keresés"
                   >
@@ -200,16 +200,16 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 >
                   Hogyan működik?
                 </button>
-                <PiacButton variant="outline" size="sm" className="hidden sm:inline-flex" onClick={() => navigate('/register')}>
+                <PiacButton variant="outline" size="sm" className="hidden min-h-[44px] sm:inline-flex" onClick={() => navigate('/register')}>
                   Regisztráció
                 </PiacButton>
-                <PiacButton variant="primary" size="sm" className="hidden sm:inline-flex" onClick={() => navigate('/login')}>
+                <PiacButton variant="primary" size="sm" className="hidden min-h-[44px] sm:inline-flex" onClick={() => navigate('/login')}>
                   Bejelentkezés
                 </PiacButton>
-                <PiacButton variant="outline" size="sm" className="sm:hidden px-2.5 min-h-[40px]" onClick={() => navigate('/register')} aria-label="Regisztráció">
+                <PiacButton variant="outline" size="sm" className="sm:hidden px-2.5 min-h-[44px]" onClick={() => navigate('/register')} aria-label="Regisztráció">
                   Reg.
                 </PiacButton>
-                <PiacButton variant="primary" size="sm" className="sm:hidden px-2.5 min-h-[40px]" onClick={() => navigate('/login')} aria-label="Bejelentkezés">
+                <PiacButton variant="primary" size="sm" className="sm:hidden px-2.5 min-h-[44px]" onClick={() => navigate('/login')} aria-label="Bejelentkezés">
                   Belépés
                 </PiacButton>
               </>
@@ -238,7 +238,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             style={{ background: '#fffdf8', border: '1px solid #e3d5bd' }}>
             <Search aria-hidden="true" className="absolute left-2.5 w-3.5 h-3.5 text-[#6b5f52] pointer-events-none" />
             <input type="text" value={searchQ} onChange={e => setSearchQ(e.target.value)}
-              placeholder="Keresés a hirdetések között…" aria-label="Keresés a hirdetések között" className="w-full bg-transparent pl-8 pr-3 py-2 text-xs text-[#211d1a] placeholder-[#6b5f52] focus:outline-none" style={{ border: 'none' }} />
+              placeholder="Keresés a hirdetések között…" aria-label="Keresés a hirdetések között" className="w-full min-h-[44px] bg-transparent pl-8 pr-3 py-2 text-xs text-[#211d1a] placeholder-[#6b5f52] focus:outline-none" style={{ border: 'none' }} />
           </form>
         </div>
         )}
@@ -255,14 +255,14 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={() => { navigate('/hogyan-mukodik'); setMobileOpen(false); }}
-                className="w-full mt-4 py-3 rounded-2xl text-sm font-medium text-[#211d1a] bg-[#fffdf8] border border-[#e3d5bd] transition-colors"
+                className="w-full mt-4 min-h-[44px] py-3 rounded-2xl text-sm font-medium text-[#211d1a] bg-[#fffdf8] border border-[#e3d5bd] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2"
               >
                 Hogyan működik?
               </button>
               <button
                 type="button"
                 onClick={() => { navigate('/otletfal'); setMobileOpen(false); }}
-                className="w-full mt-2 py-3 rounded-2xl text-sm font-medium text-[#7a1f2b] bg-[#fffdf8] border border-[#e3d5bd] transition-colors"
+                className="w-full mt-2 min-h-[44px] py-3 rounded-2xl text-sm font-medium text-[#7a1f2b] bg-[#fffdf8] border border-[#e3d5bd] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2"
               >
                 Ötletfal
               </button>
@@ -316,7 +316,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       <main
         id="piac-main"
         tabIndex={-1}
-        className={`relative z-10 focus:outline-none ${isHome ? 'world-home-main pb-0' : 'py-0 pb-40 md:pb-24'} ${!isHome ? 'piac-page-shell world-page-shell' : ''} ${isImmersiveHome ? 'immersive-home-main' : ''}`}
+        className={`relative z-10 focus:outline-none ${isHome ? 'world-home-main pb-0' : 'py-0 pb-[calc(10rem+env(safe-area-inset-bottom,0px))] md:pb-24'} ${!isHome ? 'piac-page-shell world-page-shell' : ''} ${isImmersiveHome ? 'immersive-home-main' : ''}`}
         data-zone={activeZone?.id}
       >
         <div className={!isHome ? 'piac-page-content' : ''}>
@@ -325,7 +325,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       </main>
 
       {!(isHome && isImmersiveHome) && (
-        <div className={`${isHome ? 'home-footer-wrap ' : ''}pb-28 sm:pb-24`}>
+        <div className={`${isHome ? 'home-footer-wrap ' : ''}pb-[calc(7rem+env(safe-area-inset-bottom,0px))] sm:pb-24`}>
           <Footer />
         </div>
       )}

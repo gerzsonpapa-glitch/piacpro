@@ -14,11 +14,13 @@
     <meta name="color-scheme" content="light" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <!-- Primary SEO -->
+    <!-- Primary SEO: az alapértékeknek egyezniük kell a src/lib/seo.ts
+         DEFAULT_DESC / DEFAULT_IMAGE / DEFAULT_IMAGE_ALT értékeivel;
+         aloldalakon a useSEO írja felül őket. -->
     <title>PiacPro – magyar közösségi piactér</title>
     <meta name="description" content="PiacPro – reklámmentes magyar közösségi piactér. Adj el, vegyél, licitálj, keress munkát, találj helyi termelőt a közeledben. Ingyenes hirdetésfeladás." />
     <meta name="theme-color" content="#f7f1e7" />
-    <meta name="robots" content="index,follow" />
+    <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1" />
     <meta name="author" content="PiacPro" />
     <link rel="canonical" href="https://piacpro.hu/" />
     <link rel="alternate" hreflang="hu" href="https://piacpro.hu/" />
@@ -29,7 +31,7 @@
     <meta property="og:site_name" content="PiacPro" />
     <meta property="og:locale" content="hu_HU" />
     <meta property="og:title" content="PiacPro – magyar közösségi piactér" />
-    <meta property="og:description" content="Reklámmentes magyar közösségi piactér. Adj el, vegyél, licitálj, keress munkát, találj helyi termelőt a közeledben." />
+    <meta property="og:description" content="PiacPro – reklámmentes magyar közösségi piactér. Adj el, vegyél, licitálj, keress munkát, találj helyi termelőt a közeledben. Ingyenes hirdetésfeladás." />
     <meta property="og:image:alt" content="PiacPro – A magyarok piactere" />
     <meta property="og:url" content="https://piacpro.hu/" />
     <meta property="og:image" content="https://piacpro.hu/zones/hub.jpg" />
@@ -41,7 +43,7 @@
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="PiacPro – magyar közösségi piactér" />
-    <meta name="twitter:description" content="Reklámmentes magyar közösségi piactér. Hirdetés, aukció, állás, helyi termelők." />
+    <meta name="twitter:description" content="PiacPro – reklámmentes magyar közösségi piactér. Adj el, vegyél, licitálj, keress munkát, találj helyi termelőt a közeledben. Ingyenes hirdetésfeladás." />
     <meta name="twitter:image" content="https://piacpro.hu/zones/hub.jpg" />
     <meta name="twitter:image:alt" content="PiacPro – A magyarok piactere" />
 
@@ -51,7 +53,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
-    <!-- Structured Data: Organization -->
+    <!-- Structured Data: Organization. Az ügyfélszolgálati e-mail csak akkor
+         kerüljön a contactPointba, ha a support@piacpro.hu postafiók
+         megerősítetten működik és rendszeresen olvassák. -->
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",

@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useMemo, useState, useRef } from 'react';
 import { supabase } from '../lib/supabase';
 import type { Listing, Category } from '../lib/types';
 import ListingCard from '../components/ListingCard';
@@ -15,8 +15,13 @@ import { SETTLEMENTS, distanceKm, findSettlement } from '../lib/settlements';
 import { hungarianCategoryLabel } from '../lib/categoryLabels';
 import PiacLogo from '../components/PiacLogo';
 import MapSearch from '../components/MapSearch';
-import { COMMUNITY_TYPES, listingPoint } from '../lib/community';
-import { addPriceAlert, addSavedSearch, checkPriceAlerts } from '../lib/savedSearch';
+import {
+  COMMUNITY_TYPES, listingPoint, loadNotificationPrefs, NOTIFICATION_PREFS_EVENT,
+} from '../lib/community';
+import {
+  addPriceAlert, addSavedSearch, checkPriceAlerts, listSavedSearches,
+  matchesSavedSearch, SAVED_SEARCH_EVENT,
+} from '../lib/savedSearch';
 
 const TYPE_FILTERS = [
   { value: '', label: 'Minden' },
@@ -210,6 +215,12 @@ export default function SearchPage() {
   const [typeFilter, setTypeFilter] = useState('');
   const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
   const [saveMessage, setSaveMessage] = useState('');
+  const [categoriesLoaded, setCategoriesLoaded] = useState(false);
+  const [dismissedAlerts, setDismissedAlerts] = useState<Set<string>>(new Set());
+  const [alertsVersion, setAlertsVersion] = useState(0);
+  const [priceDropEnabled, setPriceDropEnabled] = useState(() => loadNotificationPrefs().priceDrop);
+  const [savedSearchEnabled, setSavedSearchEnabled] = useState(() => loadNotificationPrefs().savedSearch);
+  const requestSeq = useRef(0);
 
   useEffect(() => {
     const params = new URLSearchParams(search);
@@ -218,20 +229,50 @@ export default function SearchPage() {
     setLocationFilter(params.get('location') || '');
     setNearSettlement(params.get('near') || '');
     const r = Number(params.get('radius') || 25); setRadiusKm([5, 10, 25, 50].includes(r) ? r : 25);
-    setSortBy(params.get('sort') || 'newest');
+    const sortParam = params.get('sort') || 'newest';
+    setSortBy(['newest', 'price-asc', 'price-desc', 'popular'].includes(sortParam) ? sortParam : 'newest');
     const typeParam = params.get('type') || '';
     setTypeFilter(TYPE_FILTERS.some((t) => t.value === typeParam) ? typeParam : '');
+    // Mentett keresés ársávja is visszaáll; a panelt kinyitjuk, hogy látszódjon.
+    const cleanPriceParam = (value: string | null) => {
+      const amount = Number(value);
+      return value && Number.isFinite(amount) && amount >= 0 ? String(Math.round(amount)) : '';
+    };
+    const minParam = cleanPriceParam(params.get('minPrice'));
+    const maxParam = cleanPriceParam(params.get('maxPrice'));
+    setMinPrice(minParam);
+    setMaxPrice(maxParam);
+    if (minParam || maxParam) setShowFilters(true);
     if (params.get('view') === 'map') setViewMode('map');
   }, [search]);
 
   useEffect(() => {
     supabase.from('categories').select('*').order('sort_order')
-      .then(({ data }) => setCategories(data || []));
+      .then(({ data, error: catError }) => {
+        setCategories(catError ? [] : data || []);
+        setCategoriesLoaded(true);
+      });
+  }, []);
+
+  useEffect(() => {
+    const onSavedChange = () => setAlertsVersion((v) => v + 1);
+    const onPrefsChange = () => {
+      const prefs = loadNotificationPrefs();
+      setPriceDropEnabled(prefs.priceDrop);
+      setSavedSearchEnabled(prefs.savedSearch);
+    };
+    window.addEventListener(SAVED_SEARCH_EVENT, onSavedChange);
+    window.addEventListener(NOTIFICATION_PREFS_EVENT, onPrefsChange);
+    return () => {
+      window.removeEventListener(SAVED_SEARCH_EVENT, onSavedChange);
+      window.removeEventListener(NOTIFICATION_PREFS_EVENT, onPrefsChange);
+    };
   }, []);
 
   useEffect(() => { const t=setTimeout(fetchListings,350); return ()=>clearTimeout(t); }, [query, categorySlug, locationFilter, nearSettlement, radiusKm, minPrice, maxPrice, sortBy, statusFilter, typeFilter]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function fetchListings() {
+    const seq = ++requestSeq.current;
     setLoading(true);
     let dbQuery = supabase
       .from('listings')
@@ -275,7 +316,9 @@ export default function SearchPage() {
       default: dbQuery = dbQuery.order('created_at', { ascending: false });
     }
 
-    const { data, error: dbError } = await dbQuery.limit(200); setError(dbError ? 'A keresés most nem sikerült. Próbáld újra.' : '');
+    const { data, error: dbError } = await dbQuery.limit(200);
+    if (seq !== requestSeq.current) return; // elavult válasz, újabb keresés fut
+    setError(dbError ? 'A keresés most nem sikerült. Próbáld újra.' : '');
     let rows = (data || []).map(normalizeListingAuction);
     const center = findSettlement(nearSettlement);
     if (center) {
@@ -303,32 +346,113 @@ export default function SearchPage() {
 
   const hasActiveFilters = query || categorySlug || locationFilter || nearSettlement || minPrice || maxPrice || typeFilter || statusFilter !== 'active';
 
+  const priceRangeError = (() => {
+    const min = minPrice ? Number(minPrice) : null;
+    const max = maxPrice ? Number(maxPrice) : null;
+    if ((min != null && (!Number.isFinite(min) || min < 0)) || (max != null && (!Number.isFinite(max) || max < 0))) {
+      return 'Az ár csak nullánál nem kisebb szám lehet.';
+    }
+    if (min != null && max != null && min > max) return 'A minimumár nem lehet nagyobb a maximumárnál.';
+    return '';
+  })();
+
+  const categoryWarning = categorySlug && categoriesLoaded && !categories.some((c) => c.slug === categorySlug)
+    ? 'A mentett kategória már nem található, ezért a kategóriaszűrő nem aktív. Válassz kategóriát a listából.'
+    : '';
+
   async function handleSaveSearch() {
-    const { synced } = await addSavedSearch({
+    if (priceRangeError) {
+      setSaveMessage(priceRangeError);
+      setShowFilters(true);
+      return;
+    }
+    const { synced, duplicate, persisted } = await addSavedSearch({
       query, categorySlug, location: locationFilter, nearSettlement, radiusKm,
       minPrice, maxPrice, listingType: typeFilter, notify: true,
     }, user?.id);
-    setSaveMessage(synced
-      ? 'Keresés elmentve a fiókodba. A harang ikon alatt találod.'
-      : 'Keresés elmentve ezen az eszközön. A harang ikon alatt találod.');
+    if (!persisted) {
+      setSaveMessage('A keresést nem sikerült elmenteni ezen az eszközön (a böngésző tárhelye nem elérhető).');
+    } else if (duplicate) {
+      setSaveMessage(synced
+        ? 'Ez a keresés már el volt mentve; a jelzését visszakapcsoltuk, és a fiókodban is megvan.'
+        : 'Ez a keresés már el volt mentve ezen az eszközön; a jelzését visszakapcsoltuk.');
+    } else {
+      setSaveMessage(synced
+        ? 'Keresés elmentve a fiókodba. A harang ikon alatt találod, ott kapcsolhatod ki a jelzését.'
+        : 'Keresés elmentve ezen az eszközön. A harang ikon alatt találod, ott kapcsolhatod ki a jelzését.');
+    }
   }
 
   async function handlePriceAlert() {
     const target = Number(maxPrice);
+    if (!query.trim()) {
+      setSaveMessage('Árfigyeléshez írj be keresőszót is, különben nem tudjuk, mit figyeljünk.');
+      return;
+    }
     if (!maxPrice || !Number.isFinite(target) || target <= 0) {
       setSaveMessage('Árfigyeléshez add meg a „Max. ár” mezőben, milyen ár alatt szóljunk.');
       setShowFilters(true);
       return;
     }
-    const { synced } = await addPriceAlert({
-      title: query.trim() ? `„${query.trim()}” ${target.toLocaleString('hu-HU')} Ft alatt` : `Hirdetés ${target.toLocaleString('hu-HU')} Ft alatt`,
-      query: query.trim(),
-      targetPrice: target,
-    }, user?.id);
-    setSaveMessage(synced
-      ? 'Árfigyelés beállítva a fiókodban.'
-      : 'Árfigyelés beállítva ezen az eszközön.');
+    try {
+      const { synced, duplicate, persisted } = await addPriceAlert({
+        title: `„${query.trim()}” ${target.toLocaleString('hu-HU')} Ft alatt`,
+        query: query.trim(),
+        targetPrice: target,
+      }, user?.id);
+      if (!persisted) {
+        setSaveMessage('Az árfigyelést nem sikerült elmenteni ezen az eszközön (a böngésző tárhelye nem elérhető).');
+      } else if (duplicate) {
+        setSaveMessage(synced
+          ? 'Erre a keresőszóra már volt árfigyelésed; a célárat frissítettük a fiókodban is.'
+          : 'Erre a keresőszóra már volt árfigyelésed ezen az eszközön; a célárat frissítettük.');
+      } else {
+        setSaveMessage(synced
+          ? 'Árfigyelés beállítva a fiókodban. A harang ikon alatt szüneteltetheted.'
+          : 'Árfigyelés beállítva ezen az eszközön. A harang ikon alatt szüneteltetheted.');
+      }
+    } catch (err) {
+      setSaveMessage(err instanceof Error ? err.message : 'Az árfigyelés beállítása nem sikerült.');
+    }
   }
+
+  const triggeredAlerts = useMemo(
+    () => (loading || !priceDropEnabled
+      ? []
+      : checkPriceAlerts(listings).filter(
+          ({ alert, listingId }) => !dismissedAlerts.has(`${alert.id}:${listingId}`),
+        )),
+    // alertsVersion: mentés/kapcsolás után újra kell számolni a helyi listából
+    [listings, loading, priceDropEnabled, dismissedAlerts, alertsVersion], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+
+  // Mentett keresések helyi találatjelzése a betöltött hirdetések alapján.
+  // (Háttérben futó ellenőrzéshez backend kell; ez csak felületi jelzés.)
+  const savedSearchHits = useMemo(() => {
+    if (loading || !savedSearchEnabled) return [];
+    const categoryById = new Map(categories.map((c) => [c.id, c]));
+    const enriched = listings.map((listing) => {
+      const category = listing.category_id ? categoryById.get(listing.category_id) : undefined;
+      const parent = category?.parent_id ? categoryById.get(category.parent_id) : undefined;
+      return {
+        ...listing,
+        category_slug: category?.slug ?? null,
+        category_parent_slug: parent?.slug ?? null,
+      };
+    });
+    const hits: Array<{ searchId: string; searchName: string; listingId: string; listingTitle: string }> = [];
+    for (const search of listSavedSearches()) {
+      if (!search.notify) continue;
+      const hit = enriched.find(
+        (listing) => matchesSavedSearch(listing, search)
+          && !dismissedAlerts.has(`saved:${search.id}:${listing.id}`),
+      );
+      if (hit) hits.push({ searchId: search.id, searchName: search.name, listingId: hit.id, listingTitle: hit.title });
+      if (hits.length >= 3) break;
+    }
+    return hits;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [listings, categories, loading, savedSearchEnabled, dismissedAlerts, alertsVersion]);
 
   const nearCenter = findSettlement(nearSettlement);
   function listingDistance(listing: Listing): number | undefined {
@@ -424,25 +548,57 @@ export default function SearchPage() {
         <button
           type="button"
           onClick={handleSaveSearch}
-          className="flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold glass-pill text-[#7a1f2b]"
+          aria-label="Aktuális keresés mentése jelzéssel"
+          className="flex min-h-10 items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold glass-pill text-[#7a1f2b]"
         >
-          <BookmarkPlus className="w-4 h-4" /> Keresés mentése
+          <BookmarkPlus className="w-4 h-4" aria-hidden="true" /> Keresés mentése
         </button>
         <button
           type="button"
           onClick={handlePriceAlert}
-          className="flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold glass-pill text-[#7a1f2b]"
+          aria-label="Árfigyelés beállítása a keresőszóra a megadott maximumár alatt"
+          className="flex min-h-10 items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold glass-pill text-[#7a1f2b]"
         >
-          <BellRing className="w-4 h-4" /> Árfigyelés
+          <BellRing className="w-4 h-4" aria-hidden="true" /> Árfigyelés
         </button>
       </div>
-      {!loading && checkPriceAlerts(listings).map(({ alert, listingId, listingTitle, price }) => (
-        <p key={alert.id} role="status" className="rounded-2xl px-4 py-3 text-sm font-medium" style={{ background: '#7a1f2b', color: '#fff' }}>
-          Árfigyelés teljesült: „{listingTitle}” most {price.toLocaleString('hu-HU')} Ft (célár: {alert.targetPrice.toLocaleString('hu-HU')} Ft).{' '}
-          <button type="button" onClick={() => navigate(`/listing/${listingId}`)} className="font-bold underline" style={{ background: 'transparent', color: '#fff' }}>
+      {triggeredAlerts.map(({ alert, listingId, listingTitle, price }) => (
+        <div key={`${alert.id}:${listingId}`} role="status" className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl px-4 py-3 text-sm font-medium" style={{ background: '#7a1f2b', color: '#fff' }}>
+          <span className="min-w-0 flex-1">
+            Árfigyelés teljesült: „{listingTitle}” most {price.toLocaleString('hu-HU')} Ft (célár: {alert.targetPrice.toLocaleString('hu-HU')} Ft).
+          </span>
+          <button type="button" onClick={() => navigate(`/listing/${listingId}`)} className="min-h-10 font-bold underline" style={{ background: 'transparent', color: '#fff' }}>
             Megnézem
           </button>
-        </p>
+          <button
+            type="button"
+            aria-label={`Árjelzés elrejtése: ${listingTitle}`}
+            onClick={() => setDismissedAlerts((prev) => new Set(prev).add(`${alert.id}:${listingId}`))}
+            className="min-h-10 rounded-full px-2"
+            style={{ background: 'transparent', color: '#fff' }}
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+      ))}
+      {savedSearchHits.map((hit) => (
+        <div key={`${hit.searchId}:${hit.listingId}`} role="status" className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl px-4 py-3 text-sm font-medium" style={{ background: '#f7f1e7', border: '1px solid #e3d5bd', color: '#5f1620' }}>
+          <span className="min-w-0 flex-1">
+            Mentett keresésedre („{hit.searchName}”) találat van: „{hit.listingTitle}”.
+          </span>
+          <button type="button" onClick={() => navigate(`/listing/${hit.listingId}`)} className="min-h-10 font-bold underline" style={{ background: 'transparent', color: '#7a1f2b' }}>
+            Megnézem
+          </button>
+          <button
+            type="button"
+            aria-label={`Mentett keresés jelzésének elrejtése: ${hit.listingTitle}`}
+            onClick={() => setDismissedAlerts((prev) => new Set(prev).add(`saved:${hit.searchId}:${hit.listingId}`))}
+            className="min-h-10 rounded-full px-2"
+            style={{ background: 'transparent', color: '#7a1f2b' }}
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
       ))}
       {saveMessage && (
         <p role="status" className="rounded-2xl px-4 py-3 text-sm font-medium" style={{ background: '#f7f1e7', border: '1px solid #e3d5bd', color: '#5f1620' }}>
@@ -484,9 +640,9 @@ export default function SearchPage() {
           ))}
         </CompactSelect>
 
-        <label className="flex items-center gap-2 rounded-xl glass-pill px-3 py-2 text-sm text-zinc-300">
-          <Navigation className="w-3.5 h-3.5 text-[#7a1f2b]" />
-          <select value={nearSettlement} onChange={(e) => setNearSettlement(e.target.value)} className="bg-transparent focus:outline-none" aria-label="Település">
+        <label className="flex max-w-full items-center gap-2 rounded-xl glass-pill px-3 py-2 text-sm text-zinc-300">
+          <Navigation className="w-3.5 h-3.5 shrink-0 text-[#7a1f2b]" aria-hidden="true" />
+          <select value={nearSettlement} onChange={(e) => setNearSettlement(e.target.value)} className="min-w-0 max-w-[10rem] bg-transparent focus:outline-none" aria-label="Település">
             <option value="">Közelben</option>
             {SETTLEMENTS.map((s) => <option key={s.name} value={s.name}>{s.name}</option>)}
           </select>
@@ -572,6 +728,8 @@ export default function SearchPage() {
                 value={minPrice}
                 onChange={(e) => setMinPrice(e.target.value)}
                 placeholder="0"
+                aria-invalid={!!priceRangeError}
+                aria-describedby={priceRangeError ? 'search-price-error' : undefined}
                 className="w-full px-3 py-2.5 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm transition-all"
               />
             </div>
@@ -582,10 +740,15 @@ export default function SearchPage() {
                 value={maxPrice}
                 onChange={(e) => setMaxPrice(e.target.value)}
                 placeholder="∞"
+                aria-invalid={!!priceRangeError}
+                aria-describedby={priceRangeError ? 'search-price-error' : undefined}
                 className="w-full px-3 py-2.5 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm transition-all"
               />
             </div>
           </div>
+          {priceRangeError && (
+            <p id="search-price-error" role="alert" className="text-sm font-medium text-[#b42318]">{priceRangeError}</p>
+          )}
         </div>
       )}
 
@@ -601,7 +764,7 @@ export default function SearchPage() {
       {/* Results */}
       <div>
         <p role={error ? 'alert' : 'status'} className="text-sm text-zinc-500 mb-4">
-          {error || (nearSettlement && !findSettlement(nearSettlement) ? `„${nearSettlement}” település nem található a listában, ezért a távolságszűrő nem aktív. Válassz települést a listából.` : loading ? 'Keresés…' : totalCount > 60 ? `Első ${listings.length} találat (összesen legalább ${totalCount})` : `${listings.length} hirdetés`)}
+          {error || categoryWarning || (nearSettlement && !findSettlement(nearSettlement) ? `„${nearSettlement}” település nem található a listában, ezért a távolságszűrő nem aktív. Válassz települést a listából.` : loading ? 'Keresés…' : totalCount > 60 ? `Első ${listings.length} találat (összesen legalább ${totalCount})` : `${listings.length} hirdetés`)}
         </p>
         {error && !loading ? (
           <div className="text-center py-16 glass rounded-3xl px-4">
@@ -632,7 +795,7 @@ export default function SearchPage() {
           <div className="text-center py-20 glass rounded-3xl">
             <div className="mx-auto mb-3 flex justify-center"><PiacLogo variant="icon" className="h-14 w-14 rounded-2xl object-cover" /></div>
             <p className="text-zinc-500 text-lg">Nincs találat</p>
-            <p className="text-zinc-600 text-sm mt-1">{minPrice && maxPrice && Number(minPrice) > Number(maxPrice) ? 'A minimumár nem lehet nagyobb a maximumárnál.' : 'Próbálj másik keresőszót vagy szűrőbeállítást.'}</p>
+            <p className="text-zinc-600 text-sm mt-1">{priceRangeError || categoryWarning || 'Próbálj másik keresőszót vagy szűrőbeállítást. Mentheted is a keresést, és jelezzük itt, ha találat érkezik.'}</p>
             {hasActiveFilters && (
               <button onClick={clearFilters} className="mt-4 text-sm text-[#7a1f2b] hover:text-[#7a1f2b]">
                 Szűrők törlése

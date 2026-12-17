@@ -6,9 +6,10 @@ import { Link, RouterContext, useRouterProvider, useRouter } from './lib/router'
 import { SEO_PAGES, seoForRouteWithoutOwnMeta, useSEO, type SEOOptions } from './lib/seo';
 import Layout from './components/Layout';
 import PiacLogo from './components/PiacLogo';
-import ChatWidget from './components/ChatWidget';
 import { LiveWorldStatsProvider } from './contexts/LiveWorldStatsContext';
 
+// A chat-lebegőgomb nem kell az első festéshez: külön chunk, üres fallbackkel.
+const ChatWidget = lazy(() => import('./components/ChatWidget'));
 const IdeaWallPage = lazy(() => import('./pages/IdeaWallPage'));
 const HomePage = lazy(() => import('./pages/HomePage'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
@@ -70,7 +71,7 @@ function PageLoader() {
           className="w-9 h-9 rounded-full border-2 border-[#7a1f2b]/30 border-t-[#7a1f2b] animate-spin"
           aria-hidden
         />
-        <p className="text-sm text-zinc-500">Betöltés…</p>
+        <p className="text-sm text-[#6b5f52]">Betöltés…</p>
       </div>
     </div>
   );
@@ -95,8 +96,8 @@ function NotFoundPage() {
       <h1 className="mt-3 text-3xl font-bold text-[#211d1a]" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>Ez az oldal nem található</h1>
       <p className="mt-3 text-sm text-[#6b5f52]">Lehet, hogy a hirdetés már lejárt, vagy elírtad a címet. Nézz körül a friss hirdetések között.</p>
       <div className="mt-6 flex flex-wrap justify-center gap-3">
-        <Link to="/search" className="rounded-full bg-[#7a1f2b] px-6 py-3 text-sm font-bold text-white hover:bg-[#5f1620]">Hirdetések böngészése</Link>
-        <Link to="/" className="rounded-full border border-[#e3d5bd] bg-[#fffdf8] px-6 py-3 text-sm font-bold text-[#7a1f2b]">Vissza a főoldalra</Link>
+        <Link to="/search" className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#7a1f2b] px-6 py-3 text-sm font-bold text-white hover:bg-[#5f1620] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">Hirdetések böngészése</Link>
+        <Link to="/" className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#e3d5bd] bg-[#fffdf8] px-6 py-3 text-sm font-bold text-[#7a1f2b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">Vissza a főoldalra</Link>
       </div>
     </div>
   );
@@ -184,7 +185,7 @@ function App() {
               const routeSeo = seoForRouteWithoutOwnMeta(router.path);
               return routeSeo ? <RouteSEO config={routeSeo} /> : null;
             })()}
-            <ChatWidget />
+            <Suspense fallback={null}><ChatWidget /></Suspense>
             </LiveWorldStatsProvider>
           </NotificationProvider>
         </SiteCustomizationProvider>

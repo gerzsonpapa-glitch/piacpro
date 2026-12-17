@@ -101,9 +101,59 @@ const BASE_TYPE_LABELS: Record<string, string> = {
   service: 'Szolgáltatás',
 };
 
+/** Az adatbázis listing_type checkjével egyező teljes értékkészlet. */
+export const LISTING_TYPES = [
+  ...Object.keys(BASE_TYPE_LABELS),
+  ...COMMUNITY_TYPES.map((t) => t.type),
+] as const;
+export type ListingTypeValue = (typeof LISTING_TYPES)[number];
+
+const LISTING_TYPE_SET = new Set<string>(LISTING_TYPES);
+
+export function isListingType(value: string | null | undefined): value is ListingTypeValue {
+  return !!value && LISTING_TYPE_SET.has(value);
+}
+
+/** Mentett keresésben szűrőként használható típusok ('community' = minden közösségi). */
+export function isSavedSearchType(value: string | null | undefined): boolean {
+  return value === '' || value === 'regular' || value === 'community' || isCommunityType(value);
+}
+
+/** Ismeretlen / hiányzó típusból biztonságos alapérték (sima hirdetés). */
+export function normalizeListingType(value: string | null | undefined): ListingTypeValue {
+  return isListingType(value) ? value : 'regular';
+}
+
 export function listingTypeLabel(type: string | null | undefined): string {
   if (!type) return 'Hirdetés';
-  return communityTypeMeta(type)?.label ?? BASE_TYPE_LABELS[type] ?? 'Hirdetés';
+  if (type === 'community') return 'Közösségi hirdetések';
+  // Ismeretlen (pl. régi) típust nem mutatunk sima hirdetésként.
+  return communityTypeMeta(type)?.label ?? BASE_TYPE_LABELS[type] ?? 'Ismeretlen típus';
+}
+
+/** Típushoz igazított ár: ingyenesnél mindig 0, érvénytelen összegből 0. */
+export function normalizeCommunityPrice(
+  type: string | null | undefined,
+  price: number | string | null | undefined,
+): number {
+  if (type === 'free') return 0;
+  const amount = Number(price ?? 0);
+  return Number.isFinite(amount) && amount > 0 ? Math.round(amount) : 0;
+}
+
+/**
+ * Közösségi hirdetés típus–ár ellenőrzése. Magyar hibaüzenetet ad vissza,
+ * vagy null-t, ha rendben van. (Az adatbázis free esetén price = 0-t kér.)
+ */
+export function validateCommunityListing(
+  type: string | null | undefined,
+  price: number | string | null | undefined,
+): string | null {
+  if (!isListingType(type)) return 'Válassz hirdetéstípust.';
+  const amount = Number(price ?? 0);
+  if (!Number.isFinite(amount) || amount < 0) return 'Az ár nem lehet negatív vagy érvénytelen.';
+  if (type === 'free' && amount !== 0) return 'Ingyen elvihető hirdetésnél az ár mindig 0 Ft.';
+  return null;
 }
 
 /**
@@ -116,7 +166,7 @@ export function communityPriceLabel(
   price: number | null | undefined,
   formatPrice: (n: number) => string,
 ): string {
-  const amount = Number(price ?? 0);
+  const amount = normalizeCommunityPrice(type, price);
   switch (type) {
     case 'free':
       return 'Ingyenes';
@@ -196,7 +246,7 @@ export const SAFE_MEETING_TIPS: string[] = [
 
 /** Általános, településhez kötött találkozási hely-javaslatok (nem konkrét címek). */
 export function safeMeetingPlaces(settlement?: string | null): string[] {
-  const town = settlement?.trim();
+  const town = settlement?.replace(/\s+/g, ' ').trim().slice(0, 80);
   const prefix = town ? `${town} — ` : '';
   return [
     `${prefix}rendőrőrs vagy önkormányzat előtti nyilvános tér`,
@@ -213,21 +263,28 @@ export interface GeoPoint {
 }
 
 export interface ListingPointLike {
-  lat?: number | null;
-  lng?: number | null;
-  latitude?: number | null;
-  longitude?: number | null;
+  lat?: number | string | null;
+  lng?: number | string | null;
+  latitude?: number | string | null;
+  longitude?: number | string | null;
   settlement?: string | null;
   location?: string | null;
 }
 
+function validPoint(lat: unknown, lng: unknown): GeoPoint | null {
+  const la = Number(lat);
+  const ln = Number(lng);
+  // A (0, 0) jellemzően hiányzó koordináta, nem valós hely.
+  if (!Number.isFinite(la) || !Number.isFinite(ln)) return null;
+  if (la < -90 || la > 90 || ln < -180 || ln > 180) return null;
+  if (la === 0 && ln === 0) return null;
+  return { lat: la, lng: ln };
+}
+
 /** Hirdetés településszintű pontja: tárolt koordináta, különben településnév. */
 export function listingPoint(listing: ListingPointLike): GeoPoint | null {
-  const lat = listing.latitude ?? listing.lat;
-  const lng = listing.longitude ?? listing.lng;
-  if (typeof lat === 'number' && typeof lng === 'number' && Number.isFinite(lat) && Number.isFinite(lng)) {
-    return { lat, lng };
-  }
+  const stored = validPoint(listing.latitude ?? listing.lat, listing.longitude ?? listing.lng);
+  if (stored) return stored;
   const bySettlement = listing.settlement ? findSettlement(listing.settlement) : undefined;
   if (bySettlement) return { lat: bySettlement.lat, lng: bySettlement.lng };
   if (listing.location) {
@@ -246,6 +303,7 @@ export function listingSettlementName(listing: ListingPointLike): string | null 
 }
 
 export function nearestSettlement(point: GeoPoint): { settlement: Settlement; km: number } | null {
+  if (!validPoint(point?.lat, point?.lng)) return null;
   let best: { settlement: Settlement; km: number } | null = null;
   for (const settlement of SETTLEMENTS) {
     const km = distanceKm(point, settlement);
@@ -258,13 +316,14 @@ export function settlementsWithin(
   center: GeoPoint,
   radiusKm: number,
 ): Array<{ settlement: Settlement; km: number }> {
+  if (!validPoint(center?.lat, center?.lng) || !Number.isFinite(radiusKm) || radiusKm < 0) return [];
   return SETTLEMENTS.map((settlement) => ({ settlement, km: distanceKm(center, settlement) }))
     .filter(({ km }) => km <= radiusKm)
     .sort((a, b) => a.km - b.km);
 }
 
 export function distanceLabel(km: number): string {
-  if (!Number.isFinite(km)) return '';
+  if (!Number.isFinite(km) || km < 0) return '';
   if (km < 1) return 'helyben';
   return `kb. ${Math.round(km)} km`;
 }
@@ -314,28 +373,37 @@ export const DEFAULT_NOTIFICATION_PREFS: NotificationPrefs = {
 const PREFS_KEY = 'piacpro:notification-prefs:v1';
 export const NOTIFICATION_PREFS_EVENT = 'piacpro:notification-prefs-changed';
 
+/** Sérült / részleges tárolt beállításból is biztonságos értékkészlet. */
+export function normalizeNotificationPrefs(input: unknown): NotificationPrefs {
+  const parsed = (input && typeof input === 'object' ? input : {}) as Partial<NotificationPrefs>;
+  return {
+    savedSearch: parsed.savedSearch !== false,
+    priceDrop: parsed.priceDrop !== false,
+    messages: parsed.messages !== false,
+    community: parsed.community === true,
+    emailDigest: parsed.emailDigest === 'daily' || parsed.emailDigest === 'weekly' ? parsed.emailDigest : 'off',
+  };
+}
+
 export function loadNotificationPrefs(): NotificationPrefs {
   try {
     const raw = localStorage.getItem(PREFS_KEY);
     if (!raw) return { ...DEFAULT_NOTIFICATION_PREFS };
-    const parsed = JSON.parse(raw) as Partial<NotificationPrefs>;
-    return {
-      savedSearch: parsed.savedSearch !== false,
-      priceDrop: parsed.priceDrop !== false,
-      messages: parsed.messages !== false,
-      community: parsed.community === true,
-      emailDigest: parsed.emailDigest === 'daily' || parsed.emailDigest === 'weekly' ? parsed.emailDigest : 'off',
-    };
+    return normalizeNotificationPrefs(JSON.parse(raw));
   } catch {
     return { ...DEFAULT_NOTIFICATION_PREFS };
   }
 }
 
-export function saveNotificationPrefs(prefs: NotificationPrefs): void {
+/** Visszaadja, sikerült-e tartósan elmenteni (privát módban nem feltétlenül). */
+export function saveNotificationPrefs(prefs: NotificationPrefs): boolean {
+  const normalized = normalizeNotificationPrefs(prefs);
   try {
-    localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
-    window.dispatchEvent(new CustomEvent(NOTIFICATION_PREFS_EVENT, { detail: prefs }));
+    localStorage.setItem(PREFS_KEY, JSON.stringify(normalized));
+    window.dispatchEvent(new CustomEvent(NOTIFICATION_PREFS_EVENT, { detail: normalized }));
+    return true;
   } catch {
     // Privát mód / betelt tároló: a beállítás ilyenkor csak erre a munkamenetre él.
+    return false;
   }
 }

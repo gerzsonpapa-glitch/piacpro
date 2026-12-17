@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react';
-import { Bell, Bookmark, Trash2, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Bell, BellOff, Bookmark, Pause, Play, Trash2, X } from 'lucide-react';
 import {
-  loadNotificationPrefs, saveNotificationPrefs, type NotificationPrefs,
+  loadNotificationPrefs, saveNotificationPrefs, NOTIFICATION_PREFS_EVENT,
+  type NotificationPrefs,
 } from '../lib/community';
 import {
   listPriceAlerts, listSavedSearches, removePriceAlert, removeSavedSearch,
-  savedSearchUrl, SAVED_SEARCH_EVENT, type PriceAlert, type SavedSearch,
+  savedSearchUrl, togglePriceAlertActive, toggleSavedSearchNotify,
+  SAVED_SEARCH_EVENT, type PriceAlert, type SavedSearch,
 } from '../lib/savedSearch';
 import { formatPrice } from '../lib/utils';
 import { useRouter } from '../lib/router';
@@ -16,19 +18,36 @@ const BURGUNDY = '#7a1f2b';
 const INK = '#211d1a';
 const LINE = '#e3d5bd';
 const CREAM = '#f7f1e7';
+const MUTED = '#6b5f52';
 const SERIF = "Georgia, 'Times New Roman', serif";
 
 const PREF_ROWS: Array<{ key: keyof Omit<NotificationPrefs, 'emailDigest'>; label: string; hint: string }> = [
-  { key: 'savedSearch', label: 'Mentett keresés találata', hint: 'Szólunk, ha új hirdetés érkezik a mentett keresésedre.' },
-  { key: 'priceDrop', label: 'Árcsökkenés', hint: 'Szólunk, ha a figyelt hirdetés ára a célár alá megy.' },
+  { key: 'savedSearch', label: 'Mentett keresés találata', hint: 'A felületen jelezzük, ha új hirdetés érkezik a mentett keresésedre.' },
+  { key: 'priceDrop', label: 'Árcsökkenés', hint: 'A felületen jelezzük, ha a figyelt ár a célár alá megy.' },
   { key: 'messages', label: 'Új üzenet', hint: 'Értesítés új chatüzenetről.' },
   { key: 'community', label: 'Közösségi hirdetések', hint: 'Ingyenes, csere és segítség a környékeden.' },
 ];
 
+function Switch({ on }: { on: boolean }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="relative h-6 w-11 shrink-0 rounded-full transition-colors"
+      style={{ background: on ? BURGUNDY : '#d8c9a8' }}
+    >
+      <span
+        className="absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all"
+        style={{ left: on ? 22 : 2 }}
+      />
+    </span>
+  );
+}
+
 /**
  * Értesítési alapok: beállítások + mentett keresések + áralertek egy helyen.
- * A beállítások egyelőre ezen az eszközön (localStorage) élnek; e-mail /
- * push küldés csak a Supabase-migráció és külön hozzájárulás után indul.
+ * A beállítások egyelőre ezen az eszközön (localStorage) élnek, bejelentkezve
+ * best-effort szinkronnal; e-mail / push küldés csak külön backend és
+ * hozzájárulás után indul, addig a jelzés a felületen jelenik meg.
  */
 export default function NotificationsPanel() {
   const { navigate } = useRouter();
@@ -37,6 +56,9 @@ export default function NotificationsPanel() {
   const [prefs, setPrefs] = useState<NotificationPrefs>(() => loadNotificationPrefs());
   const [searches, setSearches] = useState<SavedSearch[]>([]);
   const [alerts, setAlerts] = useState<PriceAlert[]>([]);
+  const [message, setMessage] = useState('');
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
 
   function refresh() {
     setSearches(listSavedSearches());
@@ -45,24 +67,35 @@ export default function NotificationsPanel() {
 
   useEffect(() => {
     refresh();
+    const onPrefs = () => setPrefs(loadNotificationPrefs());
     window.addEventListener(SAVED_SEARCH_EVENT, refresh);
-    return () => window.removeEventListener(SAVED_SEARCH_EVENT, refresh);
+    window.addEventListener(NOTIFICATION_PREFS_EVENT, onPrefs);
+    return () => {
+      window.removeEventListener(SAVED_SEARCH_EVENT, refresh);
+      window.removeEventListener(NOTIFICATION_PREFS_EVENT, onPrefs);
+    };
   }, []);
 
   useEffect(() => {
     if (!open) return;
     refresh();
+    setMessage('');
+    closeRef.current?.focus();
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [open]);
 
-  function updatePrefs(next: NotificationPrefs) {
+  async function updatePrefs(next: NotificationPrefs) {
     setPrefs(next);
-    saveNotificationPrefs(next);
-    // Best-effort szinkron; ha a migráció még nem futott, csendben kimarad.
+    const persisted = saveNotificationPrefs(next);
+    if (!persisted) {
+      setMessage('A beállítást nem sikerült tartósan elmenteni ezen az eszközön.');
+      return;
+    }
+    // Best-effort szinkron; ha a migráció még nem futott, jelezzük, nem hallgatjuk el.
     if (user) {
-      void supabase.from('notification_preferences').upsert({
+      const { error } = await supabase.from('notification_preferences').upsert({
         user_id: user.id,
         saved_search: next.savedSearch,
         price_drop: next.priceDrop,
@@ -71,10 +104,59 @@ export default function NotificationsPanel() {
         email_digest: next.emailDigest,
         updated_at: new Date().toISOString(),
       });
+      setMessage(error
+        ? 'A beállítás ezen az eszközön elmentődött, a fiókodba most nem sikerült szinkronizálni.'
+        : '');
+    } else {
+      setMessage('');
     }
   }
 
-  const badgeCount = searches.length + alerts.filter((a) => a.active).length;
+  function syncNote(synced: boolean, persisted: boolean): string {
+    if (!persisted) return 'Nem sikerült tartósan elmenteni ezen az eszközön.';
+    if (user && !synced) return 'Ezen az eszközön kész, a fiókodba most nem sikerült szinkronizálni.';
+    return '';
+  }
+
+  async function handleToggleSearch(search: SavedSearch) {
+    if (busyId) return;
+    setBusyId(search.id);
+    const { synced, persisted } = await toggleSavedSearchNotify(search.id, !search.notify, user?.id);
+    refresh();
+    setBusyId(null);
+    setMessage(syncNote(synced, persisted));
+  }
+
+  async function handleRemoveSearch(search: SavedSearch) {
+    if (busyId) return;
+    setBusyId(search.id);
+    const { synced, persisted } = await removeSavedSearch(search.id, user?.id);
+    refresh();
+    setBusyId(null);
+    setMessage(syncNote(synced, persisted) || `Mentett keresés törölve: ${search.name}`);
+  }
+
+  async function handleToggleAlert(alert: PriceAlert) {
+    if (busyId) return;
+    setBusyId(alert.id);
+    const { synced, persisted } = await togglePriceAlertActive(alert.id, !alert.active, user?.id);
+    refresh();
+    setBusyId(null);
+    setMessage(syncNote(synced, persisted));
+  }
+
+  async function handleRemoveAlert(alert: PriceAlert) {
+    if (busyId) return;
+    setBusyId(alert.id);
+    const { synced, persisted } = await removePriceAlert(alert.id, user?.id);
+    refresh();
+    setBusyId(null);
+    setMessage(syncNote(synced, persisted) || `Árfigyelés törölve: ${alert.title}`);
+  }
+
+  // Csak az aktív jelzések számítanak: kikapcsolt keresés/figyelés nem növeli a számot.
+  const badgeCount =
+    searches.filter((s) => s.notify).length + alerts.filter((a) => a.active).length;
 
   return (
     <>
@@ -82,13 +164,15 @@ export default function NotificationsPanel() {
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        aria-label={badgeCount ? `Értesítések és mentett keresések (${badgeCount})` : 'Értesítések és mentett keresések'}
+        aria-haspopup="dialog"
+        aria-label={badgeCount ? `Értesítések és mentett keresések (${badgeCount} aktív)` : 'Értesítések és mentett keresések'}
         className="fixed bottom-[9.25rem] left-3 z-40 flex h-12 w-12 items-center justify-center rounded-full shadow-lg sm:bottom-20 sm:left-5"
         style={{ background: '#fffdf8', border: `1px solid ${LINE}`, color: BURGUNDY }}
       >
         <Bell className="h-5 w-5" aria-hidden="true" />
         {badgeCount > 0 && (
           <span
+            aria-hidden="true"
             className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-bold text-white"
             style={{ background: BURGUNDY }}
           >
@@ -101,21 +185,28 @@ export default function NotificationsPanel() {
         <div
           role="dialog"
           aria-label="Értesítések és mentett keresések"
-          className="fixed bottom-[13.25rem] left-3 z-40 max-h-[min(68vh,calc(100dvh-14.25rem))] w-[min(92vw,390px)] overflow-y-auto rounded-3xl p-5 shadow-2xl sm:bottom-36 sm:left-5 sm:max-h-[min(68vh,calc(100dvh-10rem))]"
+          className="fixed bottom-[13.25rem] left-3 right-3 z-40 max-h-[min(68vh,calc(100dvh-14.25rem))] overflow-y-auto rounded-3xl p-5 shadow-2xl sm:bottom-36 sm:left-5 sm:right-auto sm:w-[390px] sm:max-h-[min(68vh,calc(100dvh-10rem))]"
           style={{ background: '#fffdf8', border: `1px solid ${LINE}`, color: INK }}
         >
           <div className="flex items-start justify-between gap-3">
             <h2 className="text-xl" style={{ fontFamily: SERIF }}>Értesítések</h2>
             <button
+              ref={closeRef}
               type="button"
               onClick={() => setOpen(false)}
               aria-label="Értesítések bezárása"
-              className="rounded-full p-1.5"
+              className="min-h-10 min-w-10 rounded-full p-2.5"
               style={{ background: CREAM, color: '#5f1620' }}
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
+
+          {message && (
+            <p role="status" className="mt-3 rounded-2xl px-4 py-3 text-sm font-medium" style={{ background: CREAM, border: `1px solid ${LINE}`, color: '#5f1620' }}>
+              {message}
+            </p>
+          )}
 
           <div className="mt-4 space-y-2">
             {PREF_ROWS.map(({ key, label, hint }) => (
@@ -124,43 +215,36 @@ export default function NotificationsPanel() {
                 type="button"
                 role="switch"
                 aria-checked={prefs[key]}
-                onClick={() => updatePrefs({ ...prefs, [key]: !prefs[key] })}
-                className="flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-left"
+                aria-label={`${label}: ${prefs[key] ? 'bekapcsolva' : 'kikapcsolva'}`}
+                onClick={() => void updatePrefs({ ...prefs, [key]: !prefs[key] })}
+                className="flex min-h-11 w-full items-center gap-3 rounded-2xl px-4 py-3 text-left"
                 style={{ background: CREAM, border: `1px solid ${LINE}` }}
               >
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-bold">{label}</span>
-                  <span className="block text-xs" style={{ color: '#6b5f52' }}>{hint}</span>
+                  <span className="block text-xs" style={{ color: MUTED }}>{hint}</span>
                 </span>
-                <span
-                  aria-hidden="true"
-                  className="relative h-6 w-11 shrink-0 rounded-full transition-colors"
-                  style={{ background: prefs[key] ? BURGUNDY : '#d8c9a8' }}
-                >
-                  <span
-                    className="absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all"
-                    style={{ left: prefs[key] ? 22 : 2 }}
-                  />
-                </span>
+                <Switch on={prefs[key]} />
               </button>
             ))}
 
-            <label className="block rounded-2xl px-4 py-3" style={{ background: CREAM, border: `1px solid ${LINE}` }}>
-              <span className="block text-sm font-bold">E-mail összefoglaló</span>
-              <span className="mb-2 block text-xs" style={{ color: '#6b5f52' }}>
-                Csak akkor küldünk e-mailt, ha itt bekapcsolod.
+            <div className="rounded-2xl px-4 py-3" style={{ background: CREAM, border: `1px solid ${LINE}` }}>
+              <label htmlFor="notification-email-digest" className="block text-sm font-bold">E-mail összefoglaló</label>
+              <span className="mb-2 block text-xs" style={{ color: MUTED }}>
+                Előkészítés: e-mailt még nem küldünk. Ha elindul, csak az itt bekapcsolt összefoglalót kapod.
               </span>
               <select
+                id="notification-email-digest"
                 value={prefs.emailDigest}
-                onChange={(e) => updatePrefs({ ...prefs, emailDigest: e.target.value as NotificationPrefs['emailDigest'] })}
-                className="w-full rounded-xl px-3 py-2 text-sm focus:outline-none"
+                onChange={(e) => void updatePrefs({ ...prefs, emailDigest: e.target.value as NotificationPrefs['emailDigest'] })}
+                className="min-h-11 w-full rounded-xl px-3 py-2 text-sm focus:outline-none"
                 style={{ background: '#fffdf8', border: `1px solid ${LINE}`, color: INK }}
               >
                 <option value="off">Kikapcsolva</option>
                 <option value="daily">Naponta egyszer</option>
                 <option value="weekly">Hetente egyszer</option>
               </select>
-            </label>
+            </div>
           </div>
 
           <h3 className="mt-5 flex items-center gap-2 font-bold" style={{ fontFamily: SERIF }}>
@@ -170,20 +254,42 @@ export default function NotificationsPanel() {
           {searches.length ? (
             <ul className="mt-2 space-y-2">
               {searches.map((search) => (
-                <li key={search.id} className="flex items-center gap-2 rounded-2xl px-3 py-2.5" style={{ background: CREAM, border: `1px solid ${LINE}` }}>
+                <li key={search.id} className="flex items-center gap-1.5 rounded-2xl px-3 py-2" style={{ background: CREAM, border: `1px solid ${LINE}`, opacity: search.notify ? 1 : 0.75 }}>
                   <button
                     type="button"
                     onClick={() => { setOpen(false); navigate(savedSearchUrl(search)); }}
-                    className="min-w-0 flex-1 truncate text-left text-sm font-semibold"
+                    className="min-h-11 min-w-0 flex-1 text-left"
                     style={{ background: 'transparent', color: INK }}
+                    title={search.name}
                   >
-                    {search.name}
+                    <span className="block truncate text-sm font-semibold">{search.name}</span>
+                    <span className="block text-xs" style={{ color: MUTED }}>
+                      {search.notify ? 'Jelzés bekapcsolva' : 'Jelzés kikapcsolva'}
+                      {search.minPrice || search.maxPrice
+                        ? ` · ${search.minPrice ? `${Number(search.minPrice).toLocaleString('hu-HU')} Ft-tól` : ''}${search.minPrice && search.maxPrice ? ' ' : ''}${search.maxPrice ? `${Number(search.maxPrice).toLocaleString('hu-HU')} Ft alatt` : ''}`
+                        : ''}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={search.notify}
+                    aria-label={`Jelzés ${search.notify ? 'kikapcsolása' : 'bekapcsolása'}: ${search.name}`}
+                    disabled={busyId === search.id}
+                    onClick={() => void handleToggleSearch(search)}
+                    className="flex min-h-11 min-w-11 items-center justify-center rounded-full disabled:opacity-50"
+                    style={{ background: 'transparent', color: BURGUNDY }}
+                  >
+                    {search.notify
+                      ? <Bell className="h-4 w-4" aria-hidden="true" />
+                      : <BellOff className="h-4 w-4" aria-hidden="true" />}
                   </button>
                   <button
                     type="button"
                     aria-label={`Mentett keresés törlése: ${search.name}`}
-                    onClick={() => { void removeSavedSearch(search.id, user?.id).then(refresh); }}
-                    className="rounded-full p-1.5"
+                    disabled={busyId === search.id}
+                    onClick={() => void handleRemoveSearch(search)}
+                    className="flex min-h-11 min-w-11 items-center justify-center rounded-full disabled:opacity-50"
                     style={{ background: 'transparent', color: BURGUNDY }}
                   >
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
@@ -192,34 +298,63 @@ export default function NotificationsPanel() {
               ))}
             </ul>
           ) : (
-            <p className="mt-2 text-sm" style={{ color: '#6b5f52' }}>
-              Még nincs mentett keresésed. A keresőoldalon a „Keresés mentése” gombbal tudsz menteni.
-            </p>
+            <div className="mt-2">
+              <p className="text-sm" style={{ color: MUTED }}>
+                Még nincs mentett keresésed. A keresőoldalon a „Keresés mentése” gombbal tudsz menteni.
+              </p>
+              <button
+                type="button"
+                onClick={() => { setOpen(false); navigate('/search'); }}
+                className="mt-2 min-h-11 rounded-full px-4 py-2 text-sm font-bold text-white"
+                style={{ background: BURGUNDY }}
+              >
+                Keresés indítása
+              </button>
+            </div>
           )}
 
           <h3 className="mt-5 font-bold" style={{ fontFamily: SERIF }}>Árfigyeléseim</h3>
           {alerts.length ? (
             <ul className="mt-2 space-y-2">
               {alerts.map((alert) => (
-                <li key={alert.id} className="flex items-center gap-2 rounded-2xl px-3 py-2.5" style={{ background: CREAM, border: `1px solid ${LINE}` }}>
+                <li key={alert.id} className="flex items-center gap-1.5 rounded-2xl px-3 py-2" style={{ background: CREAM, border: `1px solid ${LINE}`, opacity: alert.active ? 1 : 0.75 }}>
                   <button
                     type="button"
-                    disabled={!alert.listingId}
-                    onClick={() => { if (alert.listingId) { setOpen(false); navigate(`/listing/${alert.listingId}`); } }}
-                    className="min-w-0 flex-1 text-left text-sm"
+                    onClick={() => {
+                      setOpen(false);
+                      navigate(alert.listingId
+                        ? `/listing/${alert.listingId}`
+                        : `/search?q=${encodeURIComponent(alert.query)}&maxPrice=${alert.targetPrice}`);
+                    }}
+                    className="min-h-11 min-w-0 flex-1 text-left"
                     style={{ background: 'transparent', color: INK }}
+                    title={alert.title}
                   >
-                    <span className="block truncate font-semibold">{alert.title}</span>
-                    <span className="block text-xs" style={{ color: '#6b5f52' }}>
-                      Szólj, ha {formatPrice(alert.targetPrice)} alá megy
-                      {alert.lastSeenPrice != null ? ` · most: ${formatPrice(alert.lastSeenPrice)}` : ''}
+                    <span className="block truncate text-sm font-semibold">{alert.title}</span>
+                    <span className="block text-xs" style={{ color: MUTED }}>
+                      {alert.active ? 'Aktív' : 'Szünetel'} · szólj, ha {formatPrice(alert.targetPrice)} alá megy
+                      {alert.lastSeenPrice != null ? ` · utoljára látott ár: ${formatPrice(alert.lastSeenPrice)}` : ''}
                     </span>
                   </button>
                   <button
                     type="button"
+                    aria-pressed={!alert.active}
+                    aria-label={`Árfigyelés ${alert.active ? 'szüneteltetése' : 'folytatása'}: ${alert.title}`}
+                    disabled={busyId === alert.id}
+                    onClick={() => void handleToggleAlert(alert)}
+                    className="flex min-h-11 min-w-11 items-center justify-center rounded-full disabled:opacity-50"
+                    style={{ background: 'transparent', color: BURGUNDY }}
+                  >
+                    {alert.active
+                      ? <Pause className="h-4 w-4" aria-hidden="true" />
+                      : <Play className="h-4 w-4" aria-hidden="true" />}
+                  </button>
+                  <button
+                    type="button"
                     aria-label={`Árfigyelés törlése: ${alert.title}`}
-                    onClick={() => { void removePriceAlert(alert.id, user?.id).then(refresh); }}
-                    className="rounded-full p-1.5"
+                    disabled={busyId === alert.id}
+                    onClick={() => void handleRemoveAlert(alert)}
+                    className="flex min-h-11 min-w-11 items-center justify-center rounded-full disabled:opacity-50"
                     style={{ background: 'transparent', color: BURGUNDY }}
                   >
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
@@ -228,14 +363,24 @@ export default function NotificationsPanel() {
               ))}
             </ul>
           ) : (
-            <p className="mt-2 text-sm" style={{ color: '#6b5f52' }}>
-              Még nincs árfigyelésed. Keresésnél megadhatod, milyen ár alatt szóljunk.
-            </p>
+            <div className="mt-2">
+              <p className="text-sm" style={{ color: MUTED }}>
+                Még nincs árfigyelésed. Keresésnél vagy egy hirdetés oldalán megadhatod, milyen ár alatt szóljunk.
+              </p>
+              <button
+                type="button"
+                onClick={() => { setOpen(false); navigate('/search'); }}
+                className="mt-2 min-h-11 rounded-full px-4 py-2 text-sm font-bold text-white"
+                style={{ background: BURGUNDY }}
+              >
+                Hirdetések böngészése
+              </button>
+            </div>
           )}
 
-          <p className="mt-4 text-xs leading-relaxed" style={{ color: '#6b5f52' }}>
+          <p className="mt-4 text-xs leading-relaxed" style={{ color: MUTED }}>
             A beállítások és mentések ezen az eszközön tárolódnak{user ? ', bejelentkezve a fiókodba is szinkronizáljuk őket' : ''}.
-            Reklámot sosem küldünk.
+            A jelzés egyelőre a felületen jelenik meg; e-mailt és push értesítést még nem küldünk. Reklámot sosem küldünk.
           </p>
         </div>
       )}

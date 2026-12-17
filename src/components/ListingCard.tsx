@@ -7,7 +7,7 @@ import type { Listing } from '../lib/types';
 
 const statusLabel: Record<string, { text: string; cls: string }> = {
   sold: { text: 'Elkelt', cls: 'bg-[#7a1f2b] text-white border-[#7a1f2b]' },
-  ended: { text: 'Lezárult', cls: 'bg-zinc-500/20 text-zinc-400 border-zinc-500/30' },
+  ended: { text: 'Lezárult', cls: 'bg-[#f3e7cf] text-[#4a4239] border-[#e3d5bd]' },
 };
 
 export default function ListingCard({ listing, priority = false, distanceKm }: { listing: Listing; priority?: boolean; distanceKm?: number }) {
@@ -23,9 +23,10 @@ export default function ListingCard({ listing, priority = false, distanceKm }: {
 
   return (
     <button
+      type="button"
       onClick={() => navigate(href)}
       aria-label={`${listing.title} — ${priceText}`}
-      className="piac-listing-card group text-left w-full overflow-hidden relative"
+      className="piac-listing-card group text-left w-full min-w-0 overflow-hidden relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2"
       style={{
         borderRadius: '18px',
         background: '#fffdf8',
@@ -48,15 +49,15 @@ export default function ListingCard({ listing, priority = false, distanceKm }: {
     >
       <div className="relative aspect-[16/10] overflow-hidden" style={{ background: '#f3e7cf' }}>
         {imageUrl ? (
-          <img src={optimizedUrl} alt={listing.title}
+          <img src={optimizedUrl} alt="" aria-hidden="true" width={640} height={400}
             loading={priority ? 'eager' : 'lazy'}
             decoding={priority ? 'sync' : 'async'}
             fetchPriority={priority ? 'high' : 'low'}
             sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-            className={`absolute inset-0 block h-full w-full object-cover group-hover:scale-[1.07] transition-transform duration-600 ease-out ${status ? 'opacity-55 grayscale-[50%]' : ''}`} />
+            className={`absolute inset-0 block h-full w-full object-cover group-hover:scale-[1.07] transition-transform duration-500 ease-out ${status ? 'opacity-55 grayscale-[50%]' : ''}`} />
         ) : (
           <div className="w-full h-full flex items-center justify-center">
-            <svg className="w-12 h-12 opacity-20 text-zinc-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg aria-hidden="true" className="w-12 h-12 text-[#c9b48c]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
             </svg>
           </div>
@@ -102,13 +103,13 @@ export default function ListingCard({ listing, priority = false, distanceKm }: {
         {listing.is_favorited && (
           <div className="absolute top-2.5 right-2.5 w-7 h-7 rounded-full flex items-center justify-center"
             style={{ background: 'rgba(255,253,248,0.92)', backdropFilter: 'blur(12px)', border: '1px solid #e3d5bd' }}>
-            <Heart className="w-3.5 h-3.5 text-red-400 fill-red-400" />
+            <Heart aria-hidden="true" className="w-3.5 h-3.5 text-[#7a1f2b] fill-[#7a1f2b]" />
           </div>
         )}
 
         {/* Views badge — bottom right on hover */}
         {listing.views > 0 && (
-          <div className="absolute bottom-2 right-2 flex items-center gap-1 px-1.5 py-0.5 rounded-lg text-[9px] text-zinc-400 opacity-0 group-hover:opacity-100 transition-opacity"
+          <div className="absolute bottom-2 right-2 flex items-center gap-1 px-1.5 py-0.5 rounded-lg text-[11px] font-medium text-[#6b5f52] opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity"
             style={{ background: 'rgba(255,253,248,0.92)', backdropFilter: 'blur(8px)' }}>
             <Eye className="w-2.5 h-2.5" />{listing.views}
           </div>
@@ -116,19 +117,19 @@ export default function ListingCard({ listing, priority = false, distanceKm }: {
       </div>
 
       <div className="p-3.5 sm:p-4">
-        <h3 className="font-semibold line-clamp-2 sm:min-h-[2.6em] text-[15px] leading-snug transition-colors duration-200"
+        <h3 className="font-semibold line-clamp-2 sm:min-h-[2.6em] text-[15px] leading-snug transition-colors duration-200 [overflow-wrap:anywhere]"
           style={{ textShadow: 'none', fontFamily: "Georgia, 'Times New Roman', serif", color: '#211d1a' }}
           onMouseEnter={e => (e.currentTarget.style.color = '#7a1f2b')}
           onMouseLeave={e => (e.currentTarget.style.color = '')}>
           {listing.title}
         </h3>
-        <div className="flex items-baseline gap-2 mt-1.5">
-          <p className={`font-black text-lg leading-tight ${status ? 'text-zinc-600' : 'text-[#7a1f2b]'}`}
+        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 mt-1.5 min-w-0">
+          <p className={`font-black text-lg leading-tight [overflow-wrap:anywhere] ${status ? 'text-[#6b5f52]' : 'text-[#7a1f2b]'}`}
             style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>
             {priceText}
           </p>
           {isAuction && listing.auction && listing.auction.bid_count > 0 && (
-            <span className="text-[11px] text-zinc-600 font-medium">{listing.auction.bid_count} licit</span>
+            <span className="text-[11px] text-[#6b5f52] font-medium">{listing.auction.bid_count} licit</span>
           )}
           {listing.negotiable && !isAuction && !isCommunity && (
             <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md"
@@ -137,21 +138,21 @@ export default function ListingCard({ listing, priority = false, distanceKm }: {
             </span>
           )}
         </div>
-        <div className="flex items-center justify-between mt-2.5 text-zinc-600 text-[11px]">
+        <div className="flex items-center justify-between gap-2 mt-2.5 text-[#6b5f52] text-[11px]">
           {listing.location && (
             <span className="flex items-center gap-1 mr-2 min-w-0">
-              <MapPin className="w-3 h-3 flex-shrink-0 text-zinc-700" />
-              <span className="text-zinc-500 break-words">
+              <MapPin aria-hidden="true" className="w-3 h-3 flex-shrink-0 text-[#7a1f2b]" />
+              <span className="text-[#6b5f52] [overflow-wrap:anywhere]">
                 {listing.settlement || listing.location}
                 {distanceKm != null && Number.isFinite(distanceKm) ? ` · ${distanceLabel(distanceKm)}` : ''}
               </span>
             </span>
           )}
-          <span className="flex-shrink-0 ml-auto text-zinc-600">{formatRelativeTime(listing.created_at)}</span>
+          <span className="flex-shrink-0 ml-auto text-[#6b5f52]">{formatRelativeTime(listing.created_at)}</span>
         </div>
         {listing.seller && (
           <div className="mt-2 flex items-center gap-2">
-            <span className="min-w-0 truncate text-[11px] font-semibold text-zinc-600">
+            <span className="min-w-0 truncate text-[11px] font-semibold text-[#4a4239]">
               {listing.seller.full_name || listing.seller.username || 'PiacPro-tag'}
             </span>
             <VerifiedBadge profile={listing.seller} />

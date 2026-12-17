@@ -3,7 +3,10 @@
      a Supabase "sitemap" Edge Function dinamikus listáját adja (hirdetések,
      aukciók, termelők, vállalkozások). A két statikus listát tartsd szinkronban:
      itt és supabase/functions/sitemap/index.ts STATIC_PAGES részében.
-     Rejtett modul (bolt/adomány/fórum/védelem) szándékosan nincs benne. -->
+     Rejtett modul (bolt/adomány/fórum/védelem) szándékosan nincs benne.
+     Ellenőrizve 2026-12-17-én: csak nyilvános, indexelhető útvonalak
+     szerepelnek, és a lista egyezik az Edge Function STATIC_PAGES
+     részével. Bejelentkezéshez kötött vagy noindex oldal ide nem kerülhet. -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://piacpro.hu/</loc>

@@ -18,6 +18,7 @@ Disallow: /profile
 Disallow: /vallalkozasom
 Disallow: /vallalkozas-regisztracio
 Disallow: /producers/apply
+Disallow: /producers/*/edit
 
 # Rejtett modulok (átirányítanak; keresőben nem ígérjük őket)
 Disallow: /shops

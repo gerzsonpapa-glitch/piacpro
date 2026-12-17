@@ -353,6 +353,10 @@ export default function Footer() {
                   className="flex min-h-[36px] items-center gap-1.5 rounded-lg text-[#5c5145] hover:text-[#7a1f2b] text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]">
                   <Mail className="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true" />support@piacpro.hu
                 </a>
+                <p className="text-xs text-[#6b5f52] leading-relaxed">
+                  Kérdés, panasz vagy bejelentés esetén írd le röviden, miről van
+                  szó, és ha hirdetésről van szó, add meg a címét vagy linkjét is.
+                </p>
               </li>
               <li className="pt-1">
                 <p className="text-xs font-semibold uppercase tracking-widest text-[#5c5145] mb-2">Facebook csoportok</p>

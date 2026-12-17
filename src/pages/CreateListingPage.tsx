@@ -13,7 +13,7 @@ import {
 import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
 import { markChecklistItem } from '../lib/userOnboarding';
 import { SETTLEMENTS, findSettlement } from '../lib/settlements';
-import { COMMUNITY_TYPES, communityTypeMeta, isCommunityType } from '../lib/community';
+import { COMMUNITY_TYPES, communityTypeMeta, isCommunityType, validateCommunityListing } from '../lib/community';
 import { SafeMeetingCard } from '../components/VerifiedBadge';
 import { hungarianCategoryLabel } from '../lib/categoryLabels';
 
@@ -292,13 +292,14 @@ export default function CreateListingPage() {
       return;
     }
 
-    setLoading(true);
     // Ingyenes hirdetésnél az ár mindig 0 Ft.
     const finalPrice = listingType === 'free' ? 0 : price.trim() === '' ? 0 : Number(price);
-    if (!Number.isFinite(finalPrice) || finalPrice < 0 || !Number.isInteger(finalPrice)) {
-      showToast('error', 'Érvénytelen ár', 'Adj meg egész forintösszeget (üresen hagyva ingyenes).');
+    const typeError = validateCommunityListing(listingType, finalPrice);
+    if (typeError || !Number.isFinite(finalPrice) || finalPrice < 0 || !Number.isInteger(finalPrice)) {
+      showToast('error', 'Érvénytelen ár', typeError ?? 'Adj meg egész forintösszeget (üresen hagyva ingyenes).');
       return;
     }
+    setLoading(true);
     const finalCategoryId = categoryId || null;
     const settlement = findSettlement(locationCity.trim());
 

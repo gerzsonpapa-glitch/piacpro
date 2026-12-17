@@ -189,14 +189,20 @@ const privacySections = [
     'Adataidat főszabályként a fiókod fennállásáig őrizzük meg; fióktörlés után csak jogszabályi kötelezettség vagy jogvita esetén, a szükséges ideig tárolunk adatot.',
   ]},
   { icon: Info, title: 'Adatfeldolgozók és tárhely', color: 'text-[#7a1f2b]', items: [
-    'A működéshez tárhely-, adatbázis- és e-mail-szolgáltatókat veszünk igénybe; ők az adatokat csak a PiacPro utasításai szerint kezelhetik.',
-    '[KITÖLTENDŐ: az igénybe vett szolgáltatók (tárhely, adatbázis, e-mail) neve és elérhetősége]',
+    'A működéshez az alábbi szolgáltatókat vesszük igénybe; ők az adatokat csak a PiacPro működtetése érdekében kezelhetik.',
+    'Vercel — a weboldal tárhelye és kiszolgálása (hosting). A biztonságos működéshez technikai naplók (például IP-cím, böngészőtípus) keletkezhetnek nála.',
+    'Supabase — adatbázis, bejelentkezés, képtárolás és szerveroldali funkciók. A fiók-, hirdetés-, kép- és üzenetadatok itt tárolódnak.',
+    'Rackhost — a piacpro.hu domain és a DNS szolgáltatója; felhasználói tartalmat nem tárol.',
+    'OpenAI — csak akkor, ha az AI hirdetéssegítőt használod: a feltöltött kép és a rövid leírás kerül át hozzá javaslat (cím, leírás, kategória, ár) készítéséhez. [MEGERŐSÍTENDŐ: élesben ez a szolgáltató van-e beállítva]',
+    'A betűtípust a Google Fonts szolgáltatásból töltjük be, ezért a böngésződ közvetlenül a Google-től kéri le; az IP-címed technikailag látható számára.',
+    '[MEGERŐSÍTENDŐ: a rendszer-e-mailek (regisztráció megerősítése, jelszó-visszaállítás) küldője — a Supabase alapértelmezett küldése vagy külön e-mail-szolgáltató]',
     'Adataidat nem adjuk el, és reklámcélú profilalkotásra nem használjuk.',
   ]},
   { icon: Eye, title: 'Sütik és helyi tárolás', color: 'text-[#7a1f2b]', items: [
-    'A bejelentkezéshez, a beállításaid megjegyzéséhez és a legutóbbi technikai hibák helyi naplózásához a böngésző helyi tárolóját használjuk; ez a működéshez szükséges.',
-    'Hirdetési vagy látogatottságmérő követőkódot a PiacPro jelenleg nem használ. [MEGERŐSÍTENDŐ élesítés előtt]',
-    'A böngésződben a tárolt adatokat bármikor törölheted; ekkor újra be kell jelentkezned.',
+    'Saját sütit (cookie) a PiacPro jelenleg nem helyez el. A bejelentkezés és a beállításaid a böngésződ helyi tárolójában (localStorage / sessionStorage) maradnak, ezen az eszközön.',
+    'Helyben tárolódik például: a bejelentkezési munkamenet, a mentett kereséseid, a nemrég nézett hirdetések, az értesítési beállításaid, az útmutató állapota, a telepítési emlékeztető elutasítása, a termelői kosár és a legutóbbi technikai hibák helyi naplója.',
+    'Hirdetési vagy látogatottságmérő követőkódot (például Google Analytics vagy Meta-pixel) jelenleg nem használunk. Ha ez megváltozik, ezt a tájékoztatót előbb frissítjük.',
+    'A böngésződben a tárolt adatokat bármikor törölheted; ekkor újra be kell jelentkezned, és az eszközön mentett keresések, beállítások is elveszhetnek.',
   ]},
   { icon: Mail, title: 'Jogaid és kapcsolat', color: 'text-[#7a1f2b]', items: [
     'Kérheted adataidhoz való hozzáférést, azok helyesbítését, törlését vagy kezelésének korlátozását, tiltakozhatsz bizonyos adatkezelések ellen, és kérheted adataid hordozhatóságát.',
@@ -209,12 +215,16 @@ const privacySections = [
 // Üzemeltetői adatok: a PiacPro indulása előtt a felhasználónak kell
 // kitöltenie/megerősítenie őket. Addig szándékosan, jól láthatóan
 // kitöltendőként szerepelnek — kitalált adat nem kerülhet ide.
-const OPERATOR_PLACEHOLDERS = [
-  '[KITÖLTENDŐ: az üzemeltető neve (magánszemély vagy cég)]',
-  '[KITÖLTENDŐ: székhely / levelezési cím]',
-  '[KITÖLTENDŐ: adószám, cég esetén cégjegyzékszám]',
-  'Ügyfélszolgálat: support@piacpro.hu [MEGERŐSÍTENDŐ: működő, rendszeresen olvasott postafiók-e]',
-  '[KITÖLTENDŐ: a szabályzat és a tájékoztató hatálybalépésének dátuma]',
+const OPERATOR_PLACEHOLDERS: { label: string; value: string }[] = [
+  { label: 'Üzemeltető neve', value: '[KITÖLTENDŐ: magánszemély vagy cég neve]' },
+  { label: 'Székhely / levelezési cím', value: '[KITÖLTENDŐ]' },
+  { label: 'Adószám', value: '[KITÖLTENDŐ; cég esetén a cégjegyzékszám is]' },
+  {
+    label: 'Ügyfélszolgálat',
+    value: 'support@piacpro.hu [MEGERŐSÍTENDŐ: működő, rendszeresen olvasott postafiók-e]',
+  },
+  { label: 'Telefon', value: '[KITÖLTENDŐ, vagy törlendő, ha nincs nyilvános telefonszám]' },
+  { label: 'Hatálybalépés', value: '[KITÖLTENDŐ: a szabályzat és a tájékoztató hatálybalépésének dátuma]' },
 ];
 
 function renderItem(item: string) {
@@ -344,14 +354,25 @@ export default function RulesPage() {
           <Info className="w-5 h-5 text-[#7a1f2b]" aria-hidden="true" />
           Üzemeltetői adatok
         </h2>
-        <ul className="mt-4 space-y-2.5">
+        <p className="mt-3 text-sm text-zinc-400 leading-relaxed">
+          Itt szerepelnek a PiacPrót üzemeltető személy vagy vállalkozás adatai.
+          Amíg egy sorban [KITÖLTENDŐ] vagy [MEGERŐSÍTENDŐ] jelölés látszik, az az
+          adat még nincs véglegesítve — kitalált adatot nem írunk ki helyette.
+        </p>
+        <dl className="mt-4 space-y-2.5">
           {OPERATOR_PLACEHOLDERS.map((item) => (
-            <li key={item} className="flex items-start gap-2.5 text-sm text-zinc-400 leading-relaxed">
-              <ChevronRight className="w-3.5 h-3.5 text-zinc-600 mt-0.5 flex-shrink-0" aria-hidden="true" />
-              <span>{renderItem(item)}</span>
-            </li>
+            <div key={item.label} className="flex flex-col gap-0.5 text-sm leading-relaxed sm:flex-row sm:gap-3">
+              <dt className="font-medium text-zinc-300 sm:w-48 sm:flex-shrink-0">{item.label}</dt>
+              <dd className="text-zinc-400">{renderItem(item.value)}</dd>
+            </div>
           ))}
-        </ul>
+        </dl>
+        <p className="mt-4 text-xs text-zinc-500 leading-relaxed">
+          A hatálybalépés dátuma az a nap legyen, amikor a kitöltött üzemeltetői
+          adatok és a megerősített ügyfélszolgálati postafiók élesbe kerülnek —
+          visszadátumozni nem szabad. Ugyanekkor az oldal tetején az „Utolsó
+          frissítés” sort is frissíteni kell.
+        </p>
       </section>
 
       {/* Footer CTA */}

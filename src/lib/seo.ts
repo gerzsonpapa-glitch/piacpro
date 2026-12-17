@@ -3,6 +3,8 @@ import { useEffect } from 'react';
 export const SITE_NAME = 'PiacPro';
 export const BASE_URL = 'https://piacpro.hu';
 const DEFAULT_IMAGE = '/zones/hub.jpg';
+/** Az index.html alapértékeivel egyeznie kell (cím, leírás, kép, képaláírás). */
+const DEFAULT_IMAGE_ALT = 'PiacPro – A magyarok piactere';
 const DEFAULT_DESC =
   'PiacPro – reklámmentes magyar közösségi piactér. Adj el, vegyél, licitálj, keress munkát, találj helyi termelőt a közeledben. Ingyenes hirdetésfeladás.';
 
@@ -41,6 +43,22 @@ function setLink(rel: string, href: string) {
   el.setAttribute('href', href);
 }
 
+/** hreflang alternatíva: az index.html csak a főoldalra mutat, ezért
+ *  minden oldalon a saját kanonikus címre kell átállítani, különben
+ *  minden aloldal a főoldal nyelvi változatának látszana. */
+function setAlternate(hreflang: string, href: string) {
+  let el = document.querySelector(
+    `link[rel="alternate"][hreflang="${hreflang}"]`,
+  ) as HTMLLinkElement | null;
+  if (!el) {
+    el = document.createElement('link');
+    el.setAttribute('rel', 'alternate');
+    el.setAttribute('hreflang', hreflang);
+    document.head.appendChild(el);
+  }
+  el.setAttribute('href', href);
+}
+
 /** Kanonikus útvonal: lekérdezés/horgony és záró perjel nélkül. */
 function normalizePath(path: string): string {
   const pathname = path.split(/[?#]/)[0] || '/';
@@ -73,19 +91,26 @@ export function useSEO({ title, description, image, path, type = 'website', noin
   useEffect(() => {
     const pageTitle = fullTitle(title);
     const desc = clampDescription(description?.trim() || DEFAULT_DESC);
-    const alt = imageAlt?.trim() || pageTitle;
+    const isDefaultImage = !image || image === DEFAULT_IMAGE;
+    const alt = imageAlt?.trim() || (isDefaultImage ? DEFAULT_IMAGE_ALT : pageTitle);
     const img = absoluteUrl(image || DEFAULT_IMAGE);
     const url = `${BASE_URL}${normalizePath(path || window.location.pathname)}`;
 
     document.title = pageTitle;
 
     setMeta('description', desc);
-    setMeta('robots', noindex ? 'noindex,nofollow' : 'index,follow');
+    setMeta(
+      'robots',
+      noindex ? 'noindex,nofollow' : 'index,follow,max-image-preview:large,max-snippet:-1',
+    );
 
     // Open Graph
     setMeta('og:title', pageTitle, 'property');
     setMeta('og:description', desc, 'property');
     setMeta('og:image', img, 'property');
+    // Az index.html-ben szereplő secure_url-t is szinkronban kell tartani,
+    // különben részletező oldalon a főoldali képre mutatna.
+    setMeta('og:image:secure_url', img, 'property');
     setMeta('og:image:alt', alt, 'property');
     if (img === `${BASE_URL}${DEFAULT_IMAGE}`) {
       // Csak az alapértelmezett megosztókép mérete ismert biztosan.
@@ -110,8 +135,10 @@ export function useSEO({ title, description, image, path, type = 'website', noin
     setMeta('twitter:image', img);
     setMeta('twitter:image:alt', alt);
 
-    // Canonical
+    // Canonical + nyelvi alternatívák (egynyelvű oldal: saját cím)
     setLink('canonical', url);
+    setAlternate('hu', url);
+    setAlternate('x-default', url);
   }, [title, description, image, path, type, noindex, imageAlt]);
 }
 

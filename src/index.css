@@ -4000,3 +4000,10 @@ img{max-width:100%}
 #piac-main:focus{outline:none}
 @media (hover:none){button:hover{transform:none}}
 @media (max-width:767px){input,select,textarea{font-size:16px!important}}
+
+/* Mobil/PC csiszolás (2026-12-17): érintésnél ne ragadjon be a kártya-hover,
+   és a vízszintes túlcsordulás vágása ne törje a sticky fejlécet. */
+body { overflow-x: clip; }
+@media (hover: none) {
+  .piac-listing-card:hover { transform: none !important; box-shadow: 0 10px 30px rgba(90,60,30,.08) !important; }
+}

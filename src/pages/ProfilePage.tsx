@@ -28,8 +28,8 @@ function StarRating({ score }: { score: number }) {
 function BadgeDisplay({ badge }: { badge: SellerBadge }) {
   const configs = {
     reliable:        { label: 'Megbízható eladó',      color: 'text-[#7a1f2b]', bg: 'bg-[#7a1f2b]/10 border-[#7a1f2b]/20', Icon: ShieldCheck },
-    neutral:         { label: 'Semleges eladó',         color: 'text-zinc-400',    bg: 'bg-zinc-500/10 border-zinc-500/20',       Icon: User },
-    low_reliability: { label: 'Alacsony megbízhatóság', color: 'text-red-400',     bg: 'bg-red-500/10 border-red-500/20',         Icon: AlertTriangle },
+    neutral:         { label: 'Semleges eladó',         color: 'text-[#4a4239]',    bg: 'bg-[#f3e7cf] border-[#e3d5bd]',       Icon: User },
+    low_reliability: { label: 'Alacsony megbízhatóság', color: 'text-[#7a1f2b]',     bg: 'bg-[#7a1f2b]/10 border-[#7a1f2b]/25',         Icon: AlertTriangle },
   } as const;
   const cfg = configs[badge.badge_type] ?? configs.neutral;
   return (
@@ -57,7 +57,10 @@ function AvatarImage({ src, size = 'lg', name }: { src?: string | null; size?: '
     return (
       <img
         src={src}
-        alt={name || 'Avatar'}
+        alt={name || 'Profilkép'}
+        decoding="async"
+        width={96}
+        height={96}
         onError={() => setErr(true)}
         className={`${dim} object-cover rounded-2xl`}
       />
@@ -98,6 +101,7 @@ export default function ProfilePage() {
   const [loadError, setLoadError] = useState(false);
   const [listingTab, setListingTab] = useState<ListingTab>('active');
   const [favorites, setFavorites] = useState<Listing[]>([]);
+  const [listingsError, setListingsError] = useState(false);
 
   // edit state
   const [editing, setEditing] = useState(false);
@@ -127,6 +131,7 @@ export default function ProfilePage() {
   }, [profileId, authLoading]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function fetchAll() {
+    try {
     const [profileRes, listingsRes, badgeRes, ratingsRes, reviewsRes] = await Promise.all([
       (!!user && user.id === profileId ? supabase.rpc('get_my_profile').then(async (r: any) => r.error || !r.data ? supabase.from('profiles').select('*').eq('id', profileId).maybeSingle() : { data: Array.isArray(r.data) ? r.data[0] ?? null : r.data, error: null }) : supabase.from('profiles').select('id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at').eq('id', profileId).maybeSingle()),
       supabase.from('listings').select('*, seller:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at)')
@@ -145,13 +150,15 @@ export default function ProfilePage() {
       setProfile(profileRes.data);
     }
     setListings(listingsRes.data || []);
+    setListingsError(Boolean(listingsRes.error));
     setBadge(badgeRes.data);
 
     // Fetch favorites only for own profile
     if (!!user && user.id === profileId) {
-      const { data: favData } = await supabase
+      const { data: favData, error: favError } = await supabase
         .from('favorites').select('listing_id, created_at')
         .eq('user_id', profileId).order('created_at', { ascending: false });
+      if (favError) setListingsError(true);
       const favIds = (favData || []).map((d: any) => d.listing_id).filter(Boolean);
       if (favIds.length) {
         const { data: favRows } = await supabase.from('listings').select('*, seller:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at)').in('id', favIds).neq('status','deleted');
@@ -179,6 +186,11 @@ export default function ProfilePage() {
     );
     setRatings(merged as ListingRating[]);
     setLoading(false);
+    } catch {
+      // Hálózati hiba esetén se maradjon örökre a betöltő állapot.
+      setLoadError(true);
+      setLoading(false);
+    }
   }
 
   function startEditing() {
@@ -429,7 +441,7 @@ export default function ProfilePage() {
           <div className="absolute right-6 top-6 hidden sm:block text-[11px] font-semibold uppercase tracking-[.22em] text-[#7a1f2b]/70">PiacPro · magyar közösség</div>
         </div>
 
-        <div className="px-6 pb-6 -mt-14 relative">
+        <div className="px-4 sm:px-6 pb-6 -mt-14 relative">
           <div className="flex items-end justify-between gap-4 flex-wrap">
             {/* Avatar */}
             <div className="relative group">
@@ -484,23 +496,23 @@ export default function ProfilePage() {
                 editing ? (
                   <>
                     <button onClick={saveProfile} disabled={saving}
-                      className="flex items-center gap-1.5 px-4 py-2 glass-pill-active text-white text-sm font-medium rounded-xl transition-all disabled:opacity-60 hover:scale-[1.02]">
+                      className="flex items-center gap-1.5 min-h-[44px] px-4 py-2 glass-pill-active text-white text-sm font-medium rounded-xl transition-all disabled:opacity-60 hover:scale-[1.02]">
                       <Save className="w-4 h-4" />{saving ? 'Mentés…' : 'Mentés'}
                     </button>
                     <button onClick={cancelEditing}
-                      className="flex items-center gap-1.5 px-4 py-2 glass-pill text-zinc-400 text-sm font-medium rounded-xl hover:text-zinc-200 transition-colors">
+                      className="flex items-center gap-1.5 min-h-[44px] px-4 py-2 glass-pill text-zinc-400 text-sm font-medium rounded-xl hover:text-zinc-200 transition-colors">
                       <X className="w-4 h-4" />Mégse
                     </button>
                   </>
                 ) : (
                   <button onClick={startEditing}
-                    className="flex items-center gap-1.5 px-4 py-2 glass-pill text-zinc-300 text-sm font-medium rounded-xl hover:bg-white/10 transition-colors">
+                    className="flex items-center gap-1.5 min-h-[44px] px-4 py-2 glass-pill text-zinc-300 text-sm font-medium rounded-xl hover:bg-white/10 transition-colors">
                     <Settings className="w-4 h-4 text-[#7a1f2b]" />Profil szerkesztése
                   </button>
                 )
               ) : user && (
                 <button onClick={() => navigate('/messages')}
-                  className="flex items-center gap-1.5 px-4 py-2 glass-pill text-zinc-300 text-sm font-medium rounded-xl hover:bg-white/10 transition-colors">
+                  className="flex items-center gap-1.5 min-h-[44px] px-4 py-2 glass-pill text-zinc-300 text-sm font-medium rounded-xl hover:bg-white/10 transition-colors">
                   <MessageCircle className="w-4 h-4 text-[#7a1f2b]" />Üzenetek megnyitása
                 </button>
               )}
@@ -523,7 +535,7 @@ export default function ProfilePage() {
                     <label className="block text-xs text-zinc-500 mb-1">Teljes név</label>
                     <input type="text" value={editName} onChange={(e) => setEditName(e.target.value)}
                       placeholder="Pl. Kovács János" aria-label="Teljes név" maxLength={80}
-                      className="w-full px-3 py-2.5 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
+                      className="w-full px-3 min-h-[44px] py-2.5 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
                   </div>
                   <div>
                     <label className="block text-xs text-zinc-500 mb-1">Felhasználónév</label>
@@ -531,7 +543,7 @@ export default function ProfilePage() {
                       <span className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500 text-sm">@</span>
                       <input type="text" value={editUsername} onChange={(e) => { setEditUsername(e.target.value); setUsernameError(''); }}
                         placeholder="felhasznalonev" aria-label="Felhasználónév" maxLength={30}
-                        className={`w-full pl-7 pr-3 py-2.5 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm ${usernameError ? 'ring-1 ring-red-500/50' : ''}`} />
+                        className={`w-full pl-7 pr-3 min-h-[44px] py-2.5 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm ${usernameError ? 'ring-1 ring-red-500/50' : ''}`} />
                     </div>
                     {usernameError && <p className="text-xs text-red-400 mt-1">{usernameError}</p>}
                   </div>
@@ -543,7 +555,7 @@ export default function ProfilePage() {
                   </label>
                   <textarea value={editBio} onChange={(e) => setEditBio(e.target.value)}
                     rows={3} maxLength={300} placeholder="Írj pár szót magadról, mit árulsz, hogyan kommunikálsz…" aria-label="Bemutatkozás"
-                    className="w-full px-3 py-2.5 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none resize-none text-sm leading-relaxed" />
+                    className="w-full px-3 min-h-[44px] py-2.5 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none resize-none text-sm leading-relaxed" />
                   <p className="text-right text-[10px] text-zinc-600 mt-0.5">{editBio.length}/300</p>
                 </div>
 
@@ -553,7 +565,7 @@ export default function ProfilePage() {
                       <MapPin className="w-3 h-3" />Helyszín
                     </label>
                     <select value={editLocation} onChange={(e) => setEditLocation(e.target.value)}
-                      className="w-full px-3 py-2.5 glass-input rounded-xl text-zinc-100 focus:outline-none text-sm">
+                      className="w-full px-3 min-h-[44px] py-2.5 glass-input rounded-xl text-zinc-100 focus:outline-none text-sm">
                       <option value="">Válassz megyét</option>
                       {HUNGARIAN_COUNTIES.map((c) => <option key={c} value={c}>{c}</option>)}
                     </select>
@@ -564,7 +576,7 @@ export default function ProfilePage() {
                     </label>
                     <input type="tel" value={editPhone} onChange={(e) => setEditPhone(e.target.value)}
                       placeholder="+36 30 000 0000" aria-label="Telefonszám"
-                      className="w-full px-3 py-2.5 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
+                      className="w-full px-3 min-h-[44px] py-2.5 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
                   </div>
                   <div>
                     <label className="block text-xs text-zinc-500 mb-1 flex items-center gap-1.5">
@@ -572,7 +584,7 @@ export default function ProfilePage() {
                     </label>
                     <input type="email" value={editEmail} onChange={(e) => setEditEmail(e.target.value)}
                       placeholder="email@pelda.hu" aria-label="E-mail-cím"
-                      className="w-full px-3 py-2.5 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
+                      className="w-full px-3 min-h-[44px] py-2.5 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
                   </div>
                 </div>
 
@@ -632,12 +644,12 @@ export default function ProfilePage() {
                     <Calendar className="w-3 h-3 text-[#7a1f2b]" />{formatRelativeTime(profile.created_at)} óta tag
                   </span>
                   {isOwnProfile && profile.phone && (
-                    <a href={`tel:${profile.phone}`} className="flex items-center gap-1 glass-pill px-3 py-1 rounded-lg text-xs text-zinc-400 hover:text-[#7a1f2b] transition-colors">
+                    <a href={`tel:${profile.phone}`} className="inline-flex min-h-[44px] items-center gap-1 glass-pill px-3 py-1 rounded-lg text-xs text-[#4a4239] hover:text-[#7a1f2b] transition-colors [overflow-wrap:anywhere] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
                       <Phone className="w-3 h-3 text-[#7a1f2b]" />{profile.phone}
                     </a>
                   )}
                   {isOwnProfile && profile.contact_email && (
-                    <a href={`mailto:${profile.contact_email}`} className="flex items-center gap-1 glass-pill px-3 py-1 rounded-lg text-xs text-zinc-400 hover:text-[#7a1f2b] transition-colors">
+                    <a href={`mailto:${profile.contact_email}`} className="inline-flex min-h-[44px] items-center gap-1 glass-pill px-3 py-1 rounded-lg text-xs text-[#4a4239] hover:text-[#7a1f2b] transition-colors [overflow-wrap:anywhere] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
                       <Mail className="w-3 h-3 text-[#7a1f2b]" />{profile.contact_email}
                     </a>
                   )}
@@ -717,7 +729,7 @@ export default function ProfilePage() {
       <div>
         <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
           <h2 className="text-lg font-bold">Hirdetések</h2>
-          <div className="flex flex-wrap gap-1">
+          <div className="flex flex-wrap gap-1.5">
             {([
               { key: 'active',   label: 'Aktív',      count: activeListings.length },
               { key: 'auctions', label: 'Aukciók',    count: auctionListings.length },
@@ -726,8 +738,8 @@ export default function ProfilePage() {
               ...(isOwnProfile ? [{ key: 'favorites', label: 'Kedvencek', count: favorites.length }] : []),
             ] as { key: ListingTab; label: string; count: number }[]).map(({ key, label, count }) => (
               <button key={key} type="button" aria-pressed={listingTab === key} onClick={() => setListingTab(key)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${
-                  listingTab === key ? 'glass-pill-active text-white' : 'glass-pill text-zinc-400 hover:text-zinc-200'
+                className={`flex min-h-[44px] items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2 ${
+                  listingTab === key ? 'glass-pill-active text-white' : 'glass-pill text-[#4a4239] hover:text-[#7a1f2b]'
                 }`}>
                 {key === 'favorites' && <Heart className="w-3 h-3" />}
                 {label}
@@ -737,16 +749,22 @@ export default function ProfilePage() {
           </div>
         </div>
 
+        {listingsError && (
+          <div role="alert" className="mb-4 rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-4 text-sm text-[#7a1f2b]">
+            A hirdetések vagy kedvencek betöltése nem sikerült.{' '}
+            <button type="button" onClick={() => { setLoading(true); fetchAll(); }} className="inline-flex min-h-[44px] items-center px-2 font-bold underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">Újrapróbálom</button>
+          </div>
+        )}
         {displayedListings.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {displayedListings.map((listing) => (
-              <ListingCard key={listing.id} listing={listing} />
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+            {displayedListings.map((listing, i) => (
+              <ListingCard key={listing.id} listing={listing} priority={i < 2} />
             ))}
           </div>
         ) : (
           <div className="text-center py-14 px-4 glass rounded-3xl">
             <div className="mx-auto mb-3 flex justify-center"><PiacLogo variant="icon" alt="" className="h-16 w-16 rounded-2xl object-cover" /></div>
-            <p className="text-zinc-500 text-sm">
+            <p className="text-[#6b5f52] text-sm">
               {listingTab === 'active'    ? 'Nincs aktív hirdetés' :
                listingTab === 'sold'      ? 'Nincs eladott hirdetés' :
                listingTab === 'auctions'  ? 'Nincs aukció' :
@@ -755,7 +773,7 @@ export default function ProfilePage() {
             </p>
             {isOwnProfile && (
               <button onClick={() => navigate(listingTab === 'auctions' ? '/create-auction' : listingTab === 'favorites' ? '/search' : '/create')}
-                className="mt-4 px-5 py-2.5 bg-[#7a1f2b] text-white text-sm font-semibold rounded-full transition-all hover:bg-[#5f1620]">
+                className="mt-4 min-h-[44px] px-5 py-2.5 bg-[#7a1f2b] text-white text-sm font-semibold rounded-full transition-all hover:bg-[#5f1620]">
                 {listingTab === 'auctions' ? 'Aukció indítása' : listingTab === 'favorites' ? 'Hirdetések böngészése' : '+ Hirdetés feladása'}
               </button>
             )}
@@ -772,11 +790,11 @@ export default function ProfilePage() {
           </div>
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={exportMyData} disabled={exporting}
-              className="rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50">
+              className="rounded-full bg-[#7a1f2b] min-h-[44px] px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50">
               {exporting ? 'Export készül…' : 'Adataim letöltése (JSON)'}
             </button>
             <button type="button" onClick={() => setDeleteOpen((v) => !v)} aria-expanded={deleteOpen}
-              className="rounded-full border border-red-300 bg-red-50 px-5 py-2.5 text-sm font-bold text-red-800">
+              className="rounded-full border border-red-300 bg-red-50 min-h-[44px] px-5 py-2.5 text-sm font-bold text-red-800">
               Fiókom törlése
             </button>
           </div>
@@ -791,15 +809,15 @@ export default function ProfilePage() {
               <input id="delete-confirm" type="text" value={deleteConfirmText}
                 onChange={(e) => setDeleteConfirmText(e.target.value)} autoComplete="off"
                 placeholder="TÖRLÉS"
-                className="w-full rounded-xl border border-red-200 bg-white px-4 py-2.5 text-sm text-[#211d1a] focus:outline-none" />
+                className="w-full min-h-[44px] rounded-xl border border-red-200 bg-white px-4 py-2.5 text-sm text-[#211d1a] focus:outline-none" />
               <div className="flex flex-wrap gap-2">
                 <button type="button" onClick={deleteMyAccount}
                   disabled={deletingAccount || deleteConfirmText.trim().toUpperCase() !== 'TÖRLÉS'}
-                  className="rounded-full bg-red-700 px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50">
+                  className="rounded-full bg-red-700 min-h-[44px] px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50">
                   {deletingAccount ? 'Törlés…' : 'Végleg törlöm a fiókom'}
                 </button>
                 <button type="button" onClick={() => { setDeleteOpen(false); setDeleteConfirmText(''); }}
-                  className="rounded-full border border-[#e3d5bd] bg-white px-5 py-2.5 text-sm font-bold text-[#6b5f52]">
+                  className="rounded-full border border-[#e3d5bd] bg-white min-h-[44px] px-5 py-2.5 text-sm font-bold text-[#6b5f52]">
                   Mégse
                 </button>
               </div>
@@ -834,7 +852,7 @@ export default function ProfilePage() {
                         name={rating.rater?.full_name || rating.rater?.username}
                       />
                       <div>
-                        <p className="font-medium text-sm text-zinc-200">
+                        <p className="font-medium text-sm text-[#211d1a] truncate">
                           {rating.rater?.full_name || rating.rater?.username || 'Névtelen'}
                         </p>
                         <div className="flex items-center gap-2">
@@ -847,10 +865,10 @@ export default function ProfilePage() {
                         </div>
                       </div>
                     </div>
-                    <span className="text-xs text-zinc-600 flex-shrink-0">{formatRelativeTime(rating.created_at)}</span>
+                    <span className="text-xs text-[#6b5f52] flex-shrink-0">{formatRelativeTime(rating.created_at)}</span>
                   </div>
                   {rating.comment && (
-                    <p className="text-zinc-400 text-sm mt-2.5 leading-relaxed pl-11">{rating.comment}</p>
+                    <p className="text-[#4a4239] text-sm mt-2.5 leading-relaxed pl-11 [overflow-wrap:anywhere]">{rating.comment}</p>
                   )}
                 </div>
               );

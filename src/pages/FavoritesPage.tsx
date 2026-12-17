@@ -21,10 +21,11 @@ export default function FavoritesPage() {
     if (authLoading) return;
     if (user) fetchFavorites();
     else setLoading(false);
-  }, [user, authLoading]);
+  }, [user?.id, authLoading]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function fetchFavorites() {
     setLoading(true); setError('');
+    try {
     const { data: favs, error: favError } = await supabase
       .from('favorites').select('listing_id, created_at')
       .eq('user_id', user!.id).order('created_at', { ascending: false });
@@ -36,6 +37,11 @@ export default function FavoritesPage() {
     const byId = new Map((rows || []).map((l: any) => [l.id, l]));
     setListings(ids.map((id: string) => byId.get(id)).filter(Boolean).map((l: any) => ({ ...l, is_favorited: true })));
     setLoading(false);
+    } catch {
+      // Hálózati hiba esetén se maradjon örökre a betöltő állapot.
+      setError('A kedvencek betöltése nem sikerült. Kérjük, próbáld újra.');
+      setLoading(false);
+    }
   }
 
   if (authLoading) return <div role="status" className="py-20 text-center text-[#6b5f52]">Betöltés…</div>;
@@ -43,8 +49,8 @@ export default function FavoritesPage() {
     return (
       <div className="text-center py-20 px-4">
         <div className="mx-auto mb-4 flex justify-center"><PiacLogo variant="icon" className="h-16 w-16 rounded-2xl object-cover" /></div>
-        <p className="font-serif text-2xl text-[#211d1a]">Jelentkezz be a kedvenceid megtekintéséhez</p>
-        <button type="button" onClick={() => navigate('/login?next=/favorites')} className="mt-5 rounded-full bg-[#7a1f2b] px-6 py-3 font-bold text-white">Bejelentkezés</button>
+        <h1 className="font-serif text-2xl text-[#211d1a]">Jelentkezz be a kedvenceid megtekintéséhez</h1>
+        <button type="button" onClick={() => navigate('/login?next=/favorites')} className="mt-5 min-h-[44px] rounded-full bg-[#7a1f2b] px-6 py-3 font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">Bejelentkezés</button>
       </div>
     );
   }
@@ -61,31 +67,31 @@ export default function FavoritesPage() {
         compact
       />
 
-      {error && <div role="alert" className="rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-4 text-sm text-[#7a1f2b]">{error} <button type="button" onClick={fetchFavorites} className="font-bold underline">Újrapróbálás</button></div>}
+      {error && <div role="alert" className="rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-4 text-sm text-[#7a1f2b]">{error} <button type="button" onClick={fetchFavorites} className="inline-flex min-h-[44px] items-center px-2 font-bold underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">Újrapróbálás</button></div>}
       {error && !loading ? null : loading ? (
-        <div role="status" aria-label="Kedvencek betöltése" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div role="status" aria-label="Kedvencek betöltése" className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="glass-bubble rounded-3xl overflow-hidden animate-pulse">
-              <div className="aspect-[4/3] bg-white/5" />
+            <div key={i} aria-hidden="true" className="overflow-hidden rounded-[18px] border border-[#e3d5bd] bg-[#fffdf8] animate-pulse">
+              <div className="aspect-[16/10] bg-[#f3e7cf]" />
               <div className="p-4 space-y-3">
-                <div className="h-4 bg-white/5 rounded w-3/4" />
-                <div className="h-6 bg-white/5 rounded w-1/2" />
+                <div className="h-4 bg-[#f3e7cf] rounded w-3/4" />
+                <div className="h-6 bg-[#f3e7cf] rounded w-1/2" />
               </div>
             </div>
           ))}
         </div>
       ) : listings.length > 0 ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {listings.map((listing) => (
-            <ListingCard key={listing.id} listing={listing} />
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          {listings.map((listing, i) => (
+            <ListingCard key={listing.id} listing={listing} priority={i < 2} />
           ))}
         </div>
       ) : (
-        <div className="text-center py-20 glass rounded-3xl">
+        <div className="text-center py-16 sm:py-20 px-4 glass rounded-3xl">
           <div className="mx-auto mb-4 flex justify-center"><PiacLogo variant="icon" className="h-16 w-16 rounded-2xl object-cover" /></div>
           <p className="font-serif text-2xl text-[#211d1a]">Még nincs kedvenc hirdetésed</p>
           <p className="text-[#6b5f52] text-sm mt-1">Mentsd el azokat a hirdetéseket, amelyek tetszenek.</p>
-          <button type="button" onClick={() => navigate('/search')} className="mt-5 inline-flex items-center gap-2 rounded-full bg-[#7a1f2b] px-6 py-3 font-bold text-white"><Search className="h-4 w-4" />Hirdetések böngészése</button>
+          <button type="button" onClick={() => navigate('/search')} className="mt-5 inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#7a1f2b] px-6 py-3 font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2"><Search aria-hidden="true" className="h-4 w-4" />Hirdetések böngészése</button>
         </div>
       )}
     </div>

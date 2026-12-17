@@ -10,8 +10,12 @@ import {
   Heart, MessageCircle, MapPin, Tag, Clock, ChevronLeft, ChevronRight,
   Share2, Shield, ArrowLeft, Phone, Mail, Pencil, Trash2,
   Star, CheckCircle, XCircle, ShieldCheck, ZoomIn, X, Play,
-  Handshake, RefreshCw, Facebook, Copy, Check, Flag
+  Handshake, RefreshCw, Facebook, Copy, Check, Flag, BellRing, Pause
 } from 'lucide-react';
+import {
+  addPriceAlert, findPriceAlertForListing, removePriceAlert, togglePriceAlertActive,
+  SAVED_SEARCH_EVENT, type PriceAlert,
+} from '../lib/savedSearch';
 import Avatar from '../components/Avatar';
 import ReportModal from '../components/ReportModal';
 import { useSEO } from '../lib/seo';
@@ -178,6 +182,34 @@ export default function ListingDetailPage() {
   const [showReport, setShowReport] = useState(false);
   const [copied, setCopied] = useState(false);
   const shareRef = useRef<HTMLDivElement>(null);
+  const [priceAlert, setPriceAlert] = useState<PriceAlert | null>(null);
+  const [targetPriceInput, setTargetPriceInput] = useState('');
+  const [priceAlertMessage, setPriceAlertMessage] = useState('');
+  const [priceAlertBusy, setPriceAlertBusy] = useState(false);
+
+  // Árfigyelés állapota ezen az eszközön (a harang panelből is módosítható).
+  useEffect(() => {
+    if (!params.id) return;
+    const refresh = () => setPriceAlert(findPriceAlertForListing(params.id));
+    refresh();
+    window.addEventListener(SAVED_SEARCH_EVENT, refresh);
+    return () => window.removeEventListener(SAVED_SEARCH_EVENT, refresh);
+  }, [params.id]);
+
+  useEffect(() => {
+    if (!listing) return;
+    setTargetPriceInput((prev) => prev || String(
+      priceAlert?.targetPrice ?? Math.max(1, Math.floor(Number(listing.price) * 0.9)),
+    ));
+    // Csak betöltéskor töltjük elő; a felhasználó gépelését nem írjuk felül.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [listing?.id]);
+
+  useEffect(() => {
+    // Meglévő figyelés célárát mutatjuk, nem a javasolt értéket.
+    if (priceAlert) setTargetPriceInput(String(priceAlert.targetPrice));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [priceAlert?.id]);
 
   const id = params.id;
 
@@ -345,6 +377,67 @@ export default function ListingDetailPage() {
   }
 
   const sellerName = listing.seller?.full_name || listing.seller?.username || 'Eladó';
+
+  // Árfigyelés csak valós áras, aktív, nem saját hirdetésnél értelmes
+  // (közösségi típusoknál az ár keret/jutalom/belépő, nem eladási ár).
+  const showPriceAlert = !isOwner && listing.status === 'active' && Number(listing.price) > 0
+    && ['regular', 'service', 'shop', 'producer'].includes(listing.listing_type ?? 'regular');
+
+  async function handleSavePriceAlert() {
+    const target = Math.round(Number(targetPriceInput));
+    if (!Number.isFinite(target) || target <= 0) {
+      setPriceAlertMessage('Adj meg érvényes, nullánál nagyobb célárat.');
+      return;
+    }
+    if (target >= Number(listing!.price)) {
+      setPriceAlertMessage(`A célár legyen a mostani ár (${formatPrice(listing!.price)}) alatt, különben már most teljesülne.`);
+      return;
+    }
+    setPriceAlertBusy(true);
+    try {
+      const { alert, synced, duplicate, persisted } = await addPriceAlert({
+        listingId: listing!.id,
+        title: listing!.title,
+        targetPrice: target,
+        lastSeenPrice: Number(listing!.price),
+      }, user?.id);
+      setPriceAlert(alert);
+      setPriceAlertMessage(!persisted
+        ? 'Az árfigyelést nem sikerült elmenteni ezen az eszközön (a böngésző tárhelye nem elérhető).'
+        : duplicate
+          ? `Árfigyelés frissítve: szólunk a felületen, ha ${formatPrice(target)} alá megy${synced ? ' (a fiókodban is)' : ' ezen az eszközön'}.`
+          : `Árfigyelés beállítva: szólunk a felületen, ha ${formatPrice(target)} alá megy${synced ? ' (a fiókodban is)' : ' ezen az eszközön'}.`);
+    } catch (err) {
+      setPriceAlertMessage(err instanceof Error ? err.message : 'Az árfigyelés beállítása nem sikerült.');
+    }
+    setPriceAlertBusy(false);
+  }
+
+  async function handleTogglePriceAlert() {
+    if (!priceAlert) return;
+    setPriceAlertBusy(true);
+    const { alert, synced, persisted } = await togglePriceAlertActive(priceAlert.id, !priceAlert.active, user?.id);
+    if (alert) setPriceAlert(alert);
+    setPriceAlertMessage(!persisted
+      ? 'A módosítást nem sikerült tartósan elmenteni ezen az eszközön.'
+      : user && !synced
+        ? 'Ezen az eszközön kész, a fiókodba most nem sikerült szinkronizálni.'
+        : alert?.active ? 'Árfigyelés folytatva.' : 'Árfigyelés szüneteltetve.');
+    setPriceAlertBusy(false);
+  }
+
+  async function handleRemovePriceAlert() {
+    if (!priceAlert) return;
+    setPriceAlertBusy(true);
+    const { synced, persisted } = await removePriceAlert(priceAlert.id, user?.id);
+    setPriceAlert(null);
+    setPriceAlertMessage(!persisted
+      ? 'A törlést nem sikerült tartósan elmenteni ezen az eszközön.'
+      : user && !synced
+        ? 'Ezen az eszközön törölve, a fiókodba most nem sikerült szinkronizálni.'
+        : 'Árfigyelés törölve.');
+    setPriceAlertBusy(false);
+  }
 
 
   return (
@@ -634,6 +727,78 @@ export default function ListingDetailPage() {
                 </button>
               )}
             </div>
+
+            {showPriceAlert && (
+              <div className="mt-4 rounded-2xl p-4" style={{ background: '#f7f1e7', border: '1px solid #e3d5bd' }}>
+                <p className="flex items-center gap-2 text-sm font-bold" style={{ color: '#7a1f2b' }}>
+                  <BellRing className="h-4 w-4" aria-hidden="true" /> Árfigyelés
+                </p>
+                <p className="mt-1 text-sm" style={{ color: '#6b5f52' }}>
+                  {priceAlert
+                    ? `${priceAlert.active ? 'Aktív figyelés' : 'Szünetelő figyelés'}: jelezzük a felületen, ha az ár ${formatPrice(priceAlert.targetPrice)} alá megy.`
+                    : 'Jelezzük a felületen, ha az ár a célárad alá megy. E-mailt és push értesítést még nem küldünk.'}
+                </p>
+                <div className="mt-3 flex flex-wrap items-end gap-2">
+                  <div className="min-w-[9rem] flex-1">
+                    <label htmlFor="listing-target-price" className="mb-1 block text-xs font-semibold" style={{ color: '#6b5f52' }}>
+                      Célár (Ft)
+                    </label>
+                    <input
+                      id="listing-target-price"
+                      type="number"
+                      min="1"
+                      inputMode="numeric"
+                      value={targetPriceInput}
+                      onChange={(e) => setTargetPriceInput(e.target.value)}
+                      aria-describedby={priceAlertMessage ? 'listing-price-alert-message' : undefined}
+                      className="min-h-11 w-full rounded-xl px-3 py-2.5 text-sm focus:outline-none"
+                      style={{ background: '#fffdf8', border: '1px solid #e3d5bd', color: '#211d1a' }}
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleSavePriceAlert}
+                    disabled={priceAlertBusy}
+                    className="min-h-11 rounded-xl px-4 py-2.5 text-sm font-bold text-white disabled:opacity-60"
+                    style={{ background: '#7a1f2b' }}
+                  >
+                    {priceAlert ? 'Célár frissítése' : 'Figyelés beállítása'}
+                  </button>
+                  {priceAlert && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={handleTogglePriceAlert}
+                        disabled={priceAlertBusy}
+                        aria-pressed={!priceAlert.active}
+                        aria-label={`Árfigyelés ${priceAlert.active ? 'szüneteltetése' : 'folytatása'}`}
+                        className="flex min-h-11 items-center gap-1.5 rounded-xl px-3 py-2.5 text-sm font-semibold disabled:opacity-60"
+                        style={{ background: '#fffdf8', border: '1px solid #e3d5bd', color: '#7a1f2b' }}
+                      >
+                        {priceAlert.active
+                          ? <><Pause className="h-4 w-4" aria-hidden="true" /> Szünet</>
+                          : <><Play className="h-4 w-4" aria-hidden="true" /> Folytatás</>}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleRemovePriceAlert}
+                        disabled={priceAlertBusy}
+                        aria-label="Árfigyelés törlése"
+                        className="flex min-h-11 min-w-11 items-center justify-center rounded-xl px-3 py-2.5 disabled:opacity-60"
+                        style={{ background: '#fffdf8', border: '1px solid #e3d5bd', color: '#7a1f2b' }}
+                      >
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </>
+                  )}
+                </div>
+                {priceAlertMessage && (
+                  <p id="listing-price-alert-message" role="status" className="mt-2 text-sm font-medium" style={{ color: '#5f1620' }}>
+                    {priceAlertMessage}
+                  </p>
+                )}
+              </div>
+            )}
 
             <div className="mt-4 rounded-2xl border border-[#7a1f2b]/25 bg-[#7a1f2b]/5 p-4 text-sm text-zinc-300">
               <p className="font-bold text-[#7a1f2b]">Biztonságos vásárlás</p>
