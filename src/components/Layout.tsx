@@ -126,11 +126,11 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 <ShoppingBag className="w-5 h-5 text-[#7a1f2b]" />
               )}
             </div>
-            <div className="leading-none min-w-0">
+            <div className="min-w-0" style={{ lineHeight: 1.25 }}>
               <div className="text-xl lg:text-2xl font-semibold tracking-tight truncate" style={{ color: '#211d1a', fontFamily: "Georgia, 'Times New Roman', serif" }}>
                 Piac<span style={{ color: '#7a1f2b' }}>Pro</span>
               </div>
-              <PiacEditable editKey="nav.brandSubtitle" as="div" className="hidden sm:block text-[8px] lg:text-[9px] font-bold tracking-[0.12em] uppercase truncate max-w-[140px] lg:max-w-[200px]" style={{ color: '#6b5f52' }}>
+              <PiacEditable editKey="nav.brandSubtitle" as="div" className="hidden sm:block text-[9px] lg:text-[10px] font-bold tracking-[0.08em] uppercase whitespace-nowrap" style={{ color: '#6b5f52' }}>
                 {config.nav.brandSubtitle}
               </PiacEditable>
             </div>
@@ -157,7 +157,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 {isHome && (
                   <button
                     type="submit"
-                    className="absolute right-1.5 sm:right-2 h-8 sm:h-9 px-4 rounded-full flex items-center justify-center text-white font-bold text-sm hover:scale-105 transition-transform"
+                    className="piac-btn-burgundy absolute right-1.5 sm:right-2 h-8 sm:h-9 px-4 rounded-full flex items-center justify-center text-white font-bold text-sm hover:scale-105 transition-transform"
                     style={{ background: '#7a1f2b' }}
                     aria-label="Keresés"
                   >
@@ -179,7 +179,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                   <Mail className="w-5 h-5" style={{ color: '#7a1f2b' }} /> Üzenetek
                 </button>
                 <button type="button" onClick={() => navigate('/create')}
-                  className="hidden sm:inline-flex items-center gap-1.5 rounded-full px-5 py-2.5 text-sm font-bold text-white"
+                  className="piac-btn-burgundy hidden sm:inline-flex items-center gap-1.5 rounded-full px-5 py-2.5 text-sm font-bold text-white"
                   style={{ background: '#7a1f2b' }}>
                   <Plus className="w-4 h-4" /> Hirdetés feladása
                 </button>

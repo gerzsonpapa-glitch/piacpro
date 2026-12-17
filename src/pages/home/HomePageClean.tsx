@@ -146,7 +146,7 @@ export default function HomePageClean() {
         </span>
       </nav>
 
-      <section className="mx-auto grid w-full max-w-[1280px] items-center gap-10 px-4 pb-14 pt-10 sm:px-6 lg:grid-cols-2 lg:pt-14"
+      <section className="mx-auto grid w-full max-w-[1280px] items-start gap-10 px-4 pb-14 pt-10 sm:px-6 lg:grid-cols-2 lg:pt-14"
        >
         <div>
           <p className="flex items-center gap-3 text-[13px] font-bold uppercase" style={{ color: BURGUNDY, letterSpacing: '0.28em' }}>
@@ -218,7 +218,7 @@ export default function HomePageClean() {
         </div>
 
         <div className="relative">
-          <div className="overflow-hidden" style={{ borderRadius: 22, boxShadow: '0 30px 70px rgba(90,60,30,.22)', background: '#e9dcc3', aspectRatio: '16 / 7' }}>
+          <div className="aspect-[16/10] overflow-hidden lg:aspect-[4/3]" style={{ borderRadius: 22, boxShadow: '0 30px 70px rgba(90,60,30,.22)', background: '#e9dcc3' }}>
             {heroOk ? (
               <img src={HERO_IMAGE}
                 alt="Magyar kerámia kancsó, akácméz és friss paradicsom hímzett terítőn"

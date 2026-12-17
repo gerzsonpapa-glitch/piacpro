@@ -3941,3 +3941,17 @@ header a[class*="bg-[#7a1f2b]"] *,
 /* Chat és főoldal PC javítás */
 [class*="bg-zinc-9"],[class*="bg-slate-9"],[class*="bg-gray-9"]{background:#fffaf0!important;color:#2b2118!important}
 h1{letter-spacing:-.02em}
+
+/* PC hero igazitas (2026-12-17): a section{margin:0!important} eddig
+   felulirta az mx-auto kozepe igazitast, ezert 1920px-en a fo tartalom
+   balra tolodott, jobb oldalt ~660px ures sav maradt. */
+section.mx-auto, nav.mx-auto {
+  margin-left: auto !important;
+  margin-right: auto !important;
+}
+/* Fejlec bordo gombjai inline hatterrel: a header button sotet
+   szovegszabalya eddig ezeket is sotetre festette. */
+header button.piac-btn-burgundy,
+header button.piac-btn-burgundy * {
+  color: #fff !important;
+}
