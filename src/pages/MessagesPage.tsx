@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { supabase } from '../lib/supabase';
-import { enrichConversations, enrichMessages } from '../lib/conversations';
+import { enrichConversations, enrichMessages, fetchIsConversationParticipant } from '../lib/conversations';
 import { useAuth } from '../contexts/AuthContext';
 import { useNotification } from '../contexts/NotificationContext';
 import { useRouter } from '../lib/router';
@@ -440,6 +440,8 @@ export default function MessagesPage() {
   const [clearingUnread, setClearingUnread] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const activeConvRef = useRef<Conversation | null>(null);
+  const conversationsRef = useRef<Conversation[]>([]);
+  conversationsRef.current = conversations;
   const messagesRequestRef = useRef(0);
   const chatId = params.id || new URLSearchParams(search).get('conv') || undefined;
 
@@ -478,12 +480,14 @@ export default function MessagesPage() {
       setConversations(data || []);
     }
     setLoading(false);
+    // Jelvény és lista ugyanarra a saját körre vonatkozzon.
+    void refreshUnread();
     } catch {
       setLoadError('A beszélgetések betöltése nem sikerült.');
       setConversations([]);
       setLoading(false);
     }
-  }, [user]);
+  }, [user, refreshUnread]);
 
   const fetchMessages = useCallback(async (conversationId: string) => {
     const requestId = ++messagesRequestRef.current;
@@ -565,7 +569,16 @@ export default function MessagesPage() {
             }
           }
         } else if (msg.sender_id !== user.id) {
+          const known = conversationsRef.current.some((c) => c.id === msg.conversation_id);
+          // Adminnál mások üzenete is megérkezhet; új saját beszélgetés
+          // viszont eddig nem került be a listába (jelvény nőtt, lista
+          // üres maradt). Ismeretlennél résztvevő-ellenőrzés + újratöltés.
+          if (!known && !(await fetchIsConversationParticipant(msg.conversation_id, user.id))) return;
           await refreshUnread();
+          if (!known) {
+            void fetchConversations();
+            return;
+          }
           setConversations((prev) => prev.map((c) =>
             c.id === msg.conversation_id
               ? { ...c, unread_count: (c.unread_count || 0) + 1, last_message_at: msg.created_at }
@@ -578,7 +591,7 @@ export default function MessagesPage() {
       })
       .subscribe();
     return () => { supabase.removeChannel(channel); };
-  }, [user, refreshUnread, scrollToBottom]);
+  }, [user, refreshUnread, scrollToBottom, fetchConversations]);
 
   // Realtime: conversations
   useEffect(() => {
@@ -587,7 +600,8 @@ export default function MessagesPage() {
       .channel(`conversations-${user.id}`)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'conversations', filter: `buyer_id=eq.${user.id}` }, () => fetchConversations())
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'conversations', filter: `seller_id=eq.${user.id}` }, () => fetchConversations())
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'conversations' }, () => fetchConversations())
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'conversations', filter: `buyer_id=eq.${user.id}` }, () => fetchConversations())
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'conversations', filter: `seller_id=eq.${user.id}` }, () => fetchConversations())
       .subscribe();
     return () => { supabase.removeChannel(channel); };
   }, [user, fetchConversations]);

@@ -195,6 +195,10 @@ export default function EditListingPage() {
       setError('Adj meg érvényes e-mail-címet, vagy hagyd üresen.');
       return;
     }
+    if (phone.trim() && !/^[+0-9][0-9\s()/-]{5,19}$/.test(phone.trim())) {
+      setError('Adj meg érvényes telefonszámot, vagy hagyd üresen.');
+      return;
+    }
     setLoading(true);
     setError('');
     try {

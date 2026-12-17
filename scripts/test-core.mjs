@@ -599,6 +599,59 @@ check('settlements ékezet nélküli keresés és érvénytelen koordináta', ()
   assert.equal(settlements.findSettlement(''), undefined);
   assert.ok(Number.isNaN(settlements.distanceKm({ lat: Number.NaN, lng: 18 }, { lat: 47, lng: 18 })));
 });
+const mapSearchLib = await loadTs('src/lib/mapSearch.ts');
+check('térkép: klaszter csak sugáron belül, kívül/hely nélkül őszintén számolva', () => {
+  const center = settlements.findSettlement('Esztergom');
+  const rows = [
+    { id: '1', settlement: 'Kesztölc', lat: 47.712, lng: 18.7969 },
+    { id: '2', settlement: 'kesztolc', lat: 47.9, lng: 19.1 },
+    { id: '3', settlement: 'Debrecen', lat: 47.5316, lng: 21.6273 },
+    { id: '4', settlement: null, location: null, lat: null, lng: null },
+    { id: '5', settlement: 'Ismeretlenfalu', lat: 47.78, lng: 18.75 },
+  ];
+  const r = mapSearchLib.clusterListings(rows, center, 25);
+  assert.equal(r.outsideCount, 1);
+  assert.equal(r.unmappedCount, 1);
+  const kesztolc = r.inside.find((c) => c.name === 'Kesztölc');
+  assert.equal(kesztolc.listings.length, 2);
+  assert.equal(kesztolc.known, true);
+  // Ismert település pontja a településközpont, nem a hirdetés koordinátája.
+  assert.equal(kesztolc.point.lat, settlements.findSettlement('Kesztölc').lat);
+  assert.equal(r.inside.find((c) => c.name === 'Ismeretlenfalu').known, false);
+  assert.deepEqual(mapSearchLib.clusterListings([], center, 25),
+    { inside: [], outsideCount: 0, unmappedCount: 0 });
+});
+check('térkép: feliratok nem ütköznek és vásznon belül maradnak', () => {
+  const names = ['Esztergom', 'Dorog', 'Kesztölc', 'Tokodaltáró', 'Pilisszentlélek',
+    'Nyergesújfalu', 'Leányvár', 'Csolnok', 'Sárisáp', 'Pilismarót'];
+  const candidates = names.map((name, i) => ({
+    name, x: 90 + (i % 5) * 65, y: 120 + Math.floor(i / 5) * 70,
+    priority: 100 - i, fontSize: 14, reserveRadius: i === 0 ? 21 : 7,
+  }));
+  for (const [w, h, max] of [[440, 520, 9], [880, 540, 14]]) {
+    const placed = mapSearchLib.placeLabels(candidates, w, h, max);
+    assert.ok(placed.length >= 5, `kevés felirat: ${placed.length}`);
+    assert.equal(placed[0].name, 'Esztergom');
+    const boxes = placed.map((l) => {
+      const bw = l.name.length * l.fontSize * 0.58 + 10;
+      const x1 = l.anchor === 'middle' ? l.x - bw / 2 : l.anchor === 'start' ? l.x - 5 : l.x - bw + 5;
+      return { x1, x2: x1 + bw, y1: l.y - l.fontSize, y2: l.y + 7 };
+    });
+    for (const b of boxes) assert.ok(b.x1 >= 0 && b.x2 <= w && b.y1 >= 0 && b.y2 <= h, JSON.stringify(b));
+    for (let i = 0; i < boxes.length; i += 1) {
+      for (let j = i + 1; j < boxes.length; j += 1) {
+        const a = boxes[i]; const b = boxes[j];
+        assert.ok(!(a.x1 < b.x2 && a.x2 > b.x1 && a.y1 < b.y2 && a.y2 > b.y1),
+          `ütköző feliratok: ${placed[i].name} / ${placed[j].name}`);
+      }
+    }
+  }
+});
+check('településkeresés ékezet nélkül, név eleji találat előbb', () => {
+  assert.equal(settlements.searchSettlements('kesztolc')[0].name, 'Kesztölc');
+  assert.equal(settlements.searchSettlements('tokod')[0].name, 'Tokod');
+  assert.deepEqual(settlements.searchSettlements('nincsilyen'), []);
+});
 check('rank NaN/tört statisztikára is a küszöb szerint dönt', () => {
   assert.equal(rank.deriveRankLevel({ total_sales: Number.NaN, total_reviews: 'sok' }), 1);
   assert.equal(rank.deriveRankLevel({ total_sales: 4.9, total_reviews: 9 }), 1);
@@ -683,6 +736,13 @@ check('térkép/chat-jelzés/főoldal-szélesség regresszió', () => {
   assert.ok(map.includes('Felirat-ütközés elkerülése'));
   assert.ok(map.includes('még nincs hirdetés a térképen'));
   assert.ok(map.includes('lg:grid-cols-[minmax(0,1.55fr)'));
+  assert.ok(!/from\s+['"](leaflet|mapbox)|https?:\/\/[^'"]*(tile|maps)/i.test(map), 'külső térkép-CDN tilos');
+  assert.ok(map.includes('role="group"') && map.includes('tabIndex={0}'), 'billentyűzhető térkép');
+  assert.ok(map.includes('a körön kívül') && map.includes('helyadat nélkül'), 'őszinte üres állapot');
+  const search = readFileSync(join(root, 'src/pages/SearchPage.tsx'), 'utf8');
+  assert.ok(search.includes('onRadiusChange={setRadiusKm}'));
+  const homeSrc = readFileSync(join(root, 'src/pages/home/HomePageClean.tsx'), 'utf8');
+  assert.ok(homeSrc.includes('mapListings') && homeSrc.includes('.limit(200)'), 'főoldali térkép külön lekérdezés');
   const auth = readFileSync(join(root, 'src/contexts/AuthContext.tsx'), 'utf8');
   assert.ok(auth.includes('markAllMessagesRead'));
   assert.ok(auth.includes(".update({ is_read: true, seen_at:"));
@@ -1184,5 +1244,106 @@ check('feedback: explicit oszlopok Admin/export, státusz-normalizálás, banner
   assert.ok(layout.includes("!config.announcement.link.startsWith('//')"));
 });
 
+
+// ── olvasatlan jelvény: adminnál is csak saját beszélgetés számít ──────────
+const conversationsLib = await loadTs('src/lib/conversations.ts');
+check('isConversationParticipant: csak buyer/seller számít, admin-láthatóság nem', () => {
+  const conv = { buyer_id: 'buyer-1', seller_id: 'seller-1' };
+  assert.equal(conversationsLib.isConversationParticipant(conv, 'buyer-1'), true);
+  assert.equal(conversationsLib.isConversationParticipant(conv, 'seller-1'), true);
+  // Admin/developer, aki RLS-sel látja a sort, de nem résztvevő:
+  assert.equal(conversationsLib.isConversationParticipant(conv, 'admin-1'), false);
+  assert.equal(conversationsLib.isConversationParticipant(null, 'buyer-1'), false);
+  assert.equal(conversationsLib.isConversationParticipant(conv, null), false);
+  assert.equal(conversationsLib.isConversationParticipant({ buyer_id: null, seller_id: null }, 'x'), false);
+});
+check('jelvény/értesítés: minden realtime út résztvevőre szűr', () => {
+  const auth = readFileSync(join(root, 'src/contexts/AuthContext.tsx'), 'utf8');
+  assert.ok(auth.includes('fetchOwnConversationIds'));
+  assert.ok(auth.includes(".in('conversation_id', conversationIds.slice(i, i + 100))"));
+  for (const file of [
+    'src/contexts/NotificationContext.tsx',
+    'src/components/ChatWidget.tsx',
+    'src/pages/MessagesPage.tsx',
+  ]) {
+    const src = readFileSync(join(root, file), 'utf8');
+    assert.ok(src.includes('fetchIsConversationParticipant'), `${file}: nincs résztvevő-ellenőrzés`);
+  }
+  // Új saját beszélgetés az Üzenetek oldalon is betöltődik, nem csak a jelvény nő.
+  const messages = readFileSync(join(root, 'src/pages/MessagesPage.tsx'), 'utf8');
+  assert.ok(messages.includes('if (!known) {\n            void fetchConversations();'));
+  assert.ok(!messages.includes("table: 'conversations' }, () => fetchConversations())"),
+    'szűretlen conversations realtime maradt');
+});
+check('unread/publish migráció: résztvevő-only policy, null is_banned nem tilt, nincs adattörlés', () => {
+  const sql = readFileSync(
+    join(root, 'supabase/migrations/20261217223000_unread_badge_publish_hardening.sql'), 'utf8',
+  ).toLowerCase();
+  assert.ok(sql.includes('create policy piacpro_messages_select'));
+  assert.ok(sql.includes('create policy piacpro_conversations_select'));
+  // Admin-olvasás megszűnik az üzeneteknél (jelvény/realtime gyökérok).
+  const messagesSelect = sql.split('create policy piacpro_messages_select')[1].split(';')[0];
+  assert.ok(!messagesSelect.includes('is_admin()'));
+  assert.ok(sql.includes('p.is_banned is true'));
+  assert.ok(sql.includes('update public.profiles set is_banned = false where is_banned is null'));
+  assert.ok(sql.includes('create policy piacpro_listings_insert'));
+  // Kontaktvédelem: táblaszintű listings SELECT nem kerül vissza.
+  assert.ok(!sql.includes('grant select on public.listings'));
+  assert.ok(!sql.includes('delete from'));
+  assert.ok(!sql.includes('drop table'));
+  assert.ok(!sql.includes('drop column'));
+});
+
+// ── közzététel: check-constraint / enum eltérésnél opcionális mező elhagyása ─
+check('errorColumn: check-constraint és enum hibából is mezőt olvas', () => {
+  assert.equal(listingPublish.errorColumn({
+    code: '23514',
+    message: 'new row for relation "listings" violates check constraint "listings_moderation_status_check"',
+  }), 'moderation_status');
+  assert.equal(listingPublish.errorColumn({
+    code: '23514',
+    message: 'new row for relation "listings" violates check constraint "listings_price_check"',
+  }), 'price');
+  assert.equal(listingPublish.errorColumn({
+    code: '22P02',
+    message: 'invalid input value for enum listing_condition: "like-new"',
+  }), 'condition');
+});
+{
+  // moderation_status check csak 'pending'-et fogad: mező nélkül sikerül.
+  const seen = [];
+  const client = { from: () => ({ insert: async (payload) => {
+    seen.push({ ...payload });
+    if ('moderation_status' in payload) {
+      return { error: { code: '23514', message: 'new row for relation "listings" violates check constraint "listings_moderation_status_check"' } };
+    }
+    return { error: null };
+  } }) };
+  const result = await listingPublish.publishListing(publishInput, client);
+  check('publishListing: moderation_status check hibánál mező nélkül sikerül, lényeg megmarad', () => {
+    assert.equal(result.error, null);
+    const last = seen[seen.length - 1];
+    assert.ok(!('moderation_status' in last));
+    assert.equal(last.title, publishInput.title);
+    assert.equal(last.price, 59900);
+    assert.equal(last.seller_id, publishInput.sellerId);
+  });
+}
+{
+  // condition enumban nincs 'like-new': 'used' értékkel próbál újra.
+  const seen = [];
+  const client = { from: () => ({ insert: async (payload) => {
+    seen.push({ ...payload });
+    if (payload.condition === 'like-new') {
+      return { error: { code: '22P02', message: 'invalid input value for enum listing_condition: "like-new"' } };
+    }
+    return { error: null };
+  } }) };
+  const result = await listingPublish.publishListing({ ...publishInput, condition: 'like-new' }, client);
+  check('publishListing: condition enum hibánál used értékkel sikerül', () => {
+    assert.equal(result.error, null);
+    assert.equal(seen[seen.length - 1].condition, 'used');
+  });
+}
 
 console.log(`\n${passed} teszt rendben.`);

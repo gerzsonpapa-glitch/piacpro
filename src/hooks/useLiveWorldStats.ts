@@ -42,11 +42,12 @@ export type LiveWorldStatsContextValue = ReturnType<typeof useLiveWorldStatsPoll
 
 export const LiveWorldStatsContext = createContext<LiveWorldStatsContextValue | null>(null);
 
-export function useLiveWorldStatsPolling(pollMs = 5 * 60 * 1000) {
+export function useLiveWorldStatsPolling(pollMs = 5 * 60 * 1000, enabled = true) {
   const [stats, setStats] = useState<LiveWorldStats>(EMPTY);
   const [activity, setActivity] = useState<LiveActivityItem[]>([]);
 
   const refresh = useCallback(async () => {
+    if (!enabled) return;
     const today = startOfTodayIso();
     try {
       const [
@@ -102,9 +103,10 @@ export function useLiveWorldStatsPolling(pollMs = 5 * 60 * 1000) {
     } catch {
       setStats((s) => ({ ...s, loading: false }));
     }
-  }, []);
+  }, [enabled]);
 
   useEffect(() => {
+    if (!enabled) return;
     refresh();
     const id = setInterval(() => { if (!document.hidden) refresh(); }, pollMs);
     // Realtime eseményekre debounce: forgalmas piactéren ne induljon
@@ -125,13 +127,15 @@ export function useLiveWorldStatsPolling(pollMs = 5 * 60 * 1000) {
       if (timer) clearTimeout(timer);
       supabase.removeChannel(ch);
     };
-  }, [refresh, pollMs]);
+  }, [refresh, pollMs, enabled]);
 
   return { stats, activity, refresh };
 }
 
 export function useLiveWorldStats(pollMs = 5 * 60 * 1000) {
   const ctx = useContext(LiveWorldStatsContext);
-  if (ctx) return ctx;
-  return useLiveWorldStatsPolling(pollMs);
+  // A hookot mindig meghívjuk (szabályos hook-sorrend); ha van provider,
+  // a saját lekérdezés inaktív, nem indul dupla polling.
+  const own = useLiveWorldStatsPolling(pollMs, !ctx);
+  return ctx ?? own;
 }

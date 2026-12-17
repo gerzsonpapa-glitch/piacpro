@@ -55,6 +55,19 @@ export function findSettlement(name: string): Settlement | undefined {
   return SETTLEMENTS.find((s) => foldName(s.name) === normalized);
 }
 
+/** Ékezet- és kisbetű-független településkeresés; a név eleji találat előbb. */
+export function searchSettlements(query: string, limit = 12): Settlement[] {
+  const q = foldName(query ?? '');
+  if (!q) return SETTLEMENTS.slice(0, limit);
+  return SETTLEMENTS
+    .map((settlement) => ({ settlement, folded: foldName(settlement.name) }))
+    .filter(({ folded }) => folded.includes(q))
+    .sort((a, b) => Number(!a.folded.startsWith(q)) - Number(!b.folded.startsWith(q))
+      || a.settlement.name.localeCompare(b.settlement.name, 'hu-HU'))
+    .slice(0, limit)
+    .map(({ settlement }) => settlement);
+}
+
 export function distanceKm(a: Pick<Settlement, 'lat' | 'lng'>, b: Pick<Settlement, 'lat' | 'lng'>): number {
   if (![a.lat, a.lng, b.lat, b.lng].every(Number.isFinite)) return Number.NaN;
   const toRad = (value: number) => (value * Math.PI) / 180;

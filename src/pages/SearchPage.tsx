@@ -379,10 +379,11 @@ export default function SearchPage() {
       }
       const rows = all
         .map((listing) => {
-          const fallback = listing.settlement ? findSettlement(listing.settlement) : undefined;
-          const lat = (listing as any).latitude ?? listing.lat ?? fallback?.lat;
-          const lng = (listing as any).longitude ?? listing.lng ?? fallback?.lng;
-          const km = lat != null && lng != null ? distanceKm(center, { lat, lng }) : Number.POSITIVE_INFINITY;
+          // Ugyanaz a településszintű pont, mint a térképen: ismert
+          // településnél a központ, különben a tárolt koordináta.
+          const point = (listing.settlement ? findSettlement(listing.settlement) : undefined)
+            ?? listingPoint(listing);
+          const km = point ? distanceKm(center, point) : Number.POSITIVE_INFINITY;
           return { listing, km };
         })
         .filter(({ km }) => km <= radiusKm)
@@ -848,7 +849,11 @@ export default function SearchPage() {
           listings={listings}
           centerSettlement={nearSettlement}
           radiusKm={radiusKm}
+          loading={loading}
+          totalCount={totalCount}
           onSelectSettlement={(name) => setNearSettlement(name)}
+          onRadiusChange={setRadiusKm}
+          onBrowseAll={() => { setNearSettlement(''); setViewMode('list'); }}
         />
       )}
 

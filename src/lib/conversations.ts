@@ -47,6 +47,41 @@ function contextToRpcParams(context: ConversationContext): {
   }
 }
 
+/**
+ * Résztvevő-e a felhasználó a beszélgetésben? Admin/developer fióknál az
+ * RLS mások beszélgetéseit/üzeneteit is visszaadhatja (moderálás), ezért
+ * a jelvény, a lista és az „új üzenet” értesítés sosem alapulhat pusztán
+ * azon, hogy egy sor látható — mindig a saját részvétel dönt. Enélkül a
+ * jelvény 2-t mutatott üres saját lista mellett.
+ */
+export function isConversationParticipant(
+  conversation: { buyer_id?: string | null; seller_id?: string | null } | null | undefined,
+  userId: string | null | undefined,
+): boolean {
+  if (!conversation || !userId) return false;
+  return conversation.buyer_id === userId || conversation.seller_id === userId;
+}
+
+/** Realtime eseménynél: csak saját beszélgetés üzenete számít. */
+export async function fetchIsConversationParticipant(
+  conversationId: string | null | undefined,
+  userId: string | null | undefined,
+): Promise<boolean> {
+  if (!conversationId || !userId) return false;
+  try {
+    const { data, error } = await supabase
+      .from('conversations')
+      .select('buyer_id,seller_id')
+      .eq('id', conversationId)
+      .or(`buyer_id.eq.${userId},seller_id.eq.${userId}`)
+      .maybeSingle();
+    if (error || !data) return false;
+    return isConversationParticipant(data as { buyer_id?: string | null; seller_id?: string | null }, userId);
+  } catch {
+    return false;
+  }
+}
+
 export async function findOrCreateConversation(options: {
   buyerId: string;
   sellerId: string;

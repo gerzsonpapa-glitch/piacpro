@@ -289,7 +289,17 @@ export default function AuctionsPage() {
     if (append) { setLoadingMore(true); setLoadMoreError(false); }
     else setLoading(true);
     const { from, to } = pageRange(offset, append ? PAGE_SIZE : replaceCount);
-    const { data, error, count } = await buildQuery(forTab, term, sort, new Date().toISOString()).range(from, to);
+    let data, error, count;
+    try {
+      ({ data, error, count } = await buildQuery(forTab, term, sort, new Date().toISOString()).range(from, to));
+    } catch {
+      // Hálózati reject esetén se maradjon beragadt loading.
+      if (seq !== requestSeq.current) return;
+      if (append) setLoadMoreError(true);
+      else { setLoadError(true); setAuctions([]); setTotalCount(0); setFetchedCount(0); }
+      setLoading(false); setLoadingMore(false);
+      return;
+    }
     if (seq !== requestSeq.current) return; // elavult válasz
     if (error) {
       if (append) setLoadMoreError(true);
@@ -316,7 +326,9 @@ export default function AuctionsPage() {
         .neq('listing.status', 'deleted'),
       forTab, nowIso,
     );
-    const [activeRes, endedRes, featuredRes] = await Promise.all([
+    let activeRes, endedRes, featuredRes;
+    try {
+      [activeRes, endedRes, featuredRes] = await Promise.all([
       countQuery('active'),
       countQuery('ended'),
       tabFilter(
@@ -327,7 +339,10 @@ export default function AuctionsPage() {
           .gt('bid_count', 0),
         'active', nowIso,
       ).order('bid_count', { ascending: false }).order('id', { ascending: true }).limit(2),
-    ]);
+      ]);
+    } catch {
+      return; // számlálók/kiemelt nélkül is használható az oldal
+    }
     if (!activeRes.error) setActiveCount(activeRes.count ?? 0);
     if (!endedRes.error) setEndedCount(endedRes.count ?? 0);
     if (!activeRes.error && !endedRes.error) setCountsLoaded(true);

@@ -214,7 +214,7 @@ export default function LoginPage() {
                 aria-label={showPassword ? 'Jelszó elrejtése' : 'Jelszó megjelenítése'}
                 aria-pressed={showPassword}
                 title={showPassword ? 'Jelszó elrejtése' : 'Jelszó megjelenítése'}
-                className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-zinc-500 hover:text-[#7a1f2b]"
+                className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center text-zinc-500 hover:text-[#7a1f2b]"
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>

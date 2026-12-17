@@ -211,13 +211,22 @@ export default function LocalBusinessesPage() {
       query = query.or(`${textFilter},categories.cs.{${term}}`);
     }
     const { from, to } = pageRange(offset, PAGE_SIZE);
-    const { data, error, count } = await query
-      .order('is_verified', { ascending: false })
+    let data, error, count;
+    try {
+      ({ data, error, count } = await query
+        .order('is_verified', { ascending: false })
       // nullsFirst:false — értékelés nélküli vállalkozás ne kerüljön előre.
       .order('avg_rating', { ascending: false, nullsFirst: false })
       .order('created_at', { ascending: false })
-      .order('id', { ascending: true })
-      .range(from, to);
+        .order('id', { ascending: true })
+        .range(from, to));
+    } catch {
+      if (seq !== requestSeq.current) return;
+      if (append) setLoadMoreError(true);
+      else { setLoadError(true); setBusinesses([]); setTotalCount(0); setFetchedCount(0); }
+      setLoading(false); setLoadingMore(false);
+      return;
+    }
     if (seq !== requestSeq.current) return; // elavult válasz
     if (error) {
       if (append) setLoadMoreError(true);
@@ -234,14 +243,19 @@ export default function LocalBusinessesPage() {
   }, [search, typeFilter, availableOnly, verifiedOnly]);
 
   async function fetchTypeCounts() {
-    const results = await Promise.all(ALL_TYPES.map(async (t) => {
+    let results;
+    try {
+      results = await Promise.all(ALL_TYPES.map(async (t) => {
       const { count, error } = await supabase
         .from('local_businesses')
         .select('id', { count: 'exact', head: true })
         .eq('is_active', true)
         .eq('business_type', t);
-      return [t, error ? 0 : (count ?? 0)] as const;
-    }));
+        return [t, error ? 0 : (count ?? 0)] as const;
+      }));
+    } catch {
+      return; // számlálók nélkül is használható az oldal
+    }
     const counts = Object.fromEntries(results) as Partial<Record<BusinessType, number>>;
     setTypeCounts(counts);
     setAllCount(results.reduce((sum, [, n]) => sum + n, 0));
@@ -251,12 +265,17 @@ export default function LocalBusinessesPage() {
     if (!user) return;
     // Több saját vállalkozásnál a maybeSingle() hibázna és a fejléc
     // tévesen "Regisztrálj" gombot mutatna; a legfrissebbet vesszük.
-    const { data } = await supabase
-      .from('local_businesses')
-      .select('*')
-      .eq('owner_id', user.id)
-      .order('created_at', { ascending: false })
-      .limit(1);
+    let data;
+    try {
+      ({ data } = await supabase
+        .from('local_businesses')
+        .select('*')
+        .eq('owner_id', user.id)
+        .order('created_at', { ascending: false })
+        .limit(1));
+    } catch {
+      return;
+    }
     setMyBusiness((data?.[0] as LocalBusiness | undefined) ?? null);
   }
 

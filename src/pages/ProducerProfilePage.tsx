@@ -479,7 +479,7 @@ function OrderModal({ cart, producer, onClose, onSent }: {
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-sm" onClick={onClose}>
       <div className="relative w-full sm:max-w-md glass rounded-t-3xl sm:rounded-3xl p-6 space-y-4 max-h-[85vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-        <button aria-label="Bezárás" onClick={onClose} className="absolute top-4 right-4 w-8 h-8 glass-bubble rounded-full flex items-center justify-center text-zinc-400 hover:text-zinc-100">
+        <button aria-label="Bezárás" onClick={onClose} className="absolute top-4 right-4 flex h-11 w-11 glass-bubble rounded-full items-center justify-center text-zinc-400 hover:text-zinc-100">
           <X className="w-4 h-4" />
         </button>
         <div className="flex items-center gap-3">
@@ -668,7 +668,7 @@ function ProductModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm" onClick={onClose}>
       <div className="relative w-full max-w-lg glass rounded-3xl p-6 space-y-4 max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-        <button aria-label="Bezárás" onClick={onClose} className="absolute top-4 right-4 w-8 h-8 glass-bubble rounded-full flex items-center justify-center text-zinc-400 hover:text-zinc-100">
+        <button aria-label="Bezárás" onClick={onClose} className="absolute top-4 right-4 flex h-11 w-11 glass-bubble rounded-full items-center justify-center text-zinc-400 hover:text-zinc-100">
           <X className="w-4 h-4" />
         </button>
         <h3 className="font-bold text-zinc-100 text-lg">{product ? 'Termék szerkesztése' : 'Új termék'}</h3>
@@ -859,15 +859,17 @@ function ProfileEditModal({ producer, onClose, onSaved }: {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm" onClick={onClose}>
       <div className="relative w-full max-w-lg glass rounded-3xl p-6 space-y-4 max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-        <button aria-label="Bezárás" onClick={onClose} className="absolute top-4 right-4 w-8 h-8 glass-bubble rounded-full flex items-center justify-center text-zinc-400 hover:text-zinc-100">
+        <button aria-label="Bezárás" onClick={onClose} className="absolute top-4 right-4 flex h-11 w-11 glass-bubble rounded-full items-center justify-center text-zinc-400 hover:text-zinc-100">
           <X className="w-4 h-4" />
         </button>
         <h3 className="font-bold text-zinc-100 text-lg">Profil szerkesztése</h3>
 
         {/* Cover + avatar upload */}
         <div className="relative">
-          <div
-            className="relative h-32 rounded-2xl overflow-hidden bg-zinc-800 cursor-pointer group"
+          <button
+            type="button"
+            aria-label="Borítókép cseréje"
+            className="group relative block h-32 w-full overflow-hidden rounded-2xl bg-zinc-800"
             onClick={() => coverRef.current?.click()}
           >
             {coverPreview
@@ -877,9 +879,11 @@ function ProfileEditModal({ producer, onClose, onSaved }: {
             <div className="absolute inset-0 bg-black/40 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100 transition-opacity flex items-center justify-center gap-2 text-white text-sm font-medium">
               <Camera className="w-4 h-4" /> Borítókép csere
             </div>
-          </div>
-          <div
-            className="absolute -bottom-5 left-4 w-14 h-14 rounded-2xl border-2 border-zinc-900 overflow-hidden bg-zinc-800 cursor-pointer group"
+          </button>
+          <button
+            type="button"
+            aria-label="Profilkép cseréje"
+            className="group absolute -bottom-5 left-4 h-14 w-14 overflow-hidden rounded-2xl border-2 border-zinc-900 bg-zinc-800"
             onClick={() => avatarRef.current?.click()}
           >
             {avatarPreview
@@ -889,7 +893,7 @@ function ProfileEditModal({ producer, onClose, onSaved }: {
             <div className="absolute inset-0 bg-black/60 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100 transition-opacity flex items-center justify-center">
               <Camera className="w-4 h-4 text-white" />
             </div>
-          </div>
+          </button>
           <input ref={coverRef} type="file" accept={IMAGE_ACCEPT} className="hidden" onChange={(e) => {
             const f = e.target.files?.[0];
             if (f) { setCoverFile(f); setCoverPreview(URL.createObjectURL(f)); }
@@ -930,7 +934,7 @@ function ProfileEditModal({ producer, onClose, onSaved }: {
         </div>
 
         <label className="flex items-center gap-3 cursor-pointer">
-          <button aria-label="Ma elérhető" aria-pressed={form.is_available_today} type="button" onClick={() => setForm({ ...form, is_available_today: !form.is_available_today })}>
+          <button aria-label="Ma elérhető" aria-pressed={form.is_available_today} type="button" className="flex h-11 w-11 items-center justify-center" onClick={() => setForm({ ...form, is_available_today: !form.is_available_today })}>
             {form.is_available_today
               ? <ToggleRight className="w-6 h-6 text-[#7a1f2b]" />
               : <ToggleLeft className="w-6 h-6 text-zinc-500" />}

@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase';
 import { translateMessage } from '../lib/hu';
 import { formatPrice } from '../lib/utils';
 import { loadNotificationPrefs } from '../lib/community';
+import { fetchIsConversationParticipant } from '../lib/conversations';
 
 export type ToastType = 'success' | 'error' | 'info' | 'outbid' | 'winner' | 'message' | 'auction_end' | 'producer_app';
 
@@ -157,11 +158,15 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
           event: 'INSERT',
           schema: 'public',
           table: 'messages',
-        }, (payload) => {
+        }, async (payload) => {
           if (watchedUserId !== userId) return;
           if (!loadNotificationPrefs().messages) return;
           const msg = payload.new as { sender_id: string | null; conversation_id: string | null };
           if (!msg.sender_id || msg.sender_id === userId) return;
+          // Admin RLS-sel mások üzenete is megérkezhet realtime-on:
+          // csak akkor jelezzük, ha a fiók résztvevő a beszélgetésben.
+          if (!(await fetchIsConversationParticipant(msg.conversation_id, userId))) return;
+          if (watchedUserId !== userId) return;
           showToast('message', 'Új üzeneted érkezett', 'Kattints az üzenetek megnyitásához.', 8000,
             msg.conversation_id ? `/chat/${msg.conversation_id}` : '/messages');
         })

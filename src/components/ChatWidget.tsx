@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef, useCallback, useMemo, useLayoutEffect, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { supabase } from '../lib/supabase';
-import { enrichConversations, enrichMessages } from '../lib/conversations';
+import { enrichConversations, enrichMessages, fetchIsConversationParticipant, isConversationParticipant } from '../lib/conversations';
 import { useAuth } from '../contexts/AuthContext';
 import { useSiteCustomization } from '../contexts/SiteCustomizationContext';
 import { useNotification } from '../contexts/NotificationContext';
@@ -162,8 +162,12 @@ export default function ChatWidget() {
             await refreshUnread();
           }
         } else {
+          // Adminnál mások üzenete is megérkezhet: csak saját
+          // beszélgetésnél frissítünk listát/jelvényt és adunk jelzést.
+          const known = conversationsRef.current.find((c) => c.id === msg.conversation_id);
+          if (!known && !(await fetchIsConversationParticipant(msg.conversation_id, user.id))) return;
           await refreshUnread();
-          if (!conversationsRef.current.some((c) => c.id === msg.conversation_id)) {
+          if (!known) {
             void fetchConversations();
           } else {
             setConversations((prev) => prev.map((c) =>
@@ -173,11 +177,10 @@ export default function ChatWidget() {
             ).sort((a, b) => new Date(b.last_message_at).getTime() - new Date(a.last_message_at).getTime()));
           }
 
-          if (!open) {
-            const conv = conversationsRef.current.find((c) => c.id === msg.conversation_id);
-            const sender = conv
-              ? (user.id === conv.buyer_id ? conv.seller : conv.buyer)
-              : null;
+          if (!open && known) {
+            // Új, még listában nem szereplő saját beszélgetésnél a globális
+            // értesítés jelez; itt csak ismert partner nevét mutatjuk.
+            const sender = user.id === known.buyer_id ? known.seller : known.buyer;
             showToast('message', 'Új üzenet — PiacPro Üzenetek', sender?.full_name || sender?.username || 'Valakitől');
           }
         }
@@ -213,6 +216,7 @@ export default function ChatWidget() {
   }, [user, refreshUnread]);
 
   async function openConversation(conv: Conversation) {
+    if (!isConversationParticipant(conv, user?.id)) return;
     setActiveConv(conv);
     await fetchMessages(conv.id);
     scrollToBottom();

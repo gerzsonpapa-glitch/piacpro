@@ -165,7 +165,7 @@ export default function RegisterPage() {
                 aria-label={showPassword ? 'Jelszó elrejtése' : 'Jelszó megjelenítése'}
                 aria-pressed={showPassword}
                 title={showPassword ? 'Jelszó elrejtése' : 'Jelszó megjelenítése'}
-                className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-zinc-500 hover:text-[#7a1f2b]"
+                className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center text-zinc-500 hover:text-[#7a1f2b]"
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -176,10 +176,11 @@ export default function RegisterPage() {
             A jelszó legalább 10 karakter legyen.{password.length > 0 && (password.length >= 10 ? ' ✓ Megfelelő hosszúságú.' : ` Még ${10 - password.length} karakter kell.`)}
           </p>
 
-          <label className="flex items-start gap-2.5 text-sm text-[#6b5f52] cursor-pointer">
-            <input type="checkbox" required checked={acceptedTerms}
+          <div className="flex items-start gap-2.5 text-sm text-[#6b5f52]">
+            <input id="register-accept-terms" type="checkbox" required checked={acceptedTerms}
               onChange={(e) => setAcceptedTerms(e.target.checked)}
-              className="mt-0.5 w-4 h-4 accent-[#7a1f2b]" />
+              aria-label="Elfogadom a felhasználási szabályzatot, tudomásul veszem az adatvédelmi tájékoztatót, és kijelentem, hogy elmúltam 18 éves"
+              className="mt-0.5 h-5 w-5 shrink-0 accent-[#7a1f2b]" />
             <span>
               Elfogadom a{' '}
               <button type="button" onClick={() => navigate('/rules')} className="text-[#7a1f2b] font-medium hover:underline">Felhasználási szabályzatot</button>
@@ -187,7 +188,7 @@ export default function RegisterPage() {
               <button type="button" onClick={() => navigate('/adatvedelem')} className="text-[#7a1f2b] font-medium hover:underline">Adatvédelmi tájékoztatót</button>
               {', és kijelentem, hogy elmúltam 18 éves.'}
             </span>
-          </label>
+          </div>
 
           {error && (
             <div role="alert" className="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-xl">

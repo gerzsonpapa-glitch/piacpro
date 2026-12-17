@@ -277,10 +277,10 @@ function ItemModal({ initial, onSave, onClose, businessId }: {
               { key: 'isSeasonal', label: 'Szezonális', color: 'bg-orange-500' },
               { key: 'isFresh', label: 'Friss', color: 'bg-[#7a1f2b]' },
             ].map(({ key, label, color }) => (
-              <label key={key} className="flex items-center gap-2 cursor-pointer select-none">
+              <label key={key} className="flex min-h-[44px] items-center gap-2 cursor-pointer select-none">
                 <div role="switch" aria-checked={Boolean(d[key as keyof ItemFormState])} aria-label={label} tabIndex={0} onClick={() => setD({ ...d, [key]: !d[key as keyof ItemFormState] })} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setD({ ...d, [key]: !d[key as keyof ItemFormState] }); } }}
-                  className={`w-8 h-4 rounded-full transition-all relative flex-shrink-0 ${d[key as keyof ItemFormState] ? color : 'bg-zinc-700'}`}>
-                  <span className={`absolute top-0.5 w-3 h-3 bg-white rounded-full shadow transition-all ${d[key as keyof ItemFormState] ? 'left-4' : 'left-0.5'}`} />
+                  className={`relative h-6 w-11 flex-shrink-0 rounded-full transition-all ${d[key as keyof ItemFormState] ? color : 'bg-zinc-700'}`}>
+                  <span className={`absolute top-1 h-4 w-4 rounded-full bg-white shadow transition-all ${d[key as keyof ItemFormState] ? 'left-6' : 'left-1'}`} />
                 </div>
                 <span className="text-xs text-zinc-400">{label}</span>
               </label>

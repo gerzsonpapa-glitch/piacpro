@@ -150,6 +150,12 @@ export function errorColumn(error: ListingPublishError): string | null {
     /column (?:public\.)?listings\.([a-z_]+)/i,
     /null value in column "([a-z_]+)"/i,
     /Key \(([a-z_]+)\)=/i,
+    // Check-constraint neve hordozza a mezőt, pl.
+    // listings_moderation_status_check, listings_price_check.
+    /constraint "listings_([a-z_]+)_check"/i,
+    // Enum típusú oszlop kézzel készült sémán, pl.
+    // invalid input value for enum listing_condition: "like-new"
+    /enum [a-z_.]*?(moderation_status|listing_type|delivery_options|condition|status|currency)/i,
   ];
   for (const pattern of patterns) {
     const match = text.match(pattern);
@@ -237,17 +243,22 @@ export async function publishListing(
         payload[column] = NOT_NULL_DEFAULTS[column];
         continue;
       }
-      if ((error.code === '23514' || /check constraint/i.test(error.message || ''))) {
-        if (/listing_type/i.test(error.message || '') && input.listingType === 'regular' && 'listing_type' in payload) {
-          delete payload.listing_type;
-          continue;
-        }
-        if (/condition/i.test(error.message || '') && payload.condition !== 'used') {
+      if (error.code === '23514' || error.code === '22P02'
+        || /check constraint|invalid input value for enum/i.test(error.message || '')) {
+        // Élő check/enum értékkészlet eltérhet (pl. moderation_status csak
+        // 'pending'-et fogad, condition enumban nincs 'like-new'): az
+        // opcionális mezőt elhagyva az adatbázis alapértéke lép életbe,
+        // a hirdetés lényegi adatai nem vesznek el.
+        if (column === 'condition' && payload.condition !== 'used') {
           payload.condition = 'used';
           continue;
         }
         if (column && OPTIONAL_COLUMNS.has(column) && column in payload) {
           delete payload[column];
+          continue;
+        }
+        if (/listing_type/i.test(error.message || '') && input.listingType === 'regular' && 'listing_type' in payload) {
+          delete payload.listing_type;
           continue;
         }
       }

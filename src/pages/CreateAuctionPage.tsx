@@ -160,8 +160,8 @@ export default function CreateAuctionPage() {
               <div key={i} className="relative aspect-square rounded-2xl overflow-hidden glass-bubble">
                 <img src={url} alt={`Feltöltött kép ${i + 1}`} className="w-full h-full object-cover" />
                 <button type="button" aria-label={`${i + 1}. kép törlése`} onClick={() => setImageUrls((p) => p.filter((_, j) => j !== i))}
-                  className="absolute top-1 right-1 w-8 h-8 bg-red-600/90 rounded-full flex items-center justify-center hover:bg-red-500 transition-colors">
-                  <X className="w-3 h-3 text-white" />
+                  className="absolute top-0 right-0 flex h-11 w-11 items-center justify-center"><span className="flex h-8 w-8 items-center justify-center rounded-full bg-red-600/90 transition-colors hover:bg-red-500">
+                  <X className="w-3 h-3 text-white" /></span>
                 </button>
                 {i === 0 && <span className="absolute bottom-1 left-1 text-[10px] glass-pill-active text-white px-1.5 py-0.5 rounded-lg font-medium">Borító</span>}
               </div>
@@ -191,7 +191,7 @@ export default function CreateAuctionPage() {
           <label htmlFor="auction-description" className="block text-sm font-medium text-zinc-300 mb-1.5">
             <FileText className="w-4 h-4 inline mr-1" />Leírás
           </label>
-          <textarea id="auction-description" value={description} onChange={(e) => setDescription(e.target.value)} rows={3}
+          <textarea id="auction-description" value={description} onChange={(e) => setDescription(e.target.value)} rows={3} maxLength={5000}
             className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none resize-none transition-all"
             placeholder="Írd le az állapotát, méretét és az átvétel lehetőségeit…" />
         </div>

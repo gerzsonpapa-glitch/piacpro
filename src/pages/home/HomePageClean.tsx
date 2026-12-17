@@ -79,6 +79,8 @@ export default function HomePageClean() {
   const [query, setQuery] = useState('');
   const [near, setNear] = useState('');
   const [listings, setListings] = useState<Listing[]>([]);
+  const [mapListings, setMapListings] = useState<Listing[]>([]);
+  const [mapRadius, setMapRadius] = useState(25);
   const [auction, setAuction] = useState<Listing | null>(null);
   const [jobs, setJobs] = useState<Job[]>([]);
   const [producer, setProducer] = useState<Producer | null>(null);
@@ -106,6 +108,13 @@ export default function HomePageClean() {
           .order('avg_rating', { ascending: false }).limit(1),
       ]);
       if (!alive) return;
+      // A térkép nem a 4 friss hirdetésből dolgozik: külön, helyadatos
+      // lekérdezés adja a jelvényeket (településszintű pontok).
+      const mapRows = await supabase.from('listings').select(PUBLIC_LISTING_COLUMNS)
+        .eq('status', 'active').in('listing_type', ['regular', ...COMMUNITY_TYPES.map((t) => t.type)])
+        .order('created_at', { ascending: false }).limit(200);
+      if (!alive) return;
+      setMapListings((mapRows.data as unknown as Listing[]) || []);
       setLoadError(Boolean(fresh.error || auctions.error || jobRows.error || producers.error));
       setListings((fresh.data as unknown as Listing[]) || []);
       const liveAuction = ((auctions.data as unknown as Listing[] | null) || [])
@@ -447,10 +456,13 @@ export default function HomePageClean() {
 
       <section className="mx-auto w-full max-w-[1760px] px-4 pb-16 pt-6 sm:px-6 lg:px-10 xl:px-14" aria-label="Térképes keresés">
         <MapSearch
-          listings={listings}
+          listings={mapListings}
           centerSettlement={near}
-          radiusKm={25}
-          onSelectSettlement={(name) => navigate(`/search?near=${encodeURIComponent(name)}&radius=25&view=map`)}
+          radiusKm={mapRadius}
+          loading={loading}
+          onSelectSettlement={(name) => navigate(`/search?near=${encodeURIComponent(name)}&radius=${mapRadius}&view=map`)}
+          onRadiusChange={setMapRadius}
+          onBrowseAll={() => navigate('/search')}
         />
       </section>
 

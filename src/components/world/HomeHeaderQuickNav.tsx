@@ -1,5 +1,5 @@
 import {
-  Home, User, MessageCircle, PlusCircle, Shield, LayoutDashboard,
+  Home, User, MessageCircle, PlusCircle, LayoutDashboard,
 } from 'lucide-react';
 import { useRouter } from '../../lib/router';
 import { useAuth } from '../../contexts/AuthContext';

@@ -48,7 +48,7 @@ export default function SecondaryWorldsSheet({
                   <p className="text-[10px] text-[#6b5f52]">Helyi termelők és további oldalak</p>
                 </div>
               </div>
-              <button aria-label="Bezárás" type="button" onClick={onClose} className="p-2 rounded-xl text-[#6b5f52]">
+              <button aria-label="Bezárás" type="button" onClick={onClose} className="flex h-11 w-11 items-center justify-center rounded-xl text-[#6b5f52]">
                 <X className="w-5 h-5" />
               </button>
             </div>

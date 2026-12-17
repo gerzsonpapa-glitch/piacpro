@@ -81,7 +81,7 @@ export default function ReportModal({ listingId, userId, onClose }: ReportModalP
             </div>
             <h2 id="report-title" className="font-serif font-bold text-lg">Bejelentés</h2>
           </div>
-          <button type="button" onClick={onClose} aria-label="Bezárás" className="rounded-xl border border-[#e3d5bd] bg-white p-2 text-[#6b5f52] transition-colors hover:text-[#7a1f2b]">
+          <button type="button" onClick={onClose} aria-label="Bezárás" className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#e3d5bd] bg-white text-[#6b5f52] transition-colors hover:text-[#7a1f2b]">
             <X className="w-4 h-4" />
           </button>
         </div>

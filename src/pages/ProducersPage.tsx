@@ -151,6 +151,7 @@ export default function ProducersPage() {
   const [nearbyVisible, setNearbyVisible] = useState(PAGE_SIZE);
   const requestSeq = useRef(0);
   const nearbySeq = useRef(0);
+  const chatBusyRef = useRef(false);
   const [search, setSearch] = useState('');
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<'grid' | 'map'>('grid');
@@ -252,7 +253,16 @@ export default function ProducersPage() {
     const append = offset > 0;
     if (append) { setLoadingMore(true); setLoadMoreError(false); }
     else setLoading(true);
-    const match = await productMatchIds();
+    let match;
+    try {
+      match = await productMatchIds();
+    } catch {
+      if (seq !== requestSeq.current) return;
+      if (append) setLoadMoreError(true);
+      else { setLoadError(true); setProducers([]); setTotalCount(0); setFetchedCount(0); }
+      setLoading(false); setLoadingMore(false);
+      return;
+    }
     if (seq !== requestSeq.current) return;
     if (!match) {
       if (append) setLoadMoreError(true);
@@ -261,7 +271,16 @@ export default function ProducersPage() {
       return;
     }
     const { from, to } = pageRange(offset, PAGE_SIZE);
-    const { data, error, count } = await producerListQuery(match).range(from, to);
+    let data, error, count;
+    try {
+      ({ data, error, count } = await producerListQuery(match).range(from, to));
+    } catch {
+      if (seq !== requestSeq.current) return;
+      if (append) setLoadMoreError(true);
+      else { setLoadError(true); setProducers([]); setTotalCount(0); setFetchedCount(0); }
+      setLoading(false); setLoadingMore(false);
+      return;
+    }
     if (seq !== requestSeq.current) return; // elavult válasz
     if (error) {
       if (append) setLoadMoreError(true);
@@ -285,7 +304,13 @@ export default function ProducersPage() {
     const seq = ++nearbySeq.current;
     setNearbyLoading(true);
     setNearbyVisible(PAGE_SIZE);
-    const match = await productMatchIds();
+    let match;
+    try {
+      match = await productMatchIds();
+    } catch {
+      if (seq === nearbySeq.current) { setNearby([]); setNearbyHasCoords(0); setNearbyLoading(false); }
+      return;
+    }
     if (seq !== nearbySeq.current) return;
     if (!match) { setNearby([]); setNearbyHasCoords(0); setNearbyLoading(false); return; }
     const box = boundingBox(userCoords.lat, userCoords.lng, radiusKm);
@@ -298,10 +323,16 @@ export default function ProducersPage() {
       match,
     ).not('lat', 'is', null).not('lng', 'is', null);
     if (user) coordsQuery = coordsQuery.neq('user_id', user.id);
-    const [{ data, error }, { count: coordsCount }] = await Promise.all([
-      nearbyQuery.range(0, NEARBY_CAP - 1),
-      coordsQuery,
-    ]);
+    let data, error, coordsCount;
+    try {
+      [{ data, error }, { count: coordsCount }] = await Promise.all([
+        nearbyQuery.range(0, NEARBY_CAP - 1),
+        coordsQuery,
+      ]);
+    } catch {
+      if (seq === nearbySeq.current) { setNearby([]); setNearbyLoading(false); }
+      return;
+    }
     if (seq !== nearbySeq.current) return;
     setNearbyHasCoords(coordsCount ?? 0);
     if (error) { setNearby([]); setNearbyLoading(false); return; }
@@ -317,6 +348,9 @@ export default function ProducersPage() {
   async function startChat(producer: Producer) {
     if (!user) { navigate('/login?next=/producers'); return; }
     if (user.id === producer.user_id) { navigate(`/producers/${producer.id}`); return; }
+    if (chatBusyRef.current) return; // dupla kattintásra ne induljon két insert
+    chatBusyRef.current = true;
+    try {
     const { data: existing, error: existingError } = await supabase
       .from('conversations')
       .select('id')
@@ -335,6 +369,11 @@ export default function ProducersPage() {
         .select('id').maybeSingle();
       if (insertError || !newConv) { showToast('error', 'Hiba', 'A beszélgetés megnyitása sikertelen. Próbáld újra.'); return; }
       navigate(`/chat/${newConv.id}`);
+    }
+    } catch {
+      showToast('error', 'Hiba', 'A beszélgetés megnyitása sikertelen. Próbáld újra.');
+    } finally {
+      chatBusyRef.current = false;
     }
   }
 

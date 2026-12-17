@@ -162,7 +162,7 @@ function ContactSeekerModal({ seekerAd, onClose }: { seekerAd: JobSeekerAd; onCl
           <h3 className="font-bold text-zinc-100 flex items-center gap-2">
             <MessageCircle className="w-5 h-5 text-[#7a1f2b]" />Üzenet az álláskeresőnek
           </h3>
-          <button aria-label="Bezárás" onClick={onClose} className="w-8 h-8 glass-pill rounded-xl flex items-center justify-center text-zinc-500 hover:text-zinc-200 transition-colors">
+          <button aria-label="Bezárás" onClick={onClose} className="flex h-11 w-11 glass-pill rounded-xl items-center justify-center text-zinc-500 hover:text-zinc-200 transition-colors">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -239,7 +239,7 @@ function ApplyJobModal({ job, onClose }: { job: Job; onClose: () => void }) {
           <h3 className="font-bold text-zinc-100 flex items-center gap-2">
             <Briefcase className="w-5 h-5 text-[#7a1f2b]" />Jelentkezés
           </h3>
-          <button aria-label="Bezárás" onClick={onClose} className="w-8 h-8 glass-pill rounded-xl flex items-center justify-center text-zinc-500 hover:text-zinc-200 transition-colors">
+          <button aria-label="Bezárás" onClick={onClose} className="flex h-11 w-11 glass-pill rounded-xl items-center justify-center text-zinc-500 hover:text-zinc-200 transition-colors">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -407,9 +407,11 @@ function JobOfferForm({ initial, onSave, onCancel }: {
             className="w-full pl-10 pr-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
         </div>
         <div className="flex items-center gap-3">
-          <button type="button" aria-pressed={d.remote} onClick={() => setD({ ...d, remote: !d.remote })}
-            className={`w-10 h-5 rounded-full transition-all relative flex-shrink-0 ${d.remote ? 'bg-[#7a1f2b]' : 'bg-zinc-700'}`}>
-            <span className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-all ${d.remote ? 'left-5' : 'left-0.5'}`} />
+          <button type="button" role="switch" aria-checked={d.remote} aria-label="Távmunka" onClick={() => setD({ ...d, remote: !d.remote })}
+            className="relative flex h-11 w-11 flex-shrink-0 items-center justify-center">
+            <span className={`relative block h-5 w-10 rounded-full transition-all ${d.remote ? 'bg-[#7a1f2b]' : 'bg-zinc-700'}`}>
+              <span className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-all ${d.remote ? 'left-5' : 'left-0.5'}`} />
+            </span>
           </button>
           <span className="text-sm text-zinc-300 flex items-center gap-1.5">
             <Wifi className="w-3.5 h-3.5 text-[#7a1f2b]" />Távmunka / otthoni munkavégzés
@@ -553,9 +555,11 @@ function JobSeekerForm({ initial, onSave, onCancel }: {
             className="w-full pl-10 pr-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
         </div>
         <div className="flex items-center gap-3">
-          <button type="button" aria-pressed={d.remote} onClick={() => setD({ ...d, remote: !d.remote })}
-            className={`w-10 h-5 rounded-full transition-all relative flex-shrink-0 ${d.remote ? 'bg-[#7a1f2b]' : 'bg-zinc-700'}`}>
-            <span className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-all ${d.remote ? 'left-5' : 'left-0.5'}`} />
+          <button type="button" role="switch" aria-checked={d.remote} aria-label="Távmunka" onClick={() => setD({ ...d, remote: !d.remote })}
+            className="relative flex h-11 w-11 flex-shrink-0 items-center justify-center">
+            <span className={`relative block h-5 w-10 rounded-full transition-all ${d.remote ? 'bg-[#7a1f2b]' : 'bg-zinc-700'}`}>
+              <span className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-all ${d.remote ? 'left-5' : 'left-0.5'}`} />
+            </span>
           </button>
           <span className="text-sm text-zinc-300 flex items-center gap-1.5">
             <Wifi className="w-3.5 h-3.5 text-[#7a1f2b]" />Távmunkát is vállalok
@@ -878,15 +882,24 @@ export default function JobsPage() {
     if (append) { setLoadingMoreJobs(true); setLoadMoreJobsError(false); }
     else setJobsLoading(true);
     const { from, to } = pageRange(offset, PAGE_SIZE);
-    const { data, error, count } = await runWithModeration((withModeration) => {
-      let query = jobsBaseQuery(withModeration, '*, poster:profiles(id, username, full_name, avatar_url)', true);
+    let data, error, count;
+    try {
+      ({ data, error, count } = await runWithModeration((withModeration) => {
+        let query = jobsBaseQuery(withModeration, '*, poster:profiles(id, username, full_name, avatar_url)', true);
       const searchFilter = ilikeOrFilter(['title', 'company', 'description', 'location', 'category'], search);
       if (searchFilter) query = query.or(searchFilter);
       if (category !== 'Összes') query = query.eq('category', category);
       if (typeFilter) query = query.eq('type', typeFilter);
       if (remoteOnly) query = query.eq('remote', true);
-      return query.order('created_at', { ascending: false }).order('id', { ascending: true }).range(from, to);
-    });
+        return query.order('created_at', { ascending: false }).order('id', { ascending: true }).range(from, to);
+      }));
+    } catch {
+      if (seq !== jobsSeq.current) return;
+      if (append) setLoadMoreJobsError(true);
+      else { setJobsError(true); setJobs([]); setJobsTotal(0); setFetchedJobs(0); }
+      setJobsLoading(false); setLoadingMoreJobs(false);
+      return;
+    }
     if (seq !== jobsSeq.current) return; // elavult válasz
     if (error) {
       if (append) setLoadMoreJobsError(true);
@@ -908,14 +921,23 @@ export default function JobsPage() {
     if (append) { setLoadingMoreSeekers(true); setLoadMoreSeekersError(false); }
     else setSeekersLoading(true);
     const { from, to } = pageRange(offset, PAGE_SIZE);
-    const { data, error, count } = await runWithModeration((withModeration) => {
-      let query = seekersBaseQuery(withModeration, '*, user:profiles(id, username, full_name, avatar_url)', true);
+    let data, error, count;
+    try {
+      ({ data, error, count } = await runWithModeration((withModeration) => {
+        let query = seekersBaseQuery(withModeration, '*, user:profiles(id, username, full_name, avatar_url)', true);
       const searchFilter = ilikeOrFilter(['title', 'description', 'location', 'category'], seekerSearch);
       if (searchFilter) query = query.or(searchFilter);
       if (seekerCategory !== 'Összes') query = query.eq('category', seekerCategory);
       if (seekerRemoteOnly) query = query.eq('remote', true);
-      return query.order('created_at', { ascending: false }).order('id', { ascending: true }).range(from, to);
-    });
+        return query.order('created_at', { ascending: false }).order('id', { ascending: true }).range(from, to);
+      }));
+    } catch {
+      if (seq !== seekersSeq.current) return;
+      if (append) setLoadMoreSeekersError(true);
+      else { setSeekersError(true); setSeekerAds([]); setSeekersTotal(0); setFetchedSeekers(0); }
+      setSeekersLoading(false); setLoadingMoreSeekers(false);
+      return;
+    }
     if (seq !== seekersSeq.current) return;
     if (error) {
       if (append) setLoadMoreSeekersError(true);
@@ -933,47 +955,59 @@ export default function JobsPage() {
 
   // Fejléc/fül számlálók: szűrőtől független összes, head counttal.
   async function fetchCounts() {
-    const [jobsRes, seekersRes] = await Promise.all([
+    let jobsRes, seekersRes;
+    try {
+      [jobsRes, seekersRes] = await Promise.all([
       runWithModeration((withModeration) => jobsBaseQuery(withModeration, 'id', true, true)),
-      runWithModeration((withModeration) => seekersBaseQuery(withModeration, 'id', true, true)),
-    ]);
+        runWithModeration((withModeration) => seekersBaseQuery(withModeration, 'id', true, true)),
+      ]);
+    } catch { return; }
     if (!jobsRes?.error) setJobsAllTotal(jobsRes.count ?? 0);
     if (!seekersRes?.error) setSeekersAllTotal(seekersRes.count ?? 0);
   }
 
   async function fetchOwnAds() {
     if (!user) { setOwnJobs([]); setOwnSeekers([]); return; }
-    const [jobsRes, seekersRes] = await Promise.all([
+    let jobsRes, seekersRes;
+    try {
+      [jobsRes, seekersRes] = await Promise.all([
       runWithModeration((withModeration) => jobsBaseQuery(withModeration, '*, poster:profiles(id, username, full_name, avatar_url)')
         .eq('poster_id', user.id)
         .order('created_at', { ascending: false }).order('id', { ascending: true })
         .limit(OWN_ADS_CAP)),
       runWithModeration((withModeration) => seekersBaseQuery(withModeration, '*, user:profiles(id, username, full_name, avatar_url)')
         .eq('user_id', user.id)
-        .order('created_at', { ascending: false }).order('id', { ascending: true })
-        .limit(OWN_ADS_CAP)),
-    ]);
+          .order('created_at', { ascending: false }).order('id', { ascending: true })
+          .limit(OWN_ADS_CAP)),
+      ]);
+    } catch { return; }
     if (!jobsRes?.error) setOwnJobs((jobsRes.data || []) as Job[]);
     if (!seekersRes?.error) setOwnSeekers((seekersRes.data || []) as JobSeekerAd[]);
   }
 
   async function fetchMatchedSeekers(jobCategory: string) {
-    const { data, error, count } = await runWithModeration((withModeration) =>
+    let data, error, count;
+    try {
+      ({ data, error, count } = await runWithModeration((withModeration) =>
       seekersBaseQuery(withModeration, '*, user:profiles(id, username, full_name, avatar_url)', true)
         .eq('category', jobCategory)
         .order('created_at', { ascending: false }).order('id', { ascending: true })
-        .limit(MATCHED_CAP));
+        .limit(MATCHED_CAP)));
+    } catch { setMatchedSeekers([]); setMatchedSeekersCount(0); return; }
     if (error) { setMatchedSeekers([]); setMatchedSeekersCount(0); return; }
     setMatchedSeekers((data || []) as JobSeekerAd[]);
     setMatchedSeekersCount(count ?? (data || []).length);
   }
 
   async function fetchMatchedJobs(seekerCategoryValue: string) {
-    const { data, error, count } = await runWithModeration((withModeration) =>
+    let data, error, count;
+    try {
+      ({ data, error, count } = await runWithModeration((withModeration) =>
       jobsBaseQuery(withModeration, '*, poster:profiles(id, username, full_name, avatar_url)', true)
         .eq('category', seekerCategoryValue)
         .order('created_at', { ascending: false }).order('id', { ascending: true })
-        .limit(MATCHED_CAP));
+        .limit(MATCHED_CAP)));
+    } catch { setMatchedJobs([]); setMatchedJobsCount(0); return; }
     if (error) { setMatchedJobs([]); setMatchedJobsCount(0); return; }
     setMatchedJobs((data || []) as Job[]);
     setMatchedJobsCount(count ?? (data || []).length);
