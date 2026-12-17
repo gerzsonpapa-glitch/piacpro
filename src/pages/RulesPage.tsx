@@ -3,7 +3,7 @@ import {
   ScrollText, ShieldCheck, Users, AlertTriangle, Gavel, Mail, Shield,
   CheckCircle, XCircle, ChevronRight, Heart, HandHeart, Package,
   Wrench, Store, Tractor, Hammer, MessageCircle, Star, Trophy,
-  BadgeCheck, Megaphone, Lightbulb
+  BadgeCheck, Megaphone, Lightbulb, Eye
 } from 'lucide-react';
 import { useSEO, SEO_PAGES } from '../lib/seo';
 
@@ -48,7 +48,7 @@ const sections = [
   },
   {
     icon: Tractor,
-    title: 'Termelők (Producers)',
+    title: 'Termelők',
     color: 'text-[#7a1f2b]',
     items: [
       'A Termelők modul helyi gazdálkodók, kézművesek számára érhető el.',
@@ -65,7 +65,7 @@ const sections = [
       'Álláshirdetést bárki feladhat (munkáltató és magánszemély egyaránt).',
       'Álláskereső hirdetés (munkát kereső) szintén feladható.',
       'Az álláshirdetések automatikusan lejárnak a megadott határidőn.',
-      'Hamis vagy megtévesztő álláshirdetések azonnal eltávolításra kerülnek.',
+      'Hamis vagy megtévesztő álláshirdetést jelentés után vizsgálunk, és szükség esetén eltávolítunk.',
     ],
   },
   {
@@ -74,7 +74,7 @@ const sections = [
     color: 'text-[#7a1f2b]',
     items: [
       'Üzenetet hirdetéshez, vállalkozáshoz, termelőhöz vagy felhasználóhoz közvetlenül is lehet küldeni.',
-      'Az üzenetrendszer valós idejű — az új üzenetek azonnal megjelennek.',
+      'Az új üzenetek az Üzenetek oldalon és a lebegő üzenetpanelben jelennek meg.',
       'Az olvasott/olvasatlan státusz nyomon követhető.',
       'Zaklatás, sértő üzenetek küldése szigorúan tilos és fiókfelfüggesztéssel jár.',
     ],
@@ -95,9 +95,9 @@ const sections = [
     title: 'Rangrendszer és szintek',
     color: 'text-[#7a1f2b]',
     items: [
-      'A felhasználók aktivitásuk alapján rangot kapnak (Újonc → Mester szintig).',
-      'A rangot hirdetések, tranzakciók, értékelések és aktivitás alapján számítjuk.',
-      'Magasabb rang nagyobb bizalmat és láthatóságot jelent a platformon.',
+      'A rangok: Újonc → Megbízható eladó → Profi eladó → Kiemelt eladó → PiacPro Partner.',
+      'A rang a sikeres eladások és az értékelések alapján emelkedik; a pontos küszöbök a profilodon láthatók.',
+      'A rang tájékoztató jelzés, önmagában nem garantálja egy eladó megbízhatóságát.',
       'A rang manipulálása (pl. fiktív tranzakciók) tiltott és fiókfelfüggesztéssel jár.',
     ],
   },
@@ -133,11 +133,11 @@ const sections = [
     title: 'Moderáció és szankciók',
     color: 'text-red-400',
     items: [
-      'Szabálysértő tartalmakat adminisztrátorink eltávolítják.',
+      'Szabálysértő tartalmat az adminisztrátorok eltávolíthatnak.',
       'Ismételt szabálysértés esetén a fiók korlátozásra, illetve tiltásra kerül.',
       'Súlyos esetekben (pl. csalás) az adatokat hatóságoknak adjuk át.',
       'A döntések ellen bejelentést küldhetsz az ügyfélszolgálatnak.',
-      'A PiacPro fenntartja a jogot bármely fiók indoklás nélküli megszüntetésére.',
+      'Súlyos vagy ismételt szabálysértés esetén a fiók korlátozható vagy megszüntethető.',
     ],
   },
   {
@@ -153,9 +153,32 @@ const sections = [
   },
 ];
 
+const privacySections = [
+  { icon: Shield, title: 'Milyen adatokat kezelünk?', color: 'text-[#7a1f2b]', items: [
+    'Fiókadatok: e-mail-cím, felhasználónév és a profilodban megadott adatok.',
+    'Tartalmak: hirdetések, aukciók, álláshirdetések, vállalkozói és termelői profilok, képek és üzenetek.',
+    'Használati adatok: bejelentkezések, kedvencek, értékelések, jelentések és technikai naplók a biztonságos működéshez.',
+  ]},
+  { icon: Users, title: 'Miért kezeljük az adatokat?', color: 'text-[#7a1f2b]', items: [
+    'A fiók létrehozásához és a PiacPro funkcióinak működtetéséhez.',
+    'A felhasználók közötti kapcsolatfelvétel és üzenetváltás biztosításához.',
+    'Csalás, spam és visszaélés megelőzéséhez, valamint jelentések kivizsgálásához.',
+  ]},
+  { icon: Eye, title: 'Mi látható mások számára?', color: 'text-[#7a1f2b]', items: [
+    'A nyilvános profilod, hirdetéseid, értékeléseid és rangod más felhasználók számára is látható lehet.',
+    'A telefonszámod és kapcsolati e-mail-címed csak akkor oszd meg, ha azt valóban nyilvánossá szeretnéd tenni.',
+    'Üzeneteidet csak a beszélgetés résztvevői és szükség esetén a moderátorok láthatják.',
+  ]},
+  { icon: Mail, title: 'Jogaid és kapcsolat', color: 'text-[#7a1f2b]', items: [
+    'Kérheted adataid helyesbítését vagy törlését, és tiltakozhatsz bizonyos adatkezelések ellen.',
+    'Adatvédelmi kérdés esetén: support@piacpro.hu',
+    'A tájékoztató változását ezen az oldalon tesszük közzé.',
+  ]},
+];
+
 export default function RulesPage() {
-  useSEO(SEO_PAGES.rules);
   const { navigate, path } = useRouter();
+  useSEO(path === '/adatvedelem' ? { title: 'Adatvédelem', description: 'A PiacPro adatkezelési tájékoztatója: milyen adatokat kezelünk, miért, és milyen jogaid vannak.', path: '/adatvedelem' } : SEO_PAGES.rules);
   const isPrivacy = path === '/adatvedelem';
 
   return (
@@ -171,20 +194,21 @@ export default function RulesPage() {
             <p className="text-[#7a1f2b] text-xs font-semibold uppercase tracking-widest mb-1">PiacPro</p>
             <h1 className="text-2xl font-bold text-[#211d1a]">{isPrivacy ? 'Adatvédelem' : 'Felhasználási szabályzat'}</h1>
             <p className="text-zinc-400 text-sm mt-2 leading-relaxed">
-              A PiacPro reklámmentes magyar közösségi piactér: hirdetések, aukciók, helyi vállalkozások,
-              termelők, állások, üzenetek és ötletfal egy helyen.
-              Kérjük, olvasd el az alábbi szabályokat.
+{isPrivacy
+                ? 'Ez a tájékoztató összefoglalja, milyen személyes adatokat kezel a PiacPro, milyen célból, és milyen jogaid vannak.'
+                : 'A PiacPro reklámmentes magyar közösségi piactér: hirdetések, aukciók, helyi vállalkozások, termelők, állások, üzenetek és ötletfal egy helyen. Kérjük, olvasd el az alábbi szabályokat.'}
             </p>
-            <p className="text-zinc-600 text-xs mt-3">Utolsó frissítés: 2026. május</p>
+            <p className="text-zinc-600 text-xs mt-3">Utolsó frissítés: 2026. december</p>
           </div>
         </div>
       </div>
 
+      {!isPrivacy && (<>
       {/* Platform modules quick overview */}
       <div className="glass-bubble rounded-3xl p-6 space-y-4">
         <h2 className="font-semibold text-zinc-200 flex items-center gap-2">
           <CheckCircle className="w-4 h-4 text-[#7a1f2b]" />
-          Mit találsz a PiacPro-n?
+          Mit találsz a PiacPrón?
         </h2>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
           {[
@@ -192,7 +216,7 @@ export default function RulesPage() {
             { icon: Hammer,      label: 'Aukciók',         color: 'text-[#7a1f2b]',   bg: 'bg-[#7a1f2b]/8' },
             { icon: Tractor,     label: 'Termelők',          color: 'text-[#7a1f2b]',    bg: 'bg-[#7a1f2b]/8' },
             { icon: Megaphone,   label: 'Állások',         color: 'text-[#7a1f2b]',     bg: 'bg-[#7a1f2b]/8' },
-            { icon: MessageCircle, label: 'Chat',            color: 'text-[#7a1f2b]',    bg: 'bg-[#7a1f2b]/8' },
+            { icon: MessageCircle, label: 'Üzenetek',            color: 'text-[#7a1f2b]',    bg: 'bg-[#7a1f2b]/8' },
             { icon: Lightbulb,   label: 'Ötletfal',          color: 'text-[#7a1f2b]',    bg: 'bg-[#7a1f2b]/8' },
           ].map(({ icon: Icon, label, color, bg }) => (
             <div key={label} className={`flex items-center gap-2 px-3 py-2.5 rounded-xl ${bg}`}>
@@ -215,7 +239,7 @@ export default function RulesPage() {
             { ok: true,  text: 'Pontos és valódi leírások' },
             { ok: true,  text: 'Tisztességes kereskedelem' },
             { ok: true,  text: 'Más felhasználók tisztelete' },
-            { ok: true,  text: 'Üzenet küldése bármely felhasználónak' },
+            { ok: true,  text: 'Üzenetváltás a hirdetésen, termelőn vagy vállalkozáson keresztül' },
             { ok: false, text: 'Tiltott termékek hirdetése' },
             { ok: false, text: 'Hamis adatok megadása' },
             { ok: false, text: 'Zaklatás, sértő üzenetek' },
@@ -233,9 +257,10 @@ export default function RulesPage() {
         </div>
       </div>
 
+      </>)}
       {/* Sections */}
       <div className="space-y-4">
-        {sections.map((section) => (
+        {(isPrivacy ? privacySections : sections).map((section) => (
           <div key={section.title} className="glass rounded-2xl overflow-hidden">
             <div className="flex items-center gap-3 px-6 py-4 border-b border-white/5">
               <section.icon className={`w-5 h-5 ${section.color}`} />
@@ -256,7 +281,7 @@ export default function RulesPage() {
       {/* Footer CTA */}
       <div className="glass rounded-3xl p-6 text-center">
         <p className="text-zinc-400 text-sm leading-relaxed mb-4">
-          A PiacPro használatával elfogadod a fenti szabályzatot. Ha kérdésed van,
+          {isPrivacy ? 'Ha adatvédelmi kérdésed van, írj nekünk.' : 'A PiacPro használatával elfogadod a fenti szabályzatot. Ha kérdésed van,'}
           lépj kapcsolatba ügyfélszolgálatunkkal.
         </p>
         <div className="flex items-center justify-center gap-3">

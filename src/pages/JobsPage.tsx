@@ -25,14 +25,14 @@ const DEFAULT_JOB_CATEGORY = 'Egyéb';
 const JOB_CATEGORIES_NO_ALL = (JOB_CATEGORIES as readonly string[]).filter((c) => c !== 'Összes');
 
 const JOB_TYPES: Record<string, { label: string; color: string }> = {
-  teljes:     { label: 'Teljes állás',      color: 'text-[#7a1f2b] bg-[#7a1f2b]/10 border-[#7a1f2b]/20' },
-  reszmunka:  { label: 'Részmunka',         color: 'text-[#7a1f2b] bg-[#7a1f2b]/10 border-[#7a1f2b]/20' },
+  teljes:     { label: 'Teljes munkaidő',      color: 'text-[#7a1f2b] bg-[#7a1f2b]/10 border-[#7a1f2b]/20' },
+  reszmunka:  { label: 'Részmunkaidő',         color: 'text-[#7a1f2b] bg-[#7a1f2b]/10 border-[#7a1f2b]/20' },
   szabaduszo: { label: 'Szabadúszó',        color: 'text-amber-400 bg-amber-500/10 border-amber-500/20' },
   gyakorlat:  { label: 'Szakmai gyakorlat', color: 'text-[#7a1f2b] bg-[#7a1f2b]/10 border-[#7a1f2b]/20' },
 };
 const JOB_TYPE_LIST = [
-  { value: 'teljes', label: 'Teljes állás' },
-  { value: 'reszmunka', label: 'Részmunka' },
+  { value: 'teljes', label: 'Teljes munkaidő' },
+  { value: 'reszmunka', label: 'Részmunkaidő' },
   { value: 'szabaduszo', label: 'Szabadúszó' },
   { value: 'gyakorlat', label: 'Szakmai gyakorlat' },
 ];
@@ -135,7 +135,7 @@ function ContactSeekerModal({ seekerAd, onClose }: { seekerAd: JobSeekerAd; onCl
       showToast('error', 'Hiba', error ?? 'Az üzenet küldése sikertelen.');
       return;
     }
-    showToast('success', 'Üzenet elküldve', 'Az álláskeresőnek értesítést küldtünk.');
+    showToast('success', 'Üzenet elküldve', 'Az üzenetet elküldtük.');
     onClose();
     navigate(`/chat/${conversationId}`);
   }
@@ -145,7 +145,7 @@ function ContactSeekerModal({ seekerAd, onClose }: { seekerAd: JobSeekerAd; onCl
       <div className="glass rounded-3xl p-6 w-full max-w-md space-y-4">
         <div className="flex items-center justify-between">
           <h3 className="font-bold text-zinc-100 flex items-center gap-2">
-            <MessageCircle className="w-5 h-5 text-[#7a1f2b]" />Jelzés az álláskeresőnek
+            <MessageCircle className="w-5 h-5 text-[#7a1f2b]" />Üzenet az álláskeresőnek
           </h3>
           <button onClick={onClose} className="w-8 h-8 glass-pill rounded-xl flex items-center justify-center text-zinc-500 hover:text-zinc-200 transition-colors">
             <X className="w-4 h-4" />
@@ -163,7 +163,7 @@ function ContactSeekerModal({ seekerAd, onClose }: { seekerAd: JobSeekerAd; onCl
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             rows={5}
-            placeholder="pl. Érdekes a profilod, szeretnénk felvenni Önnel a kapcsolatot egy pozíciónkkal kapcsolatban..."
+            placeholder="pl. Érdekes a profilod, szeretnénk felvenni Önnel a kapcsolatot egy pozíciónkkal kapcsolatban…"
             className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none resize-none text-sm leading-relaxed"
           />
         </div>
@@ -172,7 +172,7 @@ function ContactSeekerModal({ seekerAd, onClose }: { seekerAd: JobSeekerAd; onCl
             onClick={handleSend}
             disabled={!message.trim() || sending || !user}
             className="flex-1 py-3 glass-pill-active text-white rounded-xl font-medium text-sm hover:scale-[1.01] transition-all disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2">
-            <Send className="w-4 h-4" />{sending ? 'Küldés...' : 'Üzenet küldése'}
+            <Send className="w-4 h-4" />{sending ? 'Küldés…' : 'Üzenet küldése'}
           </button>
           <button onClick={onClose}
             className="px-5 py-3 glass-pill text-zinc-400 rounded-xl font-medium text-sm hover:text-zinc-200 transition-colors">
@@ -212,7 +212,7 @@ function ApplyJobModal({ job, onClose }: { job: Job; onClose: () => void }) {
       showToast('error', 'Hiba', error ?? 'A jelentkezés elküldése sikertelen.');
       return;
     }
-    showToast('success', 'Jelentkezés elküldve', 'A munkáltató hamarosan válaszol.');
+    showToast('success', 'Jelentkezés elküldve', 'A válasz a beszélgetésben jelenik meg.');
     onClose();
     navigate(`/chat/${conversationId}`);
   }
@@ -238,7 +238,7 @@ function ApplyJobModal({ job, onClose }: { job: Job; onClose: () => void }) {
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             rows={5}
-            placeholder="Írd le röviden, miért érdekel ez az állás, és mi a tapasztalatod..."
+            placeholder="Írd le röviden, miért érdekel ez az állás, és mi a tapasztalatod…"
             className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none resize-none text-sm leading-relaxed"
           />
         </div>
@@ -248,7 +248,7 @@ function ApplyJobModal({ job, onClose }: { job: Job; onClose: () => void }) {
             disabled={!message.trim() || sending || !user}
             className="flex-1 py-3 glass-pill-active text-white rounded-xl font-medium text-sm hover:scale-[1.01] transition-all disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
           >
-            <Send className="w-4 h-4" />{sending ? 'Küldés...' : 'Jelentkezem'}
+            <Send className="w-4 h-4" />{sending ? 'Küldés…' : 'Jelentkezem'}
           </button>
           <button onClick={onClose}
             className="px-5 py-3 glass-pill text-zinc-400 rounded-xl font-medium text-sm hover:text-zinc-200 transition-colors">
@@ -381,7 +381,7 @@ function JobOfferForm({ initial, onSave, onCancel }: {
       <div className="glass rounded-3xl p-6 space-y-3">
         <h2 className="font-semibold text-zinc-200 text-sm">Leírás *</h2>
         <textarea value={d.description} onChange={(e) => setD({ ...d, description: e.target.value })}
-          rows={7} placeholder="Feladatok, elvárások, amit kínálunk..."
+          rows={7} placeholder="Feladatok, elvárások, amit kínálunk…"
           className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none resize-none text-sm leading-relaxed" />
         <p className="text-xs text-zinc-600 text-right">{d.description.length} karakter</p>
       </div>
@@ -391,13 +391,13 @@ function JobOfferForm({ initial, onSave, onCancel }: {
         </h2>
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="block text-xs text-zinc-500 mb-1.5">Minimum (HUF/hó)</label>
+            <label className="block text-xs text-zinc-500 mb-1.5">Havi fizetés minimuma (Ft)</label>
             <input type="number" value={d.salaryMin} onChange={(e) => setD({ ...d, salaryMin: e.target.value })}
               placeholder="500 000" min={0}
               className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
           </div>
           <div>
-            <label className="block text-xs text-zinc-500 mb-1.5">Maximum (HUF/hó)</label>
+            <label className="block text-xs text-zinc-500 mb-1.5">Havi fizetés maximuma (Ft)</label>
             <input type="number" value={d.salaryMax} onChange={(e) => setD({ ...d, salaryMax: e.target.value })}
               placeholder="800 000" min={0}
               className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
@@ -422,7 +422,7 @@ function JobOfferForm({ initial, onSave, onCancel }: {
       <div className="flex gap-3">
         <button type="submit" disabled={!canSave || saving}
           className="flex-1 py-4 glass-pill-active text-white font-semibold rounded-2xl transition-all hover:scale-[1.01] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2">
-          <Save className="w-5 h-5" />{saving ? 'Mentés...' : 'Mentés'}
+          <Save className="w-5 h-5" />{saving ? 'Mentés…' : 'Mentés'}
         </button>
         <button type="button" onClick={onCancel}
           className="px-6 py-4 glass-pill text-zinc-400 font-medium rounded-2xl hover:text-zinc-200 transition-colors">
@@ -520,7 +520,7 @@ function JobSeekerForm({ initial, onSave, onCancel }: {
       <div className="glass rounded-3xl p-6 space-y-3">
         <h2 className="font-semibold text-zinc-200 text-sm">Bemutatkozás *</h2>
         <textarea value={d.description} onChange={(e) => setD({ ...d, description: e.target.value })}
-          rows={7} placeholder="Mutatkozz be! Mik a tapasztalataid, mit keresel, mikor tudsz kezdeni..."
+          rows={7} placeholder="Mutatkozz be! Mik a tapasztalataid, mit keresel, mikor tudsz kezdeni…"
           className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none resize-none text-sm leading-relaxed" />
         <p className="text-xs text-zinc-600 text-right">{d.description.length} karakter</p>
       </div>
@@ -530,13 +530,13 @@ function JobSeekerForm({ initial, onSave, onCancel }: {
         </h2>
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="block text-xs text-zinc-500 mb-1.5">Minimum (HUF/hó)</label>
+            <label className="block text-xs text-zinc-500 mb-1.5">Havi fizetés minimuma (Ft)</label>
             <input type="number" value={d.salaryMin} onChange={(e) => setD({ ...d, salaryMin: e.target.value })}
               placeholder="350 000" min={0}
               className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
           </div>
           <div>
-            <label className="block text-xs text-zinc-500 mb-1.5">Maximum (HUF/hó)</label>
+            <label className="block text-xs text-zinc-500 mb-1.5">Havi fizetés maximuma (Ft)</label>
             <input type="number" value={d.salaryMax} onChange={(e) => setD({ ...d, salaryMax: e.target.value })}
               placeholder="600 000" min={0}
               className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
@@ -561,7 +561,7 @@ function JobSeekerForm({ initial, onSave, onCancel }: {
       <div className="flex gap-3">
         <button type="submit" disabled={!canSave || saving}
           className="flex-1 py-4 glass-pill-active text-white font-semibold rounded-2xl transition-all hover:scale-[1.01] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2">
-          <Save className="w-5 h-5" />{saving ? 'Mentés...' : 'Mentés'}
+          <Save className="w-5 h-5" />{saving ? 'Mentés…' : 'Mentés'}
         </button>
         <button type="button" onClick={onCancel}
           className="px-6 py-4 glass-pill text-zinc-400 font-medium rounded-2xl hover:text-zinc-200 transition-colors">
@@ -910,7 +910,7 @@ export default function JobsPage() {
     if (isHighTrust) {
       showToast('success', 'Hirdetés feladva', 'Az állás sikeresen megjelent.');
     } else {
-      showToast('success', 'Beküldve', 'Admin jóváhagyás után jelenik meg nyilvánosan.');
+      showToast('success', 'Beküldve', 'Új vagy alacsony bizalmi szintű fióknál moderációra vár; egyébként azonnal megjelenik.');
     }
     await fetchJobs();
     setView('list');
@@ -971,7 +971,7 @@ export default function JobsPage() {
     if (isHighTrust) {
       showToast('success', 'Hirdetés feladva', 'Álláskeresési hirdetésed megjelent.');
     } else {
-      showToast('success', 'Beküldve', 'Admin jóváhagyás után jelenik meg nyilvánosan.');
+      showToast('success', 'Beküldve', 'Új vagy alacsony bizalmi szintű fióknál moderációra vár; egyébként azonnal megjelenik.');
     }
     await fetchSeekerAds();
     setView('list');
@@ -1087,7 +1087,7 @@ export default function JobsPage() {
           <ArrowLeft className="w-4 h-4" />Vissza
         </button>
         <h1 className="text-2xl font-bold mb-6 flex items-center gap-2.5">
-          <Briefcase className="w-6 h-6 text-[#7a1f2b]" />Állás hirdetés feladása
+          <Briefcase className="w-6 h-6 text-[#7a1f2b]" />Álláshirdetés feladása
         </h1>
         <JobOfferForm initial={emptyJob} onSave={handleJobCreate} onCancel={() => setView('list')} />
         {uploadingLogo && (
@@ -1448,7 +1448,7 @@ export default function JobsPage() {
                 <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-medium ${typeInfo.color}`}>{typeInfo.label}</span>
                 {selectedSeekerAd.remote && (
                   <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-medium text-[#7a1f2b] bg-[#7a1f2b]/10 border-[#7a1f2b]/20">
-                    <Wifi className="w-3.5 h-3.5" />Távmunka OK
+                    <Wifi className="w-3.5 h-3.5" />Távmunkát vállal
                   </span>
                 )}
               </div>
@@ -1637,7 +1637,7 @@ export default function JobsPage() {
       {/* CTA cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div
-          onClick={() => { setMainTab('offers'); user ? setView('create') : window.location.assign('/login'); }}
+          onClick={() => { setMainTab('offers'); user ? setView('create') : navigate('/login?next=/jobs'); }}
           className="group cursor-pointer glass-bubble rounded-2xl p-5 border border-[#7a1f2b]/20 hover:border-[#7a1f2b]/40 hover:bg-[#7a1f2b]/5 transition-all hover:scale-[1.02]"
         >
           <div className="w-12 h-12 bg-[#7a1f2b]/15 border border-[#7a1f2b]/25 rounded-2xl flex items-center justify-center mb-4 group-hover:bg-[#7a1f2b]/25 transition-colors">
@@ -1656,7 +1656,7 @@ export default function JobsPage() {
         </div>
 
         <div
-          onClick={() => { setMainTab('seekers'); user ? setView('seeker-create') : window.location.assign('/login'); }}
+          onClick={() => { setMainTab('seekers'); user ? setView('seeker-create') : navigate('/login?next=/jobs'); }}
           className="group cursor-pointer glass-bubble rounded-2xl p-5 border border-[#7a1f2b]/20 hover:border-[#7a1f2b]/40 hover:bg-[#7a1f2b]/5 transition-all hover:scale-[1.02]"
         >
           <div className="w-12 h-12 bg-[#7a1f2b]/15 border border-[#7a1f2b]/25 rounded-2xl flex items-center justify-center mb-4 group-hover:bg-[#7a1f2b]/25 transition-colors">
@@ -1744,7 +1744,7 @@ export default function JobsPage() {
             <div className="flex-1 relative">
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
               <input type="text" value={search} onChange={(e) => setSearch(e.target.value)}
-                placeholder="Keresés: pozíció, cég..."
+                placeholder="Keresés: pozíció, cég…"
                 className="w-full pl-10 pr-4 py-3 glass-input rounded-2xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none text-sm" />
             </div>
             <button onClick={() => setShowFilters(!showFilters)}
@@ -1821,7 +1821,7 @@ export default function JobsPage() {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <p className="text-sm text-zinc-500">
-                <span className="text-zinc-200 font-semibold">{filteredJobs.length}</span> állás ajánlat
+                <span className="text-zinc-200 font-semibold">{filteredJobs.length}</span> állásajánlat
               </p>
               {hasPersonalization && category === 'Összes' && !search && !typeFilter && !remoteOnly && (
                 <span className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-lg bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b]">
@@ -1850,10 +1850,10 @@ export default function JobsPage() {
                 <p className="text-zinc-600 text-sm mt-1">Próbálj más szűrőkkel keresni</p>
               </div>
               <div className="flex flex-wrap justify-center gap-2">
-                <button onClick={() => user ? setView('create') : window.location.assign('/login')} className="glass-pill-active text-white px-5 py-2.5 rounded-xl text-sm font-medium hover:scale-[1.02] transition-all">
+                <button onClick={() => user ? setView('create') : navigate('/login?next=/jobs')} className="glass-pill-active text-white px-5 py-2.5 rounded-xl text-sm font-medium hover:scale-[1.02] transition-all">
                   Álláshirdetés feladása
                 </button>
-                <button onClick={() => user ? setView('seeker-create') : window.location.assign('/login')} className="glass-pill px-5 py-2.5 rounded-xl text-sm font-medium transition-all">
+                <button onClick={() => user ? setView('seeker-create') : navigate('/login?next=/jobs')} className="glass-pill px-5 py-2.5 rounded-xl text-sm font-medium transition-all">
                   Munkát keresek — hirdetés feladása
                 </button>
               </div>
@@ -1979,7 +1979,7 @@ export default function JobsPage() {
             <div className="flex-1 relative">
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
               <input type="text" value={seekerSearch} onChange={(e) => setSeekerSearch(e.target.value)}
-                placeholder="Keresés: pozíció, leírás..."
+                placeholder="Keresés: pozíció, leírás…"
                 className="w-full pl-10 pr-4 py-3 glass-input rounded-2xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none text-sm" />
             </div>
             <label className="flex items-center gap-2 px-4 glass-pill rounded-2xl cursor-pointer select-none">
@@ -2034,10 +2034,10 @@ export default function JobsPage() {
                 <p className="text-zinc-600 text-sm mt-1">Legyél az első, aki megtalálható itt</p>
               </div>
               <div className="flex flex-wrap justify-center gap-2">
-                <button onClick={() => user ? setView('seeker-create') : window.location.assign('/login')} className="bg-[#7a1f2b]/15 border border-[#7a1f2b]/25 text-[#7a1f2b] px-5 py-2.5 rounded-xl text-sm font-medium hover:scale-[1.02] transition-all">
+                <button onClick={() => user ? setView('seeker-create') : navigate('/login?next=/jobs')} className="bg-[#7a1f2b]/15 border border-[#7a1f2b]/25 text-[#7a1f2b] px-5 py-2.5 rounded-xl text-sm font-medium hover:scale-[1.02] transition-all">
                   Álláskereső hirdetés feladása
                 </button>
-                <button onClick={() => user ? setView('create') : window.location.assign('/login')} className="glass-pill px-5 py-2.5 rounded-xl text-sm font-medium transition-all">
+                <button onClick={() => user ? setView('create') : navigate('/login?next=/jobs')} className="glass-pill px-5 py-2.5 rounded-xl text-sm font-medium transition-all">
                   Álláshirdetés feladása
                 </button>
               </div>
@@ -2084,7 +2084,7 @@ export default function JobsPage() {
                     <div className="flex flex-wrap gap-1.5">
                       <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[10px] font-semibold ${typeInfo.color}`}>{typeInfo.label}</span>
                       {ad.remote && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[10px] font-semibold text-[#7a1f2b] bg-[#7a1f2b]/10 border-[#7a1f2b]/20"><Wifi className="w-3 h-3" />Távmunka OK</span>
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[10px] font-semibold text-[#7a1f2b] bg-[#7a1f2b]/10 border-[#7a1f2b]/20"><Wifi className="w-3 h-3" />Távmunkát vállal</span>
                       )}
                       {expLabel && expLabel !== 'Nem megadott' && (
                         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-medium text-zinc-500 glass-pill">{expLabel}</span>

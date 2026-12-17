@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useSEO, SEO_PAGES } from '../lib/seo';
 import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
+import PiacLogo from '../components/PiacLogo';
 
 function useCountdown(endsAt: string, timerStarted: boolean) {
   const calc = useCallback(() => {
@@ -85,7 +86,7 @@ function AuctionCard({ listing, featured }: { listing: Listing; featured?: boole
             </h3>
             <div className="flex items-end justify-between">
               <div>
-                <p className="text-[#f3e7cf] text-xs mb-0.5">Jelenlegi ajánlat</p>
+                <p className="text-[#f3e7cf] text-xs mb-0.5">{bidCount > 0 ? 'Jelenlegi ajánlat' : 'Kikiáltási ár'}</p>
                 <p className="text-white font-bold text-2xl">{formatPrice(auction?.current_price || listing.price)}</p>
               </div>
               <div className="text-right">
@@ -130,14 +131,14 @@ function AuctionCard({ listing, featured }: { listing: Listing; featured?: boole
         <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/60 to-transparent" />
         {isLastFiveMin && (
           <div className="absolute top-2 left-2 flex items-center gap-1 bg-red-500/85 px-2 py-1 rounded-lg text-white text-[10px] font-bold animate-pulse">
-            <Flame className="w-3 h-3" /> HOT
+            <Flame className="w-3 h-3" /> Utolsó percek!
           </div>
         )}
         {auction?.status === 'active' && (
           <div className="absolute bottom-2 left-2 right-2 flex items-center justify-center gap-1.5 glass-strong rounded-xl px-2 py-1.5">
             <Timer className={`w-3 h-3 ${isLastHour ? 'text-red-400' : 'text-amber-400'}`} />
             {countdown.waiting ? (
-              <span className="text-xs text-zinc-400">Első licit indítja</span>
+              <span className="text-xs text-zinc-400">Első licit indítja a visszaszámlálást</span>
             ) : countdown.done ? (
               <span className="text-xs text-red-400">Lezárult</span>
             ) : (
@@ -159,7 +160,7 @@ function AuctionCard({ listing, featured }: { listing: Listing; featured?: boole
         </h3>
         <div className="flex items-center justify-between mt-2">
           <div>
-            <p className="text-[10px] text-zinc-500">{auction?.status === 'ended' || auction?.status === 'sold' ? (bidCount > 0 ? 'Záró ajánlat' : 'Kikiáltási ár') : 'Jelenlegi ajánlat'}</p>
+            <p className="text-[10px] text-zinc-500">{auction?.status === 'ended' || auction?.status === 'sold' ? (bidCount > 0 ? 'Záró ajánlat' : 'Kikiáltási ár') : (bidCount > 0 ? 'Jelenlegi ajánlat' : 'Kikiáltási ár')}</p>
             <p className="text-[#7a1f2b] font-bold">{formatPrice(auction?.current_price || listing.price)}</p>
           </div>
           <div className="text-right">
@@ -259,7 +260,7 @@ export default function AuctionsPage() {
   const shown = tab === 'active' ? shownActive : shownEnded;
 
   // Top 2 active auctions with most bids for featured row
-  const featured = [...activeAuctions]
+  const featured = [...activeAuctions].filter((a) => (a.auction?.bid_count ?? 0) > 0)
     .sort((a, b) => (b.auction?.bid_count ?? 0) - (a.auction?.bid_count ?? 0))
     .slice(0, 2);
 
@@ -269,7 +270,7 @@ export default function AuctionsPage() {
         zoneId="auction"
         title="Aukciók"
         meta={[
-          { label: 'aktív licit', value: loading ? '…' : activeAuctions.length },
+          { label: 'aktív aukció', value: loading ? '…' : activeAuctions.length },
           { label: 'lezárult', value: loading ? '…' : endedAuctions.length },
         ]}
         showLiveCount={false}
@@ -292,7 +293,7 @@ export default function AuctionsPage() {
         <section>
           <div className="flex items-center gap-2 mb-4">
             <Flame className="w-5 h-5 text-amber-400" />
-            <h2 className="text-lg font-bold">Kiemelt aukciók</h2>
+            <h2 className="text-lg font-bold">Legtöbb licitet kapott aukciók</h2>
           </div>
           <div className={`grid gap-4 ${featured.length === 1 ? 'grid-cols-1 max-w-2xl' : 'grid-cols-1 md:grid-cols-2'}`}>
             {featured.map((l) => <AuctionCard key={l.id} listing={l} featured />)}
@@ -308,7 +309,7 @@ export default function AuctionsPage() {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Keresés az aukciók között..."
+            placeholder="Keresés az aukciók között…"
             className="w-full pl-10 pr-4 py-3 glass-input rounded-2xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm transition-all"
           />
         </div>
@@ -376,7 +377,7 @@ export default function AuctionsPage() {
         </div>
       ) : (
         <div className="text-center py-20 glass rounded-3xl">
-          <Gavel className="w-12 h-12 text-zinc-700 mx-auto mb-3" />
+          <div className="mx-auto mb-3 flex justify-center"><PiacLogo variant="icon" className="h-14 w-14 rounded-2xl object-cover" /></div>
           <p className="text-zinc-400 text-lg font-medium">
             {search ? 'Nincs találat a keresésre' : tab === 'active' ? 'Nincs aktív aukció' : 'Nincs lezárult aukció'}
           </p>
@@ -389,7 +390,7 @@ export default function AuctionsPage() {
               className="mt-5 glass-pill-active text-white px-6 py-3 rounded-xl text-sm font-semibold"
             >
               <Zap className="w-4 h-4 inline mr-1.5" />
-              Aukció indítása
+              {user ? 'Aukció indítása' : 'Bejelentkezés aukció indításához'}
             </button>
           )}
         </div>

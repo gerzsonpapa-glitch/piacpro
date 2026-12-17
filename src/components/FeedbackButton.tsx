@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Bug, Lightbulb, MessageCircleQuestion, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
+import PiacLogo from './PiacLogo';
 
 type FeedbackType = 'bug' | 'idea' | 'question';
 
@@ -49,7 +50,7 @@ export default function FeedbackButton() {
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-3 sm:items-center" role="dialog" aria-modal="true">
           <div className="w-full max-w-md rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-4 text-[#211d1a] shadow-2xl">
             <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-lg font-bold">Segíts jobbá tenni a PiacPrót</h2>
+              <div className="flex items-center gap-3"><PiacLogo variant="icon" alt="" className="h-10 w-10 rounded-xl object-cover border border-[#e3d5bd]" /><h2 className="text-lg font-bold">Segíts jobbá tenni a PiacPrót</h2></div>
               <button type="button" onClick={() => setOpen(false)} aria-label="Bezárás"><X className="h-5 w-5" /></button>
             </div>
             <div className="mb-3 grid grid-cols-3 gap-2">

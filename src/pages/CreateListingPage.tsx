@@ -20,14 +20,14 @@ const DELIVERY_OPTIONS = [
     id: 'gls',
     name: 'GLS futár',
     price: 1790,
-    sellerNote: 'Te fizeted a szállítást (1 790 Ft), a vevő intézi a GLS felvételt.',
+    sellerNote: 'A szállítási díjat és a feladás módját a vevővel egyeztetitek; az összeg tájékoztató.',
     Icon: Truck,
   },
   {
     id: 'magyar-posta',
     name: 'Magyar Posta',
     price: 1490,
-    sellerNote: 'Te adod fel a csomagot a legközelebbi postán (1 490 Ft szállítási költség).',
+    sellerNote: 'A feladást és a szállítási díj fizetőjét a vevővel egyeztetitek; az összeg tájékoztató.',
     Icon: Package,
   },
   {
@@ -64,7 +64,7 @@ const SCAM_KEYWORDS = [
 ];
 
 export default function CreateListingPage() {
-  const { user, profile } = useAuth();
+  const { user, profile, loading: authLoading } = useAuth();
   const { navigate, search } = useRouter();
   const { showToast } = useNotification();
 
@@ -107,10 +107,11 @@ export default function CreateListingPage() {
   const [aiDone, setAiDone] = useState(false);
 
   useEffect(() => {
-    if (!user) { navigate('/login'); return; }
+    if (authLoading) return;
+    if (!user) { navigate('/login?next=/create'); return; }
     fetchCategories();
     loadProfileContact();
-  }, [user]);
+  }, [user, authLoading]);
 
 
   async function fetchCategories() {
@@ -332,7 +333,7 @@ export default function CreateListingPage() {
 
   return (
     <div className="max-w-2xl mx-auto space-y-5">
-      <WorldZonePageHeader zoneId="marketplace" title="Új hirdetés" subtitle="Add fel terméked a Piactérre" showLiveCount={false} compact />
+      <WorldZonePageHeader zoneId="marketplace" title="Új hirdetés" subtitle="Add fel a termékedet a PiacPróra" showLiveCount={false} compact />
 
       {/* Mode toggle */}
       <div className="glass rounded-2xl p-1.5 flex gap-1.5 mb-6">
@@ -370,7 +371,7 @@ export default function CreateListingPage() {
           </div>
           <div>
             <p className="text-zinc-100 font-semibold text-sm">Az AI Asszisztens még zárolt</p>
-            <p className="text-zinc-500 text-xs mt-1">Ez a funkció legalább 3 hónapos fiókhoz szükséges</p>
+            <p className="text-zinc-500 text-xs mt-1">90 napos fiókkortól vagy külön AI-engedéllyel érhető el</p>
           </div>
           <div className="flex items-center justify-center gap-2 px-4 py-3 bg-[#f7f1e7] border border-[#e3d5bd] rounded-xl">
             <Clock className="w-4 h-4 text-[#7a1f2b] flex-shrink-0" />
@@ -459,7 +460,7 @@ export default function CreateListingPage() {
             {imageUrls.length < 8 && (
               <label className="aspect-square rounded-2xl glass-subtle border-2 border-dashed border-white/10 hover:border-[#7a1f2b]/40 flex flex-col items-center justify-center cursor-pointer transition-all">
                 <Upload className="w-6 h-6 text-zinc-500 mb-1" />
-                <span className="text-xs text-zinc-500">{uploading ? 'Feltöltés...' : 'Feltöltés'}</span>
+                <span className="text-xs text-zinc-500">{uploading ? 'Feltöltés…' : 'Feltöltés'}</span>
                 <input type="file" accept="image/*" multiple onChange={handleImageUpload} className="hidden" disabled={uploading} />
               </label>
             )}
@@ -492,7 +493,7 @@ export default function CreateListingPage() {
                 <Video className="w-6 h-6 text-zinc-400" />
               </div>
               <div className="text-center">
-                <p className="text-sm text-zinc-300 font-medium">{uploadingVideo ? 'Feltöltés...' : 'Videó hozzáadása'}</p>
+                <p className="text-sm text-zinc-300 font-medium">{uploadingVideo ? 'Feltöltés…' : 'Videó hozzáadása'}</p>
                 <p className="text-xs text-zinc-600 mt-0.5">MP4, MOV, AVI, WebM — max 100 MB</p>
               </div>
               <input type="file" accept="video/mp4,video/quicktime,video/x-msvideo,video/webm,video/ogg" onChange={handleVideoUpload} className="hidden" disabled={uploadingVideo} />
@@ -528,7 +529,7 @@ export default function CreateListingPage() {
             onChange={(e) => setDescription(e.target.value)}
             rows={4}
             className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none resize-none transition-all"
-            placeholder="Írd le a termék állapotát, tartozékait..."
+            placeholder="Írd le a termék állapotát, tartozékait…"
           />
         </div>
 
@@ -550,7 +551,7 @@ export default function CreateListingPage() {
             <div className="mt-2 flex items-start gap-2.5 px-3.5 py-3 bg-[#7a1f2b]/8 border border-[#7a1f2b]/20 rounded-xl">
               <Gift className="w-4 h-4 text-[#7a1f2b] flex-shrink-0 mt-0.5" />
               <p className="text-xs text-white leading-relaxed">
-                Ha nem adsz meg árat, a hirdetés <strong>Ingyen elvihető</strong> kategóriába kerül — tökéletes, ha csak szabadulni akarsz a tárgytól.
+                Ár nélkül a hirdetés <strong>0 Ft</strong>-tal jelenik meg. Ha ingyen adod, ezt a címben vagy a leírásban is jelezd.
               </p>
             </div>
           )}
@@ -660,7 +661,7 @@ export default function CreateListingPage() {
             <Truck className="w-4 h-4 inline mr-1" />
             Szállítási módok
           </label>
-          <p className="text-xs text-zinc-500 mb-3">Válaszd ki melyeket ajánlod a vevőnek. Legalább egyet kötelező.</p>
+          <p className="text-xs text-zinc-500 mb-3">Válaszd ki, melyeket ajánlod a vevőnek. Legalább egyet kötelező.</p>
           <div className="space-y-2">
             {DELIVERY_OPTIONS.map((opt) => {
               const Icon = opt.Icon;
@@ -728,7 +729,7 @@ export default function CreateListingPage() {
               />
             </div>
           </div>
-          <p className="text-xs text-zinc-600 mt-1.5">Profilodból automatikusan átvettük. Módosíthatod vagy üresen hagyhatod.</p>
+          <p className="text-xs text-zinc-600 mt-1.5">A megadott elérhetőséget bejelentkezett felhasználók láthatják. Módosíthatod vagy üresen hagyhatod.</p>
         </div>
 
         {/* Scam warning */}
@@ -753,7 +754,7 @@ export default function CreateListingPage() {
               onClick={() => { setScamConfirmed(true); setScamWarning([]); }}
               className="w-full py-2.5 bg-red-500/15 border border-red-500/25 text-red-400 text-sm font-medium rounded-xl hover:bg-red-500/25 transition-colors"
             >
-              Megértettem, a hirdetésem valódi — közzéteszem
+              Megértettem, folytatom
             </button>
           </div>
         )}
@@ -763,7 +764,7 @@ export default function CreateListingPage() {
           disabled={loading || !title}
           className="w-full py-3 glass-pill-active text-white font-semibold rounded-xl transition-all hover:scale-[1.01] disabled:opacity-50"
         >
-          {loading ? 'Közzététel...' : 'Hirdetés közzététele'}
+          {loading ? 'Közzététel…' : 'Hirdetés közzététele'}
         </button>
       </form>
     </div>

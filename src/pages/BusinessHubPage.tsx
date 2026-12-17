@@ -6,12 +6,12 @@ import Breadcrumb from '../components/navigation/Breadcrumb';
 
 const BUSINESS_OPTIONS = [
   {
-    title: 'Online bolt nyitása',
-    desc: 'Termékek, képek, akciók — ügyfelek üzenetben rendelnek.',
-    path: '/shops',
-    cta: 'Boltok megtekintése',
+    title: 'Helyi vállalkozások böngészése',
+    desc: 'Keresd meg a környékbeli szolgáltatókat és kézműveseket, és írj nekik üzenetet.',
+    path: '/helyi-vallalkozasok',
+    cta: 'Vállalkozások megtekintése',
     icon: Store,
-    color: '#F97316',
+    color: '#7a1f2b',
   },
   {
     title: 'Termelő vagyok',
@@ -19,7 +19,7 @@ const BUSINESS_OPTIONS = [
     path: '/producers/apply',
     cta: 'Termelői regisztráció',
     icon: Leaf,
-    color: '#4ADE80',
+    color: '#7a1f2b',
   },
   {
     title: 'Helyi szolgáltató vagyok',
@@ -27,15 +27,15 @@ const BUSINESS_OPTIONS = [
     path: '/vallalkozas-regisztracio',
     cta: 'Vállalkozás regisztráció',
     icon: Building2,
-    color: '#35a37c',
+    color: '#7a1f2b',
   },
 ];
 
 export default function BusinessHubPage() {
   const { navigate } = useRouter();
   useSEO({
-    title: 'Vállalkozások | PiacPro',
-    description: 'Online bolt, termelői profil vagy helyi vállalkozás — válaszd ki, melyik illik hozzád.',
+    title: 'Vállalkozások',
+    description: 'Termelői profil vagy helyi vállalkozás — válaszd ki, melyik illik hozzád.',
     path: '/uzleti',
   });
 
@@ -55,7 +55,7 @@ export default function BusinessHubPage() {
       />
 
       <p className="text-sm text-zinc-400 leading-relaxed">
-        Három külön út — mindegyik ingyenes indulás, üzenet-alapú kapcsolatfelvétellel. Nincs online fizetés a platformon.
+        Böngéssz helyi vállalkozásokat, vagy regisztrálj termelőként, illetve helyi szolgáltatóként. A kapcsolatfelvétel üzenetben történik, online fizetés nincs a platformon.
       </p>
 
       <div className="grid gap-4">
@@ -68,7 +68,7 @@ export default function BusinessHubPage() {
               onClick={() => navigate(opt.path)}
               className="group text-left rounded-2xl p-5 border transition-all hover:scale-[1.01]"
               style={{
-                background: 'rgba(7,19,15,0.55)',
+                background: '#fffdf8',
                 borderColor: `${opt.color}33`,
               }}
             >
@@ -80,9 +80,9 @@ export default function BusinessHubPage() {
                   <Icon className="w-6 h-6" style={{ color: opt.color }} />
                 </span>
                 <div className="flex-1 min-w-0">
-                  <h2 className="font-bold text-zinc-100 text-lg">{opt.title}</h2>
+                  <h2 className="font-bold text-[#211d1a] text-lg">{opt.title}</h2>
                   <p className="text-sm text-zinc-400 mt-1 leading-relaxed">{opt.desc}</p>
-                  <span className="inline-flex items-center gap-1 mt-3 text-sm font-semibold text-[#d4af37] group-hover:gap-2 transition-all">
+                  <span className="inline-flex items-center gap-1 mt-3 text-sm font-semibold text-[#7a1f2b] group-hover:gap-2 transition-all">
                     {opt.cta} <ChevronRight className="w-4 h-4" />
                   </span>
                 </div>

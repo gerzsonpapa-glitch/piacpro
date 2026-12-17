@@ -19,7 +19,7 @@ const conditions = [
 const BID_INCREMENTS = [100, 250, 500, 1000, 2500, 5000, 10000];
 
 export default function CreateAuctionPage() {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const { navigate } = useRouter();
   const { showToast } = useNotification();
   const [title, setTitle] = useState('');
@@ -36,10 +36,11 @@ export default function CreateAuctionPage() {
   const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
-    if (!user) { navigate('/login'); return; }
+    if (authLoading) return;
+    if (!user) { navigate('/login?next=/create-auction'); return; }
     supabase.from('categories').select('*').order('sort_order')
       .then(({ data }) => setCategories(data || []));
-  }, [user]);
+  }, [user, authLoading]);
 
   async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const files = e.target.files;
@@ -146,7 +147,7 @@ export default function CreateAuctionPage() {
             {imageUrls.length < 8 && (
               <label className="aspect-square rounded-2xl glass-subtle border-2 border-dashed border-white/10 hover:border-[#7a1f2b]/40 flex flex-col items-center justify-center cursor-pointer transition-all">
                 <Upload className="w-6 h-6 text-zinc-500 mb-1" />
-                <span className="text-xs text-zinc-500">{uploading ? 'Feltöltés...' : 'Feltöltés'}</span>
+                <span className="text-xs text-zinc-500">{uploading ? 'Feltöltés…' : 'Feltöltés'}</span>
                 <input type="file" accept="image/*" multiple onChange={handleImageUpload} className="hidden" disabled={uploading} />
               </label>
             )}
@@ -170,15 +171,15 @@ export default function CreateAuctionPage() {
           </label>
           <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3}
             className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none resize-none transition-all"
-            placeholder="Részletes leírás..." />
+            placeholder="Írd le az állapotát, méretét és az átvétel lehetőségeit…" />
         </div>
 
         {/* Starting price */}
         <div>
           <label className="block text-sm font-medium text-zinc-300 mb-1.5">
-            <TrendingUp className="w-4 h-4 inline mr-1" />Kezdő ár (Ft)
+            <TrendingUp className="w-4 h-4 inline mr-1" />Kikiáltási ár (Ft)
           </label>
-          <input type="number" value={startingPrice} onChange={(e) => setStartingPrice(e.target.value)} required min="0"
+          <input type="number" value={startingPrice} onChange={(e) => setStartingPrice(e.target.value)} required min="1"
             className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none transition-all"
             placeholder="pl. 10000" />
         </div>
@@ -190,11 +191,11 @@ export default function CreateAuctionPage() {
             {BID_INCREMENTS.map((inc) => (
               <button key={inc} type="button" onClick={() => setMinIncrement(inc)}
                 className={`py-2.5 rounded-xl text-sm font-medium transition-all ${minIncrement === inc ? 'glass-pill-active text-white' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}>
-                {inc >= 1000 ? `${inc / 1000}k` : inc}
+                {inc.toLocaleString('hu-HU')} Ft
               </button>
             ))}
           </div>
-          <p className="text-xs text-zinc-600 mt-1.5">Min. licitlépés: {minIncrement.toLocaleString('hu-HU')} Ft</p>
+          <p className="text-xs text-zinc-600 mt-1.5">Kiválasztott licitlépés: {minIncrement.toLocaleString('hu-HU')} Ft</p>
         </div>
 
         {/* Duration */}
@@ -212,14 +213,14 @@ export default function CreateAuctionPage() {
             ))}
           </div>
           <p className="text-xs text-zinc-500 mt-2 text-center">
-            Vége: {previewEndTime.toLocaleString('hu-HU', { dateStyle: 'short', timeStyle: 'short' })}
+            Első licit határideje: {previewEndTime.toLocaleString('hu-HU', { dateStyle: 'short', timeStyle: 'short' })}. A lezárás az első licittől számított {durationHours} óra.
           </p>
         </div>
 
         {/* Category & Condition */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium text-zinc-300 mb-1.5">Kategória</label>
+            <label className="block text-sm font-medium text-zinc-300 mb-1.5">Kategória (nem kötelező)</label>
             <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)}
               className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 focus:outline-none transition-all">
               <option value="">{categories.length ? 'Válassz kategóriát' : 'Kategória nélkül is indítható'}</option>
@@ -256,7 +257,7 @@ export default function CreateAuctionPage() {
         {/* Location */}
         <div>
           <label className="block text-sm font-medium text-zinc-300 mb-1.5">
-            <MapPin className="w-4 h-4 inline mr-1" />Helyszín
+            <MapPin className="w-4 h-4 inline mr-1" />Megye (nem kötelező)
           </label>
           <select value={location} onChange={(e) => setLocation(e.target.value)}
             className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 focus:outline-none transition-all">
@@ -267,7 +268,7 @@ export default function CreateAuctionPage() {
 
         <button type="submit" disabled={loading || !title || !startingPrice}
           className="w-full py-3 bg-[#7a1f2b] text-white font-semibold rounded-xl transition-all hover:bg-[#5f1620] disabled:opacity-50">
-          {loading ? 'Aukció indítása...' : 'Aukció indítása'}
+          {loading ? 'Aukció indítása…' : 'Aukció indítása'}
         </button>
       </form>
     </div>

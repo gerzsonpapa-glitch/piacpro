@@ -128,7 +128,7 @@ export default function ChatWidget() {
             const sender = conv
               ? (user.id === conv.buyer_id ? conv.seller : conv.buyer)
               : null;
-            showToast('message', 'Új üzenet — PiacPro Chat', sender?.full_name || sender?.username || 'Valakitől');
+            showToast('message', 'Új üzenet — PiacPro Üzenetek', sender?.full_name || sender?.username || 'Valakitől');
           }
         }
       })
@@ -162,6 +162,7 @@ export default function ChatWidget() {
   async function sendMessage(e: React.FormEvent) {
     e.preventDefault();
     if (!newMsg.trim() || !activeConv || !user) return;
+    if (/https?:\/\/|www\./i.test(newMsg)) { showToast('error', 'Biztonsági okból http://, https:// vagy www. kezdetű link nem küldhető.'); return; }
     setSending(true);
     const { data, error } = await supabase
       .from('messages')
@@ -201,10 +202,10 @@ export default function ChatWidget() {
           type="button"
           onClick={() => { setOpen(true); setMinimized(false); }}
           className="piac-chat-launcher"
-          aria-label="PiacPro Chat megnyitása"
+          aria-label="PiacPro Üzenetek megnyitása"
         >
           <MessageCircle className="piac-chat-launcher__icon" strokeWidth={2.25} />
-          <span className="piac-chat-launcher__label">Chat</span>
+          <span className="piac-chat-launcher__label">Üzenetek</span>
           {unreadCount > 0 && (
             <span className="piac-chat-launcher__badge">
               {unreadCount > 9 ? '9+' : unreadCount}
@@ -233,7 +234,7 @@ export default function ChatWidget() {
                   type="button"
                   onClick={openFullMessages}
                   className="piac-chat-icon-btn piac-chat-icon-btn--accent hidden sm:flex"
-                  title="Teljes PiacPro Chat"
+                  title="Teljes üzenetnézet"
                   aria-label="Teljes nézet megnyitása"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
@@ -303,7 +304,7 @@ export default function ChatWidget() {
                   <div className="piac-chat-messages">
                     {messages.length === 0 && (
                       <p className="text-center text-zinc-500 text-xs py-8 px-4 leading-relaxed">
-                        Írd meg az első üzeneted — a partner azonnal értesítést kap.
+                        Írd meg az első üzeneted.
                       </p>
                     )}
                     {messages.map((msg) => {

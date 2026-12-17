@@ -7,6 +7,7 @@ import { Heart, Search } from 'lucide-react';
 import { useRouter } from '../lib/router';
 import { useSEO, SEO_PAGES } from '../lib/seo';
 import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
+import PiacLogo from '../components/PiacLogo';
 
 export default function FavoritesPage() {
   useSEO(SEO_PAGES.favorites);
@@ -37,10 +38,11 @@ export default function FavoritesPage() {
     setLoading(false);
   }
 
+  if (authLoading) return <div className="py-20 text-center text-[#6b5f52]">Betöltés…</div>;
   if (!user) {
     return (
       <div className="text-center py-20">
-        <Heart className="w-12 h-12 text-[#7a1f2b] mx-auto mb-4" />
+        <div className="mx-auto mb-4 flex justify-center"><PiacLogo variant="icon" className="h-16 w-16 rounded-2xl object-cover" /></div>
         <p className="font-serif text-2xl text-[#211d1a]">Jelentkezz be a kedvenceid megtekintéséhez</p>
         <button type="button" onClick={() => navigate('/login')} className="mt-5 rounded-full bg-[#7a1f2b] px-6 py-3 font-bold text-white">Bejelentkezés</button>
       </div>
@@ -52,14 +54,14 @@ export default function FavoritesPage() {
       <WorldZonePageHeader
         zoneId="marketplace"
         title="Kedvencek"
-        subtitle="Mentett hirdetéseid egy helyen"
+        subtitle="Mentett hirdetéseid egy helyen, köztük a már elkelt tételek is"
         count={listings.length}
         countLabel="mentett hirdetés"
         showLiveCount={false}
         compact
       />
 
-      {error && <div role="alert" className="rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-4 text-sm text-[#7a1f2b]">{error} <button type="button" onClick={fetchFavorites} className="font-bold underline">Újrapróbálom</button></div>}
+      {error && <div role="alert" className="rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-4 text-sm text-[#7a1f2b]">{error} <button type="button" onClick={fetchFavorites} className="font-bold underline">Újrapróbálás</button></div>}
       {loading ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {Array.from({ length: 4 }).map((_, i) => (
@@ -80,9 +82,9 @@ export default function FavoritesPage() {
         </div>
       ) : (
         <div className="text-center py-20 glass rounded-3xl">
-          <Heart className="w-12 h-12 text-[#7a1f2b] mx-auto mb-4" />
+          <div className="mx-auto mb-4 flex justify-center"><PiacLogo variant="icon" className="h-16 w-16 rounded-2xl object-cover" /></div>
           <p className="font-serif text-2xl text-[#211d1a]">Még nincs kedvenc hirdetésed</p>
-          <p className="text-[#6b5f52] text-sm mt-1">Böngéssz a hirdetések között és mentsd el a tetszőket</p>
+          <p className="text-[#6b5f52] text-sm mt-1">Mentsd el azokat a hirdetéseket, amelyek tetszenek.</p>
           <button type="button" onClick={() => navigate('/search')} className="mt-5 inline-flex items-center gap-2 rounded-full bg-[#7a1f2b] px-6 py-3 font-bold text-white"><Search className="h-4 w-4" />Hirdetések böngészése</button>
         </div>
       )}

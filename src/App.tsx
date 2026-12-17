@@ -4,6 +4,7 @@ import { NotificationProvider } from './contexts/NotificationContext';
 import { SiteCustomizationProvider } from './contexts/SiteCustomizationContext';
 import { RouterContext, useRouterProvider, useRouter } from './lib/router';
 import Layout from './components/Layout';
+import PiacLogo from './components/PiacLogo';
 import ChatWidget from './components/ChatWidget';
 import { LiveWorldStatsProvider } from './contexts/LiveWorldStatsContext';
 
@@ -25,53 +26,33 @@ const CheckoutPage = lazy(() => import('./pages/CheckoutPage'));
 const AdminPage = lazy(() => import('./pages/AdminPage'));
 const RulesPage = lazy(() => import('./pages/RulesPage'));
 const JobsPage = lazy(() => import('./pages/JobsPage'));
-const ShopsPage = lazy(() => import('./pages/ShopsPage'));
-const ShopDetailPage = lazy(() => import('./pages/ShopDetailPage'));
-const ShopDashboardPage = lazy(() => import('./pages/ShopDashboardPage'));
 const ProducersPage = lazy(() => import('./pages/ProducersPage'));
 const ProducerProfilePage = lazy(() => import('./pages/ProducerProfilePage'));
 const ProducerSetupPage = lazy(() => import('./pages/ProducerSetupPage'));
 const LocalBusinessesPage = lazy(() => import('./pages/LocalBusinessesPage'));
 const BusinessProfilePage = lazy(() => import('./pages/BusinessProfilePage'));
 const BusinessSetupPage = lazy(() => import('./pages/BusinessSetupPage'));
-const DonationsPage = lazy(() => import('./pages/DonationsPage'));
-const DonationDetailPage = lazy(() => import('./pages/DonationDetailPage'));
-const CreateDonationPage = lazy(() => import('./pages/CreateDonationPage'));
-const DiscoverPage = lazy(() => import('./pages/DiscoverPage'));
-const CreateOfferPage = lazy(() => import('./pages/CreateOfferPage'));
-const OfferDetailPage = lazy(() => import('./pages/OfferDetailPage'));
-const ForumPage = lazy(() => import('./pages/ForumPage'));
-const VedelemPage = lazy(() => import('./pages/VedelemPage'));
 const BusinessHubPage = lazy(() => import('./pages/BusinessHubPage'));
 const HowItWorksPage = lazy(() => import('./pages/HowItWorksPage'));
 const OnboardingPage = lazy(() => import('./pages/OnboardingPage'));
 const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'));
-const PiacAIChatPage = lazy(() => import('./pages/PiacAIChatPage'));
 
-function PiacAIRedirect() {
+function RedirectTo({ to }: { to: string }) {
   const { navigate } = useRouter();
-  useEffect(() => {
-    navigate('/create?mode=ai');
-  }, [navigate]);
+  useEffect(() => { navigate(to); }, [navigate, to]);
   return <PageLoader />;
 }
-
-function PiacAIRoute() {
-  const { search } = useRouter();
-  if (search.includes('mode=ai') || search.includes('redirect=create')) {
-    return <PiacAIRedirect />;
-  }
-  return (
-    <Suspense fallback={<PageLoader />}>
-      <PiacAIChatPage />
-    </Suspense>
-  );
+function PiacAIRedirect() { return <RedirectTo to="/create?mode=ai" />; }
+function ShopSlugRedirect() {
+  const { params } = useRouter();
+  return <RedirectTo to={params.slug ? `/helyi-vallalkozasok/${params.slug}` : '/helyi-vallalkozasok'} />;
 }
 
 function PageLoader() {
   return (
     <div className="min-h-[50vh] flex items-center justify-center px-4">
       <div className="flex flex-col items-center gap-3">
+        <PiacLogo variant="icon" className="h-16 w-16 rounded-2xl object-cover" alt="" />
         <div
           className="w-9 h-9 rounded-full border-2 border-[#7a1f2b]/30 border-t-[#7a1f2b] animate-spin"
           aria-hidden
@@ -117,14 +98,14 @@ function App() {
     else if (path === '/create-auction') page = <CreateAuctionPage />;
     else if (path === '/auctions') page = <AuctionsPage />;
     else if (path === '/search') page = <SearchPage />;
-    else if (path === '/discover') page = <SearchPage />;
+    else if (path === '/discover') page = <RedirectTo to="/search" />;
     else if (path === '/favorites') page = <FavoritesPage />;
     else if (path === '/messages') page = <MessagesPage />;
     else if (path.startsWith('/listing/')) page = <ListingDetailPage />;
     else if (path.startsWith('/auction/')) page = <AuctionDetailPage />;
     else if (path.startsWith('/edit-listing/')) page = <EditListingPage />;
     else if (path.startsWith('/checkout/')) page = <CheckoutPage />;
-    else if (path.startsWith('/profile/')) page = <ProfilePage key={router.params.id} />;
+    else if (path === '/profile' || path.startsWith('/profile/')) page = <ProfilePage key={router.params.id} />;
     else if (path.startsWith('/chat/')) page = <MessagesPage />;
     else if (path === '/admin') page = <AdminPage />;
     else if (path === '/rules' || path === '/adatvedelem') page = <RulesPage />;
@@ -133,9 +114,9 @@ function App() {
     else if (path === '/create-job') page = <JobCreateRedirect />;
     else if (path.startsWith('/jobs/')) page = <JobsPage />;
     else if (path === '/jobs') page = <JobsPage />;
-    else if (path === '/shops') page = <LocalBusinessesPage />;
-    else if (path.startsWith('/shops/')) page = <LocalBusinessesPage />;
-    else if (path === '/my-shop') page = <BusinessSetupPage />;
+    else if (path === '/shops') page = <RedirectTo to="/helyi-vallalkozasok" />;
+    else if (path.startsWith('/shops/')) page = <ShopSlugRedirect />;
+    else if (path === '/my-shop') page = <RedirectTo to="/vallalkozasom" />;
     else if (path === '/producers') page = <ProducersPage />;
     else if (path === '/producers/apply') page = <ProducerSetupPage />;
     else if (path.startsWith('/producers/') && !path.endsWith('/edit')) page = <ProducerProfilePage />;
@@ -144,23 +125,23 @@ function App() {
     else if (path === '/vallalkozas-regisztracio') page = <BusinessSetupPage />;
     else if (path === '/vallalkozasom') page = <BusinessSetupPage />;
     else if (path.startsWith('/helyi-vallalkozasok/')) page = <BusinessProfilePage id={router.params.id} />;
-    else if (path === '/donations') page = <HomePage />;
-    else if (path === '/donations/create') page = <HomePage />;
-    else if (path.startsWith('/donations/edit/')) page = <HomePage />;
-    else if (path.startsWith('/donations/')) page = <HomePage />;
-    else if (path === '/offers/create') page = <CreateListingPage />;
-    else if (path.startsWith('/offers/')) page = <SearchPage />;
-    else if (path === '/forum') page = <IdeaWallPage />;
-    else if (path === '/forum/hibak') page = <IdeaWallPage />;
-    else if (path.startsWith('/forum/')) page = <IdeaWallPage />;
-    else if (path === '/vedelem') page = <HomePage />;
-    else if (path === '/piac-ai') page = <HomePage />;
-    else if (path === '/ai-assistant') page = <HomePage />;
+    else if (path === '/donations') page = <RedirectTo to="/" />;
+    else if (path === '/donations/create') page = <RedirectTo to="/" />;
+    else if (path.startsWith('/donations/edit/')) page = <RedirectTo to="/" />;
+    else if (path.startsWith('/donations/')) page = <RedirectTo to="/" />;
+    else if (path === '/offers/create') page = <RedirectTo to="/create" />;
+    else if (path.startsWith('/offers/')) page = <RedirectTo to="/search" />;
+    else if (path === '/forum') page = <RedirectTo to="/otletfal" />;
+    else if (path === '/forum/hibak') page = <RedirectTo to="/otletfal" />;
+    else if (path.startsWith('/forum/')) page = <RedirectTo to="/otletfal" />;
+    else if (path === '/vedelem') page = <RedirectTo to="/" />;
+    else if (path === '/piac-ai') page = <PiacAIRedirect />;
+    else if (path === '/ai-assistant') page = <PiacAIRedirect />;
     else if (path === '/otletfal') page = <IdeaWallPage />;
     else {
       page = (
         <div className="mx-auto max-w-xl px-4 py-20 text-center">
-          <p className="text-xs font-semibold uppercase tracking-[.22em] text-[#7a1f2b]">404</p>
+          <div className="flex justify-center"><PiacLogo variant="icon" alt="" className="h-16 w-16 rounded-2xl object-cover" /></div><p className="mt-4 text-xs font-semibold uppercase tracking-[.22em] text-[#7a1f2b]">404</p>
           <h1 className="mt-3 text-3xl font-bold text-[#211d1a]" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>Ez az oldal nem található</h1>
           <p className="mt-3 text-sm text-[#6b5f52]">Lehet, hogy a hirdetés már lejárt, vagy elírtad a címet. Nézz körül a friss hirdetések között.</p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">

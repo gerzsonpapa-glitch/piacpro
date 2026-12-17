@@ -8,7 +8,7 @@ type View = 'login' | 'forgot' | 'forgot-sent';
 
 export default function LoginPage() {
   const { signIn } = useAuth();
-  const { navigate } = useRouter();
+  const { navigate, search } = useRouter();
   const [view, setView] = useState<View>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -26,7 +26,8 @@ export default function LoginPage() {
       setError(error);
       setLoading(false);
     } else {
-      navigate('/');
+      const next = new URLSearchParams(search).get('next');
+      navigate(next && next.startsWith('/') && !next.startsWith('//') ? next : '/');
     }
   }
 
@@ -39,7 +40,7 @@ export default function LoginPage() {
     });
     setLoading(false);
     if (error) {
-      setError('Hiba történt. Ellenőrizd az email címet.');
+      setError('Hiba történt. Ellenőrizd az e-mail-címet.');
     } else {
       setView('forgot-sent');
     }
@@ -53,9 +54,9 @@ export default function LoginPage() {
             <div className="w-14 h-14 bg-[#7a1f2b]/15 border border-[#7a1f2b]/30 rounded-2xl flex items-center justify-center mx-auto">
               <CheckCircle className="w-7 h-7 text-[#7a1f2b]" />
             </div>
-            <h2 className="text-xl font-bold">E-mail elküldve!</h2>
+            <h2 className="text-xl font-bold">Visszaállítási link elküldve</h2>
             <p className="text-zinc-400 text-sm leading-relaxed">
-              Ha ez az email cím regisztrálva van, küldtünk egy jelszó-visszaállítási linket a következő címre:
+              Ha a címhez tartozik fiók, elküldtük a visszaállítási linket erre a címre:
             </p>
             <p className="text-[#7a1f2b] font-medium text-sm">{resetEmail}</p>
             <p className="text-zinc-500 text-xs">Ellenőrizd a spam mappát is.</p>
@@ -111,7 +112,7 @@ export default function LoginPage() {
               disabled={loading}
               className="w-full py-3 glass-pill-active text-white font-semibold rounded-xl transition-all hover:scale-[1.01] disabled:opacity-50"
             >
-              {loading ? 'Küldés...' : 'Jelszó-visszaállítás küldése'}
+              {loading ? 'Küldés…' : 'Jelszó-visszaállítás küldése'}
             </button>
           </form>
 
@@ -201,7 +202,7 @@ export default function LoginPage() {
             disabled={loading}
             className="w-full py-3 glass-pill-active text-white font-semibold rounded-xl transition-all hover:scale-[1.01] disabled:opacity-50"
           >
-            {loading ? 'Bejelentkezés...' : 'Bejelentkezés'}
+            {loading ? 'Bejelentkezés…' : 'Bejelentkezés'}
           </button>
         </form>
 

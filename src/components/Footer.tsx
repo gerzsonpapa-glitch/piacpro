@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useRouter } from '../lib/router';
 import { useSiteCustomization } from '../contexts/SiteCustomizationContext';
 import PiacEditable from './PiacEditable';
+import PiacLogo from './PiacLogo';
 import { RANK_LEVELS } from '../lib/rank';
 import {
   ShoppingBag, ScrollText, Shield, Lightbulb, Mail, Heart, Phone, Users,
@@ -17,13 +18,13 @@ const FEATURES = [
     title: 'Hirdetések',
     color: 'text-[#7a1f2b]',
     points: [
-      'Ingyen feladható apróhirdetések bármilyen kategóriában',
+      'Ingyen feladható apróhirdetések a megengedett kategóriákban',
       'Max 8 kép + videó feltöltése hirdetésenként',
       'Alkuképes ár beállítása, szállítási opciók (GLS, Posta, személyes)',
       'Keresés szűrőkkel: kategória, hely, ár, állapot',
       'Kedvencek lista — mentsd el a neked tetsző hirdetéseket',
-      'Hirdetés bump funkció: emeld vissza az elejére',
-      'AI hirdetésgenerálás: kép + rövid leírás alapján kitölti a mezőket (3 hónapos fiók vagy admin engedély kell hozzá)',
+      'Hirdetés frissítése naponta egyszer, hogy újra előrébb kerüljön',
+      'AI-hirdetésgenerálás: kép + rövid leírás alapján kitölti a mezőket (legalább 90 napos fiók vagy admin által adott AI-jog kell hozzá)',
     ],
   },
   {
@@ -31,10 +32,10 @@ const FEATURES = [
     title: 'Aukciók',
     color: 'text-[#7a1f2b]',
     points: [
-      'Online aukciók — valós idejű licitálás',
+      'Online aukciók licitálással',
       'Az első licit elindítja a visszaszámlálót',
       'Automatikus időhosszabbítás az utolsó percekben',
-      'Ajánlattétel értesítések azonnal megjelennek',
+      'Új ajánlatról értesítés jelenhet meg az oldalon',
       'Minimálajánlat és kikiáltási ár beállítható',
     ],
   },
@@ -67,9 +68,9 @@ const FEATURES = [
     title: 'Üzenetküldés',
     color: 'text-[#7a1f2b]',
     points: [
-      'Valós idejű chat eladóval/vevővel',
+      'Üzenetváltás eladóval és vevővel',
       'Automatikus értesítés új üzenetnél',
-      'Hirdetéshez és vállalkozáshoz kötött chat',
+      'Hirdetéshez és vállalkozáshoz kötött beszélgetés',
       'Olvasott visszaigazolás',
     ],
   },
@@ -78,7 +79,7 @@ const FEATURES = [
 const GUIDE_SECTIONS = [
   {
     title: 'Hogyan adjak fel hirdetést?',
-    content: '1. Regisztrálj vagy lépj be. 2. Kattints a "Hirdetés feladása" gombra. 3. Töltsd ki a termék nevét, leírást, árat. 4. Tölts fel képeket (max 8). 5. Adj meg elérhetőséget és szállítási módot. 6. Kattints a "Közzétenni" gombra. A hirdetés azonnal aktív lesz.',
+    content: '1. Regisztrálj vagy lépj be. 2. Kattints a "Hirdetés feladása" gombra. 3. Töltsd ki a termék nevét, leírást, árat. 4. Tölts fel képeket (max 8). 5. Adj meg elérhetőséget és szállítási módot. 6. Kattints a "Hirdetés közzététele" gombra, és ellenőrizd a megjelenő hirdetést.',
   },
   {
     title: 'Hogyan működik az aukció?',
@@ -89,12 +90,12 @@ const GUIDE_SECTIONS = [
     content: 'A rang automatikusan emelkedik a sikeres eladások és értékelések alapján: Újonc → Megbízható eladó (5 eladás + 5 értékelés) → Profi eladó (25 eladás) → Kiemelt eladó (50 eladás) → PiacPro Partner (50 eladás és legalább 90% pozitív értékelés).',
   },
   {
-    title: 'Mikor érhető el az AI Asszisztens?',
-    content: 'Az AI Hirdetés Asszisztens csak legalább 3 hónapos fiókkal rendelkező felhasználóknak elérhető. Ez a funkció képek alapján automatikusan generálja a hirdetés szövegét, árát és kategóriáját.',
+    title: 'Mikor érhető el az AI hirdetéssegítő?',
+    content: 'Az AI hirdetéssegítő legalább 90 napos fiókkal, vagy admin által adott AI-joggal érhető el. Kép és rövid leírás alapján javaslatot ad a címre, leírásra, kategóriára és árra; közzététel előtt mindent átnézhetsz és javíthatsz.',
   },
   {
     title: 'Hogyan leszek Termelő?',
-    content: 'A Termelők oldalon kattints a "Jelentkezés termelőnek" gombra. Töltsd ki az adatokat (név, kategóriák, telephely, bemutatkozás). Az admin jóváhagyja a kérelmet. Jóváhagyás után saját termelői profilod lesz termékek feltöltésével.',
+    content: 'A Termelők oldalon kattints a "Termelői profil létrehozása" gombra. Töltsd ki az adatokat (név, kategóriák, telephely, bemutatkozás). Az admin jóváhagyja a kérelmet. Jóváhagyás után saját termelői profilod lesz termékek feltöltésével.',
   },
 ];
 
@@ -134,7 +135,7 @@ export default function Footer() {
         <div className="max-w-7xl mx-auto px-4 py-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start sm:items-center gap-2 text-zinc-400 text-sm min-w-0">
             <ScrollText className="w-4 h-4 text-[#7a1f2b] flex-shrink-0 mt-0.5 sm:mt-0" />
-            <span className="leading-snug">Útmutató és funkciók — hogyan használd a PiacPro-t?</span>
+            <span className="leading-snug">Útmutató és funkciók — hogyan használd a PiacPrót?</span>
           </div>
           <button
             onClick={() => setShowGuide(!showGuide)}
@@ -155,7 +156,7 @@ export default function Footer() {
             <div>
               <h2 className="text-base font-bold text-zinc-100 mb-6 flex items-center gap-2">
                 <Zap className="w-5 h-5 text-[#7a1f2b]" />
-                Platform funkciók
+                A platform funkciói
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {FEATURES.map((f) => (
@@ -183,9 +184,9 @@ export default function Footer() {
             <div>
               <h2 className="text-base font-bold text-zinc-100 mb-2 flex items-center gap-2">
                 <TrendingUp className="w-5 h-5 text-[#7a1f2b]" />
-                Rang rendszer
+                Rangrendszer
               </h2>
-              <p className="text-zinc-500 text-xs mb-5">A rangod a sikeres eladásaid és értékeléseid alapján automatikusan emelkedik. Nincs külön pontgyűjtés és kézi szint: egy rang van, mindenhol ugyanaz látszik.</p>
+              <p className="text-zinc-500 text-xs mb-5">A nyilvános rang a sikeres eladások és értékelések alapján számolódik, és mindenhol ugyanaz látszik.</p>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
                 {RANK_LEVELS.map((r) => (
                   <div key={r.level} className={`rounded-2xl p-4 border ${r.bg} ${r.border} space-y-2`}>
@@ -206,15 +207,15 @@ export default function Footer() {
                 <Sparkles className="w-5 h-5 text-[#7a1f2b]" />
               </div>
               <div>
-                <h3 className="font-semibold text-zinc-100 text-sm mb-1">AI Hirdetés Asszisztens</h3>
+                <h3 className="font-semibold text-zinc-100 text-sm mb-1">AI-hirdetésasszisztens</h3>
                 <p className="text-zinc-500 text-xs leading-relaxed">
                   Tölts fel képeket vagy írj pár szót a termékről — az AI automatikusan megírja a hirdetés szövegét, becsüli az árat és ajánl kategóriát.
-                  Ez a funkció legalább <span className="text-[#7a1f2b] font-medium">3 hónapos</span> fiókhoz kötött a visszaélések elkerülése érdekében.
+                  Legalább <span className="text-[#7a1f2b] font-medium">90 napos fiókkal</span> vagy admin által adott AI-joggal érhető el.
                 </p>
               </div>
               <div className="flex-shrink-0 flex items-center gap-1.5 px-3 py-1.5 bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 rounded-xl">
                 <Lock className="w-3.5 h-3.5 text-[#7a1f2b]" />
-                <span className="text-[#7a1f2b] text-xs font-medium">3 hónap+</span>
+                <span className="text-[#7a1f2b] text-xs font-medium">90 nap+</span>
               </div>
             </div>
 
@@ -240,13 +241,8 @@ export default function Footer() {
         <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8 mb-8">
           {/* Brand */}
           <div className="col-span-2 sm:col-span-1">
-            <button onClick={() => navigate('/')} className="flex items-center gap-2.5 mb-3 hover:opacity-80 transition-opacity">
-              <div className="w-8 h-8 glass-bubble rounded-xl flex items-center justify-center">
-                <ShoppingBag className="w-4 h-4 text-[#7a1f2b]" />
-              </div>
-              <span className="text-lg font-bold tracking-tight">
-                Piac<span className="text-[#7a1f2b]">Pro</span>
-              </span>
+            <button onClick={() => navigate('/')} aria-label="PiacPro főoldal" className="mb-3 hover:opacity-80 transition-opacity">
+              <PiacLogo className="h-20 w-auto max-w-[190px] object-contain" />
             </button>
             <PiacEditable editKey="footer.tagline" as="p" className="text-zinc-500 text-sm leading-relaxed">
               {config.footer.tagline}

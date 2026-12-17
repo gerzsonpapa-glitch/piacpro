@@ -36,7 +36,7 @@ export function ImageUrlField({
           type="text"
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          placeholder="/képem.jpg vagy https://..."
+          placeholder="/képem.jpg vagy https://…"
           className="flex-1 px-3 py-2.5 glass-input rounded-xl text-zinc-100 text-sm focus:outline-none"
         />
         <label

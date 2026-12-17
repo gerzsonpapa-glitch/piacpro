@@ -19,7 +19,7 @@ const CATEGORIES = [
 
 export default function ProducerSetupPage() {
   const { navigate } = useRouter();
-  const { user, profile, refreshProfile } = useAuth();
+  const { user, profile, refreshProfile, loading: authLoading } = useAuth();
   const { showToast } = useNotification();
 
   const [application, setApplication] = useState<ProducerApplication | null>(null);
@@ -85,7 +85,7 @@ export default function ProducerSetupPage() {
     const { error } = await supabase.from('producer_applications').insert({ user_id: user!.id, message: appMessage.trim() });
     setSubmitting(false);
     if (error) { showToast('error', 'Hiba', error.message); return; }
-    showToast('success', 'Kérelem elküldve!', 'Az admin hamarosan elbírálja.');
+    showToast('success', 'Kérelem elküldve!', 'A kérelem állapota ezen az oldalon követhető.');
     checkStatus();
   }
 
@@ -141,6 +141,7 @@ export default function ProducerSetupPage() {
     }));
   }
 
+  if (authLoading) return <div className="py-20 text-center text-[#6b5f52]">Betöltés…</div>;
   if (!user) {
     return (
       <div className="max-w-lg mx-auto glass rounded-3xl p-10 text-center space-y-4">
@@ -196,7 +197,7 @@ export default function ProducerSetupPage() {
         <div className="glass rounded-3xl p-6 space-y-5">
           <div>
             <h2 className="font-bold text-zinc-100 mb-1">Termelői jog igénylése</h2>
-            <p className="text-zinc-500 text-sm">Termelői profil létrehozásához adminisztrátori jóváhagyás szükséges. Küldj egy rövid bemutatkozást, és az admin hamarosan értesít.</p>
+            <p className="text-zinc-500 text-sm">Termelői profil létrehozásához adminisztrátori jóváhagyás szükséges. Küldj egy rövid bemutatkozást; a kérelem állapota ezen az oldalon követhető.</p>
           </div>
 
           {application ? (
@@ -215,7 +216,7 @@ export default function ProducerSetupPage() {
                   {application.status === 'approved' && 'Kérelem jóváhagyva!'}
                 </p>
                 <p className="text-xs text-zinc-500 mt-0.5">
-                  {application.status === 'pending' && 'Az admin hamarosan elbírálja a kérelmed.'}
+                  {application.status === 'pending' && 'A kérelmed elbírálásra vár.'}
                   {application.status === 'rejected' && 'Sajnos a kérelmed nem lett jóváhagyva. Lépj kapcsolatba az adminnal.'}
                   {application.status === 'approved' && 'Már létrehozhatod a termelői profilodat!'}
                 </p>
@@ -226,7 +227,7 @@ export default function ProducerSetupPage() {
               <textarea
                 value={appMessage}
                 onChange={(e) => setAppMessage(e.target.value)}
-                placeholder="Mutatkozz be röviden: milyen termékeket árulsz, hol gazdálkodsz, mióta termelő vagy..."
+                placeholder="Mutatkozz be röviden: milyen termékeket árulsz, hol gazdálkodsz, mióta termelő vagy…"
                 rows={4}
                 className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none resize-none"
               />
@@ -235,7 +236,7 @@ export default function ProducerSetupPage() {
                 disabled={submitting}
                 className="w-full py-3 glass-pill-active text-white rounded-xl font-medium text-sm hover:scale-[1.02] transition-all disabled:opacity-50"
               >
-                {submitting ? 'Küldés...' : 'Kérelem elküldése'}
+                {submitting ? 'Küldés…' : 'Kérelem elküldése'}
               </button>
             </div>
           )}
@@ -257,7 +258,7 @@ export default function ProducerSetupPage() {
             <textarea
               value={form.bio}
               onChange={(e) => setForm({ ...form, bio: e.target.value })}
-              placeholder="Rövid bemutatkozás — gazdaságod, termelési módszerek, specialitások..."
+              placeholder="Rövid bemutatkozás — gazdaságod, termelési módszerek, specialitások…"
               rows={3}
               className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none resize-none"
             />
@@ -285,7 +286,7 @@ export default function ProducerSetupPage() {
 
           {/* Categories */}
           <div>
-            <p className="text-sm text-zinc-400 mb-2">Termék kategóriák</p>
+            <p className="text-sm text-zinc-400 mb-2">Termékkategóriák</p>
             <div className="flex flex-wrap gap-2">
               {CATEGORIES.map(({ key, label, icon: Icon }) => (
                 <button
@@ -315,7 +316,7 @@ export default function ProducerSetupPage() {
               }
             </button>
             <div>
-              <p className="text-sm text-zinc-300 font-medium">Ma elérhető</p>
+              <p className="text-sm text-zinc-300 font-medium">Elérhetőséget jelzett</p>
               <p className="text-xs text-zinc-600">Jelöld be, ha ma személyesen vagy átvételre elérhető vagy</p>
             </div>
           </label>
@@ -326,7 +327,7 @@ export default function ProducerSetupPage() {
             className="w-full py-3 glass-pill-active text-white rounded-xl font-medium text-sm hover:scale-[1.02] transition-all disabled:opacity-50 flex items-center justify-center gap-2"
           >
             <Save className="w-4 h-4" />
-            {saving ? 'Mentés...' : hasProducer ? 'Változtatások mentése' : 'Profil létrehozása'}
+            {saving ? 'Mentés…' : hasProducer ? 'Változtatások mentése' : 'Profil létrehozása'}
           </button>
 
           {hasProducer && (

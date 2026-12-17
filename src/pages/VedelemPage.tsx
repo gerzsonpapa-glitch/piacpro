@@ -112,7 +112,7 @@ const CATEGORIES: Category[] = [
   {
     key: 'csatlakozas', icon: Users,
     label: 'Csatlakozzon tanácsadóként',
-    short: 'Pénzügyi karrierlehetőség OVB-nél.',
+    short: 'Pénzügyi karrierlehetőség.',
     bullets: ['Pénzügyi karrier', 'Tanácsadói rendszer', 'Csapatépítés', 'Csatlakozási lehetőség'],
     color: 'text-zinc-300', accent: 'bg-zinc-500/20 border-zinc-500/30',
   },
@@ -221,7 +221,7 @@ function ContactForm() {
         </div>
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pt-1">
           <p className="text-xs leading-relaxed" style={{ color: '#475569' }}>
-            Az üzenet az Ön e-mail kliensén keresztül kerül elküldésre közvetlenül Ákom László Zsolt OVB fiókvezető részére.
+            Az üzenet az Ön e-mail kliensén keresztül kerül elküldésre közvetlenül Ákom László Zsolt pénzügyi tanácsadó részére.
           </p>
           <button
             type="submit" disabled={sending || !name.trim() || !message.trim()}
@@ -258,7 +258,7 @@ export default function VedelemPage() {
             style={{ background: 'linear-gradient(160deg, rgba(52,211,153,0.06) 0%, transparent 70%)' }}>
             <img
               src="/profile_picture_720.webp"
-              alt="Ákom László Zsolt OVB fiókvezető"
+              alt="Ákom László Zsolt pénzügyi tanácsadó"
               width={240}
               height={320}
               loading="eager"
@@ -299,7 +299,7 @@ export default function VedelemPage() {
                 Hivatalos pénzügyi partner
               </p>
               <h2 className="text-2xl font-bold mb-0.5" style={{ color: '#f1f5f9' }}>Ákom László Zsolt</h2>
-              <p className="text-sm font-semibold mb-3" style={{ color: '#64d2b0' }}>Fiókvezető · OVB</p>
+              <p className="text-sm font-semibold mb-3" style={{ color: '#64d2b0' }}>Pénzügyi tanácsadó</p>
               <p className="text-sm leading-relaxed max-w-md" style={{ color: '#94a3b8' }}>
                 Személyes, élethelyzet-alapú pénzügyi és biztosítási tanácsadás.
                 Egy ember, egy megoldás — minden élethelyzetben.
@@ -327,7 +327,7 @@ export default function VedelemPage() {
               <a href={DEFENSE_LINKS.default} target="_blank" rel="noopener noreferrer"
                 className="flex items-center gap-2 px-6 py-3 rounded-2xl text-sm font-bold transition-all hover:scale-[1.02]"
                 style={{ background: '#0e6b4f', color: '#fff', boxShadow: '0 4px 20px rgba(16,185,129,0.3)' }}>
-                OVB profil megtekintése
+                Szakmai profil megtekintése
                 <ExternalLink className="w-4 h-4" />
               </a>
               <a href={DEFENSE_LINKS.default} target="_blank" rel="noopener noreferrer"
@@ -423,7 +423,7 @@ export default function VedelemPage() {
       {/* ── DISCLAIMER ────────────────────────────────────────────────── */}
       <p className="text-center text-xs pb-4" style={{ color: '#374151' }}>
         A Védelem modul nem reklámfelület, nem biztosítói piactér és nem összehasonlító oldal.
-        Kizárólag egyetlen partnerre — Ákom László Zsolt OVB fiókvezető — irányít, minden út egy helyre vezet.
+        Kizárólag egyetlen partnerre — Ákom László Zsolt pénzügyi tanácsadó — irányít, minden út egy helyre vezet.
       </p>
     </div>
   );

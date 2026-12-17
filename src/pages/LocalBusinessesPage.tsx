@@ -70,13 +70,13 @@ function BusinessCard({ business, onClick }: { business: LocalBusiness; onClick:
           )}
           {business.is_local_favorite && (
             <span className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-lg bg-[#fffdf8]/95 backdrop-blur-sm text-[#7a1f2b] border border-[#e3d5bd]">
-              <Heart className="w-3 h-3" />Kedvenc
+              <Heart className="w-3 h-3" />Szerkesztőségi kiemelés
             </span>
           )}
         </div>
         {business.is_available_today && (
           <span className="absolute top-3 right-3 flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-lg bg-[#fffdf8]/95 backdrop-blur-sm text-[#7a1f2b] border border-[#e3d5bd]">
-            <Zap className="w-3 h-3" />Ma elérhető
+            <Zap className="w-3 h-3" />Elérhetőséget jelzett
           </span>
         )}
         {/* Logo */}
@@ -211,7 +211,7 @@ export default function LocalBusinessesPage() {
       <WorldZonePageHeader
         zoneId="business"
         title="Helyi vállalkozások"
-        subtitle="Kistermelők, kézművesek, kisboltok egy helyen"
+        subtitle="Helyi szolgáltatók, kézművesek és vállalkozások"
         meta={[{ label: 'vállalkozás', value: businesses.length }]}
         showLiveCount={false}
         actions={
@@ -260,7 +260,7 @@ export default function LocalBusinessesPage() {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Keresés: név, leírás, kategória, helyszín..."
+              placeholder="Keresés: név, leírás, kategória, helyszín…"
               className="w-full pl-10 pr-4 py-3 glass-input rounded-2xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm"
             />
             {search && (
@@ -316,7 +316,7 @@ export default function LocalBusinessesPage() {
                   <span className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-all ${availableOnly ? 'left-5' : 'left-0.5'}`} />
                 </div>
                 <span className="text-sm text-zinc-300 flex items-center gap-1.5">
-                  <Zap className="w-3.5 h-3.5 text-[#7a1f2b]" />Ma elérhető
+                  <Zap className="w-3.5 h-3.5 text-[#7a1f2b]" />Elérhetőséget jelzett
                 </span>
               </label>
               <label className="flex items-center gap-2.5 cursor-pointer select-none">

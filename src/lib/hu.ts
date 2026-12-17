@@ -75,7 +75,7 @@ export function translateStatus(status: string): string {
 }
 
 export const REMOTE_BADGE = 'Távmunka';
-export const REMOTE_BADGE_SEEKER = 'Távmunka OK';
+export const REMOTE_BADGE_SEEKER = 'Távmunkát vállal';
 export const REMOTE_FILTER = 'Csak távmunkás állások';
 export const REMOTE_TOGGLE_JOB = 'Távmunka / otthoni munkavégzés';
 export const REMOTE_TOGGLE_JOB_CREATE = 'Távmunka / otthoni munkavégzés lehetséges';

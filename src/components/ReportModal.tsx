@@ -97,7 +97,7 @@ export default function ReportModal({ listingId, userId, onClose }: ReportModalP
                 Részletek <span className="text-zinc-600">(opcionális)</span>
               </label>
               <textarea value={description} onChange={(e) => setDescription(e.target.value)}
-                rows={3} placeholder="Írd le röviden, mi a probléma..."
+                rows={3} placeholder="Írd le röviden, mi a probléma…"
                 className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none resize-none transition-all text-sm" />
             </div>
 
@@ -114,7 +114,7 @@ export default function ReportModal({ listingId, userId, onClose }: ReportModalP
               </button>
               <button type="submit" disabled={loading || !reason}
                 className="flex-1 py-3 bg-red-500/15 border border-red-500/25 text-red-400 rounded-xl font-semibold text-sm transition-all hover:scale-[1.01] disabled:opacity-50">
-                {loading ? 'Küldés...' : 'Bejelentés küldése'}
+                {loading ? 'Küldés…' : 'Bejelentés küldése'}
               </button>
             </div>
           </form>

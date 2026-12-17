@@ -37,7 +37,7 @@ function setLink(rel: string, href: string) {
 
 export function useSEO({ title, description, image, path, type = 'website', noindex = false }: SEOOptions) {
   useEffect(() => {
-    const fullTitle = title ? `${title} | ${SITE_NAME}` : `${SITE_NAME} – Magyar Közösségi Piactér`;
+    const fullTitle = title ? `${title} | ${SITE_NAME}` : `${SITE_NAME} – magyar közösségi piactér`;
     const desc = description || DEFAULT_DESC;
     const img = image || `${BASE_URL}${DEFAULT_IMAGE}`;
     const url = `${BASE_URL}${path || window.location.pathname}`;
@@ -83,11 +83,11 @@ export const SEO_PAGES = {
   },
   jobs: {
     title: 'Álláskeresés és álláshirdetések',
-    description: 'Keress munkát vagy hirdess meg állásokat Magyarországon. Teljes és részmunka, távmunka lehetőségek, fizikai és szellemi munkák – PiacPro Állások.',
+    description: 'Keress munkát vagy hirdess meg állásokat Magyarországon. Teljes és részmunkaidős állások, távmunka lehetőségek, fizikai és szellemi munkák – PiacPro Állások.',
   },
   producers: {
     title: 'Helyi termelők',
-    description: 'Vásárolj közvetlenül a termelőtől! Bioélelmiszer, friss zöldség, tejtermék, méz, tojás – helyi gazdáktól PiacPro-n.',
+    description: 'Írj közvetlenül a termelőnek! Bioélelmiszer, friss zöldség, tejtermék, méz, tojás – helyi gazdáktól PiacPrón.',
   },
   favorites: {
     title: 'Kedvenceim',
@@ -95,7 +95,7 @@ export const SEO_PAGES = {
     noindex: true,
   },
   messages: {
-    title: 'PiacPro Chat',
+    title: 'Üzenetek',
     description: 'Üzenetváltás vásárlókkal és eladókkal a PiacPro piactéren.',
     noindex: true,
   },
@@ -106,7 +106,7 @@ export const SEO_PAGES = {
   },
   rules: {
     title: 'Felhasználási szabályzat',
-    description: 'A PiacPro felhasználási feltételei, adatvédelmi szabályzat és közösségi irányelvek.',
+    description: 'A PiacPro felhasználási feltételei, adatvédelmi tájékoztató és közösségi irányelvek.',
   },
   // Rejtett funkciók: útvonaluk átirányít, keresőben nem ígérjük őket.
   shops: { title: 'Helyi vállalkozások', description: undefined, noindex: true },
@@ -120,6 +120,6 @@ export const SEO_PAGES = {
   },
   localBusinesses: {
     title: 'Helyi vállalkozások',
-    description: 'Fedezz fel helyi kiskereskedőket, kézműveseket és vállalkozásokat a környékeden. Térkép nézet, értékelések – PiacPro.',
+    description: 'Fedezz fel helyi szolgáltatókat, kézműveseket és vállalkozásokat a környékeden, és írj nekik üzenetet – PiacPro.',
   },
 } as const;

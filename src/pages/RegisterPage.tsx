@@ -163,9 +163,10 @@ export default function RegisterPage() {
               className="mt-0.5 w-4 h-4 accent-[#7a1f2b]" />
             <span>
               Elfogadom a{' '}
-              <button type="button" onClick={() => navigate('/rules')} className="text-[#7a1f2b] font-medium hover:underline">Szabályzatot</button>
-              {' '}és az{' '}
-              <button type="button" onClick={() => navigate('/adatvedelem')} className="text-[#7a1f2b] font-medium hover:underline">Adatvédelmet</button>.
+              <button type="button" onClick={() => navigate('/rules')} className="text-[#7a1f2b] font-medium hover:underline">Felhasználási szabályzatot</button>
+              {', tudomásul veszem az '}
+              <button type="button" onClick={() => navigate('/adatvedelem')} className="text-[#7a1f2b] font-medium hover:underline">Adatvédelmi tájékoztatót</button>
+              {', és kijelentem, hogy elmúltam 18 éves.'}
             </span>
           </label>
 
@@ -180,7 +181,7 @@ export default function RegisterPage() {
             disabled={loading}
             className="w-full py-3 glass-pill-active text-white font-semibold rounded-xl transition-all hover:scale-[1.01] disabled:opacity-50"
           >
-            {loading ? 'Regisztráció...' : 'Regisztráció'}
+            {loading ? 'Regisztráció…' : 'Regisztráció'}
           </button>
         </form>
 

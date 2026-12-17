@@ -206,7 +206,7 @@ function ItemModal({ initial, onSave, onClose, businessId }: {
           <div>
             <label className="block text-xs text-zinc-500 mb-1.5">Leírás</label>
             <textarea value={d.description} onChange={(e) => setD({ ...d, description: e.target.value })} rows={3} maxLength={500}
-              placeholder="Rövid leírás..."
+              placeholder="Rövid leírás…"
               className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm resize-none" />
           </div>
           <div className="grid grid-cols-3 gap-3">
@@ -279,7 +279,7 @@ function ItemModal({ initial, onSave, onClose, businessId }: {
           <div className="flex gap-2 pt-2">
             <button type="submit" disabled={!canSave || saving}
               className="flex-1 py-3 glass-pill-active text-white rounded-xl font-medium text-sm disabled:opacity-40 disabled:cursor-not-allowed">
-              {saving ? 'Mentés...' : 'Mentés'}
+              {saving ? 'Mentés…' : 'Mentés'}
             </button>
             <button type="button" onClick={onClose}
               className="px-5 py-3 glass-pill text-zinc-400 rounded-xl font-medium text-sm hover:text-zinc-200">
@@ -343,12 +343,12 @@ function ContactModal({ business, onClose }: { business: LocalBusiness; onClose:
           {business.location && <p className="text-xs text-zinc-500 mt-0.5">{business.location}</p>}
         </div>
         <textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={4}
-          placeholder="Üzeneted a vállalkozónak..."
+          placeholder="Üzeneted a vállalkozónak…"
           className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm resize-none" />
         <div className="flex gap-2">
           <button onClick={handleSend} disabled={!message.trim() || sending || !user}
             className="flex-1 py-3 glass-pill-active text-white rounded-xl font-medium text-sm disabled:opacity-40 flex items-center justify-center gap-2">
-            <MessageCircle className="w-4 h-4" />{sending ? 'Küldés...' : 'Küldés'}
+            <MessageCircle className="w-4 h-4" />{sending ? 'Küldés…' : 'Küldés'}
           </button>
           <button onClick={onClose} className="px-5 py-3 glass-pill text-zinc-400 rounded-xl font-medium text-sm hover:text-zinc-200">Mégse</button>
         </div>
@@ -548,7 +548,7 @@ export default function BusinessProfilePage({ id }: { id: string }) {
             )}
             {business.is_available_today && (
               <span className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-lg bg-black/60 backdrop-blur-sm text-[#7a1f2b] border border-[#7a1f2b]/30">
-                <Zap className="w-3 h-3" />Ma elérhető
+                <Zap className="w-3 h-3" />Elérhetőséget jelzett
               </span>
             )}
           </div>
@@ -662,7 +662,7 @@ export default function BusinessProfilePage({ id }: { id: string }) {
           <div className="relative">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
             <input type="text" value={itemSearch} onChange={(e) => setItemSearch(e.target.value)}
-              placeholder="Keresés a termékek között..."
+              placeholder="Keresés a termékek között…"
               className="w-full pl-10 pr-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
           </div>
         )}

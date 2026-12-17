@@ -26,7 +26,7 @@ const TYPE_ICONS: Record<BusinessType, React.ComponentType<{ className?: string 
 const TYPE_DESCRIPTIONS: Record<BusinessType, string> = {
   producer: 'Zöldség, gyümölcs, méz, tejtermék, házi készítmények',
   craftsman: 'Kézzel készített termékek, egyedi alkotások, ékszerek',
-  shop: 'Helyi üzlet, webshop, bolt',
+  shop: 'Helyi üzlet, bolt, műhely',
   service: 'Különböző szolgáltatások: takarítás, javítás, marketing…',
   family: 'Kis- és középvállalkozás, önfoglalkoztató',
   specialist: 'Orvos, ügyvéd, villanyszerelő, oktató és más szakemberek',
@@ -132,7 +132,7 @@ const EMPTY_FORM: FormState = {
 };
 
 export default function BusinessSetupPage() {
-  const { user, profile } = useAuth();
+  const { user, profile, loading: authLoading } = useAuth();
   const { showToast } = useNotification();
   const { navigate } = useRouter();
 
@@ -145,7 +145,7 @@ export default function BusinessSetupPage() {
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [activeTab, setActiveTab] = useState<'info' | 'apply'>('info');
 
-  useEffect(() => { if (user) load(); }, [user]);
+  useEffect(() => { if (authLoading) return; if (user) load(); else setLoading(false); }, [user, authLoading]);
 
   async function load() {
     setLoading(true);
@@ -262,10 +262,11 @@ export default function BusinessSetupPage() {
       status: 'pending',
     });
     if (error) { showToast('error', 'Hiba', 'Kérelem küldése sikertelen.'); return; }
-    showToast('success', 'Kérelem elküldve', 'Értesítünk, amint elbíráljuk.');
+    showToast('success', 'Kérelem elküldve', 'A kérelem állapota ezen az oldalon követhető.');
     await load();
   }
 
+  if (authLoading) return <div className="py-20 text-center text-[#6b5f52]">Betöltés…</div>;
   if (!user) {
     return (
       <div className="text-center py-20 space-y-4">
@@ -309,7 +310,7 @@ export default function BusinessSetupPage() {
           {(['info', 'apply'] as const).map((tab) => (
             <button key={tab} onClick={() => setActiveTab(tab)}
               className={`px-4 py-2 rounded-xl text-sm font-medium transition-all ${activeTab === tab ? 'glass-pill-active text-[#d4af37]' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}>
-              {tab === 'info' ? 'Profil adatok' : 'Státusz / Ellenőrzés'}
+              {tab === 'info' ? 'Profiladatok' : 'Státusz / Ellenőrzés'}
             </button>
           ))}
           <button
@@ -342,7 +343,7 @@ export default function BusinessSetupPage() {
                 <p className="text-zinc-500 text-sm mt-1">
                   {application.status === 'approved' ? 'Vállalkozásod "Ellenőrzött" jelzést kapott.' :
                    application.status === 'rejected' ? 'A kérelem nem felelt meg a feltételeknek.' :
-                   'Értesítünk, amint elbíráljuk (általában 1-3 munkanap).'}
+                   'A kérelem állapota ezen az oldalon követhető.'}
                 </p>
               </div>
             </div>
@@ -388,7 +389,7 @@ export default function BusinessSetupPage() {
                 className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
             </div>
             <div>
-              <label className="block text-xs text-zinc-500 mb-1.5">Rövid mottó / tagline</label>
+              <label className="block text-xs text-zinc-500 mb-1.5">Rövid rövid bemutatkozó mondat</label>
               <input type="text" value={form.tagline} onChange={(e) => setForm({ ...form, tagline: e.target.value })} maxLength={120}
                 placeholder="pl. Friss zöldségek egyenesen a kertből"
                 className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
@@ -396,7 +397,7 @@ export default function BusinessSetupPage() {
             <div>
               <label className="block text-xs text-zinc-500 mb-1.5">Bemutatkozó szöveg</label>
               <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={4} maxLength={1000}
-                placeholder="Mesélj rólad és vállalkozásodról..."
+                placeholder="Mesélj rólad és vállalkozásodról…"
                 className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm resize-none" />
             </div>
             <div>
@@ -476,7 +477,7 @@ export default function BusinessSetupPage() {
               </div>
               <div>
                 <p className="text-sm text-zinc-300 flex items-center gap-1.5 font-medium">
-                  <Zap className="w-4 h-4 text-[#35a37c]" />Ma elérhető
+                  <Zap className="w-4 h-4 text-[#35a37c]" />Elérhetőséget jelzett
                 </p>
                 <p className="text-xs text-zinc-600 mt-0.5">Jelzi, hogy ma nyitva vagy / elérhető vagy személyesen is</p>
               </div>
@@ -486,7 +487,7 @@ export default function BusinessSetupPage() {
           <div className="flex gap-3">
             <button type="submit" disabled={saving || form.name.trim().length < 2}
               className="flex-1 py-4 glass-pill-active text-[#d4af37] font-semibold rounded-2xl transition-all hover:scale-[1.01] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2">
-              <Save className="w-5 h-5" />{saving ? 'Mentés...' : myBusiness ? 'Változások mentése' : 'Vállalkozás létrehozása'}
+              <Save className="w-5 h-5" />{saving ? 'Mentés…' : myBusiness ? 'Változások mentése' : 'Vállalkozás létrehozása'}
             </button>
             <button type="button" onClick={() => navigate('/helyi-vallalkozasok')}
               className="px-6 py-4 glass-pill text-zinc-400 font-medium rounded-2xl hover:text-zinc-200 transition-colors">
@@ -519,18 +520,18 @@ function VerificationRequest({ onSubmit, businessType }: { onSubmit: (msg: strin
         <CheckCircle className="w-5 h-5 text-[#35a37c]" />Ellenőrzés kérése
       </h2>
       <p className="text-zinc-500 text-sm leading-relaxed">
-        Az "Ellenőrzött" jelzés növeli a hitelességet és a láthatóságot. Kérj ellenőrzést az adminisztrátoroktól.
+        Az „Admin által jóváhagyott” jelzés azt mutatja, hogy a profilt admin jóváhagyta; ez nem jelenti a termékek vagy adatok teljes ellenőrzését.
       </p>
       <form onSubmit={handle} className="space-y-3">
         <div>
           <label className="block text-xs text-zinc-500 mb-1.5">Mutatkozz be röviden *</label>
           <textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={4} maxLength={500}
-            placeholder="Rövid bemutatkozás, miért szeretnél ellenőrzött státuszt kapni..."
+            placeholder="Rövid bemutatkozás, miért szeretnél ellenőrzött státuszt kapni…"
             className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm resize-none" />
         </div>
         <button type="submit" disabled={message.trim().length < 10 || sending}
           className="w-full py-3 glass-pill-active text-[#d4af37] rounded-xl font-medium text-sm disabled:opacity-40 disabled:cursor-not-allowed">
-          {sending ? 'Küldés...' : 'Kérelem beküldése'}
+          {sending ? 'Küldés…' : 'Kérelem beküldése'}
         </button>
       </form>
     </div>

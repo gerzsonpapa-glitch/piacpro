@@ -194,7 +194,7 @@ export default function InlineDevEditor() {
           style={{ background: 'linear-gradient(135deg, #d4af37, #8a6d3b)' }}
         >
           <Save className="w-4 h-4" />
-          {saving ? 'Mentés...' : 'Mentés az élő oldalra'}
+          {saving ? 'Mentés…' : 'Mentés az élő oldalra'}
         </button>
       </div>
     </div>,

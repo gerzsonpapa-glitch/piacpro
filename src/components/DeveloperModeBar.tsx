@@ -36,9 +36,9 @@ interface DevLink { label: string; desc: string; path: string; Icon: typeof Shop
 
 const FUNCTION_LINKS: DevLink[] = [
   { label: 'Hirdetések', desc: 'Keresés, szűrés, részletek', path: '/search', Icon: Search, check: 'Hirdetéslista és részletoldal tesztelve' },
-  { label: 'Hirdetés feladása', desc: 'Saját szöveg és AI generálás', path: '/create', Icon: PlusCircle, check: 'Közzététel pontos hibaüzenettel tesztelve' },
-  { label: 'AI hirdetés', desc: 'Kép + rövid leírás, automatikus kitöltés', path: '/create', Icon: Sparkles, check: 'AI kitöltés képpel tesztelve' },
-  { label: 'Távolságkeresés', desc: 'Település és km sugár', path: '/search', Icon: Navigation, check: 'Közelben keresés tesztelve' },
+  { label: 'Hirdetés feladása', desc: 'Saját szöveg és AI-generálás', path: '/create', Icon: PlusCircle, check: 'Közzététel pontos hibaüzenettel tesztelve' },
+  { label: 'AI-hirdetés', desc: 'Kép + rövid leírás, automatikus kitöltés', path: '/create?mode=ai', Icon: Sparkles, check: 'AI kitöltés képpel tesztelve' },
+  { label: 'Távolságkeresés', desc: 'Település és kilométeres sugár', path: '/search', Icon: Navigation, check: 'Közelben keresés tesztelve' },
   { label: 'Aukciók', desc: 'Aktív és lezárult licitek', path: '/auctions', Icon: Gavel, check: 'Aukciólista és licit tesztelve' },
   { label: 'Állások', desc: 'Álláshirdetések és feladás', path: '/jobs', Icon: Briefcase, check: 'Állások oldal tesztelve' },
   { label: 'Termelők', desc: 'Helyi termelők és jelentkezés', path: '/producers', Icon: Sprout, check: 'Termelők és jelentkezés tesztelve' },
@@ -141,7 +141,7 @@ export default function DeveloperModeBar() {
           <div className="flex items-start gap-2 rounded-xl px-3 py-2 text-[11px] leading-snug" style={{ background: BURGUNDY, color: '#fff' }}>
             <MousePointer2 className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
             <span className="flex-1">Fejlesztői mód: funkciók, tartalom, rendszer és kinézet egy helyen. Szerkeszthető elemre kattintva nyílik a szerkesztő.</span>
-            <button type="button" onClick={() => setHintHidden(true)} className="p-0.5 hover:opacity-70" aria-label="Hint elrejtése"><X className="h-3.5 w-3.5" /></button>
+            <button type="button" onClick={() => setHintHidden(true)} className="p-0.5 hover:opacity-70" aria-label="Súgó elrejtése"><X className="h-3.5 w-3.5" /></button>
           </div>
         )}
 
@@ -189,7 +189,7 @@ export default function DeveloperModeBar() {
               <div className="flex flex-wrap items-center gap-2">
                 {isHome && (
                   <label className="flex items-center gap-1.5 rounded-full px-3 py-1.5" style={{ background: IVORY, border: `1px solid ${BORDER}` }}>
-                    <span className="text-[11px] font-semibold" style={{ color: MUTED }}>Skin</span>
+                    <span className="text-[11px] font-semibold" style={{ color: MUTED }}>Arculatváltozat</span>
                     <select value={homeVariant} onChange={(e) => patchHome({ variant: normalizeHomeVariant(e.target.value) })} className="cursor-pointer bg-transparent text-[11px] font-bold outline-none" style={{ color: INK }} aria-label="Főoldal skin választása">
                       {HOME_VARIANTS.map((v) => <option key={v.id} value={v.id}>{v.short}</option>)}
                     </select>
@@ -198,20 +198,20 @@ export default function DeveloperModeBar() {
                 {isHome && homeVariantSupportsMenuStyle(homeVariant) && (
                   <div className="flex items-center gap-1 rounded-full p-0.5" style={{ background: IVORY, border: `1px solid ${BORDER}` }}>
                     <button type="button" onClick={() => patchHome({ menuStyle: 'rail' })} className="flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-bold" style={homeMenu === 'rail' ? { background: BURGUNDY, color: '#fff' } : { color: MUTED }}><List className="h-3.5 w-3.5" />Lista</button>
-                    <button type="button" onClick={() => patchHome({ menuStyle: 'floating' })} className="flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-bold" style={homeMenu === 'floating' ? { background: BURGUNDY, color: '#fff' } : { color: MUTED }}><MapPin className="h-3.5 w-3.5" />Kihelyezett</button>
+                    <button type="button" onClick={() => patchHome({ menuStyle: 'floating' })} className="flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-bold" style={homeMenu === 'floating' ? { background: BURGUNDY, color: '#fff' } : { color: MUTED }}><MapPin className="h-3.5 w-3.5" />Lebegő menü</button>
                   </div>
                 )}
                 {isHome && homeVariant === 'city' && (
                   <button type="button" onClick={() => document.querySelector('[data-dev-map-tool]')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })} className="flex items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-bold" style={{ background: IVORY, color: BURGUNDY, border: `1px solid ${BORDER}` }}><Map className="h-3.5 w-3.5" />Térkép</button>
                 )}
-                <button type="button" onClick={() => setStudioOpen(true)} className="flex items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-bold text-white" style={{ background: BURGUNDY }}><LayoutGrid className="h-3.5 w-3.5" />Oldal studio</button>
+                <button type="button" onClick={() => setStudioOpen(true)} className="flex items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-bold text-white" style={{ background: BURGUNDY }}><LayoutGrid className="h-3.5 w-3.5" />Oldalszerkesztő</button>
                 {!onAdmin && (
                   <button type="button" onClick={() => navigate('/admin?tab=developer')} className="flex items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-bold" style={{ background: IVORY, color: BURGUNDY, border: `1px solid ${BORDER}` }}><Settings2 className="h-3.5 w-3.5" />Szerkesztő</button>
                 )}
                 {!isHome && (
                   <button type="button" onClick={() => navigate('/')} className="flex items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-bold" style={{ background: IVORY, color: INK, border: `1px solid ${BORDER}` }}><Home className="h-3.5 w-3.5" />Főoldal</button>
                 )}
-                <p className="w-full text-[11px]" style={{ color: MUTED }}>Arculat: elefántcsont háttér, grafit szöveg, bordó hangsúly, serif címek. Skin váltás csak fejlesztői módban, mentéssel.</p>
+                <p className="w-full text-[11px]" style={{ color: MUTED }}>Arculat: elefántcsont háttér, grafit szöveg, bordó hangsúly, serif címek. Arculatváltás csak fejlesztői módban, mentéssel.</p>
               </div>
             )}
           </div>

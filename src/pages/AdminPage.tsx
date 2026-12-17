@@ -18,7 +18,7 @@ import { isSiteDeveloper } from '../lib/developer';
 import DeveloperStudioTab from './DeveloperStudioTab';
 import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
 
-type Tab = 'stats' | 'users' | 'listings' | 'auctions' | 'jobs' | 'seekers' | 'reports' | 'scam' | 'producers' | 'shops' | 'moderation' | 'forum' | 'bugreports' | 'developer';
+type Tab = 'stats' | 'users' | 'listings' | 'auctions' | 'jobs' | 'seekers' | 'reports' | 'scam' | 'producers' | 'shops' | 'moderation' | 'forum' | 'bugreports' | 'feedback' | 'developer';
 
 const DEFAULT_SCAM_KEYWORDS = [
   'előre utalás', 'előre fizet', 'előre pénz', 'crypto only', 'bitcoin only',
@@ -116,7 +116,7 @@ function LevelEditor({ user, onSave, onClose }: {
         <div className="flex gap-2">
           <button onClick={handleSave} disabled={saving}
             className="flex-1 flex items-center justify-center gap-1.5 py-2.5 glass-pill-active text-[#d4af37] text-sm font-medium rounded-xl disabled:opacity-60">
-            <Save className="w-4 h-4" />{saving ? 'Mentés...' : 'Mentés'}
+            <Save className="w-4 h-4" />{saving ? 'Mentés…' : 'Mentés'}
           </button>
           <button onClick={onClose} className="px-4 py-2.5 glass-pill text-zinc-400 text-sm rounded-xl hover:text-zinc-200 transition-colors">
             Mégse
@@ -176,7 +176,7 @@ function ScamTab() {
         </div>
         <div className="flex gap-2">
           <input type="text" value={newKw} onChange={(e) => setNewKw(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addKeyword()}
-            placeholder="Új kulcsszó..." className="flex-1 px-3 py-2.5 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
+            placeholder="Új kulcsszó…" className="flex-1 px-3 py-2.5 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
           <button onClick={addKeyword} className="px-4 py-2.5 glass-pill-active text-[#d4af37] rounded-xl text-sm font-medium flex items-center gap-1.5">
             <Plus className="w-4 h-4" />Hozzáad
           </button>
@@ -193,7 +193,7 @@ function ScamTab() {
 
       <button onClick={scanListings} disabled={scanning}
         className="w-full py-3.5 glass-pill-active text-[#d4af37] font-semibold rounded-2xl disabled:opacity-60 flex items-center justify-center gap-2 text-sm">
-        <Search className="w-4 h-4" />{scanning ? 'Vizsgálat...' : 'Hirdetések vizsgálata'}
+        <Search className="w-4 h-4" />{scanning ? 'Vizsgálat…' : 'Hirdetések vizsgálata'}
       </button>
 
       {suspiciousListings.length > 0 ? (
@@ -282,6 +282,8 @@ export default function AdminPage() {
   const [pendingSeekers, setPendingSeekers] = useState<any[]>([]);
   const [forumThreads, setForumThreads] = useState<ForumThread[]>([]);
   const [bugReports, setBugReports] = useState<BugReport[]>([]);
+  const [feedbackItems, setFeedbackItems] = useState<any[]>([]);
+  const [feedbackError, setFeedbackError] = useState('');
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [actionLoading, setActionLoading] = useState<string | null>(null);
@@ -298,7 +300,7 @@ export default function AdminPage() {
 
   async function loadAll() {
     setLoading(true);
-    await Promise.all([loadStats(), loadUsers(), loadListings(), loadAuctions(), loadJobs(), loadSeekers(), loadReports(), loadProducerApps(), loadProducers(), loadShops(), loadPendingModeration(), loadForumThreads(), loadBugReports()]);
+    await Promise.all([loadStats(), loadUsers(), loadListings(), loadAuctions(), loadJobs(), loadSeekers(), loadReports(), loadProducerApps(), loadProducers(), loadShops(), loadPendingModeration(), loadForumThreads(), loadBugReports(), loadFeedback()]);
     setLoading(false);
   }
 
@@ -434,6 +436,17 @@ export default function AdminPage() {
       .order('created_at', { ascending: false })
       .limit(200);
     setBugReports((data ?? []) as BugReport[]);
+  }
+
+  async function loadFeedback() {
+    const { data, error } = await supabase.from('feedback').select('*').order('created_at', { ascending: false }).limit(200);
+    if (error) { setFeedbackError('A visszajelzések nem tölthetők be — a feedback tábla vagy az admin jogosultság még nincs beállítva a Supabase-ben.'); setFeedbackItems([]); return; }
+    setFeedbackError(''); setFeedbackItems(data ?? []);
+  }
+  async function setFeedbackStatus(id: string, status: string) {
+    const { error } = await supabase.from('feedback').update({ status }).eq('id', id);
+    if (error) { showToast('error', 'Állapot módosítása sikertelen'); return; }
+    setFeedbackItems((prev) => prev.map((f) => f.id === id ? { ...f, status } : f));
   }
 
   async function adminDeleteThread(threadId: string) {
@@ -578,17 +591,6 @@ export default function AdminPage() {
     await loadUsers();
     setActionLoading(null);
   }
-  async function toggleInsuranceAgent(userId: string, grant: boolean) {
-    if (!isSuperAdmin) return;
-    setActionLoading(userId + '-ins');
-    await supabase.from('profiles').update({
-      is_insurance_agent: grant,
-      insurance_company: grant ? 'OVB' : '',
-      insurance_agent_title: grant ? 'Fiókvezető' : '',
-    }).eq('id', userId);
-    await loadUsers();
-    setActionLoading(null);
-  }
   async function deleteListing(listingId: string) {
     setActionLoading(listingId);
     const { error } = await supabase.from('listings').update({ status: 'deleted' }).eq('id', listingId);
@@ -663,10 +665,9 @@ export default function AdminPage() {
     { id: 'reports', label: 'Bejelentések', icon: Flag, badge: pendingReports.length || undefined },
     { id: 'scam', label: 'Csalásfigyelő', icon: ShieldAlert },
     { id: 'producers', label: 'Termelők', icon: Leaf, badge: pendingProducerApps.length || undefined },
-    { id: 'shops', label: 'Vállalkozások', icon: Store },
     { id: 'moderation', label: 'Moderáció', icon: ShieldCheck, badge: (pendingDonations.length + pendingJobs.length + pendingSeekers.length) || undefined },
-    { id: 'forum', label: 'Ötletfal', icon: MessageCircle },
     { id: 'bugreports', label: 'Hibajelentések', icon: Bug, badge: bugReports.filter((r) => r.status === 'open').length || undefined },
+    { id: 'feedback', label: 'Visszajelzések / Ötletfal', icon: MessageCircle, badge: feedbackItems.filter((f) => f.status === 'new').length || undefined },
     ...(isDeveloper ? [{ id: 'developer' as const, label: 'Weboldal szerkesztő', icon: Code2 }] : []),
   ];
 
@@ -703,7 +704,7 @@ export default function AdminPage() {
             <div className="flex items-center gap-2">
               <h2 className="text-base font-bold tracking-tight text-zinc-100">Moderációs panel</h2>
               {isSuperAdmin && (
-                <span className="text-[9px] font-bold bg-amber-500/15 border border-amber-500/25 text-amber-400 px-1.5 py-0.5 rounded-md tracking-wider">SZUPER</span>
+                <span className="text-[9px] font-bold bg-amber-500/15 border border-amber-500/25 text-amber-400 px-1.5 py-0.5 rounded-md tracking-wider">Szuperadmin</span>
               )}
             </div>
             <p className="text-zinc-500 text-[11px]">Platformkezelés és jóváhagyások</p>
@@ -779,10 +780,10 @@ export default function AdminPage() {
                 <SectionTitle>Platform összesítő</SectionTitle>
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                   <StatCard icon={Users} label="Felhasználók" value={stats.users} />
-                  <StatCard icon={LayoutGrid} label="Aktív hirdetések" value={stats.listings} />
+                  <StatCard icon={LayoutGrid} label="Nem törölt hirdetések" value={stats.listings} />
                   <StatCard icon={Gavel} label="Aktív aukciók" value={stats.auctions} color="text-amber-400" />
-                  <StatCard icon={Store} label="Aktív vállalkozások" value={stats.shops} color="text-[#7a1f2b]" />
-                  <StatCard icon={Briefcase} label="Aktív állások" value={stats.jobs} color="text-[#7a1f2b]" />
+                  <StatCard icon={Store} label="Aktív régi boltok" value={stats.shops} color="text-[#7a1f2b]" />
+                  <StatCard icon={Briefcase} label="Álláshirdetések" value={stats.jobs} color="text-[#7a1f2b]" />
                   <StatCard icon={UserSearch} label="Munkakeresők" value={stats.seekers} color="text-amber-400" />
                   <StatCard icon={Flag} label="Függő bejelentések" value={stats.reports} color="text-red-400" />
                 </div>
@@ -923,7 +924,7 @@ export default function AdminPage() {
               <div className="glass rounded-2xl px-4 py-3 flex items-center gap-3">
                 <Search className="w-4 h-4 text-zinc-500 flex-shrink-0" />
                 <input type="text" value={search} onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Keresés neve vagy felhasználóneve alapján..."
+                  placeholder="Keresés neve vagy felhasználóneve alapján…"
                   className="flex-1 bg-transparent text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
                 <span className="text-xs text-zinc-600 flex-shrink-0">{filteredUsers.length} fő</span>
               </div>
@@ -938,7 +939,7 @@ export default function AdminPage() {
                   <div className="divide-y divide-white/3">
                     {filteredUsers.filter((u) => u.is_banned).map((u) => (
                       <UserRow key={u.id} u={u} currentUserId={user!.id} isSuperAdmin={isSuperAdmin} actionLoading={actionLoading}
-                        onBan={banUser} onVerify={setVerified} onAdmin={toggleAdmin} onShopOwner={toggleShopOwner} onLevel={setEditingUser} onAiAccess={toggleAiAccess} onInsuranceAgent={toggleInsuranceAgent} navigate={navigate} />
+                        onBan={banUser} onVerify={setVerified} onAdmin={toggleAdmin} onShopOwner={toggleShopOwner} onLevel={setEditingUser} onAiAccess={toggleAiAccess} navigate={navigate} />
                     ))}
                   </div>
                 </div>
@@ -953,7 +954,7 @@ export default function AdminPage() {
                 <div className="divide-y divide-white/3">
                   {filteredUsers.filter((u) => !u.is_banned).map((u) => (
                     <UserRow key={u.id} u={u} currentUserId={user!.id} isSuperAdmin={isSuperAdmin} actionLoading={actionLoading}
-                      onBan={banUser} onVerify={setVerified} onAdmin={toggleAdmin} onShopOwner={toggleShopOwner} onLevel={setEditingUser} onAiAccess={toggleAiAccess} onInsuranceAgent={toggleInsuranceAgent} navigate={navigate} />
+                      onBan={banUser} onVerify={setVerified} onAdmin={toggleAdmin} onShopOwner={toggleShopOwner} onLevel={setEditingUser} onAiAccess={toggleAiAccess} navigate={navigate} />
                   ))}
                 </div>
               </div>
@@ -966,7 +967,7 @@ export default function AdminPage() {
               <div className="glass rounded-2xl px-4 py-3 flex items-center gap-3">
                 <Search className="w-4 h-4 text-zinc-500 flex-shrink-0" />
                 <input type="text" value={search} onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Hirdetés keresése..."
+                  placeholder="Hirdetés keresése…"
                   className="flex-1 bg-transparent text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
                 <span className="text-xs text-zinc-600 flex-shrink-0">{filteredListings.length} db</span>
               </div>
@@ -979,7 +980,7 @@ export default function AdminPage() {
                         <th className="text-left px-4 py-3">Eladó</th>
                         <th className="text-left px-4 py-3">Ár</th>
                         <th className="text-left px-4 py-3">Állapot</th>
-                        <th className="text-right px-4 py-3">Műv.</th>
+                        <th className="text-right px-4 py-3">Műveletek</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -1056,7 +1057,7 @@ export default function AdminPage() {
               <div className="glass rounded-2xl px-4 py-3 flex items-center gap-3">
                 <Search className="w-4 h-4 text-zinc-500 flex-shrink-0" />
                 <input type="text" value={search} onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Licithirdetés keresése..."
+                  placeholder="Licithirdetés keresése…"
                   className="flex-1 bg-transparent text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
                 <span className="text-xs text-zinc-600 flex-shrink-0">{filteredAuctions.length} db</span>
               </div>
@@ -1071,7 +1072,7 @@ export default function AdminPage() {
                         <th className="text-left px-4 py-3">Licitek</th>
                         <th className="text-left px-4 py-3">Állapot</th>
                         <th className="text-left px-4 py-3">Lejár</th>
-                        <th className="text-right px-4 py-3">Műv.</th>
+                        <th className="text-right px-4 py-3">Műveletek</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -1127,7 +1128,7 @@ export default function AdminPage() {
               <div className="glass rounded-2xl px-4 py-3 flex items-center gap-3">
                 <Search className="w-4 h-4 text-zinc-500 flex-shrink-0" />
                 <input type="text" value={search} onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Állás keresése..."
+                  placeholder="Állás keresése…"
                   className="flex-1 bg-transparent text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
                 <span className="text-xs text-zinc-600 flex-shrink-0">{filteredJobs.length} db</span>
               </div>
@@ -1142,7 +1143,7 @@ export default function AdminPage() {
                         <th className="text-left px-4 py-3">Helyszín</th>
                         <th className="text-left px-4 py-3">Állapot</th>
                         <th className="text-left px-4 py-3">Feladva</th>
-                        <th className="text-right px-4 py-3">Műv.</th>
+                        <th className="text-right px-4 py-3">Műveletek</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -1195,7 +1196,7 @@ export default function AdminPage() {
               <div className="glass rounded-2xl px-4 py-3 flex items-center gap-3">
                 <Search className="w-4 h-4 text-zinc-500 flex-shrink-0" />
                 <input type="text" value={search} onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Munkakereső keresése..."
+                  placeholder="Munkakereső keresése…"
                   className="flex-1 bg-transparent text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
                 <span className="text-xs text-zinc-600 flex-shrink-0">{filteredSeekers.length} db</span>
               </div>
@@ -1210,7 +1211,7 @@ export default function AdminPage() {
                         <th className="text-left px-4 py-3">Helyszín</th>
                         <th className="text-left px-4 py-3">Tapasztalat</th>
                         <th className="text-left px-4 py-3">Feladva</th>
-                        <th className="text-right px-4 py-3">Műv.</th>
+                        <th className="text-right px-4 py-3">Műveletek</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -1327,7 +1328,7 @@ export default function AdminPage() {
                           <th className="text-left px-4 py-3">Helyszín</th>
                           <th className="text-left px-4 py-3">Státusz</th>
                           <th className="text-left px-4 py-3">Regisztrált</th>
-                          <th className="text-right px-4 py-3">Műv.</th>
+                          <th className="text-right px-4 py-3">Műveletek</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -1340,7 +1341,7 @@ export default function AdminPage() {
                             <td className="px-4 py-3 text-zinc-500 text-xs truncate max-w-[120px]">{p.location || '—'}</td>
                             <td className="px-4 py-3">
                               {p.is_verified
-                                ? <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#7a1f2b]/20 text-[#7a1f2b] font-semibold">Hitelesített</span>
+                                ? <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#7a1f2b]/20 text-[#7a1f2b] font-semibold">Admin által jóváhagyott</span>
                                 : <span className="text-[10px] px-2 py-0.5 rounded-full bg-zinc-700/50 text-zinc-400 font-semibold">Normál</span>
                               }
                             </td>
@@ -1538,7 +1539,7 @@ export default function AdminPage() {
               <div className="glass rounded-2xl px-4 py-3 flex items-center gap-3">
                 <Search className="w-4 h-4 text-zinc-500 flex-shrink-0" />
                 <input type="text" value={search} onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Téma keresése cím vagy szerző alapján..."
+                  placeholder="Téma keresése cím vagy szerző alapján…"
                   className="flex-1 bg-transparent text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
                 <span className="text-xs text-zinc-600 flex-shrink-0">
                   {forumThreads.filter((t) => !search || t.title.toLowerCase().includes(search.toLowerCase()) || (t.author?.full_name || t.author?.username || '').toLowerCase().includes(search.toLowerCase())).length} db
@@ -1556,7 +1557,7 @@ export default function AdminPage() {
                         <th className="text-left px-4 py-3">Válaszok</th>
                         <th className="text-left px-4 py-3">Állapot</th>
                         <th className="text-left px-4 py-3">Létrehozva</th>
-                        <th className="text-right px-4 py-3">Műv.</th>
+                        <th className="text-right px-4 py-3">Műveletek</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -1626,7 +1627,7 @@ export default function AdminPage() {
               <div className="glass rounded-2xl px-4 py-3 flex items-center gap-3">
                 <Search className="w-4 h-4 text-zinc-500 flex-shrink-0" />
                 <input type="text" value={search} onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Keresés cím alapján..."
+                  placeholder="Keresés cím alapján…"
                   className="flex-1 bg-transparent text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
                 <span className="text-xs text-zinc-600 flex-shrink-0">{bugReports.length} db</span>
               </div>
@@ -1678,6 +1679,27 @@ export default function AdminPage() {
             </div>
           )}
 
+          {tab === 'feedback' && (
+            <div className="space-y-3">
+              {feedbackError && <div role="alert" className="rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-4 text-sm text-[#7a1f2b]">{feedbackError}</div>}
+              {!feedbackError && feedbackItems.length === 0 && <div className="glass rounded-2xl p-12 text-center"><p className="text-zinc-500">Még nincs visszajelzés</p></div>}
+              {feedbackItems.map((f) => (
+                <div key={f.id} className="glass rounded-2xl p-4 space-y-2">
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <span className="rounded-full bg-[#7a1f2b]/10 px-2 py-1 font-bold text-[#7a1f2b]">{{ bug: 'Hiba', idea: 'Ötlet', question: 'Kérdés' }[f.type as string] || f.type}</span>
+                    <span className="text-zinc-500">{formatRelativeTime(f.created_at)}{f.page_path ? ` • ${f.page_path}` : ''}</span>
+                  </div>
+                  <p className="text-sm text-zinc-200">{f.message}</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {[['new','Új'],['reviewing','Vizsgáljuk'],['planned','Tervezve'],['done','Elkészült'],['rejected','Elutasítva']].map(([value,label]) => (
+                      <button key={value} type="button" onClick={() => setFeedbackStatus(f.id, value)} className={f.status === value ? 'rounded-full bg-[#7a1f2b] px-3 py-1.5 text-xs font-bold text-white' : 'glass-pill rounded-full px-3 py-1.5 text-xs text-zinc-400'}>{label}</button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
           {tab === 'developer' && isDeveloper && <DeveloperStudioTab />}
 
           {/* ── SHOPS TAB ─────────────────────────────────────────────────── */}
@@ -1686,7 +1708,7 @@ export default function AdminPage() {
               <div className="glass rounded-2xl px-4 py-3 flex items-center gap-3">
                 <Search className="w-4 h-4 text-zinc-500 flex-shrink-0" />
                 <input type="text" value={search} onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Bolt neve vagy helyszín..."
+                  placeholder="Bolt neve vagy helyszín…"
                   className="flex-1 bg-transparent text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
                 <span className="text-xs text-zinc-600 flex-shrink-0">{shops.filter((s) => !search || s.name?.toLowerCase().includes(search.toLowerCase()) || s.location?.toLowerCase().includes(search.toLowerCase())).length} db</span>
               </div>
@@ -1700,7 +1722,7 @@ export default function AdminPage() {
                         <th className="text-left px-4 py-3">Helyszín</th>
                         <th className="text-left px-4 py-3">Kategória</th>
                         <th className="text-left px-4 py-3">Állapot</th>
-                        <th className="text-right px-4 py-3">Műv.</th>
+                        <th className="text-right px-4 py-3">Műveletek</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -1722,7 +1744,7 @@ export default function AdminPage() {
                                   : 'bg-zinc-500/10 border-zinc-500/20 text-zinc-500'
                               }`}>{s.is_active ? 'Aktív' : 'Inaktív'}</span>
                               {s.is_verified && (
-                                <span className="ml-1 text-[10px] px-2 py-0.5 rounded-lg border bg-[#7a1f2b]/10 border-[#7a1f2b]/20 text-[#7a1f2b]">Hitelesített</span>
+                                <span className="ml-1 text-[10px] px-2 py-0.5 rounded-lg border bg-[#7a1f2b]/10 border-[#7a1f2b]/20 text-[#7a1f2b]">Admin által jóváhagyott</span>
                               )}
                             </td>
                             <td className="px-4 py-3 text-right">
@@ -1756,7 +1778,7 @@ export default function AdminPage() {
 }
 
 // ── User Row ──────────────────────────────────────────────────────────────────
-function UserRow({ u, currentUserId, isSuperAdmin, actionLoading, onBan, onVerify, onAdmin, onShopOwner, onLevel, onAiAccess, onInsuranceAgent, navigate }: {
+function UserRow({ u, currentUserId, isSuperAdmin, actionLoading, onBan, onVerify, onAdmin, onShopOwner, onLevel, onAiAccess, navigate }: {
   u: Profile;
   currentUserId: string;
   isSuperAdmin: boolean;
@@ -1767,7 +1789,6 @@ function UserRow({ u, currentUserId, isSuperAdmin, actionLoading, onBan, onVerif
   onShopOwner: (id: string, v: boolean) => void;
   onLevel: (u: Profile) => void;
   onAiAccess: (id: string, v: boolean) => void;
-  onInsuranceAgent: (id: string, v: boolean) => void;
   navigate: (path: string) => void;
 }) {
   const isCurrentUser = u.id === currentUserId;
@@ -1785,13 +1806,12 @@ function UserRow({ u, currentUserId, isSuperAdmin, actionLoading, onBan, onVerif
           >
             {u.full_name || u.username || 'Névtelen'}
           </button>
-          {u.is_super_admin && <span className="text-[9px] font-bold text-amber-400 bg-amber-500/10 border border-amber-500/20 px-1.5 py-0.5 rounded-md">SZUPER</span>}
+          {u.is_super_admin && <span className="text-[9px] font-bold text-amber-400 bg-amber-500/10 border border-amber-500/20 px-1.5 py-0.5 rounded-md">Szuperadmin</span>}
           {u.is_admin && !u.is_super_admin && <span className="text-[9px] font-bold text-red-400 bg-red-500/10 border border-red-500/20 px-1.5 py-0.5 rounded-md">ADMIN</span>}
           {u.is_shop_owner && <span className="text-[9px] font-bold text-[#7a1f2b] bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 px-1.5 py-0.5 rounded-md flex items-center gap-0.5"><Store className="w-2.5 h-2.5" />BOLT</span>}
           {u.ai_access && <span className="text-[9px] font-bold text-[#7a1f2b] bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 px-1.5 py-0.5 rounded-md flex items-center gap-0.5"><Wifi className="w-2.5 h-2.5" />AI</span>}
-          {u.is_insurance_agent && <span className="text-[9px] font-bold text-[#7a1f2b] bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 px-1.5 py-0.5 rounded-md flex items-center gap-0.5"><Shield className="w-2.5 h-2.5" />OVB</span>}
           {u.is_banned && <span className="text-[9px] font-bold text-red-400 bg-red-500/10 border border-red-500/20 px-1.5 py-0.5 rounded-md flex items-center gap-0.5"><Ban className="w-2.5 h-2.5" />TILTOTT</span>}
-          {u.verified && <span className="text-[9px] font-bold text-[#7a1f2b] bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 px-1.5 py-0.5 rounded-md flex items-center gap-0.5"><CheckCircle className="w-2.5 h-2.5" />VER.</span>}
+          {u.verified && <span className="text-[9px] font-bold text-[#7a1f2b] bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 px-1.5 py-0.5 rounded-md flex items-center gap-0.5"><CheckCircle className="w-2.5 h-2.5" />Ellenőrzött</span>}
           {isCurrentUser && <span className="text-[9px] text-zinc-600 px-1.5 py-0.5 rounded-md bg-white/5">te</span>}
         </div>
         <div className="flex items-center gap-2">
@@ -1865,19 +1885,6 @@ function UserRow({ u, currentUserId, isSuperAdmin, actionLoading, onBan, onVerif
                 <CheckCircle className="w-3.5 h-3.5" />
               </button>
           }
-          {isSuperAdmin && (
-            u.is_insurance_agent
-              ? <button onClick={() => onInsuranceAgent(u.id, false)} disabled={actionLoading === u.id + '-ins'}
-                  title="OVB Biztosítói jelvény elvétele"
-                  className="p-1.5 rounded-lg bg-[#7a1f2b]/10 hover:bg-zinc-500/10 text-[#7a1f2b] hover:text-zinc-400 transition-colors disabled:opacity-40">
-                  <Shield className="w-3.5 h-3.5" />
-                </button>
-              : <button onClick={() => onInsuranceAgent(u.id, true)} disabled={actionLoading === u.id + '-ins'}
-                  title="OVB Biztosítói jelvény adása"
-                  className="p-1.5 rounded-lg bg-zinc-500/10 hover:bg-[#7a1f2b]/10 text-zinc-500 hover:text-[#7a1f2b] transition-colors disabled:opacity-40">
-                  <Shield className="w-3.5 h-3.5" />
-                </button>
-          )}
           {u.is_banned
             ? <button onClick={() => onBan(u.id, false)} disabled={actionLoading === u.id}
                 title="Tiltás feloldása"
@@ -2002,12 +2009,12 @@ function BugReportAdminCard({ report, actionLoading, onUpdate, onDelete }: {
               value={adminNote}
               onChange={(e) => setAdminNote(e.target.value)}
               rows={2}
-              placeholder="Pl: Köszönjük, a következő kiadásban javítjuk..."
+              placeholder="Pl: Köszönjük, a következő kiadásban javítjuk…"
               className="w-full px-3 py-2 glass-input rounded-xl text-zinc-100 placeholder-zinc-600 focus:outline-none text-xs resize-none"
             />
             <button onClick={saveNote} disabled={savingNote}
               className="mt-1.5 flex items-center gap-1.5 px-3 py-1.5 glass-pill-active text-[#d4af37] rounded-xl text-xs font-medium disabled:opacity-60">
-              <Save className="w-3 h-3" />{savingNote ? 'Mentés...' : 'Megjegyzés mentése'}
+              <Save className="w-3 h-3" />{savingNote ? 'Mentés…' : 'Megjegyzés mentése'}
             </button>
           </div>
         </div>

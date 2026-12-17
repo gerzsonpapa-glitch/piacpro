@@ -399,7 +399,7 @@ export default function AuctionDetailPage() {
         <Gavel className="w-12 h-12 text-zinc-700 mx-auto mb-3" />
         <p className="text-zinc-400 text-lg">Aukció nem található</p>
         <button onClick={() => navigate('/auctions')} className="mt-4 text-[#7a1f2b] hover:text-[#7a1f2b]">
-          ← Vissza a licitekhez
+          ← Vissza az aukciókhoz
         </button>
       </div>
     );
@@ -444,7 +444,7 @@ export default function AuctionDetailPage() {
         </button>
         <button onClick={() => setShowReport(true)}
           className="flex items-center gap-2 glass-pill px-3 py-2 rounded-xl text-zinc-500 hover:text-zinc-300 text-sm transition-colors">
-          <Flag className="w-3.5 h-3.5" />Bejelentés
+          <Flag className="w-3.5 h-3.5" />Jelentés
         </button>
       </div>
 
@@ -596,7 +596,7 @@ export default function AuctionDetailPage() {
               <p className="text-xs text-zinc-500 mb-1">Jelenlegi legmagasabb ajánlat</p>
               <p className="text-3xl font-bold text-[#7a1f2b] tabular-nums">{formatPrice(auction.current_price)}</p>
               <div className="flex items-center gap-3 mt-2 text-xs text-zinc-600">
-                <span>Kezdő ár: {formatPrice(auction.starting_price)}</span>
+                <span>Kikiáltási ár: {formatPrice(auction.starting_price)}</span>
                 <span>·</span>
                 <span>Min. lépés: {formatPrice(auction.min_bid_increment)}</span>
               </div>
@@ -639,7 +639,7 @@ export default function AuctionDetailPage() {
                   <Gavel className="w-4 h-4 text-amber-400" />
                   {bids.length === 0 ? 'Első licit' : 'Licit leadása'}
                 </h2>
-                <span className="text-xs text-zinc-500">Min: <span className="text-[#7a1f2b] font-semibold">{formatPrice(minNextBid)}</span></span>
+                <span className="text-xs text-zinc-500">Legalacsonyabb licit: <span className="text-[#7a1f2b] font-semibold">{formatPrice(minNextBid)}</span></span>
               </div>
 
               {bids.length === 0 && (
@@ -691,7 +691,7 @@ export default function AuctionDetailPage() {
                       className="px-5 py-3 bg-amber-500 hover:bg-amber-400 disabled:bg-amber-500/30 disabled:text-amber-600 text-black font-bold rounded-xl transition-all flex items-center gap-1.5 text-sm whitespace-nowrap">
                       {bidLoading
                         ? <RefreshCw className="w-4 h-4 animate-spin text-amber-800" />
-                        : <><Zap className="w-4 h-4" />Licit!</>}
+                        : <><Zap className="w-4 h-4" />Licitálok</>}
                     </button>
                   </div>
                 </div>
@@ -714,7 +714,7 @@ export default function AuctionDetailPage() {
                   </button>
                 </>
               ) : isOwner ? (
-                <p className="text-zinc-500 text-sm">Ez a te aukciód — saját licitedre nem ajánlhatsz.</p>
+                <p className="text-zinc-500 text-sm">Ez a te aukciód — saját aukciódra nem licitálhatsz.</p>
               ) : timerExpired ? (
                 <p className="text-zinc-500 text-sm">Az aukció lejárt.</p>
               ) : null}

@@ -275,7 +275,7 @@ export const DEFAULT_SITE_CONFIG: SiteCustomizationConfig = {
   cityMapHotspots: [],
   cityMapDefaults: { ...DEFAULT_CITY_MAP_DEFAULTS },
   nav: {
-    brandSubtitle: 'Magyar Közösségi Piactér',
+    brandSubtitle: 'magyar közösségi piactér',
     searchPlaceholder: 'Mit keresel a városban?',
   },
   media: {

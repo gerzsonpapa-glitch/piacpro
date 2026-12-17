@@ -5,18 +5,18 @@ import Breadcrumb from '../components/navigation/Breadcrumb';
 
 const FAQ = [
   {
-    q: 'Van online fizetés a PiacPro-n?',
+    q: 'Van online fizetés a PiacPrón?',
     a: 'Nincs. A vásárlást, átvételt és fizetést üzenetben egyeztetitek egymással. Ismeretlennek ne utalj előre — találkozzatok nyilvános helyen, és nézd meg a terméket fizetés előtt.',
     icon: CreditCard,
   },
   {
     q: 'Hogyan vásárolok hirdetésből?',
-    a: 'Megnyitod a hirdetést, majd az „Üzenet az eladónak” gombbal írsz az eladónak. A válasz az Üzenetek oldalon és a lebegő Chat panelben is megjelenik.',
+    a: 'Megnyitod a hirdetést, majd az „Átvétel egyeztetése” vagy „Üzenet írása” gombbal írsz az eladónak. A válasz az Üzenetek oldalon és a lebegő üzenetpanelben is megjelenik.',
     icon: ShoppingBag,
   },
   {
     q: 'Hogyan adok fel hirdetést?',
-    a: 'Bejelentkezés után a „Hirdetés feladása” gombbal. Fotó alapján AI-segítség is kérhető a cím és a leírás kitöltéséhez — közzététel előtt mindent átnézhetsz és javíthatsz.',
+    a: 'Bejelentkezés után a „Hirdetés feladása” gombbal. Legalább 90 napos fiókkal vagy admin által adott AI-joggal fotó és rövid leírás alapján AI-segítség is kérhető a mezők kitöltéséhez — közzététel előtt mindent átnézhetsz és javíthatsz.',
     icon: ShoppingBag,
   },
   {
@@ -36,23 +36,23 @@ const FAQ = [
   },
   {
     q: 'Mire jó a Kedvencek és az Ötletfal?',
-    a: 'A hirdetésen lévő szívvel mentheted a kedvenceid közé, amit később a Kedvencek oldalon találsz meg. Az Ötletfalon hibát jelezhetsz és ötletet adhatsz a PiacPro fejlesztéséhez.',
+    a: 'A hirdetésen lévő szívvel mentheted a kedvenceid közé, amit később a Kedvencek oldalon találsz meg. Hibát vagy ötletet a „Hiba vagy ötlet?” gombbal küldhetsz; a jóváhagyott ötletek az Ötletfalon jelennek meg.',
     icon: Heart,
   },
   {
     q: 'Biztonságos a platform?',
-    a: 'Az értékelések és a profilok segítenek tájékozódni. Gyanús hirdetést a hirdetés oldalán lévő „Jelentés” gombbal jelezhetsz.',
+    a: 'A PiacPro nem garantálja az ügyletek biztonságát. Az értékelések és a profilok segítenek tájékozódni. Gyanús hirdetést a hirdetés oldalán lévő „Jelentés” gombbal jelezhetsz.',
     icon: Shield,
   },
   {
     q: 'Hol találom az üzeneteimet?',
-    a: 'A fejléc „Üzenetek” pontjában, mobilon az alsó navigációból, vagy a jobb alsó Chat gombbal — mindhárom ugyanazokat a beszélgetéseket mutatja.',
+    a: 'A fejléc „Üzenetek” pontjában, mobilon az alsó navigációból, vagy a jobb alsó Üzenetek gombbal — mindhárom ugyanazokat a beszélgetéseket mutatja.',
     icon: MessageCircle,
   },
 ];
 
 const STEPS = [
-  { icon: ShoppingBag, title: 'Böngéssz vagy keress', text: 'Hirdetések, aukciók, állások, vállalkozások és termelők egy helyen, település és távolság szerint is szűrhetően.' },
+  { icon: ShoppingBag, title: 'Böngéssz vagy keress', text: 'Hirdetések, aukciók, állások, vállalkozások és termelők egy helyen; a hirdetések település és távolság szerint is szűrhetők.' },
   { icon: MessageCircle, title: 'Írj üzenetet', text: 'A hirdetővel, vállalkozással vagy termelővel közvetlenül egyeztetsz — nincs köztes fizetési rendszer.' },
   { icon: Leaf, title: 'Vedd át személyesen', text: 'Találkozzatok nyilvános helyen, ellenőrizd a terméket, és csak utána fizess.' },
 ];
@@ -60,7 +60,7 @@ const STEPS = [
 export default function HowItWorksPage() {
   const { navigate } = useRouter();
   useSEO({
-    title: 'Hogyan működik? | PiacPro',
+    title: 'Hogyan működik?',
     description: 'Használati útmutató: hirdetések, aukciók, állások, vállalkozások, termelők és üzenetek — lépésről lépésre.',
     path: '/hogyan-mukodik',
   });
@@ -79,7 +79,7 @@ export default function HowItWorksPage() {
         <h1 className="text-2xl md:text-3xl font-black" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>Hogyan működik a PiacPro?</h1>
         <p className="text-sm text-zinc-400 leading-relaxed max-w-lg mx-auto">
           Reklámmentes magyar közösségi piactér: hirdetések, aukciók, állások, helyi vállalkozások
-          és termelők. A kapcsolatfelvétel mindenhol üzenetben történik.
+          és termelők. A kapcsolatfelvétel jellemzően üzenetben történik; egyes profilokon telefonszám vagy e-mail-cím is szerepelhet.
         </p>
       </div>
 

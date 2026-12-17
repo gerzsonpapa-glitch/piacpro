@@ -108,7 +108,7 @@ function LocationPicker({ value, onChange }: {
         Helyszín
         {geocoding && <Loader2 className="w-3 h-3 animate-spin text-zinc-500 ml-1" />}
         {value.lat && value.lng && !geocoding && (
-          <span className="text-[#7a1f2b] text-[10px]">· GPS rögzítve ({value.lat.toFixed(4)}, {value.lng.toFixed(4)})</span>
+          <span className="text-[#7a1f2b] text-[10px]">· Helyszín rögzítve ({value.lat.toFixed(4)}, {value.lng.toFixed(4)})</span>
         )}
       </p>
 
@@ -138,7 +138,7 @@ function LocationPicker({ value, onChange }: {
             searchCities(value.county, e.target.value);
           }}
           onBlur={() => setTimeout(() => setCitySuggestions([]), 200)}
-          placeholder="Város / Falu keresése..."
+          placeholder="Város / Falu keresése…"
           className="w-full pl-9 pr-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none"
         />
         {citySuggestions.length > 0 && (
@@ -522,7 +522,7 @@ function OrderModal({ cart, producer, onClose, onSent }: {
           className="w-full py-3 glass-pill-active text-white rounded-xl font-medium text-sm hover:scale-[1.02] transition-all disabled:opacity-50 flex items-center justify-center gap-2"
         >
           <Send className="w-4 h-4" />
-          {sending ? 'Küldés...' : 'Megrendelés elküldése'}
+          {sending ? 'Küldés…' : 'Megrendelés elküldése'}
         </button>
       </div>
     </div>
@@ -671,7 +671,7 @@ function ProductModal({
         <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })}
           placeholder="Termék neve (pl. Akácméz)" className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none" />
         <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })}
-          placeholder="Leírás — méret, szín, íz, felhasználás, termelési mód..." rows={3}
+          placeholder="Leírás — méret, szín, íz, felhasználás, termelési mód…" rows={3}
           className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none resize-none" />
         <div className="grid grid-cols-2 gap-3">
           <input value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })}
@@ -732,7 +732,7 @@ function ProductModal({
         <button onClick={save} disabled={saving}
           className="w-full py-3 glass-pill-active text-white rounded-xl font-medium text-sm hover:scale-[1.02] transition-all disabled:opacity-50 flex items-center justify-center gap-2">
           <Save className="w-4 h-4" />
-          {saving ? 'Mentés...' : product ? 'Változtatások mentése' : 'Termék hozzáadása'}
+          {saving ? 'Mentés…' : product ? 'Változtatások mentése' : 'Termék hozzáadása'}
         </button>
       </div>
     </div>
@@ -860,7 +860,7 @@ function ProfileEditModal({ producer, onClose, onSaved }: {
           <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })}
             placeholder="Termelő neve" className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none" />
           <textarea value={form.bio} onChange={(e) => setForm({ ...form, bio: e.target.value })}
-            placeholder="Bemutatkozás — gazdaságod, termelési módszerek, specialitások..." rows={4}
+            placeholder="Bemutatkozás — gazdaságod, termelési módszerek, specialitások…" rows={4}
             className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none resize-none" />
           <LocationPicker value={locationVal} onChange={setLocationVal} />
           <div className="grid grid-cols-2 gap-3">
@@ -892,7 +892,7 @@ function ProfileEditModal({ producer, onClose, onSaved }: {
               : <ToggleLeft className="w-6 h-6 text-zinc-500" />}
           </button>
           <div>
-            <p className="text-sm text-zinc-300 font-medium">Ma elérhető</p>
+            <p className="text-sm text-zinc-300 font-medium">Elérhetőséget jelzett</p>
             <p className="text-xs text-zinc-600">Jelöld be, ha ma személyesen vagy átvételre elérhető vagy</p>
           </div>
         </label>
@@ -900,7 +900,7 @@ function ProfileEditModal({ producer, onClose, onSaved }: {
         <button onClick={save} disabled={saving}
           className="w-full py-3 glass-pill-active text-white rounded-xl font-medium text-sm hover:scale-[1.02] transition-all disabled:opacity-50 flex items-center justify-center gap-2">
           <Save className="w-4 h-4" />
-          {saving ? 'Mentés...' : 'Profil mentése'}
+          {saving ? 'Mentés…' : 'Profil mentése'}
         </button>
       </div>
     </div>
@@ -947,7 +947,7 @@ export default function ProducerProfilePage() {
       const exists = prev.find((c) => c.product.id === product.id);
       const currentQty = exists?.quantity ?? 0;
       if (maxOrderQty(product, currentQty) <= 0) {
-        showToast('error', 'Készlet limit', product.stock_quantity != null
+        showToast('error', 'Készletkorlát', product.stock_quantity != null
           ? `Maximum ${product.stock_quantity} ${product.unit} rendelhető.`
           : 'Nincs több készlet.');
         return prev;
@@ -964,7 +964,7 @@ export default function ProducerProfilePage() {
       const item = prev.find((c) => c.product.id === productId);
       if (!item) return prev;
       if (delta > 0 && maxOrderQty(item.product, item.quantity) <= 0) {
-        showToast('error', 'Készlet limit', item.product.stock_quantity != null
+        showToast('error', 'Készletkorlát', item.product.stock_quantity != null
           ? `Maximum ${item.product.stock_quantity} ${item.product.unit} rendelhető.`
           : 'Nincs több készlet.');
         return prev;
@@ -1088,7 +1088,7 @@ export default function ProducerProfilePage() {
           <div className="absolute top-4 right-4 flex gap-2">
             {producer.is_verified && (
               <span className="text-xs px-3 py-1 rounded-full bg-[#7a1f2b]/90 text-white font-semibold flex items-center gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5" /> Hitelesített
+                <CheckCircle2 className="w-3.5 h-3.5" /> Admin által jóváhagyott
               </span>
             )}
             {producer.is_local_favorite && (
@@ -1114,7 +1114,7 @@ export default function ProducerProfilePage() {
                 <h1 className="text-xl font-bold text-zinc-100">{producer.name}</h1>
                 {producer.is_available_today && (
                   <span className="text-xs px-2 py-0.5 rounded-full bg-green-500/20 text-green-400 border border-green-500/30 flex items-center gap-1">
-                    <Clock className="w-3 h-3" /> Ma elérhető
+                    <Clock className="w-3 h-3" /> Elérhetőséget jelzett
                   </span>
                 )}
               </div>
@@ -1245,7 +1245,7 @@ export default function ProducerProfilePage() {
           >
             <div className="flex items-center gap-2">
               <ShoppingCart className="w-5 h-5" />
-              <span>Megrendelés küldése</span>
+              <span>Rendelés áttekintése</span>
             </div>
             <span className="bg-white/20 rounded-xl px-2.5 py-0.5 text-sm font-bold">{cartCount} tétel</span>
           </button>

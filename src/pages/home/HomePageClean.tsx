@@ -79,6 +79,7 @@ export default function HomePageClean() {
   const [producer, setProducer] = useState<Producer | null>(null);
   const [heroOk, setHeroOk] = useState(true);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -99,6 +100,7 @@ export default function HomePageClean() {
           .order('avg_rating', { ascending: false }).limit(1),
       ]);
       if (!alive) return;
+      setLoadError(Boolean(fresh.error));
       setListings((fresh.data as Listing[]) || []);
       const firstAuction = (auctions.data as Listing[] | null)?.[0];
       setAuction(firstAuction ? normalizeListingAuction(firstAuction) : null);
@@ -119,8 +121,8 @@ export default function HomePageClean() {
 
   const salary = (job: Job) => {
     if (job.salary_min && job.salary_max) return `${formatPrice(job.salary_min)} – ${formatPrice(job.salary_max)} / hó`;
-    if (job.salary_min) return `${formatPrice(job.salary_min)} / hó-tól`;
-    if (job.salary_max) return `${formatPrice(job.salary_max)} / hó-ig`;
+    if (job.salary_min) return `havi ${formatPrice(job.salary_min)}-tól`;
+    if (job.salary_max) return `havi ${formatPrice(job.salary_max)}-ig`;
     return 'Bér megegyezés szerint';
   };
 
@@ -163,8 +165,7 @@ export default function HomePageClean() {
             <span style={{ height: 1, width: 110, background: LINE, display: 'inline-block' }} />
           </div>
           <p className="mt-5 max-w-xl text-[17px] leading-relaxed" style={{ color: '#4a4239' }}>
-            Fedezd fel a legjobb hirdetéseket, aukciókat, állásokat és helyi
-            termelőket — egy helyen, minőségi és hiteles módon.
+            Hirdetések, aukciók, állások és helyi termelők egy helyen, reklám nélkül.
           </p>
 
           <form onSubmit={submitSearch}
@@ -196,7 +197,7 @@ export default function HomePageClean() {
               style={{ background: BURGUNDY }}>
               Hirdetések felfedezése <ArrowRight className="h-4 w-4" />
             </button>
-            <button onClick={() => navigate('/search')}
+            <button onClick={() => navigate(near.trim() ? `/search?near=${encodeURIComponent(near.trim())}` : '/search')}
               className="inline-flex items-center gap-2 rounded-full px-6 py-3.5 font-bold"
               style={{ color: BURGUNDY, border: `1.5px solid ${BURGUNDY}`, background: 'transparent' }}>
               <MapPin className="h-4 w-4" /> Közelben keresek
@@ -232,7 +233,7 @@ export default function HomePageClean() {
               </div>
             )}
           </div>
-          <button onClick={() => navigate('/producers')}
+          <button onClick={() => navigate(producer ? `/producers/${producer.id}` : '/producers')}
             className="absolute -bottom-5 left-4 flex max-w-[92%] items-center gap-3 rounded-2xl px-4 py-3 text-left sm:left-8"
             style={{ background: '#fffdf8', border: `1px solid ${LINE}`, boxShadow: '0 18px 44px rgba(90,60,30,.18)' }}>
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
@@ -246,7 +247,7 @@ export default function HomePageClean() {
               </span>
               <span className="block text-sm" style={{ color: '#6b5f52' }}>
                 {producer
-                  ? `${producer.location || 'Magyarország'} • Termelő${producer.review_count ? ` • ${producer.avg_rating.toFixed(1)} (${producer.review_count} értékelés)` : ''}`
+                  ? `${producer.location || 'Magyarország'} • Termelő${producer.review_count ? ` • ${producer.avg_rating.toFixed(1).replace('.', ',')} (${producer.review_count} értékelés)` : ''}`
                   : 'Ismerd meg a környék termelőit'}
               </span>
             </span>
@@ -270,8 +271,8 @@ export default function HomePageClean() {
         ) : (
           <div className="rounded-3xl px-6 py-12 text-center" style={{ background: '#fffdf8', border: `1px dashed ${LINE}` }}>
             <div className="flex justify-center"><FolkMark size={30} /></div>
-            <p className="mt-3 text-xl font-bold" style={{ fontFamily: SERIF }}>Te lehetsz az első hirdető.</p>
-            <p className="mt-1 text-[15px]" style={{ color: '#6b5f52' }}>Add fel ingyen, pár perc alatt — reklám nélkül.</p>
+            <p className="mt-3 text-xl font-bold" style={{ fontFamily: SERIF }}>{loadError ? 'A hirdetések most nem tölthetők be.' : 'Te lehetsz az első hirdető.'}</p>
+            <p className="mt-1 text-[15px]" style={{ color: '#6b5f52' }}>{loadError ? 'Próbáld újra később.' : 'Add fel ingyen, pár perc alatt — reklám nélkül.'}</p>
             <button onClick={() => navigate('/create')} className="mt-5 rounded-full px-6 py-3 font-bold text-white" style={{ background: BURGUNDY }}>
               Hirdetés feladása
             </button>
@@ -286,7 +287,7 @@ export default function HomePageClean() {
               <h3 className="flex items-center gap-2" style={{ fontFamily: SERIF, fontSize: '1.45rem', fontWeight: 600 }}>
                 <Gavel className="h-5 w-5" style={{ color: BURGUNDY }} /> Aukciók
               </h3>
-              <p className="text-sm" style={{ color: '#6b5f52' }}>Kiemelt aukció</p>
+              <p className="text-sm" style={{ color: '#6b5f52' }}>Legfrissebb aukció</p>
             </div>
             <button onClick={() => navigate('/auctions')} className="inline-flex items-center gap-1 text-sm font-semibold"
               style={{ color: BURGUNDY, background: 'transparent', padding: '0.3rem 0.1rem' }}>
@@ -303,7 +304,7 @@ export default function HomePageClean() {
               <span className="block text-lg font-bold" style={{ fontFamily: SERIF }}>{auction.title}</span>
               <span className="mt-1 block text-sm" style={{ color: '#6b5f52' }}>
                 {auction.location || 'Magyarország'}
-                {auction.auction?.bid_count ? ` • ${auction.auction.bid_count} licit` : ' • Első licit indítja'}
+                {auction.auction?.bid_count ? ` • ${auction.auction.bid_count} licit` : ' • Még nincs licit – az első indítja a visszaszámlálást'}
               </span>
               <span className="mt-3 flex items-center justify-between gap-3">
                 <span style={{ fontFamily: SERIF, fontSize: '1.6rem', fontWeight: 700, color: BURGUNDY }}>
@@ -316,7 +317,7 @@ export default function HomePageClean() {
             <div className="py-6 text-center">
               <p className="font-bold" style={{ fontFamily: SERIF, fontSize: '1.15rem' }}>Még nincs élő aukció.</p>
               <p className="mt-1 text-sm" style={{ color: '#6b5f52' }}>Indítsd el az elsőt a hirdetésedből.</p>
-              <button onClick={() => navigate('/auctions')} className="mt-4 rounded-full px-5 py-2.5 font-bold text-white" style={{ background: BURGUNDY }}>
+              <button onClick={() => navigate('/create-auction')} className="mt-4 rounded-full px-5 py-2.5 font-bold text-white" style={{ background: BURGUNDY }}>
                 Aukció indítása
               </button>
             </div>
@@ -340,7 +341,7 @@ export default function HomePageClean() {
             <ul>
               {jobs.map((job) => (
                 <li key={job.id} style={{ borderTop: `1px solid ${LINE}` }}>
-                  <button onClick={() => navigate('/jobs')} className="flex w-full items-center gap-3 py-3.5 text-left"
+                  <button onClick={() => navigate(`/jobs/${job.id}`)} className="flex w-full items-center gap-3 py-3.5 text-left"
                     style={{ background: 'transparent', paddingLeft: 0, paddingRight: 0, borderRadius: 0 }}>
                     <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl font-bold"
                       style={{ background: '#f3e7cf', color: BURGUNDY, fontFamily: SERIF }}>
@@ -361,7 +362,7 @@ export default function HomePageClean() {
             <div className="py-6 text-center">
               <p className="font-bold" style={{ fontFamily: SERIF, fontSize: '1.15rem' }}>Még nincs friss állás.</p>
               <p className="mt-1 text-sm" style={{ color: '#6b5f52' }}>Munkaadóként ingyen feladhatod az elsőt.</p>
-              <button onClick={() => navigate('/jobs')} className="mt-4 rounded-full px-5 py-2.5 font-bold text-white" style={{ background: BURGUNDY }}>
+              <button onClick={() => navigate('/create-job')} className="mt-4 rounded-full px-5 py-2.5 font-bold text-white" style={{ background: BURGUNDY }}>
                 Állás feladása
               </button>
             </div>
@@ -389,10 +390,10 @@ export default function HomePageClean() {
             </h3>
             <p className="mt-1 text-sm" style={{ color: '#6b5f52' }}>
               {producer
-                ? `${producer.location || 'Magyarország'}${producer.bio ? ` • ${producer.bio.slice(0, 90)}` : ''}`
+                ? `${producer.location || 'Magyarország'}${producer.bio ? ` • ${producer.bio.length > 90 ? `${producer.bio.slice(0, 90)}…` : producer.bio}` : ''}`
                 : 'Kézműves mézek, szezonális befőttek és friss termékek közvetlenül a termelőtől.'}
             </p>
-            <button onClick={() => navigate('/producers')}
+            <button onClick={() => navigate(producer ? `/producers/${producer.id}` : '/producers')}
               className="mt-4 w-full rounded-full px-5 py-3 font-bold text-white" style={{ background: BURGUNDY }}>
               {producer ? 'Termelő megtekintése' : 'Termelők felfedezése'}
             </button>

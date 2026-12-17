@@ -191,7 +191,7 @@ function ConfirmOrderModal({
           className="w-full py-3 glass-pill-active text-white rounded-xl font-medium text-sm hover:scale-[1.02] transition-all disabled:opacity-50 flex items-center justify-center gap-2"
         >
           <CheckCircle2 className="w-4 h-4" />
-          {confirming ? 'Feldolgozás...' : 'Rendelés jóváhagyása'}
+          {confirming ? 'Feldolgozás…' : 'Rendelés jóváhagyása'}
         </button>
       </div>
     </div>
@@ -303,7 +303,7 @@ function ReviewModal({
             <textarea
               value={comment}
               onChange={(e) => setComment(e.target.value)}
-              placeholder="Pl. Gyors és korrekt eladó, pont olyan volt mint a képen..."
+              placeholder="Pl. Gyors és korrekt eladó, pont olyan volt mint a képen…"
               rows={3}
               className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-600 focus:outline-none text-sm resize-none"
             />
@@ -325,7 +325,7 @@ function ReviewModal({
             </button>
             <button type="submit" disabled={!comment.trim() || submitting}
               className="flex-1 py-3 glass-pill-active text-white rounded-xl text-sm font-medium disabled:opacity-50 transition-all hover:scale-[1.02]">
-              {submitting ? 'Küldés...' : 'Értékelés elküldése'}
+              {submitting ? 'Küldés…' : 'Értékelés elküldése'}
             </button>
           </div>
         </form>
@@ -362,7 +362,7 @@ function CloseSaleModal({
           </p>
         </div>
         <p className="text-xs text-zinc-600 text-center glass-bubble rounded-xl p-3">
-          A hirdetés „Elkelt" státuszra vált, 48 óra után eltűnik a piactérről, de megmarad a profilodon az eladott termékek közt.
+          A hirdetés „Elkelt" státuszra vált, 48 óra után a hirdetés törlődik.
         </p>
         <div className="flex gap-3">
           <button onClick={onCancel} disabled={loading}
@@ -371,7 +371,7 @@ function CloseSaleModal({
           </button>
           <button onClick={onConfirm} disabled={loading}
             className="flex-1 py-3 glass-pill-active text-white rounded-xl text-sm font-medium transition-all hover:scale-[1.02] disabled:opacity-50">
-            {loading ? 'Feldolgozás...' : 'Igen, eladtam'}
+            {loading ? 'Feldolgozás…' : 'Igen, eladtam'}
           </button>
         </div>
       </div>
@@ -549,7 +549,7 @@ export default function MessagesPage() {
     if (!newMessage.trim() || !activeConversation || !user) return;
     const urlPattern = /https?:\/\/|www\./i;
     if (urlPattern.test(newMessage)) {
-      showToast('error', 'Linkek küldése nem engedélyezett biztonsági okokból.');
+      showToast('error', 'Biztonsági okból http://, https:// vagy www. kezdetű link nem küldhető.');
       return;
     }
     setSending(true);
@@ -651,7 +651,7 @@ export default function MessagesPage() {
       <WorldZonePageHeader
         zoneId="community"
         title="Üzenetek"
-        subtitle="Ugyanazok a beszélgetések, mint a lebegő Chat panelben"
+        subtitle="Beszélgetéseid eladók, vevők, termelők és vállalkozások között"
         count={conversations.length}
         countLabel="beszélgetés"
         showLiveCount={false}
@@ -822,7 +822,7 @@ export default function MessagesPage() {
                                     onClick={() => setConfirmOrderModal({ message: msg, producerId: myProducerId! })}
                                     className="w-full py-2 rounded-xl bg-[#7a1f2b]/20 hover:bg-[#7a1f2b]/30 border border-[#7a1f2b]/30 text-[#7a1f2b] text-xs font-semibold transition-all flex items-center justify-center gap-1.5"
                                   >
-                                    <CheckCircle2 className="w-3.5 h-3.5" /> Rendelés elfogadása + készlet levonás
+                                    <CheckCircle2 className="w-3.5 h-3.5" /> Rendelés elfogadása és készletcsökkentés
                                   </button>
                                 </div>
                               )}
@@ -902,14 +902,14 @@ export default function MessagesPage() {
                 <form onSubmit={sendMessage} className="p-4 border-t border-white/5 flex-shrink-0">
                   <div className="flex gap-2">
                     <input type="text" value={newMessage} onChange={(e) => setNewMessage(e.target.value)}
-                      placeholder="Írj üzenetet..."
+                      placeholder="Írj üzenetet…"
                       className="flex-1 px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm transition-all" />
                     <button type="submit" disabled={sending || !newMessage.trim()}
                       className="px-4 py-3 glass-pill-active text-white rounded-xl transition-all hover:scale-[1.03] disabled:opacity-50">
                       <Send className="w-5 h-5" />
                     </button>
                   </div>
-                  <p className="text-xs text-zinc-700 mt-1.5 text-center">Linkek küldése nem engedélyezett</p>
+                  <p className="text-xs text-zinc-700 mt-1.5 text-center">Biztonsági okból http://, https:// vagy www. kezdetű link nem küldhető.</p>
                 </form>
               </div>
 
@@ -1021,7 +1021,7 @@ export default function MessagesPage() {
               <div className="mx-auto w-16 h-16 rounded-2xl bg-[#7a1f2b]/10 border border-[#7a1f2b]/15 flex items-center justify-center mb-4">
                 <MessageCircle className="w-8 h-8 text-[#7a1f2b]/75" />
               </div>
-              <p className="text-zinc-200 font-semibold">PiacPro Chat</p>
+              <p className="text-zinc-200 font-semibold">PiacPro Üzenetek</p>
               <p className="text-zinc-500 text-sm mt-2 leading-relaxed">Válassz egy beszélgetést bal oldalon, vagy írj valakinek egy hirdetésről.</p>
             </div>
           </div>

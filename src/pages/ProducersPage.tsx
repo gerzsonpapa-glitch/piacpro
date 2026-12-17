@@ -59,7 +59,7 @@ function ProducerCard({ producer, onChat }: { producer: Producer; onChat: () => 
         <div className="absolute top-2 left-2 flex flex-wrap gap-1">
           {producer.is_verified && (
             <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#7a1f2b]/90 text-white font-semibold flex items-center gap-1">
-              <CheckCircle2 className="w-2.5 h-2.5" /> Hitelesített
+              <CheckCircle2 className="w-2.5 h-2.5" /> Admin által jóváhagyott
             </span>
           )}
           {producer.is_local_favorite && (
@@ -70,7 +70,7 @@ function ProducerCard({ producer, onChat }: { producer: Producer; onChat: () => 
         </div>
         {producer.is_available_today && (
           <span className="absolute top-2 right-2 text-[10px] px-2 py-0.5 rounded-full bg-[#7a1f2b] text-white font-semibold flex items-center gap-1">
-            <Clock className="w-2.5 h-2.5" /> Ma elérhető
+            <Clock className="w-2.5 h-2.5" /> Elérhetőséget jelzett
           </span>
         )}
         {/* Avatar */}
@@ -94,7 +94,7 @@ function ProducerCard({ producer, onChat }: { producer: Producer; onChat: () => 
         </div>
         {producer.avg_rating > 0 && <StarRow rating={producer.avg_rating} count={producer.review_count} />}
         {sampleProducts.length > 0 && (
-          <p className="text-xs text-zinc-500 leading-snug">{sampleProducts.join(', ')}{(producer.products?.length ?? 0) > 3 ? ' ...' : ''}</p>
+          <p className="text-xs text-zinc-500 leading-snug">{sampleProducts.join(', ')}{(producer.products?.length ?? 0) > 3 ? ' …' : ''}</p>
         )}
         <div className="flex gap-2 mt-auto pt-1">
           <button
@@ -107,7 +107,7 @@ function ProducerCard({ producer, onChat }: { producer: Producer; onChat: () => 
             onClick={onChat}
             className="flex-1 py-2 rounded-xl glass-pill-active text-white text-xs font-medium transition-all hover:scale-[1.02] flex items-center justify-center gap-1.5"
           >
-            <MessageCircle className="w-3.5 h-3.5" /> Chat
+            <MessageCircle className="w-3.5 h-3.5" /> Üzenet
           </button>
         </div>
       </div>
@@ -195,8 +195,8 @@ export default function ProducersPage() {
     <div className="max-w-6xl mx-auto space-y-8">
       <WorldZonePageHeader
         zoneId="producers"
-        title="Kistermelők"
-        subtitle="Friss termékek közvetlenül a forrásból"
+        title="Termelők"
+        subtitle="Helyi termelők és termékeik egy helyen"
         meta={[{ label: 'termelő', value: producers.length }]}
         showLiveCount={false}
         actions={
@@ -238,7 +238,7 @@ export default function ProducersPage() {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Keresés termelő, helyszín..."
+            placeholder="Keresés név vagy helyszín alapján…"
             className="w-full pl-9 pr-4 py-2.5 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none"
           />
         </div>
@@ -246,13 +246,13 @@ export default function ProducersPage() {
           onClick={() => setFilterAvailable(!filterAvailable)}
           className={`flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${filterAvailable ? 'glass-pill-active text-white' : 'glass-bubble text-zinc-400 hover:text-zinc-200'}`}
         >
-          <Clock className="w-3.5 h-3.5" /> Ma elérhető
+          <Clock className="w-3.5 h-3.5" /> Elérhetőséget jelzett
         </button>
         <button
           onClick={() => setFilterVerified(!filterVerified)}
           className={`flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${filterVerified ? 'glass-pill-active text-white' : 'glass-bubble text-zinc-400 hover:text-zinc-200'}`}
         >
-          <CheckCircle2 className="w-3.5 h-3.5" /> Hitelesített
+          <CheckCircle2 className="w-3.5 h-3.5" /> Admin által jóváhagyott
         </button>
         <div className="flex rounded-xl overflow-hidden glass-bubble">
           <button
@@ -326,7 +326,7 @@ export default function ProducersPage() {
               {geoState === 'unsupported' && (
                 <div className="space-y-1.5">
                   <p className="font-semibold text-zinc-300">Helymeghatározás nem támogatott</p>
-                  <p className="text-sm text-zinc-500">A böngésződ nem támogatja a GPS funkciót.</p>
+                  <p className="text-sm text-zinc-500">A böngésződ nem támogatja a helymeghatározást.</p>
                 </div>
               )}
             </div>
@@ -373,7 +373,7 @@ export default function ProducersPage() {
                       onClick={() => { setGeoState('idle'); setUserCoords(null); }}
                       className="text-xs text-zinc-600 hover:text-zinc-400 transition-colors ml-1"
                     >
-                      Kikapcsol
+                      Kikapcsolás
                     </button>
                   </div>
                 </div>
@@ -411,9 +411,9 @@ export default function ProducersPage() {
                           <p className="text-xs text-zinc-500 truncate">{p.location}</p>
                         </div>
                         <div className="flex flex-col items-end gap-1 flex-shrink-0">
-                          <span className="text-sm font-bold text-[#7a1f2b]">{p.distKm < 1 ? `${Math.round(p.distKm * 1000)} m` : `${p.distKm.toFixed(1)} km`}</span>
+                          <span className="text-sm font-bold text-[#7a1f2b]">{p.distKm < 1 ? `${Math.round(p.distKm * 1000)} m` : `${p.distKm.toFixed(1).replace('.', ',')} km`}</span>
                           {p.is_available_today && (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-[#7a1f2b]/10 text-[#7a1f2b] border border-[#7a1f2b]/25">Ma elérhető</span>
+                            <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-[#7a1f2b]/10 text-[#7a1f2b] border border-[#7a1f2b]/25">Elérhetőséget jelzett</span>
                           )}
                         </div>
                         <ChevronRight className="w-4 h-4 text-zinc-600 group-hover:text-[#7a1f2b] transition-colors flex-shrink-0" />

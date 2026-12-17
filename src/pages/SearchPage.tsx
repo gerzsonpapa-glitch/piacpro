@@ -12,6 +12,8 @@ import {
 import { useSEO, SEO_PAGES } from '../lib/seo';
 import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
 import { SETTLEMENTS, distanceKm, findSettlement } from '../lib/settlements';
+import { hungarianCategoryLabel } from '../lib/categoryLabels';
+import PiacLogo from '../components/PiacLogo';
 
 // ── Compact dropdown ──────────────────────────────────────────────────────────
 function CompactSelect({
@@ -99,7 +101,7 @@ function CategoryPicker({
 
   const parents = categories.filter((c) => !c.parent_id);
   const selected = categories.find((c) => c.slug === selectedSlug);
-  const label = selected ? selected.name : 'Kategória';
+  const label = selected ? hungarianCategoryLabel(selected.name) : 'Kategória';
 
   return (
     <div ref={ref} className="relative">
@@ -148,7 +150,7 @@ function CategoryPicker({
                     onClick={() => { onSelect(parent.slug); setOpen(false); }}
                     className={`flex-1 text-left px-4 py-2.5 text-sm transition-colors ${isActive ? 'text-[#7a1f2b] bg-[#7a1f2b]/8' : 'text-zinc-300 hover:bg-white/5'}`}
                   >
-                    {parent.name}
+                    {hungarianCategoryLabel(parent.name)}
                   </button>
                   {children.length > 0 && (
                     <button
@@ -165,7 +167,7 @@ function CategoryPicker({
                     onClick={() => { onSelect(child.slug); setOpen(false); }}
                     className={`w-full text-left pl-8 pr-4 py-2 text-xs transition-colors ${selectedSlug === child.slug ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-zinc-400 hover:bg-white/5'}`}
                   >
-                    {child.name}
+                    {hungarianCategoryLabel(child.name)}
                   </button>
                 ))}
               </div>
@@ -192,6 +194,7 @@ export default function SearchPage() {
   const [sortBy, setSortBy] = useState('newest');
   const [statusFilter, setStatusFilter] = useState('active');
   const [listings, setListings] = useState<Listing[]>([]);
+  const [totalCount, setTotalCount] = useState(0);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -266,6 +269,7 @@ export default function SearchPage() {
         .sort((a, b) => a.km - b.km)
         .map(({ listing }) => listing);
     }
+    setTotalCount(rows.length);
     setListings(rows.slice(0, 60));
     setLoading(false);
   }
@@ -285,7 +289,7 @@ export default function SearchPage() {
       <WorldZonePageHeader
         zoneId="marketplace"
         title="Hirdetések"
-        meta={[{ label: 'találat', value: loading ? '…' : listings.length }]}
+        meta={[{ label: totalCount > 60 ? 'első találat' : 'találat', value: loading ? '…' : listings.length }]}
         showLiveCount={false}
         actions={
           user ? (
@@ -309,8 +313,8 @@ export default function SearchPage() {
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Keresés a hirdetések között..."
-            aria-label="Keresés a hirdetések között"
+            placeholder="Keresés címben és leírásban…"
+            aria-label="Keresés címben és leírásban"
             className="w-full pl-12 pr-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none transition-all"
           />
         </div>
@@ -340,7 +344,7 @@ export default function SearchPage() {
 
         {/* County picker */}
         <CompactSelect
-          label="Helyszín"
+          label="Megye"
           value={selectedCountyLabel}
           icon={MapPin}
           onClear={() => setLocationFilter('')}
@@ -349,7 +353,7 @@ export default function SearchPage() {
             onClick={() => setLocationFilter('')}
             className={`w-full text-left px-4 py-2.5 text-sm transition-colors ${!locationFilter ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-zinc-300 hover:bg-white/5'}`}
           >
-            Országos
+            Minden megye
           </button>
           <div className="h-px bg-white/5 mx-3" />
           {HUNGARIAN_COUNTIES.map((county) => (
@@ -379,7 +383,7 @@ export default function SearchPage() {
         {/* Sort */}
         <CompactSelect
           label="Rendezés"
-          value={sortBy === 'newest' ? '' : { 'price-asc': 'Ár: növekvő', 'price-desc': 'Ár: csökkenő', popular: 'Népszerű' }[sortBy] || ''}
+          value={sortBy === 'newest' ? 'Legújabb' : { 'price-asc': 'Ár: növekvő', 'price-desc': 'Ár: csökkenő', popular: 'Népszerű' }[sortBy] || ''}
           icon={SlidersHorizontal}
         >
           {[
@@ -400,8 +404,8 @@ export default function SearchPage() {
 
         {/* Status */}
         <CompactSelect
-          label="Állapot"
-          value={statusFilter === 'active' ? '' : { sold: 'Elkelt', ended: 'Lezárult', '': 'Összes' }[statusFilter] || ''}
+          label="Hirdetés állapota"
+          value={statusFilter === 'active' ? 'Aktív' : { sold: 'Elkelt', ended: 'Lezárult', '': 'Összes' }[statusFilter] || ''}
           icon={Package}
         >
           {[
@@ -427,7 +431,7 @@ export default function SearchPage() {
             className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-sm text-zinc-500 hover:text-red-400 glass-pill transition-all"
           >
             <X className="w-3.5 h-3.5" />
-            Törlés
+            Szűrők törlése
           </button>
         )}
       </div>
@@ -436,10 +440,10 @@ export default function SearchPage() {
       {showFilters && (
         <div className="glass rounded-3xl p-5 space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="font-semibold text-sm text-zinc-200">Ár szűrő</h3>
+            <h3 className="font-semibold text-sm text-zinc-200">Árszűrő</h3>
             {hasActiveFilters && (
               <button onClick={clearFilters} className="text-xs text-[#7a1f2b] hover:text-[#7a1f2b] flex items-center gap-1">
-                <X className="w-3 h-3" />Törlés
+                <X className="w-3 h-3" />Szűrők törlése
               </button>
             )}
           </div>
@@ -471,7 +475,7 @@ export default function SearchPage() {
       {/* Results */}
       <div>
         <p className="text-sm text-zinc-500 mb-4">
-          {error || (loading ? 'Keresés...' : `${listings.length} hirdetés`)}
+          {error || (nearSettlement && !findSettlement(nearSettlement) ? `„${nearSettlement}” település nem található a listában, ezért a távolságszűrő nem aktív. Válassz települést a listából.` : loading ? 'Keresés…' : totalCount > 60 ? `Első ${listings.length} találat (összesen legalább ${totalCount})` : `${listings.length} hirdetés`)}
         </p>
         {loading ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -493,9 +497,9 @@ export default function SearchPage() {
           </div>
         ) : (
           <div className="text-center py-20 glass rounded-3xl">
-            <Search className="w-10 h-10 text-zinc-700 mx-auto mb-3" />
+            <div className="mx-auto mb-3 flex justify-center"><PiacLogo variant="icon" className="h-14 w-14 rounded-2xl object-cover" /></div>
             <p className="text-zinc-500 text-lg">Nincs találat</p>
-            <p className="text-zinc-600 text-sm mt-1">Próbálj más keresőszót vagy szűrőt</p>
+            <p className="text-zinc-600 text-sm mt-1">{minPrice && maxPrice && Number(minPrice) > Number(maxPrice) ? 'A minimumár nem lehet nagyobb a maximumárnál.' : 'Próbálj másik keresőszót vagy szűrőbeállítást.'}</p>
             {hasActiveFilters && (
               <button onClick={clearFilters} className="mt-4 text-sm text-[#7a1f2b] hover:text-[#7a1f2b]">
                 Szűrők törlése

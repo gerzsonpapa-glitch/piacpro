@@ -38,13 +38,14 @@ const ROUTE_PATTERNS = [
 ];
 
 export function useRouterProvider(): RouterContextType {
-  const [path, setPath] = useState(window.location.pathname || '/');
+  const normalize = (p: string) => p.length > 1 ? p.replace(/\/+$/, '') || '/' : p;
+  const [path, setPath] = useState(normalize(window.location.pathname || '/'));
   const [search, setSearch] = useState(window.location.search || '');
   const [params, setParams] = useState<Record<string, string>>({});
 
   useEffect(() => {
     const onPopState = () => {
-      setPath(window.location.pathname);
+      setPath(normalize(window.location.pathname));
       setSearch(window.location.search);
     };
     window.addEventListener('popstate', onPopState);
@@ -54,7 +55,7 @@ export function useRouterProvider(): RouterContextType {
   const navigate = useCallback((newPath: string) => {
     window.history.pushState({}, '', newPath);
     const [pathname, qs] = newPath.split('?');
-    setPath(pathname);
+    setPath(normalize(pathname));
     setSearch(qs ? `?${qs}` : '');
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, []);

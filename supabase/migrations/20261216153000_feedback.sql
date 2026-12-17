@@ -12,3 +12,5 @@ create table if not exists public.feedback (
 alter table public.feedback enable row level security;
 create policy "feedback_insert" on public.feedback for insert to anon, authenticated with check (user_id is null or user_id = auth.uid());
 create policy "feedback_read_ideas" on public.feedback for select to anon, authenticated using (type = 'idea' and status in ('reviewing','planned','done'));
+create policy "feedback_admin_read" on public.feedback for select to authenticated using (exists (select 1 from public.profiles p where p.id = auth.uid() and (p.is_admin or p.is_super_admin)));
+create policy "feedback_admin_update" on public.feedback for update to authenticated using (exists (select 1 from public.profiles p where p.id = auth.uid() and (p.is_admin or p.is_super_admin))) with check (exists (select 1 from public.profiles p where p.id = auth.uid() and (p.is_admin or p.is_super_admin)));

@@ -175,7 +175,7 @@ export default function DeveloperStudioTab() {
               className="flex items-center gap-1.5 px-5 py-2 rounded-xl text-xs font-bold text-zinc-900 disabled:opacity-50"
               style={{ background: 'linear-gradient(135deg, #d4af37, #8a6d3b)' }}>
               <Save className="w-3.5 h-3.5" />
-              {saving ? 'Mentés...' : 'Mentés az élő oldalra'}
+              {saving ? 'Mentés…' : 'Mentés az élő oldalra'}
             </button>
           </div>
         </div>

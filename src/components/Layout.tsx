@@ -1,6 +1,7 @@
 import { useAuth } from '../contexts/AuthContext';
 import { useRouter } from '../lib/router';
-import { Search, Menu, X, ShoppingBag, Mail, Plus } from 'lucide-react';
+import { Search, Menu, X, Mail, Plus } from 'lucide-react';
+import PiacLogo from './PiacLogo';
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import DeveloperModeBar from './DeveloperModeBar';
@@ -124,23 +125,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         <div className="flex items-center gap-2 sm:gap-3 min-h-[52px] h-auto py-1.5 min-w-0 w-full">
 
           {/* Logo */}
-          <button onClick={() => navigate('/')} className="flex items-center gap-2 hover:opacity-90 transition-opacity flex-shrink-0 group max-w-[42%] sm:max-w-none">
-            <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 breathe-green overflow-hidden"
-              style={{ background: '#fffdf8', border: '1px solid #e3d5bd' }}>
-              {config.media.logoImageUrl ? (
-                <img src={config.media.logoImageUrl} alt="" className="w-full h-full object-cover" />
-              ) : (
-                <ShoppingBag className="w-5 h-5 text-[#7a1f2b]" />
-              )}
-            </div>
-            <div className="min-w-0" style={{ lineHeight: 1.25 }}>
-              <div className="text-xl lg:text-2xl font-semibold tracking-tight truncate" style={{ color: '#211d1a', fontFamily: "Georgia, 'Times New Roman', serif" }}>
-                Piac<span style={{ color: '#7a1f2b' }}>Pro</span>
-              </div>
-              <PiacEditable editKey="nav.brandSubtitle" as="div" className="hidden sm:block text-[9px] lg:text-[10px] font-bold tracking-[0.08em] uppercase whitespace-nowrap" style={{ color: '#6b5f52' }}>
-                {config.nav.brandSubtitle}
-              </PiacEditable>
-            </div>
+          <button onClick={() => navigate('/')} aria-label="PiacPro főoldal" className="flex items-center hover:opacity-90 transition-opacity flex-shrink-0 group">
+            <PiacLogo className="h-11 w-auto max-w-[132px] sm:h-12 sm:max-w-[148px] object-contain" />
           </button>
 
           {/* Kereső + gyors linkek — egy sor, mint a főoldalon */}
@@ -158,7 +144,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                   type="text"
                   value={searchQ}
                   onChange={e => setSearchQ(e.target.value)}
-                  placeholder={isHome ? 'Mit keresel?' : 'Keresés…'}
+                  placeholder={isHome ? 'Mit keresel?' : 'Keresés a hirdetések között…'}
                   aria-label="Keresés hirdetések, állások és termelők között"
                   data-piac-edit="nav.searchPlaceholder"
                   className={`w-full bg-transparent placeholder-zinc-500 focus:outline-none min-w-0 ${isHome ? 'pl-9 sm:pl-11 pr-24 sm:pr-28 py-2 sm:py-3 text-xs sm:text-sm' : 'pl-8 pr-3 py-2 text-xs'}`} style={{ color: '#211d1a', border: 'none' }}
@@ -244,7 +230,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             style={{ background: '#fffdf8', border: '1px solid #e3d5bd' }}>
             <Search className="absolute left-2.5 w-3.5 h-3.5 text-zinc-500 pointer-events-none" />
             <input type="text" value={searchQ} onChange={e => setSearchQ(e.target.value)}
-              placeholder="Keresés az egész oldalon…" className="w-full bg-transparent pl-8 pr-3 py-2 text-xs text-[#211d1a] placeholder-[#8a7a68] focus:outline-none" style={{ border: 'none' }} />
+              placeholder="Keresés a hirdetések között…" className="w-full bg-transparent pl-8 pr-3 py-2 text-xs text-[#211d1a] placeholder-[#8a7a68] focus:outline-none" style={{ border: 'none' }} />
           </form>
         </div>
         )}

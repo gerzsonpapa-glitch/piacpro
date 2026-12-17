@@ -3,15 +3,15 @@ import { Info } from 'lucide-react';
 const FLOW_MESSAGES: Record<string, { title: string; text: string }> = {
   listing: {
     title: 'Hogyan működik?',
-    text: 'Nincs online fizetés — üzenetben egyeztek az eladóval az átvételről vagy szállításról.',
+    text: 'Nincs online fizetés — üzenetben egyeztethettek az eladóval az átvételről vagy szállításról.',
   },
   checkout: {
     title: 'Következő lépés',
-    text: 'Az üzenetedet elküldjük az eladónak. Ott egyeztettek az átvételről vagy szállításról.',
+    text: 'Az üzenetedet elküldjük az eladónak. Ott egyeztethettek az átvételről vagy szállításról.',
   },
   shop: {
     title: 'Hogyan működik?',
-    text: 'Érdeklődés üzenetben → egyeztetés a bolttal → átvétel vagy szállítás.',
+    text: 'Érdeklődés üzenetben → egyeztetés a vállalkozással → átvétel vagy szállítás.',
   },
   producer: {
     title: 'Hogyan működik?',

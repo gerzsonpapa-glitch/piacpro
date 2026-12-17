@@ -42,17 +42,19 @@ function RatingModal({ listingId, sellerId, sellerName, onClose, onSubmitted }: 
   const [comment, setComment] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
+  const [submitError, setSubmitError] = useState('');
 
   async function submit() {
     if (!user) return;
     setSubmitting(true);
-    await supabase.from('listing_ratings').insert({
+    const { error } = await supabase.from('listing_ratings').insert({
       listing_id: listingId,
       rater_id: user.id,
       rated_id: sellerId,
       score,
       comment: comment.trim(),
     });
+    if (error) { setSubmitError('Az értékelés küldése nem sikerült. Kérjük, próbáld újra.'); setSubmitting(false); return; }
     setDone(true);
     setSubmitting(false);
     setTimeout(() => { onSubmitted(); onClose(); }, 1500);
@@ -65,7 +67,7 @@ function RatingModal({ listingId, sellerId, sellerName, onClose, onSubmitted }: 
           <div className="text-center py-4">
             <CheckCircle className="w-12 h-12 text-[#7a1f2b] mx-auto mb-3" />
             <p className="font-semibold text-zinc-100">Értékelés elküldve!</p>
-            <p className="text-zinc-500 text-sm mt-1">Köszönjük visszajelzésedet.</p>
+            <p className="text-zinc-500 text-sm mt-1">Köszönjük a visszajelzésedet.</p>
           </div>
         ) : (
           <>
@@ -78,6 +80,7 @@ function RatingModal({ listingId, sellerId, sellerName, onClose, onSubmitted }: 
             <p className="text-zinc-400 text-sm">
               <span className="font-medium text-zinc-200">{sellerName}</span> — milyen volt az élmény?
             </p>
+            {submitError && <p role="alert" className="text-sm text-red-600">{submitError}</p>}
             <div className="flex justify-center gap-2">
               {[1, 2, 3, 4, 5].map((i) => (
                 <button key={i} onClick={() => setScore(i)}
@@ -91,13 +94,13 @@ function RatingModal({ listingId, sellerId, sellerName, onClose, onSubmitted }: 
               onChange={(e) => setComment(e.target.value)}
               rows={3}
               maxLength={300}
-              placeholder="Opcionális megjegyzés..."
+              placeholder="Opcionális megjegyzés…"
               className="w-full px-3 py-2.5 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none resize-none text-sm"
             />
             <div className="flex gap-2">
               <button onClick={submit} disabled={submitting}
                 className="flex-1 py-3 glass-pill-active text-white font-semibold rounded-xl transition-all hover:scale-[1.01] disabled:opacity-60 text-sm">
-                {submitting ? 'Küldés...' : 'Értékelés küldése'}
+                {submitting ? 'Küldés…' : 'Értékelés küldése'}
               </button>
               <button onClick={onClose} className="px-4 py-3 glass-pill text-zinc-400 rounded-xl text-sm hover:text-zinc-200 transition-colors">
                 Mégse
@@ -247,7 +250,7 @@ export default function ListingDetailPage() {
       .maybeSingle();
     if (updated) {
       setListing((prev) => prev ? { ...prev, bumped_at: now.toISOString(), created_at: now.toISOString() } : prev);
-      setBumpMessage('Hirdetés frissítve! Most az élre kerül.');
+      setBumpMessage('A hirdetés frissült, és a legújabbak között jelenhet meg.');
     }
     setBumping(false);
     setTimeout(() => setBumpMessage(''), 3000);
@@ -530,13 +533,13 @@ export default function ListingDetailPage() {
               {canBuy && (
                 <button onClick={() => navigate(`/checkout/${listing.id}`)}
                   className="flex items-center gap-2 px-5 py-3 bg-[#7a1f2b]/20 border border-[#7a1f2b]/30 text-[#7a1f2b] font-semibold rounded-xl transition-all hover:scale-[1.02]">
-                  <MessageCircle className="w-4 h-4" />Üzenet az eladónak
+                  <MessageCircle className="w-4 h-4" />Átvétel egyeztetése
                 </button>
               )}
               {!isOwner && listing.status === 'active' && user && (
                 <button onClick={startConversation}
                   className="flex items-center gap-2 px-4 py-3 glass-pill text-zinc-300 rounded-xl transition-all hover:bg-white/10">
-                  <MessageCircle className="w-4 h-4" />Üzenetek megnyitása
+                  <MessageCircle className="w-4 h-4" />Üzenet írása
                 </button>
               )}
               {!isOwner && listing.status === 'active' && !user && (
@@ -575,7 +578,7 @@ export default function ListingDetailPage() {
                       onClick={() => {
                         const url = window.location.href;
                         const subject = encodeURIComponent(`Nézd meg ezt a hirdetést: ${listing?.title ?? ''}`);
-                        const body = encodeURIComponent(`Talaltam ezt a hirdetést a PiacPro-n:\n\n${listing?.title ?? ''}\n${url}`);
+                        const body = encodeURIComponent(`Találtam ezt a hirdetést a PiacPrón:\n\n${listing?.title ?? ''}\n${url}`);
                         window.location.href = `mailto:?subject=${subject}&body=${body}`;
                         setShowShareMenu(false);
                       }}
@@ -633,7 +636,7 @@ export default function ListingDetailPage() {
                     <div className="flex gap-1.5">
                       <button onClick={deleteListing} disabled={deleting}
                         className="px-3 py-2.5 bg-red-500/20 border border-red-500/30 text-red-400 rounded-xl text-xs font-medium hover:bg-red-500/30 transition-colors">
-                        {deleting ? '...' : 'Biztosan?'}
+                        {deleting ? 'Törlés…' : 'Igen, törlöm'}
                       </button>
                       <button onClick={() => setDeleteConfirm(false)}
                         className="px-3 py-2.5 glass-pill text-zinc-400 rounded-xl text-xs hover:text-zinc-200 transition-colors">
@@ -647,7 +650,7 @@ export default function ListingDetailPage() {
                       setListing((p) => p ? { ...p, status: 'sold' } : p);
                     }}
                       className="flex items-center justify-center gap-1.5 px-3 py-2.5 bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b] rounded-xl text-sm font-medium hover:bg-[#7a1f2b]/20 transition-colors">
-                      <Star className="w-4 h-4" />Elkelt
+                      <Star className="w-4 h-4" />Elkeltként jelölöm
                     </button>
                   )}
                 </div>
@@ -656,7 +659,7 @@ export default function ListingDetailPage() {
                     <button onClick={bumpListing} disabled={bumping}
                       className="w-full flex items-center justify-center gap-2 py-2.5 bg-amber-500/10 border border-amber-500/20 text-amber-400 rounded-xl hover:bg-amber-500/20 transition-colors text-sm font-medium disabled:opacity-60">
                       <RefreshCw className={`w-4 h-4 ${bumping ? 'animate-spin' : ''}`} />
-                      {bumping ? 'Frissítés...' : 'Hirdetés frissítése (1x/nap)'}
+                      {bumping ? 'Frissítés…' : 'Hirdetés frissítése (naponta egyszer)'}
                     </button>
                     {bumpMessage && (
                       <p className="text-xs text-center mt-1.5 text-amber-400/80">{bumpMessage}</p>

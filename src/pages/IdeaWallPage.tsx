@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Lightbulb, ThumbsUp } from 'lucide-react';
+import { Lightbulb } from 'lucide-react';
+import PiacLogo from '../components/PiacLogo';
 import { supabase } from '../lib/supabase';
 
 type Idea = { id: string; message: string; status: string; votes: number; created_at: string };
@@ -13,6 +14,7 @@ const STATUS_LABEL: Record<string, string> = {
 export default function IdeaWallPage() {
   const [ideas, setIdeas] = useState<Idea[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
 
   useEffect(() => {
     supabase
@@ -22,7 +24,8 @@ export default function IdeaWallPage() {
       .in('status', ['reviewing', 'planned', 'done'])
       .order('votes', { ascending: false })
       .limit(50)
-      .then(({ data }) => {
+      .then(({ data, error: fetchError }) => {
+        setError(Boolean(fetchError));
         setIdeas((data as Idea[]) || []);
         setLoading(false);
       });
@@ -30,19 +33,20 @@ export default function IdeaWallPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <header className="rounded-2xl border border-white/10 bg-[#0b1728] p-5">
-        <h1 className="flex items-center gap-2 text-2xl font-black text-white"><Lightbulb className="text-[#0e6b4f]" /> Ötletfal</h1>
-        <p className="mt-2 text-sm text-zinc-400">Itt láthatod, milyen ötleteket vizsgálunk, tervezünk vagy készítettünk el. Új ötletet a „Hiba vagy ötlet?” gombbal küldhetsz.</p>
+      <header className="rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-5">
+        <h1 className="flex items-center gap-3 font-serif text-2xl font-bold text-[#211d1a]"><PiacLogo variant="icon" alt="" className="h-10 w-10 rounded-xl object-cover border border-[#e3d5bd]" /> Ötletfal</h1>
+        <p className="mt-2 text-sm text-[#6b5f52]">Itt láthatod, milyen ötleteket vizsgálunk, tervezünk vagy készítettünk el. Új ötletet a „Hiba vagy ötlet?” gombbal küldhetsz.</p>
       </header>
-      {loading ? <p className="text-zinc-400">Betöltés…</p> : ideas.length === 0 ? (
-        <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-6 text-center text-zinc-400">Még nincs jóváhagyott ötlet. Légy te az első!</div>
+      {loading ? <p className="text-[#6b5f52]">Betöltés…</p> : error ? (
+        <div className="rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-6 text-center text-[#6b5f52]">Az ötletek most nem tölthetők be. Próbáld újra később.</div>
+      ) : ideas.length === 0 ? (
+        <div className="rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-6 text-center text-[#6b5f52]">Még nincs jóváhagyott ötlet. Küldj egyet a „Hiba vagy ötlet?” gombbal!</div>
       ) : ideas.map((idea) => (
-        <article key={idea.id} className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+        <article key={idea.id} className="rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-4">
           <div className="flex items-start justify-between gap-3">
-            <p className="text-white">{idea.message}</p>
-            <span className="shrink-0 rounded-full border border-[#0e6b4f]/40 px-2 py-1 text-xs font-bold text-[#0e6b4f]">{STATUS_LABEL[idea.status] || idea.status}</span>
+            <p className="text-[#211d1a]">{idea.message}</p>
+            <span className="shrink-0 rounded-full border border-[#7a1f2b]/40 px-2 py-1 text-xs font-bold text-[#7a1f2b]">{STATUS_LABEL[idea.status] || idea.status}</span>
           </div>
-          <p className="mt-3 flex items-center gap-1 text-sm text-zinc-500"><ThumbsUp className="h-4 w-4" /> {idea.votes} szavazat</p>
         </article>
       ))}
     </div>

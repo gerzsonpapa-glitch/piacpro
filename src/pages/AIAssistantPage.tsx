@@ -322,7 +322,7 @@ export default function AIAssistantPage() {
               />
               <Upload className={`w-8 h-8 mx-auto mb-2 transition-colors ${isDragging ? 'text-[#35a37c]' : 'text-zinc-600'}`} />
               <p className="text-sm text-zinc-400">
-                {isDragging ? 'Engedd el a képeket...' : 'Húzd ide a képeket, vagy kattints'}
+                {isDragging ? 'Engedd el a képeket…' : 'Húzd ide a képeket, vagy kattints'}
               </p>
               <p className="text-xs text-zinc-600 mt-1">Max {MAX_IMAGES} kép · {MAX_SIZE_MB}MB/db · JPG, PNG, WebP</p>
             </div>
@@ -393,7 +393,7 @@ export default function AIAssistantPage() {
           {/* Loading state visual */}
           {loading && (
             <div className="glass rounded-2xl p-4 space-y-2">
-              {['Képek elemzése...', 'Cím generálása...', 'Leírás írása...', 'Ár becslése...'].map((step, i) => (
+              {['Képek elemzése…', 'Cím generálása…', 'Leírás írása…', 'Ár becslése…'].map((step, i) => (
                 <div key={step} className="flex items-center gap-2.5">
                   <div
                     className="w-4 h-4 rounded-full border-2 border-[#0e6b4f]/30 border-t-emerald-400 animate-spin flex-shrink-0"
@@ -443,7 +443,7 @@ export default function AIAssistantPage() {
                   value={editTitle}
                   onChange={setEditTitle}
                   icon={FileText}
-                  placeholder="Hirdetés címe..."
+                  placeholder="Hirdetés címe…"
                 />
               </div>
 
@@ -455,7 +455,7 @@ export default function AIAssistantPage() {
                   onChange={setEditDescription}
                   multiline
                   icon={FileText}
-                  placeholder="Hirdetés leírása..."
+                  placeholder="Hirdetés leírása…"
                 />
               </div>
 
@@ -467,7 +467,7 @@ export default function AIAssistantPage() {
                     value={editCategory}
                     onChange={setEditCategory}
                     icon={ChevronDown}
-                    placeholder="Kategória..."
+                    placeholder="Kategória…"
                   />
                 </div>
                 <div className="glass rounded-2xl p-4">
@@ -504,7 +504,7 @@ export default function AIAssistantPage() {
                       value={newTag}
                       onChange={(e) => setNewTag(e.target.value)}
                       onKeyDown={(e) => e.key === 'Enter' && addTag()}
-                      placeholder="Új tag..."
+                      placeholder="Új tag…"
                       className="flex-1 px-3 py-2 glass-input rounded-xl text-zinc-100 placeholder-zinc-600 focus:outline-none text-xs"
                     />
                     <button onClick={addTag} className="px-3 py-2 glass-pill-active text-[#d4af37] rounded-xl text-xs transition-all hover:scale-[1.02]">
@@ -521,7 +521,7 @@ export default function AIAssistantPage() {
                   value={editSeo}
                   onChange={setEditSeo}
                   icon={Search}
-                  placeholder="Rövid SEO leírás..."
+                  placeholder="Rövid SEO leírás…"
                 />
                 <p className="text-[10px] text-zinc-600 mt-1.5">{editSeo.length}/160 karakter</p>
               </div>
