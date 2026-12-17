@@ -36,7 +36,7 @@ const sections = [
   },
   {
     icon: Hammer,
-    title: 'Árverések',
+    title: 'Aukciók',
     color: 'text-amber-400',
     items: [
       'Az árverésen tett ajánlat kötelező érvényű — visszavonni nem lehet.',
@@ -44,45 +44,6 @@ const sections = [
       'Minden ajánlatnak magasabbnak kell lennie az aktuális legmagasabb ajánlatnál.',
       'Az árverés végén a legmagasabb ajánlattevő nyeri az árverést.',
       'Hamis ajánlat (saját árverésen való licitálás) szigorúan tilos.',
-    ],
-  },
-  {
-    icon: Heart,
-    title: 'Adománygyűjtési kampányok',
-    color: 'text-rose-400',
-    items: [
-      'Adománygyűjtő kampányt bárki létrehozhat bejelentkezés után, ingyenesen.',
-      'A kampány szervezője szerkesztheti, lezárhatja vagy törölheti a saját kampányát.',
-      'A kampányhoz kapcsolt felajánlásokat (tárgy, szolgáltatás) a szervező kezelheti: teljesítettnek jelölheti vagy törölheti.',
-      'Az adományozóknak a kampány szervezője üzenetet küldhet a beépített üzenetrendszeren keresztül.',
-      'Csak valós, jóhiszemű célokra hozható létre kampány. Félrevezető kampányok azonnal eltávolításra kerülnek.',
-      'A hitelesített (zöld pipa) kampányokat az adminisztrátorok ellenőrizték.',
-      'A pénzügyi adományozás (Ft-átutalás) funkció fejlesztés alatt áll.',
-    ],
-  },
-  {
-    icon: HandHeart,
-    title: 'Ingyenes felajánlások',
-    color: 'text-[#7a1f2b]',
-    items: [
-      'Tárgyat és szolgáltatást is lehet felajánlani ingyenesen, admin jóváhagyás nélkül.',
-      'A felajánlás opcionálisan kapcsolható egy adománygyűjtő kampányhoz.',
-      'A helyszín megadása opcionális — megadhatsz megyét és/vagy várost/települést.',
-      'Képek feltöltése opcionális, de segíti az érdeklődőket (max. 3 kép).',
-      'A felajánlást bárki igényelheti ("Igénylés" gomb) — a felajánló értesítést kap.',
-      'Teljesítés után a felajánlás "Teljesített" státuszt kap.',
-      'Saját felajánlásunkat nem igényelhetjük, de módosíthatjuk vagy törölhetjük.',
-    ],
-  },
-  {
-    icon: Store,
-    title: 'Webshopok és boltok',
-    color: 'text-orange-400',
-    items: [
-      'Webshopot (boltot) csak adminisztrátor által jóváhagyott felhasználók nyithatnak.',
-      'A bolt tulajdonosa kezeli a termékeit, árait és a rendeléseket.',
-      'A bolt termékeire vevők "Megrendelem" üzenetet küldhetnek a chat-en keresztül.',
-      'Bolt létrehozásához kérelem benyújtása szükséges.',
     ],
   },
   {
@@ -113,7 +74,7 @@ const sections = [
     title: 'Üzenetküldés és chat',
     color: 'text-[#7a1f2b]',
     items: [
-      'Üzenetet hirdetéshez, bolthoz, termelői termékhez, felajánláshoz, adománygyűjtőhöz, vagy felhasználóhoz közvetlenül is lehet küldeni.',
+      'Üzenetet hirdetéshez, vállalkozáshoz, termelőhöz vagy felhasználóhoz közvetlenül is lehet küldeni.',
       'Az üzenetrendszer valós idejű — az új üzenetek azonnal megjelennek.',
       'Az olvasott/olvasatlan státusz nyomon követhető.',
       'Zaklatás, sértő üzenetek küldése szigorúan tilos és fiókfelfüggesztéssel jár.',
@@ -165,7 +126,6 @@ const sections = [
       'Fegyverek, kábítószerek, egyéb tiltott anyagok hirdetése.',
       'Szerzői jogot sértő tartalmak közzététele.',
       'Személyes adatok jogosulatlan gyűjtése vagy megosztása.',
-      'Hamis vagy félrevezető adománygyűjtési kampány indítása.',
       'Saját árverésen való licitálás.',
     ],
   },
@@ -179,21 +139,6 @@ const sections = [
       'Súlyos esetekben (pl. csalás) az adatokat hatóságoknak adjuk át.',
       'A döntések ellen bejelentést küldhetsz az ügyfélszolgálatnak.',
       'A PiacPro fenntartja a jogot bármely fiók indoklás nélküli megszüntetésére.',
-    ],
-  },
-  {
-    icon: Shield,
-    title: 'Védelem — pénzügyi tervezés és biztosítás',
-    color: 'text-[#7a1f2b]',
-    items: [
-      'A Védelem a PiacPro külön modulja: pénzügyi tanácsadás és biztosítási megoldások — nem része a hirdetés/üzenet vásárlási folyamatnak.',
-      'Hivatalos partner: Ákom László Zsolt OVB fiókvezető. Nem biztosító-összehasonlító oldal — minden út egy szakértőhöz vezet.',
-      'Elérhető témák: nyugdíj-előtakarékosság, gyermekjövő, vagyonépítés, lakáshitel és CSOK, adókedvezmény, KKV és cégvédelem, vagyonvédelem, életbiztosítás.',
-      'Online megoldások: KGFB, gépjármű asszisztencia, utasbiztosítás — közvetlen online kötési linkekkel.',
-      'Az „Élethelyzet” gyorsválasztó segít (pl. lakást vennék, gyerek született, nyugdíjra takarékoskodnék).',
-      'Kérdésedet a Védelem oldalon lévő űrlapon is elküldheted — az üzenet közvetlenül a tanácsadóhoz érkezik, kötelezettség nélkül.',
-      'A modul nem reklámfelület: egyetlen partner, átlátható kapcsolatfelvétel (telefon, e-mail, OVB profil).',
-      'A piactéri tranzakciók (hirdetés, bolt, termelő) és a Védelem szolgáltatás egymástól függetlenek.',
     ],
   },
   {
@@ -211,7 +156,8 @@ const sections = [
 
 export default function RulesPage() {
   useSEO(SEO_PAGES.rules);
-  const { navigate } = useRouter();
+  const { navigate, path } = useRouter();
+  const isPrivacy = path === '/adatvedelem';
 
   return (
     <div className="max-w-3xl mx-auto space-y-8">
@@ -224,10 +170,10 @@ export default function RulesPage() {
           </div>
           <div>
             <p className="text-[#7a1f2b] text-xs font-semibold uppercase tracking-widest mb-1">PiacPro</p>
-            <h1 className="text-2xl font-bold text-zinc-100">Felhasználási szabályzat</h1>
+            <h1 className="text-2xl font-bold text-[#211d1a]">{isPrivacy ? 'Adatvédelem' : 'Felhasználási szabályzat'}</h1>
             <p className="text-zinc-400 text-sm mt-2 leading-relaxed">
-              A PiacPro egy komplex közösségi piactér: hirdetések, árverések, adománygyűjtés, felajánlások,
-              webshopok, termelők, álláspiác, pénzügyi Védelem modul és közösségi üzenetrendszer egy helyen.
+              A PiacPro reklámmentes magyar közösségi piactér: hirdetések, aukciók, helyi vállalkozások,
+              termelők, állások, üzenetek és ötletfal egy helyen.
               Kérjük, olvasd el az alábbi szabályokat.
             </p>
             <p className="text-zinc-600 text-xs mt-3">Utolsó frissítés: 2026. május</p>
@@ -244,13 +190,9 @@ export default function RulesPage() {
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
           {[
             { icon: ScrollText,  label: 'Hirdetések',        color: 'text-[#7a1f2b]',    bg: 'bg-[#7a1f2b]/8' },
-            { icon: Hammer,      label: 'Árverések',         color: 'text-amber-400',   bg: 'bg-amber-500/8' },
-            { icon: Heart,       label: 'Adománygyűjtés',   color: 'text-rose-400',    bg: 'bg-rose-500/8' },
-            { icon: HandHeart,   label: 'Felajánlások',      color: 'text-[#7a1f2b]',    bg: 'bg-[#7a1f2b]/8' },
-            { icon: Store,       label: 'Webshopok',         color: 'text-orange-400',  bg: 'bg-orange-500/8' },
+            { icon: Hammer,      label: 'Aukciók',         color: 'text-amber-400',   bg: 'bg-amber-500/8' },
             { icon: Tractor,     label: 'Termelők',          color: 'text-lime-400',    bg: 'bg-lime-500/8' },
-            { icon: Megaphone,   label: 'Álláspiac',         color: 'text-[#7a1f2b]',     bg: 'bg-[#7a1f2b]/8' },
-            { icon: Shield,      label: 'Védelem',           color: 'text-[#7a1f2b]', bg: 'bg-[#7a1f2b]/8' },
+            { icon: Megaphone,   label: 'Állások',         color: 'text-[#7a1f2b]',     bg: 'bg-[#7a1f2b]/8' },
             { icon: MessageCircle, label: 'Chat',            color: 'text-[#7a1f2b]',    bg: 'bg-[#7a1f2b]/8' },
             { icon: Trophy,      label: 'Rangrendszer',      color: 'text-amber-400',   bg: 'bg-amber-500/8' },
           ].map(({ icon: Icon, label, color, bg }) => (
@@ -280,7 +222,7 @@ export default function RulesPage() {
             { ok: false, text: 'Hamis adatok megadása' },
             { ok: false, text: 'Zaklatás, sértő üzenetek' },
             { ok: false, text: 'Több fiók használata' },
-            { ok: false, text: 'Félrevezető adománygyűjtés' },
+            { ok: false, text: 'Félrevezető hirdetés' },
             { ok: false, text: 'Saját árverésen való licitálás' },
           ].map((item) => (
             <div key={item.text} className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm ${item.ok ? 'bg-[#7a1f2b]/5' : 'bg-red-500/5'}`}>

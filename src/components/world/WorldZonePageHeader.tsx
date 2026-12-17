@@ -105,13 +105,13 @@ export default function WorldZonePageHeader({
       className="page-hero rounded-3xl overflow-hidden world-zone-page-hero"
       style={{
         height: compact ? 'clamp(120px, 18vh, 160px)' : 'clamp(180px, 28vh, 260px)',
-        boxShadow: `0 24px 80px rgba(0,0,0,0.45), 0 0 40px ${zone.glow}`,
+        boxShadow: '0 14px 36px rgba(90,60,30,0.10)', background: '#fffdf8', border: '1px solid #e3d5bd',
       }}
     >
       <div
         className="page-hero-overlay absolute inset-0"
         style={{
-          background: `linear-gradient(to bottom, rgba(7,19,15,0.35) 0%, rgba(7,19,15,0.15) 40%, rgba(7,19,15,0.92) 100%), ${zone.gradient}`,
+          background: 'linear-gradient(to bottom, rgba(247,241,231,0.55) 0%, rgba(255,253,248,0.96) 100%)',
         }}
       />
       <div className="absolute inset-0 grid-overlay opacity-30" />

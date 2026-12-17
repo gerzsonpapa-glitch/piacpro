@@ -16,7 +16,7 @@ export default function DeveloperModeBar() {
   const { navigate, path } = useRouter();
   const { canEdit, devModeActive, setDevModeActive, config, setDevPreviewConfig, saveConfig } = useSiteCustomization();
   const [collapsed, setCollapsed] = useState(() => {
-    try { return localStorage.getItem(COLLAPSE_KEY) === '1'; } catch { return false; }
+    try { return localStorage.getItem(COLLAPSE_KEY) !== '0'; } catch { return true; }
   });
   const [hintHidden, setHintHidden] = useState(() => {
     try { return localStorage.getItem(HINT_KEY) === '1'; } catch { return false; }
@@ -57,7 +57,7 @@ export default function DeveloperModeBar() {
         <button
           type="button"
           onClick={() => setCollapsed(false)}
-          className="mx-auto flex items-center gap-2 px-3 py-1.5 rounded-full text-[10px] font-semibold text-[#0e6b4f] border border-[#0e6b4f]/30 bg-[#07130f]/95 backdrop-blur-md"
+          className="mx-auto flex items-center gap-2 px-3 py-1.5 rounded-full text-[10px] font-semibold text-[#7a1f2b] border border-[#e3d5bd] bg-[#fffdf8]/95 backdrop-blur-md shadow-sm"
         >
           <Code2 className="w-3.5 h-3.5" />
           Fejlesztői mód {devModeActive ? '· aktív' : ''}

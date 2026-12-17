@@ -3,7 +3,7 @@ import { useRouter } from '../lib/router';
 import { useSiteCustomization } from '../contexts/SiteCustomizationContext';
 import PiacEditable from './PiacEditable';
 import {
-  ShoppingBag, ScrollText, Shield, Mail, Heart, Phone, Users,
+  ShoppingBag, ScrollText, Shield, Lightbulb, Mail, Heart, Phone, Users,
   ChevronDown, ChevronUp, Gavel, Briefcase, Store, Leaf,
   Star, Award, Zap, MessageCircle, Search, PlusCircle,
   TrendingUp, Lock, CheckCircle, Sparkles, Package, HandHeart,
@@ -296,7 +296,7 @@ export default function Footer() {
             <ul className="space-y-2">
               {[
                 { label: 'Hirdetések', path: '/search', icon: Search },
-                { label: 'Licitek', path: '/auctions', icon: Gavel },
+                { label: 'Aukciók', path: '/auctions', icon: Gavel },
                 { label: 'Állások', path: '/jobs', icon: Briefcase },
                 { label: 'Termelők', path: '/producers', icon: Leaf },
                 { label: 'Hirdetés feladása', path: '/create', icon: PlusCircle },
@@ -325,7 +325,7 @@ export default function Footer() {
                 </button>
               </li>
               <li>
-                <button onClick={() => navigate('/rules')}
+                <button onClick={() => navigate('/adatvedelem')}
                   className="flex w-full items-center gap-1.5 text-left text-[#4a4239] hover:text-[#7a1f2b] text-sm transition-colors">
                   <Shield className="w-3.5 h-3.5" aria-hidden="true" />Adatvédelem
                 </button>
@@ -334,6 +334,12 @@ export default function Footer() {
                 <button onClick={() => navigate('/hogyan-mukodik')}
                   className="flex w-full items-center gap-1.5 text-left text-[#4a4239] hover:text-[#7a1f2b] text-sm transition-colors">
                   <ScrollText className="w-3.5 h-3.5" aria-hidden="true" />Hogyan működik?
+                </button>
+              </li>
+              <li>
+                <button onClick={() => navigate('/otletfal')}
+                  className="flex w-full items-center gap-1.5 text-left text-[#4a4239] hover:text-[#7a1f2b] text-sm transition-colors">
+                  <Lightbulb className="w-3.5 h-3.5" aria-hidden="true" />Ötletfal
                 </button>
               </li>
               <li>

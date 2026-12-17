@@ -255,6 +255,13 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               >
                 Hogyan működik?
               </button>
+              <button
+                type="button"
+                onClick={() => { navigate('/otletfal'); setMobileOpen(false); }}
+                className="w-full mt-2 py-3 rounded-2xl text-sm font-medium text-[#7a1f2b] bg-[#fffdf8] border border-[#e3d5bd] transition-colors"
+              >
+                Ötletfal
+              </button>
               {!user && (
                 <div className="flex gap-2 pt-6 mt-6 border-t border-[#e3d5bd]">
                   <PiacButton variant="primary" size="md" className="flex-1" onClick={() => { navigate('/register'); setMobileOpen(false); }}>

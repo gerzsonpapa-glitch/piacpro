@@ -127,7 +127,7 @@ function App() {
     else if (path.startsWith('/profile/')) page = <ProfilePage key={router.params.id} />;
     else if (path.startsWith('/chat/')) page = <MessagesPage />;
     else if (path === '/admin') page = <AdminPage />;
-    else if (path === '/rules') page = <RulesPage />;
+    else if (path === '/rules' || path === '/adatvedelem') page = <RulesPage />;
     else if (path.startsWith('/jobs/seeker/')) page = <JobsPage />;
     else if (path.startsWith('/job/')) page = <JobDetailRedirect />;
     else if (path === '/create-job') page = <JobCreateRedirect />;

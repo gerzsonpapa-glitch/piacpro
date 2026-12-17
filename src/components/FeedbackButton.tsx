@@ -41,9 +41,9 @@ export default function FeedbackButton() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="fixed bottom-[5.5rem] right-3 z-40 flex items-center gap-2 rounded-full bg-[#7a1f2b] px-3 py-2 text-xs font-bold text-white shadow-xl sm:bottom-5"
+        aria-label="Hiba vagy ötlet küldése" className="fixed bottom-[5.5rem] left-3 z-40 flex items-center gap-2 rounded-full bg-[#7a1f2b] px-3 py-2 text-xs font-bold text-white shadow-xl sm:bottom-5 sm:left-auto sm:right-5"
       >
-        <Lightbulb className="h-4 w-4" /> Hiba vagy ötlet?
+        <Lightbulb className="h-4 w-4" /> <span className="hidden min-[420px]:inline">Hiba vagy ötlet?</span>
       </button>
       {open && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-3 sm:items-center" role="dialog" aria-modal="true">
