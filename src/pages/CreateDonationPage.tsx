@@ -5,6 +5,7 @@ import { useRouter } from '../lib/router';
 import { useNotification } from '../contexts/NotificationContext';
 import { Heart, Upload, X, Baby, PawPrint, Users, Lightbulb, Package, ArrowLeft, ShieldCheck, Clock, Activity, Zap, GraduationCap, Trophy, Church, Leaf } from 'lucide-react';
 import { HUNGARIAN_COUNTIES } from '../lib/utils';
+import { IMAGE_ACCEPT, imageExtension, validateImageFiles } from '../lib/uploadValidation';
 
 const CATEGORIES = [
   { value: 'gyerek', label: 'Gyerekek', icon: Baby },
@@ -97,20 +98,26 @@ export default function CreateDonationPage() {
 
   async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const files = Array.from(e.target.files || []);
-    if (files.length === 0) return;
+    if (files.length === 0 || !user || uploading) return;
+    const { accepted, errors } = validateImageFiles(files, { maxCount: 4, existingCount: images.length });
+    if (errors.length) showToast('error', 'Nem minden kép tölthető fel', errors[0]);
+    if (!accepted.length) { e.target.value = ''; return; }
     setUploading(true);
     const uploaded: string[] = [];
-    for (const file of files.slice(0, 4)) {
-      const ext = file.name.split('.').pop();
+    let failed = 0;
+    for (const file of accepted) {
+      const ext = imageExtension(file);
       const path = `${user!.id}/donations/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
       const { error } = await supabase.storage.from('listing-images').upload(path, file);
       if (!error) {
         const { data } = supabase.storage.from('listing-images').getPublicUrl(path);
         uploaded.push(data.publicUrl);
-      }
+      } else failed++;
     }
     setImages((prev) => [...prev, ...uploaded].slice(0, 4));
     setUploading(false);
+    e.target.value = '';
+    if (failed) showToast('error', 'Nem minden kép töltődött fel', 'Próbáld újra a hiányzó képeket.');
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -287,7 +294,7 @@ export default function CreateDonationPage() {
             <label className="flex items-center justify-center gap-2 px-4 py-8 glass-input rounded-xl cursor-pointer hover:bg-white/5 transition-colors border-2 border-dashed border-white/10 hover:border-white/20">
               <Upload className="w-5 h-5 text-zinc-500" />
               <span className="text-sm text-zinc-500">{uploading ? 'Feltöltés...' : 'Kép feltöltése'}</span>
-              <input type="file" accept="image/*" multiple onChange={handleImageUpload} className="hidden" disabled={uploading} />
+              <input type="file" accept={IMAGE_ACCEPT} multiple onChange={handleImageUpload} className="hidden" disabled={uploading} />
             </label>
           )}
         </div>

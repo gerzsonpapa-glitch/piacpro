@@ -48,6 +48,8 @@ export default function Avatar({ src, name, size = 'md', rounded = '2xl', classN
       <img
         src={src}
         alt={name || 'Avatar'}
+        loading="lazy"
+        decoding="async"
         onError={() => setErr(true)}
         className={`${dim} object-cover ${roundedCls} flex-shrink-0 ${className}`}
       />
@@ -56,15 +58,15 @@ export default function Avatar({ src, name, size = 'md', rounded = '2xl', classN
 
   if (initials) {
     return (
-      <div className={`${dim} ${roundedCls} glass-bubble flex items-center justify-center font-bold text-[#7a1f2b] select-none flex-shrink-0 ${textSize} ${className}`}>
-        {initials}
+      <div role="img" aria-label={name || 'Avatar'} className={`${dim} ${roundedCls} glass-bubble flex items-center justify-center font-bold text-[#7a1f2b] select-none flex-shrink-0 ${textSize} ${className}`}>
+        <span aria-hidden="true">{initials}</span>
       </div>
     );
   }
 
   return (
-    <div className={`${dim} ${roundedCls} glass-bubble flex items-center justify-center flex-shrink-0 ${className}`}>
-      <User className={`${iconDim} text-[#7a1f2b]`} />
+    <div role="img" aria-label={name || 'Avatar'} className={`${dim} ${roundedCls} glass-bubble flex items-center justify-center flex-shrink-0 ${className}`}>
+      <User className={`${iconDim} text-[#7a1f2b]`} aria-hidden="true" />
     </div>
   );
 }

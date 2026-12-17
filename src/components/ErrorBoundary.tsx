@@ -1,0 +1,76 @@
+import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { reportClientError } from '../lib/errorReport';
+
+interface ErrorBoundaryProps {
+  children: ReactNode;
+  /** Ha változik (pl. útvonalváltás), a határ magától visszaáll. */
+  resetKey?: string;
+}
+
+interface ErrorBoundaryState {
+  hasError: boolean;
+}
+
+/**
+ * Utolsó védvonal: renderelési hiba esetén nem fehér/fekete képernyő,
+ * hanem érthető magyar üzenet, újratöltés és főoldal gomb jelenik meg.
+ * A hiba a reportClientError útján helyben naplózódik, és (korlátokkal)
+ * a feedback táblába is bekerülhet.
+ */
+export default class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
+  state: ErrorBoundaryState = { hasError: false };
+
+  static getDerivedStateFromError(): ErrorBoundaryState {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo): void {
+    reportClientError(
+      new Error(`${error.message}\n${info.componentStack ?? ''}`.trim()),
+      'boundary',
+    );
+  }
+
+  componentDidUpdate(prevProps: ErrorBoundaryProps): void {
+    if (this.state.hasError && prevProps.resetKey !== this.props.resetKey) {
+      this.setState({ hasError: false });
+    }
+  }
+
+  render(): ReactNode {
+    if (!this.state.hasError) return this.props.children;
+    return (
+      <div
+        role="alert"
+        className="mx-auto flex min-h-[60vh] max-w-xl flex-col items-center justify-center px-4 py-16 text-center"
+      >
+        <p className="text-xs font-semibold uppercase tracking-[.22em] text-[#7a1f2b]">Hiba történt</p>
+        <h1
+          className="mt-3 text-3xl font-bold text-[#211d1a]"
+          style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}
+        >
+          Valami elromlott ezen az oldalon
+        </h1>
+        <p className="mt-3 text-sm leading-relaxed text-[#5c5145]">
+          A hibát rögzítettük. Töltsd újra az oldalt — ha újra előjön, a
+          „Hiba vagy ötlet?” gombbal jelezd nekünk, mit csináltál éppen.
+        </p>
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="min-h-[44px] rounded-full bg-[#7a1f2b] px-6 py-3 text-sm font-bold text-white hover:bg-[#5f1620] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2"
+          >
+            Oldal újratöltése
+          </button>
+          <a
+            href="/"
+            className="inline-flex min-h-[44px] items-center rounded-full border border-[#e3d5bd] bg-[#fffdf8] px-6 py-3 text-sm font-bold text-[#7a1f2b] hover:bg-[#f7f1e7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2"
+          >
+            Vissza a főoldalra
+          </a>
+        </div>
+      </div>
+    );
+  }
+}

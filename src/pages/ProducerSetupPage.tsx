@@ -48,25 +48,28 @@ export default function ProducerSetupPage() {
   useEffect(() => {
     setApplication(null); setHasProducer(false); setProducerId(null);
     setForm({ name: '', bio: '', location: '', contact_phone: '', contact_email: '', categories: [], is_available_today: false });
-    if (user) checkStatus(); else setLoadingState(false);
+    if (user) checkStatus(user.id); else setLoadingState(false);
   }, [user?.id]);
 
-  async function checkStatus() {
+  async function checkStatus(uid = user?.id) {
+    if (!uid) return;
     setLoadingState(true);
     // Check existing application
     const { data: app, error: appError } = await supabase
       .from('producer_applications')
       .select('*')
-      .eq('user_id', user!.id)
+      .eq('user_id', uid)
       .maybeSingle();
+    if (uid !== user?.id) return;
     setApplication(app ?? null);
 
     // Check existing producer profile
     const { data: prod, error: prodError } = await supabase
       .from('producers')
       .select('id, name, bio, location, contact_phone, contact_email, categories, is_available_today')
-      .eq('user_id', user!.id)
+      .eq('user_id', uid)
       .maybeSingle();
+    if (uid !== user?.id) return;
     if (prod) {
       setHasProducer(true);
       setProducerId(prod.id);
@@ -86,7 +89,8 @@ export default function ProducerSetupPage() {
 
   async function submitApplication() {
     if (!user) { showToast('error', 'Bejelentkezés szükséges'); return; }
-    if (!appMessage.trim()) { showToast('error', 'Írj egy rövid bemutatkozást'); return; }
+    if (submitting || application?.status === 'pending' || application?.status === 'approved') { showToast('error', 'Már van elbírálás alatt álló vagy jóváhagyott kérelmed.'); return; }
+    if (appMessage.trim().length < 10 || appMessage.trim().length > 1000) { showToast('error', 'A bemutatkozás 10–1000 karakter legyen.'); return; }
     setSubmitting(true);
     const { error } = await supabase.from('producer_applications').insert({ user_id: user!.id, message: appMessage.trim() });
     setSubmitting(false);
@@ -97,7 +101,11 @@ export default function ProducerSetupPage() {
 
   async function saveProducerProfile() {
     if (!user) { showToast('error', 'Bejelentkezés szükséges'); return; }
-    if (!form.name.trim()) { showToast('error', 'Add meg a termelő nevét'); return; }
+    const approved = (profile?.id === user.id && profile?.is_producer_approved) || application?.status === 'approved';
+    if (!hasProducer && !approved) { showToast('error', 'Termelői profil csak jóváhagyott kérelem után hozható létre.'); return; }
+    if (saving) return;
+    if (form.name.trim().length < 2) { showToast('error', 'Add meg a termelő nevét'); return; }
+    if (form.contact_email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.contact_email.trim())) { showToast('error', 'Adj meg érvényes e-mail-címet, vagy hagyd üresen.'); return; }
     setSaving(true);
     if (hasProducer && producerId) {
       const { error } = await supabase.from('producers').update({
@@ -169,14 +177,14 @@ export default function ProducerSetupPage() {
     return <div role="status" aria-label="Termelői állapot betöltése" className="max-w-lg mx-auto glass rounded-3xl h-64 animate-pulse" />;
   }
 
-  const isApproved = profile?.is_producer_approved || application?.status === 'approved';
+  const isApproved = (profile?.id === user.id && profile?.is_producer_approved) || application?.status === 'approved';
 
   return (
     <div className="max-w-lg mx-auto space-y-6">
       {checkError && (
         <div role="alert" className="glass rounded-2xl p-4 text-sm">
           <p className="font-medium">Az állapot betöltése nem sikerült.</p>
-          <button type="button" onClick={checkStatus} className="mt-2 rounded-full bg-[#7a1f2b] px-4 py-2 text-sm font-bold text-white">Újrapróbálom</button>
+          <button type="button" onClick={() => checkStatus()} className="mt-2 rounded-full bg-[#7a1f2b] px-4 py-2 text-sm font-bold text-white">Újrapróbálom</button>
         </div>
       )}
       <button type="button" onClick={() => navigate('/producers')} className="flex items-center gap-1.5 text-zinc-500 hover:text-zinc-300 text-sm transition-colors">

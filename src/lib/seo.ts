@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 
-const SITE_NAME = 'PiacPro';
-const BASE_URL = 'https://piacpro.hu';
+export const SITE_NAME = 'PiacPro';
+export const BASE_URL = 'https://piacpro.hu';
 const DEFAULT_IMAGE = '/zones/hub.jpg';
 const DEFAULT_DESC =
   'PiacPro – reklámmentes magyar közösségi piactér. Adj el, vegyél, licitálj, keress munkát, találj helyi termelőt a közeledben. Ingyenes hirdetésfeladás.';
@@ -13,6 +13,8 @@ export interface SEOOptions {
   path?: string;
   type?: 'website' | 'article' | 'product';
   noindex?: boolean;
+  /** Megosztókép leírása (og:image:alt / twitter:image:alt); alapból az oldalcím. */
+  imageAlt?: string;
 }
 
 function setMeta(name: string, content: string, attr: 'name' | 'property' = 'name') {
@@ -59,10 +61,19 @@ function fullTitle(title?: string): string {
   return `${trimmed} | ${SITE_NAME}`;
 }
 
-export function useSEO({ title, description, image, path, type = 'website', noindex = false }: SEOOptions) {
+function clampDescription(value: string): string {
+  const clean = value.replace(/\s+/g, ' ').trim();
+  if (clean.length <= 160) return clean;
+  const cut = clean.slice(0, 157);
+  const lastSpace = cut.lastIndexOf(' ');
+  return `${(lastSpace > 100 ? cut.slice(0, lastSpace) : cut).trimEnd()}…`;
+}
+
+export function useSEO({ title, description, image, path, type = 'website', noindex = false, imageAlt }: SEOOptions) {
   useEffect(() => {
     const pageTitle = fullTitle(title);
-    const desc = description?.trim() || DEFAULT_DESC;
+    const desc = clampDescription(description?.trim() || DEFAULT_DESC);
+    const alt = imageAlt?.trim() || pageTitle;
     const img = absoluteUrl(image || DEFAULT_IMAGE);
     const url = `${BASE_URL}${normalizePath(path || window.location.pathname)}`;
 
@@ -75,7 +86,7 @@ export function useSEO({ title, description, image, path, type = 'website', noin
     setMeta('og:title', pageTitle, 'property');
     setMeta('og:description', desc, 'property');
     setMeta('og:image', img, 'property');
-    setMeta('og:image:alt', pageTitle, 'property');
+    setMeta('og:image:alt', alt, 'property');
     if (img === `${BASE_URL}${DEFAULT_IMAGE}`) {
       // Csak az alapértelmezett megosztókép mérete ismert biztosan.
       setMeta('og:image:width', '1920', 'property');
@@ -97,11 +108,11 @@ export function useSEO({ title, description, image, path, type = 'website', noin
     setMeta('twitter:title', pageTitle);
     setMeta('twitter:description', desc);
     setMeta('twitter:image', img);
-    setMeta('twitter:image:alt', pageTitle);
+    setMeta('twitter:image:alt', alt);
 
     // Canonical
     setLink('canonical', url);
-  }, [title, description, image, path, type, noindex]);
+  }, [title, description, image, path, type, noindex, imageAlt]);
 }
 
 // Pre-built configs for static pages.
@@ -176,6 +187,11 @@ export const SEO_PAGES = {
     description: 'Fedezz fel helyi szolgáltatókat, kézműveseket és vállalkozásokat a környékeden, és írj nekik üzenetet – PiacPro.',
     path: '/helyi-vallalkozasok',
   },
+  businessHub: {
+    title: 'Vállalkozások',
+    description: 'Termelői profil vagy helyi vállalkozás a PiacPrón — válaszd ki, melyik illik hozzád, és mutatkozz be a környékbelieknek reklám nélkül.',
+    path: '/uzleti',
+  },
   // Bejelentkezéshez kötött / űrlap jellegű oldalak: egyedi cím,
   // de keresőben nem szerepelnek.
   login: { title: 'Bejelentkezés', description: undefined, path: '/login', noindex: true },
@@ -199,6 +215,8 @@ export const SEO_PAGES = {
   forum: { title: 'Fórum', description: undefined, path: '/forum', noindex: true },
   discover: { title: 'Felfedezés', description: undefined, path: '/discover', noindex: true },
   vedelem: { title: 'Vásárlóvédelem', description: undefined, path: '/vedelem', noindex: true },
+  offers: { title: 'Ajánlatok', description: undefined, path: '/offers/create', noindex: true },
+  piacAi: { title: 'Piac AI', description: undefined, path: '/piac-ai', noindex: true },
 } as const;
 
 /**
@@ -222,6 +240,16 @@ export function seoForRouteWithoutOwnMeta(path: string): SEOOptions | null {
     case '/vallalkozas-regisztracio': return SEO_PAGES.businessRegister;
     case '/vallalkozasom': return SEO_PAGES.myBusiness;
     case '/producers/apply': return { ...SEO_PAGES.producerApply, path };
+    // Rejtett modulok: átirányítanak, de ha bármelyik mégis renderelődne,
+    // akkor is noindex maradjon (ne ígérjünk fórumot/adományt/webshopot/védelmet).
+    case '/shops': return SEO_PAGES.shops;
+    case '/donations': return SEO_PAGES.donations;
+    case '/forum': return SEO_PAGES.forum;
+    case '/discover': return SEO_PAGES.discover;
+    case '/vedelem': return SEO_PAGES.vedelem;
+    case '/offers/create': return SEO_PAGES.offers;
+    case '/piac-ai':
+    case '/ai-assistant': return SEO_PAGES.piacAi;
     default:
       break;
   }
@@ -230,6 +258,11 @@ export function seoForRouteWithoutOwnMeta(path: string): SEOOptions | null {
   }
   if (path.startsWith('/edit-listing/')) return { ...SEO_PAGES.editListing, path };
   if (path.startsWith('/checkout/')) return { ...SEO_PAGES.checkout, path };
+  if (path.startsWith('/shops/')) return { ...SEO_PAGES.shops, path };
+  if (path.startsWith('/donations/')) return { ...SEO_PAGES.donations, path };
+  if (path.startsWith('/forum/')) return { ...SEO_PAGES.forum, path };
+  if (path.startsWith('/offers/')) return { ...SEO_PAGES.offers, path };
+  if (path.startsWith('/chat/')) return { ...SEO_PAGES.messages, path };
   if (path.startsWith('/producers/') && path.endsWith('/edit')) {
     return { ...SEO_PAGES.producerApply, path };
   }

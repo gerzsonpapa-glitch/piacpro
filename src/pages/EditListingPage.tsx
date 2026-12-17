@@ -6,6 +6,7 @@ import type { Category, Listing } from '../lib/types';
 import { HUNGARIAN_COUNTIES } from '../lib/utils';
 import { hungarianCategoryLabel } from '../lib/categoryLabels';
 import { findSettlement } from '../lib/settlements';
+import { IMAGE_ACCEPT, VIDEO_ACCEPT, imageExtension, validateImageFiles, validateVideoFile, videoExtension } from '../lib/uploadValidation';
 import { Upload, X, MapPin, Tag, FileText, Phone, Mail, Save, Truck, Package, Handshake, Video, Play } from 'lucide-react';
 import PiacLogo from '../components/PiacLogo';
 
@@ -112,13 +113,10 @@ export default function EditListingPage() {
   async function handleVideoUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file || !user) return;
-    if (!file.type.startsWith('video/') || file.size > 100 * 1024 * 1024) {
-      setError('Csak videófájl tölthető fel, legfeljebb 100 MB méretben.');
-      e.target.value = '';
-      return;
-    }
+    const videoError = validateVideoFile(file);
+    if (videoError) { setError(videoError); e.target.value = ''; return; }
     setUploadingVideo(true);
-    const ext = (file.name.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp4';
+    const ext = videoExtension(file);
     const fileName = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
 
     const { error } = await supabase.storage
@@ -139,14 +137,15 @@ export default function EditListingPage() {
 
   async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const files = e.target.files;
-    if (!files || !user) return;
+    if (!files || !user || uploading || !listing || listing.seller_id !== user.id) return;
+    const { accepted, errors } = validateImageFiles(Array.from(files), { maxCount: 8, existingCount: imageUrls.length });
+    if (errors.length) setError(errors[0]);
+    if (!accepted.length) { e.target.value = ''; return; }
     setUploading(true);
     const newUrls: string[] = [];
     let failed = 0;
-    for (const file of Array.from(files)) {
-      if (imageUrls.length + newUrls.length >= 8) break;
-      if (!file.type.startsWith('image/') || file.size > 10 * 1024 * 1024) { failed++; continue; }
-      const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+    for (const file of accepted) {
+      const ext = imageExtension(file);
       const path = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
       const { error } = await supabase.storage.from('listing-images').upload(path, file);
       if (!error) {
@@ -157,12 +156,12 @@ export default function EditListingPage() {
     setImageUrls((prev) => [...prev, ...newUrls].slice(0, 8));
     setUploading(false);
     e.target.value = '';
-    if (failed) setError('Nem minden kép töltődött fel. Csak képfájl tölthető fel, legfeljebb 10 MB méretben.');
+    if (failed) setError('Nem minden kép töltődött fel. Próbáld újra a hiányzó képeket.');
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!user || !listing) return;
+    if (!user || !listing || listing.seller_id !== user.id || loading || uploading || uploadingVideo) return;
     const priceValue = Number(price);
     if (!title.trim() || !categoryId || !locationCounty || !Number.isFinite(priceValue) || priceValue < 0 || !Number.isInteger(priceValue)) {
       setError('Add meg a termék nevét, a kategóriát, a megyét és egy egész forintösszeget (0 = ingyenes).');
@@ -247,7 +246,7 @@ export default function EditListingPage() {
               <label className="aspect-square rounded-2xl glass-subtle border-2 border-dashed border-white/10 hover:border-[#7a1f2b]/40 flex flex-col items-center justify-center cursor-pointer transition-all">
                 <Upload className="w-6 h-6 text-zinc-500 mb-1" />
                 <span className="text-xs text-zinc-500">{uploading ? 'Feltöltés…' : 'Feltöltés'}</span>
-                <input type="file" accept="image/*" multiple onChange={handleImageUpload} className="hidden" disabled={uploading} />
+                <input type="file" accept={IMAGE_ACCEPT} multiple onChange={handleImageUpload} className="hidden" disabled={uploading} />
               </label>
             )}
           </div>
@@ -290,7 +289,7 @@ export default function EditListingPage() {
               </div>
               <input
                 type="file"
-                accept="video/mp4,video/quicktime,video/x-msvideo,video/webm,video/ogg"
+                accept={VIDEO_ACCEPT}
                 onChange={handleVideoUpload}
                 className="hidden"
                 disabled={uploadingVideo}

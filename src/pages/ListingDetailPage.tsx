@@ -203,7 +203,7 @@ export default function ListingDetailPage() {
     setLoading(true); setLoadError(false);
     const { data, error } = await supabase
       .from('listings')
-      .select('*, seller:profiles(*)')
+      .select('*, seller:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at)')
       .eq('id', id)
       .maybeSingle();
 
@@ -264,13 +264,17 @@ export default function ListingDetailPage() {
     setTimeout(() => setBumpMessage(''), 3000);
   }
 
+  const [favBusy, setFavBusy] = useState(false);
   async function toggleFavorite() {
     if (!user) { navigate(`/login?next=${encodeURIComponent(`/listing/${id}`)}`); return; }
-    if (!listing) return;
+    if (!listing || favBusy) return;
+    if (listing.seller_id === user.id) { showToast('error', 'Saját hirdetésedet nem mentheted kedvencnek.'); return; }
+    setFavBusy(true);
     const next = !isFavorited;
     const { error } = next
       ? await supabase.from('favorites').upsert({ user_id: user.id, listing_id: listing.id }, { onConflict: 'user_id,listing_id', ignoreDuplicates: true })
       : await supabase.from('favorites').delete().eq('user_id', user.id).eq('listing_id', listing.id);
+    setFavBusy(false);
     if (error) { showToast('error', 'Kedvenc mentése sikertelen', 'A kedvenc nem mentődött el. Kérjük, próbáld újra.'); return; }
     setIsFavorited(next);
     showToast('success', next ? 'Mentve a kedvencekhez' : 'Eltávolítva a kedvencekből', next ? 'A Profilod Kedvencek fülén és a Kedvencek oldalon is megtalálod.' : '');

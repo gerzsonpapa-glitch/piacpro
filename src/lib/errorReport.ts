@@ -1,0 +1,128 @@
+import { supabase } from './supabase';
+
+/**
+ * Kliensoldali hibajelentés — szándékosan óvatos:
+ * - minden hiba bekerül a böngésző helyi tárolójába (max. 20, legrégebbi törlődik),
+ * - emellett legfeljebb munkamenetenként 5 alkalommal megpróbálja beküldeni
+ *   a `feedback` táblába `bug` típusként (ugyanaz az út, mint a
+ *   „Hiba vagy ötlet?” gomb), hogy az admin felületen látszódjon,
+ * - azonos hiba 10 percen belül nem küldődik újra,
+ * - lekérdezési paramétert (query string) nem tárolunk és nem küldünk,
+ *   mert abban személyes adat / token is lehet; csak az útvonal megy.
+ * A beküldés sikertelensége soha nem dobhat hibát a felület felé.
+ */
+
+const STORAGE_KEY = 'piacpro-client-errors';
+const MAX_STORED = 20;
+const MAX_SENDS_PER_SESSION = 5;
+const DEDUPE_WINDOW_MS = 10 * 60 * 1000;
+
+export interface ClientErrorEntry {
+  at: string;
+  message: string;
+  stack?: string;
+  path: string;
+  source: 'boundary' | 'window' | 'unhandledrejection' | 'manual';
+}
+
+let sendsThisSession = 0;
+const lastSentAt = new Map<string, number>();
+let installed = false;
+
+function truncate(value: string, max: number): string {
+  return value.length > max ? `${value.slice(0, max - 1)}…` : value;
+}
+
+function fingerprint(entry: ClientErrorEntry): string {
+  return `${entry.path}::${entry.message.slice(0, 160)}`;
+}
+
+function storeLocally(entry: ClientErrorEntry): void {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    const list = Array.isArray(parsed) ? (parsed as ClientErrorEntry[]) : [];
+    list.push(entry);
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(list.slice(-MAX_STORED)));
+  } catch {
+    // Privát mód / betelt tároló: a hibajelentés nem törheti el az oldalt.
+  }
+}
+
+/** A helyben tárolt hibák (pl. admin/diagnosztika célra, kézi ellenőrzéshez). */
+export function readStoredClientErrors(): ClientErrorEntry[] {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? (parsed as ClientErrorEntry[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+async function sendToFeedback(entry: ClientErrorEntry): Promise<void> {
+  // Hiányzó Supabase-konfigurációnál (pl. Preview env nélkül) ne is próbálkozzunk
+  // a placeholder címre — csak a helyi napló marad.
+  if (!import.meta.env.VITE_SUPABASE_URL || !import.meta.env.VITE_SUPABASE_ANON_KEY) return;
+  if (sendsThisSession >= MAX_SENDS_PER_SESSION) return;
+
+  const key = fingerprint(entry);
+  const now = Date.now();
+  if (now - (lastSentAt.get(key) ?? 0) < DEDUPE_WINDOW_MS) return;
+  lastSentAt.set(key, now);
+  sendsThisSession += 1;
+
+  const message = truncate(
+    `[automatikus hibajelentés] ${entry.message}\nÚtvonal: ${entry.path}\nForrás: ${entry.source}` +
+      (entry.stack ? `\n${entry.stack}` : ''),
+    2000,
+  );
+  try {
+    await supabase.from('feedback').insert({
+      user_id: null,
+      category: 'bug',
+      title: '[automatikus hibajelentés]',
+      message,
+      page_url: truncate(entry.path, 500),
+      status: 'new',
+      votes: 0,
+    });
+  } catch {
+    // Csendben elnyeljük: a jelentés hibája nem okozhat újabb hibát.
+  }
+}
+
+export function reportClientError(
+  error: unknown,
+  source: ClientErrorEntry['source'] = 'manual',
+): void {
+  try {
+    const err = error instanceof Error ? error : new Error(String(error ?? 'Ismeretlen hiba'));
+    const entry: ClientErrorEntry = {
+      at: new Date().toISOString(),
+      message: truncate(err.message || 'Ismeretlen hiba', 500),
+      stack: err.stack ? truncate(err.stack, 1000) : undefined,
+      // Csak az útvonal: query/hash nélkül.
+      path: window.location.pathname,
+      source,
+    };
+    storeLocally(entry);
+    void sendToFeedback(entry);
+  } catch {
+    // Soha ne dobjunk tovább.
+  }
+}
+
+/** Globális window-hibák és kezeletlen promise-elutasítások gyűjtése. Egyszer fut. */
+export function installClientErrorReporting(): void {
+  if (installed || typeof window === 'undefined') return;
+  installed = true;
+  window.addEventListener('error', (event) => {
+    // Kép-/erőforrás-betöltési hibák (nincs error objektum) nem JS-hibák.
+    if (!event.error && !event.message) return;
+    reportClientError(event.error ?? event.message, 'window');
+  });
+  window.addEventListener('unhandledrejection', (event) => {
+    reportClientError(event.reason, 'unhandledrejection');
+  });
+}

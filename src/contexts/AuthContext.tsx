@@ -131,11 +131,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function fetchProfile(userId: string) {
     const requestId = ++profileRequestRef.current;
-    const { data } = await supabase
-      .from('profiles')
-      .select('*')
-      .eq('id', userId)
-      .maybeSingle();
+    let { data, error } = await supabase.rpc('get_my_profile');
+    if (error || !data) {
+      // Pre-migration fallback; after the tightening migration the RPC is
+      // the only path that returns privileged own-profile fields.
+      ({ data } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle());
+    }
+    if (Array.isArray(data)) data = data[0] ?? null;
     if (requestId !== profileRequestRef.current) return;
     // A profile is only trusted when it belongs to the current auth user.
     setProfile(data?.id === userId ? data : null);
@@ -144,20 +146,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function signUp(email: string, password: string, username: string, fullName: string) {
     const { data, error } = await supabase.auth.signUp({
-      email,
+      email: email.trim().toLowerCase(),
       password,
       options: {
         data: { username, full_name: fullName },
         emailRedirectTo: `${window.location.origin}/login`,
       },
     });
-    const needsConfirmation = !error && !data.session;
-    return { error: error?.message ? translateMessage(error.message) : null, needsConfirmation };
+    const alreadyRegistered = !error && !!data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0;
+    const needsConfirmation = !error && !data.session && !alreadyRegistered;
+    return { error: alreadyRegistered ? 'Ezzel az e-mail-címmel már van fiók. Jelentkezz be, vagy kérj jelszó-visszaállítást.' : error ? translateMessage((error as { code?: string }).code || error.message) : null, needsConfirmation };
   }
 
   async function signIn(email: string, password: string) {
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    return { error: error?.message ? translateMessage(error.message) : null };
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
+    return { error: error ? translateMessage((error as { code?: string }).code || error.message) : null };
   }
 
   async function signOut() {

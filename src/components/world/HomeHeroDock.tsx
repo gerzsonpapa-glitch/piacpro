@@ -51,7 +51,7 @@ export default function HomeHeroDock({
                 style={{ background: 'rgba(7,19,15,0.45)' }}
               >
                 {l.images?.[0] ? (
-                  <img src={l.images[0]} alt={l.title} className="w-14 h-14 rounded-xl object-cover flex-shrink-0" />
+                  <img src={l.images[0]} alt="" loading="lazy" decoding="async" width={56} height={56} className="w-14 h-14 rounded-xl object-cover flex-shrink-0" />
                 ) : (
                   <div className="w-14 h-14 rounded-xl flex-shrink-0 flex items-center justify-center bg-[#0e6b4f]/10">
                     <Package className="w-5 h-5 text-zinc-600" />

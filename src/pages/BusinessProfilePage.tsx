@@ -14,6 +14,7 @@ import {
   Pencil, Trash2, PlusCircle, AlertCircle, Tag, Leaf
 } from 'lucide-react';
 import { useSEO } from '../lib/seo';
+import { IMAGE_ACCEPT, imageExtension, validateImageFiles } from '../lib/uploadValidation';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -176,10 +177,13 @@ function ItemModal({ initial, onSave, onClose, businessId }: {
   const [saving, setSaving] = useState(false);
   const canSave = d.name.trim().length >= 2;
 
+  const [imageError, setImageError] = useState('');
   function handleImages(e: React.ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(e.target.files || []).slice(0, 5);
-    setImageFiles(files);
-    setPreviews(files.map((f) => URL.createObjectURL(f)));
+    const { accepted, errors } = validateImageFiles(Array.from(e.target.files || []), { maxCount: 5 });
+    setImageError(errors[0] ?? '');
+    setImageFiles(accepted);
+    setPreviews(accepted.map((f) => URL.createObjectURL(f)));
+    e.target.value = '';
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -245,8 +249,9 @@ function ItemModal({ initial, onSave, onClose, businessId }: {
           </div>
           <div>
             <label className="block text-xs text-zinc-500 mb-1.5">Képek (max 5)</label>
-            <input type="file" accept="image/*" multiple onChange={handleImages}
+            <input type="file" accept={IMAGE_ACCEPT} multiple onChange={handleImages}
               className="w-full text-sm text-zinc-400 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-medium file:glass-pill file:text-zinc-300 hover:file:text-zinc-100" />
+            {imageError && <p role="alert" className="mt-1.5 text-xs text-red-700">{imageError}</p>}
             {previews.length > 0 && (
               <div className="flex gap-2 mt-2 overflow-x-auto pb-1">
                 {previews.map((p, i) => (
@@ -415,12 +420,13 @@ export default function BusinessProfilePage({ id }: { id: string }) {
   }
 
   async function uploadItemImages(files: File[], itemId: string): Promise<string[]> {
-    if (!user || !business) return [];
+    if (!user || !business || business.owner_id !== user.id) return [];
+    const { accepted } = validateImageFiles(files, { maxCount: 5 });
     const urls: string[] = [];
-    for (let i = 0; i < files.length; i++) {
-      const ext = files[i].name.split('.').pop()?.toLowerCase() || 'jpg';
+    for (let i = 0; i < accepted.length; i++) {
+      const ext = imageExtension(accepted[i]);
       const path = `${user.id}/${business.id}/${itemId}-${i}.${ext}`;
-      const { error } = await supabase.storage.from('business-images').upload(path, files[i], { upsert: true });
+      const { error } = await supabase.storage.from('business-images').upload(path, accepted[i], { upsert: true });
       if (!error) {
         const { data } = supabase.storage.from('business-images').getPublicUrl(path);
         urls.push(data.publicUrl + `?t=${Date.now()}`);

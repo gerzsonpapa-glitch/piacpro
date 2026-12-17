@@ -35,7 +35,7 @@ export default function OfferDetailPage() {
     setLoading(true);
     const { data } = await supabase
       .from('support_offers')
-      .select('*, user:profiles(*), claimer:profiles!support_offers_claimed_by_fkey(*)')
+      .select('*, user:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at), claimer:profiles!support_offers_claimed_by_fkey(*)')
       .eq('id', id)
       .maybeSingle();
     if (data) {

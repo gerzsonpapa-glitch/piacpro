@@ -175,7 +175,11 @@ export interface Category {
   subcategories?: Category[];
 }
 
-export type ListingType = 'regular' | 'auction' | 'job' | 'donation' | 'shop' | 'producer' | 'service';
+export type ListingType =
+  | 'regular' | 'auction' | 'job' | 'donation' | 'shop' | 'producer' | 'service'
+  // Közösségi típusok (lásd src/lib/community.ts és a
+  // 20261217170000_community_expansions migráció listing_type checkje).
+  | 'free' | 'swap' | 'help' | 'lost' | 'event' | 'wanted';
 export type ModerationStatus = 'pending' | 'active' | 'rejected' | 'hidden';
 
 export interface Listing {

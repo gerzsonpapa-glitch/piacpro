@@ -12,7 +12,9 @@ import {
 } from 'lucide-react';
 import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
 import { markChecklistItem } from '../lib/userOnboarding';
-import { findSettlement } from '../lib/settlements';
+import { SETTLEMENTS, findSettlement } from '../lib/settlements';
+import { COMMUNITY_TYPES, communityTypeMeta, isCommunityType } from '../lib/community';
+import { SafeMeetingCard } from '../components/VerifiedBadge';
 import { hungarianCategoryLabel } from '../lib/categoryLabels';
 
 const DELIVERY_OPTIONS = [
@@ -70,9 +72,14 @@ export default function CreateListingPage() {
 
   const [mode, setMode] = useState<Mode>('manual');
 
+  const [listingType, setListingType] = useState<string>('regular');
+  const communityMeta = communityTypeMeta(listingType);
+
   useEffect(() => {
     const params = new URLSearchParams(search);
     if (params.get('mode') === 'ai') setMode('ai');
+    const typeParam = params.get('type') || '';
+    if (isCommunityType(typeParam)) setListingType(typeParam);
   }, [search]);
 
   const accountAgeDays = user?.created_at ? getAccountAgeDays(user.created_at) : 0;
@@ -276,8 +283,9 @@ export default function CreateListingPage() {
     }
 
     const missing: string[] = [];
-    if (!title.trim()) missing.push('termék neve');
-    if (!categoryId) missing.push('kategória');
+    if (!title.trim()) missing.push('cím');
+    const categoryOptional = listingType === 'help' || listingType === 'lost' || listingType === 'event';
+    if (!categoryId && !categoryOptional) missing.push('kategória');
     if (!locationCounty) missing.push('megye');
     if (missing.length > 0) {
       showToast('error', 'Még hiányzik valami', `Töltsd ki ezt: ${missing.join(', ')}. Kép nélkül is feladhatod, de képpel sokkal többen megnézik.`);
@@ -285,7 +293,8 @@ export default function CreateListingPage() {
     }
 
     setLoading(true);
-    const finalPrice = price.trim() === '' ? 0 : Number(price);
+    // Ingyenes hirdetésnél az ár mindig 0 Ft.
+    const finalPrice = listingType === 'free' ? 0 : price.trim() === '' ? 0 : Number(price);
     if (!Number.isFinite(finalPrice) || finalPrice < 0 || !Number.isInteger(finalPrice)) {
       showToast('error', 'Érvénytelen ár', 'Adj meg egész forintösszeget (üresen hagyva ingyenes).');
       return;
@@ -305,8 +314,9 @@ export default function CreateListingPage() {
       contact_email: contactEmail.trim() || null,
       images: imageUrls,
       video_url: videoUrl || null,
-      negotiable,
+      negotiable: listingType === 'regular' ? negotiable : false,
       delivery_options: selectedDelivery,
+      listing_type: listingType,
     };
 
     let { data, error } = await supabase
@@ -314,21 +324,25 @@ export default function CreateListingPage() {
       .insert({
         ...baseRow,
         settlement: settlement?.name ?? (locationCity.trim() || null),
-        latitude: settlement?.lat ?? null,
-        longitude: settlement?.lng ?? null,
+        lat: settlement?.lat ?? null,
+        lng: settlement?.lng ?? null,
       })
       .select()
       .single();
 
     // Ha a távolságkeresés oszlopai még nincsenek az adatbázisban, azok nélkül is menjen fel a hirdetés.
-    if (error && /settlement|latitude|longitude|column|schema cache/i.test(error.message || '')) {
+    // A listing_type viszont nem hagyható el: közösségi típus sima hirdetésként félrevezető lenne.
+    if (error && /settlement|\blat\b|\blng\b|column|schema cache/i.test(error.message || '') && !/listing_type/i.test(error.message || '')) {
       const retry = await supabase.from('listings').insert(baseRow).select().single();
       data = retry.data;
       error = retry.error;
     }
 
     if (error) {
-      showToast('error', 'Nem sikerült közzétenni', 'Kérjük, ellenőrizd az adatokat, és próbáld újra.');
+      const typeNotActive = isCommunityType(listingType) && /listing_type|check constraint/i.test(error.message || '');
+      showToast('error', 'Nem sikerült közzétenni', typeNotActive
+        ? 'Ez a közösségi hirdetéstípus még nem aktív az adatbázisban. Add fel sima hirdetésként, vagy próbáld újra később.'
+        : 'Kérjük, ellenőrizd az adatokat, és próbáld újra.');
     } else if (data) {
       markChecklistItem('createdListing');
       navigate(`/listing/${data.id}`);
@@ -439,6 +453,34 @@ export default function CreateListingPage() {
       )}
 
       <form onSubmit={handleSubmit} className="space-y-6 glass rounded-3xl p-6">
+        {/* Listing type: regular + community */}
+        <div>
+          <span className="block text-sm font-medium text-zinc-300 mb-2">Mit adsz fel?</span>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Hirdetéstípus">
+            <button
+              type="button"
+              aria-pressed={listingType === 'regular'}
+              onClick={() => setListingType('regular')}
+              className={`rounded-full px-4 py-2 text-sm font-semibold transition-all ${listingType === 'regular' ? 'bg-[#7a1f2b] text-white' : 'glass-pill text-zinc-400'}`}
+            >
+              Eladó hirdetés
+            </button>
+            {COMMUNITY_TYPES.map((meta) => (
+              <button
+                key={meta.type}
+                type="button"
+                aria-pressed={listingType === meta.type}
+                onClick={() => setListingType(meta.type)}
+                className={`rounded-full px-4 py-2 text-sm font-semibold transition-all ${listingType === meta.type ? 'bg-[#7a1f2b] text-white' : 'glass-pill text-zinc-400'}`}
+              >
+                {meta.label}
+              </button>
+            ))}
+          </div>
+          {communityMeta && (
+            <p className="mt-2 text-sm text-zinc-500">{communityMeta.description} {communityMeta.priceHint}</p>
+          )}
+        </div>
         {/* Image Upload */}
         <div>
           <label className="block text-sm font-medium text-zinc-300 mb-2">
@@ -509,7 +551,7 @@ export default function CreateListingPage() {
         <div>
           <label htmlFor="create-title" className="block text-sm font-medium text-zinc-300 mb-1.5">
             <Tag className="w-4 h-4 inline mr-1" />
-            Termék neve
+            {communityMeta ? 'Cím' : 'Termék neve'}
           </label>
           <input
             type="text"
@@ -518,7 +560,7 @@ export default function CreateListingPage() {
             required
             maxLength={100}
             className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none transition-all"
-            placeholder="pl. iPhone 15 Pro Max 256GB"
+            placeholder={communityMeta?.titlePlaceholder ?? 'pl. iPhone 15 Pro Max 256GB'}
           />
         </div>
 
@@ -533,7 +575,7 @@ export default function CreateListingPage() {
             onChange={(e) => setDescription(e.target.value)}
             rows={4}
             className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none resize-none transition-all"
-            placeholder="Írd le a termék állapotát, tartozékait…"
+            placeholder={communityMeta?.descriptionPlaceholder ?? 'Írd le a termék állapotát, tartozékait…'}
           />
         </div>
 
@@ -549,9 +591,10 @@ export default function CreateListingPage() {
             onChange={(e) => setPrice(e.target.value)}
             min="0"
             className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none transition-all"
-            placeholder="0 — ha ingyen adod oda, hagyd üresen"
+            placeholder={listingType === 'free' ? 'Ingyenes — az ár automatikusan 0 Ft' : communityMeta ? communityMeta.priceHint : '0 — ha ingyen adod oda, hagyd üresen'}
+            disabled={listingType === 'free'}
           />
-          {(price === '' || price === '0') && (
+          {listingType === 'regular' && (price === '' || price === '0') && (
             <div className="mt-2 flex items-start gap-2.5 px-3.5 py-3 bg-[#7a1f2b]/8 border border-[#7a1f2b]/20 rounded-xl">
               <Gift className="w-4 h-4 text-[#7a1f2b] flex-shrink-0 mt-0.5" />
               <p className="text-xs text-[#5f1620] leading-relaxed">
@@ -653,11 +696,18 @@ export default function CreateListingPage() {
               type="text"
               value={locationCity}
               onChange={(e) => setLocationCity(e.target.value)}
-              placeholder="Város / falu / kerület (opcionális)"
+              placeholder="Település (pl. Kesztölc) — ez alapján működik a távolságkeresés"
               className="w-full pl-10 pr-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none transition-all text-sm"
               maxLength={80}
+              list="piacpro-settlements"
             />
+            <datalist id="piacpro-settlements">
+              {SETTLEMENTS.map((settlement) => (
+                <option key={settlement.name} value={settlement.name} />
+              ))}
+            </datalist>
           </div>
+          <p className="text-xs text-zinc-600">Csak a települést add meg, pontos lakcímet ne. A térképen településszintű pont jelenik meg.</p>
         </div>
 
         {/* Delivery Options */}
@@ -769,9 +819,11 @@ export default function CreateListingPage() {
           disabled={loading || uploading || uploadingVideo || aiLoading || !title.trim()}
           className="w-full py-3 glass-pill-active text-white font-semibold rounded-xl transition-all hover:scale-[1.01] disabled:opacity-50"
         >
-          {loading ? 'Közzététel…' : 'Hirdetés közzététele'}
+          {loading ? 'Közzététel…' : communityMeta ? `${communityMeta.label} közzététele` : 'Hirdetés közzététele'}
         </button>
       </form>
+
+      <SafeMeetingCard settlement={locationCity.trim() || null} />
     </div>
   );
 }

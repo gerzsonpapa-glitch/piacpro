@@ -60,7 +60,7 @@ export default function CheckoutPage() {
     if (authLoading) return;
     if (!user) { navigate(`/login?next=${encodeURIComponent(`/checkout/${id}`)}`); return; }
     if (!id) return;
-    supabase.from('listings').select('*, seller:profiles(*)').eq('id', id).maybeSingle()
+    supabase.from('listings').select('*, seller:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at)').eq('id', id).maybeSingle()
       .then(({ data }) => {
         if (!data || data.status !== 'active') { setUnavailable(true); return; }
         if (data.seller_id === user.id) { navigate(`/listing/${id}`); return; }
@@ -270,18 +270,18 @@ export default function CheckoutPage() {
                     )}
                   </div>
                 </div>
-                {(listing.seller.phone || listing.seller.contact_email) && (
+                {(listing.phone || listing.contact_email) && (
                   <div className="mt-2 space-y-1">
-                    {listing.seller.phone && (
-                      <a href={`tel:${listing.seller.phone}`}
+                    {listing.phone && (
+                      <a href={`tel:${listing.phone}`}
                         className="flex items-center gap-2 text-xs text-zinc-400 hover:text-[#ffffff] transition-colors">
-                        <Phone className="w-3.5 h-3.5 text-[#7a1f2b]" />{listing.seller.phone}
+                        <Phone className="w-3.5 h-3.5 text-[#7a1f2b]" />{listing.phone}
                       </a>
                     )}
-                    {listing.seller.contact_email && (
-                      <a href={`mailto:${listing.seller.contact_email}`}
+                    {listing.contact_email && (
+                      <a href={`mailto:${listing.contact_email}`}
                         className="flex items-center gap-2 text-xs text-zinc-400 hover:text-[#ffffff] transition-colors">
-                        <Mail className="w-3.5 h-3.5 text-[#7a1f2b]" />{listing.seller.contact_email}
+                        <Mail className="w-3.5 h-3.5 text-[#7a1f2b]" />{listing.contact_email}
                       </a>
                     )}
                   </div>

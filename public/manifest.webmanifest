@@ -1,1 +1,60 @@
-{"background_color":"#f7f1e7","description":"Reklámmentes magyar közösségi piactér: hirdetések, aukciók, állások, helyi termelők és vállalkozások.","dir":"ltr","display":"standalone","icons":[{"purpose":"any","sizes":"192x192","src":"/icon-192.png","type":"image/png"},{"purpose":"any","sizes":"512x512","src":"/icon-512.png","type":"image/png"},{"purpose":"any","sizes":"any","src":"/favicon.svg","type":"image/svg+xml"}],"id":"/","lang":"hu","name":"PiacPro – Magyar közösségi piactér","scope":"/","short_name":"PiacPro","start_url":"/","theme_color":"#f7f1e7"}
+{
+  "name": "PiacPro – Magyar közösségi piactér",
+  "short_name": "PiacPro",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "dir": "ltr",
+  "lang": "hu",
+  "background_color": "#f7f1e7",
+  "theme_color": "#f7f1e7",
+  "description": "Reklámmentes magyar közösségi piactér: hirdetések, aukciók, állások, helyi termelők és vállalkozások.",
+  "categories": [
+    "shopping",
+    "social",
+    "productivity"
+  ],
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Hirdetések",
+      "url": "/search",
+      "description": "Hirdetések böngészése"
+    },
+    {
+      "name": "Hirdetés feladása",
+      "url": "/create",
+      "description": "Új hirdetés feladása"
+    },
+    {
+      "name": "Állások",
+      "url": "/jobs",
+      "description": "Álláshirdetések és álláskeresők"
+    },
+    {
+      "name": "Ötletfal",
+      "url": "/otletfal",
+      "description": "Ötletek és visszajelzések"
+    }
+  ]
+}

@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- Statikus tartalék lista. Élesben a /sitemap.xml a Vercel-átirányításon át
+     a Supabase "sitemap" Edge Function dinamikus listáját adja (hirdetések,
+     aukciók, termelők, vállalkozások). A két statikus listát tartsd szinkronban:
+     itt és supabase/functions/sitemap/index.ts STATIC_PAGES részében.
+     Rejtett modul (bolt/adomány/fórum/védelem) szándékosan nincs benne. -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://piacpro.hu/</loc>

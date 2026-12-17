@@ -3,6 +3,7 @@ import { Lock, Eye, EyeOff, CheckCircle } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useRouter } from '../lib/router';
 import PiacLogo from '../components/PiacLogo';
+import { translateMessage } from '../lib/hu';
 
 export default function ResetPasswordPage() {
   const { navigate } = useRouter();
@@ -13,17 +14,17 @@ export default function ResetPasswordPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
+  const [hasSession, setHasSession] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
       const hash = window.location.hash;
-      if (hash.includes('type=recovery') || hash.includes('access_token')) {
-        const { data, error: sessionError } = await supabase.auth.getSession();
-        if (!cancelled && (sessionError || !data.session)) setError('A visszaállító link lejárt vagy érvénytelen. Kérj új linket a bejelentkezés oldalon.');
-      } else {
-        const { data } = await supabase.auth.getSession();
-        if (!cancelled && !data.session) setError('A visszaállító link lejárt vagy érvénytelen. Kérj új linket a bejelentkezés oldalon.');
+      const { data, error: sessionError } = await supabase.auth.getSession();
+      const ok = !sessionError && !!data.session && (hash.includes('type=recovery') || hash.includes('access_token') || !!data.session);
+      if (!cancelled) {
+        setHasSession(Boolean(data.session));
+        if (!ok) setError('A visszaállító link lejárt vagy érvénytelen. Kérj új linket a bejelentkezés oldalon.');
       }
       if (!cancelled) setReady(true);
     })();
@@ -33,8 +34,10 @@ export default function ResetPasswordPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError('');
-    if (password.length < 6) {
-      setError('A jelszó legalább 6 karakter legyen.');
+    if (loading) return;
+    if (!hasSession) { setError('A visszaállító link lejárt vagy érvénytelen. Kérj új linket a bejelentkezés oldalon.'); return; }
+    if (password.length < 10) {
+      setError('A jelszó legalább 10 karakter legyen, mint regisztrációkor.');
       return;
     }
     if (password !== confirm) {
@@ -45,10 +48,12 @@ export default function ResetPasswordPage() {
     const { error: updateError } = await supabase.auth.updateUser({ password });
     setLoading(false);
     if (updateError) {
-      setError('Nem sikerült frissíteni a jelszót. Kérj új linket a bejelentkezés oldalon.');
+      setError(translateMessage((updateError as { code?: string }).code || updateError.message));
       return;
     }
     setSuccess(true);
+    // A recovery munkamenet ne maradjon bejelentkezve a gépen.
+    await supabase.auth.signOut();
     window.setTimeout(() => navigate('/login'), 2500);
   }
 
@@ -85,7 +90,7 @@ export default function ResetPasswordPage() {
             <div className="relative">
               <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
               <input
-                id="reset-new-password" minLength={6}
+                id="reset-new-password" minLength={10}
                 type={showPassword ? 'text' : 'password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -109,7 +114,7 @@ export default function ResetPasswordPage() {
             <div className="relative">
               <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
               <input
-                id="reset-confirm-password" minLength={6}
+                id="reset-confirm-password" minLength={10}
                 type={showPassword ? 'text' : 'password'}
                 value={confirm}
                 onChange={(e) => setConfirm(e.target.value)}
@@ -124,7 +129,7 @@ export default function ResetPasswordPage() {
 
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || !hasSession}
             className="w-full py-3 rounded-xl font-bold text-sm text-white bg-[#7a1f2b] hover:bg-[#5f1620] disabled:opacity-60"
           >
             {loading ? 'Mentés…' : 'Jelszó mentése'}

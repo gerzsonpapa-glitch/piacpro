@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useRouter } from '../lib/router';
 import { supabase } from '../lib/supabase';
 import { Mail, Lock, Eye, EyeOff, ArrowLeft, CheckCircle } from 'lucide-react';
 import PiacLogo from '../components/PiacLogo';
+import { translateMessage } from '../lib/hu';
 
 type View = 'login' | 'forgot' | 'forgot-sent';
 
@@ -17,13 +18,19 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
+  useEffect(() => { if (cooldown <= 0) return; const t = setInterval(() => setCooldown((c) => Math.max(0, c - 1)), 1000); return () => clearInterval(t); }, [cooldown > 0]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (loading || cooldown > 0) return;
     setError('');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { setError('Adj meg érvényes e-mail-címet.'); return; }
+    if (!password) { setError('Add meg a jelszavad.'); return; }
     setLoading(true);
     const { error } = await signIn(email.trim(), password);
     if (error) {
+      if (/túl sok|60 másodperc/i.test(error)) setCooldown(60);
       setError(error);
       setLoading(false);
     } else {
@@ -34,17 +41,24 @@ export default function LoginPage() {
 
   async function handleForgotSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (loading || cooldown > 0) return;
     setError('');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(resetEmail.trim())) { setError('Adj meg érvényes e-mail-címet.'); return; }
     setLoading(true);
-    const { error } = await supabase.auth.resetPasswordForEmail(resetEmail.trim(), {
+    const { error } = await supabase.auth.resetPasswordForEmail(resetEmail.trim().toLowerCase(), {
       redirectTo: `${window.location.origin}/reset-password`,
     });
     setLoading(false);
-    if (error) {
-      setError('Hiba történt. Ellenőrizd az e-mail-címet.');
-    } else {
-      setView('forgot-sent');
+    // Rate-limitnél pontos visszajelzés + cooldown; más hibánál nem áruljuk
+    // el, létezik-e fiók a címhez (fiók-felderítés ellen), ezért ugyanaz a
+    // „ha van fiók, küldtük” képernyő jelenik meg.
+    if (error && /rate|too many|429|60 seconds/i.test(`${(error as { code?: string }).code || ''} ${error.message}`)) {
+      setCooldown(60);
+      setError(translateMessage(error.message));
+      return;
     }
+    setCooldown(60);
+    setView('forgot-sent');
   }
 
   if (view === 'forgot-sent') {
@@ -111,10 +125,10 @@ export default function LoginPage() {
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || cooldown > 0}
               className="w-full py-3 bg-[#7a1f2b] hover:bg-[#5f1620] text-white font-semibold rounded-xl transition-all hover:scale-[1.01] disabled:opacity-50"
             >
-              {loading ? 'Küldés…' : 'Jelszó-visszaállítás küldése'}
+              {loading ? 'Küldés…' : cooldown > 0 ? `Várj ${cooldown} mp-et` : 'Jelszó-visszaállítás küldése'}
             </button>
           </form>
 
@@ -201,10 +215,10 @@ export default function LoginPage() {
 
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || cooldown > 0}
             className="w-full py-3 bg-[#7a1f2b] hover:bg-[#5f1620] text-white font-semibold rounded-xl transition-all hover:scale-[1.01] disabled:opacity-50"
           >
-            {loading ? 'Bejelentkezés…' : 'Bejelentkezés'}
+            {loading ? 'Bejelentkezés…' : cooldown > 0 ? `Várj ${cooldown} mp-et` : 'Bejelentkezés'}
           </button>
         </form>
 

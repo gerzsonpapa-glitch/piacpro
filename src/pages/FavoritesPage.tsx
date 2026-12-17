@@ -29,9 +29,9 @@ export default function FavoritesPage() {
       .from('favorites').select('listing_id, created_at')
       .eq('user_id', user!.id).order('created_at', { ascending: false });
     if (favError) { setError('A kedvencek betöltése nem sikerült. Kérjük, próbáld újra.'); setLoading(false); return; }
-    const ids = (favs || []).map((f: any) => f.listing_id).filter(Boolean);
+    const ids = [...new Set((favs || []).map((f: any) => f.listing_id).filter(Boolean))];
     if (!ids.length) { setListings([]); setLoading(false); return; }
-    const { data: rows, error: listingError } = await supabase.from('listings').select('*, seller:profiles(*)').in('id', ids).neq('status','deleted');
+    const { data: rows, error: listingError } = await supabase.from('listings').select('*, seller:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at)').in('id', ids).neq('status','deleted');
     if (listingError) { setError('A mentett hirdetések betöltése nem sikerült.'); setLoading(false); return; }
     const byId = new Map((rows || []).map((l: any) => [l.id, l]));
     setListings(ids.map((id: string) => byId.get(id)).filter(Boolean).map((l: any) => ({ ...l, is_favorited: true })));
@@ -44,7 +44,7 @@ export default function FavoritesPage() {
       <div className="text-center py-20 px-4">
         <div className="mx-auto mb-4 flex justify-center"><PiacLogo variant="icon" className="h-16 w-16 rounded-2xl object-cover" /></div>
         <p className="font-serif text-2xl text-[#211d1a]">Jelentkezz be a kedvenceid megtekintéséhez</p>
-        <button type="button" onClick={() => navigate('/login')} className="mt-5 rounded-full bg-[#7a1f2b] px-6 py-3 font-bold text-white">Bejelentkezés</button>
+        <button type="button" onClick={() => navigate('/login?next=/favorites')} className="mt-5 rounded-full bg-[#7a1f2b] px-6 py-3 font-bold text-white">Bejelentkezés</button>
       </div>
     );
   }

@@ -103,23 +103,23 @@ function GuideAccordion({ title, content }: { title: string; content: string }) 
   const [open, setOpen] = useState(false);
   const panelId = useId();
   return (
-    <div className="border-b border-white/5 last:border-0">
+    <div className="border-b border-[#e3d5bd] last:border-0">
       <h3>
         <button
           type="button"
           onClick={() => setOpen(!open)}
           aria-expanded={open}
           aria-controls={panelId}
-          className="w-full flex items-center justify-between py-3 text-left text-sm text-zinc-300 hover:text-zinc-100 transition-colors"
+          className="flex min-h-[44px] w-full items-center justify-between rounded-lg py-3 text-left text-sm text-[#4a4239] hover:text-[#7a1f2b] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]"
         >
           <span className="font-medium pr-4">{title}</span>
           {open
-            ? <ChevronUp className="w-4 h-4 text-zinc-500 flex-shrink-0" aria-hidden="true" />
-            : <ChevronDown className="w-4 h-4 text-zinc-500 flex-shrink-0" aria-hidden="true" />}
+            ? <ChevronUp className="w-4 h-4 text-[#6b5f52] flex-shrink-0" aria-hidden="true" />
+            : <ChevronDown className="w-4 h-4 text-[#6b5f52] flex-shrink-0" aria-hidden="true" />}
         </button>
       </h3>
       {open && (
-        <p id={panelId} className="pb-4 text-xs text-zinc-500 leading-relaxed">{content}</p>
+        <p id={panelId} className="pb-4 text-xs text-[#6b5f52] leading-relaxed">{content}</p>
       )}
     </div>
   );
@@ -138,8 +138,8 @@ export default function Footer() {
       {/* Guide section toggle banner */}
       <div className="border-b border-[#e3d5bd] bg-[#f7f1e7]">
         <div className="max-w-7xl mx-auto px-4 py-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-start sm:items-center gap-2 text-zinc-400 text-sm min-w-0">
-            <ScrollText className="w-4 h-4 text-[#7a1f2b] flex-shrink-0 mt-0.5 sm:mt-0" />
+          <div className="flex items-start sm:items-center gap-2 text-[#5c5145] text-sm min-w-0">
+            <ScrollText aria-hidden="true" className="w-4 h-4 text-[#7a1f2b] flex-shrink-0 mt-0.5 sm:mt-0" />
             <span className="leading-snug">Útmutató és funkciók — hogyan használd a PiacPrót?</span>
           </div>
           <button
@@ -147,7 +147,7 @@ export default function Footer() {
             onClick={() => setShowGuide(!showGuide)}
             aria-expanded={showGuide}
             aria-controls={guideId}
-            className="flex items-center justify-center gap-1.5 text-xs text-zinc-500 hover:text-zinc-300 transition-colors min-h-[44px] sm:min-h-0 self-start sm:self-auto"
+            className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-[#5c5145] hover:text-[#7a1f2b] transition-colors self-start sm:self-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]"
           >
             {showGuide ? 'Útmutató bezárása' : 'Útmutató megnyitása'}
             {showGuide
@@ -164,8 +164,8 @@ export default function Footer() {
 
             {/* Feature overview */}
             <div>
-              <h2 className="text-base font-bold text-zinc-100 mb-6 flex items-center gap-2">
-                <Zap className="w-5 h-5 text-[#7a1f2b]" />
+              <h2 className="text-base font-bold text-[#211d1a] mb-6 flex items-center gap-2">
+                <Zap aria-hidden="true" className="w-5 h-5 text-[#7a1f2b]" />
                 A platform funkciói
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -173,14 +173,14 @@ export default function Footer() {
                   <div key={f.title} className="glass rounded-2xl p-4 space-y-3">
                     <div className="flex items-center gap-2">
                       <div className="w-8 h-8 glass-bubble rounded-xl flex items-center justify-center flex-shrink-0">
-                        <f.icon className={`w-4 h-4 ${f.color}`} />
+                        <f.icon aria-hidden="true" className={`w-4 h-4 ${f.color}`} />
                       </div>
                       <h3 className={`font-semibold text-sm ${f.color}`}>{f.title}</h3>
                     </div>
                     <ul className="space-y-1.5">
                       {f.points.map((p) => (
-                        <li key={p} className="flex items-start gap-2 text-xs text-zinc-500">
-                          <CheckCircle className="w-3 h-3 text-zinc-600 mt-0.5 flex-shrink-0" />
+                        <li key={p} className="flex items-start gap-2 text-xs text-[#6b5f52]">
+                          <CheckCircle aria-hidden="true" className="w-3 h-3 text-[#5c5145] mt-0.5 flex-shrink-0" />
                           {p}
                         </li>
                       ))}
@@ -192,11 +192,11 @@ export default function Footer() {
 
             {/* Rank system */}
             <div>
-              <h2 className="text-base font-bold text-zinc-100 mb-2 flex items-center gap-2">
-                <TrendingUp className="w-5 h-5 text-[#7a1f2b]" />
+              <h2 className="text-base font-bold text-[#211d1a] mb-2 flex items-center gap-2">
+                <TrendingUp aria-hidden="true" className="w-5 h-5 text-[#7a1f2b]" />
                 Rangrendszer
               </h2>
-              <p className="text-zinc-500 text-xs mb-5">A nyilvános rang a sikeres eladások és értékelések alapján számolódik, és mindenhol ugyanaz látszik.</p>
+              <p className="text-[#6b5f52] text-xs mb-5">A nyilvános rang a sikeres eladások és értékelések alapján számolódik, és mindenhol ugyanaz látszik.</p>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
                 {RANK_LEVELS.map((r) => (
                   <div key={r.level} className={`rounded-2xl p-4 border ${r.bg} ${r.border} space-y-2`}>
@@ -204,7 +204,7 @@ export default function Footer() {
                       <span className={`text-lg font-bold ${r.color}`}>{r.level}</span>
                       <span className={`text-sm font-semibold ${r.color}`}>{r.title}</span>
                     </div>
-                    <p className="text-xs text-zinc-500 leading-relaxed">{r.desc}</p>
+                    <p className="text-xs text-[#6b5f52] leading-relaxed">{r.desc}</p>
                     <p className={`text-[10px] font-medium ${r.color} opacity-70`}>{r.req}</p>
                   </div>
                 ))}
@@ -214,25 +214,25 @@ export default function Footer() {
             {/* AI feature note */}
             <div className="flex items-start gap-4 glass rounded-2xl p-5">
               <div className="w-10 h-10 bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 rounded-xl flex items-center justify-center flex-shrink-0">
-                <Sparkles className="w-5 h-5 text-[#7a1f2b]" />
+                <Sparkles aria-hidden="true" className="w-5 h-5 text-[#7a1f2b]" />
               </div>
               <div>
-                <h3 className="font-semibold text-zinc-100 text-sm mb-1">AI-hirdetésasszisztens</h3>
-                <p className="text-zinc-500 text-xs leading-relaxed">
+                <h3 className="font-semibold text-[#211d1a] text-sm mb-1">AI-hirdetésasszisztens</h3>
+                <p className="text-[#6b5f52] text-xs leading-relaxed">
                   Tölts fel képeket vagy írj pár szót a termékről — az AI automatikusan megírja a hirdetés szövegét, becsüli az árat és ajánl kategóriát.
                   Legalább <span className="text-[#7a1f2b] font-medium">90 napos fiókkal</span> vagy admin által adott AI-joggal érhető el.
                 </p>
               </div>
               <div className="flex-shrink-0 flex items-center gap-1.5 px-3 py-1.5 bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 rounded-xl">
-                <Lock className="w-3.5 h-3.5 text-[#7a1f2b]" />
+                <Lock aria-hidden="true" className="w-3.5 h-3.5 text-[#7a1f2b]" />
                 <span className="text-[#7a1f2b] text-xs font-medium">90 nap+</span>
               </div>
             </div>
 
             {/* FAQ */}
             <div>
-              <h2 className="text-base font-bold text-zinc-100 mb-4 flex items-center gap-2">
-                <Package className="w-5 h-5 text-[#7a1f2b]" />
+              <h2 className="text-base font-bold text-[#211d1a] mb-4 flex items-center gap-2">
+                <Package aria-hidden="true" className="w-5 h-5 text-[#7a1f2b]" />
                 Gyakran ismételt kérdések
               </h2>
               <div className="glass rounded-2xl px-5">
@@ -251,10 +251,10 @@ export default function Footer() {
         <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8 mb-8">
           {/* Brand */}
           <div className="col-span-2 sm:col-span-1">
-            <Link to="/" onClick={closeGuide} aria-label="PiacPro főoldal" className="mb-3 inline-block hover:opacity-80 transition-opacity">
-              <PiacLogo alt="" className="h-20 w-auto max-w-[190px] object-contain" />
+            <Link to="/" onClick={closeGuide} aria-label="PiacPro főoldal" className="mb-3 inline-block rounded-xl hover:opacity-80 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
+              <PiacLogo alt="" loading="lazy" className="h-20 w-auto max-w-[190px] object-contain" />
             </Link>
-            <PiacEditable editKey="footer.tagline" as="p" className="text-zinc-500 text-sm leading-relaxed">
+            <PiacEditable editKey="footer.tagline" as="p" className="text-[#6b5f52] text-sm leading-relaxed">
               {config.footer.tagline}
             </PiacEditable>
             <div className="mt-3 flex flex-wrap gap-1.5">
@@ -263,8 +263,8 @@ export default function Footer() {
                 { icon: Award, text: 'Rangok' },
                 { icon: Shield, text: 'Moderálás' },
               ].map(({ icon: Icon, text }) => (
-                <span key={text} className="flex items-center gap-1 text-[10px] text-zinc-600 bg-white/4 px-2 py-1 rounded-lg">
-                  <Icon className="w-2.5 h-2.5 text-[#7a1f2b]" />{text}
+                <span key={text} className="flex items-center gap-1 text-[10px] text-[#5c5145] bg-[#f3e7cf] px-2 py-1 rounded-lg">
+                  <Icon aria-hidden="true" className="w-2.5 h-2.5 text-[#7a1f2b]" />{text}
                 </span>
               ))}
             </div>
@@ -272,7 +272,7 @@ export default function Footer() {
 
           {/* Platform */}
           <div>
-            <h2 className="text-xs font-semibold uppercase tracking-widest text-zinc-600 mb-3">Platform</h2>
+            <h2 className="text-xs font-semibold uppercase tracking-widest text-[#5c5145] mb-3">Platform</h2>
             <ul className="space-y-2">
               {[
                 { label: 'Hirdetések', path: '/search', icon: Search },
@@ -285,8 +285,8 @@ export default function Footer() {
               ].map((item) => (
                 <li key={item.path}>
                   <Link to={item.path} onClick={closeGuide}
-                    className="flex w-full items-center gap-1.5 text-left text-[#4a4239] hover:text-[#7a1f2b] text-sm transition-colors">
-                    <item.icon className="w-3.5 h-3.5 text-zinc-500" aria-hidden="true" />
+                    className="flex min-h-[36px] w-full items-center gap-1.5 rounded-lg text-left text-[#4a4239] hover:text-[#7a1f2b] text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]">
+                    <item.icon className="w-3.5 h-3.5 text-[#6b5f52]" aria-hidden="true" />
                     {item.label}
                   </Link>
                 </li>
@@ -296,35 +296,35 @@ export default function Footer() {
 
           {/* Legal & Info */}
           <div>
-            <h2 className="text-xs font-semibold uppercase tracking-widest text-zinc-600 mb-3">Információ</h2>
+            <h2 className="text-xs font-semibold uppercase tracking-widest text-[#5c5145] mb-3">Információ</h2>
             <ul className="space-y-2">
               <li>
                 <Link to="/rules" onClick={closeGuide}
-                  className="flex w-full items-center gap-1.5 text-left text-[#4a4239] hover:text-[#7a1f2b] text-sm transition-colors">
+                  className="flex min-h-[36px] w-full items-center gap-1.5 rounded-lg text-left text-[#4a4239] hover:text-[#7a1f2b] text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]">
                   <ScrollText className="w-3.5 h-3.5" aria-hidden="true" />Felhasználási szabályzat
                 </Link>
               </li>
               <li>
                 <Link to="/adatvedelem" onClick={closeGuide}
-                  className="flex w-full items-center gap-1.5 text-left text-[#4a4239] hover:text-[#7a1f2b] text-sm transition-colors">
+                  className="flex min-h-[36px] w-full items-center gap-1.5 rounded-lg text-left text-[#4a4239] hover:text-[#7a1f2b] text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]">
                   <Shield className="w-3.5 h-3.5" aria-hidden="true" />Adatvédelem
                 </Link>
               </li>
               <li>
                 <Link to="/hogyan-mukodik" onClick={closeGuide}
-                  className="flex w-full items-center gap-1.5 text-left text-[#4a4239] hover:text-[#7a1f2b] text-sm transition-colors">
+                  className="flex min-h-[36px] w-full items-center gap-1.5 rounded-lg text-left text-[#4a4239] hover:text-[#7a1f2b] text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]">
                   <ScrollText className="w-3.5 h-3.5" aria-hidden="true" />Hogyan működik?
                 </Link>
               </li>
               <li>
                 <Link to="/otletfal" onClick={closeGuide}
-                  className="flex w-full items-center gap-1.5 text-left text-[#4a4239] hover:text-[#7a1f2b] text-sm transition-colors">
+                  className="flex min-h-[36px] w-full items-center gap-1.5 rounded-lg text-left text-[#4a4239] hover:text-[#7a1f2b] text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]">
                   <Lightbulb className="w-3.5 h-3.5" aria-hidden="true" />Ötletfal
                 </Link>
               </li>
               <li>
                 <button type="button" onClick={() => setShowGuide(true)} aria-expanded={showGuide} aria-controls={guideId}
-                  className="flex w-full items-center gap-1.5 text-left text-[#4a4239] hover:text-[#7a1f2b] text-sm transition-colors">
+                  className="flex min-h-[36px] w-full items-center gap-1.5 rounded-lg text-left text-[#4a4239] hover:text-[#7a1f2b] text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]">
                   <ScrollText className="w-3.5 h-3.5" aria-hidden="true" />Használati útmutató
                 </button>
               </li>
@@ -332,7 +332,7 @@ export default function Footer() {
 
             {/* Rank mini overview */}
             <div className="mt-4">
-              <p className="text-xs font-semibold uppercase tracking-widest text-zinc-600 mb-2">Rangok</p>
+              <p className="text-xs font-semibold uppercase tracking-widest text-[#5c5145] mb-2">Rangok</p>
               <div className="space-y-1">
                 {RANK_LEVELS.map((r) => (
                   <div key={r.level} className="flex items-center gap-2">
@@ -346,27 +346,27 @@ export default function Footer() {
 
           {/* Contact */}
           <div>
-            <h2 className="text-xs font-semibold uppercase tracking-widest text-zinc-600 mb-3">Kapcsolat</h2>
+            <h2 className="text-xs font-semibold uppercase tracking-widest text-[#5c5145] mb-3">Kapcsolat</h2>
             <ul className="space-y-2.5">
               <li>
                 <a href="mailto:support@piacpro.hu"
-                  className="flex items-center gap-1.5 text-zinc-500 hover:text-zinc-300 text-sm transition-colors">
+                  className="flex min-h-[36px] items-center gap-1.5 rounded-lg text-[#5c5145] hover:text-[#7a1f2b] text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]">
                   <Mail className="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true" />support@piacpro.hu
                 </a>
               </li>
               <li className="pt-1">
-                <p className="text-xs font-semibold uppercase tracking-widest text-zinc-600 mb-2">Facebook csoportok</p>
+                <p className="text-xs font-semibold uppercase tracking-widest text-[#5c5145] mb-2">Facebook csoportok</p>
                 <ul className="space-y-1.5">
                   <li>
                     <a href="https://www.facebook.com/groups/391889140975247" target="_blank" rel="noopener noreferrer"
-                      className="flex items-center gap-1.5 text-zinc-500 hover:text-[#7a1f2b] text-sm transition-colors">
+                      className="flex min-h-[36px] items-center gap-1.5 rounded-lg text-[#5c5145] hover:text-[#7a1f2b] text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]">
                       <Users className="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true" />
                       <span>Esztergom és környéke adok-veszek<span className="sr-only"> (új lapon nyílik)</span></span>
                     </a>
                   </li>
                   <li>
                     <a href="https://www.facebook.com/groups/175432696584567" target="_blank" rel="noopener noreferrer"
-                      className="flex items-center gap-1.5 text-zinc-500 hover:text-[#7a1f2b] text-sm transition-colors">
+                      className="flex min-h-[36px] items-center gap-1.5 rounded-lg text-[#5c5145] hover:text-[#7a1f2b] text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]">
                       <Users className="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true" />
                       <span>Állás hírdetés (Komárom-Esztergom)<span className="sr-only"> (új lapon nyílik)</span></span>
                     </a>
@@ -377,10 +377,10 @@ export default function Footer() {
           </div>
         </div>
 
-        <div className="border-t border-white/5 pt-6 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <p className="text-zinc-600 text-xs">© {new Date().getFullYear()} PiacPro. Minden jog fenntartva.</p>
-          <p className="text-zinc-700 text-xs flex items-center gap-1">
-            Készült <Heart className="w-3 h-3 text-red-500/60" aria-hidden="true" /> Magyarországon
+        <div className="border-t border-[#e3d5bd] pt-6 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <p className="text-[#5c5145] text-xs">© {new Date().getFullYear()} PiacPro. Minden jog fenntartva.</p>
+          <p className="text-[#5c5145] text-xs flex items-center gap-1">
+            Készült <Heart className="w-3 h-3 text-[#7a1f2b]" aria-hidden="true" /> Magyarországon
           </p>
         </div>
       </div>

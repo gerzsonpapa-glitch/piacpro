@@ -212,7 +212,7 @@ export default function AuctionsPage() {
   const fetchAuctions = useCallback(async () => {
     const { data, error } = await supabase
       .from('listings')
-      .select('*, seller:profiles(*), auction:auctions(*)')
+      .select('*, seller:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at), auction:auctions(*)')
       .eq('listing_type', 'auction')
       .neq('status', 'deleted')
       .order('created_at', { ascending: false });

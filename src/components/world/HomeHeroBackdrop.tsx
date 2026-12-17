@@ -23,6 +23,7 @@ export default function HomeHeroBackdrop() {
             className="home-hero-backdrop-media"
             style={{ filter: `brightness(${brightness}) saturate(${saturation})` }}
             decoding="async"
+            fetchPriority="high"
           />
         </picture>
         <div className="home-hero-backdrop-vignette" />

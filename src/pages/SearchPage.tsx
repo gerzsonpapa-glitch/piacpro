@@ -7,13 +7,23 @@ import { useRouter } from '../lib/router';
 import { useAuth } from '../contexts/AuthContext';
 import {
   Search, SlidersHorizontal, X, MapPin, ChevronDown, Plus,
-  Tag, Package, Navigation
+  Tag, Package, Navigation, BookmarkPlus, BellRing, Map as MapIcon, LayoutGrid
 } from 'lucide-react';
 import { useSEO, SEO_PAGES } from '../lib/seo';
 import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
 import { SETTLEMENTS, distanceKm, findSettlement } from '../lib/settlements';
 import { hungarianCategoryLabel } from '../lib/categoryLabels';
 import PiacLogo from '../components/PiacLogo';
+import MapSearch from '../components/MapSearch';
+import { COMMUNITY_TYPES, listingPoint } from '../lib/community';
+import { addPriceAlert, addSavedSearch, checkPriceAlerts } from '../lib/savedSearch';
+
+const TYPE_FILTERS = [
+  { value: '', label: 'Minden' },
+  { value: 'regular', label: 'Hirdetések' },
+  { value: 'community', label: 'Közösségi' },
+  ...COMMUNITY_TYPES.map((t) => ({ value: t.type, label: t.shortLabel })),
+];
 
 // ── Compact dropdown ──────────────────────────────────────────────────────────
 function CompactSelect({
@@ -197,6 +207,9 @@ export default function SearchPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [showFilters, setShowFilters] = useState(false);
+  const [typeFilter, setTypeFilter] = useState('');
+  const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
+  const [saveMessage, setSaveMessage] = useState('');
 
   useEffect(() => {
     const params = new URLSearchParams(search);
@@ -206,6 +219,9 @@ export default function SearchPage() {
     setNearSettlement(params.get('near') || '');
     const r = Number(params.get('radius') || 25); setRadiusKm([5, 10, 25, 50].includes(r) ? r : 25);
     setSortBy(params.get('sort') || 'newest');
+    const typeParam = params.get('type') || '';
+    setTypeFilter(TYPE_FILTERS.some((t) => t.value === typeParam) ? typeParam : '');
+    if (params.get('view') === 'map') setViewMode('map');
   }, [search]);
 
   useEffect(() => {
@@ -213,15 +229,22 @@ export default function SearchPage() {
       .then(({ data }) => setCategories(data || []));
   }, []);
 
-  useEffect(() => { const t=setTimeout(fetchListings,350); return ()=>clearTimeout(t); }, [query, categorySlug, locationFilter, nearSettlement, radiusKm, minPrice, maxPrice, sortBy, statusFilter]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const t=setTimeout(fetchListings,350); return ()=>clearTimeout(t); }, [query, categorySlug, locationFilter, nearSettlement, radiusKm, minPrice, maxPrice, sortBy, statusFilter, typeFilter]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function fetchListings() {
     setLoading(true);
     let dbQuery = supabase
       .from('listings')
-      .select('*, seller:profiles(*), auction:auctions(*)')
-      .eq('listing_type', 'regular')
+      .select('*, seller:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at), auction:auctions(*)')
       .neq('status', 'deleted');
+    // Típusszűrő: alapból sima + közösségi hirdetések (állás/aukció külön oldalon).
+    if (typeFilter === 'community') {
+      dbQuery = dbQuery.in('listing_type', COMMUNITY_TYPES.map((t) => t.type));
+    } else if (typeFilter) {
+      dbQuery = dbQuery.eq('listing_type', typeFilter);
+    } else {
+      dbQuery = dbQuery.in('listing_type', ['regular', ...COMMUNITY_TYPES.map((t) => t.type)]);
+    }
 
     if (statusFilter) dbQuery = dbQuery.eq('status', statusFilter);
     const safeQuery = query.trim().replace(/[%_,()]/g, ' '); if (safeQuery) dbQuery = dbQuery.or(`title.ilike.%${safeQuery}%,description.ilike.%${safeQuery}%`);
@@ -275,10 +298,44 @@ export default function SearchPage() {
 
   function clearFilters() {
     setQuery(''); setCategorySlug(''); setLocationFilter(''); setNearSettlement(''); setRadiusKm(25);
-    setMinPrice(''); setMaxPrice(''); setSortBy('newest'); setStatusFilter('active');
+    setMinPrice(''); setMaxPrice(''); setSortBy('newest'); setStatusFilter('active'); setTypeFilter('');
   }
 
-  const hasActiveFilters = query || categorySlug || locationFilter || nearSettlement || minPrice || maxPrice || statusFilter !== 'active';
+  const hasActiveFilters = query || categorySlug || locationFilter || nearSettlement || minPrice || maxPrice || typeFilter || statusFilter !== 'active';
+
+  async function handleSaveSearch() {
+    const { synced } = await addSavedSearch({
+      query, categorySlug, location: locationFilter, nearSettlement, radiusKm,
+      minPrice, maxPrice, listingType: typeFilter, notify: true,
+    }, user?.id);
+    setSaveMessage(synced
+      ? 'Keresés elmentve a fiókodba. A harang ikon alatt találod.'
+      : 'Keresés elmentve ezen az eszközön. A harang ikon alatt találod.');
+  }
+
+  async function handlePriceAlert() {
+    const target = Number(maxPrice);
+    if (!maxPrice || !Number.isFinite(target) || target <= 0) {
+      setSaveMessage('Árfigyeléshez add meg a „Max. ár” mezőben, milyen ár alatt szóljunk.');
+      setShowFilters(true);
+      return;
+    }
+    const { synced } = await addPriceAlert({
+      title: query.trim() ? `„${query.trim()}” ${target.toLocaleString('hu-HU')} Ft alatt` : `Hirdetés ${target.toLocaleString('hu-HU')} Ft alatt`,
+      query: query.trim(),
+      targetPrice: target,
+    }, user?.id);
+    setSaveMessage(synced
+      ? 'Árfigyelés beállítva a fiókodban.'
+      : 'Árfigyelés beállítva ezen az eszközön.');
+  }
+
+  const nearCenter = findSettlement(nearSettlement);
+  function listingDistance(listing: Listing): number | undefined {
+    if (!nearCenter) return undefined;
+    const point = listingPoint(listing);
+    return point ? distanceKm(nearCenter, point) : undefined;
+  }
 
   const selectedCountyLabel = locationFilter || '';
 
@@ -331,6 +388,67 @@ export default function SearchPage() {
           )}
         </button>
       </div>
+
+      {/* Community type filter */}
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Hirdetéstípus">
+        {TYPE_FILTERS.map(({ value, label }) => (
+          <button
+            key={value || 'all'}
+            type="button"
+            aria-pressed={typeFilter === value}
+            onClick={() => setTypeFilter(value)}
+            className={`rounded-full px-3.5 py-2 text-sm font-semibold transition-all ${
+              typeFilter === value ? 'bg-[#7a1f2b] text-white' : 'glass-pill text-zinc-400 hover:text-zinc-200'
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+        <span className="mx-1 hidden h-8 w-px bg-[#e3d5bd] sm:block" aria-hidden="true" />
+        <button
+          type="button"
+          aria-pressed={viewMode === 'list'}
+          onClick={() => setViewMode('list')}
+          className={`flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold ${viewMode === 'list' ? 'bg-[#7a1f2b] text-white' : 'glass-pill text-zinc-400'}`}
+        >
+          <LayoutGrid className="w-4 h-4" /> Lista
+        </button>
+        <button
+          type="button"
+          aria-pressed={viewMode === 'map'}
+          onClick={() => setViewMode('map')}
+          className={`flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold ${viewMode === 'map' ? 'bg-[#7a1f2b] text-white' : 'glass-pill text-zinc-400'}`}
+        >
+          <MapIcon className="w-4 h-4" /> Térkép
+        </button>
+        <button
+          type="button"
+          onClick={handleSaveSearch}
+          className="flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold glass-pill text-[#7a1f2b]"
+        >
+          <BookmarkPlus className="w-4 h-4" /> Keresés mentése
+        </button>
+        <button
+          type="button"
+          onClick={handlePriceAlert}
+          className="flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold glass-pill text-[#7a1f2b]"
+        >
+          <BellRing className="w-4 h-4" /> Árfigyelés
+        </button>
+      </div>
+      {!loading && checkPriceAlerts(listings).map(({ alert, listingId, listingTitle, price }) => (
+        <p key={alert.id} role="status" className="rounded-2xl px-4 py-3 text-sm font-medium" style={{ background: '#7a1f2b', color: '#fff' }}>
+          Árfigyelés teljesült: „{listingTitle}” most {price.toLocaleString('hu-HU')} Ft (célár: {alert.targetPrice.toLocaleString('hu-HU')} Ft).{' '}
+          <button type="button" onClick={() => navigate(`/listing/${listingId}`)} className="font-bold underline" style={{ background: 'transparent', color: '#fff' }}>
+            Megnézem
+          </button>
+        </p>
+      ))}
+      {saveMessage && (
+        <p role="status" className="rounded-2xl px-4 py-3 text-sm font-medium" style={{ background: '#f7f1e7', border: '1px solid #e3d5bd', color: '#5f1620' }}>
+          {saveMessage}
+        </p>
+      )}
 
       {/* Compact filter chips row */}
       <div className="flex flex-wrap gap-2 items-center">
@@ -471,6 +589,15 @@ export default function SearchPage() {
         </div>
       )}
 
+      {viewMode === 'map' && (
+        <MapSearch
+          listings={listings}
+          centerSettlement={nearSettlement}
+          radiusKm={radiusKm}
+          onSelectSettlement={(name) => setNearSettlement(name)}
+        />
+      )}
+
       {/* Results */}
       <div>
         <p role={error ? 'alert' : 'status'} className="text-sm text-zinc-500 mb-4">
@@ -498,7 +625,7 @@ export default function SearchPage() {
         ) : listings.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {listings.map((listing) => (
-              <ListingCard key={listing.id} listing={listing} />
+              <ListingCard key={listing.id} listing={listing} distanceKm={listingDistance(listing)} />
             ))}
           </div>
         ) : (

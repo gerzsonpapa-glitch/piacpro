@@ -11,6 +11,8 @@ import ListingCard from '../../components/ListingCard';
 import { useRouter } from '../../lib/router';
 import { useSEO, SEO_PAGES } from '../../lib/seo';
 import PiacLogo from '../../components/PiacLogo';
+import MapSearch from '../../components/MapSearch';
+import { COMMUNITY_TYPES } from '../../lib/community';
 
 /*
   PiacPro nyitóoldal — a jóváhagyott referenciakép szerint:
@@ -86,10 +88,10 @@ export default function HomePageClean() {
     let alive = true;
     (async () => {
       const [fresh, auctions, jobRows, producers] = await Promise.all([
-        supabase.from('listings').select('*, seller:profiles(*)')
-          .eq('status', 'active').eq('listing_type', 'regular')
+        supabase.from('listings').select('*, seller:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at)')
+          .eq('status', 'active').in('listing_type', ['regular', ...COMMUNITY_TYPES.map((t) => t.type)])
           .order('created_at', { ascending: false }).limit(4),
-        supabase.from('listings').select('*, seller:profiles(*), auction:auctions(*)')
+        supabase.from('listings').select('*, seller:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at), auction:auctions(*)')
           .eq('status', 'active').eq('listing_type', 'auction')
           .order('created_at', { ascending: false }).limit(1),
         supabase.from('jobs').select('*')
@@ -256,6 +258,41 @@ export default function HomePageClean() {
             <FolkMark size={20} />
           </button>
         </div>
+      </section>
+
+      <section className="mx-auto w-full max-w-[1280px] px-4 pb-4 pt-10 sm:px-6" aria-label="Közösségi hirdetések">
+        <SectionTitle action="Összes közösségi hirdetés" onAction={() => navigate('/search?type=community')}>
+          Közösségi sarok
+        </SectionTitle>
+        <p className="-mt-2 mb-5 max-w-2xl text-[15px]" style={{ color: '#6b5f52' }}>
+          Nem minden pénzről szól: adj oda ingyen, cserélj, kérj vagy ajánlj segítséget,
+          jelezd az elveszett kedvencet, vagy hirdess helyi eseményt.
+        </p>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          {COMMUNITY_TYPES.map((meta) => (
+            <div key={meta.type} className="flex flex-col rounded-3xl p-4" style={{ background: '#fffdf8', border: `1px solid ${LINE}` }}>
+              <span className="font-bold" style={{ fontFamily: SERIF, color: INK }}>{meta.label}</span>
+              <span className="mt-1 flex-1 text-[13px] leading-snug" style={{ color: '#6b5f52' }}>{meta.description}</span>
+              <span className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-sm font-bold">
+                <button type="button" onClick={() => navigate(`/search?type=${meta.type}`)} style={{ color: BURGUNDY, background: 'transparent', padding: 0 }}>
+                  Böngészem
+                </button>
+                <button type="button" onClick={() => navigate(`/create?type=${meta.type}`)} style={{ color: '#5f1620', background: 'transparent', padding: 0 }}>
+                  Feladom
+                </button>
+              </span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="mx-auto w-full max-w-[1280px] px-4 pb-4 pt-6 sm:px-6" aria-label="Térképes keresés">
+        <MapSearch
+          listings={listings}
+          centerSettlement={near}
+          radiusKm={25}
+          onSelectSettlement={(name) => navigate(`/search?near=${encodeURIComponent(name)}&radius=25&view=map`)}
+        />
       </section>
 
       <section className="mx-auto w-full max-w-[1280px] px-4 pb-4 pt-10 sm:px-6">

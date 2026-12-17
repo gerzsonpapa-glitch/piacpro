@@ -59,7 +59,7 @@ export function ImageUrlField({
       {err && <p className="text-[10px] text-red-400">{err}</p>}
       {value && (
         <div className="relative h-24 rounded-xl overflow-hidden border border-white/10 bg-black/30">
-          <img src={value} alt="" className="w-full h-full object-cover" onError={(e) => (e.currentTarget.style.opacity = '0.3')} />
+          <img src={value} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" onError={(e) => (e.currentTarget.style.opacity = '0.3')} />
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
             <ImageIcon className="w-6 h-6 text-zinc-600 opacity-0" />
           </div>

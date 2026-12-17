@@ -51,6 +51,8 @@ export default function ZoneScreenBackdrop({
           src={asset.loop.gif}
           alt=""
           className="zone-screen-media zone-screen-gif"
+          decoding="async"
+          fetchPriority={isHomeHero ? 'high' : 'low'}
           style={{ objectPosition: asset.objectPosition ?? 'center', filter }}
         />
       ) : hasLoopWebp && asset.loop?.webp ? (
@@ -58,6 +60,8 @@ export default function ZoneScreenBackdrop({
           src={asset.loop.webp}
           alt=""
           className="zone-screen-media zone-screen-loop"
+          decoding="async"
+          fetchPriority={isHomeHero ? 'high' : 'low'}
           style={{ objectPosition: asset.objectPosition ?? 'center', filter }}
         />
       ) : (
@@ -69,6 +73,7 @@ export default function ZoneScreenBackdrop({
             className={`zone-screen-media ${useCssMotion ? 'zone-screen-kenburns' : ''}`}
             style={{ objectPosition: asset.objectPosition ?? 'center', filter }}
             decoding="async"
+            fetchPriority={isHomeHero ? 'high' : 'low'}
           />
         </picture>
       )}

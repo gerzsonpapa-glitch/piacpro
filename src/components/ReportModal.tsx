@@ -35,8 +35,12 @@ export default function ReportModal({ listingId, userId, onClose }: ReportModalP
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!user) { navigate('/login'); return; }
+    if (loading || success) return;
+    if (!user) { navigate(`/login?next=${encodeURIComponent(window.location.pathname)}`); return; }
+    if (!listingId && !userId) { setError('A bejelentés célja hiányzik. Frissítsd az oldalt, és próbáld újra.'); return; }
+    if (userId && userId === user.id) { setError('Saját magadat nem jelentheted be.'); return; }
     if (!reason) { setError('Válassz okot.'); return; }
+    if (description.trim().length > 1000) { setError('A részletek legfeljebb 1000 karakter hosszúak lehetnek.'); return; }
     setLoading(true);
     setError('');
 
@@ -49,7 +53,11 @@ export default function ReportModal({ listingId, userId, onClose }: ReportModalP
     });
 
     if (err) {
-      setError('Hiba a bejelentés küldésekor. Kérjük próbáld újra.');
+      setError(/duplicate|unique|already/i.test(err.message || '')
+        ? 'Ezt már bejelentetted, a bejelentésed elbírálás alatt áll.'
+        : /rate|too many|spam/i.test(err.message || '')
+          ? 'Túl sok bejelentés rövid idő alatt. Várj egy kicsit, majd próbáld újra.'
+          : 'Hiba a bejelentés küldésekor. Kérjük, próbáld újra.');
     } else {
       setSuccess(true);
       setTimeout(onClose, 2000);

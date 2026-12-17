@@ -6,6 +6,7 @@ import { useNotification } from '../contexts/NotificationContext';
 import type { Category } from '../lib/types';
 import { HUNGARIAN_COUNTIES } from '../lib/utils';
 import { hungarianCategoryLabel } from '../lib/categoryLabels';
+import { IMAGE_ACCEPT, imageExtension, validateImageFiles } from '../lib/uploadValidation';
 import { Upload, X, MapPin, Gavel, Tag, FileText, ImagePlus, Clock, TrendingUp } from 'lucide-react';
 
 const conditions = [
@@ -45,14 +46,15 @@ export default function CreateAuctionPage() {
 
   async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const files = e.target.files;
-    if (!files || !user) return;
+    if (!files || !user || uploading) return;
+    const { accepted, errors } = validateImageFiles(Array.from(files), { maxCount: 8, existingCount: imageUrls.length });
+    if (errors.length) showToast('error', 'Nem minden kép tölthető fel', errors[0]);
+    if (!accepted.length) { e.target.value = ''; return; }
     setUploading(true);
     const newUrls: string[] = [];
     let failed = 0;
-    for (const file of Array.from(files)) {
-      if (imageUrls.length + newUrls.length >= 8) break;
-      if (!file.type.startsWith('image/') || file.size > 10 * 1024 * 1024) { failed++; continue; }
-      const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+    for (const file of accepted) {
+      const ext = imageExtension(file);
       const path = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
       const { error } = await supabase.storage.from('listing-images').upload(path, file);
       if (!error) {
@@ -63,14 +65,16 @@ export default function CreateAuctionPage() {
     setImageUrls((prev) => [...prev, ...newUrls].slice(0, 8));
     setUploading(false);
     e.target.value = '';
-    if (failed) showToast('error', 'Nem minden kép töltődött fel', 'Csak képfájl tölthető fel, legfeljebb 10 MB méretben. Próbáld újra a hiányzó képeket.');
+    if (failed) showToast('error', 'Nem minden kép töltődött fel', 'A feltöltés közben hiba történt. Próbáld újra a hiányzó képeket.');
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (loading || uploading) return;
     const priceValue = Number(startingPrice);
-    if (!user || !title.trim() || !Number.isFinite(priceValue) || priceValue <= 0) {
-      showToast('error', 'Hiányzó vagy hibás adat', 'Add meg a termék nevét és egy 0-nál nagyobb kikiáltási árat.');
+    if (!user) { navigate('/login?next=/create-auction'); return; }
+    if (title.trim().length < 3 || !Number.isInteger(priceValue) || priceValue <= 0 || priceValue > 100_000_000) {
+      showToast('error', 'Hiányzó vagy hibás adat', 'Add meg a termék nevét (legalább 3 karakter) és egy egész forintösszegű kikiáltási árat.');
       return;
     }
     setLoading(true);
@@ -117,7 +121,7 @@ export default function CreateAuctionPage() {
 
     if (auctionError) {
       // Clean up orphan listing if auction creation failed
-      await supabase.from('listings').update({ status: 'deleted' }).eq('id', listing.id);
+      await supabase.from('listings').update({ status: 'deleted' }).eq('id', listing.id).eq('seller_id', user.id);
       showToast('error', 'Nem sikerült elindítani', 'Kérjük, próbáld újra pár perc múlva.');
     } else {
       navigate(`/auction/${listing.id}`);
@@ -158,7 +162,7 @@ export default function CreateAuctionPage() {
               <label className="aspect-square rounded-2xl glass-subtle border-2 border-dashed border-white/10 hover:border-[#7a1f2b]/40 flex flex-col items-center justify-center cursor-pointer transition-all">
                 <Upload className="w-6 h-6 text-zinc-500 mb-1" />
                 <span className="text-xs text-zinc-500">{uploading ? 'Feltöltés…' : 'Feltöltés'}</span>
-                <input type="file" accept="image/*" multiple onChange={handleImageUpload} className="hidden" disabled={uploading} />
+                <input type="file" accept={IMAGE_ACCEPT} multiple onChange={handleImageUpload} className="hidden" disabled={uploading} />
               </label>
             )}
           </div>

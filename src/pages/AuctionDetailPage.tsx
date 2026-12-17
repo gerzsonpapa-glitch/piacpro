@@ -139,7 +139,7 @@ export default function AuctionDetailPage() {
   const fetchListing = useCallback(async () => {
     const { data, error } = await supabase
       .from('listings')
-      .select('*, seller:profiles(*), auction:auctions(*)')
+      .select('*, seller:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at), auction:auctions(*)')
       .eq('id', id)
       .maybeSingle();
     setLoadError(Boolean(error));
@@ -302,10 +302,18 @@ export default function AuctionDetailPage() {
   }, [undoBid]);
 
   async function placeBid(amount: number) {
-    if (!user || !listing?.auction) return;
+    if (!user) { navigate(`/login?next=${encodeURIComponent(`/auction/${id}`)}`); return; }
+    if (!listing?.auction || bidLoading) return;
     setBidError('');
+    if (listing.seller_id === user.id) { setBidError('Saját aukciódra nem licitálhatsz.'); return; }
+    if (listing.auction.status !== 'active') { setBidError('Az aukció már lezárult.'); return; }
+    if (listing.auction.timer_started && new Date(listing.auction.ends_at) <= new Date()) { setBidError('Az aukció lejárt.'); return; }
     if (!Number.isFinite(amount) || amount <= 0 || !Number.isInteger(amount)) { setBidError('Adj meg érvényes, egész forintösszeget.'); return; }
-    const minRequired = listing.auction.current_price + listing.auction.min_bid_increment;
+    // Első licit lehet maga a kikiáltási ár; utána a licitlépés kötelező.
+    const hasBids = (listing.auction.bid_count ?? bids.length) > 0;
+    const minRequired = hasBids
+      ? listing.auction.current_price + listing.auction.min_bid_increment
+      : listing.auction.current_price;
     if (amount < minRequired) { setBidError(`A legkisebb licit ${formatPrice(minRequired)}.`); return; }
 
     setBidLoading(true);
@@ -337,7 +345,8 @@ export default function AuctionDetailPage() {
   }
 
   async function handleUndo() {
-    if (!undoBid || !listing?.auction) return;
+    if (!undoBid || !listing?.auction || !user || undoLoading) return;
+    if (Date.now() - undoBid.placedAt > UNDO_WINDOW_SECONDS * 1000) { setBidError('A visszavonási idő (60 mp) lejárt.'); setUndoBid(null); return; }
     const topBid = bids[0];
     if (!topBid || topBid.id !== undoBid.bidId) {
       setBidError('Nem vonható vissza: valaki már felülicitált.');
@@ -420,13 +429,14 @@ export default function AuctionDetailPage() {
   const isOwner = !!user && user.id === listing.seller_id;
   const timerExpired = auction.timer_started && new Date(auction.ends_at) <= new Date();
   const canBid = auction.status === 'active' && !isOwner && !!user && !timerExpired;
-  const minNextBid = auction.current_price + auction.min_bid_increment;
+  const hasBids = (auction.bid_count ?? bids.length) > 0;
+  const minNextBid = hasBids ? auction.current_price + auction.min_bid_increment : auction.current_price;
 
   const quickBids = [
     { label: 'Min', amount: minNextBid },
-    { label: '+' + formatPrice(auction.min_bid_increment * 2), amount: auction.current_price + auction.min_bid_increment * 2 },
-    { label: '+' + formatPrice(auction.min_bid_increment * 5), amount: auction.current_price + auction.min_bid_increment * 5 },
-    { label: '+' + formatPrice(auction.min_bid_increment * 10), amount: auction.current_price + auction.min_bid_increment * 10 },
+    { label: '+' + formatPrice(auction.min_bid_increment * 2), amount: minNextBid + auction.min_bid_increment * 2 },
+    { label: '+' + formatPrice(auction.min_bid_increment * 5), amount: minNextBid + auction.min_bid_increment * 5 },
+    { label: '+' + formatPrice(auction.min_bid_increment * 10), amount: minNextBid + auction.min_bid_increment * 10 },
   ];
 
   const sc = statusConfig[auction.status] || statusConfig.active;

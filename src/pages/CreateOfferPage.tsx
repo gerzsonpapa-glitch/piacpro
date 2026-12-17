@@ -5,6 +5,7 @@ import { useRouter } from '../lib/router';
 import { useNotification } from '../contexts/NotificationContext';
 import type { OfferCategory, OfferType, Donation } from '../lib/types';
 import { HUNGARIAN_COUNTIES } from '../lib/utils';
+import { IMAGE_ACCEPT, imageExtension, validateImageFiles } from '../lib/uploadValidation';
 import {
   HandHeart, Upload, X, ArrowLeft, Package, Wrench,
   Baby, PawPrint, Users, Lightbulb, Activity, Zap,
@@ -106,18 +107,24 @@ export default function CreateOfferPage() {
 
   async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const files = Array.from(e.target.files || []);
-    if (!files.length || images.length >= 3) return;
+    if (!files.length || !user || uploading) return;
+    const { accepted, errors } = validateImageFiles(files, { maxCount: 3, existingCount: images.length });
+    if (errors.length) showToast('error', 'Nem minden kép tölthető fel', errors[0]);
+    if (!accepted.length) { e.target.value = ''; return; }
     setUploading(true);
-    for (const file of files.slice(0, 3 - images.length)) {
-      const ext = file.name.split('.').pop();
+    let failed = 0;
+    for (const file of accepted) {
+      const ext = imageExtension(file);
       const path = `${user!.id}/offers/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
       const { error } = await supabase.storage.from('listing-images').upload(path, file);
       if (!error) {
         const { data: { publicUrl } } = supabase.storage.from('listing-images').getPublicUrl(path);
-        setImages((prev) => [...prev, publicUrl]);
-      }
+        setImages((prev) => [...prev, publicUrl].slice(0, 3));
+      } else failed++;
     }
     setUploading(false);
+    e.target.value = '';
+    if (failed) showToast('error', 'Nem minden kép töltődött fel', 'Próbáld újra a hiányzó képeket.');
   }
 
   function buildLocation(): string {
@@ -335,7 +342,7 @@ export default function CreateOfferPage() {
                     <span className="text-[10px] text-zinc-600">Feltöltés</span>
                   </>
                 )}
-                <input type="file" accept="image/*" multiple className="hidden"
+                <input type="file" accept={IMAGE_ACCEPT} multiple className="hidden"
                   disabled={uploading} onChange={handleImageUpload} />
               </label>
             )}

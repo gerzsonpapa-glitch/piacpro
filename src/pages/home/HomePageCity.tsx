@@ -72,7 +72,7 @@ export default function HomePageCity() {
   async function fetchListings() {
     const { data, count } = await supabase
       .from('listings')
-      .select('*, seller:profiles(*)', { count: 'exact' })
+      .select('*, seller:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at)', { count: 'exact' })
       .eq('status', 'active')
       .eq('listing_type', 'regular')
       .order('created_at', { ascending: false })

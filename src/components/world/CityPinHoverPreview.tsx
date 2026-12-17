@@ -28,7 +28,7 @@ export default function CityPinHoverPreview({
           {items.map((item) => (
             <li key={item.id} className="city-pin-preview__item">
               {item.image ? (
-                <img src={item.image} alt="" className="city-pin-preview__thumb" loading="lazy" />
+                <img src={item.image} alt="" className="city-pin-preview__thumb" loading="lazy" decoding="async" />
               ) : (
                 <div className="city-pin-preview__thumb city-pin-preview__thumb--empty" />
               )}

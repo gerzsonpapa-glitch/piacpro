@@ -53,6 +53,11 @@ export async function findOrCreateConversation(options: {
   context: ConversationContext;
 }): Promise<{ id: string | null; error: string | null }> {
   const { buyerId, sellerId, context } = options;
+  if (!buyerId || !sellerId) return { id: null, error: 'A beszélgetés résztvevői hiányoznak.' };
+  if (buyerId === sellerId) return { id: null, error: 'Saját magaddal nem indíthatsz beszélgetést.' };
+  const { data: { user: authUser } } = await supabase.auth.getUser();
+  if (!authUser) return { id: null, error: 'Bejelentkezés szükséges.' };
+  if (authUser.id !== buyerId && authUser.id !== sellerId) return { id: null, error: 'Csak a saját beszélgetéseidet nyithatod meg.' };
   const key = contextKey(context);
 
   if (context.kind === 'listing') {
@@ -73,7 +78,7 @@ export async function findOrCreateConversation(options: {
       })
       .select('id')
       .single();
-    return { id: data?.id ?? null, error: error?.message ?? null };
+    return { id: data?.id ?? null, error: error ? 'A beszélgetés megnyitása sikertelen. Próbáld újra.' : null };
   }
 
   if (context.kind === 'shop_product') {
@@ -112,7 +117,7 @@ export async function findOrCreateConversation(options: {
     .select('id')
     .single();
 
-  return { id: data?.id ?? null, error: error?.message ?? null };
+  return { id: data?.id ?? null, error: error ? 'A beszélgetés megnyitása sikertelen. Próbáld újra.' : null };
 }
 
 export async function sendConversationMessage(options: {
@@ -122,7 +127,10 @@ export async function sendConversationMessage(options: {
 }): Promise<{ error: string | null }> {
   const { conversationId, senderId, content } = options;
   const trimmed = content.trim();
-  if (!trimmed) return { error: 'Üres üzenet.' };
+  if (!trimmed) return { error: 'Üres üzenet nem küldhető.' };
+  if (trimmed.length > 2000) return { error: 'Az üzenet legfeljebb 2000 karakter lehet.' };
+  const { data: { user: authUser } } = await supabase.auth.getUser();
+  if (!authUser || authUser.id !== senderId) return { error: 'Bejelentkezés szükséges az üzenet küldéséhez.' };
 
   const { error: msgError } = await supabase.from('messages').insert({
     conversation_id: conversationId,
@@ -131,7 +139,7 @@ export async function sendConversationMessage(options: {
     is_read: false,
   });
 
-  if (msgError) return { error: msgError.message };
+  if (msgError) return { error: 'Az üzenet küldése sikertelen. Próbáld újra.' };
 
   await supabase
     .from('conversations')
@@ -148,18 +156,33 @@ export async function openConversationWithMessage(options: {
   context: ConversationContext;
   message: string;
 }): Promise<{ conversationId: string | null; error: string | null }> {
+  if (options.buyerId === options.sellerId) return { conversationId: null, error: 'Saját magaddal nem indíthatsz beszélgetést.' };
+  const trimmedMessage = options.message.trim();
+  if (!trimmedMessage) return { conversationId: null, error: 'Üres üzenet nem küldhető.' };
+  if (trimmedMessage.length > 2000) return { conversationId: null, error: 'Az üzenet legfeljebb 2000 karakter lehet.' };
   const rpcParams = contextToRpcParams(options.context);
 
   const { data, error } = await supabase.rpc('open_conversation_with_message', {
     p_seller_id: options.sellerId,
-    p_message: options.message,
+    p_message: trimmedMessage,
     p_listing_id: rpcParams.p_listing_id,
     p_shop_product_id: rpcParams.p_shop_product_id,
     p_context_key: rpcParams.p_context_key,
   });
 
   if (error) {
-    return { conversationId: null, error: error.message };
+    // RPC-hiány esetén a lenti fallback fut; más hiba magyar üzenetet kap.
+    if (!/could not find|schema cache|open_conversation_with_message/i.test(error.message || '')) {
+      return { conversationId: null, error: 'A beszélgetés megnyitása sikertelen. Próbáld újra.' };
+    }
+    const { id, error: convError } = await findOrCreateConversation({
+      buyerId: options.buyerId, sellerId: options.sellerId, context: options.context,
+    });
+    if (!id) return { conversationId: null, error: convError ?? 'Beszélgetés létrehozása sikertelen.' };
+    const { error: msgError } = await sendConversationMessage({
+      conversationId: id, senderId: options.buyerId, content: trimmedMessage,
+    });
+    return msgError ? { conversationId: id, error: msgError } : { conversationId: id, error: null };
   }
 
   if (data?.success && data?.conversation_id) {
@@ -184,12 +207,12 @@ export async function openConversationWithMessage(options: {
     const { error: msgError } = await sendConversationMessage({
       conversationId: id,
       senderId: options.buyerId,
-      content: options.message,
+      content: trimmedMessage,
     });
     if (msgError) return { conversationId: id, error: msgError };
 
     return { conversationId: id, error: null };
   }
 
-  return { conversationId: null, error: rpcError };
+  return { conversationId: null, error: /[áéíóöőüű]/i.test(rpcError) ? rpcError : 'A beszélgetés megnyitása sikertelen. Próbáld újra.' };
 }

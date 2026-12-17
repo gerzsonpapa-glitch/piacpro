@@ -1,7 +1,10 @@
 User-agent: *
 Allow: /
+
+# Bejelentkezéshez kötött / űrlap jellegű oldalak
 Disallow: /admin
 Disallow: /messages
+Disallow: /chat
 Disallow: /create
 Disallow: /create-auction
 Disallow: /edit-listing
@@ -11,5 +14,20 @@ Disallow: /register
 Disallow: /reset-password
 Disallow: /checkout
 Disallow: /onboarding
+Disallow: /profile
+Disallow: /vallalkozasom
+Disallow: /vallalkozas-regisztracio
+Disallow: /producers/apply
+
+# Rejtett modulok (átirányítanak; keresőben nem ígérjük őket)
+Disallow: /shops
+Disallow: /donations
+Disallow: /forum
+Disallow: /discover
+Disallow: /vedelem
+Disallow: /offers
+Disallow: /piac-ai
+Disallow: /ai-assistant
+Disallow: /my-shop
 
 Sitemap: https://piacpro.hu/sitemap.xml

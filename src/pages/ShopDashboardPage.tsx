@@ -7,6 +7,7 @@ import type { Shop, ShopProduct, ShopPromotion } from '../lib/types';
 import { formatPrice } from '../lib/utils';
 import { Store, Plus, CreditCard as Edit2, Trash2, X, Upload, Package, Percent, Clock, Check, Tag, Image as ImageIcon, Globe, MapPin, Mail, Phone, Eye, EyeOff, Star, Sparkles, ChevronDown, ShieldCheck, Save } from 'lucide-react';
 import { HUNGARIAN_COUNTIES } from '../lib/utils';
+import { IMAGE_ACCEPT, MB, imageExtension, validateImageFile } from '../lib/uploadValidation';
 
 const SHOP_CATEGORIES = [
   { value: 'electronics', label: 'Elektronika' },
@@ -52,9 +53,12 @@ function ProductForm({
 
   async function uploadImage(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
-    if (!file || !user) return;
+    if (!file || !user || uploading) return;
+    const validationError = validateImageFile(file, { maxSizeBytes: 5 * MB });
+    if (validationError) { showToast('error', validationError); e.target.value = ''; return; }
+    if (images.length >= 8) { showToast('error', 'Legfeljebb 8 kép tölthető fel.'); e.target.value = ''; return; }
     setUploading(true);
-    const ext = file.name.split('.').pop();
+    const ext = imageExtension(file);
     const path = `${user.id}/shop-product-${Date.now()}.${ext}`;
     const { error } = await supabase.storage.from('listing-images').upload(path, file);
     if (!error) {
@@ -175,7 +179,7 @@ function ProductForm({
             <label className="aspect-square rounded-xl glass-subtle border-2 border-dashed border-white/10 hover:border-[#0e6b4f]/40 flex flex-col items-center justify-center cursor-pointer transition-all">
               <Upload className="w-5 h-5 text-zinc-500 mb-1" />
               <span className="text-[10px] text-zinc-500">{uploading ? '...' : 'Kép'}</span>
-              <input type="file" accept="image/*" onChange={uploadImage} className="hidden" disabled={uploading} />
+              <input type="file" accept={IMAGE_ACCEPT} onChange={uploadImage} className="hidden" disabled={uploading} />
             </label>
           )}
         </div>
@@ -365,12 +369,14 @@ export default function ShopDashboardPage() {
   async function uploadShopImage(e: React.ChangeEvent<HTMLInputElement>, type: 'logo' | 'banner') {
     const file = e.target.files?.[0];
     if (!file || !user) return;
+    const validationError = validateImageFile(file, { maxSizeBytes: 5 * MB });
+    if (validationError) { showToast('error', validationError); e.target.value = ''; return; }
     type === 'logo' ? setUploadingLogo(true) : setUploadingBanner(true);
-    const ext = file.name.split('.').pop();
+    const ext = imageExtension(file);
     const path = `${user.id}/shop-${type}-${Date.now()}.${ext}`;
     const { error } = await supabase.storage.from('listing-images').upload(path, file);
     if (error) {
-      showToast('error', 'Feltöltési hiba: ' + error.message);
+      showToast('error', 'A kép feltöltése sikertelen. Próbáld újra.');
     } else {
       const { data } = supabase.storage.from('listing-images').getPublicUrl(path);
       const busted = `${data.publicUrl}?t=${Date.now()}`;
@@ -577,7 +583,7 @@ export default function ShopDashboardPage() {
                 </div>
                 <label className="mt-2 flex items-center gap-1.5 cursor-pointer text-xs text-[#35a37c] hover:text-[#d4af37] transition-colors">
                   <Upload className="w-3.5 h-3.5" />{uploadingLogo ? 'Feltöltés...' : 'Logó feltöltése'}
-                  <input type="file" accept="image/*" onChange={(e) => uploadShopImage(e, 'logo')} className="hidden" disabled={uploadingLogo} />
+                  <input type="file" accept={IMAGE_ACCEPT} onChange={(e) => uploadShopImage(e, 'logo')} className="hidden" disabled={uploadingLogo} />
                 </label>
               </div>
             </div>
@@ -588,7 +594,7 @@ export default function ShopDashboardPage() {
               </div>
               <label className="mt-2 flex items-center gap-1.5 cursor-pointer text-xs text-[#35a37c] hover:text-[#d4af37] transition-colors">
                 <Upload className="w-3.5 h-3.5" />{uploadingBanner ? 'Feltöltés...' : 'Banner feltöltése'}
-                <input type="file" accept="image/*" onChange={(e) => uploadShopImage(e, 'banner')} className="hidden" disabled={uploadingBanner} />
+                <input type="file" accept={IMAGE_ACCEPT} onChange={(e) => uploadShopImage(e, 'banner')} className="hidden" disabled={uploadingBanner} />
               </label>
             </div>
           </div>

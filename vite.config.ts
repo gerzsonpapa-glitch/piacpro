@@ -6,15 +6,26 @@ export default defineConfig({
   optimizeDeps: {
     exclude: ['lucide-react'],
   },
+  esbuild: {
+    // A console.error szándékosan marad (pl. hiányzó Supabase env jelzése).
+    drop: ['debugger'],
+  },
   build: {
     sourcemap: false,
+    // A modulepreload-polyfill modern böngészőkben felesleges súly.
+    modulePreload: { polyfill: false },
+    reportCompressedSize: false,
+    chunkSizeWarningLimit: 700,
     rollupOptions: {
       output: {
+        // Csak a nagy, ritkán változó függőségek kapnak saját chunkot
+        // (hosszú cache). A lucide-react szándékosan nincs itt: egy közös
+        // "icons" chunk minden oldallal betöltődne, így viszont az ikonok
+        // az őket használó route-chunkokkal együtt, megosztva töltődnek.
         manualChunks: {
           'react-vendor': ['react', 'react-dom'],
-          'supabase': ['@supabase/supabase-js'],
-          'motion': ['framer-motion'],
-          'icons': ['lucide-react'],
+          supabase: ['@supabase/supabase-js'],
+          motion: ['framer-motion'],
         },
       },
     },

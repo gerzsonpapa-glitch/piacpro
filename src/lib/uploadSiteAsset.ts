@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { validateImageFile } from './uploadValidation';
 
 const MAX_BASE64_BYTES = 1_800_000;
 
@@ -55,19 +56,15 @@ async function uploadToBucket(
     upsert: true,
     contentType: file.type || 'image/jpeg',
   });
-  if (error) return { url: null, error: error.message };
+  if (error) return { url: null, error: 'A kép feltöltése sikertelen.' };
   const { data } = supabase.storage.from(bucket).getPublicUrl(path);
   return { url: data.publicUrl, error: null };
 }
 
 /** Kép feltöltés: Supabase storage → ha nem megy, tömörített base64 (mindig működik). */
 export async function uploadSiteAsset(file: File): Promise<{ url: string | null; error: string | null }> {
-  if (!file.type.startsWith('image/')) {
-    return { url: null, error: 'Csak képfájl tölthető fel.' };
-  }
-  if (file.size > 10 * 1024 * 1024) {
-    return { url: null, error: 'Maximum 10 MB a kép mérete.' };
-  }
+  const validationError = validateImageFile(file);
+  if (validationError) return { url: null, error: validationError };
 
   const { data: { user } } = await supabase.auth.getUser();
   const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_') || 'kep.jpg';

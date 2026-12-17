@@ -5,7 +5,7 @@ import { Mail, Lock, User, Eye, EyeOff, CheckCircle } from 'lucide-react';
 import PiacLogo from '../components/PiacLogo';
 
 export default function RegisterPage() {
-  const { signUp } = useAuth();
+  const { signUp, user, loading: authLoading } = useAuth();
   const { navigate } = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -18,17 +18,22 @@ export default function RegisterPage() {
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [cooldown, setCooldown] = useState(0);
   useEffect(() => { if (!cooldown) return; const t = setInterval(() => setCooldown((c) => Math.max(0, c - 1)), 1000); return () => clearInterval(t); }, [cooldown > 0]);
+  useEffect(() => { if (!authLoading && user) navigate('/profile'); }, [authLoading, user]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError('');
     if (loading || cooldown > 0) return;
-    if (password.length < 6) {
-      setError('A jelszónak legalább 6 karakter hosszúnak kell lennie');
+    if (!acceptedTerms) { setError('A regisztrációhoz el kell fogadnod a szabályzatot, és ki kell jelentened, hogy elmúltál 18 éves.'); return; }
+    if (fullName.trim().length < 2) { setError('Add meg a teljes neved.'); return; }
+    if (!/^[a-zA-Z0-9_.-]{3,30}$/.test(username.trim())) { setError('A felhasználónév 3–30 karakter lehet: betű, szám, pont, kötőjel vagy aláhúzás.'); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { setError('Adj meg érvényes e-mail-címet.'); return; }
+    if (password.length < 10) {
+      setError('A jelszónak legalább 10 karakter hosszúnak kell lennie');
       return;
     }
     setLoading(true);
-    const { error, needsConfirmation } = await signUp(email.trim(), password, username.trim(), fullName.trim());
+    const { error, needsConfirmation } = await signUp(email.trim().toLowerCase(), password, username.trim(), fullName.trim());
     if (error) {
       if (/túl sok|rate|429/i.test(error)) { setCooldown(60); setError('Túl sok regisztrációs kísérlet. Várj 60 másodpercet, majd próbáld újra egyszer.'); } else setError(error);
       setLoading(false);
@@ -140,7 +145,7 @@ export default function RegisterPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                minLength={6}
+                minLength={10}
                 className="w-full pl-11 pr-11 py-3 rounded-xl border border-[#e3d5bd] bg-[#fffdf8] text-[#211d1a] placeholder-[#8a7a68] focus:outline-none transition-all"
                 placeholder="••••••••"
                 autoComplete="new-password"
@@ -160,7 +165,7 @@ export default function RegisterPage() {
           </div>
 
           <p id="password-hint" className="text-xs text-zinc-500 -mt-2">
-            A jelszó legalább 6 karakter legyen.{password.length > 0 && (password.length >= 6 ? ' ✓ Megfelelő hosszúságú.' : ` Még ${6 - password.length} karakter kell.`)}
+            A jelszó legalább 10 karakter legyen.{password.length > 0 && (password.length >= 10 ? ' ✓ Megfelelő hosszúságú.' : ` Még ${10 - password.length} karakter kell.`)}
           </p>
 
           <label className="flex items-start gap-2.5 text-sm text-[#6b5f52] cursor-pointer">

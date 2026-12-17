@@ -41,6 +41,7 @@ export const LEGACY_REDIRECTS: Record<string, string> = {
   '/donations': '/',
   '/donations/create': '/',
   '/offers/create': '/create',
+  '/kozosseg': '/search?type=community',
   '/forum': '/otletfal',
   '/forum/hibak': '/otletfal',
   '/vedelem': '/',

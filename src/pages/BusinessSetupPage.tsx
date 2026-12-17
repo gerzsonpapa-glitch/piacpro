@@ -1,4 +1,5 @@
 import PiacLogo from '../components/PiacLogo';
+import { IMAGE_ACCEPT, MB, imageExtension, validateImageFile } from '../lib/uploadValidation';
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
@@ -37,7 +38,7 @@ const ALL_TYPES: BusinessType[] = ['producer', 'craftsman', 'shop', 'service', '
 
 // ── Image uploader helper ─────────────────────────────────────────────────────
 
-function ImageUploader({ label, value, onFile, onClear, accept = 'image/*' }: {
+function ImageUploader({ label, value, onFile, onClear, accept = IMAGE_ACCEPT }: {
   label: string;
   value: string | null;
   onFile: (f: File) => void;
@@ -45,9 +46,13 @@ function ImageUploader({ label, value, onFile, onClear, accept = 'image/*' }: {
   accept?: string;
 }) {
   const [preview, setPreview] = useState<string | null>(value);
+  const [fileError, setFileError] = useState('');
   function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0];
     if (!f) return;
+    const error = validateImageFile(f, { maxSizeBytes: 5 * MB });
+    if (error) { setFileError(error); e.target.value = ''; return; }
+    setFileError('');
     setPreview(URL.createObjectURL(f));
     onFile(f);
   }
@@ -71,6 +76,7 @@ function ImageUploader({ label, value, onFile, onClear, accept = 'image/*' }: {
           </label>
         )}
       </div>
+      {fileError && <p role="alert" className="mt-1.5 text-xs text-red-700">{fileError}</p>}
     </div>
   );
 }
@@ -147,14 +153,16 @@ export default function BusinessSetupPage() {
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [activeTab, setActiveTab] = useState<'info' | 'apply'>('info');
 
-  useEffect(() => { setMyBusiness(null); setApplication(null); setForm(EMPTY_FORM); setLogoFile(null); setCoverFile(null); if (authLoading) return; if (user) load(); else setLoading(false); }, [user?.id, authLoading]);
+  useEffect(() => { setMyBusiness(null); setApplication(null); setForm(EMPTY_FORM); setLogoFile(null); setCoverFile(null); if (authLoading) return; if (user) load(user.id); else setLoading(false); }, [user?.id, authLoading]);
 
-  async function load() {
+  async function load(uid = user?.id) {
+    if (!uid) return;
     setLoading(true);
     const [{ data: biz, error: bizError }, { data: app, error: appError }] = await Promise.all([
-      supabase.from('local_businesses').select('*').eq('owner_id', user!.id).maybeSingle(),
-      supabase.from('local_business_applications').select('*').eq('user_id', user!.id).order('created_at', { ascending: false }).limit(1).maybeSingle(),
+      supabase.from('local_businesses').select('*').eq('owner_id', uid).maybeSingle(),
+      supabase.from('local_business_applications').select('*').eq('user_id', uid).order('created_at', { ascending: false }).limit(1).maybeSingle(),
     ]);
+    if (uid !== user?.id) return;
     if (biz) {
       setMyBusiness(biz as LocalBusiness);
       const locParts = (biz.location || '').split(', ');
@@ -180,7 +188,8 @@ export default function BusinessSetupPage() {
   }
 
   async function uploadImage(file: File, path: string): Promise<string | null> {
-    const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg';
+    if (!user || validateImageFile(file, { maxSizeBytes: 5 * MB })) return null;
+    const ext = imageExtension(file);
     const fullPath = `${user!.id}/${path}.${ext}`;
     const { error } = await supabase.storage.from('business-images').upload(fullPath, file, { upsert: true });
     if (error) return null;
@@ -196,7 +205,9 @@ export default function BusinessSetupPage() {
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     if (!user || saving) return;
+    if (myBusiness && myBusiness.owner_id !== user.id) { showToast('error', 'Hiba', 'Ez a vállalkozás nem a te fiókodhoz tartozik.'); return; }
     if (form.name.trim().length < 2) { showToast('error', 'Hiba', 'A vállalkozás neve kötelező.'); return; }
+    if (form.contactEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.contactEmail.trim())) { showToast('error', 'Hiba', 'Adj meg érvényes e-mail-címet, vagy hagyd üresen.'); return; }
     setSaving(true);
 
     const payload: Partial<LocalBusiness> = {
@@ -260,7 +271,9 @@ export default function BusinessSetupPage() {
   }
 
   async function handleApply(message: string, type: BusinessType) {
-    if (!user) return;
+    if (!user || !myBusiness || myBusiness.owner_id !== user.id) return;
+    if (application?.status === 'pending' || application?.status === 'approved') { showToast('error', 'Hiba', 'Már van elbírálás alatt álló vagy jóváhagyott kérelmed.'); return; }
+    if (message.trim().length < 10 || message.trim().length > 500) { showToast('error', 'Hiba', 'A bemutatkozás 10–500 karakter legyen.'); return; }
     const { error } = await supabase.from('local_business_applications').insert({
       user_id: user.id,
       business_type: type,
@@ -299,7 +312,7 @@ export default function BusinessSetupPage() {
         <div role="alert" className="glass rounded-2xl p-4 text-sm mb-4">
           <p className="font-medium">A vállalkozásod adatainak betöltése nem sikerült.</p>
           <p className="text-zinc-500 mt-1">Ez betöltési hiba is lehet — mentés előtt frissítsd az oldalt, nehogy felülírd a meglévő adatokat.</p>
-          <button type="button" onClick={load} className="mt-2 rounded-full bg-[#7a1f2b] px-4 py-2 text-sm font-bold text-white">Újrapróbálom</button>
+          <button type="button" onClick={() => load()} className="mt-2 rounded-full bg-[#7a1f2b] px-4 py-2 text-sm font-bold text-white">Újrapróbálom</button>
         </div>
       )}
       <button onClick={() => navigate('/helyi-vallalkozasok')}

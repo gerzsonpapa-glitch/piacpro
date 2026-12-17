@@ -424,9 +424,9 @@ export default function MessagesPage() {
     setLoadError('');
     if (data && data.length > 0) {
       const profileIds = data.flatMap((c: Conversation) => [c.buyer_id, c.seller_id]);
-      const { data: profiles } = await supabase.from('profiles').select('*').in('id', [...new Set(profileIds)]);
+      const { data: profiles } = await supabase.from('profiles').select('id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at').in('id', [...new Set(profileIds)]);
       const pm = new Map<string, Profile>();
-      profiles?.forEach((p: Profile) => pm.set(p.id, p));
+      (profiles as unknown as Profile[] | null)?.forEach((p: Profile) => pm.set(p.id, p));
 
       const enriched = await Promise.all(data.map(async (c: Conversation) => {
         const { count } = await supabase
@@ -448,7 +448,7 @@ export default function MessagesPage() {
     setMessagesLoading(true);
     const { data, error } = await supabase
       .from('messages')
-      .select('*, sender:profiles(*)')
+      .select('*, sender:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at)')
       .eq('conversation_id', conversationId)
       .order('created_at', { ascending: true });
     setMessagesError(Boolean(error));
@@ -505,7 +505,7 @@ export default function MessagesPage() {
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, async (payload) => {
         const msg = payload.new as Message;
         if (activeConvRef.current && msg.conversation_id === activeConvRef.current.id) {
-          const { data: full } = await supabase.from('messages').select('*, sender:profiles(*)').eq('id', msg.id).maybeSingle();
+          const { data: full } = await supabase.from('messages').select('*, sender:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at)').eq('id', msg.id).maybeSingle();
           if (full) {
             setMessages((prev) => prev.some((m) => m.id === full.id) ? prev : [...prev, full]);
             scrollToBottom();
@@ -543,6 +543,7 @@ export default function MessagesPage() {
   }, [user, fetchConversations]);
 
   async function openConversation(conv: Conversation) {
+    if (!user || (conv.buyer_id !== user.id && conv.seller_id !== user.id)) return;
     setActiveConversation(conv);
     setConversations((prev) => prev.map((c) => c.id === conv.id ? { ...c, unread_count: 0 } : c));
     await fetchMessages(conv.id);
@@ -552,7 +553,9 @@ export default function MessagesPage() {
 
   async function sendMessage(e: React.FormEvent) {
     e.preventDefault();
-    if (!newMessage.trim() || !activeConversation || !user) return;
+    if (sending || !newMessage.trim() || !activeConversation || !user) return;
+    if (activeConversation.buyer_id !== user.id && activeConversation.seller_id !== user.id) return;
+    if (newMessage.trim().length > 2000) { showToast('error', 'Az üzenet legfeljebb 2000 karakter lehet.'); return; }
     const urlPattern = /https?:\/\/|www\./i;
     if (urlPattern.test(newMessage)) {
       showToast('error', 'Biztonsági okból http://, https:// vagy www. kezdetű link nem küldhető.');
@@ -562,11 +565,11 @@ export default function MessagesPage() {
     const { data, error } = await supabase
       .from('messages')
       .insert({ conversation_id: activeConversation.id, sender_id: user.id, content: newMessage.trim() })
-      .select('*, sender:profiles(*)')
+      .select('*, sender:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at)')
       .single();
     if (error) showToast('error', 'Üzenet küldése sikertelen', 'Az üzenet nem mentődött el, a szöveg megmaradt. Próbáld újra.');
     if (data) {
-      setMessages((prev) => [...prev, data]);
+      setMessages((prev) => prev.some((m) => m.id === data.id) ? prev : [...prev, data]);
       setNewMessage('');
       await supabase.from('conversations').update({ last_message_at: new Date().toISOString() }).eq('id', activeConversation.id);
       scrollToBottom();
@@ -575,7 +578,8 @@ export default function MessagesPage() {
   }
 
   async function handleCloseSale() {
-    if (!activeConversation || !user) return;
+    if (!activeConversation || !user || closingSale) return;
+    if (activeConversation.seller_id !== user.id) { showToast('error', 'Csak az eladó zárhatja le az eladást.'); return; }
     const otherUser = user.id === activeConversation.buyer_id ? activeConversation.buyer : activeConversation.seller;
     const buyerId = activeConversation.buyer_id;
     setClosingSale(true);
@@ -602,6 +606,8 @@ export default function MessagesPage() {
 
   async function handleReviewSubmit({ score, comment, recommended }: { score: number; comment: string; recommended: boolean }) {
     if (!reviewModal || !user) return;
+    if (reviewModal.reviewedId === user.id) { showToast('error', 'Saját magadat nem értékelheted.'); return; }
+    if (!Number.isInteger(score) || score < 1 || score > 5) { showToast('error', 'Adj 1–5 közötti értékelést.'); return; }
     const { error } = await supabase.from('listing_reviews').insert({
       transaction_id: reviewModal.transactionId,
       listing_id: reviewModal.listingId,

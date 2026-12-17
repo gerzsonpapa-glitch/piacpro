@@ -120,6 +120,7 @@ function App() {
     else if (path === '/create-auction') page = <CreateAuctionPage />;
     else if (path === '/auctions') page = <AuctionsPage />;
     else if (path === '/search') page = <SearchPage />;
+    else if (path === '/kozosseg') page = <RedirectTo to="/search?type=community" />;
     else if (path === '/discover') page = <RedirectTo to={`/search${router.search}`} />;
     else if (path === '/favorites') page = <FavoritesPage />;
     else if (path === '/messages') page = <MessagesPage />;

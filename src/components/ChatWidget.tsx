@@ -83,9 +83,9 @@ export default function ChatWidget() {
     if (data && data.length > 0) {
       const profileIds = data.flatMap((c: Conversation) => [c.buyer_id, c.seller_id]);
       const { data: profiles } = await supabase
-        .from('profiles').select('*').in('id', [...new Set(profileIds)]);
+        .from('profiles').select('id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at').in('id', [...new Set(profileIds)]);
       const pm = new Map<string, Profile>();
-      profiles?.forEach((p: Profile) => pm.set(p.id, p));
+      (profiles as unknown as Profile[] | null)?.forEach((p: Profile) => pm.set(p.id, p));
       setConversations(data.map((c: Conversation) => ({ ...c, buyer: pm.get(c.buyer_id), seller: pm.get(c.seller_id) })));
     } else {
       setConversations(data || []);
@@ -113,7 +113,7 @@ export default function ChatWidget() {
         if (open && activeConvRef.current && msg.conversation_id === activeConvRef.current.id) {
           const { data: full } = await supabase
             .from('messages')
-            .select('*, sender:profiles(*)')
+            .select('*, sender:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at)')
             .eq('id', msg.id)
             .maybeSingle();
           if (full) {
@@ -151,7 +151,7 @@ export default function ChatWidget() {
     setMessagesLoading(true);
     const { data, error } = await supabase
       .from('messages')
-      .select('*, sender:profiles(*)')
+      .select('*, sender:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at)')
       .eq('conversation_id', convId)
       .order('created_at', { ascending: false })
       .limit(50);
@@ -180,7 +180,7 @@ export default function ChatWidget() {
     const { data, error } = await supabase
       .from('messages')
       .insert({ conversation_id: activeConv.id, sender_id: user.id, content: newMsg.trim() })
-      .select('*, sender:profiles(*)').single();
+      .select('*, sender:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at)').single();
     if (error) showToast('error', 'Üzenet küldése sikertelen', 'Az üzenet nem mentődött el. Kérjük, próbáld újra.');
     if (data) {
       setMessages((prev) => [...prev, data]);

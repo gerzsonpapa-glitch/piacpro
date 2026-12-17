@@ -18,67 +18,86 @@ export default function FeedbackButton() {
   const [type, setType] = useState<FeedbackType>('idea');
   const [message, setMessage] = useState('');
   const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
+  const [errorText, setErrorText] = useState('');
+  const [cooldown, setCooldown] = useState(0);
+  useEffect(() => { if (cooldown <= 0) return; const t = setInterval(() => setCooldown((c) => Math.max(0, c - 1)), 1000); return () => clearInterval(t); }, [cooldown > 0]);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!open) return;
     setStatus('idle');
     textareaRef.current?.focus();
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      // Fókusz vissza a nyitó gombra, hogy billentyűzettel ne vesszen el a hely.
+      triggerRef.current?.focus();
+    };
   }, [open]);
 
   async function submit() {
-    if (message.trim().length < 3) return;
-    setStatus('sending');
     const text = message.trim();
+    if (text.length < 3 || status === 'sending' || cooldown > 0) return;
+    if (text.length > 2000) { setErrorText('Az üzenet legfeljebb 2000 karakter lehet.'); setStatus('error'); return; }
+    setErrorText('');
+    setStatus('sending');
     const { error } = await supabase.from('feedback').insert({
       user_id: user?.id ?? null,
+      // Élő feedback séma: category/title/message/page_url (20261217160000).
       category: type,
       title: text.slice(0, 120),
       message: text,
-      page_url: window.location.pathname + window.location.search,
+      page_url: window.location.pathname.slice(0, 500),
       status: 'new',
       votes: 0,
     });
     if (error) {
       setStatus('error');
+      if (/rate|too many|429|spam|duplicate/i.test(error.message || '')) {
+        setCooldown(60);
+        setErrorText('Túl sok beküldés rövid idő alatt. Várj 60 másodpercet, majd próbáld újra egyszer.');
+      } else {
+        setErrorText('Nem sikerült elküldeni. Ellenőrizd a kapcsolatot, majd próbáld újra.');
+      }
       return;
     }
     setStatus('sent');
+    setCooldown(30);
     setMessage('');
   }
 
   return (
     <>
       <button
+        ref={triggerRef}
         type="button"
         onClick={() => setOpen(true)}
-        aria-label="Hiba vagy ötlet küldése" aria-haspopup="dialog" aria-expanded={open} className="fixed bottom-[5.5rem] left-3 z-40 flex items-center gap-2 rounded-full bg-[#7a1f2b] px-3 py-2 text-xs font-bold text-white shadow-xl sm:bottom-5 sm:left-5"
+        aria-label="Hiba vagy ötlet küldése" aria-haspopup="dialog" aria-expanded={open} className="fixed bottom-[5.5rem] left-3 z-40 flex min-h-[44px] items-center gap-2 rounded-full bg-[#7a1f2b] px-3 py-2 text-xs font-bold text-white shadow-xl hover:bg-[#5f1620] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2 sm:bottom-5 sm:left-5"
       >
-        <Lightbulb className="h-4 w-4" /> <span className="hidden min-[420px]:inline">Hiba vagy ötlet?</span>
+        <Lightbulb aria-hidden="true" className="h-4 w-4" /> <span className="hidden min-[420px]:inline">Hiba vagy ötlet?</span>
       </button>
       {open && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-3 sm:items-center" onClick={(e) => { if (e.target === e.currentTarget) setOpen(false); }}>
           <div role="dialog" aria-modal="true" aria-labelledby="feedback-title" className="w-full max-w-md rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-4 text-[#211d1a] shadow-2xl">
             <div className="mb-3 flex items-center justify-between">
-              <div className="flex items-center gap-3"><PiacLogo variant="icon" alt="" className="h-10 w-10 rounded-xl object-cover border border-[#e3d5bd]" /><h2 id="feedback-title" className="font-serif text-lg font-bold">Segíts jobbá tenni a PiacPrót</h2></div>
-              <button type="button" onClick={() => setOpen(false)} aria-label="Bezárás"><X className="h-5 w-5" /></button>
+              <div className="flex items-center gap-3"><PiacLogo variant="icon" alt="" loading="lazy" className="h-10 w-10 rounded-xl object-cover border border-[#e3d5bd]" /><h2 id="feedback-title" className="font-serif text-lg font-bold">Segíts jobbá tenni a PiacPrót</h2></div>
+              <button type="button" onClick={() => setOpen(false)} aria-label="Bezárás" className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]"><X aria-hidden="true" className="h-5 w-5" /></button>
             </div>
             <div className="mb-3 grid grid-cols-3 gap-2">
               {TYPES.map(({ id, label, Icon }) => (
-                <button key={id} type="button" aria-pressed={type === id} onClick={() => setType(id)} className={type === id ? 'rounded-xl bg-[#7a1f2b] px-3 py-2 font-bold text-white' : 'rounded-xl border border-[#e3d5bd] bg-white px-3 py-2'}>
-                  <Icon className="mx-auto mb-1 h-4 w-4" />{label}
+                <button key={id} type="button" aria-pressed={type === id} onClick={() => setType(id)} className={`${type === id ? 'rounded-xl bg-[#7a1f2b] px-3 py-2 font-bold text-white' : 'rounded-xl border border-[#c9b896] bg-white px-3 py-2 text-[#211d1a]'} min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-1`}>
+                  <Icon aria-hidden="true" className="mx-auto mb-1 h-4 w-4" />{label}
                 </button>
               ))}
             </div>
             <label htmlFor="feedback-message" className="mb-1.5 block text-sm font-semibold">Üzeneted <span className="font-normal text-[#6b5f52]">(legalább 3 karakter)</span></label>
-            <textarea ref={textareaRef} id="feedback-message" value={message} onChange={(e) => setMessage(e.target.value)} rows={5} maxLength={2000} placeholder="Írd le röviden, mit láttál vagy mit szeretnél…" className="w-full rounded-xl border border-[#e3d5bd] bg-white p-3 text-sm text-[#211d1a] outline-none focus:border-[#7a1f2b]" />
-            <p className="mt-1 text-right text-xs text-[#6b5f52]" aria-hidden="true">{message.length}/2000</p>
+            <textarea ref={textareaRef} id="feedback-message" value={message} onChange={(e) => setMessage(e.target.value)} rows={5} maxLength={2000} placeholder="Írd le röviden, mit láttál vagy mit szeretnél…" aria-describedby="feedback-counter" className="w-full rounded-xl border border-[#c9b896] bg-white p-3 text-sm text-[#211d1a] outline-none focus:border-[#7a1f2b] focus:ring-2 focus:ring-[#7a1f2b]/30" />
+            <p id="feedback-counter" className="mt-1 text-right text-xs text-[#5c5145]">{message.length}/2000 karakter</p>
             {status === 'sent' && <p role="status" className="mt-2 text-sm font-semibold text-[#7a1f2b]">Köszönjük, megkaptuk! Az ötletek jóváhagyás után jelennek meg az Ötletfalon.</p>}
-            {status === 'error' && <p role="alert" className="mt-2 text-sm font-semibold text-[#7a1f2b]">Nem sikerült elküldeni. Ellenőrizd a kapcsolatot, majd próbáld újra.</p>}
-            <button type="button" disabled={message.trim().length < 3 || status === 'sending'} onClick={submit} className="mt-3 w-full rounded-xl bg-[#7a1f2b] px-4 py-3 font-bold text-white disabled:opacity-50">
-              {status === 'sending' ? 'Küldés…' : 'Elküldöm'}
+            {status === 'error' && <p role="alert" className="mt-2 text-sm font-semibold text-[#7a1f2b]">{errorText || 'Nem sikerült elküldeni. Próbáld újra.'}</p>}
+            <button type="button" disabled={message.trim().length < 3 || status === 'sending' || cooldown > 0} onClick={submit} className="mt-3 min-h-[44px] w-full rounded-xl bg-[#7a1f2b] px-4 py-3 font-bold text-white hover:bg-[#5f1620] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2 disabled:opacity-50">
+              {status === 'sending' ? 'Küldés…' : cooldown > 0 ? `Várj ${cooldown} mp-et` : 'Elküldöm'}
             </button>
           </div>
         </div>

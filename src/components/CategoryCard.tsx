@@ -19,13 +19,14 @@ export default function CategoryCard({ category }: { category: Category }) {
 
   return (
     <button
+      type="button"
       onClick={() => navigate(`/search?category=${category.slug}`)}
       className="group flex flex-col items-center gap-3 p-5 piac-glass-panel rounded-3xl transition-all duration-300 hover:scale-[1.03] hover:border-[#0e6b4f]/30"
     >
       <div className="w-12 h-12 rounded-2xl bg-[#0e6b4f]/10 flex items-center justify-center group-hover:bg-[#0e6b4f]/20 transition-colors border border-[#0e6b4f]/15">
-        <Icon className="w-6 h-6 text-[#0e6b4f]" />
+        <span aria-hidden="true"><Icon className="w-6 h-6 text-[#0e6b4f]" /></span>
       </div>
-      <span className="text-sm font-medium text-zinc-300 group-hover:text-[#0e6b4f] transition-colors text-center leading-tight">
+      <span className="text-sm font-medium text-[#4a4239] group-hover:text-[#7a1f2b] transition-colors text-center leading-tight">
         {category.name}
       </span>
     </button>

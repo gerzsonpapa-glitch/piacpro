@@ -293,6 +293,13 @@ export default function AdminPage() {
   const ownProfile = user && profile?.id === user.id ? profile : null;
   const isSuperAdmin = ownProfile?.is_super_admin === true;
   const isAdmin = ownProfile?.is_admin === true || isSuperAdmin;
+  // Minden admin művelet saját őrt kap (nem csak a render): ha a jogosultság
+  // menet közben megszűnik vagy a fiók vált, a handler nem fut le.
+  const requireAdmin = () => {
+    if (user && ownProfile && isAdmin) return true;
+    showToast('error', 'Nincs admin jogosultságod ehhez a művelethez.');
+    return false;
+  };
 
   useEffect(() => {
     if (authLoading || !user || !ownProfile) return;
@@ -301,6 +308,7 @@ export default function AdminPage() {
   }, [authLoading, user, ownProfile, isAdmin]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function loadAll() {
+    if (!requireAdmin()) return;
     setLoading(true);
     setLoadError('');
     try {
@@ -328,7 +336,8 @@ export default function AdminPage() {
   }
 
   async function loadUsers() {
-    const { data, error } = await supabase.from('profiles').select('*').order('created_at', { ascending: false }).limit(200);
+    let { data, error } = await supabase.rpc('admin_list_profiles');
+    if (error) ({ data, error } = await supabase.from('profiles').select('*').order('created_at', { ascending: false }).limit(200));
     setUsers(data || []);
     return Boolean(error);
   }
@@ -415,9 +424,10 @@ export default function AdminPage() {
   }
 
   async function deleteProducer(producerId: string, _userId: string) {
+    if (!requireAdmin()) return;
     setActionLoading(producerId);
     const { error } = await supabase.rpc('admin_delete_producer', { p_producer_id: producerId });
-    if (error) { showToast('error', 'Hiba', error.message); setActionLoading(null); return; }
+    if (error) { showToast('error', 'Hiba', 'A művelet sikertelen. Ellenőrizd a jogosultságot, és próbáld újra.'); setActionLoading(null); return; }
     showToast('success', 'Termelő törölve');
     setActionLoading(null);
     loadProducers();
@@ -455,12 +465,14 @@ export default function AdminPage() {
     setFeedbackError(''); setFeedbackItems(data ?? []);
   }
   async function setFeedbackStatus(id: string, status: string) {
+    if (!requireAdmin()) return;
     const { error } = await supabase.from('feedback').update({ status }).eq('id', id);
     if (error) { showToast('error', 'Állapot módosítása sikertelen'); return; }
     setFeedbackItems((prev) => prev.map((f) => f.id === id ? { ...f, status } : f));
   }
 
   async function adminDeleteThread(threadId: string) {
+    if (!requireAdmin()) return;
     setActionLoading(threadId);
     await supabase.from('forum_threads').delete().eq('id', threadId);
     setForumThreads((prev) => prev.filter((t) => t.id !== threadId));
@@ -469,6 +481,7 @@ export default function AdminPage() {
   }
 
   async function adminTogglePin(thread: ForumThread) {
+    if (!requireAdmin()) return;
     setActionLoading('pin-' + thread.id);
     await supabase.from('forum_threads').update({ is_pinned: !thread.is_pinned }).eq('id', thread.id);
     setForumThreads((prev) => prev.map((t) => t.id === thread.id ? { ...t, is_pinned: !t.is_pinned } : t));
@@ -476,6 +489,7 @@ export default function AdminPage() {
   }
 
   async function adminToggleLock(thread: ForumThread) {
+    if (!requireAdmin()) return;
     setActionLoading('lock-' + thread.id);
     await supabase.from('forum_threads').update({ is_locked: !thread.is_locked }).eq('id', thread.id);
     setForumThreads((prev) => prev.map((t) => t.id === thread.id ? { ...t, is_locked: !t.is_locked } : t));
@@ -483,6 +497,7 @@ export default function AdminPage() {
   }
 
   async function updateBugReport(reportId: string, updates: Partial<BugReport>) {
+    if (!requireAdmin()) return;
     setActionLoading(reportId);
     await supabase.from('bug_reports').update(updates).eq('id', reportId);
     setBugReports((prev) => prev.map((r) => r.id === reportId ? { ...r, ...updates } : r));
@@ -490,6 +505,7 @@ export default function AdminPage() {
   }
 
   async function deleteBugReport(reportId: string) {
+    if (!requireAdmin()) return;
     setActionLoading(reportId);
     await supabase.from('bug_reports').delete().eq('id', reportId);
     setBugReports((prev) => prev.filter((r) => r.id !== reportId));
@@ -509,30 +525,34 @@ export default function AdminPage() {
   }
 
   async function moderateDonation(id: string, status: 'active' | 'rejected') {
+    if (!requireAdmin()) return;
     setActionLoading(id);
     const { error } = await supabase.rpc('admin_moderate_donation', { donation_id: id, new_status: status });
-    if (error) { showToast('error', 'Hiba', error.message); }
+    if (error) { showToast('error', 'Hiba', 'A művelet sikertelen.'); }
     else { showToast('success', status === 'active' ? 'Kampány jóváhagyva' : 'Kampány elutasítva'); loadPendingModeration(); }
     setActionLoading(null);
   }
 
   async function moderateJob(id: string, status: 'active' | 'rejected') {
+    if (!requireAdmin()) return;
     setActionLoading(id);
     const { error } = await supabase.rpc('admin_moderate_job', { job_id: id, new_status: status });
-    if (error) { showToast('error', 'Hiba', error.message); }
+    if (error) { showToast('error', 'Hiba', 'A művelet sikertelen.'); }
     else { showToast('success', status === 'active' ? 'Állás jóváhagyva' : 'Állás elutasítva'); loadPendingModeration(); }
     setActionLoading(null);
   }
 
   async function moderateSeekerAd(id: string, status: 'active' | 'rejected') {
+    if (!requireAdmin()) return;
     setActionLoading(id);
     const { error } = await supabase.rpc('admin_moderate_seeker_ad', { seeker_ad_id: id, new_status: status });
-    if (error) { showToast('error', 'Hiba', error.message); }
+    if (error) { showToast('error', 'Hiba', 'A művelet sikertelen.'); }
     else { showToast('success', status === 'active' ? 'Álláskereső hirdetés jóváhagyva' : 'Álláskereső hirdetés elutasítva'); loadPendingModeration(); }
     setActionLoading(null);
   }
 
   async function deleteShop(shopId: string) {
+    if (!requireAdmin()) return;
     if (!confirm('Biztosan törlöd ezt a boltot?')) return;
     setActionLoading(shopId);
     const { error } = await supabase.from('shops').delete().eq('id', shopId);
@@ -542,19 +562,21 @@ export default function AdminPage() {
   }
 
   async function revokeProducerRights(producerId: string, userId: string) {
+    if (!requireAdmin()) return;
     setActionLoading(`revoke-${producerId}`);
     const { error } = await supabase.from('profiles').update({ is_producer_approved: false }).eq('id', userId);
-    if (error) { showToast('error', 'Hiba', error.message); setActionLoading(null); return; }
+    if (error) { showToast('error', 'Hiba', 'A művelet sikertelen. Ellenőrizd a jogosultságot, és próbáld újra.'); setActionLoading(null); return; }
     showToast('success', 'Termelői jog visszavonva');
     setActionLoading(null);
     loadProducers();
   }
 
   async function approveProducerApp(appId: string, userId: string, approve: boolean) {
+    if (!requireAdmin()) return;
     setActionLoading(appId);
     await supabase.from('producer_applications').update({
       status: approve ? 'approved' : 'rejected',
-      reviewed_by: profile!.id,
+      reviewed_by: user!.id,
       reviewed_at: new Date().toISOString(),
     }).eq('id', appId);
     if (approve) {
@@ -566,18 +588,23 @@ export default function AdminPage() {
   }
 
   async function banUser(userId: string, ban: boolean) {
+    if (!requireAdmin()) return;
+    if (userId === user!.id) { showToast('error', 'Saját fiókodat nem tilthatod le.'); return; }
     setActionLoading(userId);
-    await supabase.from('profiles').update({ is_banned: ban }).eq('id', userId);
+    const { error } = await supabase.from('profiles').update({ is_banned: ban }).eq('id', userId);
+    if (error) { showToast('error', 'A tiltás módosítása sikertelen.'); setActionLoading(null); return; }
     await loadUsers();
     setActionLoading(null);
   }
   async function setVerified(userId: string, verified: boolean) {
+    if (!requireAdmin()) return;
     setActionLoading(userId);
     await supabase.from('profiles').update({ verified }).eq('id', userId);
     await loadUsers();
     setActionLoading(null);
   }
   async function saveUserLevel(userId: string, level: number, levelTitle: string) {
+    if (!requireAdmin()) return;
     await supabase.from('profiles').update({ level, level_title: levelTitle || null }).eq('id', userId);
     await loadUsers();
   }
@@ -596,13 +623,14 @@ export default function AdminPage() {
     setActionLoading(null);
   }
   async function toggleAiAccess(userId: string, grant: boolean) {
-    if (!profile?.is_admin) return;
+    if (!isAdmin) return;
     setActionLoading(userId + '-ai');
     await supabase.from('profiles').update({ ai_access: grant }).eq('id', userId);
     await loadUsers();
     setActionLoading(null);
   }
   async function deleteListing(listingId: string) {
+    if (!requireAdmin()) return;
     setActionLoading(listingId);
     const { error } = await supabase.from('listings').update({ status: 'deleted' }).eq('id', listingId);
     if (error) { showToast('error', 'Hiba', 'A törlés sikertelen.'); }
@@ -610,6 +638,7 @@ export default function AdminPage() {
     setActionLoading(null);
   }
   async function deleteAuction(auctionId: string, listingId: string) {
+    if (!requireAdmin()) return;
     setActionLoading(auctionId);
     const [r1, r2] = await Promise.all([
       supabase.from('auctions').update({ status: 'cancelled' }).eq('id', auctionId),
@@ -620,6 +649,7 @@ export default function AdminPage() {
     setActionLoading(null);
   }
   async function deleteJob(jobId: string) {
+    if (!requireAdmin()) return;
     setActionLoading(jobId);
     const { error } = await supabase.from('jobs').delete().eq('id', jobId);
     if (error) { showToast('error', 'Hiba', 'A törlés sikertelen.'); }
@@ -627,6 +657,7 @@ export default function AdminPage() {
     setActionLoading(null);
   }
   async function deleteSeeker(seekerId: string) {
+    if (!requireAdmin()) return;
     setActionLoading(seekerId);
     const { error } = await supabase.from('job_seeker_ads').delete().eq('id', seekerId);
     if (error) { showToast('error', 'Hiba', 'A törlés sikertelen.'); }
@@ -634,6 +665,7 @@ export default function AdminPage() {
     setActionLoading(null);
   }
   async function resolveReport(reportId: string, status: 'resolved' | 'dismissed') {
+    if (!requireAdmin()) return;
     setActionLoading(reportId);
     await supabase.from('reports').update({ status, reviewed_at: new Date().toISOString(), reviewed_by: user!.id }).eq('id', reportId);
     await loadReports();

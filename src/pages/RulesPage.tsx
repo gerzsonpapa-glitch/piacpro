@@ -169,8 +169,8 @@ const sections = [
 const privacySections = [
   { icon: Shield, title: 'Milyen adatokat kezelünk?', color: 'text-[#7a1f2b]', items: [
     'Fiókadatok: e-mail-cím, felhasználónév és a profilodban megadott adatok.',
-    'Tartalmak: hirdetések, aukciók, álláshirdetések, vállalkozói és termelői profilok, képek és üzenetek.',
-    'Használati adatok: bejelentkezések, kedvencek, értékelések, jelentések és technikai naplók a biztonságos működéshez.',
+    'Tartalmak: hirdetések, aukciók, álláshirdetések, vállalkozói és termelői profilok, képek, üzenetek, valamint a „Hiba vagy ötlet?” gombbal küldött visszajelzések.',
+    'Használati adatok: bejelentkezések, kedvencek, értékelések, jelentések és technikai naplók a biztonságos működéshez. Technikai hiba esetén automatikus hibajelentés is készülhet a hibaüzenetről és az oldal címéről (lekérdezési paraméterek nélkül), hogy a hibát javítani tudjuk.',
   ]},
   { icon: Users, title: 'Miért kezeljük az adatokat?', color: 'text-[#7a1f2b]', items: [
     'A fiók létrehozásához és a PiacPro funkcióinak működtetéséhez.',
@@ -194,7 +194,7 @@ const privacySections = [
     'Adataidat nem adjuk el, és reklámcélú profilalkotásra nem használjuk.',
   ]},
   { icon: Eye, title: 'Sütik és helyi tárolás', color: 'text-[#7a1f2b]', items: [
-    'A bejelentkezéshez és a beállításaid megjegyzéséhez a böngésző helyi tárolóját használjuk; ez a működéshez szükséges.',
+    'A bejelentkezéshez, a beállításaid megjegyzéséhez és a legutóbbi technikai hibák helyi naplózásához a böngésző helyi tárolóját használjuk; ez a működéshez szükséges.',
     'Hirdetési vagy látogatottságmérő követőkódot a PiacPro jelenleg nem használ. [MEGERŐSÍTENDŐ élesítés előtt]',
     'A böngésződben a tárolt adatokat bármikor törölheted; ekkor újra be kell jelentkezned.',
   ]},

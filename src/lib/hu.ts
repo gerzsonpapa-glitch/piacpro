@@ -14,6 +14,19 @@ const AUTH_ERRORS: Record<string, string> = {
 };
 
 const PARTIAL_PATTERNS: [RegExp, string][] = [
+  [/invalid login credentials|invalid_credentials/i, 'Hibás e-mail-cím vagy jelszó. Ellenőrizd az adatokat, vagy kérj jelszó-visszaállítást.'],
+  [/email not confirmed|email_not_confirmed/i, 'Az e-mail-címed még nincs megerősítve. Kattints a regisztrációkor kapott levél linkjére (a levélszemét-mappát is nézd meg).'],
+  [/user already registered|already been registered|email_exists/i, 'Ezzel az e-mail-címmel már van fiók. Jelentkezz be, vagy kérj jelszó-visszaállítást.'],
+  [/username.*(taken|exists|duplicate)|duplicate.*username/i, 'Ez a felhasználónév már foglalt. Válassz másikat.'],
+  [/password.*(at least|too short|weak)|weak_password/i, 'A jelszó túl rövid vagy túl gyenge. Legalább 10 karakter legyen, betűkkel és számokkal.'],
+  [/same password|new password should be different/i, 'Az új jelszó nem egyezhet a régivel. Válassz másikat.'],
+  [/over_email_send_rate_limit|email rate limit|rate limit|too many requests|429/i, 'Túl sok kísérlet rövid idő alatt. Várj legalább 60 másodpercet, majd próbáld újra egyszer.'],
+  [/captcha/i, 'A biztonsági ellenőrzés nem sikerült. Frissítsd az oldalt, és próbáld újra.'],
+  [/signups? (are )?disabled|signup_disabled/i, 'A regisztráció átmenetileg szünetel. Próbáld újra később.'],
+  [/user.*banned|banned/i, 'Ez a fiók le van tiltva. Ha szerinted tévedés, vedd fel a kapcsolatot az üzemeltetővel.'],
+  [/otp.*(expired|invalid)|token.*(expired|invalid)|link.*(expired|invalid)|invalid.*link/i, 'A link lejárt vagy érvénytelen. Kérj új linket a bejelentkezés oldalon.'],
+  [/session.*(missing|expired|not found)|auth session missing/i, 'A munkamenet lejárt. Jelentkezz be újra, vagy kérj új visszaállító linket.'],
+  [/unable to validate email|invalid format|validation_failed/i, 'Adj meg érvényes e-mail-címet.'],
   [/duplicate key/i, 'Ez az adat már létezik a rendszerben.'],
   [/violates foreign key/i, 'A művelet nem hajtható végre (kapcsolódó adatok miatt).'],
   [/violates row-level security/i, 'Nincs jogosultságod ehhez a művelethez.'],
@@ -22,7 +35,7 @@ const PARTIAL_PATTERNS: [RegExp, string][] = [
   [/network/i, 'Hálózati hiba. Ellenőrizd az internetkapcsolatot.'],
   [/timeout/i, 'Időtúllépés. Próbáld újra.'],
   [/permission denied/i, 'Nincs jogosultságod ehhez a művelethez.'],
-  [/too many requests/i, 'Túl sok kérés. Próbáld újra később.'],
+  [/failed to fetch|load failed/i, 'Nem érjük el a szervert. Ellenőrizd az internetkapcsolatot, majd próbáld újra.'],
 ];
 
 const STATUS_LABELS: Record<string, string> = {

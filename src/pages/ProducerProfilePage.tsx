@@ -10,6 +10,7 @@ import { useSEO } from '../lib/seo';
 import { findOrCreateConversation, openConversationWithMessage } from '../lib/conversations';
 import Breadcrumb from '../components/navigation/Breadcrumb';
 import FlowInfoBar from '../components/navigation/FlowInfoBar';
+import { IMAGE_ACCEPT, imageExtension, validateImageFile, validateImageFiles } from '../lib/uploadValidation';
 
 // ── Hungarian counties ─────────────────────────────────────────────────────────
 const HU_COUNTIES = [
@@ -266,6 +267,7 @@ const CATEGORIES = Object.entries(CAT_LABELS).map(([key, label]) => ({ key, labe
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string;
 
 async function uploadImage(file: File, path: string): Promise<string | null> {
+  if (validateImageFile(file)) return null;
   const { error } = await supabase.storage.from('producer-images').upload(path, file, { upsert: true });
   if (error) return null;
   return `${SUPABASE_URL}/storage/v1/object/public/producer-images/${path}`;
@@ -566,7 +568,10 @@ function ProductModal({
 
   function addImages(files: FileList | null) {
     if (!files) return;
-    const arr = Array.from(files);
+    const existing = form.existingImages.length + form.newImageFiles.length;
+    const { accepted: arr, errors } = validateImageFiles(Array.from(files), { maxCount: 8, existingCount: existing });
+    if (errors.length) showToast('error', 'Nem minden kép tölthető fel', errors[0]);
+    if (!arr.length) return;
     const previews = arr.map((f) => URL.createObjectURL(f));
     setForm((f) => ({
       ...f,
@@ -594,7 +599,7 @@ function ProductModal({
     const uploadedUrls: string[] = [];
     for (let i = 0; i < form.newImageFiles.length; i++) {
       const file = form.newImageFiles[i];
-      const ext = file.name.split('.').pop();
+      const ext = imageExtension(file);
       const path = `${user!.id}/${Date.now()}-${i}.${ext}`;
       const url = await uploadImage(file, path);
       if (url) uploadedUrls.push(url);
@@ -666,7 +671,7 @@ function ProductModal({
               <span className="text-[10px]">Kép hozzáadása</span>
             </button>
           </div>
-          <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => addImages(e.target.files)} />
+          <input ref={fileRef} type="file" accept={IMAGE_ACCEPT} multiple className="hidden" onChange={(e) => addImages(e.target.files)} />
         </div>
 
         <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })}
@@ -847,11 +852,11 @@ function ProfileEditModal({ producer, onClose, onSaved }: {
               <Camera className="w-4 h-4 text-white" />
             </div>
           </div>
-          <input ref={coverRef} type="file" accept="image/*" className="hidden" onChange={(e) => {
+          <input ref={coverRef} type="file" accept={IMAGE_ACCEPT} className="hidden" onChange={(e) => {
             const f = e.target.files?.[0];
             if (f) { setCoverFile(f); setCoverPreview(URL.createObjectURL(f)); }
           }} />
-          <input ref={avatarRef} type="file" accept="image/*" className="hidden" onChange={(e) => {
+          <input ref={avatarRef} type="file" accept={IMAGE_ACCEPT} className="hidden" onChange={(e) => {
             const f = e.target.files?.[0];
             if (f) { setAvatarFile(f); setAvatarPreview(URL.createObjectURL(f)); }
           }} />

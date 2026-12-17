@@ -7,6 +7,8 @@ import { supabase } from '../lib/supabase';
 import DeveloperModeBar from './DeveloperModeBar';
 import Footer from './Footer';
 import FeedbackButton from './FeedbackButton';
+import NotificationsPanel from './NotificationsPanel';
+import PwaInstallPrompt from './PwaInstallPrompt';
 import { useSiteCustomization } from '../contexts/SiteCustomizationContext';
 import { isSiteDeveloper } from '../lib/developer';
 import { getPageSkin, getWorldBackgroundUrl, isBuiltinHubBackground } from '../lib/siteCustomization';
@@ -131,21 +133,21 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         <div className="flex items-center gap-2 sm:gap-3 min-h-[52px] h-auto py-1.5 min-w-0 w-full">
 
           {/* Logo */}
-          <button onClick={() => navigate('/')} aria-label="PiacPro főoldal" className="flex items-center hover:opacity-90 transition-opacity flex-shrink-0 group">
+          <button type="button" onClick={() => navigate('/')} aria-label="PiacPro főoldal" className="flex min-h-[44px] items-center rounded-xl hover:opacity-90 transition-opacity flex-shrink-0 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
             <PiacLogo className="h-11 w-auto max-w-[132px] sm:h-12 sm:max-w-[148px] object-contain" />
           </button>
 
           {/* Kereső + gyors linkek — egy sor, mint a főoldalon */}
           <div className={`flex-1 min-w-0 mx-1 sm:mx-2 lg:mx-3 items-center gap-2 ${isHome ? 'hidden lg:flex' : wideNavCenter ? 'flex' : 'max-w-md hidden sm:flex'}`}>
             {path !== '/search' && (
-            <form onSubmit={handleSearch} className={`min-w-0 ${wideNavCenter ? 'flex-1 max-w-sm lg:max-w-md' : 'w-full hidden sm:block'}`}>
+            <form role="search" onSubmit={handleSearch} className={`min-w-0 ${wideNavCenter ? 'flex-1 max-w-sm lg:max-w-md' : 'w-full hidden sm:block'}`}>
               <div className={`relative flex items-center rounded-2xl overflow-hidden transition-all duration-300 piac-nav-search ${isHome ? 'piac-nav-search-hero flex' : 'piac-nav-search-compact'}`}
                 style={{
                   background: '#fffdf8',
                   border: '1px solid #e3d5bd',
                   backdropFilter: 'blur(24px)',
                 }}>
-                <Search className={`absolute text-zinc-500 pointer-events-none ${isHome ? 'left-3 sm:left-4 w-4 h-4' : 'left-2.5 w-3.5 h-3.5'}`} />
+                <Search aria-hidden="true" className={`absolute text-[#6b5f52] pointer-events-none ${isHome ? 'left-3 sm:left-4 w-4 h-4' : 'left-2.5 w-3.5 h-3.5'}`} />
                 <input
                   type="text"
                   value={searchQ}
@@ -153,7 +155,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                   placeholder={isHome ? 'Mit keresel?' : 'Keresés a hirdetések között…'}
                   aria-label="Keresés a hirdetések között"
                   data-piac-edit="nav.searchPlaceholder"
-                  className={`w-full bg-transparent placeholder-zinc-500 focus:outline-none min-w-0 ${isHome ? 'pl-9 sm:pl-11 pr-24 sm:pr-28 py-2 sm:py-3 text-xs sm:text-sm' : 'pl-8 pr-3 py-2 text-xs'}`} style={{ color: '#211d1a', border: 'none' }}
+                  className={`w-full bg-transparent placeholder-[#6b5f52] focus:outline-none min-w-0 ${isHome ? 'pl-9 sm:pl-11 pr-24 sm:pr-28 py-2 sm:py-3 text-xs sm:text-sm' : 'pl-8 pr-3 py-2 text-xs'}`} style={{ color: '#211d1a', border: 'none' }}
                 />
                 {isHome && (
                   <button
@@ -176,14 +178,14 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             {!hideChrome && (
               <>
                 <button type="button" onClick={() => navigate(user ? '/messages' : '/login')}
-                  className="hidden md:inline-flex items-center gap-2 text-sm font-semibold px-3 py-2"
+                  className="hidden min-h-[44px] md:inline-flex items-center gap-2 rounded-xl text-sm font-semibold px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]"
                   style={{ color: '#211d1a', background: 'transparent' }}>
-                  <Mail className="w-5 h-5" style={{ color: '#7a1f2b' }} /> Üzenetek
+                  <Mail aria-hidden="true" className="w-5 h-5" style={{ color: '#7a1f2b' }} /> Üzenetek
                 </button>
                 <button type="button" onClick={() => navigate('/create')}
-                  className="piac-btn-burgundy hidden sm:inline-flex items-center gap-1.5 rounded-full px-5 py-2.5 text-sm font-bold text-white"
+                  className="piac-btn-burgundy hidden min-h-[44px] sm:inline-flex items-center gap-1.5 rounded-full px-5 py-2.5 text-sm font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2"
                   style={{ background: '#7a1f2b' }}>
-                  <Plus className="w-4 h-4" /> Hirdetés feladása
+                  <Plus aria-hidden="true" className="w-4 h-4" /> Hirdetés feladása
                 </button>
               </>
             )}
@@ -194,7 +196,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 <button
                   type="button"
                   onClick={() => navigate('/hogyan-mukodik')}
-                  className="hidden md:inline-flex text-xs text-zinc-500 hover:text-[#7a1f2b] transition-colors px-2"
+                  className="hidden min-h-[44px] md:inline-flex items-center rounded-xl text-xs font-semibold text-[#5c5145] hover:text-[#7a1f2b] transition-colors px-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]"
                 >
                   Hogyan működik?
                 </button>
@@ -214,8 +216,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             )}
 
             {!hideChrome && (
-              <button onClick={() => setMobileOpen(!mobileOpen)} className="p-2.5 rounded-xl hover:bg-white/[0.05] transition-all flex-shrink-0 sm:hidden" aria-label={mobileOpen ? 'Menü bezárása' : 'Menü megnyitása'} aria-expanded={mobileOpen}>
-                {mobileOpen ? <X className="w-5 h-5 text-[#211d1a]" /> : <Menu className="w-5 h-5 text-[#211d1a]" />}
+              <button type="button" onClick={() => setMobileOpen(!mobileOpen)} className="min-h-[44px] min-w-[44px] p-2.5 rounded-xl hover:bg-white/[0.05] transition-all flex-shrink-0 sm:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]" aria-label={mobileOpen ? 'Menü bezárása' : 'Menü megnyitása'} aria-expanded={mobileOpen} aria-controls="piac-mobile-menu">
+                {mobileOpen ? <X aria-hidden="true" className="w-5 h-5 text-[#211d1a]" /> : <Menu aria-hidden="true" className="w-5 h-5 text-[#211d1a]" />}
               </button>
             )}
           </div>
@@ -232,20 +234,20 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         {/* Mobil kereső — nem a főoldalon */}
         {!isHome && path !== '/search' && (
         <div className="md:hidden px-3 pb-2">
-          <form onSubmit={handleSearch} className="relative flex items-center rounded-xl"
+          <form role="search" onSubmit={handleSearch} className="relative flex items-center rounded-xl"
             style={{ background: '#fffdf8', border: '1px solid #e3d5bd' }}>
-            <Search className="absolute left-2.5 w-3.5 h-3.5 text-zinc-500 pointer-events-none" />
+            <Search aria-hidden="true" className="absolute left-2.5 w-3.5 h-3.5 text-[#6b5f52] pointer-events-none" />
             <input type="text" value={searchQ} onChange={e => setSearchQ(e.target.value)}
-              placeholder="Keresés a hirdetések között…" aria-label="Keresés a hirdetések között" className="w-full bg-transparent pl-8 pr-3 py-2 text-xs text-[#211d1a] placeholder-[#8a7a68] focus:outline-none" style={{ border: 'none' }} />
+              placeholder="Keresés a hirdetések között…" aria-label="Keresés a hirdetések között" className="w-full bg-transparent pl-8 pr-3 py-2 text-xs text-[#211d1a] placeholder-[#6b5f52] focus:outline-none" style={{ border: 'none' }} />
           </form>
         </div>
         )}
 
         {/* Világ hub drawer — csak 5 fő zóna + további világok */}
         {mobileOpen && !hideChrome && (
-          <div className="border-t max-h-[min(85vh,640px)] overflow-y-auto"
+          <div id="piac-mobile-menu" className="border-t max-h-[min(85vh,640px)] overflow-y-auto"
             style={{ background: '#f7f1e7', borderTopColor: '#e3d5bd', backdropFilter: 'blur(24px)' }}>
-            <nav className="p-4 sm:p-6 max-w-lg mx-auto">
+            <nav aria-label="Mobil menü" className="p-4 sm:p-6 max-w-lg mx-auto">
               <WorldZoneHub
                 onNavigate={() => setMobileOpen(false)}
                 onOpenSecondary={() => { setSecondaryOpen(true); setMobileOpen(false); }}
@@ -295,7 +297,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           }}
         >
           {config.announcement.link ? (
-            <a href={config.announcement.link} className="hover:underline">
+            <a href={config.announcement.link} className="underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]">
               <PiacEditable editKey="announcement.text" as="span">{config.announcement.text}</PiacEditable>
             </a>
           ) : (
@@ -314,7 +316,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       <main
         id="piac-main"
         tabIndex={-1}
-        className={`relative z-10 ${isHome ? 'world-home-main pb-0' : 'py-0 pb-40 md:pb-24'} ${!isHome ? 'piac-page-shell world-page-shell' : ''} ${isImmersiveHome ? 'immersive-home-main' : ''}`}
+        className={`relative z-10 focus:outline-none ${isHome ? 'world-home-main pb-0' : 'py-0 pb-40 md:pb-24'} ${!isHome ? 'piac-page-shell world-page-shell' : ''} ${isImmersiveHome ? 'immersive-home-main' : ''}`}
         data-zone={activeZone?.id}
       >
         <div className={!isHome ? 'piac-page-content' : ''}>
@@ -332,6 +334,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
       <InlineDevEditor />
           <FeedbackButton />
+      {!hideChrome && <NotificationsPanel />}
+      {!hideChrome && <PwaInstallPrompt />}
     </div>
   );
 }

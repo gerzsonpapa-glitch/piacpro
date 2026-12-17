@@ -18,6 +18,7 @@ import Breadcrumb from '../components/navigation/Breadcrumb';
 import FlowInfoBar from '../components/navigation/FlowInfoBar';
 import ReportModal from '../components/ReportModal';
 import PiacLogo from '../components/PiacLogo';
+import { IMAGE_ACCEPT, MB, imageExtension, validateImageFile } from '../lib/uploadValidation';
 
 const DEFAULT_JOB_CATEGORY = 'Egyéb';
 
@@ -298,8 +299,9 @@ function JobOfferForm({ initial, onSave, onCancel }: {
   function handleLogoChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (!file.type.startsWith('image/') || file.size > 2 * 1024 * 1024) {
-      setLogoError('Csak képfájl tölthető fel, legfeljebb 2 MB méretben.');
+    const logoValidationError = validateImageFile(file, { maxSizeBytes: 2 * MB });
+    if (logoValidationError) {
+      setLogoError(logoValidationError);
       e.target.value = '';
       return;
     }
@@ -337,7 +339,7 @@ function JobOfferForm({ initial, onSave, onCancel }: {
             </button>
             <p className="text-xs text-zinc-600 mt-0.5">JPG, PNG, WebP — max 2 MB</p>{logoError && <p role="alert" className="text-xs text-red-700 mt-1">{logoError}</p>}
           </div>
-          <input ref={logoRef} type="file" accept="image/*" className="hidden" onChange={handleLogoChange} />
+          <input ref={logoRef} type="file" accept={IMAGE_ACCEPT} className="hidden" onChange={handleLogoChange} />
         </div>
         <div>
           <label className="block text-xs text-zinc-500 mb-1.5">Pozíció megnevezése *</label>
@@ -593,7 +595,7 @@ type View = 'list' | 'detail' | 'create' | 'edit' | 'seeker-create' | 'seeker-de
 
 export default function JobsPage() {
   useSEO(SEO_PAGES.jobs);
-  const { user, profile } = useAuth();
+  const { user, profile, loading: authLoading } = useAuth();
   const { showToast } = useNotification();
   const { navigate, params, path } = useRouter();
 
@@ -637,17 +639,20 @@ export default function JobsPage() {
   }>({ categories: {}, locations: {}, keywords: [] });
 
   useEffect(() => { fetchJobs(); fetchSeekerAds(); }, []);
+  useEffect(() => { if (!user && view !== 'list' && view !== 'detail' && view !== 'seeker-detail') { setView('list'); setEditingJob(null); setEditingSeekerAd(null); } }, [user, view]);
 
   useEffect(() => {
     const sp = new URLSearchParams(window.location.search);
-    if (sp.get('create') === '1' && user) {
+    if ((sp.get('create') === '1' || sp.get('create') === 'seeker') && !authLoading && !user) {
+      navigate(`/login?next=${encodeURIComponent(`/jobs?create=${sp.get('create')}`)}`);
+    } else if (sp.get('create') === '1' && user) {
       setMainTab('offers');
       setView('create');
     } else if (sp.get('create') === 'seeker' && user) {
       setMainTab('seekers');
       setView('seeker-create');
     }
-  }, [user]);
+  }, [user, authLoading]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (path.startsWith('/jobs/seeker/')) return;
@@ -902,8 +907,8 @@ export default function JobsPage() {
   // ── Job offer CRUD ─────────────────────────────────────────────────────────
 
   async function uploadLogo(file: File, jobId: string): Promise<string | null> {
-    if (!user) return null;
-    const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg';
+    if (!user || validateImageFile(file, { maxSizeBytes: 2 * MB })) return null;
+    const ext = imageExtension(file);
     const path = `${user.id}/${jobId}.${ext}`;
     const { error } = await supabase.storage.from('job-images').upload(path, file, { upsert: true });
     if (error) return null;
@@ -912,7 +917,11 @@ export default function JobsPage() {
   }
 
   async function handleJobCreate(d: JobFormState, logoFile: File | null) {
-    if (!user) return;
+    if (!user) { navigate('/login?next=/jobs?create=1'); return; }
+    if (d.title.trim().length < 3 || d.company.trim().length < 2 || d.description.trim().length < 20) { showToast('error', 'Hiányzó adat', 'A pozíció, a cég és legalább 20 karakteres leírás kötelező.'); return; }
+    const salaryMin = d.salaryMin ? Number(d.salaryMin) : null;
+    const salaryMax = d.salaryMax ? Number(d.salaryMax) : null;
+    if ((salaryMin != null && (!Number.isInteger(salaryMin) || salaryMin <= 0)) || (salaryMax != null && (!Number.isInteger(salaryMax) || salaryMax <= 0)) || (salaryMin != null && salaryMax != null && salaryMin > salaryMax)) { showToast('error', 'Hibás bérsáv', 'A bér egész forintösszeg legyen, és az alsó határ ne legyen nagyobb a felsőnél.'); return; }
     setUploadingLogo(true);
     const isHighTrust = isHighTrustUser();
     const baseJob = {
@@ -932,7 +941,7 @@ export default function JobsPage() {
     if (error && /moderation_status|poster_trust_level|column|schema cache/i.test(error.message || '')) {
       ({ data: newJob, error } = await supabase.from('jobs').insert(baseJob).select().single());
     }
-    if (error || !newJob) { setUploadingLogo(false); showToast('error', 'Hiba', error?.message || 'A hirdetés feladása sikertelen.'); return; }
+    if (error || !newJob) { setUploadingLogo(false); showToast('error', 'Hiba', 'A hirdetés feladása sikertelen. Ellenőrizd az adatokat, és próbáld újra.'); return; }
     if (logoFile) {
       const url = await uploadLogo(logoFile, newJob.id);
       if (url) await supabase.from('jobs').update({ logo_url: url }).eq('id', newJob.id).eq('poster_id', user.id);
@@ -977,7 +986,7 @@ export default function JobsPage() {
 
   async function handleJobClose(id: string) {
     if (!user) return; const { error } = await supabase.from('jobs').update({ status: 'closed' }).eq('id', id).eq('poster_id', user.id);
-    if (error) { showToast('error', 'Hiba', error.message); return; }
+    if (error) { showToast('error', 'Hiba', 'A hirdetés lezárása sikertelen.'); return; }
     showToast('success', 'Lezárva', 'Az álláshirdetés lezárult — a pozíció betelt.');
     await fetchJobs();
     if (selectedJob?.id === id) { setSelectedJob(null); setView('list'); navigate('/jobs'); }
@@ -986,7 +995,11 @@ export default function JobsPage() {
   // ── Job seeker ad CRUD ─────────────────────────────────────────────────────
 
   async function handleSeekerCreate(d: SeekerFormState) {
-    if (!user) return;
+    if (!user) { navigate('/login?next=/jobs?create=seeker'); return; }
+    if (d.title.trim().length < 3 || d.description.trim().length < 20) { showToast('error', 'Hiányzó adat', 'A cím és legalább 20 karakteres leírás kötelező.'); return; }
+    const salaryMin = d.salaryMin ? Number(d.salaryMin) : null;
+    const salaryMax = d.salaryMax ? Number(d.salaryMax) : null;
+    if ((salaryMin != null && (!Number.isInteger(salaryMin) || salaryMin <= 0)) || (salaryMax != null && (!Number.isInteger(salaryMax) || salaryMax <= 0)) || (salaryMin != null && salaryMax != null && salaryMin > salaryMax)) { showToast('error', 'Hibás bérigény', 'A bérigény egész forintösszeg legyen, és az alsó határ ne legyen nagyobb a felsőnél.'); return; }
     const isHighTrust = isHighTrustUser();
     const baseSeeker = {
       user_id: user.id,
@@ -1001,7 +1014,7 @@ export default function JobsPage() {
     if (error && /moderation_status|column|schema cache/i.test(error.message || '')) {
       ({ error } = await supabase.from('job_seeker_ads').insert(baseSeeker));
     }
-    if (error) { showToast('error', 'Hiba', error.message || 'A hirdetés feladása sikertelen.'); return; }
+    if (error) { showToast('error', 'Hiba', 'A hirdetés feladása sikertelen. Ellenőrizd az adatokat, és próbáld újra.'); return; }
     if (isHighTrust) {
       showToast('success', 'Hirdetés feladva', 'Álláskeresési hirdetésed megjelent.');
     } else {

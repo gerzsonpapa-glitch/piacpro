@@ -115,12 +115,12 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       userId = user.id;
 
       // Check if admin
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('is_admin, is_super_admin')
-        .eq('id', user.id)
-        .maybeSingle();
-      isAdmin = !!(profile?.is_admin || profile?.is_super_admin);
+      const { data: adminFlag, error: adminError } = await supabase.rpc('is_admin');
+      if (!adminError) isAdmin = adminFlag === true;
+      else {
+        const { data: profile } = await supabase.from('profiles').select('is_admin, is_super_admin').eq('id', user.id).maybeSingle();
+        isAdmin = !!(profile?.is_admin || profile?.is_super_admin);
+      }
 
       const channel = supabase
         .channel('global-notifications')

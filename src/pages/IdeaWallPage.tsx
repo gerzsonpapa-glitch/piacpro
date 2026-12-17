@@ -17,12 +17,14 @@ export default function IdeaWallPage() {
 
   const load = useCallback(() => {
     setLoading(true);
+    setError(false);
     supabase
       .from('feedback')
       .select('id,message,status,votes,created_at')
       .eq('category', 'idea')
       .in('status', ['reviewed', 'planned', 'done'])
       .order('votes', { ascending: false })
+      .order('created_at', { ascending: false })
       .limit(50)
       .then(({ data, error: fetchError }) => {
         setError(Boolean(fetchError));

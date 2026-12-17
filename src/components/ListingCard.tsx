@@ -1,6 +1,8 @@
 import { Heart, MapPin, Gavel, Eye } from 'lucide-react';
 import { useRouter } from '../lib/router';
 import { formatPrice, formatRelativeTime, getOptimizedImageUrl } from '../lib/utils';
+import { communityPriceLabel, distanceLabel, isCommunityType } from '../lib/community';
+import VerifiedBadge, { ListingTypeBadge } from './VerifiedBadge';
 import type { Listing } from '../lib/types';
 
 const statusLabel: Record<string, { text: string; cls: string }> = {
@@ -8,19 +10,21 @@ const statusLabel: Record<string, { text: string; cls: string }> = {
   ended: { text: 'Lezárult', cls: 'bg-zinc-500/20 text-zinc-400 border-zinc-500/30' },
 };
 
-export default function ListingCard({ listing, priority = false }: { listing: Listing; priority?: boolean }) {
+export default function ListingCard({ listing, priority = false, distanceKm }: { listing: Listing; priority?: boolean; distanceKm?: number }) {
   const { navigate } = useRouter();
   const imageUrl = listing.images?.[0] || '';
   const optimizedUrl = getOptimizedImageUrl(imageUrl, 480);
   const status = listing.status !== 'active' ? statusLabel[listing.status] : null;
   const isAuction = listing.listing_type === 'auction';
+  const isCommunity = isCommunityType(listing.listing_type);
   const href = isAuction ? `/auction/${listing.id}` : `/listing/${listing.id}`;
   const displayPrice = isAuction && listing.auction ? listing.auction.current_price : listing.price;
+  const priceText = isAuction ? formatPrice(displayPrice) : communityPriceLabel(listing.listing_type, displayPrice, formatPrice);
 
   return (
     <button
       onClick={() => navigate(href)}
-      aria-label={`${listing.title} — ${formatPrice(displayPrice)}`}
+      aria-label={`${listing.title} — ${priceText}`}
       className="piac-listing-card group text-left w-full overflow-hidden relative"
       style={{
         borderRadius: '18px',
@@ -79,8 +83,15 @@ export default function ListingCard({ listing, priority = false }: { listing: Li
           </span>
         )}
 
+        {/* Community type badge */}
+        {isCommunity && !status && (
+          <span className="absolute top-2.5 left-2.5">
+            <ListingTypeBadge type={listing.listing_type} />
+          </span>
+        )}
+
         {/* Featured badge */}
-        {listing.is_featured && !status && !isAuction && (
+        {listing.is_featured && !status && !isAuction && !isCommunity && (
           <span className="absolute top-2.5 left-2.5 flex items-center gap-1 px-2.5 py-1 rounded-xl text-[10px] font-bold"
             style={{ background: '#7a1f2b', color: '#fff' }}>
             Kiemelt
@@ -114,12 +125,12 @@ export default function ListingCard({ listing, priority = false }: { listing: Li
         <div className="flex items-baseline gap-2 mt-1.5">
           <p className={`font-black text-lg leading-tight ${status ? 'text-zinc-600' : 'text-[#7a1f2b]'}`}
             style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>
-            {formatPrice(displayPrice)}
+            {priceText}
           </p>
           {isAuction && listing.auction && listing.auction.bid_count > 0 && (
             <span className="text-[11px] text-zinc-600 font-medium">{listing.auction.bid_count} licit</span>
           )}
-          {listing.negotiable && !isAuction && (
+          {listing.negotiable && !isAuction && !isCommunity && (
             <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md"
               style={{ color: '#7a1f2b', background: '#f3e7cf', border: '1px solid #e3d5bd' }}>
               Alku
@@ -130,11 +141,22 @@ export default function ListingCard({ listing, priority = false }: { listing: Li
           {listing.location && (
             <span className="flex items-center gap-1 mr-2 min-w-0">
               <MapPin className="w-3 h-3 flex-shrink-0 text-zinc-700" />
-              <span className="text-zinc-500 break-words">{listing.location}</span>
+              <span className="text-zinc-500 break-words">
+                {listing.settlement || listing.location}
+                {distanceKm != null && Number.isFinite(distanceKm) ? ` · ${distanceLabel(distanceKm)}` : ''}
+              </span>
             </span>
           )}
           <span className="flex-shrink-0 ml-auto text-zinc-600">{formatRelativeTime(listing.created_at)}</span>
         </div>
+        {listing.seller && (
+          <div className="mt-2 flex items-center gap-2">
+            <span className="min-w-0 truncate text-[11px] font-semibold text-zinc-600">
+              {listing.seller.full_name || listing.seller.username || 'PiacPro-tag'}
+            </span>
+            <VerifiedBadge profile={listing.seller} />
+          </div>
+        )}
       </div>
 
       {/* Bottom neon accent line on hover */}

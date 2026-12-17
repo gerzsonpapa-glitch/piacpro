@@ -83,6 +83,8 @@ export default function BuildingHotspotScene({ variant, layout, onNavigate }: Bu
           className="building-scene__bg-img"
           style={{ objectPosition: layout.objectPosition ?? 'center 45%' }}
           draggable={false}
+          decoding="async"
+          fetchPriority="low"
         />
       </picture>
       <div className="building-scene__overlay" aria-hidden />

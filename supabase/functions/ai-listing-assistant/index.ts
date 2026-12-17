@@ -1,11 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Client-Info, Apikey",
-};
-
 interface RequestBody {
   userText: string;
   imageBase64List?: string[]; // optional base64 images
@@ -27,22 +21,48 @@ const ALLOWED_ORIGINS = new Set(["https://piacpro.hu", "https://www.piacpro.hu",
 function corsFor(req: Request) {
   const origin = req.headers.get("Origin") ?? "";
   return {
-    ...corsHeaders,
     "Access-Control-Allow-Origin": ALLOWED_ORIGINS.has(origin) ? origin : "https://piacpro.hu",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Client-Info, Apikey",
+    "Vary": "Origin",
   };
 }
-async function requireUser(req: Request): Promise<boolean> {
+function originAllowed(req: Request) {
+  const origin = req.headers.get("Origin");
+  return !origin || ALLOWED_ORIGINS.has(origin);
+}
+const hits = new Map<string, number[]>();
+async function requireUser(req: Request, minAccountDays: number): Promise<{ ok: boolean; status: number; error?: string }> {
   const auth = req.headers.get("Authorization") ?? "";
-  if (!auth.startsWith("Bearer ") || auth.length < 40) return false;
+  if (!auth.startsWith("Bearer ") || auth.length < 40) return { ok: false, status: 401, error: "Bejelentkezés szükséges az AI használatához." };
   const url = Deno.env.get("SUPABASE_URL");
   const anon = Deno.env.get("SUPABASE_ANON_KEY");
-  if (!url || !anon) return false;
+  const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url || !anon || !service) return { ok: false, status: 500, error: "Az AI szolgáltatás jelenleg nem elérhető." };
   const res = await fetch(`${url}/auth/v1/user`, { headers: { Authorization: auth, Apikey: anon } });
-  return res.ok;
+  if (!res.ok) return { ok: false, status: 401, error: "Bejelentkezés szükséges az AI használatához." };
+  const user = await res.json().catch(() => null) as { id?: string; created_at?: string } | null;
+  if (!user?.id) return { ok: false, status: 401, error: "Bejelentkezés szükséges az AI használatához." };
+  const now = Date.now();
+  const recent = (hits.get(user.id) ?? []).filter((t) => now - t < 60_000);
+  if (recent.length >= 20) return { ok: false, status: 429, error: "Túl sok AI-kérés. Várj egy percet, majd próbáld újra." };
+  recent.push(now); hits.set(user.id, recent);
+  const profRes = await fetch(`${url}/rest/v1/profiles?id=eq.${encodeURIComponent(user.id)}&select=is_banned,is_admin,is_super_admin,ai_access`, {
+    headers: { Authorization: `Bearer ${service}`, Apikey: service },
+  });
+  const rows = profRes.ok ? await profRes.json().catch(() => []) : [];
+  const profile = Array.isArray(rows) ? rows[0] : null;
+  if (!profile || profile.is_banned) return { ok: false, status: 403, error: "Ehhez a fiókhoz az AI nem érhető el." };
+  const ageDays = user.created_at ? (now - Date.parse(user.created_at)) / 86_400_000 : 0;
+  if (!(profile.ai_access || profile.is_admin || profile.is_super_admin || ageDays >= minAccountDays)) {
+    return { ok: false, status: 403, error: "Az AI használatához jogosultság vagy régebbi fiók szükséges." };
+  }
+  return { ok: true, status: 200 };
 }
 
 Deno.serve(async (req: Request) => {
   const corsHeaders = corsFor(req);
+  if (!originAllowed(req)) return new Response(JSON.stringify({ error: "Nem engedélyezett eredet." }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
   if (req.method === "OPTIONS") {
     return new Response(null, { status: 200, headers: corsHeaders });
   }
@@ -51,8 +71,9 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
-    if (!(await requireUser(req))) {
-      return new Response(JSON.stringify({ error: "Bejelentkezés szükséges az AI használatához." }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    const authCheck = await requireUser(req, 90);
+    if (!authCheck.ok) {
+      return new Response(JSON.stringify({ error: authCheck.error }), { status: authCheck.status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
     const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
     if (!OPENAI_API_KEY) {

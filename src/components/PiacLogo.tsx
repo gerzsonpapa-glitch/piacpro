@@ -4,10 +4,13 @@ export default function PiacLogo({
   variant = 'lockup',
   className = '',
   alt = 'PiacPro – Magyar közösségi piactér',
+  loading = 'eager',
 }: {
   variant?: 'lockup' | 'icon';
   className?: string;
   alt?: string;
+  /** Láblécben/dialogban 'lazy' érdemes; fejlécben az alapértelmezett 'eager'. */
+  loading?: 'eager' | 'lazy';
 }) {
   return (
     <img
@@ -15,6 +18,8 @@ export default function PiacLogo({
       alt={alt}
       className={className}
       draggable={false}
+      loading={loading}
+      decoding="async"
     />
   );
 }

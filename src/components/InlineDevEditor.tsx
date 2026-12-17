@@ -158,7 +158,7 @@ export default function InlineDevEditor() {
               <input type="file" accept="image/*" className="hidden" onChange={onImageFile} disabled={uploading} />
             </label>
             {draft && (
-              <img src={draft} alt="" className="h-20 w-full object-cover rounded-lg border border-white/10" />
+              <img src={draft} alt="" loading="lazy" decoding="async" className="h-20 w-full object-cover rounded-lg border border-white/10" />
             )}
           </div>
         ) : meta.type === 'textarea' ? (
