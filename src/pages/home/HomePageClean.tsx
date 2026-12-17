@@ -180,8 +180,8 @@ export default function HomePageClean() {
             <label className="flex items-center gap-2 px-3 sm:border-l" style={{ borderColor: LINE }}>
               <MapPin className="h-5 w-5 shrink-0" style={{ color: BURGUNDY }} />
               <input value={near} onChange={(e) => setNear(e.target.value)}
-                placeholder="Közelben keresek"
-                className="w-full min-w-0 bg-transparent py-2.5 text-[15px] outline-none sm:w-36"
+                placeholder="Település" aria-label="Közelben keresek település szerint"
+                className="w-full min-w-0 bg-transparent py-2.5 text-[15px] outline-none sm:w-32"
                 style={{ border: 'none', background: 'transparent' }} />
             </label>
             <button type="submit" className="shrink-0 rounded-full px-6 py-3 font-bold text-white"

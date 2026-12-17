@@ -3,41 +3,46 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import type { Listing } from '../lib/types';
 import ListingCard from '../components/ListingCard';
-import { Heart } from 'lucide-react';
+import { Heart, Search } from 'lucide-react';
+import { useRouter } from '../lib/router';
 import { useSEO, SEO_PAGES } from '../lib/seo';
 import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
 
 export default function FavoritesPage() {
   useSEO(SEO_PAGES.favorites);
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
+  const { navigate } = useRouter();
+  const [error, setError] = useState('');
   const [listings, setListings] = useState<Listing[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (authLoading) return;
     if (user) fetchFavorites();
-  }, [user]);
+    else setLoading(false);
+  }, [user, authLoading]);
 
   async function fetchFavorites() {
-    const { data } = await supabase
-      .from('favorites')
-      .select('listing_id, listings(*)')
-      .eq('user_id', user!.id)
-      .order('created_at', { ascending: false });
-
-    const favListings = data
-      ?.map((d: any) => d.listings)
-      .filter(Boolean)
-      .map((l: any) => ({ ...l, is_favorited: true })) || [];
-
-    setListings(favListings);
+    setLoading(true); setError('');
+    const { data: favs, error: favError } = await supabase
+      .from('favorites').select('listing_id, created_at')
+      .eq('user_id', user!.id).order('created_at', { ascending: false });
+    if (favError) { setError('A kedvencek betöltése nem sikerült. Kérjük, próbáld újra.'); setLoading(false); return; }
+    const ids = (favs || []).map((f: any) => f.listing_id).filter(Boolean);
+    if (!ids.length) { setListings([]); setLoading(false); return; }
+    const { data: rows, error: listingError } = await supabase.from('listings').select('*').in('id', ids).neq('status','deleted');
+    if (listingError) { setError('A mentett hirdetések betöltése nem sikerült.'); setLoading(false); return; }
+    const byId = new Map((rows || []).map((l: any) => [l.id, l]));
+    setListings(ids.map((id: string) => byId.get(id)).filter(Boolean).map((l: any) => ({ ...l, is_favorited: true })));
     setLoading(false);
   }
 
   if (!user) {
     return (
       <div className="text-center py-20">
-        <Heart className="w-12 h-12 text-zinc-600 mx-auto mb-4" />
-        <p className="text-zinc-400 text-lg">Jelentkezz be a kedvenceid megtekintéséhez</p>
+        <Heart className="w-12 h-12 text-[#7a1f2b] mx-auto mb-4" />
+        <p className="font-serif text-2xl text-[#211d1a]">Jelentkezz be a kedvenceid megtekintéséhez</p>
+        <button type="button" onClick={() => navigate('/login')} className="mt-5 rounded-full bg-[#7a1f2b] px-6 py-3 font-bold text-white">Bejelentkezés</button>
       </div>
     );
   }
@@ -47,13 +52,14 @@ export default function FavoritesPage() {
       <WorldZonePageHeader
         zoneId="marketplace"
         title="Kedvencek"
-        subtitle="Mentett hirdetéseid a Marketplace Zónában"
+        subtitle="Mentett hirdetéseid egy helyen"
         count={listings.length}
         countLabel="mentett hirdetés"
         showLiveCount={false}
         compact
       />
 
+      {error && <div role="alert" className="rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-4 text-sm text-[#7a1f2b]">{error} <button type="button" onClick={fetchFavorites} className="font-bold underline">Újrapróbálom</button></div>}
       {loading ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {Array.from({ length: 4 }).map((_, i) => (
@@ -74,9 +80,10 @@ export default function FavoritesPage() {
         </div>
       ) : (
         <div className="text-center py-20 glass rounded-3xl">
-          <Heart className="w-12 h-12 text-zinc-700 mx-auto mb-4" />
-          <p className="text-zinc-400 text-lg">Még nincs kedvenc hirdetésed</p>
-          <p className="text-zinc-600 text-sm mt-1">Böngéssz a hirdetések között és mentsd el a tetszőket</p>
+          <Heart className="w-12 h-12 text-[#7a1f2b] mx-auto mb-4" />
+          <p className="font-serif text-2xl text-[#211d1a]">Még nincs kedvenc hirdetésed</p>
+          <p className="text-[#6b5f52] text-sm mt-1">Böngéssz a hirdetések között és mentsd el a tetszőket</p>
+          <button type="button" onClick={() => navigate('/search')} className="mt-5 inline-flex items-center gap-2 rounded-full bg-[#7a1f2b] px-6 py-3 font-bold text-white"><Search className="h-4 w-4" />Hirdetések böngészése</button>
         </div>
       )}
     </div>

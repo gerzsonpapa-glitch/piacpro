@@ -83,7 +83,7 @@ export default function ChatWidget() {
   }, [user]);
 
   useEffect(() => {
-    if (!user || !open) return;
+    if (!user) { setConversations([]); return; }
     fetchConversations();
   }, [user, open, fetchConversations]);
 
@@ -163,10 +163,11 @@ export default function ChatWidget() {
     e.preventDefault();
     if (!newMsg.trim() || !activeConv || !user) return;
     setSending(true);
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('messages')
       .insert({ conversation_id: activeConv.id, sender_id: user.id, content: newMsg.trim() })
       .select('*, sender:profiles(*)').single();
+    if (error) showToast('error', 'Üzenet küldése sikertelen', 'Az üzenet nem mentődött el. Kérjük, próbáld újra.');
     if (data) {
       setMessages((prev) => [...prev, data]);
       setNewMsg('');
@@ -260,11 +261,11 @@ export default function ChatWidget() {
                   {conversations.length === 0 ? (
                     <div className="piac-chat-empty">
                       <div className="piac-chat-empty__icon">
-                        <MessageCircle className="w-8 h-8 text-[#0e6b4f]/70" />
+                        <MessageCircle className="w-8 h-8 text-[#7a1f2b]/70" />
                       </div>
-                      <p className="text-zinc-300 text-sm font-semibold">Még nincs üzeneted</p>
+                      <p className="text-[#211d1a] text-sm font-semibold">Még nincs beszélgetésed</p>
                       <p className="text-zinc-500 text-xs mt-1 max-w-[14rem] leading-relaxed">
-                        Ha valaki ír neked egy hirdetésről, itt jelenik meg a beszélgetés.
+                        Hirdetésnél az „Üzenet az eladónak” gombbal indíthatsz beszélgetést; ugyanaz jelenik meg itt és az Üzenetek oldalon.
                       </p>
                     </div>
                   ) : (
@@ -274,7 +275,7 @@ export default function ChatWidget() {
                         <button key={conv.id} type="button" onClick={() => openConversation(conv)} className="piac-chat-conv-row">
                           <Avatar src={other?.avatar_url} name={other?.full_name || other?.username} size="md" rounded="full" />
                           <div className="flex-1 min-w-0 text-left">
-                            <p className="font-semibold text-zinc-100 text-sm truncate">
+                            <p className="font-semibold text-[#211d1a] text-sm truncate">
                               {other?.full_name || other?.username || 'Felhasználó'}
                             </p>
                             <p className="text-[11px] text-zinc-500 truncate mt-0.5">
@@ -295,7 +296,7 @@ export default function ChatWidget() {
                 <div className="piac-chat-thread">
                   {activeConv.listing?.title && (
                     <div className="piac-chat-listing-tag">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#0e6b4f]">Kapcsolódó hirdetés</span>
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#7a1f2b]">Kapcsolódó hirdetés</span>
                       <p className="text-xs text-zinc-300 truncate mt-0.5">{activeConv.listing.title}</p>
                     </div>
                   )}
@@ -318,7 +319,7 @@ export default function ChatWidget() {
                             />
                           )}
                           <div className="piac-chat-bubble">
-                            <p className="text-sm text-zinc-100 leading-snug whitespace-pre-wrap">{msg.content}</p>
+                            <p className="text-sm leading-snug whitespace-pre-wrap">{msg.content}</p>
                             <time className="piac-chat-bubble__time">{formatRelativeTime(msg.created_at)}</time>
                           </div>
                         </div>

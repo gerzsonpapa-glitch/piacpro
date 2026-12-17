@@ -380,7 +380,8 @@ function CloseSaleModal({
 // ── Main component ─────────────────────────────────────────────────────────────
 export default function MessagesPage() {
   useSEO(SEO_PAGES.messages);
-  const { user, refreshUnread } = useAuth();
+  const { user, loading: authLoading, refreshUnread } = useAuth();
+  const [loadError, setLoadError] = useState('');
   const { showToast } = useNotification();
   const { params, search, navigate } = useRouter();
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -408,12 +409,14 @@ export default function MessagesPage() {
 
   const fetchConversations = useCallback(async () => {
     if (!user) return;
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('conversations')
       .select('*, listing:listings(id, title, images, price, status, condition, sold_at), shop_product:shop_products(id, name, images, price, category_tag)')
       .or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`)
       .order('last_message_at', { ascending: false });
 
+    if (error) { setLoadError('A beszélgetések betöltése nem sikerült.'); setConversations([]); setLoading(false); return; }
+    setLoadError('');
     if (data && data.length > 0) {
       const profileIds = data.flatMap((c: Conversation) => [c.buyer_id, c.seller_id]);
       const { data: profiles } = await supabase.from('profiles').select('*').in('id', [...new Set(profileIds)]);
@@ -609,11 +612,16 @@ export default function MessagesPage() {
     if (activeConversation) await fetchMyReview(activeConversation);
   }
 
+  if (authLoading) return <div className="py-20 text-center"><p className="font-serif text-2xl text-[#211d1a]">Üzenetek betöltése…</p></div>;
   if (!user) {
     return (
-      <div className="text-center py-20">
-        <MessageCircle className="w-12 h-12 text-zinc-600 mx-auto mb-4" />
-        <p className="text-zinc-400 text-lg">Jelentkezz be az üzenetek megtekintéséhez</p>
+      <div className="mx-auto max-w-xl px-4 py-16 text-center">
+        <div className="rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-8 shadow-sm">
+          <MessageCircle className="w-12 h-12 text-[#7a1f2b] mx-auto mb-4" />
+          <h1 className="font-serif text-3xl text-[#211d1a]">Üzenetek</h1>
+          <p className="mt-2 text-sm text-[#6b5f52]">Jelentkezz be a beszélgetéseid megtekintéséhez.</p>
+          <button type="button" onClick={() => navigate('/login')} className="mt-6 rounded-full bg-[#7a1f2b] px-6 py-3 font-bold text-white">Bejelentkezés</button>
+        </div>
       </div>
     );
   }
@@ -640,8 +648,8 @@ export default function MessagesPage() {
     <div className="piac-page-content max-w-[1440px] mx-auto px-3 sm:px-4 py-4 sm:py-6 space-y-4">
       <WorldZonePageHeader
         zoneId="community"
-        title="PiacPro Chat"
-        subtitle="Biztonságos üzenetváltás vásárlókkal és eladókkal"
+        title="Üzenetek"
+        subtitle="Ugyanazok a beszélgetések, mint a lebegő Chat panelben"
         count={conversations.length}
         countLabel="beszélgetés"
         showLiveCount={false}
@@ -654,6 +662,7 @@ export default function MessagesPage() {
           <PiacChatBrand subtitle="Összes beszélgetésed" />
         </div>
         <div className="flex-1 overflow-y-auto">
+          {loadError && <div role="alert" className="m-4 rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-4 text-sm text-[#7a1f2b]">{loadError} <button type="button" onClick={fetchConversations} className="font-bold underline">Újrapróbálom</button></div>}
           {loading ? (
             <div className="p-4 space-y-3">
               {Array.from({ length: 4 }).map((_, i) => (
@@ -707,8 +716,9 @@ export default function MessagesPage() {
               </div>
               <p className="text-zinc-300 text-sm font-semibold">Még nincs beszélgetésed</p>
               <p className="text-zinc-500 text-xs mt-2 max-w-[16rem] mx-auto leading-relaxed">
-                Hirdetésnél vagy boltban a „Üzenet küldése” gombbal indíthatsz chatet.
+                Hirdetésnél az „Üzenet az eladónak” gombbal indíthatsz beszélgetést.
               </p>
+              <button type="button" onClick={() => navigate('/search')} className="mt-5 rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Hirdetések böngészése</button>
             </div>
           )}
         </div>

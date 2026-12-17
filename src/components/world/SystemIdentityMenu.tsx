@@ -37,8 +37,8 @@ export default function SystemIdentityMenu({
         className="world-identity-trigger flex items-center gap-1.5 pl-1.5 pr-2 py-1.5 rounded-2xl transition-all hover:bg-white/[0.06]"
         aria-label="Rendszer menü"
       >
-        <div className="w-8 h-8 rounded-xl flex items-center justify-center bg-gradient-to-br from-emerald-500/20 to-amber-500/20 border border-white/10">
-          <User className="w-4 h-4 text-emerald-300" />
+        <div className="w-8 h-8 rounded-xl flex items-center justify-center bg-gradient-to-br from-[#7a1f2b]/15 to-[#e3d5bd]/60 border border-white/10">
+          <User className="w-4 h-4 text-[#7a1f2b]" />
         </div>
         <ChevronDown className={`w-3.5 h-3.5 text-zinc-500 transition-transform hidden sm:block ${open ? 'rotate-180' : ''}`} />
       </button>
@@ -58,7 +58,7 @@ export default function SystemIdentityMenu({
             </div>
             <div className="p-1.5">
               {[
-                { icon: Home, label: 'Világ központ', action: () => navigate('/') },
+                { icon: Home, label: 'Főoldal', action: () => navigate('/') },
                 { icon: User, label: 'Profilom', action: () => navigate(profilePath) },
                 { icon: MessageCircle, label: 'Üzenetek', action: () => navigate('/messages'), badge: unreadCount },
                 { icon: PlusCircle, label: 'Hirdetés feladása', action: () => navigate('/create') },
@@ -70,7 +70,7 @@ export default function SystemIdentityMenu({
                   type="button"
                   onClick={() => { item.action(); setOpen(false); }}
                   className={`world-system-item w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm text-left ${
-                    path === profilePath && item.label === 'Profilom' ? 'text-[#0e6b4f] bg-[#0e6b4f]/10' : 'text-zinc-300'
+                    path === profilePath && item.label === 'Profilom' ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-zinc-300'
                   }`}
                 >
                   <item.icon className="w-4 h-4 flex-shrink-0 opacity-80" />

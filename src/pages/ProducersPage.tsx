@@ -46,7 +46,7 @@ function ProducerCard({ producer, onChat }: { producer: Producer; onChat: () => 
   return (
     <div className="glass rounded-2xl overflow-hidden group hover:ring-1 hover:ring-[#7a1f2b]/30 transition-all duration-300 flex flex-col">
       {/* Cover */}
-      <div className="relative h-36 overflow-hidden bg-gradient-to-br from-[#7a1f2b]/40 to-zinc-900">
+      <div className="relative h-36 overflow-hidden bg-gradient-to-br from-[#f7f1e7] to-[#e9dcc3]">
         {producer.cover_url ? (
           <img src={producer.cover_url} alt={producer.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
         ) : (
@@ -54,7 +54,7 @@ function ProducerCard({ producer, onChat }: { producer: Producer; onChat: () => 
             <Leaf className="w-12 h-12 text-[#7a1f2b]/50" />
           </div>
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#211d1a]/25 to-transparent" />
         {/* Badges */}
         <div className="absolute top-2 left-2 flex flex-wrap gap-1">
           {producer.is_verified && (
@@ -69,13 +69,13 @@ function ProducerCard({ producer, onChat }: { producer: Producer; onChat: () => 
           )}
         </div>
         {producer.is_available_today && (
-          <span className="absolute top-2 right-2 text-[10px] px-2 py-0.5 rounded-full bg-green-500/90 text-white font-semibold flex items-center gap-1">
+          <span className="absolute top-2 right-2 text-[10px] px-2 py-0.5 rounded-full bg-[#7a1f2b] text-white font-semibold flex items-center gap-1">
             <Clock className="w-2.5 h-2.5" /> Ma elérhető
           </span>
         )}
         {/* Avatar */}
         <div className="absolute -bottom-5 left-4">
-          <div className="w-10 h-10 rounded-full border-2 border-zinc-900 overflow-hidden bg-zinc-800">
+          <div className="w-10 h-10 rounded-full border-2 border-[#fffdf8] overflow-hidden bg-[#f7f1e7]">
             {producer.avatar_url
               ? <img src={producer.avatar_url} alt={producer.name} className="w-full h-full object-cover" />
               : <div className="w-full h-full flex items-center justify-center"><User className="w-5 h-5 text-zinc-500" /></div>
@@ -397,7 +397,7 @@ export default function ProducersPage() {
                         onClick={() => navigate(`/producers/${p.id}`)}
                         className="w-full flex items-center gap-4 p-3.5 rounded-2xl glass-bubble hover:ring-1 hover:ring-[#7a1f2b]/30 transition-all text-left group"
                       >
-                        <div className="w-11 h-11 rounded-xl overflow-hidden flex-shrink-0 bg-zinc-800">
+                        <div className="w-11 h-11 rounded-xl overflow-hidden flex-shrink-0 bg-[#f7f1e7]">
                           {p.avatar_url
                             ? <img src={p.avatar_url} alt={p.name} className="w-full h-full object-cover" />
                             : <div className="w-full h-full flex items-center justify-center"><Leaf className="w-5 h-5 text-zinc-600" /></div>
@@ -413,7 +413,7 @@ export default function ProducersPage() {
                         <div className="flex flex-col items-end gap-1 flex-shrink-0">
                           <span className="text-sm font-bold text-[#7a1f2b]">{p.distKm < 1 ? `${Math.round(p.distKm * 1000)} m` : `${p.distKm.toFixed(1)} km`}</span>
                           {p.is_available_today && (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-green-500/15 text-green-400 border border-green-500/20">Ma elérhető</span>
+                            <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-[#7a1f2b]/10 text-[#7a1f2b] border border-[#7a1f2b]/25">Ma elérhető</span>
                           )}
                         </div>
                         <ChevronRight className="w-4 h-4 text-zinc-600 group-hover:text-[#7a1f2b] transition-colors flex-shrink-0" />

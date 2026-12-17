@@ -59,11 +59,11 @@ function AuctionCard({ listing, featured }: { listing: Listing; featured?: boole
           {image ? (
             <img src={image} alt={listing.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
           ) : (
-            <div className="w-full h-full bg-white/5 flex items-center justify-center">
-              <Gavel className="w-16 h-16 text-zinc-700" />
+            <div className="w-full h-full flex items-center justify-center" style={{ background: 'linear-gradient(135deg,#f7f1e7,#e9dcc3)' }}>
+              <Gavel className="w-16 h-16 text-[#7a1f2b]/60" />
             </div>
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#211d1a]/85 via-[#211d1a]/25 to-transparent" />
           {isLastFiveMin && (
             <div className="absolute top-3 left-3 flex items-center gap-1.5 bg-red-500/90 px-3 py-1.5 rounded-xl text-white text-xs font-bold animate-pulse">
               <Flame className="w-3.5 h-3.5" /> Utolsó percek!
@@ -90,7 +90,7 @@ function AuctionCard({ listing, featured }: { listing: Listing; featured?: boole
               </div>
               <div className="text-right">
                 {countdown.waiting ? (
-                  <span className="text-[#f3e7cf] text-sm font-medium">Első licit indítja</span>
+                  <span className="text-[#f3e7cf] text-sm font-medium">Első licit indítja a visszaszámlálást</span>
                 ) : countdown.done ? (
                   <span className="text-red-400 text-sm font-semibold">Lezárult</span>
                 ) : (
@@ -147,9 +147,9 @@ function AuctionCard({ listing, featured }: { listing: Listing; featured?: boole
             )}
           </div>
         )}
-        {auction?.status === 'ended' && (
-          <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
-            <span className="glass-strong text-zinc-400 font-semibold px-4 py-2 rounded-xl text-sm">Lezárult</span>
+        {(auction?.status === 'ended' || auction?.status === 'sold') && (
+          <div className="absolute inset-0 bg-[#211d1a]/45 flex items-center justify-center">
+            <span className="font-semibold px-4 py-2 rounded-xl text-sm text-white" style={{ background: '#7a1f2b' }}>Lezárult</span>
           </div>
         )}
       </div>
@@ -159,7 +159,7 @@ function AuctionCard({ listing, featured }: { listing: Listing; featured?: boole
         </h3>
         <div className="flex items-center justify-between mt-2">
           <div>
-            <p className="text-[10px] text-zinc-500">Jelenlegi ajánlat</p>
+            <p className="text-[10px] text-zinc-500">{auction?.status === 'ended' || auction?.status === 'sold' ? (bidCount > 0 ? 'Záró ajánlat' : 'Kikiáltási ár') : 'Jelenlegi ajánlat'}</p>
             <p className="text-[#7a1f2b] font-bold">{formatPrice(auction?.current_price || listing.price)}</p>
           </div>
           <div className="text-right">
@@ -178,6 +178,16 @@ function AuctionCard({ listing, featured }: { listing: Listing; featured?: boole
         {listing.location && (
           <p className="text-[10px] text-zinc-600 mt-1.5 flex items-center gap-1">
             <MapPin className="w-3 h-3" /> {listing.location}
+          </p>
+        )}
+        {(auction?.status === 'ended' || auction?.status === 'sold') && auction?.ends_at && (
+          <p className="text-[10px] text-zinc-600 mt-1 flex items-center gap-1">
+            <Clock className="w-3 h-3" /> {`Lezárult: ${new Date(auction.ends_at).toLocaleDateString('hu-HU')}`}
+          </p>
+        )}
+        {auction?.status === 'active' && auction?.timer_started && auction?.ends_at && !countdown.done && (
+          <p className="text-[10px] text-zinc-600 mt-1 flex items-center gap-1">
+            <Clock className="w-3 h-3" /> {`Lejárat: ${new Date(auction.ends_at).toLocaleString('hu-HU', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}`}
           </p>
         )}
       </div>
@@ -259,8 +269,8 @@ export default function AuctionsPage() {
         zoneId="auction"
         title="Aukciók"
         meta={[
-          { label: 'aktív licit', value: activeAuctions.length },
-          { label: 'lezárult', value: endedAuctions.length },
+          { label: 'aktív licit', value: loading ? '…' : activeAuctions.length },
+          { label: 'lezárult', value: loading ? '…' : endedAuctions.length },
         ]}
         showLiveCount={false}
         actions={
@@ -282,7 +292,7 @@ export default function AuctionsPage() {
         <section>
           <div className="flex items-center gap-2 mb-4">
             <Flame className="w-5 h-5 text-amber-400" />
-            <h2 className="text-lg font-bold">Kiemelt licitek</h2>
+            <h2 className="text-lg font-bold">Kiemelt aukciók</h2>
           </div>
           <div className={`grid gap-4 ${featured.length === 1 ? 'grid-cols-1 max-w-2xl' : 'grid-cols-1 md:grid-cols-2'}`}>
             {featured.map((l) => <AuctionCard key={l.id} listing={l} featured />)}

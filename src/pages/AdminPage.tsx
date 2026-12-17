@@ -30,9 +30,9 @@ const DEFAULT_SCAM_KEYWORDS = [
 
 const LEVEL_COLORS: Record<number, string> = {
   1: 'text-zinc-400 bg-zinc-500/10 border-zinc-500/20',
-  2: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20',
-  3: 'text-[#35a37c] bg-[#0e6b4f]/10 border-teal-500/20',
-  4: 'text-[#35a37c] bg-[#0e6b4f]/10 border-[#0e6b4f]/20',
+  2: 'text-[#7a1f2b] bg-[#7a1f2b]/10 border-[#7a1f2b]/20',
+  3: 'text-[#7a1f2b] bg-[#7a1f2b]/10 border-[#7a1f2b]/20',
+  4: 'text-[#7a1f2b] bg-[#7a1f2b]/10 border-[#7a1f2b]/20',
   5: 'text-amber-400 bg-amber-500/10 border-amber-500/20',
 };
 const LEVEL_TITLES: Record<number, string> = {
@@ -51,7 +51,7 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
   );
 }
 
-function StatCard({ icon: Icon, label, value, color = 'text-[#35a37c]' }: {
+function StatCard({ icon: Icon, label, value, color = 'text-[#7a1f2b]' }: {
   icon: React.ElementType; label: string; value: number | string; color?: string;
 }) {
   return (
@@ -244,7 +244,7 @@ type SeekerAdmin = JobSeekerAd & { user?: Pick<Profile, 'id' | 'username' | 'ful
 // ── Main ──────────────────────────────────────────────────────────────────────
 export default function AdminPage() {
   useSEO(SEO_PAGES.admin);
-  const { user, profile } = useAuth();
+  const { user, profile, loading: authLoading } = useAuth();
   const { navigate, search: routerSearch } = useRouter();
   const { showToast } = useNotification();
 
@@ -288,11 +288,13 @@ export default function AdminPage() {
   const [editingUser, setEditingUser] = useState<Profile | null>(null);
 
   const isSuperAdmin = profile?.is_super_admin === true;
+  const isAdmin = profile?.is_admin === true || isSuperAdmin;
 
   useEffect(() => {
-    if (!profile?.is_admin) { navigate('/'); return; }
+    if (authLoading || !user || !profile) return;
+    if (!isAdmin) return;
     loadAll();
-  }, [profile]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [authLoading, user, profile, isAdmin]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function loadAll() {
     setLoading(true);
@@ -601,7 +603,7 @@ export default function AdminPage() {
       supabase.from('listings').update({ status: 'deleted' }).eq('id', listingId),
     ]);
     if (r1.error || r2.error) { showToast('error', 'Hiba', 'A törlés sikertelen.'); }
-    else { setAuctions((prev) => prev.filter((a) => a.id !== auctionId)); showToast('success', 'Törölve', 'Licit eltávolítva.'); }
+    else { setAuctions((prev) => prev.filter((a) => a.id !== auctionId)); showToast('success', 'Törölve', 'Aukció eltávolítva.'); }
     setActionLoading(null);
   }
   async function deleteJob(jobId: string) {
@@ -625,7 +627,12 @@ export default function AdminPage() {
     setActionLoading(null);
   }
 
-  if (!profile?.is_admin) return null;
+  if (authLoading || (user && !profile)) {
+    return <div className="piac-page-content mx-auto max-w-3xl px-4 py-16 text-center"><p className="font-serif text-2xl text-[#211d1a]">Admin vezérlő betöltése…</p><p className="mt-2 text-sm text-[#6b5f52]">A jogosultság ellenőrzése folyamatban van.</p></div>;
+  }
+  if (!user || !isAdmin) {
+    return <div className="piac-page-content mx-auto max-w-3xl px-4 py-16"><div className="rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-8 text-center shadow-sm"><Shield className="mx-auto h-10 w-10 text-[#7a1f2b]" /><h1 className="mt-4 font-serif text-3xl text-[#211d1a]">Admin vezérlő</h1><p className="mx-auto mt-2 max-w-md text-sm text-[#6b5f52]">{user ? 'Ehhez a fiókhoz nincs admin jogosultság beállítva. Ha szerinted tévedés, a Supabase profiles táblában ellenőrizni kell az is_admin / is_super_admin mezőt.' : 'Az admin felülethez be kell jelentkezned.'}</p><button type="button" onClick={() => navigate(user ? '/' : '/login')} className="mt-6 rounded-full bg-[#7a1f2b] px-6 py-3 font-bold text-white">{user ? 'Vissza a főoldalra' : 'Bejelentkezés'}</button></div></div>;
+  }
 
   const filteredUsers = users.filter((u) =>
     !search || u.username?.toLowerCase().includes(search.toLowerCase()) || u.full_name?.toLowerCase().includes(search.toLowerCase())
@@ -650,15 +657,15 @@ export default function AdminPage() {
     { id: 'stats', label: 'Áttekintés', icon: BarChart3 },
     { id: 'users', label: 'Felhasználók', icon: Users, badge: users.filter((u) => u.is_banned).length || undefined },
     { id: 'listings', label: 'Hirdetések', icon: LayoutGrid },
-    { id: 'auctions', label: 'Licitek', icon: Gavel },
+    { id: 'auctions', label: 'Aukciók', icon: Gavel },
     { id: 'jobs', label: 'Állások', icon: Briefcase },
     { id: 'seekers', label: 'Munkakeresők', icon: UserSearch },
     { id: 'reports', label: 'Bejelentések', icon: Flag, badge: pendingReports.length || undefined },
     { id: 'scam', label: 'Csalásfigyelő', icon: ShieldAlert },
     { id: 'producers', label: 'Termelők', icon: Leaf, badge: pendingProducerApps.length || undefined },
-    { id: 'shops', label: 'Boltok', icon: Store },
+    { id: 'shops', label: 'Vállalkozások', icon: Store },
     { id: 'moderation', label: 'Moderáció', icon: ShieldCheck, badge: (pendingDonations.length + pendingJobs.length + pendingSeekers.length) || undefined },
-    { id: 'forum', label: 'Fórum', icon: MessageCircle },
+    { id: 'forum', label: 'Ötletfal', icon: MessageCircle },
     { id: 'bugreports', label: 'Hibajelentések', icon: Bug, badge: bugReports.filter((r) => r.status === 'open').length || undefined },
     ...(isDeveloper ? [{ id: 'developer' as const, label: 'Weboldal szerkesztő', icon: Code2 }] : []),
   ];
@@ -673,14 +680,14 @@ export default function AdminPage() {
 
       <WorldZonePageHeader
         zoneId="admin"
-        title="Control Room"
-        subtitle="Rendszer vezérlő felület — nem világ zóna"
+        title="Admin vezérlő"
+        subtitle="Moderáció, tartalom és rendszer egy helyen"
         count={stats.users}
         countLabel="regisztrált felhasználó"
         compact
         actions={
           <button onClick={loadAll} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all hover:scale-[1.02]"
-            style={{ background: 'rgba(34,211,238,0.12)', border: '1px solid rgba(34,211,238,0.35)', color: '#35a37c' }}>
+            style={{ background: 'rgba(122,31,43,0.12)', border: '1px solid rgba(122,31,43,0.35)', color: '#7a1f2b' }}>
             <RefreshCw className="w-3.5 h-3.5" />Frissítés
           </button>
         }
@@ -689,8 +696,8 @@ export default function AdminPage() {
       {/* ── Gyors státusz ───────────────────────────────────────────── */}
       <div className="world-control-room-panel glass rounded-2xl p-4 flex items-center justify-between flex-wrap gap-3">
         <div className="flex items-center gap-3">
-          <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${isSuperAdmin ? 'bg-amber-500/15 border border-amber-500/25' : 'bg-emerald-500/15 border border-emerald-500/25'}`}>
-            <Shield className={`w-5 h-5 ${isSuperAdmin ? 'text-amber-400' : 'text-emerald-400'}`} />
+          <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${isSuperAdmin ? 'bg-amber-500/15 border border-amber-500/25' : 'bg-[#7a1f2b]/15 border border-[#7a1f2b]/25'}`}>
+            <Shield className={`w-5 h-5 ${isSuperAdmin ? 'text-amber-400' : 'text-[#7a1f2b]'}`} />
           </div>
           <div>
             <div className="flex items-center gap-2">
@@ -731,7 +738,7 @@ export default function AdminPage() {
                   : 'text-zinc-500 hover:text-zinc-300 hover:bg-white/5'
               }`}
             >
-              <t.icon className={`w-3.5 h-3.5 flex-shrink-0 ${tab === t.id ? 'text-[#35a37c]' : ''}`} />
+              <t.icon className={`w-3.5 h-3.5 flex-shrink-0 ${tab === t.id ? 'text-[#7a1f2b]' : ''}`} />
               {t.label}
               {t.badge ? (
                 <span className="ml-0.5 bg-red-500 text-white text-[9px] min-w-[16px] h-4 px-1 rounded-full font-bold flex items-center justify-center flex-shrink-0">
@@ -747,7 +754,7 @@ export default function AdminPage() {
       <div>
         {/* Active section label */}
         <div className="flex items-center gap-2 mb-4">
-          {activeTab && <activeTab.icon className="w-4 h-4 text-[#35a37c]" />}
+          {activeTab && <activeTab.icon className="w-4 h-4 text-[#7a1f2b]" />}
           <h2 className="font-semibold text-zinc-300 text-sm">{activeTab?.label}</h2>
           {activeTab?.badge ? (
             <span className="bg-red-500/20 border border-red-500/30 text-red-400 text-[11px] px-2 py-0.5 rounded-full font-bold">
@@ -773,9 +780,9 @@ export default function AdminPage() {
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                   <StatCard icon={Users} label="Felhasználók" value={stats.users} />
                   <StatCard icon={LayoutGrid} label="Aktív hirdetések" value={stats.listings} />
-                  <StatCard icon={Gavel} label="Aktív licitek" value={stats.auctions} color="text-amber-400" />
-                  <StatCard icon={Store} label="Aktív boltok" value={stats.shops} color="text-[#35a37c]" />
-                  <StatCard icon={Briefcase} label="Aktív állások" value={stats.jobs} color="text-emerald-400" />
+                  <StatCard icon={Gavel} label="Aktív aukciók" value={stats.auctions} color="text-amber-400" />
+                  <StatCard icon={Store} label="Aktív vállalkozások" value={stats.shops} color="text-[#7a1f2b]" />
+                  <StatCard icon={Briefcase} label="Aktív állások" value={stats.jobs} color="text-[#7a1f2b]" />
                   <StatCard icon={UserSearch} label="Munkakeresők" value={stats.seekers} color="text-amber-400" />
                   <StatCard icon={Flag} label="Függő bejelentések" value={stats.reports} color="text-red-400" />
                 </div>
@@ -814,7 +821,7 @@ export default function AdminPage() {
                             <p className="text-sm text-zinc-300">{u.full_name || u.username || u.id.slice(0, 8)}</p>
                             {u.username && <p className="text-[10px] text-zinc-600">@{u.username}</p>}
                           </div>
-                          <button onClick={() => banUser(u.id, false)} className="text-xs text-[#35a37c] hover:text-[#d4af37] transition-colors">Felold</button>
+                          <button onClick={() => banUser(u.id, false)} className="text-xs text-[#7a1f2b] hover:text-[#d4af37] transition-colors">Felold</button>
                         </div>
                       ))}
                     </div>
@@ -854,7 +861,7 @@ export default function AdminPage() {
                     <div className="flex flex-wrap gap-2">
                       {users.filter((u) => u.is_shop_owner).map((u) => (
                         <div key={u.id} className="inline-flex items-center gap-2 glass-pill px-3 py-1.5 rounded-xl text-sm">
-                          <Store className="w-3.5 h-3.5 text-[#35a37c]" />
+                          <Store className="w-3.5 h-3.5 text-[#7a1f2b]" />
                           <span className="text-zinc-300">{u.full_name || u.username || u.id.slice(0, 8)}</span>
                           {isSuperAdmin && (
                             <button onClick={() => toggleShopOwner(u.id, false)} disabled={actionLoading === u.id + '-shop'}
@@ -868,15 +875,15 @@ export default function AdminPage() {
                   )}
                 </div>
 
-                <div className="glass rounded-2xl p-5 border border-emerald-500/10">
+                <div className="glass rounded-2xl p-5 border border-[#7a1f2b]/10">
                   <SectionTitle>AI Asszisztens hozzáférés ({users.filter((u) => u.ai_access).length})</SectionTitle>
                   {users.filter((u) => u.ai_access).length === 0 ? (
                     <p className="text-zinc-600 text-sm">Még senki</p>
                   ) : (
                     <div className="flex flex-wrap gap-2">
                       {users.filter((u) => u.ai_access).map((u) => (
-                        <div key={u.id} className="inline-flex items-center gap-2 glass-pill px-3 py-1.5 rounded-xl text-sm border border-emerald-500/15">
-                          <Wifi className="w-3.5 h-3.5 text-emerald-400" />
+                        <div key={u.id} className="inline-flex items-center gap-2 glass-pill px-3 py-1.5 rounded-xl text-sm border border-[#7a1f2b]/15">
+                          <Wifi className="w-3.5 h-3.5 text-[#7a1f2b]" />
                           <span className="text-zinc-300">{u.full_name || u.username || u.id.slice(0, 8)}</span>
                           {isSuperAdmin && (
                             <button onClick={() => toggleAiAccess(u.id, false)} disabled={actionLoading === u.id + '-ai'}
@@ -983,11 +990,11 @@ export default function AdminPage() {
                             <p className="text-[10px] text-zinc-600">{formatRelativeTime(l.created_at)}</p>
                           </td>
                           <td className="px-4 py-3 text-zinc-400 text-xs">{l.seller?.full_name || l.seller?.username || '—'}</td>
-                          <td className="px-4 py-3 text-[#35a37c] font-semibold text-xs">{formatPrice(l.price)}</td>
+                          <td className="px-4 py-3 text-[#7a1f2b] font-semibold text-xs">{formatPrice(l.price)}</td>
                           <td className="px-4 py-3">
                             <span className={`text-[10px] px-2 py-0.5 rounded-lg border ${
-                              l.status === 'active' ? 'bg-[#0e6b4f]/10 border-[#0e6b4f]/20 text-[#35a37c]' :
-                              l.status === 'sold' ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400' :
+                              l.status === 'active' ? 'bg-[#7a1f2b]/10 border-[#7a1f2b]/20 text-[#7a1f2b]' :
+                              l.status === 'sold' ? 'bg-[#7a1f2b]/10 border-[#7a1f2b]/20 text-[#7a1f2b]' :
                               'bg-zinc-500/10 border-zinc-500/20 text-zinc-400'
                             }`}>{l.status}</span>
                           </td>
@@ -1083,7 +1090,7 @@ export default function AdminPage() {
                           <td className="px-4 py-3">
                             <span className={`text-[10px] px-2 py-0.5 rounded-lg border ${
                               a.status === 'active' ? 'bg-amber-500/10 border-amber-500/20 text-amber-400' :
-                              a.status === 'sold' ? 'bg-[#0e6b4f]/10 border-[#0e6b4f]/20 text-[#35a37c]' :
+                              a.status === 'sold' ? 'bg-[#7a1f2b]/10 border-[#7a1f2b]/20 text-[#7a1f2b]' :
                               'bg-zinc-500/10 border-zinc-500/20 text-zinc-400'
                             }`}>{a.status}</span>
                           </td>
@@ -1152,13 +1159,13 @@ export default function AdminPage() {
                           <td className="px-4 py-3 text-zinc-400 text-xs">{j.category}</td>
                           <td className="px-4 py-3">
                             <div className="flex items-center gap-1 text-zinc-500 text-xs">
-                              {j.remote ? <Wifi className="w-3 h-3 text-emerald-400" /> : <MapPin className="w-3 h-3" />}
+                              {j.remote ? <Wifi className="w-3 h-3 text-[#7a1f2b]" /> : <MapPin className="w-3 h-3" />}
                               <span className="truncate max-w-[100px]">{j.remote ? 'Távmunka' : (j.location || '—')}</span>
                             </div>
                           </td>
                           <td className="px-4 py-3">
                             <span className={`text-[10px] px-2 py-0.5 rounded-lg border ${
-                              j.status === 'active' ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400' :
+                              j.status === 'active' ? 'bg-[#7a1f2b]/10 border-[#7a1f2b]/20 text-[#7a1f2b]' :
                               j.status === 'closed' ? 'bg-zinc-500/10 border-zinc-500/20 text-zinc-400' :
                               'bg-red-500/10 border-red-500/20 text-red-400'
                             }`}>{j.status}</span>
@@ -1216,7 +1223,7 @@ export default function AdminPage() {
                           <td className="px-4 py-3 text-zinc-400 text-xs truncate max-w-[120px]">{s.category}</td>
                           <td className="px-4 py-3">
                             <div className="flex items-center gap-1 text-zinc-500 text-xs">
-                              {s.remote ? <Wifi className="w-3 h-3 text-emerald-400" /> : <MapPin className="w-3 h-3" />}
+                              {s.remote ? <Wifi className="w-3 h-3 text-[#7a1f2b]" /> : <MapPin className="w-3 h-3" />}
                               <span className="truncate max-w-[100px]">{s.remote ? 'Távmunka' : (s.location || '—')}</span>
                             </div>
                           </td>
@@ -1249,7 +1256,7 @@ export default function AdminPage() {
               {/* Kérelmek */}
               <div className="space-y-3">
                 <h2 className="font-bold text-zinc-100 flex items-center gap-2">
-                  <Leaf className="w-5 h-5 text-[#35a37c]" /> Termelői kérelmek
+                  <Leaf className="w-5 h-5 text-[#7a1f2b]" /> Termelői kérelmek
                   {producerApps.filter(a => a.status === 'pending').length > 0 && (
                     <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400 font-semibold">
                       {producerApps.filter(a => a.status === 'pending').length} függőben
@@ -1269,7 +1276,7 @@ export default function AdminPage() {
                             </p>
                             <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${
                               app.status === 'pending' ? 'bg-amber-500/20 text-amber-400' :
-                              app.status === 'approved' ? 'bg-[#0e6b4f]/20 text-[#35a37c]' :
+                              app.status === 'approved' ? 'bg-[#7a1f2b]/20 text-[#7a1f2b]' :
                               'bg-red-500/20 text-red-400'
                             }`}>
                               {app.status === 'pending' ? 'Függőben' : app.status === 'approved' ? 'Jóváhagyva' : 'Elutasítva'}
@@ -1283,7 +1290,7 @@ export default function AdminPage() {
                             <button
                               onClick={() => approveProducerApp(app.id, app.user_id, true)}
                               disabled={actionLoading === app.id}
-                              className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#0e6b4f]/15 text-[#35a37c] border border-[#0e6b4f]/25 text-xs font-medium hover:scale-105 transition-all disabled:opacity-50"
+                              className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#7a1f2b]/15 text-[#7a1f2b] border border-[#7a1f2b]/25 text-xs font-medium hover:scale-105 transition-all disabled:opacity-50"
                             >
                               <CheckCircle className="w-3.5 h-3.5" /> Jóváhagyás
                             </button>
@@ -1305,7 +1312,7 @@ export default function AdminPage() {
               {/* Aktív termelők */}
               <div className="space-y-3">
                 <h2 className="font-bold text-zinc-100 flex items-center gap-2">
-                  <Leaf className="w-5 h-5 text-[#35a37c]" /> Aktív termelők
+                  <Leaf className="w-5 h-5 text-[#7a1f2b]" /> Aktív termelők
                   <span className="text-[10px] px-2 py-0.5 rounded-full bg-zinc-700/50 text-zinc-400 font-semibold">{producers.length} db</span>
                 </h2>
                 {producers.length === 0 ? (
@@ -1333,7 +1340,7 @@ export default function AdminPage() {
                             <td className="px-4 py-3 text-zinc-500 text-xs truncate max-w-[120px]">{p.location || '—'}</td>
                             <td className="px-4 py-3">
                               {p.is_verified
-                                ? <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#0e6b4f]/20 text-[#35a37c] font-semibold">Hitelesített</span>
+                                ? <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#7a1f2b]/20 text-[#7a1f2b] font-semibold">Hitelesített</span>
                                 : <span className="text-[10px] px-2 py-0.5 rounded-full bg-zinc-700/50 text-zinc-400 font-semibold">Normál</span>
                               }
                             </td>
@@ -1398,14 +1405,14 @@ export default function AdminPage() {
                           <div className="flex items-center gap-3 mt-2 text-xs text-zinc-600">
                             <span>Szervező: <strong className="text-zinc-400">{d.creator?.full_name || d.creator?.username}</strong></span>
                             <span>Trust szint: <strong className="text-zinc-400">{d.creator?.trust_level ?? 1}</strong></span>
-                            {d.goal_amount > 0 && <span>Cél: <strong className="text-[#35a37c]">{d.goal_amount.toLocaleString('hu-HU')} Ft</strong></span>}
+                            {d.goal_amount > 0 && <span>Cél: <strong className="text-[#7a1f2b]">{d.goal_amount.toLocaleString('hu-HU')} Ft</strong></span>}
                           </div>
                         </div>
                         <div className="flex gap-2 flex-shrink-0">
                           <button
                             onClick={() => moderateDonation(d.id, 'active')}
                             disabled={actionLoading === d.id}
-                            className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#0e6b4f]/15 border border-[#0e6b4f]/20 text-[#35a37c] text-xs font-semibold hover:bg-[#0e6b4f]/25 transition-all disabled:opacity-50"
+                            className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#7a1f2b]/15 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/25 transition-all disabled:opacity-50"
                           >
                             <CheckCircle className="w-3.5 h-3.5" />Jóváhagy
                           </button>
@@ -1426,10 +1433,10 @@ export default function AdminPage() {
               {/* Pending jobs */}
               <div>
                 <h3 className="text-sm font-bold text-zinc-300 mb-3 flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                  <span className="w-2 h-2 rounded-full bg-[#7a1f2b]" />
                   Jóváhagyásra váró állások
                   {pendingJobs.length > 0 && (
-                    <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 text-xs font-bold border border-emerald-500/20">
+                    <span className="px-2 py-0.5 rounded-full bg-[#7a1f2b]/15 text-[#7a1f2b] text-xs font-bold border border-[#7a1f2b]/20">
                       {pendingJobs.length}
                     </span>
                   )}
@@ -1455,7 +1462,7 @@ export default function AdminPage() {
                           <button
                             onClick={() => moderateJob(j.id, 'active')}
                             disabled={actionLoading === j.id}
-                            className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#0e6b4f]/15 border border-[#0e6b4f]/20 text-[#35a37c] text-xs font-semibold hover:bg-[#0e6b4f]/25 transition-all disabled:opacity-50"
+                            className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#7a1f2b]/15 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/25 transition-all disabled:opacity-50"
                           >
                             <CheckCircle className="w-3.5 h-3.5" />Jóváhagy
                           </button>
@@ -1476,10 +1483,10 @@ export default function AdminPage() {
               {/* Pending seeker ads */}
               <div>
                 <h3 className="text-sm font-bold text-zinc-300 mb-3 flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-teal-400" />
+                  <span className="w-2 h-2 rounded-full bg-[#7a1f2b]" />
                   Jóváhagyásra váró álláskereső hirdetések
                   {pendingSeekers.length > 0 && (
-                    <span className="px-2 py-0.5 rounded-full bg-[#0e6b4f]/15 text-[#35a37c] text-xs font-bold border border-teal-500/20">
+                    <span className="px-2 py-0.5 rounded-full bg-[#7a1f2b]/15 text-[#7a1f2b] text-xs font-bold border border-[#7a1f2b]/20">
                       {pendingSeekers.length}
                     </span>
                   )}
@@ -1505,7 +1512,7 @@ export default function AdminPage() {
                           <button
                             onClick={() => moderateSeekerAd(s.id, 'active')}
                             disabled={actionLoading === s.id}
-                            className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#0e6b4f]/15 border border-[#0e6b4f]/20 text-[#35a37c] text-xs font-semibold hover:bg-[#0e6b4f]/25 transition-all disabled:opacity-50"
+                            className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#7a1f2b]/15 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/25 transition-all disabled:opacity-50"
                           >
                             <CheckCircle className="w-3.5 h-3.5" />Jóváhagy
                           </button>
@@ -1570,7 +1577,7 @@ export default function AdminPage() {
                             <td className="px-4 py-3 text-zinc-400 text-xs text-center">{t.reply_count}</td>
                             <td className="px-4 py-3">
                               <span className={`text-[10px] px-2 py-0.5 rounded-lg border ${
-                                t.status === 'active' ? 'bg-[#0e6b4f]/10 border-[#0e6b4f]/20 text-[#35a37c]' :
+                                t.status === 'active' ? 'bg-[#7a1f2b]/10 border-[#7a1f2b]/20 text-[#7a1f2b]' :
                                 'bg-zinc-500/10 border-zinc-500/20 text-zinc-500'
                               }`}>{t.status === 'active' ? 'Aktív' : t.status}</span>
                             </td>
@@ -1588,7 +1595,7 @@ export default function AdminPage() {
                                   onClick={() => adminToggleLock(t)}
                                   disabled={actionLoading === 'lock-' + t.id}
                                   title={t.is_locked ? 'Zárolás feloldása' : 'Téma zárolása'}
-                                  className={`p-1.5 glass-pill rounded-lg transition-colors ${t.is_locked ? 'text-emerald-400 hover:text-emerald-200' : 'text-zinc-600 hover:text-emerald-400'}`}>
+                                  className={`p-1.5 glass-pill rounded-lg transition-colors ${t.is_locked ? 'text-[#7a1f2b] hover:text-[#7a1f2b]' : 'text-zinc-600 hover:text-[#7a1f2b]'}`}>
                                   <Lock className="w-3.5 h-3.5" />
                                 </button>
                                 <button
@@ -1634,8 +1641,8 @@ export default function AdminPage() {
 
                 const statusMeta: Record<string, { label: string; color: string; dot: string }> = {
                   open:        { label: 'Nyitott',      color: 'text-amber-400', dot: 'bg-amber-400' },
-                  in_progress: { label: 'Folyamatban',  color: 'text-emerald-400',   dot: 'bg-emerald-400' },
-                  resolved:    { label: 'Megoldva',     color: 'text-[#35a37c]', dot: 'bg-emerald-400' },
+                  in_progress: { label: 'Folyamatban',  color: 'text-[#7a1f2b]',   dot: 'bg-[#7a1f2b]' },
+                  resolved:    { label: 'Megoldva',     color: 'text-[#7a1f2b]', dot: 'bg-[#7a1f2b]' },
                   closed:      { label: 'Lezárva',      color: 'text-zinc-500',  dot: 'bg-zinc-500' },
                   duplicate:   { label: 'Duplikált',    color: 'text-zinc-500',  dot: 'bg-zinc-600' },
                 };
@@ -1711,11 +1718,11 @@ export default function AdminPage() {
                             <td className="px-4 py-3">
                               <span className={`text-[10px] px-2 py-0.5 rounded-lg border ${
                                 s.is_active
-                                  ? 'bg-[#0e6b4f]/10 border-[#0e6b4f]/20 text-[#35a37c]'
+                                  ? 'bg-[#7a1f2b]/10 border-[#7a1f2b]/20 text-[#7a1f2b]'
                                   : 'bg-zinc-500/10 border-zinc-500/20 text-zinc-500'
                               }`}>{s.is_active ? 'Aktív' : 'Inaktív'}</span>
                               {s.is_verified && (
-                                <span className="ml-1 text-[10px] px-2 py-0.5 rounded-lg border bg-[#0e6b4f]/10 border-teal-500/20 text-[#35a37c]">Hitelesített</span>
+                                <span className="ml-1 text-[10px] px-2 py-0.5 rounded-lg border bg-[#7a1f2b]/10 border-[#7a1f2b]/20 text-[#7a1f2b]">Hitelesített</span>
                               )}
                             </td>
                             <td className="px-4 py-3 text-right">
@@ -1780,11 +1787,11 @@ function UserRow({ u, currentUserId, isSuperAdmin, actionLoading, onBan, onVerif
           </button>
           {u.is_super_admin && <span className="text-[9px] font-bold text-amber-400 bg-amber-500/10 border border-amber-500/20 px-1.5 py-0.5 rounded-md">SZUPER</span>}
           {u.is_admin && !u.is_super_admin && <span className="text-[9px] font-bold text-red-400 bg-red-500/10 border border-red-500/20 px-1.5 py-0.5 rounded-md">ADMIN</span>}
-          {u.is_shop_owner && <span className="text-[9px] font-bold text-[#35a37c] bg-[#0e6b4f]/10 border border-[#0e6b4f]/20 px-1.5 py-0.5 rounded-md flex items-center gap-0.5"><Store className="w-2.5 h-2.5" />BOLT</span>}
-          {u.ai_access && <span className="text-[9px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-1.5 py-0.5 rounded-md flex items-center gap-0.5"><Wifi className="w-2.5 h-2.5" />AI</span>}
-          {u.is_insurance_agent && <span className="text-[9px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-1.5 py-0.5 rounded-md flex items-center gap-0.5"><Shield className="w-2.5 h-2.5" />OVB</span>}
+          {u.is_shop_owner && <span className="text-[9px] font-bold text-[#7a1f2b] bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 px-1.5 py-0.5 rounded-md flex items-center gap-0.5"><Store className="w-2.5 h-2.5" />BOLT</span>}
+          {u.ai_access && <span className="text-[9px] font-bold text-[#7a1f2b] bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 px-1.5 py-0.5 rounded-md flex items-center gap-0.5"><Wifi className="w-2.5 h-2.5" />AI</span>}
+          {u.is_insurance_agent && <span className="text-[9px] font-bold text-[#7a1f2b] bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 px-1.5 py-0.5 rounded-md flex items-center gap-0.5"><Shield className="w-2.5 h-2.5" />OVB</span>}
           {u.is_banned && <span className="text-[9px] font-bold text-red-400 bg-red-500/10 border border-red-500/20 px-1.5 py-0.5 rounded-md flex items-center gap-0.5"><Ban className="w-2.5 h-2.5" />TILTOTT</span>}
-          {u.verified && <span className="text-[9px] font-bold text-[#35a37c] bg-[#0e6b4f]/10 border border-teal-500/20 px-1.5 py-0.5 rounded-md flex items-center gap-0.5"><CheckCircle className="w-2.5 h-2.5" />VER.</span>}
+          {u.verified && <span className="text-[9px] font-bold text-[#7a1f2b] bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 px-1.5 py-0.5 rounded-md flex items-center gap-0.5"><CheckCircle className="w-2.5 h-2.5" />VER.</span>}
           {isCurrentUser && <span className="text-[9px] text-zinc-600 px-1.5 py-0.5 rounded-md bg-white/5">te</span>}
         </div>
         <div className="flex items-center gap-2">
@@ -1824,12 +1831,12 @@ function UserRow({ u, currentUserId, isSuperAdmin, actionLoading, onBan, onVerif
             u.is_shop_owner
               ? <button onClick={() => onShopOwner(u.id, false)} disabled={actionLoading === u.id + '-shop'}
                   title="Bolt jog elvétele"
-                  className="p-1.5 rounded-lg bg-[#0e6b4f]/10 hover:bg-zinc-500/10 text-[#35a37c] hover:text-zinc-400 transition-colors disabled:opacity-40">
+                  className="p-1.5 rounded-lg bg-[#7a1f2b]/10 hover:bg-zinc-500/10 text-[#7a1f2b] hover:text-zinc-400 transition-colors disabled:opacity-40">
                   <Store className="w-3.5 h-3.5" />
                 </button>
               : <button onClick={() => onShopOwner(u.id, true)} disabled={actionLoading === u.id + '-shop'}
                   title="Bolt jog adása"
-                  className="p-1.5 rounded-lg bg-zinc-500/10 hover:bg-[#0e6b4f]/10 text-zinc-500 hover:text-[#35a37c] transition-colors disabled:opacity-40">
+                  className="p-1.5 rounded-lg bg-zinc-500/10 hover:bg-[#7a1f2b]/10 text-zinc-500 hover:text-[#7a1f2b] transition-colors disabled:opacity-40">
                   <Store className="w-3.5 h-3.5" />
                 </button>
           )}
@@ -1837,24 +1844,24 @@ function UserRow({ u, currentUserId, isSuperAdmin, actionLoading, onBan, onVerif
             u.ai_access
               ? <button onClick={() => onAiAccess(u.id, false)} disabled={actionLoading === u.id + '-ai'}
                   title="AI jog elvétele"
-                  className="p-1.5 rounded-lg bg-emerald-500/10 hover:bg-zinc-500/10 text-emerald-400 hover:text-zinc-400 transition-colors disabled:opacity-40">
+                  className="p-1.5 rounded-lg bg-[#7a1f2b]/10 hover:bg-zinc-500/10 text-[#7a1f2b] hover:text-zinc-400 transition-colors disabled:opacity-40">
                   <Wifi className="w-3.5 h-3.5" />
                 </button>
               : <button onClick={() => onAiAccess(u.id, true)} disabled={actionLoading === u.id + '-ai'}
                   title="AI jog adása"
-                  className="p-1.5 rounded-lg bg-zinc-500/10 hover:bg-emerald-500/10 text-zinc-500 hover:text-emerald-400 transition-colors disabled:opacity-40">
+                  className="p-1.5 rounded-lg bg-zinc-500/10 hover:bg-[#7a1f2b]/10 text-zinc-500 hover:text-[#7a1f2b] transition-colors disabled:opacity-40">
                   <Wifi className="w-3.5 h-3.5" />
                 </button>
           )}
           {u.verified
             ? <button onClick={() => onVerify(u.id, false)} disabled={actionLoading === u.id}
                 title="Verifikáció elvétele"
-                className="p-1.5 rounded-lg bg-[#0e6b4f]/10 hover:bg-zinc-500/10 text-[#35a37c] hover:text-zinc-400 transition-colors disabled:opacity-40">
+                className="p-1.5 rounded-lg bg-[#7a1f2b]/10 hover:bg-zinc-500/10 text-[#7a1f2b] hover:text-zinc-400 transition-colors disabled:opacity-40">
                 <CheckCircle className="w-3.5 h-3.5" />
               </button>
             : <button onClick={() => onVerify(u.id, true)} disabled={actionLoading === u.id}
                 title="Verifikálás"
-                className="p-1.5 rounded-lg bg-zinc-500/10 hover:bg-[#0e6b4f]/10 text-zinc-500 hover:text-[#35a37c] transition-colors disabled:opacity-40">
+                className="p-1.5 rounded-lg bg-zinc-500/10 hover:bg-[#7a1f2b]/10 text-zinc-500 hover:text-[#7a1f2b] transition-colors disabled:opacity-40">
                 <CheckCircle className="w-3.5 h-3.5" />
               </button>
           }
@@ -1862,19 +1869,19 @@ function UserRow({ u, currentUserId, isSuperAdmin, actionLoading, onBan, onVerif
             u.is_insurance_agent
               ? <button onClick={() => onInsuranceAgent(u.id, false)} disabled={actionLoading === u.id + '-ins'}
                   title="OVB Biztosítói jelvény elvétele"
-                  className="p-1.5 rounded-lg bg-emerald-500/10 hover:bg-zinc-500/10 text-emerald-400 hover:text-zinc-400 transition-colors disabled:opacity-40">
+                  className="p-1.5 rounded-lg bg-[#7a1f2b]/10 hover:bg-zinc-500/10 text-[#7a1f2b] hover:text-zinc-400 transition-colors disabled:opacity-40">
                   <Shield className="w-3.5 h-3.5" />
                 </button>
               : <button onClick={() => onInsuranceAgent(u.id, true)} disabled={actionLoading === u.id + '-ins'}
                   title="OVB Biztosítói jelvény adása"
-                  className="p-1.5 rounded-lg bg-zinc-500/10 hover:bg-emerald-500/10 text-zinc-500 hover:text-emerald-400 transition-colors disabled:opacity-40">
+                  className="p-1.5 rounded-lg bg-zinc-500/10 hover:bg-[#7a1f2b]/10 text-zinc-500 hover:text-[#7a1f2b] transition-colors disabled:opacity-40">
                   <Shield className="w-3.5 h-3.5" />
                 </button>
           )}
           {u.is_banned
             ? <button onClick={() => onBan(u.id, false)} disabled={actionLoading === u.id}
                 title="Tiltás feloldása"
-                className="p-1.5 rounded-lg bg-[#0e6b4f]/10 hover:bg-[#0e6b4f]/20 text-[#35a37c] transition-colors disabled:opacity-40">
+                className="p-1.5 rounded-lg bg-[#7a1f2b]/10 hover:bg-[#7a1f2b]/20 text-[#7a1f2b] transition-colors disabled:opacity-40">
                 <CheckCircle className="w-3.5 h-3.5" />
               </button>
             : <button onClick={() => onBan(u.id, true)} disabled={actionLoading === u.id}
@@ -1893,8 +1900,8 @@ function UserRow({ u, currentUserId, isSuperAdmin, actionLoading, onBan, onVerif
 const BUG_TYPE_META: Record<string, { label: string; Icon: React.ElementType; color: string }> = {
   bug:         { label: 'Hiba',               Icon: Bug,         color: 'text-red-400' },
   suggestion:  { label: 'Fejlesztési ötlet',  Icon: Lightbulb,   color: 'text-amber-400' },
-  improvement: { label: 'Javítási javaslat',  Icon: Zap,         color: 'text-emerald-400' },
-  question:    { label: 'Kérdés a csapatnak', Icon: HelpCircle,  color: 'text-[#35a37c]' },
+  improvement: { label: 'Javítási javaslat',  Icon: Zap,         color: 'text-[#7a1f2b]' },
+  question:    { label: 'Kérdés a csapatnak', Icon: HelpCircle,  color: 'text-[#7a1f2b]' },
 };
 const BUG_PRIORITY_META: Record<string, { label: string; color: string }> = {
   low:      { label: 'Alacsony', color: 'text-zinc-400 bg-zinc-500/10 border-zinc-500/20' },
@@ -2023,7 +2030,7 @@ function ReportCard({ report, actionLoading, onResolve, onBan }: {
           <div className="flex items-center gap-2 mb-2 flex-wrap">
             <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-lg border ${
               report.status === 'pending' ? 'bg-amber-500/10 border-amber-500/20 text-amber-300' :
-              report.status === 'resolved' ? 'bg-[#0e6b4f]/10 border-[#0e6b4f]/20 text-[#35a37c]' :
+              report.status === 'resolved' ? 'bg-[#7a1f2b]/10 border-[#7a1f2b]/20 text-[#7a1f2b]' :
               'bg-zinc-500/10 border-zinc-500/20 text-zinc-500'
             }`}>{report.status}</span>
             <span className="text-[10px] glass-pill px-2 py-0.5 rounded-lg text-zinc-400">{report.reason}</span>
@@ -2045,7 +2052,7 @@ function ReportCard({ report, actionLoading, onResolve, onBan }: {
         {report.status === 'pending' && (
           <div className="flex flex-col gap-1.5 flex-shrink-0">
             <button onClick={() => onResolve(report.id, 'resolved')} disabled={actionLoading === report.id}
-              className="flex items-center gap-1 text-[10px] text-[#35a37c] hover:text-[#d4af37] glass-pill px-2.5 py-1.5 rounded-lg transition-colors">
+              className="flex items-center gap-1 text-[10px] text-[#7a1f2b] hover:text-[#d4af37] glass-pill px-2.5 py-1.5 rounded-lg transition-colors">
               <CheckCircle className="w-3 h-3" />Elfogad
             </button>
             <button onClick={() => onResolve(report.id, 'dismissed')} disabled={actionLoading === report.id}

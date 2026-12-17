@@ -114,7 +114,7 @@ const conditionLabels: Record<string, string> = {
 };
 
 const statusConfig: Record<string, { label: string; className: string; icon: React.ElementType }> = {
-  active: { label: 'Aktív', className: 'glass-pill-active text-white', icon: CheckCircle },
+  active: { label: 'Aktív', className: 'bg-[#7a1f2b] border border-[#7a1f2b] text-white', icon: CheckCircle },
   sold: { label: 'Elkelt', className: 'bg-[#7a1f2b]/15 border border-[#7a1f2b]/30 text-[#7a1f2b]', icon: CheckCircle },
   ended: { label: 'Lezárult', className: 'bg-zinc-500/15 border border-zinc-500/30 text-zinc-400', icon: XCircle },
   deleted: { label: 'Törölve', className: 'bg-red-500/15 border border-red-500/30 text-red-400', icon: XCircle },
@@ -157,6 +157,7 @@ export default function ListingDetailPage() {
   const [isFavorited, setIsFavorited] = useState(false);
   const [currentImage, setCurrentImage] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [descExpanded, setDescExpanded] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [lightboxOpen, setLightboxOpen] = useState(false);
@@ -252,14 +253,16 @@ export default function ListingDetailPage() {
   }
 
   async function toggleFavorite() {
-    if (!user || !listing) return;
-    if (isFavorited) {
-      await supabase.from('favorites').delete().eq('user_id', user.id).eq('listing_id', listing.id);
-    } else {
-      await supabase.from('favorites').insert({ user_id: user.id, listing_id: listing.id });
-    }
-    setIsFavorited(!isFavorited);
-    if (!isFavorited) markChecklistItem('savedFavorite');
+    if (!user) { navigate('/login'); return; }
+    if (!listing) return;
+    const next = !isFavorited;
+    const { error } = next
+      ? await supabase.from('favorites').upsert({ user_id: user.id, listing_id: listing.id }, { onConflict: 'user_id,listing_id', ignoreDuplicates: true })
+      : await supabase.from('favorites').delete().eq('user_id', user.id).eq('listing_id', listing.id);
+    if (error) { showToast('error', 'Kedvenc mentése sikertelen', 'A kedvenc nem mentődött el. Kérjük, próbáld újra.'); return; }
+    setIsFavorited(next);
+    showToast('success', next ? 'Mentve a kedvencekhez' : 'Eltávolítva a kedvencekből', next ? 'A Profilod Kedvencek fülén és a Kedvencek oldalon is megtalálod.' : '');
+    if (next) markChecklistItem('savedFavorite');
   }
 
   async function startConversation() {
@@ -516,7 +519,7 @@ export default function ListingDetailPage() {
                 <Clock className="w-3.5 h-3.5" />{formatRelativeTime(listing.created_at)}
               </span>
               <span className="flex items-center gap-1.5 glass-pill px-3 py-1.5 rounded-xl text-zinc-300">
-                <Shield className="w-3.5 h-3.5" />{listing.views} megtekintés
+                <Shield className="w-3.5 h-3.5" />{`${listing.views ?? 0} megtekintés`}
               </span>
             </div>
 
@@ -532,7 +535,7 @@ export default function ListingDetailPage() {
               {!isOwner && listing.status === 'active' && user && (
                 <button onClick={startConversation}
                   className="flex items-center gap-2 px-4 py-3 glass-pill text-zinc-300 rounded-xl transition-all hover:bg-white/10">
-                  <MessageCircle className="w-4 h-4" />Meglévő beszélgetés
+                  <MessageCircle className="w-4 h-4" />Üzenetek megnyitása
                 </button>
               )}
               {!isOwner && listing.status === 'active' && !user && (
@@ -541,17 +544,18 @@ export default function ListingDetailPage() {
                   <MessageCircle className="w-4 h-4" />Üzenet az eladónak
                 </button>
               )}
-              <button onClick={toggleFavorite} disabled={!user}
-                className={`flex items-center gap-2 px-4 py-3 rounded-xl font-semibold transition-all ${isFavorited ? 'bg-red-500/15 text-red-400 border border-red-500/30' : 'glass-pill text-zinc-300'}`}>
-                <Heart className={`w-4 h-4 ${isFavorited ? 'fill-red-400' : ''}`} />
+              <button onClick={toggleFavorite} aria-label={isFavorited ? 'Eltávolítás a kedvencekből' : 'Mentés a kedvencekhez'} aria-pressed={isFavorited}
+                className={`flex items-center gap-2 px-4 py-3 rounded-xl font-semibold transition-all ${isFavorited ? 'bg-[#7a1f2b] text-white border border-[#7a1f2b]' : 'glass-pill text-zinc-300'}`}>
+                <Heart className={`w-4 h-4 ${isFavorited ? 'fill-white' : ''}`} />{isFavorited ? 'Mentve' : 'Kedvenc'}
               </button>
               <div className="relative" ref={shareRef}>
-                <button onClick={() => setShowShareMenu((v) => !v)}
-                  className="flex items-center justify-center px-4 py-3 glass-pill rounded-xl text-zinc-400 hover:text-zinc-200 transition-colors">
-                  <Share2 className="w-4 h-4" />
+                <button type="button" onClick={() => setShowShareMenu((v) => !v)} aria-expanded={showShareMenu}
+                  aria-label="Hirdetés megosztása"
+                  className="flex items-center justify-center gap-2 px-4 py-3 glass-pill rounded-xl text-zinc-400 hover:text-zinc-200 transition-colors text-sm font-medium">
+                  <Share2 className="w-4 h-4" /> Megosztás
                 </button>
                 {showShareMenu && (
-                  <div className="absolute right-0 bottom-full mb-2 w-52 rounded-2xl border border-white/10 shadow-2xl overflow-hidden z-50" style={{background: 'rgba(18,18,24,0.97)', backdropFilter: 'blur(16px)'}}>
+                  <div className="absolute right-0 bottom-full mb-2 w-52 rounded-2xl border border-white/10 shadow-2xl overflow-hidden z-50" style={{background: 'rgba(255,253,248,0.98)', backdropFilter: 'blur(16px)', borderColor: '#e3d5bd'}}>
                     <div className="px-3 py-2 border-b border-white/5">
                       <p className="text-xs text-zinc-500 font-medium">Megosztás</p>
                     </div>
@@ -575,7 +579,7 @@ export default function ListingDetailPage() {
                         setShowShareMenu(false);
                       }}
                       className="w-full flex items-center gap-3 px-4 py-3 hover:bg-white/5 transition-colors text-sm text-zinc-300 hover:text-zinc-100">
-                      <div className="w-7 h-7 rounded-lg bg-[#0b3d2e]/20 flex items-center justify-center flex-shrink-0">
+                      <div className="w-7 h-7 rounded-lg bg-[#7a1f2b]/10 flex items-center justify-center flex-shrink-0">
                         <Mail className="w-4 h-4 text-[#7a1f2b]" />
                       </div>
                       E-mail
@@ -599,9 +603,10 @@ export default function ListingDetailPage() {
                 <button
                   type="button"
                   onClick={() => setShowReport(true)}
+                  aria-label="Hirdetés jelentése"
                   className="flex items-center gap-2 px-4 py-3 glass-pill rounded-xl text-zinc-500 hover:text-zinc-300 text-sm transition-colors"
                 >
-                  <Flag className="w-4 h-4" />Bejelentés
+                  <Flag className="w-4 h-4" />Jelentés
                 </button>
               )}
             </div>
@@ -681,9 +686,15 @@ export default function ListingDetailPage() {
           {/* Description */}
           <div className="glass rounded-3xl p-6">
             <h3 className="font-semibold text-zinc-200 mb-2">Leírás</h3>
-            <p className="text-zinc-400 whitespace-pre-wrap leading-relaxed text-sm">
+            <p className={`text-zinc-400 whitespace-pre-wrap leading-relaxed text-sm ${!descExpanded && (listing.description?.length ?? 0) > 280 ? 'line-clamp-4' : ''}`}>
               {listing.description || 'Nincs leírás'}
             </p>
+            {(listing.description?.length ?? 0) > 280 && (
+              <button type="button" onClick={() => setDescExpanded((v) => !v)} aria-expanded={descExpanded}
+                className="mt-2 text-sm font-semibold text-[#7a1f2b] hover:underline">
+                {descExpanded ? 'Kevesebb' : 'Tovább'}
+              </button>
+            )}
           </div>
 
           {/* Seller Info */}

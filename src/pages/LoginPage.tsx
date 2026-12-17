@@ -50,18 +50,18 @@ export default function LoginPage() {
       <div className="min-h-[80vh] flex items-center justify-center">
         <div className="w-full max-w-md text-center">
           <div className="glass rounded-3xl p-8 space-y-4">
-            <div className="w-14 h-14 bg-[#0e6b4f]/15 border border-[#0e6b4f]/30 rounded-2xl flex items-center justify-center mx-auto">
-              <CheckCircle className="w-7 h-7 text-[#35a37c]" />
+            <div className="w-14 h-14 bg-[#7a1f2b]/15 border border-[#7a1f2b]/30 rounded-2xl flex items-center justify-center mx-auto">
+              <CheckCircle className="w-7 h-7 text-[#7a1f2b]" />
             </div>
             <h2 className="text-xl font-bold">E-mail elküldve!</h2>
             <p className="text-zinc-400 text-sm leading-relaxed">
               Ha ez az email cím regisztrálva van, küldtünk egy jelszó-visszaállítási linket a következő címre:
             </p>
-            <p className="text-[#35a37c] font-medium text-sm">{resetEmail}</p>
+            <p className="text-[#7a1f2b] font-medium text-sm">{resetEmail}</p>
             <p className="text-zinc-500 text-xs">Ellenőrizd a spam mappát is.</p>
             <button
               onClick={() => { setView('login'); setResetEmail(''); }}
-              className="w-full py-3 glass-pill-active text-[#d4af37] font-semibold rounded-xl transition-all hover:scale-[1.01] mt-2"
+              className="w-full py-3 glass-pill-active text-white font-semibold rounded-xl transition-all hover:scale-[1.01] mt-2"
             >
               Vissza a bejelentkezéshez
             </button>
@@ -77,7 +77,7 @@ export default function LoginPage() {
         <div className="w-full max-w-md">
           <div className="text-center mb-8">
             <div className="w-14 h-14 glass-bubble rounded-2xl flex items-center justify-center mx-auto mb-4">
-              <Mail className="w-7 h-7 text-[#35a37c]" />
+              <Mail className="w-7 h-7 text-[#7a1f2b]" />
             </div>
             <h1 className="text-2xl font-bold">Elfelejtett jelszó</h1>
             <p className="text-zinc-400 mt-1 text-sm">Add meg az email címed, küldünk egy visszaállítási linket</p>
@@ -109,7 +109,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3 glass-pill-active text-[#d4af37] font-semibold rounded-xl transition-all hover:scale-[1.01] disabled:opacity-50"
+              className="w-full py-3 glass-pill-active text-white font-semibold rounded-xl transition-all hover:scale-[1.01] disabled:opacity-50"
             >
               {loading ? 'Küldés...' : 'Jelszó-visszaállítás küldése'}
             </button>
@@ -133,7 +133,7 @@ export default function LoginPage() {
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
           <div className="w-14 h-14 glass-bubble rounded-2xl flex items-center justify-center mx-auto mb-4">
-            <ShoppingBag className="w-7 h-7 text-[#35a37c]" />
+            <ShoppingBag className="w-7 h-7 text-[#7a1f2b]" />
           </div>
           <h1 className="text-2xl font-bold">Üdv újra!</h1>
           <p className="text-zinc-400 mt-1">Jelentkezz be a fiókodba</p>
@@ -161,7 +161,7 @@ export default function LoginPage() {
               <button
                 type="button"
                 onClick={() => { setView('forgot'); setError(''); setResetEmail(email); }}
-                className="text-xs text-zinc-500 hover:text-[#35a37c] transition-colors"
+                className="text-xs text-zinc-500 hover:text-[#7a1f2b] transition-colors"
               >
                 Elfelejtett jelszó?
               </button>
@@ -175,11 +175,15 @@ export default function LoginPage() {
                 required
                 className="w-full pl-11 pr-11 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none transition-all"
                 placeholder="••••••••"
+                autoComplete="current-password"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300"
+                aria-label={showPassword ? 'Jelszó elrejtése' : 'Jelszó megjelenítése'}
+                aria-pressed={showPassword}
+                title={showPassword ? 'Jelszó elrejtése' : 'Jelszó megjelenítése'}
+                className="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-[#7a1f2b]"
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -195,15 +199,20 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 glass-pill-active text-[#d4af37] font-semibold rounded-xl transition-all hover:scale-[1.01] disabled:opacity-50"
+            className="w-full py-3 glass-pill-active text-white font-semibold rounded-xl transition-all hover:scale-[1.01] disabled:opacity-50"
           >
             {loading ? 'Bejelentkezés...' : 'Bejelentkezés'}
           </button>
         </form>
 
-        <p className="text-center text-zinc-400 text-sm mt-6">
+        <p className="text-center text-zinc-500 text-xs mt-4">
+          <button type="button" onClick={() => navigate('/rules')} className="hover:text-[#7a1f2b] hover:underline">Szabályzat</button>
+          {' · '}
+          <button type="button" onClick={() => navigate('/adatvedelem')} className="hover:text-[#7a1f2b] hover:underline">Adatvédelem</button>
+        </p>
+        <p className="text-center text-zinc-400 text-sm mt-4">
           Nincs fiókod?{' '}
-          <button onClick={() => navigate('/register')} className="text-[#35a37c] hover:text-[#d4af37] font-medium">
+          <button onClick={() => navigate('/register')} className="text-[#7a1f2b] hover:text-white font-medium">
             Regisztrálj itt
           </button>
         </p>

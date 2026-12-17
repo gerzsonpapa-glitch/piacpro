@@ -3,7 +3,7 @@ import {
   ScrollText, ShieldCheck, Users, AlertTriangle, Gavel, Mail, Shield,
   CheckCircle, XCircle, ChevronRight, Heart, HandHeart, Package,
   Wrench, Store, Tractor, Hammer, MessageCircle, Star, Trophy,
-  BadgeCheck, Megaphone
+  BadgeCheck, Megaphone, Lightbulb
 } from 'lucide-react';
 import { useSEO, SEO_PAGES } from '../lib/seo';
 
@@ -30,14 +30,14 @@ const sections = [
       'Tilos tiltott, veszélyes, hamisított, vagy illegális termékek hirdetése.',
       'Egy termékhez csak egy aktív hirdetés adható fel.',
       'Az ár feltüntetése kötelező; rejtett díjak nem megengedettek.',
-      'A hirdetések lejárati ideje van — lejárat után automatikusan archiválódnak.',
+      'Elkelt vagy már nem aktuális hirdetésedet jelöld eladottnak, vagy töröld.',
       'Tilos más hirdetők zavarása, illetve hirdetési spam.',
     ],
   },
   {
     icon: Hammer,
     title: 'Aukciók',
-    color: 'text-amber-400',
+    color: 'text-[#7a1f2b]',
     items: [
       'Az árverésen tett ajánlat kötelező érvényű — visszavonni nem lehet.',
       'Az árverés az első licit leadásakor indul el; a visszaszámlálás csak ekkor kezdődik.',
@@ -49,13 +49,12 @@ const sections = [
   {
     icon: Tractor,
     title: 'Termelők (Producers)',
-    color: 'text-lime-400',
+    color: 'text-[#7a1f2b]',
     items: [
       'A Termelők modul helyi gazdálkodók, kézművesek számára érhető el.',
       'Termelői profil létrehozásához jóváhagyási folyamat szükséges.',
       'A termelő kezeli saját termékeit, képeit és leírásait.',
-      'A vásárlók rendelhetnek a termelőktől az üzenetrendszeren keresztül.',
-      'A termelői termékek készletmennyisége nyomon követhető.',
+      'A vásárlók üzenetben vehetik fel a kapcsolatot a termelővel.',
     ],
   },
   {
@@ -83,7 +82,7 @@ const sections = [
   {
     icon: Star,
     title: 'Értékelési és tranzakciós rendszer',
-    color: 'text-yellow-400',
+    color: 'text-[#7a1f2b]',
     items: [
       'Sikeres tranzakció (eladás/vétel) lezárása után mindkét fél értékelhet.',
       'Az értékelések 1–5 csillag skálán adhatók, szöveges megjegyzéssel.',
@@ -94,7 +93,7 @@ const sections = [
   {
     icon: Trophy,
     title: 'Rangrendszer és szintek',
-    color: 'text-amber-400',
+    color: 'text-[#7a1f2b]',
     items: [
       'A felhasználók aktivitásuk alapján rangot kapnak (Újonc → Mester szintig).',
       'A rangot hirdetések, tranzakciók, értékelések és aktivitás alapján számítjuk.',
@@ -112,13 +111,13 @@ const sections = [
       'A vásárló joga ellenőrizni a terméket átvétel előtt.',
       'Megtévesztő leírás esetén jogod van visszalépni az üzlettől.',
       'Gyanús hirdetést a Bejelentés gombbal jelezz nekünk.',
-      'Hitelesített (zöld pipa) felhasználók és kampányok az adminisztrátorok által ellenőrzöttek.',
+      'Az ellenőrzött jelvénnyel ellátott profilokat az adminisztrátorok ellenőrizték.',
     ],
   },
   {
     icon: AlertTriangle,
     title: 'Tiltott tevékenységek',
-    color: 'text-orange-400',
+    color: 'text-[#7a1f2b]',
     items: [
       'Csalás, megtévesztés, hamis identitás használata.',
       'Zaklatás, sértő üzenetek küldése más felhasználóknak.',
@@ -149,7 +148,7 @@ const sections = [
       'Adataidat bizalmasan kezeljük, harmadik félnek nem adjuk el.',
       'Regisztrációkor megadott adataid GDPR szerint törlését kérheted.',
       'Kérdés vagy panasz esetén: support@piacpro.hu',
-      'Szabályzat változtatás esetén e-mailben értesítünk.',
+      'A szabályzat változását ezen az oldalon tesszük közzé.',
     ],
   },
 ];
@@ -190,11 +189,11 @@ export default function RulesPage() {
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
           {[
             { icon: ScrollText,  label: 'Hirdetések',        color: 'text-[#7a1f2b]',    bg: 'bg-[#7a1f2b]/8' },
-            { icon: Hammer,      label: 'Aukciók',         color: 'text-amber-400',   bg: 'bg-amber-500/8' },
-            { icon: Tractor,     label: 'Termelők',          color: 'text-lime-400',    bg: 'bg-lime-500/8' },
+            { icon: Hammer,      label: 'Aukciók',         color: 'text-[#7a1f2b]',   bg: 'bg-[#7a1f2b]/8' },
+            { icon: Tractor,     label: 'Termelők',          color: 'text-[#7a1f2b]',    bg: 'bg-[#7a1f2b]/8' },
             { icon: Megaphone,   label: 'Állások',         color: 'text-[#7a1f2b]',     bg: 'bg-[#7a1f2b]/8' },
             { icon: MessageCircle, label: 'Chat',            color: 'text-[#7a1f2b]',    bg: 'bg-[#7a1f2b]/8' },
-            { icon: Trophy,      label: 'Rangrendszer',      color: 'text-amber-400',   bg: 'bg-amber-500/8' },
+            { icon: Lightbulb,   label: 'Ötletfal',          color: 'text-[#7a1f2b]',    bg: 'bg-[#7a1f2b]/8' },
           ].map(({ icon: Icon, label, color, bg }) => (
             <div key={label} className={`flex items-center gap-2 px-3 py-2.5 rounded-xl ${bg}`}>
               <Icon className={`w-4 h-4 ${color} flex-shrink-0`} />
@@ -212,11 +211,10 @@ export default function RulesPage() {
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {[
-            { ok: true,  text: 'Valódi termékek és valós kampányok' },
+            { ok: true,  text: 'Valódi termékek és valós hirdetések' },
             { ok: true,  text: 'Pontos és valódi leírások' },
             { ok: true,  text: 'Tisztességes kereskedelem' },
             { ok: true,  text: 'Más felhasználók tisztelete' },
-            { ok: true,  text: 'Ingyenes felajánlás tárggyal vagy szolgáltatással' },
             { ok: true,  text: 'Üzenet küldése bármely felhasználónak' },
             { ok: false, text: 'Tiltott termékek hirdetése' },
             { ok: false, text: 'Hamis adatok megadása' },

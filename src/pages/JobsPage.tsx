@@ -1628,8 +1628,8 @@ export default function JobsPage() {
         zoneId="jobs"
         title="Állásbörzénk"
         meta={[
-          { label: 'állásajánlat', value: jobs.length },
-          { label: 'álláskereső hirdetés', value: seekerAds.length },
+          { label: 'állásajánlat', value: jobsLoading ? '…' : jobs.length },
+          { label: 'álláskereső hirdetés', value: seekersLoading ? '…' : seekerAds.length },
         ]}
         showLiveCount={false}
       />
@@ -1648,7 +1648,7 @@ export default function JobsPage() {
             Állásajánlatot adok fel, hogy a legjobb jelöltek megtaláljanak.
           </p>
           <div className="flex items-center justify-between">
-            <span className="text-xs text-zinc-600">{jobs.length} aktív hirdetés</span>
+            <span className="text-xs text-zinc-600">{jobsLoading ? 'Betöltés…' : `${jobs.length} aktív hirdetés`}</span>
             <span className="flex items-center gap-1 text-[#7a1f2b] text-xs font-semibold group-hover:gap-2 transition-all">
               Hirdetés feladása <ChevronRight className="w-3.5 h-3.5" />
             </span>
@@ -1667,7 +1667,7 @@ export default function JobsPage() {
             Bemutatkozom, és várom, hogy a megfelelő munkáltató megtaláljon.
           </p>
           <div className="flex items-center justify-between">
-            <span className="text-xs text-zinc-600">{seekerAds.length} álláskeresési hirdetés</span>
+            <span className="text-xs text-zinc-600">{seekersLoading ? 'Betöltés…' : `${seekerAds.length} álláskeresési hirdetés`}</span>
             <span className="flex items-center gap-1 text-[#7a1f2b] text-xs font-semibold group-hover:gap-2 transition-all">
               Hirdetés feladása <ChevronRight className="w-3.5 h-3.5" />
             </span>
@@ -1807,7 +1807,7 @@ export default function JobsPage() {
 
           {/* Category quick chips */}
           {!showFilters && (
-            <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
+            <div className="flex gap-2 overflow-x-auto pb-1 pr-10 no-scrollbar [mask-image:linear-gradient(to_right,black_92%,transparent)]" role="group" aria-label="Kategóriák — oldalra görgethető">
               {JOB_CATEGORIES.map((cat) => (
                 <button key={cat} onClick={() => setCategory(cat)}
                   className={`flex-shrink-0 px-3.5 py-2 rounded-xl text-xs font-medium transition-all ${category === cat ? 'glass-pill-active text-white' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}>
@@ -1849,11 +1849,15 @@ export default function JobsPage() {
                 <p className="text-zinc-400 font-medium">Nem található állás</p>
                 <p className="text-zinc-600 text-sm mt-1">Próbálj más szűrőkkel keresni</p>
               </div>
-              {user && (
-                <button onClick={() => setView('create')} className="glass-pill-active text-white px-5 py-2.5 rounded-xl text-sm font-medium hover:scale-[1.02] transition-all">
-                  + Hirdetés feladása
+              <div className="flex flex-wrap justify-center gap-2">
+                <button onClick={() => user ? setView('create') : window.location.assign('/login')} className="glass-pill-active text-white px-5 py-2.5 rounded-xl text-sm font-medium hover:scale-[1.02] transition-all">
+                  Álláshirdetés feladása
                 </button>
-              )}
+                <button onClick={() => user ? setView('seeker-create') : window.location.assign('/login')} className="glass-pill px-5 py-2.5 rounded-xl text-sm font-medium transition-all">
+                  Munkát keresek — hirdetés feladása
+                </button>
+              </div>
+              {!user && <p className="text-xs text-zinc-600">A feladáshoz bejelentkezés szükséges.</p>}
             </div>
           ) : (
             <div className="space-y-3">
@@ -1994,7 +1998,7 @@ export default function JobsPage() {
           </div>
 
           {/* Category chips */}
-          <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
+          <div className="flex gap-2 overflow-x-auto pb-1 pr-10 no-scrollbar [mask-image:linear-gradient(to_right,black_92%,transparent)]" role="group" aria-label="Kategóriák — oldalra görgethető">
             {JOB_CATEGORIES.map((cat) => (
               <button key={cat} onClick={() => setSeekerCategory(cat)}
                 className={`flex-shrink-0 px-3.5 py-2 rounded-xl text-xs font-medium transition-all ${seekerCategory === cat ? 'bg-[#7a1f2b]/15 border border-[#7a1f2b]/25 text-[#7a1f2b]' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}>
@@ -2029,11 +2033,15 @@ export default function JobsPage() {
                 <p className="text-zinc-400 font-medium">Még nincs álláskeresési hirdetés</p>
                 <p className="text-zinc-600 text-sm mt-1">Legyél az első, aki megtalálható itt</p>
               </div>
-              {user && (
-                <button onClick={() => setView('seeker-create')} className="bg-[#7a1f2b]/15 border border-[#7a1f2b]/25 text-[#7a1f2b] px-5 py-2.5 rounded-xl text-sm font-medium hover:scale-[1.02] transition-all">
-                  + Hirdetés feladása
+              <div className="flex flex-wrap justify-center gap-2">
+                <button onClick={() => user ? setView('seeker-create') : window.location.assign('/login')} className="bg-[#7a1f2b]/15 border border-[#7a1f2b]/25 text-[#7a1f2b] px-5 py-2.5 rounded-xl text-sm font-medium hover:scale-[1.02] transition-all">
+                  Álláskereső hirdetés feladása
                 </button>
-              )}
+                <button onClick={() => user ? setView('create') : window.location.assign('/login')} className="glass-pill px-5 py-2.5 rounded-xl text-sm font-medium transition-all">
+                  Álláshirdetés feladása
+                </button>
+              </div>
+              {!user && <p className="text-xs text-zinc-600">A feladáshoz bejelentkezés szükséges.</p>}
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

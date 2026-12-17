@@ -3955,3 +3955,27 @@ header button.piac-btn-burgundy,
 header button.piac-btn-burgundy * {
   color: #fff !important;
 }
+
+/* Következő kör (2026-12-17): chat/admin/kedvencek összhang, lebegő gombok */
+.piac-chat-launcher{background:#7a1f2b!important;border:1px solid #7a1f2b!important;box-shadow:0 14px 36px rgba(90,60,30,.22)!important;animation:none!important}
+.piac-chat-launcher__icon,.piac-chat-launcher__label{color:#fff!important}
+.piac-chat-launcher:hover{border-color:#5f1620!important;box-shadow:0 18px 42px rgba(90,60,30,.28)!important}
+.piac-chat-panel,.piac-chat-page__sidebar,.piac-chat-page__main{background:#fffdf8!important;border:1px solid #e3d5bd!important;color:#211d1a!important;box-shadow:0 18px 48px rgba(90,60,30,.14)!important;backdrop-filter:none!important}
+.piac-chat-header{background:#f7f1e7!important;border-bottom:1px solid #e3d5bd!important}
+.piac-chat-brand__icon{background:#f3e7cf!important;border:1px solid #e3d5bd!important;box-shadow:none!important}
+.piac-chat-icon-btn{color:#6b5f52!important;border-color:#e3d5bd!important;background:#fffdf8!important}
+.piac-chat-icon-btn:hover,.piac-chat-link-btn{color:#7a1f2b!important;background:#f7f1e7!important}
+.piac-chat-conv-row:hover{background:#f7f1e7!important}
+.piac-chat-listing-tag{background:#f7f1e7!important;border-bottom:1px solid #e3d5bd!important}
+.piac-chat-msg--them .piac-chat-bubble{background:#f7f1e7!important;border:1px solid #e3d5bd!important;color:#211d1a!important}
+.piac-chat-msg--own .piac-chat-bubble{background:#7a1f2b!important;color:#fff!important}
+.piac-chat-compose{background:#fffdf8!important;border-top:1px solid #e3d5bd!important}
+.piac-chat-compose__input{background:#fff!important;border:1px solid #e3d5bd!important;color:#211d1a!important}
+.piac-chat-compose__send{background:#7a1f2b!important;color:#fff!important}
+.piac-chat-page .text-zinc-100,.piac-chat-page .text-zinc-200,.piac-chat-page .text-zinc-300{color:#211d1a!important}
+.piac-chat-page .text-zinc-400,.piac-chat-page .text-zinc-500,.piac-chat-page .text-zinc-600{color:#6b5f52!important}
+.piac-chat-page .bg-black\/20,.piac-chat-page .bg-black\/15{background:#f7f1e7!important}
+header input::placeholder{text-overflow:ellipsis}
+.piac-listing-card>div:first-child{background:#f3e7cf!important}
+.piac-listing-card img{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important}
+@media(max-width:640px){#piac-chat-mount{right:max(.75rem,env(safe-area-inset-right,0px))!important}}

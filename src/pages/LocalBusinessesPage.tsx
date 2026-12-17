@@ -48,7 +48,7 @@ function BusinessCard({ business, onClick }: { business: LocalBusiness; onClick:
       className="w-full text-left glass rounded-3xl overflow-hidden group hover:scale-[1.01] hover:border-white/10 border border-transparent transition-all duration-300"
     >
       {/* Cover */}
-      <div className="relative h-36 bg-zinc-800/60 overflow-hidden">
+      <div className="relative h-36 overflow-hidden" style={{ background: 'linear-gradient(135deg,#f7f1e7,#e9dcc3)' }}>
         {business.cover_url && !imgErr ? (
           <img
             src={business.cover_url}
@@ -58,24 +58,24 @@ function BusinessCard({ business, onClick }: { business: LocalBusiness; onClick:
           />
         ) : (
           <div className="w-full h-full flex items-center justify-center">
-            <TypeIcon className="w-10 h-10 text-zinc-700" />
+            <TypeIcon className="w-10 h-10 text-[#7a1f2b]/50" />
           </div>
         )}
         {/* Overlay badges */}
         <div className="absolute top-3 left-3 flex gap-1.5">
           {business.is_verified && (
-            <span className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-lg bg-black/60 backdrop-blur-sm text-[#7a1f2b] border border-[#7a1f2b]/30">
+            <span className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-lg bg-[#fffdf8]/95 backdrop-blur-sm text-[#7a1f2b] border border-[#e3d5bd]">
               <CheckCircle className="w-3 h-3" />Ellenőrzött
             </span>
           )}
           {business.is_local_favorite && (
-            <span className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-lg bg-black/60 backdrop-blur-sm text-amber-400 border border-amber-500/30">
+            <span className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-lg bg-[#fffdf8]/95 backdrop-blur-sm text-[#7a1f2b] border border-[#e3d5bd]">
               <Heart className="w-3 h-3" />Kedvenc
             </span>
           )}
         </div>
         {business.is_available_today && (
-          <span className="absolute top-3 right-3 flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-lg bg-black/60 backdrop-blur-sm text-[#7a1f2b] border border-[#7a1f2b]/30">
+          <span className="absolute top-3 right-3 flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-lg bg-[#fffdf8]/95 backdrop-blur-sm text-[#7a1f2b] border border-[#e3d5bd]">
             <Zap className="w-3 h-3" />Ma elérhető
           </span>
         )}
@@ -85,11 +85,11 @@ function BusinessCard({ business, onClick }: { business: LocalBusiness; onClick:
             <img
               src={business.logo_url}
               alt={business.name}
-              className="w-12 h-12 rounded-2xl border-2 border-zinc-900 object-cover shadow-lg"
+              className="w-12 h-12 rounded-2xl border-2 border-[#fffdf8] object-cover shadow-lg"
             />
           ) : (
-            <div className="w-12 h-12 rounded-2xl border-2 border-zinc-900 bg-zinc-800 flex items-center justify-center shadow-lg">
-              <TypeIcon className="w-5 h-5 text-zinc-400" />
+            <div className="w-12 h-12 rounded-2xl border-2 border-[#fffdf8] bg-[#f7f1e7] flex items-center justify-center shadow-lg">
+              <TypeIcon className="w-5 h-5 text-[#7a1f2b]" />
             </div>
           )}
         </div>

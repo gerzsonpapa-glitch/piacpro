@@ -14,7 +14,7 @@ export default function HomeHeaderQuickNav({ compact = false }: { compact?: bool
   const isAdmin = profile?.is_admin || profile?.is_super_admin;
 
   const items = [
-    { icon: Home, label: 'Világ központ', path: '/', match: path === '/' },
+    { icon: Home, label: 'Főoldal', path: '/', match: path === '/' },
     { icon: User, label: 'Profilom', path: profilePath, match: path === profilePath },
     { icon: MessageCircle, label: 'Üzenetek', path: '/messages', badge: unreadCount, match: path === '/messages' },
     { icon: PlusCircle, label: 'Hirdetés feladása', path: '/create', match: path === '/create' },
@@ -40,8 +40,8 @@ export default function HomeHeaderQuickNav({ compact = false }: { compact?: bool
             title={item.label}
             className={`home-header-quick-nav__btn flex items-center gap-1.5 px-2 py-1.5 rounded-xl text-[10px] font-semibold whitespace-nowrap transition-colors ${
               item.match
-                ? 'bg-[#0e6b4f]/15 text-[#0e6b4f] border border-[#0e6b4f]/30'
-                : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.05] border border-transparent'
+                ? 'bg-[#7a1f2b]/15 text-[#7a1f2b] border border-[#7a1f2b]/30'
+                : 'text-[#4a4239] hover:text-[#7a1f2b] hover:bg-[#f7f1e7] border border-transparent'
             }`}
           >
             <Icon className="w-3.5 h-3.5 flex-shrink-0" />

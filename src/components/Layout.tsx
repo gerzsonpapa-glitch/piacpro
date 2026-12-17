@@ -42,6 +42,13 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const [searchQ, setSearchQ] = useState('');
   const [secondaryOpen, setSecondaryOpen] = useState(false);
 
+  // Útvonalváltáskor a nyitott hamburger/„további világok” menü záruljon be,
+  // különben az alsó navigációval lépve a menü eltakarja az új tartalmat.
+  useEffect(() => {
+    setMobileOpen(false);
+    setSecondaryOpen(false);
+  }, [path]);
+
   useEffect(() => {
     const fn = () => setScrolled(window.scrollY > 10);
     window.addEventListener('scroll', fn, { passive: true });
@@ -138,6 +145,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
           {/* Kereső + gyors linkek — egy sor, mint a főoldalon */}
           <div className={`flex-1 min-w-0 mx-1 sm:mx-2 lg:mx-3 items-center gap-2 ${isHome ? 'hidden lg:flex' : wideNavCenter ? 'flex' : 'max-w-md hidden sm:flex'}`}>
+            {path !== '/search' && (
             <form onSubmit={handleSearch} className={`min-w-0 ${wideNavCenter ? 'flex-1 max-w-sm lg:max-w-md' : 'w-full hidden sm:block'}`}>
               <div className={`relative flex items-center rounded-2xl overflow-hidden transition-all duration-300 piac-nav-search ${isHome ? 'piac-nav-search-hero flex' : 'piac-nav-search-compact'}`}
                 style={{
@@ -150,7 +158,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                   type="text"
                   value={searchQ}
                   onChange={e => setSearchQ(e.target.value)}
-                  placeholder={isHome ? 'Mit keresel? Pl. kerámia, asztal, állás, méz…' : 'Keresés az egész oldalon…'}
+                  placeholder={isHome ? 'Mit keresel?' : 'Keresés…'}
+                  aria-label="Keresés hirdetések, állások és termelők között"
                   data-piac-edit="nav.searchPlaceholder"
                   className={`w-full bg-transparent placeholder-zinc-500 focus:outline-none min-w-0 ${isHome ? 'pl-9 sm:pl-11 pr-24 sm:pr-28 py-2 sm:py-3 text-xs sm:text-sm' : 'pl-8 pr-3 py-2 text-xs'}`} style={{ color: '#211d1a', border: 'none' }}
                 />
@@ -166,6 +175,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 )}
               </div>
             </form>
+            )}
             {showInlineQuickNav && <HomeHeaderQuickNav />}
           </div>
 
@@ -212,7 +222,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             )}
 
             {!hideChrome && (
-              <button onClick={() => setMobileOpen(!mobileOpen)} className="p-2.5 rounded-xl hover:bg-white/[0.05] transition-all flex-shrink-0 sm:hidden" aria-label="Világ menü">
+              <button onClick={() => setMobileOpen(!mobileOpen)} className="p-2.5 rounded-xl hover:bg-white/[0.05] transition-all flex-shrink-0 sm:hidden" aria-label={mobileOpen ? 'Menü bezárása' : 'Menü megnyitása'} aria-expanded={mobileOpen}>
                 {mobileOpen ? <X className="w-5 h-5 text-[#211d1a]" /> : <Menu className="w-5 h-5 text-[#211d1a]" />}
               </button>
             )}
@@ -228,7 +238,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         )}
 
         {/* Mobil kereső — nem a főoldalon */}
-        {!isHome && (
+        {!isHome && path !== '/search' && (
         <div className="md:hidden px-3 pb-2">
           <form onSubmit={handleSearch} className="relative flex items-center rounded-xl"
             style={{ background: '#fffdf8', border: '1px solid #e3d5bd' }}>
@@ -310,7 +320,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
       {/* Main */}
       <main
-        className={`relative z-10 ${isHome ? 'world-home-main pb-0' : 'py-0 pb-40 md:pb-10'} ${!isHome ? 'piac-page-shell world-page-shell' : ''} ${isImmersiveHome ? 'immersive-home-main' : ''}`}
+        className={`relative z-10 ${isHome ? 'world-home-main pb-0' : 'py-0 pb-40 md:pb-24'} ${!isHome ? 'piac-page-shell world-page-shell' : ''} ${isImmersiveHome ? 'immersive-home-main' : ''}`}
         data-zone={activeZone?.id}
       >
         <div className={!isHome ? 'piac-page-content' : ''}>
@@ -319,7 +329,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       </main>
 
       {!(isHome && isImmersiveHome) && (
-        <div className={isHome ? 'home-footer-wrap' : undefined}>
+        <div className={`${isHome ? 'home-footer-wrap ' : ''}pb-28 sm:pb-24`}>
           <Footer />
         </div>
       )}

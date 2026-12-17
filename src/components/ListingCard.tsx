@@ -4,7 +4,7 @@ import { formatPrice, formatRelativeTime, getOptimizedImageUrl } from '../lib/ut
 import type { Listing } from '../lib/types';
 
 const statusLabel: Record<string, { text: string; cls: string }> = {
-  sold: { text: 'Elkelt', cls: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30' },
+  sold: { text: 'Elkelt', cls: 'bg-[#7a1f2b] text-white border-[#7a1f2b]' },
   ended: { text: 'Lezárult', cls: 'bg-zinc-500/20 text-zinc-400 border-zinc-500/30' },
 };
 
@@ -42,14 +42,14 @@ export default function ListingCard({ listing, priority = false }: { listing: Li
         el.style.borderColor = '#e3d5bd';
       }}
     >
-      <div className="relative aspect-[4/3] overflow-hidden" style={{ background: '#f3e7cf' }}>
+      <div className="relative aspect-[16/10] overflow-hidden" style={{ background: '#f3e7cf' }}>
         {imageUrl ? (
           <img src={optimizedUrl} alt={listing.title}
             loading={priority ? 'eager' : 'lazy'}
             decoding={priority ? 'sync' : 'async'}
             fetchPriority={priority ? 'high' : 'low'}
             sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-            className={`w-full h-full object-cover group-hover:scale-[1.07] transition-transform duration-600 ease-out ${status ? 'opacity-55 grayscale-[50%]' : ''}`} />
+            className={`absolute inset-0 block h-full w-full object-cover group-hover:scale-[1.07] transition-transform duration-600 ease-out ${status ? 'opacity-55 grayscale-[50%]' : ''}`} />
         ) : (
           <div className="w-full h-full flex items-center justify-center">
             <svg className="w-12 h-12 opacity-20 text-zinc-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -104,8 +104,8 @@ export default function ListingCard({ listing, priority = false }: { listing: Li
         )}
       </div>
 
-      <div className="p-4">
-        <h3 className="font-semibold line-clamp-2 min-h-[2.6em] text-[15px] leading-snug transition-colors duration-200"
+      <div className="p-3.5 sm:p-4">
+        <h3 className="font-semibold line-clamp-2 sm:min-h-[2.6em] text-[15px] leading-snug transition-colors duration-200"
           style={{ textShadow: 'none', fontFamily: "Georgia, 'Times New Roman', serif", color: '#211d1a' }}
           onMouseEnter={e => (e.currentTarget.style.color = '#7a1f2b')}
           onMouseLeave={e => (e.currentTarget.style.color = '')}>

@@ -14,6 +14,7 @@ export default function RegisterPage() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -40,8 +41,8 @@ export default function RegisterPage() {
       <div className="min-h-[80vh] flex items-center justify-center">
         <div className="w-full max-w-md">
           <div className="glass rounded-3xl p-8 text-center space-y-5">
-            <div className="w-16 h-16 bg-[#0e6b4f]/10 border border-[#0e6b4f]/20 rounded-2xl flex items-center justify-center mx-auto">
-              <Mail className="w-8 h-8 text-[#35a37c]" />
+            <div className="w-16 h-16 bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 rounded-2xl flex items-center justify-center mx-auto">
+              <Mail className="w-8 h-8 text-[#7a1f2b]" />
             </div>
             <div>
               <h2 className="text-xl font-bold text-zinc-100 mb-2">Erősítsd meg az email címed</h2>
@@ -57,7 +58,7 @@ export default function RegisterPage() {
             </div>
             <button
               onClick={() => navigate('/login')}
-              className="w-full py-3 glass-pill-active text-[#d4af37] font-semibold rounded-xl transition-all hover:scale-[1.01]"
+              className="w-full py-3 glass-pill-active text-white font-semibold rounded-xl transition-all hover:scale-[1.01]"
             >
               Bejelentkezés
             </button>
@@ -72,7 +73,7 @@ export default function RegisterPage() {
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
           <div className="w-14 h-14 glass-bubble rounded-2xl flex items-center justify-center mx-auto mb-4">
-            <ShoppingBag className="w-7 h-7 text-[#35a37c]" />
+            <ShoppingBag className="w-7 h-7 text-[#7a1f2b]" />
           </div>
           <h1 className="text-2xl font-bold">Csatlakozz!</h1>
           <p className="text-zinc-400 mt-1">Hozd létre a fiókod</p>
@@ -136,16 +137,37 @@ export default function RegisterPage() {
                 minLength={6}
                 className="w-full pl-11 pr-11 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none transition-all"
                 placeholder="••••••••"
+                autoComplete="new-password"
+                aria-describedby="password-hint"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300"
+                aria-label={showPassword ? 'Jelszó elrejtése' : 'Jelszó megjelenítése'}
+                aria-pressed={showPassword}
+                title={showPassword ? 'Jelszó elrejtése' : 'Jelszó megjelenítése'}
+                className="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-[#7a1f2b]"
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
           </div>
+
+          <p id="password-hint" className="text-xs text-zinc-500 -mt-2">
+            A jelszó legalább 6 karakter legyen.{password.length > 0 && (password.length >= 6 ? ' ✓ Megfelelő hosszúságú.' : ` Még ${6 - password.length} karakter kell.`)}
+          </p>
+
+          <label className="flex items-start gap-2.5 text-sm text-zinc-400 cursor-pointer">
+            <input type="checkbox" required checked={acceptedTerms}
+              onChange={(e) => setAcceptedTerms(e.target.checked)}
+              className="mt-0.5 w-4 h-4 accent-[#7a1f2b]" />
+            <span>
+              Elfogadom a{' '}
+              <button type="button" onClick={() => navigate('/rules')} className="text-[#7a1f2b] font-medium hover:underline">Szabályzatot</button>
+              {' '}és az{' '}
+              <button type="button" onClick={() => navigate('/adatvedelem')} className="text-[#7a1f2b] font-medium hover:underline">Adatvédelmet</button>.
+            </span>
+          </label>
 
           {error && (
             <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-sm px-4 py-3 rounded-xl">
@@ -156,7 +178,7 @@ export default function RegisterPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 glass-pill-active text-[#d4af37] font-semibold rounded-xl transition-all hover:scale-[1.01] disabled:opacity-50"
+            className="w-full py-3 glass-pill-active text-white font-semibold rounded-xl transition-all hover:scale-[1.01] disabled:opacity-50"
           >
             {loading ? 'Regisztráció...' : 'Regisztráció'}
           </button>
@@ -164,7 +186,7 @@ export default function RegisterPage() {
 
         <p className="text-center text-zinc-400 text-sm mt-6">
           Már van fiókod?{' '}
-          <button onClick={() => navigate('/login')} className="text-[#35a37c] hover:text-[#d4af37] font-medium">
+          <button onClick={() => navigate('/login')} className="text-[#7a1f2b] hover:text-white font-medium">
             Jelentkezz be
           </button>
         </p>

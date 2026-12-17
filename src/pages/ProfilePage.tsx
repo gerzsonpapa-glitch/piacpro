@@ -181,15 +181,14 @@ export default function ProfilePage() {
     // Fetch favorites only for own profile
     if (user?.id === profileId) {
       const { data: favData } = await supabase
-        .from('favorites')
-        .select('listing_id, listings(*)')
-        .eq('user_id', profileId)
-        .order('created_at', { ascending: false });
-      const favListings = favData
-        ?.map((d: any) => d.listings)
-        .filter(Boolean)
-        .map((l: any) => ({ ...l, is_favorited: true })) || [];
-      setFavorites(favListings);
+        .from('favorites').select('listing_id, created_at')
+        .eq('user_id', profileId).order('created_at', { ascending: false });
+      const favIds = (favData || []).map((d: any) => d.listing_id).filter(Boolean);
+      if (favIds.length) {
+        const { data: favRows } = await supabase.from('listings').select('*').in('id', favIds).neq('status','deleted');
+        const byId = new Map((favRows || []).map((l: any) => [l.id, l]));
+        setFavorites(favIds.map((id: string) => byId.get(id)).filter(Boolean).map((l: any) => ({ ...l, is_favorited: true })));
+      } else setFavorites([]);
     }
 
     // Merge both rating sources, deduplicate by id, sort by date

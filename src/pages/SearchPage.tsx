@@ -285,14 +285,14 @@ export default function SearchPage() {
       <WorldZonePageHeader
         zoneId="marketplace"
         title="Hirdetések"
-        meta={[{ label: 'találat', value: listings.length }]}
+        meta={[{ label: 'találat', value: loading ? '…' : listings.length }]}
         showLiveCount={false}
         actions={
           user ? (
             <button
               onClick={() => navigate('/create')}
               className="flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-sm transition-all hover:scale-[1.03] whitespace-nowrap"
-              style={{ background: 'rgba(14,107,79,0.15)', border: '1px solid rgba(14,107,79,0.35)', color: '#7a1f2b' }}
+              style={{ background: 'rgba(122,31,43,0.08)', border: '1px solid rgba(122,31,43,0.30)', color: '#7a1f2b' }}
             >
               <Plus className="w-4 h-4" />
               Hirdetés feladása
@@ -310,10 +310,14 @@ export default function SearchPage() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Keresés a hirdetések között..."
+            aria-label="Keresés a hirdetések között"
             className="w-full pl-12 pr-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none transition-all"
           />
         </div>
         <button
+          type="button"
+          aria-expanded={showFilters}
+          aria-label="Szűrők megjelenítése vagy elrejtése"
           onClick={() => setShowFilters(!showFilters)}
           className={`px-4 py-3 rounded-xl transition-all flex items-center gap-2 ${showFilters || hasActiveFilters ? 'glass-pill-active text-white' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}
         >
