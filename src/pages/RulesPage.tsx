@@ -212,12 +212,12 @@ const privacySections = [
   ]},
 ];
 
-// Üzemeltetői adatok: a PiacPro indulása előtt a felhasználónak kell
-// kitöltenie/megerősítenie őket. Addig szándékosan, jól láthatóan
-// kitöltendőként szerepelnek — kitalált adat nem kerülhet ide.
+// Üzemeltetői adatok: Vörös által megadva 2026-12-17-én.
+// A még hiányzó sorok szándékosan, jól láthatóan kitöltendőként
+// szerepelnek — kitalált adat nem kerülhet ide.
 const OPERATOR_PLACEHOLDERS: { label: string; value: string }[] = [
-  { label: 'Üzemeltető neve', value: '[KITÖLTENDŐ: magánszemély vagy cég neve]' },
-  { label: 'Székhely / levelezési cím', value: '[KITÖLTENDŐ]' },
+  { label: 'Üzemeltető neve', value: 'Vörös Gergely' },
+  { label: 'Székhely / levelezési cím', value: '2517 Kesztölc, Széchenyi István 30' },
   { label: 'Adószám', value: '[KITÖLTENDŐ; cég esetén a cégjegyzékszám is]' },
   {
     label: 'Ügyfélszolgálat',
