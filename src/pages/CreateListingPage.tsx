@@ -98,6 +98,12 @@ export default function CreateListingPage() {
   const [uploadingVideo, setUploadingVideo] = useState(false);
   const [scamWarning, setScamWarning] = useState<string[]>([]);
   const [scamConfirmed, setScamConfirmed] = useState(false);
+  // AI generálás: elég egy kép + rövid leírás, a többit kitölti magától
+  const [aiShortText, setAiShortText] = useState('');
+  const [aiImageBase64, setAiImageBase64] = useState<string[]>([]);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState('');
+  const [aiDone, setAiDone] = useState(false);
 
   useEffect(() => {
     if (!user) { navigate('/login'); return; }
@@ -131,6 +137,16 @@ export default function CreateListingPage() {
     setUploading(true);
     const newUrls: string[] = [];
     for (const file of Array.from(files)) {
+      // AI-hoz is eltesszük a képet (max 4), hogy ne kelljen kétszer feltölteni
+      if (file.size <= 4 * 1024 * 1024) {
+        const b64 = await new Promise<string>((resolve) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result).split(',')[1] || '');
+          reader.onerror = () => resolve('');
+          reader.readAsDataURL(file);
+        });
+        if (b64) setAiImageBase64((prev) => [...prev, b64].slice(0, 4));
+      }
       if (imageUrls.length + newUrls.length >= 8) break;
       const fileExt = file.name.split('.').pop();
       const fileName = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2)}.${fileExt}`;
@@ -162,6 +178,90 @@ export default function CreateListingPage() {
     setUploadingVideo(false);
   }
 
+
+  // Az AI magyar kategórianevet ad vissza, a kategóriák neve viszont lehet angol is.
+  function matchCategoryId(aiCategory: string): string {
+    if (!aiCategory || categories.length === 0) return '';
+    const norm = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const target = norm(aiCategory);
+    const exact = categories.find((c) => norm(c.name) === target);
+    if (exact) return exact.id;
+    const partial = categories.find((c) => target.includes(norm(c.name)) || norm(c.name).includes(target.split(' ')[0]));
+    if (partial) return partial.id;
+    const keywords: Record<string, string[]> = {
+      elektronika: ['electronics', 'elektronika'],
+      'szamitogep': ['computer', 'it', 'electronics'],
+      butor: ['furniture', 'home', 'butor'],
+      otthon: ['home', 'garden', 'otthon'],
+      ruhazat: ['clothing', 'fashion', 'ruh'],
+      sport: ['sport'],
+      jatek: ['toy', 'kids', 'jatek', 'gyerek'],
+      konyv: ['book', 'konyv'],
+      auto: ['car', 'vehicle', 'auto'],
+      ingatlan: ['real estate', 'property', 'ingatlan'],
+      allat: ['pet', 'animal', 'allat'],
+      elelmiszer: ['food', 'elelmiszer'],
+      egyeb: ['other', 'egyeb'],
+    };
+    for (const [key, words] of Object.entries(keywords)) {
+      if (target.includes(key)) {
+        const hit = categories.find((c) => words.some((w) => norm(c.name).includes(w)));
+        if (hit) return hit.id;
+      }
+    }
+    return '';
+  }
+
+  async function handleAiGenerate() {
+    setAiError('');
+    setAiDone(false);
+    if (!aiShortText.trim() && aiImageBase64.length === 0 && imageUrls.length === 0) {
+      setAiError('Tölts fel egy képet, vagy írj pár szót a termékről — ennyi elég, a többit kitöltöm.');
+      return;
+    }
+    setAiLoading(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) {
+        setAiError('A generáláshoz bejelentkezés szükséges. Lépj be újra, utána próbáld megint.');
+        return;
+      }
+      const res = await fetch(
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/ai-listing-assistant`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${session.access_token}`,
+            Apikey: import.meta.env.VITE_SUPABASE_ANON_KEY,
+          },
+          body: JSON.stringify({
+            userText: aiShortText.trim(),
+            imageBase64List: aiImageBase64,
+            mode: 'generate',
+          }),
+        },
+      );
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || json.error || !json.data) {
+        setAiError(json.error || `Az AI generálás nem sikerült (hiba: ${res.status}). Próbáld újra pár másodperc múlva.`);
+        return;
+      }
+      const r = json.data;
+      if (r.title) setTitle(String(r.title).slice(0, 100));
+      if (r.description) setDescription(String(r.description));
+      if (typeof r.suggestedPrice === 'number' && r.suggestedPrice > 0) setPrice(String(Math.round(r.suggestedPrice)));
+      const catId = matchCategoryId(String(r.category || ''));
+      if (catId) setCategoryId(catId);
+      setAiDone(true);
+      showToast('success', 'Kész, kitöltöttem a hirdetést', 'Nézd át a címet, leírást és árat, javítsd, ha kell, utána közzéteheted.');
+    } catch {
+      setAiError('Hálózati hiba történt a generálás közben. Ellenőrizd a netet, és próbáld újra.');
+    } finally {
+      setAiLoading(false);
+    }
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!user) return;
@@ -172,36 +272,56 @@ export default function CreateListingPage() {
       if (matched.length > 0) { setScamWarning(matched); return; }
     }
 
+    const missing: string[] = [];
+    if (!title.trim()) missing.push('termék neve');
+    if (!categoryId) missing.push('kategória');
+    if (!locationCounty) missing.push('megye');
+    if (missing.length > 0) {
+      showToast('error', 'Még hiányzik valami', `Töltsd ki ezt: ${missing.join(', ')}. Kép nélkül is feladhatod, de képpel sokkal többen megnézik.`);
+      return;
+    }
+
     setLoading(true);
     const finalPrice = parseFloat(price) || 0;
     const finalCategoryId = categoryId || null;
     const settlement = findSettlement(locationCity.trim());
 
-    const { data, error } = await supabase
+    const baseRow = {
+      seller_id: user.id,
+      title: title.trim(),
+      description,
+      price: finalPrice,
+      category_id: finalCategoryId,
+      condition,
+      location: locationCity.trim() ? `${locationCity.trim()}, ${locationCounty}` : locationCounty,
+      phone,
+      contact_email: contactEmail,
+      images: imageUrls,
+      video_url: videoUrl || null,
+      negotiable,
+      delivery_options: selectedDelivery,
+    };
+
+    let { data, error } = await supabase
       .from('listings')
       .insert({
-        seller_id: user.id,
-        title,
-        description,
-        price: finalPrice,
-        category_id: finalCategoryId,
-        condition,
-        location: locationCity.trim() ? `${locationCity.trim()}, ${locationCounty}` : locationCounty,
+        ...baseRow,
         settlement: settlement?.name ?? (locationCity.trim() || null),
         lat: settlement?.lat ?? null,
         lng: settlement?.lng ?? null,
-        phone,
-        contact_email: contactEmail,
-        images: imageUrls,
-        video_url: videoUrl || null,
-        negotiable,
-        delivery_options: selectedDelivery,
       })
       .select()
       .single();
 
+    // Ha a távolságkeresés oszlopai még nincsenek az adatbázisban, azok nélkül is menjen fel a hirdetés.
+    if (error && /settlement|lat|lng|column|schema cache/i.test(error.message || '')) {
+      const retry = await supabase.from('listings').insert(baseRow).select().single();
+      data = retry.data;
+      error = retry.error;
+    }
+
     if (error) {
-      showToast('error', 'Hiba történt', 'A hirdetés létrehozása sikertelen. Kérjük, próbáld újra.');
+      showToast('error', 'Nem sikerült közzétenni', `Ok: ${error.message}`);
     } else if (data) {
       markChecklistItem('createdListing');
       navigate(`/listing/${data.id}`);
@@ -259,6 +379,54 @@ export default function CreateListingPage() {
           <p className="text-zinc-600 text-xs">
             Regisztrációtól számítva: {accountAgeDays} / {AI_MIN_DAYS} nap
           </p>
+        </div>
+      )}
+
+
+      {/* AI generálás: egy kép + rövid leírás, a többit kitölti */}
+      {mode === 'ai' && aiEligible && (
+        <div className="rounded-3xl p-6 mb-6 space-y-4" style={{ background: '#fffaf0', border: '1px solid #e3d5bd' }}>
+          <div>
+            <p className="font-semibold text-base" style={{ color: '#211d1a', fontFamily: "Georgia, 'Times New Roman', serif" }}>
+              AI generálás — elég egy kép és pár szó
+            </p>
+            <p className="text-sm mt-1" style={{ color: '#5c554d' }}>
+              1. Tölts fel lent legalább egy képet a termékről. 2. Írj ide röviden róla pár szót.
+              3. Nyomd meg a gombot — a címet, leírást, kategóriát és javasolt árat kitöltöm helyetted.
+              Utána átnézheted és javíthatod, semmi nem megy ki magától.
+            </p>
+          </div>
+          <textarea
+            value={aiShortText}
+            onChange={(e) => setAiShortText(e.target.value)}
+            rows={2}
+            maxLength={300}
+            placeholder="pl. használt iPhone 13, 128 GB, karcmentes, dobozzal és töltővel"
+            className="w-full px-4 py-3 rounded-xl text-sm focus:outline-none resize-none"
+            style={{ background: '#ffffff', border: '1px solid #e3d5bd', color: '#211d1a' }}
+          />
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={handleAiGenerate}
+              disabled={aiLoading || uploading}
+              className="px-5 py-3 rounded-xl font-semibold text-sm disabled:opacity-50"
+              style={{ background: '#7a1f2b', color: '#fffaf0' }}
+            >
+              {aiLoading ? 'Generálás folyamatban…' : 'Töltsd ki automatikusan'}
+            </button>
+            <span className="text-xs" style={{ color: '#5c554d' }}>
+              {imageUrls.length > 0 ? `${imageUrls.length} kép feltöltve — jó, ezt is megnézem.` : 'Még nincs kép feltöltve (lent tudsz feltölteni).'}
+            </span>
+          </div>
+          {aiError && (
+            <p className="text-sm px-4 py-3 rounded-xl" style={{ background: '#fbeaea', color: '#7a1f2b', border: '1px solid #e5b8be' }}>{aiError}</p>
+          )}
+          {aiDone && !aiError && (
+            <p className="text-sm px-4 py-3 rounded-xl" style={{ background: '#eef6ee', color: '#245c2e', border: '1px solid #bcd8bc' }}>
+              Kész — kitöltöttem a hirdetést lent. Nézd át, javítsd, ha kell, és utána tedd közzé.
+            </p>
+          )}
         </div>
       )}
 
