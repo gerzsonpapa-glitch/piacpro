@@ -5,36 +5,19 @@ import { useNotification } from '../contexts/NotificationContext';
 import { useRouter } from '../lib/router';
 import type { Profile, Listing, SellerBadge, ListingRating } from '../lib/types';
 import ListingCard from '../components/ListingCard';
-import { formatRelativeTime, HUNGARIAN_COUNTIES, getOnlineStatus, getOnlineLabel, RANK_CONFIG } from '../lib/utils';
+import { formatRelativeTime, HUNGARIAN_COUNTIES, getOnlineStatus, getOnlineLabel } from '../lib/utils';
+import { resolveRank, nextRankHint } from '../lib/rank';
 import { User, MapPin, Calendar, Save, X, Phone, Mail, Star, Shield, ShieldCheck, Award, MessageCircle, TrendingUp, Package, CheckCircle, AlertTriangle, UserX, Camera, CreditCard as Edit3, FileText, Gavel, Settings, ThumbsUp, Heart } from 'lucide-react';
 import OnboardingChecklist from '../components/onboarding/OnboardingChecklist';
 
 // ─── helpers ────────────────────────────────────────────────────────────────
 
-const LEVEL_CONFIG: Record<number, { title: string; color: string; bg: string; border: string; icon: React.ElementType }> = {
-  1: { title: 'Kezdő',      color: 'text-zinc-400',    bg: 'bg-zinc-500/10',    border: 'border-zinc-500/20',    icon: User },
-  2: { title: 'Aktív',      color: 'text-[#7a1f2b]',    bg: 'bg-[#7a1f2b]/10',    border: 'border-[#7a1f2b]/20',    icon: TrendingUp },
-  3: { title: 'Tapasztalt', color: 'text-[#7a1f2b]',    bg: 'bg-[#7a1f2b]/10',    border: 'border-[#7a1f2b]/20',    icon: Package },
-  4: { title: 'Megbízható', color: 'text-[#7a1f2b]', bg: 'bg-[#7a1f2b]/10', border: 'border-[#7a1f2b]/20', icon: CheckCircle },
-  5: { title: 'Kiemelt tag', color: 'text-[#7a1f2b]', bg: 'bg-[#7a1f2b]/10', border: 'border-[#7a1f2b]/20', icon: Award },
-};
-
-function LevelBadge({ level, title }: { level: number; title?: string | null }) {
-  const cfg = LEVEL_CONFIG[level] ?? LEVEL_CONFIG[1];
-  const LIcon = cfg.icon;
-  return (
-    <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold ${cfg.bg} ${cfg.border} ${cfg.color}`}>
-      <LIcon className="w-3.5 h-3.5" />
-      Szint {level} · {title || cfg.title}
-    </div>
-  );
-}
 
 function StarRating({ score }: { score: number }) {
   return (
     <div className="flex items-center gap-0.5">
       {[1, 2, 3, 4, 5].map((i) => (
-        <Star key={i} className={`w-3.5 h-3.5 ${i <= Math.round(score) ? 'text-amber-400 fill-amber-400' : 'text-zinc-600'}`} />
+        <Star key={i} className={`w-3.5 h-3.5 ${i <= Math.round(score) ? 'text-[#7a1f2b] fill-[#7a1f2b]' : 'text-zinc-600'}`} />
       ))}
     </div>
   );
@@ -354,7 +337,8 @@ export default function ProfilePage() {
     listingTab === 'favorites' ? favorites :
     listings;
 
-  const level = profile.level ?? 1;
+  const rank = resolveRank(profile);
+  const rankHint = nextRankHint(profile);
   const onlineStatus = getOnlineStatus(profile.last_seen);
   const displayName = profile.full_name || profile.username || 'Névtelen felhasználó';
 
@@ -572,7 +556,9 @@ export default function ProfilePage() {
 
                 {/* Badges row */}
                 <div className="flex flex-wrap gap-2 mt-3">
-                  <LevelBadge level={level} title={profile.level_title} />
+                  <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold ${rank.bg} ${rank.border} ${rank.color}`} title="Rang a sikeres eladások és értékelések alapján">
+                    <Award className="w-3.5 h-3.5" />{rank.level}. rang · {rank.title}
+                  </div>
                   {profile.verified && (
                     <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold bg-[#7a1f2b]/10 border-[#7a1f2b]/20 text-[#7a1f2b]">
                       <ShieldCheck className="w-3.5 h-3.5" />Ellenőrzött
@@ -587,7 +573,7 @@ export default function ProfilePage() {
                   {/* Online status */}
                   <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-medium ${
                     onlineStatus === 'online'   ? 'bg-[#7a1f2b]/10 border-[#7a1f2b]/20 text-[#7a1f2b]' :
-                    onlineStatus === 'recently' ? 'bg-amber-500/10 border-amber-500/20 text-amber-400' :
+                    onlineStatus === 'recently' ? 'bg-amber-500/10 border-amber-500/20 text-[#7a1f2b]' :
                                                   'glass-pill text-zinc-500'
                   }`}>
                     <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${
@@ -625,30 +611,30 @@ export default function ProfilePage() {
                   )}
                 </div>
 
-                {/* Rang badge */}
-                {profile && (profile.rank_level ?? 1) >= 1 && (() => {
-                  const cfg = RANK_CONFIG[profile.rank_level ?? 1] ?? RANK_CONFIG[1];
-                  return (
-                    <div className="mt-3 flex flex-wrap gap-2 items-center">
-                      <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-sm font-semibold ${cfg.bg} ${cfg.border} ${cfg.color}`}>
-                        <Award className="w-4 h-4" />
-                        {profile.rank_title || cfg.title}
+                {/* Rang haladás — valós statisztika alapján */}
+                <div className="mt-3 rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] px-4 py-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs font-semibold uppercase tracking-widest text-[#6b5f52]">Rang</span>
+                    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold ${rank.bg} ${rank.border} ${rank.color}`}>
+                      <Award className="w-3.5 h-3.5" />{rank.level}. rang · {rank.title}
+                    </span>
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#e3d5bd] bg-[#f7f1e7] text-xs text-[#4a4239]">
+                      <Package className="w-3 h-3" />{profile.total_sales ?? 0} sikeres eladás
+                    </span>
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#e3d5bd] bg-[#f7f1e7] text-xs text-[#4a4239]">
+                      <Star className="w-3 h-3" />{profile.total_reviews ?? 0} értékelés
+                    </span>
+                    {(profile.positive_ratio ?? 0) > 0 && (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#e3d5bd] bg-[#f7f1e7] text-xs text-[#4a4239]">
+                        <ThumbsUp className="w-3 h-3 text-[#7a1f2b]" />{profile.positive_ratio}% pozitív
                       </span>
-                      {profile.total_sales > 0 && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-white/10 bg-white/5 text-xs text-zinc-400">
-                          <Package className="w-3 h-3" />
-                          {profile.total_sales} sikeres eladás
-                        </span>
-                      )}
-                      {(profile.positive_ratio ?? 0) > 0 && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-white/10 bg-white/5 text-xs text-zinc-400">
-                          <ThumbsUp className="w-3 h-3 text-[#7a1f2b]" />
-                          {profile.positive_ratio}% pozitív
-                        </span>
-                      )}
-                    </div>
-                  );
-                })()}
+                    )}
+                  </div>
+                  <div className="mt-2.5 h-1.5 rounded-full bg-[#f0e4cf]" aria-hidden>
+                    <div className="h-full rounded-full bg-[#7a1f2b]" style={{ width: `${rank.level * 20}%` }} />
+                  </div>
+                  <p className="mt-2 text-xs text-[#6b5f52]">{rankHint ?? 'Elérted a legmagasabb rangot. Köszönjük, hogy a közösség megbízható tagja vagy!'}</p>
+                </div>
                 {/* Seller badge (legacy) */}
                 {badge && <div className="mt-2"><BadgeDisplay badge={badge} /></div>}
               </>
@@ -754,7 +740,7 @@ export default function ProfilePage() {
             {(profile?.avg_rating ?? 0) > 0 && (
               <div className="ml-auto flex items-center gap-1.5">
                 <StarRating score={profile?.avg_rating ?? 0} />
-                <span className="text-sm font-semibold text-amber-400">{(profile?.avg_rating ?? 0).toFixed(1)}</span>
+                <span className="text-sm font-semibold text-[#7a1f2b]">{(profile?.avg_rating ?? 0).toFixed(1)}</span>
               </div>
             )}
           </h2>

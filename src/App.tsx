@@ -159,8 +159,14 @@ function App() {
     else if (path === '/otletfal') page = <IdeaWallPage />;
     else {
       page = (
-        <div className="text-center py-20">
-          <p className="text-zinc-400 text-lg">Oldal nem található</p>
+        <div className="mx-auto max-w-xl px-4 py-20 text-center">
+          <p className="text-xs font-semibold uppercase tracking-[.22em] text-[#7a1f2b]">404</p>
+          <h1 className="mt-3 text-3xl font-bold text-[#211d1a]" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>Ez az oldal nem található</h1>
+          <p className="mt-3 text-sm text-[#6b5f52]">Lehet, hogy a hirdetés már lejárt, vagy elírtad a címet. Nézz körül a friss hirdetések között.</p>
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            <button onClick={() => router.navigate('/search')} className="rounded-full bg-[#7a1f2b] px-6 py-3 text-sm font-bold text-white hover:bg-[#5f1620]">Hirdetések böngészése</button>
+            <button onClick={() => router.navigate('/')} className="rounded-full border border-[#e3d5bd] bg-[#fffdf8] px-6 py-3 text-sm font-bold text-[#7a1f2b]">Vissza a főoldalra</button>
+          </div>
         </div>
       );
     }

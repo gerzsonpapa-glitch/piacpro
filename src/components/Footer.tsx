@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useRouter } from '../lib/router';
 import { useSiteCustomization } from '../contexts/SiteCustomizationContext';
 import PiacEditable from './PiacEditable';
+import { RANK_LEVELS } from '../lib/rank';
 import {
   ShoppingBag, ScrollText, Shield, Lightbulb, Mail, Heart, Phone, Users,
   ChevronDown, ChevronUp, Gavel, Briefcase, Store, Leaf,
@@ -9,33 +10,6 @@ import {
   TrendingUp, Lock, CheckCircle, Sparkles, Package, HandHeart,
 } from 'lucide-react';
 
-const RANK_LEVELS = [
-  {
-    level: 1, name: 'Kezdő', color: 'text-zinc-400', bg: 'bg-zinc-500/10 border-zinc-500/20',
-    desc: 'Új regisztráció. Az első hirdetések és vásárlások megalapozzák a profilod.',
-    req: 'Regisztráció után automatikusan',
-  },
-  {
-    level: 2, name: 'Aktív', color: 'text-[#7a1f2b]', bg: 'bg-[#7a1f2b]/10 border-[#7a1f2b]/20',
-    desc: 'Rendszeres részvétel a piacon. Értékelések gyűjtése, sikeres tranzakciók.',
-    req: '5+ tranzakció, 3+ értékelés',
-  },
-  {
-    level: 3, name: 'Tapasztalt', color: 'text-[#7a1f2b]', bg: 'bg-[#7a1f2b]/10 border-[#7a1f2b]/20',
-    desc: 'Megbízható eladó/vevő. A közösség már ismeri és értékeli.',
-    req: '20+ tranzakció, 4+ átlagos értékelés',
-  },
-  {
-    level: 4, name: 'Megbízható', color: 'text-[#7a1f2b]', bg: 'bg-[#7a1f2b]/10 border-[#7a1f2b]/20',
-    desc: 'Kiemelkedő megbízhatóság. Zöld pecsét jelzi a profil hitelességét.',
-    req: '50+ tranzakció, 4.5+ átlag, 3+ hónap aktivitás',
-  },
-  {
-    level: 5, name: 'VIP', color: 'text-[#7a1f2b]', bg: 'bg-[#7a1f2b]/10 border-[#7a1f2b]/20',
-    desc: 'A platform legmegbízhatóbb tagjai. Prémium megjelenés és kiemelt láthatóság.',
-    req: '100+ tranzakció, 4.8+ átlag, admin jóváhagyás',
-  },
-];
 
 const FEATURES = [
   {
@@ -49,15 +23,15 @@ const FEATURES = [
       'Keresés szűrőkkel: kategória, hely, ár, állapot',
       'Kedvencek lista — mentsd el a neked tetsző hirdetéseket',
       'Hirdetés bump funkció: emeld vissza az elejére',
-      'AI Asszisztens (3+ hónapos fiókoknak): automatikus szöveggenerálás',
+      'AI hirdetésgenerálás: kép + rövid leírás alapján kitölti a mezőket (3 hónapos fiók vagy admin engedély kell hozzá)',
     ],
   },
   {
     icon: Gavel,
-    title: 'Licitalás',
+    title: 'Aukciók',
     color: 'text-[#7a1f2b]',
     points: [
-      'Online licit termékekre — valós idejű ajánlattétel',
+      'Online aukciók — valós idejű licitálás',
       'Az első licit elindítja a visszaszámlálót',
       'Automatikus időhosszabbítás az utolsó percekben',
       'Ajánlattétel értesítések azonnal megjelennek',
@@ -107,12 +81,12 @@ const GUIDE_SECTIONS = [
     content: '1. Regisztrálj vagy lépj be. 2. Kattints a "Hirdetés feladása" gombra. 3. Töltsd ki a termék nevét, leírást, árat. 4. Tölts fel képeket (max 8). 5. Adj meg elérhetőséget és szállítási módot. 6. Kattints a "Közzétenni" gombra. A hirdetés azonnal aktív lesz.',
   },
   {
-    title: 'Hogyan működik a licit?',
-    content: 'Az eladó minimálajánlatot és kikiáltási árat ad meg. Az első licit elindítja a visszaszámlálót. Minden új ajánlat után az időszámláló visszaáll. A legmagasabb ajánlatot tevő nyeri a licitálást és értesítést kap.',
+    title: 'Hogyan működik az aukció?',
+    content: 'Az eladó kikiáltási árat és lejárati időt ad meg. A legmagasabb ajánlatot tevő nyeri az aukciót a lejáratkor, és üzenetben egyeztet az eladóval a fizetésről és átvételről.',
   },
   {
-    title: 'Mi a Rank rendszer?',
-    content: 'A rang automatikusan emelkedik a tranzakciók és értékelések alapján. 1-es szint az alapértelmezett regisztrációnál. Minél magasabb a szinted, annál hitelesebb a profilod mások szemében. Az 5-ös (VIP) szint admin jóváhagyáshoz kötött.',
+    title: 'Mi a rangrendszer?',
+    content: 'A rang automatikusan emelkedik a sikeres eladások és értékelések alapján: Újonc → Megbízható eladó (5 eladás + 5 értékelés) → Profi eladó (25 eladás) → Kiemelt eladó (50 eladás) → PiacPro Partner (50 eladás és legalább 90% pozitív értékelés).',
   },
   {
     title: 'Mikor érhető el az AI Asszisztens?',
@@ -211,13 +185,13 @@ export default function Footer() {
                 <TrendingUp className="w-5 h-5 text-[#7a1f2b]" />
                 Rang rendszer
               </h2>
-              <p className="text-zinc-500 text-xs mb-5">A rangod tükrözi a megbízhatóságodat a közösségben. Minél több sikeres tranzakciód és jó értékelésed van, annál magasabb szintre jutsz.</p>
+              <p className="text-zinc-500 text-xs mb-5">A rangod a sikeres eladásaid és értékeléseid alapján automatikusan emelkedik. Nincs külön pontgyűjtés és kézi szint: egy rang van, mindenhol ugyanaz látszik.</p>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
                 {RANK_LEVELS.map((r) => (
-                  <div key={r.level} className={`rounded-2xl p-4 border ${r.bg} space-y-2`}>
+                  <div key={r.level} className={`rounded-2xl p-4 border ${r.bg} ${r.border} space-y-2`}>
                     <div className="flex items-center gap-2">
                       <span className={`text-lg font-bold ${r.color}`}>{r.level}</span>
-                      <span className={`text-sm font-semibold ${r.color}`}>{r.name}</span>
+                      <span className={`text-sm font-semibold ${r.color}`}>{r.title}</span>
                     </div>
                     <p className="text-xs text-zinc-500 leading-relaxed">{r.desc}</p>
                     <p className={`text-[10px] font-medium ${r.color} opacity-70`}>{r.req}</p>
@@ -352,12 +326,12 @@ export default function Footer() {
 
             {/* Rank mini overview */}
             <div className="mt-4">
-              <p className="text-xs font-semibold uppercase tracking-widest text-zinc-600 mb-2">Rang szintek</p>
+              <p className="text-xs font-semibold uppercase tracking-widest text-zinc-600 mb-2">Rangok</p>
               <div className="space-y-1">
                 {RANK_LEVELS.map((r) => (
                   <div key={r.level} className="flex items-center gap-2">
                     <span className={`text-[10px] font-bold w-4 text-center ${r.color}`}>{r.level}</span>
-                    <span className={`text-xs ${r.color}`}>{r.name}</span>
+                    <span className={`text-xs ${r.color}`}>{r.title}</span>
                   </div>
                 ))}
               </div>
@@ -381,14 +355,14 @@ export default function Footer() {
                     <a href="https://www.facebook.com/groups/391889140975247" target="_blank" rel="noopener noreferrer"
                       className="flex items-center gap-1.5 text-zinc-500 hover:text-[#7a1f2b] text-sm transition-colors">
                       <Users className="w-3.5 h-3.5 flex-shrink-0" />
-                      <span>Adok-veszek <span className="text-zinc-600">(19 ezer tag)</span></span>
+                      <span>Esztergom és környéke adok-veszek</span>
                     </a>
                   </li>
                   <li>
                     <a href="https://www.facebook.com/groups/175432696584567" target="_blank" rel="noopener noreferrer"
                       className="flex items-center gap-1.5 text-zinc-500 hover:text-[#7a1f2b] text-sm transition-colors">
                       <Users className="w-3.5 h-3.5 flex-shrink-0" />
-                      <span>Állás hirdetések <span className="text-zinc-600">(40 ezer tag)</span></span>
+                      <span>Állás hírdetés (Komárom-Esztergom)</span>
                     </a>
                   </li>
                 </ul>

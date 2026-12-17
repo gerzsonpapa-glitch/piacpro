@@ -33,12 +33,12 @@ const LEVEL_COLORS: Record<number, string> = {
   2: 'text-[#7a1f2b] bg-[#7a1f2b]/10 border-[#7a1f2b]/20',
   3: 'text-[#7a1f2b] bg-[#7a1f2b]/10 border-[#7a1f2b]/20',
   4: 'text-[#7a1f2b] bg-[#7a1f2b]/10 border-[#7a1f2b]/20',
-  5: 'text-amber-400 bg-amber-500/10 border-amber-500/20',
+  5: 'text-white bg-[#7a1f2b] border-[#5f1620]',
 };
 const LEVEL_TITLES: Record<number, string> = {
-  1: 'Kezdő', 2: 'Aktív', 3: 'Tapasztalt', 4: 'Megbízható', 5: 'VIP',
+  1: 'Újonc', 2: 'Megbízható eladó', 3: 'Profi eladó', 4: 'Kiemelt eladó', 5: 'PiacPro Partner',
 };
-const LEVEL_OPTIONS = [1, 2, 3, 4, 5].map((v) => ({ value: v, label: `Szint ${v} — ${LEVEL_TITLES[v]}` }));
+const LEVEL_OPTIONS = [1, 2, 3, 4, 5].map((v) => ({ value: v, label: `Admin szint ${v} — ${LEVEL_TITLES[v]}` }));
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
 function SectionTitle({ children }: { children: React.ReactNode }) {
@@ -88,13 +88,13 @@ function LevelEditor({ user, onSave, onClose }: {
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
       <div className="glass rounded-3xl p-6 w-full max-w-sm space-y-4">
         <div className="flex items-center justify-between">
-          <h3 className="font-bold text-zinc-100">Szint szerkesztése</h3>
+          <h3 className="font-bold text-zinc-100">Admin szint szerkesztése</h3>
           <button onClick={onClose} className="p-1.5 glass-pill rounded-xl text-zinc-500 hover:text-zinc-200 transition-colors">
             <X className="w-4 h-4" />
           </button>
         </div>
         <p className="text-sm text-zinc-400">
-          <span className="font-medium text-zinc-200">{user.full_name || user.username || 'Névtelen'}</span> szintje
+          <span className="font-medium text-zinc-200">{user.full_name || user.username || 'Névtelen'}</span> kézi admin szintje. Ez nem a nyilvános rang: a rang a sikeres eladások és értékelések alapján automatikusan számolódik.
         </p>
         <div className="space-y-2">
           {LEVEL_OPTIONS.map((opt) => (
@@ -790,7 +790,7 @@ export default function AdminPage() {
 
               {/* User levels */}
               <div className="glass rounded-2xl p-5">
-                <SectionTitle>Felhasználói szintek</SectionTitle>
+                <SectionTitle>Felhasználói rangok (admin szint szerint)</SectionTitle>
                 <div className="grid grid-cols-5 gap-2">
                   {[1, 2, 3, 4, 5].map((lvl) => {
                     const count = users.filter((u) => (u.level ?? 1) === lvl).length;
@@ -798,7 +798,7 @@ export default function AdminPage() {
                     return (
                       <div key={lvl} className={`rounded-xl p-3 text-center border ${LEVEL_COLORS[lvl]}`}>
                         <p className="text-lg font-bold">{count}</p>
-                        <p className="text-[10px] opacity-70 mt-0.5">Szint {lvl}</p>
+                        <p className="text-[10px] opacity-70 mt-0.5">{lvl}. rang</p><p className="text-[10px] opacity-70">{LEVEL_TITLES[lvl]}</p>
                         <p className="text-[10px] opacity-50">{pct}%</p>
                       </div>
                     );
@@ -1404,7 +1404,7 @@ export default function AdminPage() {
                           <p className="text-xs text-zinc-500 mt-0.5 line-clamp-2">{d.description}</p>
                           <div className="flex items-center gap-3 mt-2 text-xs text-zinc-600">
                             <span>Szervező: <strong className="text-zinc-400">{d.creator?.full_name || d.creator?.username}</strong></span>
-                            <span>Trust szint: <strong className="text-zinc-400">{d.creator?.trust_level ?? 1}</strong></span>
+                            <span>Megbízhatósági szint: <strong className="text-zinc-400">{d.creator?.trust_level ?? 1}</strong></span>
                             {d.goal_amount > 0 && <span>Cél: <strong className="text-[#7a1f2b]">{d.goal_amount.toLocaleString('hu-HU')} Ft</strong></span>}
                           </div>
                         </div>
@@ -1455,7 +1455,7 @@ export default function AdminPage() {
                           <p className="text-xs text-zinc-600 mt-1 line-clamp-2">{j.description}</p>
                           <div className="flex items-center gap-3 mt-2 text-xs text-zinc-600">
                             <span>Feladó: <strong className="text-zinc-400">{j.poster?.full_name || j.poster?.username}</strong></span>
-                            <span>Trust szint: <strong className="text-zinc-400">{j.poster?.trust_level ?? 1}</strong></span>
+                            <span>Megbízhatósági szint: <strong className="text-zinc-400">{j.poster?.trust_level ?? 1}</strong></span>
                           </div>
                         </div>
                         <div className="flex gap-2 flex-shrink-0">
@@ -1505,7 +1505,7 @@ export default function AdminPage() {
                           <p className="text-xs text-zinc-600 mt-1 line-clamp-2">{s.description}</p>
                           <div className="flex items-center gap-3 mt-2 text-xs text-zinc-600">
                             <span>Feladó: <strong className="text-zinc-400">{s.user?.full_name || s.user?.username}</strong></span>
-                            <span>Trust szint: <strong className="text-zinc-400">{s.user?.trust_level ?? 1}</strong></span>
+                            <span>Megbízhatósági szint: <strong className="text-zinc-400">{s.user?.trust_level ?? 1}</strong></span>
                           </div>
                         </div>
                         <div className="flex gap-2 flex-shrink-0">
@@ -1804,10 +1804,10 @@ function UserRow({ u, currentUserId, isSuperAdmin, actionLoading, onBan, onVerif
       <button
         onClick={() => canModify && onLevel(u)}
         disabled={!canModify}
-        title="Szint szerkesztése"
+        title="Admin szint szerkesztése (nem a nyilvános rang)"
         className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[10px] font-semibold transition-all ${LEVEL_COLORS[lvl]} ${canModify ? 'hover:scale-105 cursor-pointer' : 'opacity-50 cursor-default'}`}
       >
-        Szint {lvl} · {u.level_title || LEVEL_TITLES[lvl]}
+        Admin szint {lvl} · {LEVEL_TITLES[lvl]}
         {canModify && <ChevronDown className="w-2.5 h-2.5 opacity-60" />}
       </button>
 

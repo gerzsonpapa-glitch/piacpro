@@ -413,9 +413,9 @@ export default function EditListingPage() {
                     </div>
                   </button>
                   {active && (
-                    <div className="mx-1 -mt-1 mb-1 px-4 py-2.5 bg-amber-500/8 border border-amber-500/20 rounded-b-2xl flex items-start gap-2">
-                      <span className="text-amber-400 mt-0.5 flex-shrink-0 text-xs font-bold">TE:</span>
-                      <p className="text-xs text-amber-300/80 leading-relaxed">{opt.sellerNote}</p>
+                    <div className="mx-1 -mt-1 mb-1 px-4 py-2.5 bg-[#f7f1e7] border border-[#e3d5bd] rounded-b-2xl flex items-start gap-2">
+                      <span className="text-[#7a1f2b] mt-0.5 flex-shrink-0 text-xs font-bold">A te feladatod:</span>
+                      <p className="text-xs text-[#6b5f52] leading-relaxed">{opt.sellerNote}</p>
                     </div>
                   )}
                 </div>

@@ -110,7 +110,7 @@ export default function AuctionDetailPage() {
   useSEO({
     title: listing ? `Licit: ${listing.title}` : 'Licit',
     description: listing
-      ? `Licitálj most! ${listing.title} – jelenlegi ár: ${listing.auction?.current_price ? new Intl.NumberFormat('hu-HU').format(listing.auction.current_price) + ' Ft' : 'még nincs ajánlat'} | PiacPro Licitek`
+      ? `Licitálj most! ${listing.title} – jelenlegi ár: ${listing.auction?.current_price ? new Intl.NumberFormat('hu-HU').format(listing.auction.current_price) + ' Ft' : 'még nincs ajánlat'} | PiacPro Aukciók`
       : undefined,
     image: listing?.images?.[0] ?? undefined,
     path: `/auction/${params.id}`,

@@ -11,12 +11,12 @@ export const TRUST_LEVEL_LABELS: Record<TrustLevel, string> = {
 };
 
 export const TRUST_LEVEL_COLORS: Record<TrustLevel, string> = {
-  0: 'text-zinc-500',
-  1: 'text-zinc-400',
-  2: 'text-emerald-400',
-  3: 'text-[#35a37c]',
-  4: 'text-amber-400',
-  5: 'text-[#35a37c]',
+  0: 'text-[#6b5f52]',
+  1: 'text-[#6b5f52]',
+  2: 'text-[#7a1f2b]',
+  3: 'text-[#7a1f2b]',
+  4: 'text-[#5f1620]',
+  5: 'text-[#5f1620]',
 };
 
 export interface Profile {

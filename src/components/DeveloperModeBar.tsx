@@ -47,6 +47,7 @@ const FUNCTION_LINKS: DevLink[] = [
   { label: 'Kedvencek', desc: 'Mentett hirdetések', path: '/favorites', Icon: Heart, check: 'Kedvenc mentés profilban tesztelve' },
   { label: 'Ötletfal', desc: 'Ötletek és hibajelentések', path: '/otletfal', Icon: Lightbulb, check: 'Ötletfal navigáció tesztelve' },
   { label: 'Admin', desc: 'Moderálás és vezérlő', path: '/admin', Icon: ShieldCheck, check: 'Admin panel bejelentkezve tesztelve' },
+  { label: 'Rangrendszer', desc: 'Újonc → PiacPro Partner, eladás + értékelés alapján', path: '/', Icon: ShieldCheck, check: 'Profil, üzenet, hirdetés és lábléc ugyanazt a rangot mutatja' },
 ];
 
 const CONTENT_LINKS: DevLink[] = [

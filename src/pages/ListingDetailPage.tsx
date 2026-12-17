@@ -4,7 +4,8 @@ import { useAuth } from '../contexts/AuthContext';
 import { useNotification } from '../contexts/NotificationContext';
 import { useRouter } from '../lib/router';
 import type { Listing, SellerBadge } from '../lib/types';
-import { formatPrice, formatRelativeTime, getOnlineStatus, getOnlineLabel, RANK_CONFIG } from '../lib/utils';
+import { formatPrice, formatRelativeTime, getOnlineStatus, getOnlineLabel } from '../lib/utils';
+import { resolveRank } from '../lib/rank';
 import {
   Heart, MessageCircle, MapPin, Tag, Clock, ChevronLeft, ChevronRight,
   Share2, Shield, ArrowLeft, Phone, Mail, Pencil, Trash2,
@@ -723,14 +724,7 @@ export default function ListingDetailPage() {
                     {listing.seller.verified && (
                       <ShieldCheck className="w-3.5 h-3.5 text-[#7a1f2b] flex-shrink-0" />
                     )}
-                    {(listing.seller.rank_level ?? 1) > 1 && (() => {
-                      const cfg = RANK_CONFIG[listing.seller.rank_level ?? 1] ?? RANK_CONFIG[1];
-                      return (
-                        <span className={`inline-flex items-center px-1.5 py-0.5 rounded-md border text-[10px] font-semibold ${cfg.bg} ${cfg.border} ${cfg.color}`}>
-                          {listing.seller.rank_title}
-                        </span>
-                      );
-                    })()}
+                    {(() => { const cfg = resolveRank(listing.seller); return (<span className={`inline-flex items-center px-1.5 py-0.5 rounded-md border text-[10px] font-semibold ${cfg.bg} ${cfg.border} ${cfg.color}`} title="Eladó rangja a sikeres eladások és értékelések alapján">{cfg.level}. rang · {cfg.title}</span>); })()}
                   </div>
                   <div className="flex items-center gap-2 mt-0.5">
                     <p className={`text-xs ${

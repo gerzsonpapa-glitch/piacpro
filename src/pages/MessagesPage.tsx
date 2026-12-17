@@ -4,7 +4,8 @@ import { useAuth } from '../contexts/AuthContext';
 import { useNotification } from '../contexts/NotificationContext';
 import { useRouter } from '../lib/router';
 import type { Conversation, Message, Profile, ListingReview } from '../lib/types';
-import { formatRelativeTime, RANK_CONFIG } from '../lib/utils';
+import { formatRelativeTime } from '../lib/utils';
+import { RANK_CONFIG, clampRankLevel } from '../lib/rank';
 import ReportModal from '../components/ReportModal';
 import Avatar from '../components/Avatar';
 import {
@@ -149,7 +150,7 @@ function ConfirmOrderModal({
                           {matched.stock_quantity != null && ` — készlet: ${matched.stock_quantity} ${matched.unit}`}
                         </p>
                       ) : (
-                        <p className="text-[10px] text-amber-400">Nem azonosítható termék</p>
+                        <p className="text-[10px] text-[#7a1f2b]">Nem azonosítható termék</p>
                       )}
                     </div>
                   </div>
@@ -198,8 +199,9 @@ function ConfirmOrderModal({
 }
 
 // ── RankBadge ────────────────────────────────────────────────────────────────
-function RankBadge({ rankLevel, rankTitle, size = 'sm' }: { rankLevel: number; rankTitle: string; size?: 'xs' | 'sm' }) {
-  const cfg = RANK_CONFIG[rankLevel] ?? RANK_CONFIG[1];
+function RankBadge({ rankLevel, size = 'sm' }: { rankLevel: number; rankTitle?: string; size?: 'xs' | 'sm' }) {
+  const cfg = RANK_CONFIG[clampRankLevel(rankLevel)];
+  const rankTitle = `${cfg.level}. rang · ${cfg.title}`;
   if (size === 'xs') {
     return (
       <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-[10px] font-semibold ${cfg.bg} ${cfg.border} ${cfg.color}`}>
@@ -228,7 +230,7 @@ function StarPicker({ value, onChange }: { value: number; onChange: (v: number) 
           onMouseLeave={() => setHover(0)}
           className="transition-transform hover:scale-110"
         >
-          <Star className={`w-7 h-7 ${i <= (hover || value) ? 'text-amber-400 fill-amber-400' : 'text-zinc-600'}`} />
+          <Star className={`w-7 h-7 ${i <= (hover || value) ? 'text-[#7a1f2b] fill-[#7a1f2b]' : 'text-zinc-600'}`} />
         </button>
       ))}
     </div>
@@ -859,7 +861,7 @@ export default function MessagesPage() {
                 {/* Review prompt for buyer */}
                 {canReview && (
                   <div className="mx-4 mb-3 p-3 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center gap-3">
-                    <Star className="w-5 h-5 text-amber-400 flex-shrink-0" />
+                    <Star className="w-5 h-5 text-[#7a1f2b] flex-shrink-0" />
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium text-zinc-200">Értékeld az eladót!</p>
                       <p className="text-xs text-zinc-500">Sikeresen megvetted ezt a terméket.</p>
@@ -992,17 +994,17 @@ export default function MessagesPage() {
                   )}
 
                   {/* Other user's rank */}
-                  {otherUser && (otherUser.rank_level ?? 1) > 1 && (
+                  {otherUser && (
                     <div className="glass-bubble rounded-xl p-3 space-y-1">
                       <p className="text-xs text-zinc-500">{isSeller ? 'Vásárló' : 'Eladó'} rangja</p>
                       <div className="flex items-center gap-1.5">
-                        <Award className="w-3.5 h-3.5 text-amber-400" />
+                        <Award className="w-3.5 h-3.5 text-[#7a1f2b]" />
                         <RankBadge rankLevel={otherUser.rank_level ?? 1} rankTitle={otherUser.rank_title ?? 'Újonc'} />
                       </div>
                       {(otherUser.avg_rating ?? 0) > 0 && (
                         <div className="flex items-center gap-1 mt-1">
                           {[1,2,3,4,5].map((i) => (
-                            <Star key={i} className={`w-3 h-3 ${i <= Math.round(otherUser.avg_rating ?? 0) ? 'text-amber-400 fill-amber-400' : 'text-zinc-600'}`} />
+                            <Star key={i} className={`w-3 h-3 ${i <= Math.round(otherUser.avg_rating ?? 0) ? 'text-[#7a1f2b] fill-[#7a1f2b]' : 'text-zinc-600'}`} />
                           ))}
                           <span className="text-xs text-zinc-400 ml-1">{(otherUser.avg_rating ?? 0).toFixed(1)}</span>
                         </div>
