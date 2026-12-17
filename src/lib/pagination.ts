@@ -42,11 +42,12 @@ export function appendUniqueById<T extends { id: string }>(prev: T[], next: T[])
 
 /**
  * Keresőszöveg tisztítása PostgREST or(...ilike...) szűrőhöz: a
- * szintaxist törő karaktereket (% _ , ( ) * \ és idézőjel) szóközre
+ * szintaxist törő karaktereket (% _ , ( ) { } * \ és idézőjel) szóközre
  * cseréli, így a felhasználói bemenet nem tud szűrőt injektálni.
+ * A { } a categories.cs.{…} contains-szűrő miatt is tiltott.
  */
 export function sanitizeSearchTerm(term: string): string {
-  return term.replace(/[%_,()*\\"]/g, ' ').replace(/\s+/g, ' ').trim();
+  return term.replace(/[%_,()*{}\\"]/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
 /**

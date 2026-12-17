@@ -101,7 +101,7 @@ export default function CreateAuctionPage() {
         listing_type: 'auction',
         status: 'active',
       })
-      .select()
+      .select('id')
       .single();
 
     if (listingError || !listing) {

@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from 'react';
 import { supabase } from '../lib/supabase';
+import { PUBLIC_LISTING_COLUMNS, fetchMyListingContacts } from '../lib/listingColumns';
 import { useAuth } from '../contexts/AuthContext';
 import { useNotification } from '../contexts/NotificationContext';
 import { useRouter } from '../lib/router';
@@ -161,7 +162,7 @@ export default function ProfilePage() {
     try {
     const [profileRes, listingsRes, badgeRes, ratingsRes, reviewsRes] = await Promise.all([
       fetchProfileRow(),
-      supabase.from('listings').select(`*, seller:profiles(${PUBLIC_PROFILE_COLUMNS})`)
+      supabase.from('listings').select(`${PUBLIC_LISTING_COLUMNS}, seller:profiles(${PUBLIC_PROFILE_COLUMNS})`)
         .eq('seller_id', profileId).neq('status', 'deleted').order('created_at', { ascending: false }).limit(200),
       supabase.from('seller_badges').select('*').eq('seller_id', profileId).maybeSingle(),
       supabase.from('listing_ratings').select('*, rater:profiles(id, username, full_name, avatar_url)')
@@ -176,7 +177,7 @@ export default function ProfilePage() {
     } else if (profileRes.data) {
       setProfile(profileRes.data);
     }
-    setListings(listingsRes.data || []);
+    setListings((listingsRes.data || []) as unknown as Listing[]);
     setListingsError(Boolean(listingsRes.error));
     setBadge(badgeRes.data);
 
@@ -203,10 +204,10 @@ export default function ProfilePage() {
       if (favIds.length) {
         const { data: favRows, error: favListingsError } = await supabase
           .from('listings')
-          .select(`*, seller:profiles(${PUBLIC_PROFILE_COLUMNS})`)
+          .select(`${PUBLIC_LISTING_COLUMNS}, seller:profiles(${PUBLIC_PROFILE_COLUMNS})`)
           .in('id', favIds).neq('status', 'deleted');
         if (favListingsError) setListingsError(true);
-        const byId = new Map(((favRows || []) as Listing[]).map((l) => [l.id, l]));
+        const byId = new Map(((favRows || []) as unknown as Listing[]).map((l) => [l.id, l]));
         setFavorites(
           favIds
             .map((id) => byId.get(id))
@@ -518,7 +519,8 @@ export default function ProfilePage() {
       profil: supabase.rpc('get_my_profile').then(async (r: { data: unknown; error: unknown }) => r.error || !r.data
         ? supabase.from('profiles').select('*').eq('id', uid)
         : { data: r.data, error: null }),
-      hirdetesek: supabase.from('listings').select('*').eq('seller_id', uid),
+      hirdetesek: supabase.from('listings').select(PUBLIC_LISTING_COLUMNS).eq('seller_id', uid),
+      hirdetes_elerhetosegek: fetchMyListingContacts(supabase, uid),
       kedvencek: supabase.from('favorites').select('*').eq('user_id', uid),
       beszelgetesek: supabase.from('conversations').select('*').or(`buyer_id.eq.${uid},seller_id.eq.${uid}`),
       uzenetek: supabase.from('messages').select('*').eq('sender_id', uid),
@@ -527,7 +529,7 @@ export default function ProfilePage() {
       allaskereso_hirdetesek: supabase.from('job_seeker_ads').select('*').eq('user_id', uid),
       termeloi_profil: supabase.from('producers').select('*').eq('user_id', uid),
       vallalkozas: supabase.from('local_businesses').select('*').eq('owner_id', uid),
-      visszajelzesek: supabase.from('feedback').select('*').eq('user_id', uid),
+      visszajelzesek: supabase.from('feedback').select('id,user_id,category,type,title,message,status,votes,page_url,page_path,rating,admin_notes,created_at,updated_at').eq('user_id', uid),
       bejelentesek: supabase.from('reports').select('*').eq('reporter_id', uid),
       aukciok: supabase.from('auctions').select('*').eq('seller_id', uid),
       ertekelesek_adott: supabase.from('listing_reviews').select('*').eq('reviewer_id', uid),

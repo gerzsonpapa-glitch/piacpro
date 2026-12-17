@@ -1060,4 +1060,113 @@ check('listaoldalak: nincs chunkos teljes betöltés, range + exact count van', 
 });
 
 
+
+// ── listingColumns: kapcsolati adatok oszlopszintű védelme ─────────────────
+const listingColumns = await loadTs('src/lib/listingColumns.ts');
+check('PUBLIC_LISTING_COLUMNS: nincs phone/contact_email, alapmezők megvannak', () => {
+  const cols = listingColumns.PUBLIC_LISTING_COLUMNS.split(',');
+  assert.ok(!cols.includes('phone'));
+  assert.ok(!cols.includes('contact_email'));
+  for (const col of ['id', 'seller_id', 'title', 'price', 'status', 'listing_type', 'created_at']) {
+    assert.ok(cols.includes(col), col);
+  }
+});
+{
+  const calls = [];
+  const client = {
+    rpc: async (fn, args) => {
+      calls.push([fn, args]);
+      return { data: [{ phone: '', contact_email: '', has_phone: true, has_email: false }], error: null };
+    },
+    from: () => { throw new Error('RPC sikerénél nincs közvetlen lekérdezés'); },
+  };
+  const result = await listingColumns.fetchListingContact(client, 'listing-contact-1');
+  check('fetchListingContact: vendég csak létezést kap RPC-n keresztül', () => {
+    assert.deepEqual(calls, [['get_listing_contact', { p_listing_id: 'listing-contact-1' }]]);
+    assert.deepEqual(result.contact, { phone: '', contact_email: '', has_phone: true, has_email: false });
+    assert.equal(result.error, null);
+  });
+}
+{
+  let directSelect = '';
+  const client = {
+    rpc: async () => ({ data: null, error: { code: 'PGRST202', message: 'Could not find the function get_listing_contact' } }),
+    from: () => ({
+      select: (cols) => {
+        directSelect = cols;
+        return { eq: () => ({ maybeSingle: async () => ({ data: { phone: '+3630', contact_email: 'a@b.hu' }, error: null }) }) };
+      },
+    }),
+  };
+  const result = await listingColumns.fetchListingContact(client, 'listing-contact-2');
+  check('fetchListingContact: migráció előtt közvetlen fallback, utána RPC', () => {
+    assert.equal(directSelect, 'phone,contact_email');
+    assert.equal(result.contact.phone, '+3630');
+    assert.equal(result.contact.has_email, true);
+  });
+}
+check('contact migráció: oszlopgrant, RPC-k, nincs táblaszintű select/adattörlés', () => {
+  const sql = readFileSync(
+    join(root, 'supabase/migrations/20261217220000_listing_contact_protection.sql'),
+    'utf8',
+  ).toLowerCase();
+  assert.ok(sql.includes('revoke select on table public.listings from public, anon, authenticated'));
+  assert.ok(sql.includes('grant select ('));
+  const grantBlock = sql.slice(sql.indexOf('grant select ('), sql.indexOf(') on table public.listings'));
+  assert.ok(!grantBlock.includes('phone'), grantBlock);
+  assert.ok(!grantBlock.includes('contact_email'), grantBlock);
+  assert.ok(sql.includes('create or replace function public.get_listing_contact'));
+  assert.ok(sql.includes('create or replace function public.admin_list_listing_contacts'));
+  assert.ok(sql.includes('create or replace function public.get_my_listing_contacts'));
+  assert.ok(sql.includes("v_status = 'active' and v_moderation_status = 'active'"));
+  assert.ok(sql.includes('not public.is_banned_user()'));
+  assert.ok(sql.includes('alter publication supabase_realtime add table public.listings ('));
+  assert.ok(!sql.includes('delete from'), 'migráció nem törölhet adatot');
+  assert.ok(!/(?<!publication supabase_realtime )drop table public\.listings\s*;/.test(sql), 'migráció nem dobhat táblát');
+  assert.ok(!sql.includes('drop column'), 'migráció nem dobhat oszlopot');
+});
+check('kliens: nincs listings select(*) vagy kapcsolati oszlop közvetlen listában', () => {
+  const files = [
+    'src/pages/AdminPage.tsx', 'src/pages/AuctionDetailPage.tsx',
+    'src/pages/AuctionsPage.tsx', 'src/pages/CheckoutPage.tsx',
+    'src/pages/EditListingPage.tsx', 'src/pages/FavoritesPage.tsx',
+    'src/pages/ListingDetailPage.tsx', 'src/pages/ProfilePage.tsx',
+    'src/pages/SearchPage.tsx', 'src/pages/home/HomePageCity.tsx',
+    'src/pages/home/HomePageClean.tsx',
+  ];
+  for (const file of files) {
+    const src = readFileSync(join(root, file), 'utf8');
+    assert.ok(src.includes('PUBLIC_LISTING_COLUMNS'), `${file}: hiányzik biztonságos oszloplista`);
+    assert.ok(!/from\('listings'\)\.select\('\*/.test(src), `${file}: listings select(*) maradt`);
+    assert.ok(!/listings!inner\(\*/.test(src), `${file}: beágyazott listings(*) maradt`);
+  }
+  const detail = readFileSync(join(root, 'src/pages/ListingDetailPage.tsx'), 'utf8');
+  assert.ok(detail.includes('fetchListingContact(supabase, data.id)'));
+  assert.ok(detail.includes('listing.has_phone'));
+  const edit = readFileSync(join(root, 'src/pages/EditListingPage.tsx'), 'utf8');
+  assert.ok(edit.includes('fetchListingContact(supabase, id)'));
+  assert.ok(edit.includes('listingError || contactError'), 'kontakt-hibánál ne írja felül üresre');
+});
+
+
+
+check('feedback: explicit oszlopok Admin/export, státusz-normalizálás, banner-link védelem', () => {
+  for (const file of ['src/pages/AdminPage.tsx', 'src/pages/ProfilePage.tsx']) {
+    const src = readFileSync(join(root, file), 'utf8');
+    assert.ok(!src.includes("from('feedback').select('*')"), `${file}: feedback select(*) maradt`);
+    assert.ok(src.includes("from('feedback').select('id,user_id,category,type,title,message,status,votes,page_url,page_path,rating,admin_notes,created_at,updated_at')"), file);
+  }
+  const sql = readFileSync(
+    join(root, 'supabase/migrations/20261217221000_feedback_status_normalize.sql'),
+    'utf8',
+  ).toLowerCase();
+  assert.ok(sql.includes("status in ('new', 'reviewed', 'reviewing', 'planned', 'done', 'rejected')"));
+  assert.ok(!sql.includes('delete from'));
+  const studio = readFileSync(join(root, 'src/pages/DeveloperStudioTab.tsx'), 'utf8');
+  const layout = readFileSync(join(root, 'src/components/Layout.tsx'), 'utf8');
+  assert.ok(studio.includes("link.startsWith('//')"));
+  assert.ok(layout.includes("!config.announcement.link.startsWith('//')"));
+});
+
+
 console.log(`\n${passed} teszt rendben.`);

@@ -198,8 +198,10 @@ export interface Listing {
   settlement?: string | null;
   lat: number | null;
   lng: number | null;
-  phone: string;
-  contact_email: string;
+  phone?: string;
+  contact_email?: string;
+  has_phone?: boolean;
+  has_email?: boolean;
   images: string[];
   video_url: string | null;
   negotiable: boolean;

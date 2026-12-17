@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from 'react';
 import { supabase } from '../lib/supabase';
+import { PUBLIC_LISTING_COLUMNS, fetchListingContact, mergeListingContact } from '../lib/listingColumns';
 import { useAuth } from '../contexts/AuthContext';
 import { useNotification } from '../contexts/NotificationContext';
 import { useRouter } from '../lib/router';
@@ -249,7 +250,7 @@ export default function ListingDetailPage() {
     try {
     const { data, error } = await supabase
       .from('listings')
-      .select('*, seller:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at)')
+      .select(`${PUBLIC_LISTING_COLUMNS}, seller:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at)`)
       .eq('id', id)
       .maybeSingle();
 
@@ -257,7 +258,8 @@ export default function ListingDetailPage() {
     if (data) {
       // Lezárt hirdetésnél a kapcsolattartási adat nem kerül a felületre
       // (csak a tulajdonos látja a sajátját) — 20261217210000 migráció.
-      setListing(sanitizeListingContact(data, user?.id));
+      const { contact } = await fetchListingContact(supabase, data.id);
+      setListing(sanitizeListingContact(mergeListingContact(data, contact), user?.id) as unknown as Listing);
       markChecklistItem('browsedListings');
       if (data.status === 'active' && data.seller_id !== user?.id && !viewCountedRef.current) {
         viewCountedRef.current = true;
@@ -310,7 +312,7 @@ export default function ListingDetailPage() {
       .update({ bumped_at: now.toISOString(), created_at: now.toISOString() })
       .eq('id', listing.id)
       .eq('seller_id', user.id)
-      .select()
+      .select('id')
       .maybeSingle());
     } catch {
       updated = null;
@@ -1015,7 +1017,7 @@ export default function ListingDetailPage() {
           )}
 
           {/* Contact Info: lezárt hirdetésnél nem mutatjuk (tulajdonosnak igen) */}
-          {shouldShowListingContact(listing.status, isOwner) && (listing.phone || listing.contact_email) && (
+          {shouldShowListingContact(listing.status, isOwner) && (listing.phone || listing.contact_email || listing.has_phone || listing.has_email) && (
             <div className="glass rounded-3xl p-6">
               <h3 className="font-semibold text-zinc-200 mb-3">Elérhetőség</h3>
               {user ? (
@@ -1041,7 +1043,7 @@ export default function ListingDetailPage() {
                 </div>
               ) : (
                 <div className="space-y-2">
-                  {listing.phone && (
+                  {(listing.phone || listing.has_phone) && (
                     <div className="flex items-center gap-3 glass-pill p-3 rounded-xl">
                       <div className="w-10 h-10 glass-bubble rounded-full flex items-center justify-center">
                         <Phone className="w-4 h-4 text-zinc-600" />
@@ -1049,7 +1051,7 @@ export default function ListingDetailPage() {
                       <span className="text-sm text-zinc-600">Telefonszám bejelentkezés után látható</span>
                     </div>
                   )}
-                  {listing.contact_email && (
+                  {(listing.contact_email || listing.has_email) && (
                     <div className="flex items-center gap-3 glass-pill p-3 rounded-xl">
                       <div className="w-10 h-10 glass-bubble rounded-full flex items-center justify-center">
                         <Mail className="w-4 h-4 text-zinc-600" />

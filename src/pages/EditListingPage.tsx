@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
+import { PUBLIC_LISTING_COLUMNS, fetchListingContact } from '../lib/listingColumns';
 import { useAuth } from '../contexts/AuthContext';
 import { useRouter } from '../lib/router';
 import type { Category, Listing } from '../lib/types';
@@ -78,11 +79,12 @@ export default function EditListingPage() {
     if (!id) { setNotFound(true); setPageLoading(false); return; }
 
     Promise.all([
-      supabase.from('listings').select('*').eq('id', id).maybeSingle(),
+      supabase.from('listings').select(PUBLIC_LISTING_COLUMNS).eq('id', id).maybeSingle(),
       supabase.from('categories').select('*').order('sort_order'),
-    ]).then(([{ data: listingData, error: listingError }, { data: catData, error: catError }]) => {
+      fetchListingContact(supabase, id),
+    ]).then(([{ data: listingData, error: listingError }, { data: catData, error: catError }, { contact, error: contactError }]) => {
       setCategoriesError(Boolean(catError));
-      if (listingError) { setLoadError(true); setPageLoading(false); return; }
+      if (listingError || contactError) { setLoadError(true); setPageLoading(false); return; }
       if (!listingData || listingData.seller_id !== user.id) { setNotFound(true); setPageLoading(false); return; }
 
       setListing(listingData);
@@ -103,8 +105,8 @@ export default function EditListingPage() {
           setLocationCity(raw);
         }
       }
-      setPhone(listingData.phone || '');
-      setContactEmail(listingData.contact_email || '');
+      setPhone(contact.phone || '');
+      setContactEmail(contact.contact_email || '');
       setImageUrls(listingData.images || []);
       setVideoUrl(listingData.video_url || '');
       setNegotiable(listingData.negotiable || false);

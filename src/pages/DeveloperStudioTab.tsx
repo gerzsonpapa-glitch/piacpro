@@ -156,7 +156,7 @@ export default function DeveloperStudioTab() {
       return 'A bejelentő sáv be van kapcsolva, de nincs szövege — így nem jelenne meg semmi.';
     }
     const link = draft.announcement.link.trim();
-    if (link && !link.startsWith('/') && !/^https?:\/\//i.test(link)) {
+    if (link && (link.startsWith('//') || (!link.startsWith('/') && !/^https?:\/\//i.test(link)))) {
       return 'A bejelentő sáv linkje belső útvonal (/…) vagy http(s):// cím lehet.';
     }
     if (draft.maintenance.enabled && !draft.maintenance.message.trim()) {

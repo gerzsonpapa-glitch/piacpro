@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
+import { PUBLIC_LISTING_COLUMNS, fetchListingContact, mergeListingContact } from '../lib/listingColumns';
 import { useAuth } from '../contexts/AuthContext';
 import { useRouter } from '../lib/router';
 import type { Listing } from '../lib/types';
@@ -60,11 +61,12 @@ export default function CheckoutPage() {
     if (authLoading) return;
     if (!user) { navigate(`/login?next=${encodeURIComponent(`/checkout/${id}`)}`); return; }
     if (!id) { setUnavailable(true); return; }
-    supabase.from('listings').select('*, seller:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at)').eq('id', id).maybeSingle()
-      .then(({ data, error }) => {
+    supabase.from('listings').select(`${PUBLIC_LISTING_COLUMNS}, seller:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at)`).eq('id', id).maybeSingle()
+      .then(async ({ data, error }) => {
         if (error || !data || data.status !== 'active') { setUnavailable(true); return; }
         if (data.seller_id === user.id) { navigate(`/listing/${id}`); return; }
-        setListing(data);
+        const { contact } = await fetchListingContact(supabase, data.id);
+        setListing(mergeListingContact(data, contact) as unknown as Listing);
         setMessage(`Szia! Érdeklődöm a(z) "${data.title}" hirdetésed iránt. Megvan még?`);
       }, () => setUnavailable(true));
   }, [user, authLoading, id]);

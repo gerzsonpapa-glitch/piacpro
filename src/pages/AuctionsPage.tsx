@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { supabase } from '../lib/supabase';
+import { PUBLIC_LISTING_COLUMNS } from '../lib/listingColumns';
 import { useRouter } from '../lib/router';
 import { useAuth } from '../contexts/AuthContext';
 import type { Listing } from '../lib/types';
@@ -251,7 +252,7 @@ export default function AuctionsPage() {
   function buildQuery(forTab: 'active' | 'ended', term: string, sort: SortKey, nowIso: string) {
     let query = supabase
       .from('auctions')
-      .select(`*, listing:listings!inner(*, seller:profiles(${SELLER_COLUMNS}))`, { count: 'exact' })
+      .select(`*, listing:listings!inner(${PUBLIC_LISTING_COLUMNS}, seller:profiles(${SELLER_COLUMNS}))`, { count: 'exact' })
       .eq('listing.listing_type', 'auction')
       .neq('listing.status', 'deleted');
     query = tabFilter(query, forTab, nowIso);
@@ -320,7 +321,7 @@ export default function AuctionsPage() {
       countQuery('ended'),
       tabFilter(
         supabase.from('auctions')
-          .select(`*, listing:listings!inner(*, seller:profiles(${SELLER_COLUMNS}))`)
+          .select(`*, listing:listings!inner(${PUBLIC_LISTING_COLUMNS}, seller:profiles(${SELLER_COLUMNS}))`)
           .eq('listing.listing_type', 'auction')
           .neq('listing.status', 'deleted')
           .gt('bid_count', 0),

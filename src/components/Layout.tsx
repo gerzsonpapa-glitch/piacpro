@@ -296,7 +296,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             borderBottom: '1px solid #e3d5bd',
           }}
         >
-          {config.announcement.link ? (
+          {config.announcement.link && !config.announcement.link.startsWith('//') && (config.announcement.link.startsWith('/') || /^https?:\/\//i.test(config.announcement.link)) ? (
             <a href={config.announcement.link} className="underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]">
               <PiacEditable editKey="announcement.text" as="span">{config.announcement.text}</PiacEditable>
             </a>

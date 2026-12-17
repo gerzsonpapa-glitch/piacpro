@@ -5,6 +5,7 @@ import {
   MessageCircle, Search, Store, Tag,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { PUBLIC_LISTING_COLUMNS } from '../../lib/listingColumns';
 import type { Job, Listing, Producer } from '../../lib/types';
 import { formatPrice, normalizeListingAuction } from '../../lib/utils';
 import ListingCard from '../../components/ListingCard';
@@ -90,10 +91,10 @@ export default function HomePageClean() {
     (async () => {
      try {
       const [fresh, auctions, jobRows, producers] = await Promise.all([
-        supabase.from('listings').select('*, seller:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at)')
+        supabase.from('listings').select(`${PUBLIC_LISTING_COLUMNS}, seller:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at)`)
           .eq('status', 'active').in('listing_type', ['regular', ...COMMUNITY_TYPES.map((t) => t.type)])
           .order('created_at', { ascending: false }).limit(4),
-        supabase.from('listings').select('*, seller:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at), auction:auctions(*)')
+        supabase.from('listings').select(`${PUBLIC_LISTING_COLUMNS}, seller:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at), auction:auctions(*)`)
           .eq('status', 'active').eq('listing_type', 'auction')
           .order('created_at', { ascending: false }).limit(10),
         supabase.from('jobs').select('*')
@@ -106,8 +107,8 @@ export default function HomePageClean() {
       ]);
       if (!alive) return;
       setLoadError(Boolean(fresh.error || auctions.error || jobRows.error || producers.error));
-      setListings((fresh.data as Listing[]) || []);
-      const liveAuction = ((auctions.data as Listing[] | null) || [])
+      setListings((fresh.data as unknown as Listing[]) || []);
+      const liveAuction = ((auctions.data as unknown as Listing[] | null) || [])
         .map(normalizeListingAuction)
         .find((l) => l.auction?.status === 'active'
           && !(l.auction.timer_started && new Date(l.auction.ends_at).getTime() <= Date.now()));

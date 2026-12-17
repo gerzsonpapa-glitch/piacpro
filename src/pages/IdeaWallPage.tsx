@@ -8,6 +8,8 @@ const STATUS_LABEL: Record<string, string> = {
   planned: 'Tervezve',
   done: 'Elkészült',
   reviewed: 'Vizsgáljuk',
+  // Régi státuszérték ugyanarra: a DB check és az RLS is ismeri.
+  reviewing: 'Vizsgáljuk',
 };
 
 export default function IdeaWallPage() {
@@ -22,7 +24,7 @@ export default function IdeaWallPage() {
       .from('feedback')
       .select('id,message,status,votes,created_at')
       .eq('category', 'idea')
-      .in('status', ['reviewed', 'planned', 'done'])
+      .in('status', ['reviewed', 'reviewing', 'planned', 'done'])
       .order('votes', { ascending: false })
       .order('created_at', { ascending: false })
       .limit(50)

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
+import { EMPTY_LISTING_CONTACT, PUBLIC_LISTING_COLUMNS, fetchAdminListingContacts, mergeListingContact } from '../lib/listingColumns';
 import { translateStatus } from '../lib/hu';
 import { useAuth } from '../contexts/AuthContext';
 import { useNotification } from '../contexts/NotificationContext';
@@ -157,7 +158,7 @@ function ScamTab() {
   async function scanListings() {
     setScanning(true);
     setScanError('');
-    const { data, error } = await supabase.from('listings').select('*, seller:profiles(id, username, full_name)')
+    const { data, error } = await supabase.from('listings').select(`${PUBLIC_LISTING_COLUMNS}, seller:profiles(id, username, full_name)`)
       .neq('status', 'deleted').order('created_at', { ascending: false }).limit(500);
     setScanning(false);
     if (error) {
@@ -166,7 +167,11 @@ function ScamTab() {
       setScanError('A hirdetések lekérdezése sikertelen, ezért a vizsgálat nem futott le. Próbáld újra.');
       return;
     }
-    const rows = (data || []) as Listing[];
+    const baseRows = (data || []) as unknown as Listing[];
+    const { contacts, error: contactError } = await fetchAdminListingContacts(supabase, baseRows.map((l) => l.id));
+    const contactById = new Map(contacts.map((c) => [c.id, c]));
+    const rows = baseRows.map((l) => mergeListingContact(l, contactById.get(l.id) ?? EMPTY_LISTING_CONTACT));
+    if (contactError) setScanError('Az elérhetőségek lekérdezése sikertelen, ezért a vizsgálat csak a cím és leírás alapján futott.');
     const matches = rows.filter((l) => {
       const text = `${l.title} ${l.description} ${l.phone} ${l.contact_email}`.toLowerCase();
       return keywords.some((kw) => text.includes(kw));
@@ -367,9 +372,9 @@ export default function AdminPage() {
     return Boolean(error);
   }
   async function loadListings() {
-    const { data, error } = await supabase.from('listings').select('*, seller:profiles(id, username, full_name)')
+    const { data, error } = await supabase.from('listings').select(`${PUBLIC_LISTING_COLUMNS}, seller:profiles(id, username, full_name)`)
       .neq('status', 'deleted').order('created_at', { ascending: false }).limit(200);
-    setListings(data || []);
+    setListings((data || []) as unknown as Listing[]);
     return Boolean(error);
   }
   async function loadAuctions() {
@@ -594,7 +599,7 @@ export default function AdminPage() {
   }
 
   async function loadFeedback() {
-    const { data, error } = await supabase.from('feedback').select('*').order('created_at', { ascending: false }).limit(200);
+    const { data, error } = await supabase.from('feedback').select('id,user_id,category,type,title,message,status,votes,page_url,page_path,rating,admin_notes,created_at,updated_at').order('created_at', { ascending: false }).limit(200);
     if (error) { setFeedbackError('A visszajelzések nem tölthetők be — a feedback tábla vagy az admin jogosultság még nincs beállítva a Supabase-ben.'); setFeedbackItems([]); return true; }
     setFeedbackError(''); setFeedbackItems(data ?? []);
     return false;

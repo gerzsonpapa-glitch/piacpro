@@ -36,11 +36,14 @@ Deno.serve(async () => {
     );
 
     const [listings, auctions, producers, businesses] = await Promise.all([
+      // Nincs deleted_at oszlop a listings táblán: a törölt hirdetést a
+      // status='deleted' jelöli, az aktív szűrő azt már kizárja. Egy
+      // nem létező oszlopra szűrés az egész lekérdezést hibára futtatná,
+      // és a dinamikus URL-ek csendben kimaradnának a sitemapből.
       supabase
         .from('listings')
         .select('id, updated_at')
         .eq('status', 'active')
-        .is('deleted_at', null)
         .not('listing_type', 'eq', 'auction')
         .order('updated_at', { ascending: false })
         .limit(5000),
@@ -49,14 +52,13 @@ Deno.serve(async () => {
         .select('id, updated_at')
         .eq('listing_type', 'auction')
         .eq('status', 'active')
-        .is('deleted_at', null)
         .order('updated_at', { ascending: false })
         .limit(2000),
+      // A producers táblán nincs is_active / updated_at oszlop sem.
       supabase
         .from('producers')
-        .select('id, updated_at')
-        .eq('is_active', true)
-        .order('updated_at', { ascending: false })
+        .select('id, created_at')
+        .order('created_at', { ascending: false })
         .limit(2000),
       supabase
         .from('local_businesses')
@@ -81,7 +83,7 @@ Deno.serve(async () => {
       urls.push(url(`/auction/${row.id}`, lm, '0.8', 'hourly'));
     }
     for (const row of producers.data ?? []) {
-      const lm = row.updated_at ? row.updated_at.split('T')[0] : now;
+      const lm = row.created_at ? row.created_at.split('T')[0] : now;
       urls.push(url(`/producers/${row.id}`, lm, '0.7', 'weekly'));
     }
     for (const row of businesses.data ?? []) {

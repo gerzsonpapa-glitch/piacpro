@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
+import { PUBLIC_LISTING_COLUMNS } from '../lib/listingColumns';
 import { useAuth } from '../contexts/AuthContext';
 import type { Listing } from '../lib/types';
 import ListingCard from '../components/ListingCard';
@@ -64,7 +65,7 @@ export default function FavoritesPage() {
         setLoading(false); setLoadingMore(false);
         return;
       }
-      const { data: rows, error: listingError } = await supabase.from('listings').select('*, seller:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at)').in('id', ids).neq('status','deleted');
+      const { data: rows, error: listingError } = await supabase.from('listings').select(`${PUBLIC_LISTING_COLUMNS}, seller:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at)`).in('id', ids).neq('status','deleted');
       if (requestId !== requestRef.current) return;
       if (listingError) { setFailedOffset(offset); setError('A mentett hirdetések betöltése nem sikerült.'); setLoading(false); setLoadingMore(false); return; }
       const byId = new Map((rows || []).map((l: any) => [l.id, l]));

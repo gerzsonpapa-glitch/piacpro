@@ -176,6 +176,7 @@ function App() {
     else if (path === '/donations/create') page = <RedirectTo to="/" />;
     else if (path.startsWith('/donations/edit/')) page = <RedirectTo to="/" />;
     else if (path.startsWith('/donations/')) page = <RedirectTo to="/" />;
+    else if (path === '/offers') page = <RedirectTo to="/search" />;
     else if (path === '/offers/create') page = <RedirectTo to="/create" />;
     else if (path.startsWith('/offers/')) page = <RedirectTo to="/search" />;
     else if (path === '/forum') page = <RedirectTo to="/otletfal" />;

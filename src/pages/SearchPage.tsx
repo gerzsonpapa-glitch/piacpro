@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, useRef } from 'react';
 import { supabase } from '../lib/supabase';
+import { PUBLIC_LISTING_COLUMNS } from '../lib/listingColumns';
 import type { Listing, Category } from '../lib/types';
 import ListingCard from '../components/ListingCard';
 import { HUNGARIAN_COUNTIES, normalizeListingAuction } from '../lib/utils';
@@ -332,7 +333,7 @@ export default function SearchPage() {
     const buildQuery = () => {
       let dbQuery = supabase
         .from('listings')
-        .select('*, seller:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at), auction:auctions(*)', { count: 'exact' })
+        .select(`${PUBLIC_LISTING_COLUMNS}, seller:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at), auction:auctions(*)`, { count: 'exact' })
         .neq('status', 'deleted');
       // Típusszűrő: alapból sima + közösségi hirdetések (állás/aukció külön oldalon).
       if (typeFilter === 'community') {
@@ -372,7 +373,7 @@ export default function SearchPage() {
           setListings([]); setTotalCount(0); setLoading(false); setLoadingMore(false);
           return;
         }
-        const chunk = (data || []).map(normalizeListingAuction);
+        const chunk = ((data || []) as unknown as Listing[]).map(normalizeListingAuction);
         all.push(...chunk);
         if (chunk.length < NEAR_FETCH_CHUNK) break;
       }
@@ -407,7 +408,7 @@ export default function SearchPage() {
       setLoading(false); setLoadingMore(false);
       return;
     }
-    const rows = (data || []).map(normalizeListingAuction);
+    const rows = ((data || []) as unknown as Listing[]).map(normalizeListingAuction);
     setError('');
     setTotalCount(count ?? (append ? listings.length + rows.length : rows.length));
     setListings((prev) => {

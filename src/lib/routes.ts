@@ -40,6 +40,7 @@ export const LEGACY_REDIRECTS: Record<string, string> = {
   '/my-shop': '/vallalkozasom',
   '/donations': '/',
   '/donations/create': '/',
+  '/offers': '/search',
   '/offers/create': '/create',
   '/kozosseg': '/search?type=community',
   '/forum': '/otletfal',
