@@ -3938,3 +3938,5 @@ header a[class*="bg-[#7a1f2b]"] *,
 .glass-pill-active * {
   color: #fff !important;
 }
+/* Chat és főoldal PC javítás */
+[class*="bg-zinc-9"],[class*="bg-slate-9"],[class*="bg-gray-9"]{background:#fffaf0!important;color:#2b2118!important}
