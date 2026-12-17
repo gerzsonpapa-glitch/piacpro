@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { appendUniqueById, hasMorePages, ilikeOrFilter, pageRange, remainingCount } from '../lib/pagination';
 import { supabase } from '../lib/supabase';
 import { useRouter } from '../lib/router';
 import { useAuth } from '../contexts/AuthContext';
@@ -14,6 +15,12 @@ const CAT_LABELS: Record<string, string> = {
   vehicles: 'Jármű', kids: 'Gyerek', pets: 'Állatok',
   beauty: 'Szépség / Egészség', services: 'Szolgáltatás', other: 'Egyéb',
 };
+
+// Szerveroldali lapozás: oldalanként PAGE_SIZE bolt + exact count,
+// keresés/kategória szerveren. A termékszám csak a betöltött oldal
+// boltjaihoz jön, korlátozott sorral (shop_id oszlop).
+const PAGE_SIZE = 48;
+const PRODUCT_COUNT_ROW_CAP = 5000;
 
 const CATS = [
   { value: '', label: 'Összes' },
@@ -100,41 +107,76 @@ export default function ShopsPage() {
   const { user, profile } = useAuth();
   const [shops, setShops] = useState<Shop[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const [loadMoreError, setLoadMoreError] = useState(false);
+  const [totalCount, setTotalCount] = useState(0);
+  const [fetchedCount, setFetchedCount] = useState(0);
+  const [allCount, setAllCount] = useState<number | null>(null);
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('');
+  const requestSeq = useRef(0);
 
-  useEffect(() => { fetchShops(); }, []);
+  useEffect(() => {
+    const t = setTimeout(() => fetchShops(0), search ? 300 : 0);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search, category]);
 
-  async function fetchShops() {
-    const { data, error } = await supabase
+  useEffect(() => {
+    supabase.from('shops').select('id', { count: 'exact', head: true }).eq('is_active', true)
+      .then(({ count, error }) => { if (!error) setAllCount(count ?? 0); });
+  }, []);
+
+  /** offset=0: első oldal (szűrőváltás); offset>0: következő oldal hozzáfűzése. */
+  async function fetchShops(offset = 0) {
+    const seq = ++requestSeq.current;
+    const append = offset > 0;
+    if (append) { setLoadingMore(true); setLoadMoreError(false); }
+    else setLoading(true);
+    let query = supabase
       .from('shops')
-      .select('*')
-      .eq('is_active', true)
-      .order('created_at', { ascending: false });
-
-    if (error || !data) { setLoading(false); return; }
-
-    // Get product counts
-    const ids = data.map((s) => s.id);
-    const { data: counts } = await supabase
-      .from('shop_products')
-      .select('shop_id')
-      .in('shop_id', ids)
+      .select('*', { count: 'exact' })
       .eq('is_active', true);
+    const searchFilter = ilikeOrFilter(['name', 'description'], search);
+    if (searchFilter) query = query.or(searchFilter);
+    if (category) query = query.eq('category', category);
+    const { from, to } = pageRange(offset, PAGE_SIZE);
+    const { data, error, count } = await query
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: true })
+      .range(from, to);
+    if (seq !== requestSeq.current) return; // elavult válasz
+    if (error || !data) {
+      if (append) setLoadMoreError(true);
+      else { setLoadError(true); setShops([]); setTotalCount(0); setFetchedCount(0); }
+      setLoading(false); setLoadingMore(false);
+      return;
+    }
 
+    // Termékszám csak ehhez az oldalhoz, korlátozott sorral.
+    const ids = data.map((shop) => shop.id);
     const countMap: Record<string, number> = {};
-    (counts ?? []).forEach((r) => { countMap[r.shop_id] = (countMap[r.shop_id] ?? 0) + 1; });
-
-    setShops(data.map((s) => ({ ...s, product_count: countMap[s.id] ?? 0 })));
-    setLoading(false);
+    if (ids.length) {
+      const { data: counts } = await supabase
+        .from('shop_products')
+        .select('shop_id')
+        .in('shop_id', ids)
+        .eq('is_active', true)
+        .limit(PRODUCT_COUNT_ROW_CAP);
+      (counts ?? []).forEach((r) => { countMap[r.shop_id] = (countMap[r.shop_id] ?? 0) + 1; });
+    }
+    if (seq !== requestSeq.current) return;
+    const rows = data.map((shop) => ({ ...shop, product_count: countMap[shop.id] ?? 0 })) as Shop[];
+    setLoadError(false);
+    setTotalCount(count ?? offset + rows.length);
+    setFetchedCount(offset + rows.length);
+    setShops((prev) => (append ? appendUniqueById(prev, rows) : rows));
+    setLoading(false); setLoadingMore(false);
   }
 
-  const filtered = shops.filter((s) => {
-    const q = search.trim().toLowerCase();
-    const matchSearch = !q || s.name.toLowerCase().includes(q) || (s.description ?? '').toLowerCase().includes(q);
-    const matchCat = !category || s.category === category;
-    return matchSearch && matchCat;
-  });
+  const filtered = shops;
+  const hasMore = hasMorePages(fetchedCount, totalCount);
 
   const canOpenShop = user && (profile?.is_shop_owner || profile?.is_admin);
 
@@ -144,7 +186,7 @@ export default function ShopsPage() {
       <WorldZonePageHeader
         zoneId="business"
         title="Boltok"
-        meta={[{ label: 'bolt', value: shops.length }]}
+        meta={[{ label: 'bolt', value: allCount ?? '…' }]}
         showLiveCount={false}
         actions={
           <>
@@ -212,12 +254,31 @@ export default function ShopsPage() {
             </div>
           ))}
         </div>
-      ) : filtered.length > 0 ? (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-          {filtered.map((shop) => (
-            <ShopCard key={shop.id} shop={shop} />
-          ))}
+      ) : loadError ? (
+        <div role="alert" className="text-center py-20 glass rounded-3xl px-4">
+          <Store className="w-10 h-10 text-zinc-700 mx-auto mb-3" />
+          <p className="text-zinc-400 font-medium">A boltok betöltése nem sikerült.</p>
+          <p className="text-zinc-600 text-sm mt-1">Ez betöltési hiba, nem azt jelenti, hogy nincs bolt.</p>
+          <button type="button" onClick={() => fetchShops(0)} className="mt-4 rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Újrapróbálom</button>
         </div>
+      ) : filtered.length > 0 ? (
+        <>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+            {filtered.map((shop) => (
+              <ShopCard key={shop.id} shop={shop} />
+            ))}
+          </div>
+          {loadMoreError && (
+            <p role="alert" className="text-center text-sm text-[#7a1f2b]">A további boltok betöltése nem sikerült — próbáld újra a gombbal.</p>
+          )}
+          {hasMore && (
+            <div className="text-center">
+              <button type="button" disabled={loadingMore} onClick={() => fetchShops(fetchedCount)} className="rounded-full bg-[#7a1f2b] px-6 py-3 text-sm font-bold text-white disabled:opacity-60">
+                {loadingMore ? 'Betöltés…' : `További boltok (${remainingCount(fetchedCount, totalCount)} maradt)`}
+              </button>
+            </div>
+          )}
+        </>
       ) : (
         <div className="text-center py-20 glass rounded-3xl">
           <Store className="w-10 h-10 text-zinc-700 mx-auto mb-3" />

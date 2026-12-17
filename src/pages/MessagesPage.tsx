@@ -76,7 +76,8 @@ function ConfirmOrderModal({
         const { data, error } = await supabase
           .from('producer_products')
           .select('id, name, unit, stock_quantity')
-          .eq('producer_id', producerId);
+          .eq('producer_id', producerId)
+          .limit(500);
         setProductsError(Boolean(error));
         setProducts(data ?? []);
       } catch {
@@ -456,7 +457,8 @@ export default function MessagesPage() {
       .from('conversations')
       .select('*')
       .or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`)
-      .order('last_message_at', { ascending: false });
+      .order('last_message_at', { ascending: false })
+      .limit(200);
 
     if (error) { setLoadError('A beszélgetések betöltése nem sikerült.'); setConversations([]); setLoading(false); return; }
     setLoadError('');

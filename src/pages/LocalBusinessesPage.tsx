@@ -1,5 +1,6 @@
 import PiacLogo from '../components/PiacLogo';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { appendUniqueById, hasMorePages, ilikeOrFilter, pageRange, remainingCount, sanitizeSearchTerm } from '../lib/pagination';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import { useRouter } from '../lib/router';
@@ -35,11 +36,11 @@ const TYPE_COLORS: Record<BusinessType, string> = {
 
 const ALL_TYPES: BusinessType[] = ['producer', 'craftsman', 'shop', 'service', 'family', 'specialist'];
 
-// A keresés/szűrés és a típusonkénti darabszám a teljes halmazon
-// számolódik, ezért range()-chunkonként minden vállalkozást
-// betöltünk (a korábbi limit(100) a 100. utánit némán elrejtette).
-// A megjelenítés lapozott (load more).
-const FETCH_CHUNK = 500;
+// Szerveroldali lapozás: oldalanként PAGE_SIZE sor + exact count, a
+// típus/elérhető/ellenőrzött szűrő és a keresés (név, jelmondat, leírás,
+// helyszín ilike; kategória pontos címke-egyezés contains-szel) a
+// szerveren fut. A típusonkénti darabszám külön head count lekérdezésekből
+// jön, nem a teljes halmaz letöltéséből.
 const PAGE_SIZE = 48;
 
 // ── Business card ─────────────────────────────────────────────────────────────
@@ -163,48 +164,87 @@ export default function LocalBusinessesPage() {
 
   const [businesses, setBusinesses] = useState<LocalBusiness[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [loadError, setLoadError] = useState(false);
+  const [loadMoreError, setLoadMoreError] = useState(false);
+  const [totalCount, setTotalCount] = useState(0);
+  const [fetchedCount, setFetchedCount] = useState(0);
+  const [typeCounts, setTypeCounts] = useState<Partial<Record<BusinessType, number>>>({});
+  const [allCount, setAllCount] = useState<number | null>(null);
+  const requestSeq = useRef(0);
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState<BusinessType | 'all'>('all');
   const [showFilters, setShowFilters] = useState(false);
   const [availableOnly, setAvailableOnly] = useState(false);
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [myBusiness, setMyBusiness] = useState<LocalBusiness | null>(null);
-  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
-  useEffect(() => { fetchBusinesses(); }, []);
-  // Szűrőváltáskor az első oldalról indul a megjelenítés.
-  useEffect(() => { setVisibleCount(PAGE_SIZE); }, [search, typeFilter, availableOnly, verifiedOnly]);
+  // Szűrőváltáskor az első oldalról indulunk (keresés debounce-szal).
+  useEffect(() => {
+    const t = setTimeout(() => fetchBusinesses(0), search ? 300 : 0);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search, typeFilter, availableOnly, verifiedOnly]);
+  useEffect(() => { fetchTypeCounts(); }, []);
   useEffect(() => {
     if (user) fetchMyBusiness();
     else setMyBusiness(null);
   }, [user]);
 
-  async function fetchBusinesses() {
-    setLoading(true);
-    const rows: LocalBusiness[] = [];
-    for (let from = 0; ; from += FETCH_CHUNK) {
-      const { data, error } = await supabase
-        .from('local_businesses')
-        .select('*, owner:profiles(id, username, full_name, avatar_url)')
-        .eq('is_active', true)
-        .order('is_verified', { ascending: false })
-        // nullsFirst:false — értékelés nélküli vállalkozás ne kerüljön előre.
-        .order('avg_rating', { ascending: false, nullsFirst: false })
-        .order('created_at', { ascending: false })
-        .order('id', { ascending: true })
-        .range(from, from + FETCH_CHUNK - 1);
-      if (error) {
-        setLoadError(true);
-        setLoading(false);
-        return;
-      }
-      rows.push(...((data || []) as LocalBusiness[]));
-      if (!data || data.length < FETCH_CHUNK) break;
+  /** offset=0: első oldal (szűrőváltás); offset>0: következő oldal hozzáfűzése. */
+  const fetchBusinesses = useCallback(async (offset = 0) => {
+    const seq = ++requestSeq.current;
+    const append = offset > 0;
+    if (append) { setLoadingMore(true); setLoadMoreError(false); }
+    else setLoading(true);
+    let query = supabase
+      .from('local_businesses')
+      .select('*, owner:profiles(id, username, full_name, avatar_url)', { count: 'exact' })
+      .eq('is_active', true);
+    if (typeFilter !== 'all') query = query.eq('business_type', typeFilter);
+    if (availableOnly) query = query.eq('is_available_today', true);
+    if (verifiedOnly) query = query.eq('is_verified', true);
+    const term = sanitizeSearchTerm(search);
+    if (term) {
+      // Kategóriában pontos címke-egyezés (contains), a többi mezőben részszöveg.
+      const textFilter = ilikeOrFilter(['name', 'tagline', 'description', 'location'], term);
+      query = query.or(`${textFilter},categories.cs.{${term}}`);
     }
+    const { from, to } = pageRange(offset, PAGE_SIZE);
+    const { data, error, count } = await query
+      .order('is_verified', { ascending: false })
+      // nullsFirst:false — értékelés nélküli vállalkozás ne kerüljön előre.
+      .order('avg_rating', { ascending: false, nullsFirst: false })
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: true })
+      .range(from, to);
+    if (seq !== requestSeq.current) return; // elavult válasz
+    if (error) {
+      if (append) setLoadMoreError(true);
+      else { setLoadError(true); setBusinesses([]); setTotalCount(0); setFetchedCount(0); }
+      setLoading(false); setLoadingMore(false);
+      return;
+    }
+    const rows = (data || []) as LocalBusiness[];
     setLoadError(false);
-    setBusinesses(rows);
-    setLoading(false);
+    setTotalCount(count ?? offset + rows.length);
+    setFetchedCount(offset + rows.length);
+    setBusinesses((prev) => (append ? appendUniqueById(prev, rows) : rows));
+    setLoading(false); setLoadingMore(false);
+  }, [search, typeFilter, availableOnly, verifiedOnly]);
+
+  async function fetchTypeCounts() {
+    const results = await Promise.all(ALL_TYPES.map(async (t) => {
+      const { count, error } = await supabase
+        .from('local_businesses')
+        .select('id', { count: 'exact', head: true })
+        .eq('is_active', true)
+        .eq('business_type', t);
+      return [t, error ? 0 : (count ?? 0)] as const;
+    }));
+    const counts = Object.fromEntries(results) as Partial<Record<BusinessType, number>>;
+    setTypeCounts(counts);
+    setAllCount(results.reduce((sum, [, n]) => sum + n, 0));
   }
 
   async function fetchMyBusiness() {
@@ -220,17 +260,8 @@ export default function LocalBusinessesPage() {
     setMyBusiness((data?.[0] as LocalBusiness | undefined) ?? null);
   }
 
-  const filtered = businesses.filter((b) => {
-    if (typeFilter !== 'all' && b.business_type !== typeFilter) return false;
-    if (availableOnly && !b.is_available_today) return false;
-    if (verifiedOnly && !b.is_verified) return false;
-    if (search.trim()) {
-      const q = search.trim().toLowerCase();
-      const haystack = [b.name, b.tagline, b.description, b.location, ...(b.categories ?? [])].filter(Boolean).join(' ').toLowerCase();
-      if (!haystack.includes(q)) return false;
-    }
-    return true;
-  });
+  const filtered = businesses;
+  const hasMore = hasMorePages(fetchedCount, totalCount);
 
   const hasFilters = typeFilter !== 'all' || availableOnly || verifiedOnly || search;
 
@@ -240,7 +271,7 @@ export default function LocalBusinessesPage() {
         zoneId="business"
         title="Helyi vállalkozások"
         subtitle="Helyi szolgáltatók, kézművesek és vállalkozások"
-        meta={[{ label: 'vállalkozás', value: loading ? '…' : businesses.length }]}
+        meta={[{ label: 'vállalkozás', value: allCount ?? '…' }]}
         showLiveCount={false}
         actions={
           myBusiness ? (
@@ -263,11 +294,11 @@ export default function LocalBusinessesPage() {
         }
       />
 
-      {businesses.length > 0 && (
+      {(allCount ?? 0) > 0 && (
         <div className="flex flex-wrap gap-2">
           {ALL_TYPES.map((t) => {
             const Icon = TYPE_ICONS[t];
-            const count = businesses.filter((b) => b.business_type === t).length;
+            const count = typeCounts[t] ?? 0;
             if (count === 0) return null;
             return (
               <button
@@ -372,10 +403,10 @@ export default function LocalBusinessesPage() {
       {/* ── Results ── */}
       <div className="flex items-center justify-between">
         <p className="text-sm text-zinc-500">
-          {filtered.length > visibleCount ? (
-            <>Első <span className="text-zinc-200 font-semibold">{visibleCount}</span> vállalkozás (összesen {filtered.length})</>
+          {hasMore ? (
+            <>Első <span className="text-zinc-200 font-semibold">{filtered.length}</span> vállalkozás (összesen {totalCount})</>
           ) : (
-            <><span className="text-zinc-200 font-semibold">{filtered.length}</span> vállalkozás</>
+            <><span className="text-zinc-200 font-semibold">{totalCount}</span> vállalkozás</>
           )}
         </p>
         {hasFilters && (
@@ -393,7 +424,7 @@ export default function LocalBusinessesPage() {
           <div className="mx-auto mb-3 flex justify-center"><PiacLogo variant="icon" alt="" className="h-14 w-14 rounded-2xl object-cover" /></div>
           <p className="text-lg font-medium">A vállalkozások betöltése nem sikerült.</p>
           <p className="text-sm mt-1 text-zinc-500">Ez betöltési hiba, nem azt jelenti, hogy nincs vállalkozás.</p>
-          <button type="button" onClick={fetchBusinesses} className="mt-4 rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Újrapróbálom</button>
+          <button type="button" onClick={() => fetchBusinesses(0)} className="mt-4 rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Újrapróbálom</button>
         </div>
       ) : loading ? (
         <div role="status" aria-label="Vállalkozások betöltése" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -420,7 +451,7 @@ export default function LocalBusinessesPage() {
       ) : (
         <>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filtered.slice(0, visibleCount).map((b) => (
+            {filtered.map((b) => (
               <BusinessCard
                 key={b.id}
                 business={b}
@@ -428,10 +459,13 @@ export default function LocalBusinessesPage() {
               />
             ))}
           </div>
-          {filtered.length > visibleCount && (
+          {loadMoreError && (
+            <p role="alert" className="text-center text-sm text-[#7a1f2b]">A további vállalkozások betöltése nem sikerült — próbáld újra a gombbal.</p>
+          )}
+          {hasMore && (
             <div className="text-center">
-              <button type="button" onClick={() => setVisibleCount((c) => c + PAGE_SIZE)} className="rounded-full bg-[#7a1f2b] px-6 py-3 text-sm font-bold text-white">
-                További vállalkozások ({filtered.length - visibleCount} maradt)
+              <button type="button" disabled={loadingMore} onClick={() => fetchBusinesses(fetchedCount)} className="rounded-full bg-[#7a1f2b] px-6 py-3 text-sm font-bold text-white disabled:opacity-60">
+                {loadingMore ? 'Betöltés…' : `További vállalkozások (${remainingCount(fetchedCount, totalCount)} maradt)`}
               </button>
             </div>
           )}

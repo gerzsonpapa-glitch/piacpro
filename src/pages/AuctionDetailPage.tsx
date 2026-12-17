@@ -15,6 +15,8 @@ import {
 import Avatar from '../components/Avatar';
 import { useSEO } from '../lib/seo';
 import PiacLogo from '../components/PiacLogo';
+import { closedListingBanner, sanitizeListingContact } from '../lib/listingVisibility';
+import { countListingView } from '../lib/listingViews';
 
 
 function Countdown({ endsAt, timerStarted, extensionCount }: { endsAt: string; timerStarted: boolean; extensionCount: number }) {
@@ -147,18 +149,21 @@ export default function AuctionDetailPage() {
       .maybeSingle();
     setLoadError(Boolean(error));
     if (data) {
-      setListing(normalizeListingAuction(data));
-      if (!viewCountedRef.current) {
+      // Lezárt aukciónál a kapcsolattartási adat nem kerül a felületre;
+      // a nyertes–eladó üzenet a felületen belül marad (20261217210000).
+      setListing(normalizeListingAuction(sanitizeListingContact(data, user?.id)));
+      if (data.status === 'active' && !viewCountedRef.current) {
         viewCountedRef.current = true;
-        // 20261217193000_listing_views_rpc; saját aukciót az RPC sem számol.
-        supabase.rpc('increment_listing_views', { p_listing_id: data.id }).then(() => {}, () => {});
+        // Nézőnként/naponta egyszer (listingViews.ts); saját aukciót a
+        // szerver sem számol.
+        void countListingView(data.id);
       }
     }
     } catch {
       setLoadError(true);
     }
     setLoading(false);
-  }, [id]);
+  }, [id, user?.id]);
 
   const fetchBids = useCallback(async (auctionId: string) => {
     try {
@@ -321,7 +326,7 @@ export default function AuctionDetailPage() {
     if (!listing?.auction || bidLoading) return;
     setBidError('');
     if (listing.seller_id === user.id) { setBidError('Saját aukciódra nem licitálhatsz.'); return; }
-    if (listing.auction.status !== 'active') { setBidError('Az aukció már lezárult.'); return; }
+    if (listing.auction.status !== 'active' || listing.status !== 'active') { setBidError('Az aukció már lezárult.'); return; }
     if (listing.auction.timer_started && new Date(listing.auction.ends_at) <= new Date()) { setBidError('Az aukció lejárt.'); return; }
     if (!Number.isFinite(amount) || amount <= 0 || !Number.isInteger(amount)) { setBidError('Adj meg érvényes, egész forintösszeget.'); return; }
     // Első licit lehet maga a kikiáltási ár; utána a licitlépés kötelező.
@@ -509,6 +514,15 @@ export default function AuctionDetailPage() {
           <Flag className="w-3.5 h-3.5" />Jelentés
         </button>)}
       </div>
+
+      {/* Lezárt aukció: egyértelmű Elkelt/Lezárult állapot felül is,
+          licit már nem adható le (a nyertes–eladó üzenet megmarad). */}
+      {closedListingBanner(listing.status, auction.status) && (
+        <div role="status" className="rounded-2xl px-5 py-3 flex items-center gap-3 border border-[#7a1f2b]/30 bg-[#7a1f2b]/10 text-[#7a1f2b]">
+          <XCircle className="w-5 h-5 flex-shrink-0" />
+          <p className="text-sm font-medium">{closedListingBanner(listing.status, auction.status)}</p>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
         {/* LEFT: Images + Description + Bid history */}

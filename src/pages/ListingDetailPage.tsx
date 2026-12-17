@@ -25,6 +25,11 @@ import FlowInfoBar from '../components/navigation/FlowInfoBar';
 import { markChecklistItem } from '../lib/userOnboarding';
 import PiacLogo from '../components/PiacLogo';
 import { communityPriceLabel, isCommunityType } from '../lib/community';
+import {
+  canInteractWithListing, canToggleFavorite, closedListingBanner,
+  sanitizeListingContact, shouldShowListingContact,
+} from '../lib/listingVisibility';
+import { countListingView } from '../lib/listingViews';
 
 const RECENTLY_VIEWED_KEY = 'recently_viewed_listings';
 const MAX_RECENTLY_VIEWED = 10;
@@ -250,13 +255,15 @@ export default function ListingDetailPage() {
 
     if (error) setLoadError(true);
     if (data) {
-      setListing(data);
+      // Lezárt hirdetésnél a kapcsolattartási adat nem kerül a felületre
+      // (csak a tulajdonos látja a sajátját) — 20261217210000 migráció.
+      setListing(sanitizeListingContact(data, user?.id));
       markChecklistItem('browsedListings');
-      if (data.seller_id !== user?.id && !viewCountedRef.current) {
+      if (data.status === 'active' && data.seller_id !== user?.id && !viewCountedRef.current) {
         viewCountedRef.current = true;
-        // 20261217193000_listing_views_rpc: RLS mellett is számol, migráció
-        // előtt csendben elmarad. Csak itt számolunk, listaoldalon nem.
-        supabase.rpc('increment_listing_views', { p_listing_id: id }).then(() => {}, () => {});
+        // Csak itt számolunk, listaoldalon nem; nézőnként/naponta egyszer
+        // (kliens session-dedupe + szerver rate-limit, listingViews.ts).
+        void countListingView(id);
       }
 
       // Fetch seller badge
@@ -323,6 +330,10 @@ export default function ListingDetailPage() {
     if (!user) { navigate(`/login?next=${encodeURIComponent(`/listing/${id}`)}`); return; }
     if (!listing || favBusy) return;
     if (listing.seller_id === user.id) { showToast('error', 'Saját hirdetésedet nem mentheted kedvencnek.'); return; }
+    if (!canToggleFavorite(listing.status, false, isFavorited)) {
+      showToast('error', 'Lezárt hirdetést már nem menthetsz kedvencnek.');
+      return;
+    }
     setFavBusy(true);
     const next = !isFavorited;
     let error: { message?: string } | null = null;
@@ -343,7 +354,7 @@ export default function ListingDetailPage() {
   const [convBusy, setConvBusy] = useState(false);
   async function startConversation() {
     if (!user || !listing || convBusy) return;
-    if (user.id === listing.seller_id) return;
+    if (!canInteractWithListing(listing.status, user.id === listing.seller_id)) return;
     setConvBusy(true);
     let id: string | null = null;
     let error: string | null = null;
@@ -563,14 +574,14 @@ export default function ListingDetailPage() {
         { label: listing.title },
       ]} />
 
-      {/* Sold / Ended overlay banner */}
+      {/* Sold / Ended banner: lezárt hirdetés nyilvánosan is megnyitható,
+          de egyértelmű állapottal és letiltott akciókkal. */}
       {listing.status !== 'active' && (
-        <div className={`rounded-2xl px-5 py-3 mb-4 flex items-center gap-3 border ${status.className}`}>
+        <div role="status" className={`rounded-2xl px-5 py-3 mb-4 flex items-center gap-3 border ${status.className}`}>
           <StatusIcon className="w-5 h-5 flex-shrink-0" />
           <p className="text-sm font-medium">
-            {listing.status === 'sold' && 'Ez a termék már elkelt.'}
-            {listing.status === 'ended' && 'Ez a hirdetés lezárult.'}
-            {listing.status === 'deleted' && 'Ez a hirdetés törölve lett.'}
+            {closedListingBanner(listing.status)
+              ?? (listing.status === 'deleted' ? 'Ez a hirdetés törölve lett.' : 'Ez a hirdetés már nem aktív.')}
           </p>
         </div>
       )}
@@ -591,9 +602,11 @@ export default function ListingDetailPage() {
                   className="absolute top-3 right-3 w-9 h-9 glass-strong rounded-xl flex items-center justify-center text-white/70 hover:text-white opacity-0 group-hover/img:opacity-100 transition-opacity z-10">
                   <ZoomIn className="w-4 h-4" />
                 </button>
-                {listing.status === 'sold' && (
-                  <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
-                    <span className="text-[#7a1f2b] font-bold text-3xl border-4 border-[#7a1f2b] px-6 py-3 rounded-2xl rotate-[-15deg] uppercase tracking-wider">Elkelt</span>
+                {(listing.status === 'sold' || listing.status === 'ended') && (
+                  <div className="absolute inset-0 bg-black/50 flex items-center justify-center pointer-events-none">
+                    <span className="text-[#7a1f2b] font-bold text-3xl border-4 border-[#7a1f2b] px-6 py-3 rounded-2xl rotate-[-15deg] uppercase tracking-wider bg-[#fffdf8]/85">
+                      {listing.status === 'sold' ? 'Elkelt' : 'Lezárult'}
+                    </span>
                   </div>
                 )}
                 {images.length > 1 && (
@@ -714,8 +727,10 @@ export default function ListingDetailPage() {
                   <MessageCircle className="w-4 h-4" />Üzenet az eladónak
                 </button>
               )}
-              <button onClick={toggleFavorite} aria-label={isFavorited ? 'Eltávolítás a kedvencekből' : 'Mentés a kedvencekhez'} aria-pressed={isFavorited}
-                className={`flex items-center gap-2 px-4 py-3 rounded-xl font-semibold transition-all ${isFavorited ? 'bg-[#7a1f2b] text-white border border-[#7a1f2b]' : 'glass-pill text-zinc-300'}`}>
+              <button onClick={toggleFavorite} disabled={favBusy || !canToggleFavorite(listing.status, isOwner, isFavorited)}
+                title={!canToggleFavorite(listing.status, isOwner, isFavorited) && !isOwner ? 'Lezárt hirdetés már nem menthető kedvencnek' : undefined}
+                aria-label={isFavorited ? 'Eltávolítás a kedvencekből' : 'Mentés a kedvencekhez'} aria-pressed={isFavorited}
+                className={`flex items-center gap-2 px-4 py-3 rounded-xl font-semibold transition-all disabled:opacity-50 disabled:cursor-not-allowed ${isFavorited ? 'bg-[#7a1f2b] text-white border border-[#7a1f2b]' : 'glass-pill text-zinc-300'}`}>
                 <Heart className={`w-4 h-4 ${isFavorited ? 'fill-white' : ''}`} />{isFavorited ? 'Mentve' : 'Kedvenc'}
               </button>
               <div className="relative" ref={shareRef}>
@@ -999,8 +1014,8 @@ export default function ListingDetailPage() {
             </div>
           )}
 
-          {/* Contact Info */}
-          {(listing.phone || listing.contact_email) && (
+          {/* Contact Info: lezárt hirdetésnél nem mutatjuk (tulajdonosnak igen) */}
+          {shouldShowListingContact(listing.status, isOwner) && (listing.phone || listing.contact_email) && (
             <div className="glass rounded-3xl p-6">
               <h3 className="font-semibold text-zinc-200 mb-3">Elérhetőség</h3>
               {user ? (

@@ -419,7 +419,8 @@ export default function BusinessProfilePage({ id }: { id: string }) {
       .select('*')
       .eq('business_id', businessId)
       .order('is_featured', { ascending: false })
-      .order('created_at', { ascending: false });
+      .order('created_at', { ascending: false })
+      .limit(500);
     setItemsError(Boolean(error));
     setItems((data || []) as LocalBusinessItem[]);
     } catch {

@@ -595,9 +595,9 @@ export default function ShopDetailPage() {
 
     const [pr, pm] = await Promise.all([
       supabase.from('shop_products').select('*').eq('shop_id', shopData.id).eq('is_active', true)
-        .order('is_featured', { ascending: false }).order('created_at', { ascending: false }),
+        .order('is_featured', { ascending: false }).order('created_at', { ascending: false }).limit(500),
       supabase.from('shop_promotions').select('*').eq('shop_id', shopData.id).eq('is_active', true)
-        .order('created_at', { ascending: false }),
+        .order('created_at', { ascending: false }).limit(100),
     ]);
 
     setProducts(pr.data ?? []);

@@ -101,6 +101,7 @@ const rank = await loadTs('src/lib/rank.ts');
 const category = await loadTs('src/lib/categoryLabels.ts');
 const upload = await loadTs('src/lib/uploadValidation.ts');
 const feedbackLib = await loadTs('src/lib/feedback.ts');
+const pagination = await loadTs('src/lib/pagination.ts');
 
 // ── settlements / distance ──────────────────────────────────────────────────
 check('findSettlement ékezet- és kisbetű-független trim után', () => {
@@ -724,18 +725,18 @@ check('listázó oldalak: nincs kemény limit, range-lapozás és load more van'
 });
 
 check('megtekintésszámlálás RPC-vel, migráció nélkül is hibamentesen', () => {
+  // A részletező oldalak a dedupe-os countListingView helpert hívják;
+  // az RPC-hívás és a migráció előtti fallback a listingViews.ts-ben él.
   for (const file of [
     'src/pages/ListingDetailPage.tsx',
     'src/pages/AuctionDetailPage.tsx',
   ]) {
     const src = readFileSync(join(root, file), 'utf8');
-    assert.ok(
-      src.includes("supabase.rpc('increment_listing_views'"),
-      `${file}: nincs increment_listing_views RPC-hívás`,
-    );
-    // Graceful fallback + csak részletező oldalon számolunk (nincs dupla).
-    assert.ok(src.includes('20261217193000_listing_views_rpc'), `${file}: fallback nincs dokumentálva`);
+    assert.ok(src.includes('countListingView('), `${file}: nincs countListingView hívás`);
   }
+  const viewsLib = readFileSync(join(root, 'src/lib/listingViews.ts'), 'utf8');
+  assert.ok(viewsLib.includes("'increment_listing_views'"), 'listingViews: nincs RPC-hívás');
+  assert.ok(viewsLib.includes('p_viewer_token'), 'listingViews: nincs viewer token');
   for (const file of ['src/pages/SearchPage.tsx', 'src/pages/AuctionsPage.tsx', 'src/pages/FavoritesPage.tsx']) {
     assert.ok(!readFileSync(join(root, file), 'utf8').includes('increment_listing_views'), `${file}: listaoldal nem számolhat újra`);
   }
@@ -857,6 +858,205 @@ check('CreateListingPage: publishListing helper, inline pontos hiba, nincs gener
   assert.ok(src.includes('role="alert"'));
   assert.ok(!src.includes('Kérjük, ellenőrizd az adatokat, és próbáld újra.'));
   assert.ok(!src.includes(".insert({"));
+});
+
+
+// ── listingVisibility: elkelt/lezárult állapot és akciók ───────────────────
+const listingVisibility = await loadTs('src/lib/listingVisibility.ts');
+check('isClosedListingStatus: csak sold/ended zárt, deleted/active nem', () => {
+  assert.equal(listingVisibility.isClosedListingStatus('sold'), true);
+  assert.equal(listingVisibility.isClosedListingStatus('ended'), true);
+  assert.equal(listingVisibility.isClosedListingStatus('active'), false);
+  assert.equal(listingVisibility.isClosedListingStatus('deleted'), false);
+  assert.equal(listingVisibility.isClosedListingStatus(null), false);
+  assert.equal(listingVisibility.isClosedListingStatus(undefined), false);
+});
+check('closedListingBanner: Elkelt/Lezárult szöveg, aktívnál null', () => {
+  assert.match(listingVisibility.closedListingBanner('sold'), /elkelt/);
+  assert.match(listingVisibility.closedListingBanner('ended'), /lezárult/);
+  assert.match(listingVisibility.closedListingBanner('active', 'sold'), /elkelt/);
+  assert.match(listingVisibility.closedListingBanner('active', 'cancelled'), /visszavonásra/);
+  assert.equal(listingVisibility.closedListingBanner('active'), null);
+  assert.equal(listingVisibility.closedListingBanner('active', 'active'), null);
+});
+check('canInteractWithListing / canToggleFavorite lezárt hirdetésnél', () => {
+  assert.equal(listingVisibility.canInteractWithListing('active', false), true);
+  assert.equal(listingVisibility.canInteractWithListing('active', true), false);
+  assert.equal(listingVisibility.canInteractWithListing('sold', false), false);
+  assert.equal(listingVisibility.canInteractWithListing('ended', false), false);
+  // Kedvenc: lezártnál csak meglévő távolítható el, új nem menthető.
+  assert.equal(listingVisibility.canToggleFavorite('active', false, false), true);
+  assert.equal(listingVisibility.canToggleFavorite('sold', false, false), false);
+  assert.equal(listingVisibility.canToggleFavorite('sold', false, true), true);
+  assert.equal(listingVisibility.canToggleFavorite('ended', false, true), true);
+  assert.equal(listingVisibility.canToggleFavorite('active', true, false), false);
+  assert.equal(listingVisibility.canToggleFavorite('deleted', false, true), false);
+});
+check('sanitizeListingContact: lezártnál kontakt rejtve, tulajdonosnak/aktívnál marad', () => {
+  const sold = { status: 'sold', seller_id: 'seller-1', phone: '+36301234567', contact_email: 'a@b.hu', title: 'X' };
+  const forVisitor = listingVisibility.sanitizeListingContact(sold, 'visitor-1');
+  assert.equal(forVisitor.phone, '');
+  assert.equal(forVisitor.contact_email, '');
+  assert.equal(forVisitor.title, 'X');
+  assert.equal(sold.phone, '+36301234567', 'eredeti objektum nem módosul');
+  assert.equal(listingVisibility.sanitizeListingContact(sold, null).phone, '');
+  assert.equal(listingVisibility.sanitizeListingContact(sold, 'seller-1'), sold);
+  const active = { ...sold, status: 'active' };
+  assert.equal(listingVisibility.sanitizeListingContact(active, 'visitor-1'), active);
+  assert.equal(listingVisibility.shouldShowListingContact('ended', false), false);
+  assert.equal(listingVisibility.shouldShowListingContact('ended', true), true);
+});
+
+// ── listingViews: kliens dedupe és token ───────────────────────────────────
+const listingViews = await loadTs('src/lib/listingViews.ts');
+function memoryStorage() {
+  const map = new Map();
+  return {
+    getItem: (k) => (map.has(k) ? map.get(k) : null),
+    setItem: (k, v) => map.set(k, String(v)),
+    map,
+  };
+}
+check('viewDayKey / shouldCountView: naponta egyszer, másnap újra', () => {
+  const session = memoryStorage();
+  const day1 = new Date(2026, 11, 17, 23, 59);
+  const day2 = new Date(2026, 11, 18, 0, 1);
+  assert.equal(listingViews.viewDayKey(day1), '2026-12-17');
+  assert.equal(listingViews.shouldCountView('listing-1', session, day1), true);
+  listingViews.markViewCounted('listing-1', session, day1);
+  assert.equal(listingViews.shouldCountView('listing-1', session, day1), false);
+  assert.equal(listingViews.shouldCountView('listing-2', session, day1), true);
+  assert.equal(listingViews.shouldCountView('listing-1', session, day2), true);
+  assert.equal(listingViews.shouldCountView('', session, day1), false);
+  assert.equal(listingViews.shouldCountView('listing-1', null, day1), true);
+});
+check('viewer token: stabil, érvényes formátumú, sérült érték cserélődik', () => {
+  const local = memoryStorage();
+  const t1 = listingViews.getOrCreateViewerToken(local);
+  assert.equal(listingViews.isValidViewerToken(t1), true);
+  assert.equal(listingViews.getOrCreateViewerToken(local), t1);
+  local.setItem(listingViews.VIEWER_TOKEN_KEY, 'rossz!');
+  const t2 = listingViews.getOrCreateViewerToken(local);
+  assert.notEqual(t2, 'rossz!');
+  assert.equal(listingViews.isValidViewerToken(t2), true);
+  assert.equal(listingViews.isValidViewerToken('short'), false);
+  assert.equal(listingViews.isValidViewerToken('a'.repeat(129)), false);
+  assert.equal(listingViews.isValidViewerToken(null), false);
+});
+{
+  // countListingView: tokenes RPC, session-dedupe, migráció előtti fallback.
+  const calls = [];
+  const client = { rpc: async (fn, args) => { calls.push([fn, args]); return { error: null }; } };
+  const session = memoryStorage();
+  const local = memoryStorage();
+  const first = await listingViews.countListingView('listing-9', client, session, local);
+  const second = await listingViews.countListingView('listing-9', client, session, local);
+  check('countListingView: egyszer hív RPC-t tokennel, ismétlés dedupe-olva', () => {
+    assert.equal(first, true);
+    assert.equal(second, false);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0][0], 'increment_listing_views');
+    assert.equal(calls[0][1].p_listing_id, 'listing-9');
+    assert.equal(listingViews.isValidViewerToken(calls[0][1].p_viewer_token), true);
+  });
+  const fallbackCalls = [];
+  const oldClient = {
+    rpc: async (fn, args) => {
+      fallbackCalls.push(args);
+      return { error: 'p_viewer_token' in args ? { message: 'unknown arg' } : null };
+    },
+  };
+  await listingViews.countListingView('listing-10', oldClient, memoryStorage(), memoryStorage());
+  check('countListingView: migráció előtt token nélküli hívásra esik vissza', () => {
+    assert.equal(fallbackCalls.length, 2);
+    assert.deepEqual(fallbackCalls[1], { p_listing_id: 'listing-10' });
+  });
+}
+check('closed listing + views migráció: policy, dedupe tábla, nincs adattörlés', () => {
+  const sql = readFileSync(
+    join(root, 'supabase/migrations/20261217210000_closed_listing_visibility_views_rate_limit.sql'),
+    'utf8',
+  ).toLowerCase();
+  assert.ok(sql.includes("status in ('sold', 'ended')"));
+  assert.ok(sql.includes("coalesce(moderation_status, 'active') = 'active'"));
+  assert.ok(sql.includes('create table if not exists public.listing_view_events'));
+  assert.ok(sql.includes('primary key (listing_id, viewer_key, viewed_on)'));
+  assert.ok(sql.includes("md5(p_viewer_token)"), 'csak token-hash tárolódik');
+  assert.ok(sql.includes('p_viewer_token text default null'), 'visszafelé kompatibilis');
+  assert.ok(sql.includes('drop function if exists public.increment_listing_views(uuid)'));
+  assert.ok(sql.includes('revoke all on table public.listing_view_events from public, anon, authenticated'));
+  assert.ok(!sql.includes('delete from'), 'migráció nem törölhet adatot');
+  assert.ok(!sql.includes('drop table'), 'migráció nem dobhat táblát');
+  assert.ok(!sql.includes('drop column'), 'migráció nem dobhat oszlopot');
+});
+check('detail oldalak: banner, kontakt-rejtés, views helper bekötve', () => {
+  const listing = readFileSync(join(root, 'src/pages/ListingDetailPage.tsx'), 'utf8');
+  const auction = readFileSync(join(root, 'src/pages/AuctionDetailPage.tsx'), 'utf8');
+  for (const src of [listing, auction]) {
+    assert.ok(src.includes('closedListingBanner('));
+    assert.ok(src.includes('sanitizeListingContact('));
+    assert.ok(src.includes('countListingView('));
+    assert.ok(!src.includes("rpc('increment_listing_views'"), 'közvetlen RPC helyett helper');
+  }
+  assert.ok(listing.includes('shouldShowListingContact(listing.status, isOwner)'));
+  assert.ok(listing.includes('canToggleFavorite(listing.status, isOwner, isFavorited)'));
+});
+
+// ── pagination (szerveroldali lapozás) ────────────────────────────────────
+check('pageRange: oldalhatárok, negatív/tört bemenet levágva', () => {
+  assert.deepEqual(pagination.pageRange(0, 48), { from: 0, to: 47 });
+  assert.deepEqual(pagination.pageRange(48, 48), { from: 48, to: 95 });
+  assert.deepEqual(pagination.pageRange(30, 30), { from: 30, to: 59 });
+  assert.deepEqual(pagination.pageRange(-5, 48), { from: 0, to: 47 });
+  assert.deepEqual(pagination.pageRange(10.9, 0), { from: 10, to: 10 });
+});
+check('hasMorePages / remainingCount exact count alapján', () => {
+  assert.equal(pagination.hasMorePages(48, 100), true);
+  assert.equal(pagination.hasMorePages(100, 100), false);
+  assert.equal(pagination.hasMorePages(0, 0), false);
+  assert.equal(pagination.remainingCount(48, 100), 52);
+  assert.equal(pagination.remainingCount(120, 100), 0);
+});
+check('appendUniqueById: hozzáfűz duplikátum nélkül, sorrend marad', () => {
+  const prev = [{ id: 'a' }, { id: 'b' }];
+  const next = [{ id: 'b' }, { id: 'c' }, { id: 'c' }, { id: 'd' }];
+  assert.deepEqual(pagination.appendUniqueById(prev, next).map((r) => r.id), ['a', 'b', 'c', 'd']);
+  assert.equal(pagination.appendUniqueById(prev, [{ id: 'a' }]), prev);
+  assert.deepEqual(pagination.appendUniqueById([], next).map((r) => r.id), ['b', 'c', 'd']);
+});
+check('sanitizeSearchTerm / ilikeOrFilter: szűrő-injektálás kiszűrve', () => {
+  assert.equal(pagination.sanitizeSearchTerm('  méz  '), 'méz');
+  assert.equal(pagination.sanitizeSearchTerm('a%,b_(c)*\\"d'), 'a b c d');
+  assert.equal(pagination.sanitizeSearchTerm('%%%'), '');
+  assert.equal(
+    pagination.ilikeOrFilter(['title', 'location'], 'méz'),
+    'title.ilike.%méz%,location.ilike.%méz%',
+  );
+  assert.equal(pagination.ilikeOrFilter(['title'], '  '), '');
+  assert.equal(pagination.ilikeOrFilter([], 'méz'), '');
+  // A tisztított keresés nem tartalmazhat or() szintaxist törő karaktert.
+  const filter = pagination.ilikeOrFilter(['title'], 'x),status.eq.deleted--');
+  assert.ok(!filter.includes(')'), filter);
+});
+check('boundingBox: sugár körüli téglalap, pólusoknál levágva', () => {
+  const box = pagination.boundingBox(47.79, 18.74, 25);
+  assert.ok(box.minLat < 47.79 && box.maxLat > 47.79);
+  assert.ok(box.minLng < 18.74 && box.maxLng > 18.74);
+  // 25 km szélességi fokon ~0,22 fok; hosszúságban ennél több (cos miatt).
+  assert.ok(Math.abs((box.maxLat - box.minLat) - 2 * 25 / 111.32) < 1e-9);
+  assert.ok(box.maxLng - box.minLng > box.maxLat - box.minLat);
+  const pole = pagination.boundingBox(89.9, 0, 100);
+  assert.equal(pole.maxLat, 90);
+  assert.ok(pole.minLng >= -180 && pole.maxLng <= 180);
+});
+check('listaoldalak: nincs chunkos teljes betöltés, range + exact count van', () => {
+  for (const page of ['AuctionsPage', 'JobsPage', 'ProducersPage', 'LocalBusinessesPage', 'ShopsPage']) {
+    const src = readFileSync(join(root, `src/pages/${page}.tsx`), 'utf8');
+    assert.ok(!src.includes('FETCH_CHUNK'), `${page}: maradt FETCH_CHUNK teljes betöltés`);
+    assert.ok(src.includes("count: 'exact'"), `${page}: hiányzik exact count`);
+    assert.ok(src.includes('.range('), `${page}: hiányzik range lapozás`);
+    assert.ok(src.includes('appendUniqueById'), `${page}: hiányzik duplikátum-mentes hozzáfűzés`);
+  }
 });
 
 

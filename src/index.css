@@ -4176,3 +4176,54 @@ a[href="#piac-main"]:focus-visible{
   :focus-visible{outline:2px solid Highlight;outline-offset:2px}
   a[href="#piac-main"]:focus-visible{border:2px solid ButtonText;box-shadow:none}
 }
+
+/* ── Referenciakép záró vizuális kör (2026-12-17) ──
+   Elefántcsont #f7f1e7 · grafit #211d1a · bordó #7a1f2b · vonal #e3d5bd.
+   Csak felülírás: zöld/neon utility-maradványok aloldalakon
+   (emerald/teal/lime/green/cyan/sky/violet/purple/fuchsia/indigo),
+   fejléc-kereső kapszula, aloldal-szélesség a főoldalhoz igazítva. */
+.piac-page-content{max-width:1600px}
+@media(min-width:1024px){.piac-page-content{padding-left:2.5rem;padding-right:2.5rem}}
+.piac-page-content::before{background:radial-gradient(ellipse 80% 100% at 50% 0%,rgba(122,31,43,.05) 0%,transparent 70%)}
+header .piac-nav-search{border-radius:999px!important}
+[class*="text-emerald-"],[class*="text-teal-"],[class*="text-lime-"],
+[class*="text-green-"],[class*="text-cyan-"],[class*="text-sky-"],
+[class*="text-violet-"],[class*="text-purple-"],[class*="text-fuchsia-"],
+[class*="text-indigo-"]{color:#7a1f2b!important}
+[class*="bg-emerald-"],[class*="bg-teal-"],[class*="bg-lime-"],
+[class*="bg-green-"],[class*="bg-cyan-"],[class*="bg-sky-"],
+[class*="bg-violet-"],[class*="bg-purple-"],[class*="bg-fuchsia-"],
+[class*="bg-indigo-"]{background-color:#7a1f2b!important}
+[class][class*="bg-emerald-"][class*="/"],[class][class*="bg-teal-"][class*="/"],
+[class][class*="bg-lime-"][class*="/"],[class][class*="bg-green-"][class*="/"],
+[class][class*="bg-cyan-"][class*="/"],[class][class*="bg-sky-"][class*="/"],
+[class][class*="bg-violet-"][class*="/"],[class][class*="bg-purple-"][class*="/"],
+[class][class*="bg-fuchsia-"][class*="/"],[class][class*="bg-indigo-"][class*="/"]{
+  background-color:rgba(122,31,43,.09)!important}
+[class*="border-emerald-"],[class*="border-teal-"],[class*="border-lime-"],
+[class*="border-green-"],[class*="border-cyan-"],[class*="border-sky-"],
+[class*="border-violet-"],[class*="border-purple-"],[class*="border-fuchsia-"],
+[class*="border-indigo-"]{border-color:rgba(122,31,43,.35)!important}
+[class*="ring-emerald-"],[class*="ring-teal-"],[class*="ring-lime-"],
+[class*="ring-green-"],[class*="ring-cyan-"],[class*="ring-violet-"],
+[class*="ring-purple-"],[class*="ring-indigo-"]{--tw-ring-color:rgba(122,31,43,.4)!important}
+[class*="from-emerald-"],[class*="from-teal-"],[class*="from-lime-"],
+[class*="from-green-"],[class*="from-cyan-"],[class*="from-sky-"],
+[class*="from-violet-"],[class*="from-purple-"],[class*="from-indigo-"]{
+  --tw-gradient-from:#7a1f2b var(--tw-gradient-from-position)!important;
+  --tw-gradient-to:rgba(122,31,43,0) var(--tw-gradient-to-position)!important}
+[class*="via-emerald-"],[class*="via-teal-"],[class*="via-lime-"],
+[class*="via-green-"],[class*="via-cyan-"],[class*="via-violet-"],
+[class*="via-purple-"],[class*="via-indigo-"]{
+  --tw-gradient-via:#7a1f2b var(--tw-gradient-via-position)!important}
+[class*="to-emerald-"],[class*="to-teal-"],[class*="to-lime-"],
+[class*="to-green-"],[class*="to-cyan-"],[class*="to-sky-"],
+[class*="to-violet-"],[class*="to-purple-"],[class*="to-indigo-"]{
+  --tw-gradient-to:#5f1620 var(--tw-gradient-to-position)!important}
+[class*="shadow-emerald-"],[class*="shadow-teal-"],[class*="shadow-green-"],
+[class*="shadow-cyan-"],[class*="shadow-violet-"],[class*="shadow-purple-"]{
+  --tw-shadow-color:rgba(90,60,30,.25)!important}
+[class*="fill-emerald-"],[class*="fill-teal-"],[class*="fill-green-"]{fill:#7a1f2b!important}
+[class*="stroke-emerald-"],[class*="stroke-teal-"],[class*="stroke-green-"]{stroke:#7a1f2b!important}
+[class*="border-t-emerald-"],[class*="border-t-teal-"],[class*="border-t-green-"],
+[class*="border-t-cyan-"],[class*="border-t-violet-"]{border-top-color:#7a1f2b!important}

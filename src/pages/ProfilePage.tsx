@@ -162,7 +162,7 @@ export default function ProfilePage() {
     const [profileRes, listingsRes, badgeRes, ratingsRes, reviewsRes] = await Promise.all([
       fetchProfileRow(),
       supabase.from('listings').select(`*, seller:profiles(${PUBLIC_PROFILE_COLUMNS})`)
-        .eq('seller_id', profileId).neq('status', 'deleted').order('created_at', { ascending: false }),
+        .eq('seller_id', profileId).neq('status', 'deleted').order('created_at', { ascending: false }).limit(200),
       supabase.from('seller_badges').select('*').eq('seller_id', profileId).maybeSingle(),
       supabase.from('listing_ratings').select('*, rater:profiles(id, username, full_name, avatar_url)')
         .eq('rated_id', profileId).order('created_at', { ascending: false }).limit(20),
@@ -186,7 +186,7 @@ export default function ProfilePage() {
       const [favRes, savedRes, alertsRes] = await Promise.all([
         supabase
           .from('favorites').select('listing_id, created_at')
-          .eq('user_id', profileId).order('created_at', { ascending: false }),
+          .eq('user_id', profileId).order('created_at', { ascending: false }).limit(200),
         loadSavedSearches(user.id),
         loadPriceAlerts(user.id),
       ]);

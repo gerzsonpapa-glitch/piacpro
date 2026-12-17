@@ -449,7 +449,8 @@ function ThreadDetail({ thread: initialThread, categories, allThreads, onBack, o
       .from('forum_replies')
       .select('*, author:profiles!forum_replies_author_id_fkey(id, username, full_name, avatar_url)')
       .eq('thread_id', thread.id)
-      .order('created_at', { ascending: true });
+      .order('created_at', { ascending: true })
+      .limit(1000);
     const loaded = (data || []) as ForumReply[];
     setReplies(loaded);
     await loadReactions(loaded);

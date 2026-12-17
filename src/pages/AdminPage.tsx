@@ -628,8 +628,8 @@ export default function AdminPage() {
 
   async function loadPendingModeration() {
     const [jobRes, seekerRes] = await Promise.all([
-      supabase.from('jobs').select('*, poster:profiles(id, username, full_name, trust_level)').eq('moderation_status', 'pending').order('created_at', { ascending: false }),
-      supabase.from('job_seeker_ads').select('*, user:profiles(id, username, full_name, trust_level)').eq('moderation_status', 'pending').order('created_at', { ascending: false }),
+      supabase.from('jobs').select('*, poster:profiles(id, username, full_name, trust_level)').eq('moderation_status', 'pending').order('created_at', { ascending: false }).limit(200),
+      supabase.from('job_seeker_ads').select('*, user:profiles(id, username, full_name, trust_level)').eq('moderation_status', 'pending').order('created_at', { ascending: false }).limit(200),
     ]);
     setPendingJobs(jobRes.data || []);
     setPendingSeekers(seekerRes.data || []);

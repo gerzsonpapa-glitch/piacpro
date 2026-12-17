@@ -134,13 +134,13 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
           {/* Logo */}
           <button type="button" onClick={() => navigate('/')} aria-label="PiacPro főoldal" className="flex min-h-[44px] items-center rounded-xl hover:opacity-90 transition-opacity flex-shrink-0 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
-            <PiacLogo className="h-11 w-auto max-w-[132px] sm:h-12 sm:max-w-[148px] object-contain" />
+            <PiacLogo className="h-11 w-auto max-w-[132px] sm:h-12 sm:max-w-[148px] lg:h-14 lg:max-w-[190px] object-contain" />
           </button>
 
           {/* Kereső + gyors linkek — egy sor, mint a főoldalon */}
           <div className={`flex-1 min-w-0 mx-1 sm:mx-2 lg:mx-3 items-center gap-2 ${isHome ? 'hidden lg:flex' : wideNavCenter ? 'flex' : 'max-w-md hidden sm:flex'}`}>
             {path !== '/search' && (
-            <form role="search" onSubmit={handleSearch} className={`min-w-0 hidden md:block ${wideNavCenter ? 'flex-1 max-w-sm lg:max-w-md' : 'w-full'}`}>
+            <form role="search" onSubmit={handleSearch} className={`min-w-0 hidden md:block ${wideNavCenter ? 'flex-1 max-w-sm lg:max-w-xl' : 'w-full'}`}>
               <div className={`relative flex items-center rounded-2xl overflow-hidden transition-all duration-300 piac-nav-search ${isHome ? 'piac-nav-search-hero flex' : 'piac-nav-search-compact'}`}
                 style={{
                   background: '#fffdf8',
@@ -152,7 +152,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                   type="text"
                   value={searchQ}
                   onChange={e => setSearchQ(e.target.value)}
-                  placeholder={isHome ? 'Mit keresel?' : 'Keresés a hirdetések között…'}
+                  placeholder={isHome ? 'Mit keresel? Pl. kerámia, asztal, állás, méz…' : 'Keresés a hirdetések között…'}
                   aria-label="Keresés a hirdetések között"
                   data-piac-edit="nav.searchPlaceholder"
                   className={`w-full min-h-[44px] bg-transparent placeholder-[#6b5f52] focus:outline-none min-w-0 ${isHome ? 'pl-9 sm:pl-11 pr-24 sm:pr-28 py-2 sm:py-3 text-xs sm:text-sm' : 'pl-8 pr-3 py-2 text-xs'}`} style={{ color: '#211d1a', border: 'none' }}

@@ -161,7 +161,7 @@ export default function HomePageClean() {
         </span>
       </nav>
 
-      <section className="mx-auto grid w-full max-w-[1760px] items-start gap-10 px-4 pb-14 pt-10 sm:px-6 lg:grid-cols-[1.02fr_0.98fr] lg:px-10 lg:pt-14 xl:px-14"
+      <section className="mx-auto grid w-full max-w-[1760px] items-center gap-10 px-4 pb-12 pt-10 sm:px-6 lg:grid-cols-[1.02fr_0.98fr] lg:px-10 lg:pt-10 xl:px-14"
        >
         <div>
           <p className="flex items-center gap-3 text-[11px] font-bold uppercase sm:text-[13px]" style={{ color: BURGUNDY, letterSpacing: '0.18em' }}>
@@ -232,11 +232,11 @@ export default function HomePageClean() {
         </div>
 
         <div className="relative">
-          <div className="aspect-[16/10] overflow-hidden lg:aspect-[4/3]" style={{ borderRadius: 22, boxShadow: '0 30px 70px rgba(90,60,30,.22)', background: '#e9dcc3' }}>
+          <div className="aspect-[16/10] overflow-hidden lg:aspect-[16/9]" style={{ borderRadius: 22, boxShadow: '0 30px 70px rgba(90,60,30,.22)', background: '#e9dcc3' }}>
             {heroOk ? (
               <img src={HERO_IMAGE} width={1600} height={1067}
                 alt="Magyar kerámia kancsó, akácméz és friss paradicsom hímzett terítőn"
-                fetchPriority="high" decoding="async"
+                fetchPriority="high" loading="eager" decoding="async"
                 className="h-full w-full object-cover"
                 onError={() => setHeroOk(false)} />
             ) : (
@@ -270,41 +270,6 @@ export default function HomePageClean() {
         </div>
       </section>
 
-      <section className="mx-auto w-full max-w-[1760px] px-4 pb-4 pt-10 sm:px-6 lg:px-10 xl:px-14" aria-label="Közösségi hirdetések">
-        <SectionTitle action="Összes közösségi hirdetés" onAction={() => navigate('/search?type=community')}>
-          Közösségi sarok
-        </SectionTitle>
-        <p className="-mt-2 mb-5 max-w-2xl text-[15px]" style={{ color: '#6b5f52' }}>
-          Nem minden pénzről szól: adj oda ingyen, cserélj, kérj vagy ajánlj segítséget,
-          jelezd az elveszett kedvencet, vagy hirdess helyi eseményt.
-        </p>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          {COMMUNITY_TYPES.map((meta) => (
-            <div key={meta.type} className="flex flex-col rounded-3xl p-4" style={{ background: '#fffdf8', border: `1px solid ${LINE}` }}>
-              <span className="font-bold" style={{ fontFamily: SERIF, color: INK }}>{meta.label}</span>
-              <span className="mt-1 flex-1 text-[13px] leading-snug" style={{ color: '#6b5f52' }}>{meta.description}</span>
-              <span className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-sm font-bold">
-                <button type="button" onClick={() => navigate(`/search?type=${meta.type}`)} className="-ml-1 inline-flex min-h-[44px] items-center rounded-lg px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]" style={{ color: BURGUNDY, background: 'transparent' }}>
-                  Böngészem
-                </button>
-                <button type="button" onClick={() => navigate(`/create?type=${meta.type}`)} className="inline-flex min-h-[44px] items-center rounded-lg px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]" style={{ color: '#5f1620', background: 'transparent' }}>
-                  Feladom
-                </button>
-              </span>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="mx-auto w-full max-w-[1760px] px-4 pb-4 pt-6 sm:px-6 lg:px-10 xl:px-14" aria-label="Térképes keresés">
-        <MapSearch
-          listings={listings}
-          centerSettlement={near}
-          radiusKm={25}
-          onSelectSettlement={(name) => navigate(`/search?near=${encodeURIComponent(name)}&radius=25&view=map`)}
-        />
-      </section>
-
       <section className="mx-auto w-full max-w-[1760px] px-4 pb-4 pt-10 sm:px-6 lg:px-10 xl:px-14">
         <SectionTitle action="Összes hirdetés megtekintése" onAction={() => navigate('/search')}>
           Friss hirdetések
@@ -329,7 +294,7 @@ export default function HomePageClean() {
         )}
       </section>
 
-      <section className="mx-auto grid w-full max-w-[1760px] gap-5 px-4 pb-16 pt-10 sm:px-6 lg:px-10 xl:px-14 lg:grid-cols-3">
+      <section className="mx-auto grid w-full max-w-[1760px] gap-5 px-4 pb-4 pt-10 sm:px-6 lg:px-10 xl:px-14 lg:grid-cols-3">
         <div className="rounded-3xl p-5" style={{ background: '#fffdf8', border: `1px solid ${LINE}` }}>
           <div className="mb-4 flex items-start justify-between gap-3">
             <div>
@@ -453,6 +418,41 @@ export default function HomePageClean() {
           </div>
         </div>
       </section>
+      <section className="mx-auto w-full max-w-[1760px] px-4 pb-4 pt-10 sm:px-6 lg:px-10 xl:px-14" aria-label="Közösségi hirdetések">
+        <SectionTitle action="Összes közösségi hirdetés" onAction={() => navigate('/search?type=community')}>
+          Közösségi sarok
+        </SectionTitle>
+        <p className="-mt-2 mb-5 max-w-2xl text-[15px]" style={{ color: '#6b5f52' }}>
+          Nem minden pénzről szól: adj oda ingyen, cserélj, kérj vagy ajánlj segítséget,
+          jelezd az elveszett kedvencet, vagy hirdess helyi eseményt.
+        </p>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          {COMMUNITY_TYPES.map((meta) => (
+            <div key={meta.type} className="flex flex-col rounded-3xl p-4" style={{ background: '#fffdf8', border: `1px solid ${LINE}` }}>
+              <span className="font-bold" style={{ fontFamily: SERIF, color: INK }}>{meta.label}</span>
+              <span className="mt-1 flex-1 text-[13px] leading-snug" style={{ color: '#6b5f52' }}>{meta.description}</span>
+              <span className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-sm font-bold">
+                <button type="button" onClick={() => navigate(`/search?type=${meta.type}`)} className="-ml-1 inline-flex min-h-[44px] items-center rounded-lg px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]" style={{ color: BURGUNDY, background: 'transparent' }}>
+                  Böngészem
+                </button>
+                <button type="button" onClick={() => navigate(`/create?type=${meta.type}`)} className="inline-flex min-h-[44px] items-center rounded-lg px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]" style={{ color: '#5f1620', background: 'transparent' }}>
+                  Feladom
+                </button>
+              </span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="mx-auto w-full max-w-[1760px] px-4 pb-16 pt-6 sm:px-6 lg:px-10 xl:px-14" aria-label="Térképes keresés">
+        <MapSearch
+          listings={listings}
+          centerSettlement={near}
+          radiusKm={25}
+          onSelectSettlement={(name) => navigate(`/search?near=${encodeURIComponent(name)}&radius=25&view=map`)}
+        />
+      </section>
+
     </div>
   );
 }

@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { appendUniqueById, boundingBox, hasMorePages, ilikeOrFilter, pageRange, remainingCount, sanitizeSearchTerm } from '../lib/pagination';
 import { supabase } from '../lib/supabase';
 import { useRouter } from '../lib/router';
 import { useAuth } from '../contexts/AuthContext';
@@ -11,13 +12,19 @@ import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
 
 type GeoState = 'idle' | 'loading' | 'granted' | 'denied' | 'unsupported';
 
-// A keresés (név/helyszín/terméknév), a kategória- és távolságszűrés
-// a teljes halmazon számolódik, ezért range()-chunkonként minden
-// termelőt betöltünk — korlátlan lekérdezésnél a PostgREST
-// alapértelmezett sorkorlátja némán elrejtené a többit. A
-// megjelenítés lapozott (load more).
-const FETCH_CHUNK = 500;
+// Szerveroldali lapozás: oldalanként PAGE_SIZE sor + exact count.
+// Elérhető/jóváhagyott szűrő és név/helyszín keresés szerveren fut.
+// Két szűrő nem fejezhető ki egyetlen PostgREST lekérdezésben (OR a
+// termelő saját kategóriája és a terméke kategóriája / terméknév között,
+// RPC/view nélkül): ezekhez előbb korlátozott számú termelő-id-t kérünk
+// a producer_products táblából, és id.in.(...) ággal OR-oljuk a fő
+// lekérdezésbe. Korlát: legfeljebb PRODUCT_MATCH_ID_CAP termelő
+// termék-egyezése számít bele (a saját kategória/név egyezés korlátlan).
+// A közeli nézet befoglaló téglalappal szűr szerveren, a pontos
+// távolságot a korlátozott (NEARBY_CAP) halmazon számoljuk kliensen.
 const PAGE_SIZE = 48;
+const PRODUCT_MATCH_ID_CAP = 100;
+const NEARBY_CAP = 200;
 
 function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number) {
   const R = 6371;
@@ -132,13 +139,23 @@ export default function ProducersPage() {
   const { showToast } = useNotification();
   const [producers, setProducers] = useState<Producer[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [loadError, setLoadError] = useState(false);
+  const [loadMoreError, setLoadMoreError] = useState(false);
+  const [totalCount, setTotalCount] = useState(0);
+  const [fetchedCount, setFetchedCount] = useState(0);
+  const [allCount, setAllCount] = useState<number | null>(null);
+  const [nearby, setNearby] = useState<Array<Producer & { distKm: number }>>([]);
+  const [nearbyHasCoords, setNearbyHasCoords] = useState(0);
+  const [nearbyLoading, setNearbyLoading] = useState(false);
+  const [nearbyVisible, setNearbyVisible] = useState(PAGE_SIZE);
+  const requestSeq = useRef(0);
+  const nearbySeq = useRef(0);
   const [search, setSearch] = useState('');
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<'grid' | 'map'>('grid');
   const [filterAvailable, setFilterAvailable] = useState(false);
   const [filterVerified, setFilterVerified] = useState(false);
-  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [geoState, setGeoState] = useState<GeoState>('idle');
   const [userCoords, setUserCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [radiusKm, setRadiusKm] = useState(25);
@@ -156,36 +173,145 @@ export default function ProducersPage() {
     );
   }
 
+  // Szűrőváltáskor az első oldalról indulunk (keresés debounce-szal).
   useEffect(() => {
-    fetchProducers();
+    const t = setTimeout(() => fetchProducers(0), search ? 300 : 0);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search, activeCategory, filterAvailable, filterVerified]);
+
+  useEffect(() => {
+    supabase.from('producers').select('id', { count: 'exact', head: true })
+      .then(({ count, error }) => { if (!error) setAllCount(count ?? 0); });
   }, []);
 
-  // Szűrőváltáskor az első oldalról indul a megjelenítés.
-  useEffect(() => { setVisibleCount(PAGE_SIZE); }, [search, activeCategory, filterAvailable, filterVerified, radiusKm]);
+  // Közeli nézet: csak térkép módban, megadott koordinátával töltünk.
+  useEffect(() => {
+    if (viewMode === 'map' && geoState === 'granted' && userCoords) fetchNearby();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [viewMode, geoState, userCoords, radiusKm, search, activeCategory, filterAvailable, filterVerified]);
 
-  async function fetchProducers() {
-    setLoading(true);
-    setLoadError(false);
-    const rows: Producer[] = [];
-    for (let from = 0; ; from += FETCH_CHUNK) {
-      const { data, error } = await supabase
-        .from('producers')
-        .select('*, products:producer_products(id, name, category_tag, is_available, price, unit, is_fresh_harvest)')
-        .order('is_verified', { ascending: false })
-        // nullsFirst:false — értékelés nélküli termelő ne kerüljön előre.
-        .order('avg_rating', { ascending: false, nullsFirst: false })
-        .order('id', { ascending: true })
-        .range(from, from + FETCH_CHUNK - 1);
-      if (error) {
-        setLoadError(true);
-        setLoading(false);
-        return;
-      }
-      rows.push(...((data ?? []) as Producer[]));
-      if (!data || data.length < FETCH_CHUNK) break;
+  // Termék-egyezéses termelő-id-k (korlátozott): keresésnél terméknév,
+  // kategóriánál termék-kategória alapján. null = lekérdezési hiba.
+  async function productMatchIds(): Promise<{ searchIds: string[]; categoryIds: string[] } | null> {
+    const term = sanitizeSearchTerm(search);
+    const fetchIds = async (apply: (q: any) => any): Promise<string[] | null> => {
+      const { data, error } = await apply(
+        supabase.from('producer_products').select('producer_id'),
+      ).limit(PRODUCT_MATCH_ID_CAP * 3);
+      if (error) return null;
+      return [...new Set(((data || []) as any[]).map((r) => r.producer_id).filter(Boolean))]
+        .slice(0, PRODUCT_MATCH_ID_CAP);
+    };
+    const searchIds = term
+      ? await fetchIds((q) => q.ilike('name', `%${term}%`))
+      : [];
+    if (searchIds === null) return null;
+    const categoryIds = activeCategory
+      ? await fetchIds((q) => q.eq('category_tag', activeCategory))
+      : [];
+    if (categoryIds === null) return null;
+    return { searchIds, categoryIds };
+  }
+
+  function applyProducerFilters(query: any, match: { searchIds: string[]; categoryIds: string[] }) {
+    let q = query;
+    if (filterAvailable) q = q.eq('is_available_today', true);
+    if (filterVerified) q = q.eq('is_verified', true);
+    const term = sanitizeSearchTerm(search);
+    if (term) {
+      const branches = [ilikeOrFilter(['name', 'location'], term)];
+      if (match.searchIds.length) branches.push(`id.in.(${match.searchIds.join(',')})`);
+      q = q.or(branches.join(','));
     }
-    setProducers(rows);
-    setLoading(false);
+    if (activeCategory) {
+      const branches = [`categories.cs.{${activeCategory}}`];
+      if (match.categoryIds.length) branches.push(`id.in.(${match.categoryIds.join(',')})`);
+      q = q.or(branches.join(','));
+    }
+    return q;
+  }
+
+  function producerListQuery(match: { searchIds: string[]; categoryIds: string[] }) {
+    return applyProducerFilters(
+      supabase.from('producers')
+        .select('*, products:producer_products(id, name, category_tag, is_available, price, unit, is_fresh_harvest)', { count: 'exact' }),
+      match,
+    )
+      .order('is_verified', { ascending: false })
+      // nullsFirst:false — értékelés nélküli termelő ne kerüljön előre.
+      .order('avg_rating', { ascending: false, nullsFirst: false })
+      .order('id', { ascending: true })
+      // Kártyán csak mintatermékek kellenek, ne jöjjön az összes termék.
+      .limit(4, { referencedTable: 'products' });
+  }
+
+  /** offset=0: első oldal (szűrőváltás); offset>0: következő oldal hozzáfűzése. */
+  const fetchProducers = useCallback(async (offset = 0) => {
+    const seq = ++requestSeq.current;
+    const append = offset > 0;
+    if (append) { setLoadingMore(true); setLoadMoreError(false); }
+    else setLoading(true);
+    const match = await productMatchIds();
+    if (seq !== requestSeq.current) return;
+    if (!match) {
+      if (append) setLoadMoreError(true);
+      else { setLoadError(true); setProducers([]); setTotalCount(0); setFetchedCount(0); }
+      setLoading(false); setLoadingMore(false);
+      return;
+    }
+    const { from, to } = pageRange(offset, PAGE_SIZE);
+    const { data, error, count } = await producerListQuery(match).range(from, to);
+    if (seq !== requestSeq.current) return; // elavult válasz
+    if (error) {
+      if (append) setLoadMoreError(true);
+      else { setLoadError(true); setProducers([]); setTotalCount(0); setFetchedCount(0); }
+      setLoading(false); setLoadingMore(false);
+      return;
+    }
+    const rows = (data ?? []) as Producer[];
+    setLoadError(false);
+    setTotalCount(count ?? offset + rows.length);
+    setFetchedCount(offset + rows.length);
+    setProducers((prev) => (append ? appendUniqueById(prev, rows) : rows));
+    setLoading(false); setLoadingMore(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search, activeCategory, filterAvailable, filterVerified]);
+
+  // Közeli termelők: befoglaló téglalap szerveroldalon, pontos távolság
+  // és sugár-szűrés a korlátozott halmazon kliensen.
+  async function fetchNearby() {
+    if (!userCoords) return;
+    const seq = ++nearbySeq.current;
+    setNearbyLoading(true);
+    setNearbyVisible(PAGE_SIZE);
+    const match = await productMatchIds();
+    if (seq !== nearbySeq.current) return;
+    if (!match) { setNearby([]); setNearbyHasCoords(0); setNearbyLoading(false); return; }
+    const box = boundingBox(userCoords.lat, userCoords.lng, radiusKm);
+    let nearbyQuery = producerListQuery(match)
+      .gte('lat', box.minLat).lte('lat', box.maxLat)
+      .gte('lng', box.minLng).lte('lng', box.maxLng);
+    if (user) nearbyQuery = nearbyQuery.neq('user_id', user.id);
+    let coordsQuery = applyProducerFilters(
+      supabase.from('producers').select('id', { count: 'exact', head: true }),
+      match,
+    ).not('lat', 'is', null).not('lng', 'is', null);
+    if (user) coordsQuery = coordsQuery.neq('user_id', user.id);
+    const [{ data, error }, { count: coordsCount }] = await Promise.all([
+      nearbyQuery.range(0, NEARBY_CAP - 1),
+      coordsQuery,
+    ]);
+    if (seq !== nearbySeq.current) return;
+    setNearbyHasCoords(coordsCount ?? 0);
+    if (error) { setNearby([]); setNearbyLoading(false); return; }
+    const withDist = ((data ?? []) as Producer[])
+      .filter((prod) => prod.lat && prod.lng)
+      .map((prod) => ({ ...prod, distKm: haversineKm(userCoords.lat, userCoords.lng, prod.lat!, prod.lng!) }))
+      .filter((prod) => prod.distKm <= radiusKm)
+      .sort((a, b) => a.distKm - b.distKm);
+    setNearby(withDist);
+    setNearbyLoading(false);
   }
 
   async function startChat(producer: Producer) {
@@ -212,18 +338,8 @@ export default function ProducersPage() {
     }
   }
 
-  const filtered = producers.filter((p) => {
-    const q = search.trim().toLowerCase();
-    if (q && !(p.name || '').toLowerCase().includes(q) && !(p.location || '').toLowerCase().includes(q) && !(p.products ?? []).some((prod) => (prod.name || '').toLowerCase().includes(q))) return false;
-    // Kategória a termelő saját jelölése VAGY bármely termékének
-    // kategóriája alapján is talál (a kulcsok közösek).
-    if (activeCategory &&
-        !(p.categories ?? []).includes(activeCategory) &&
-        !(p.products ?? []).some((prod) => prod.category_tag === activeCategory)) return false;
-    if (filterAvailable && !p.is_available_today) return false;
-    if (filterVerified && !p.is_verified) return false;
-    return true;
-  });
+  const filtered = producers;
+  const hasMore = hasMorePages(fetchedCount, totalCount);
 
   return (
     <div className="max-w-6xl mx-auto space-y-8">
@@ -231,7 +347,7 @@ export default function ProducersPage() {
         zoneId="producers"
         title="Termelők"
         subtitle="Helyi termelők és termékeik egy helyen"
-        meta={[{ label: 'termelő', value: producers.length }]}
+        meta={[{ label: 'termelő', value: allCount ?? '…' }]}
         showLiveCount={false}
         actions={
           <button
@@ -380,12 +496,7 @@ export default function ProducersPage() {
 
           {/* Granted — show nearby producers */}
           {geoState === 'granted' && userCoords && (() => {
-            const withDist = filtered
-              .filter((p) => p.lat && p.lng && p.user_id !== user?.id)
-              .map((p) => ({ ...p, distKm: haversineKm(userCoords.lat, userCoords.lng, p.lat!, p.lng!) }))
-              .sort((a, b) => a.distKm - b.distKm);
-            const nearby = withDist.filter((p) => p.distKm <= radiusKm);
-            const hasCoords = filtered.filter((p) => p.lat && p.lng && p.user_id !== user?.id).length;
+            const hasCoords = nearbyHasCoords;
 
             return (
               <div className="p-5 space-y-5">
@@ -416,7 +527,9 @@ export default function ProducersPage() {
                   </div>
                 </div>
 
-                {hasCoords === 0 ? (
+                {nearbyLoading ? (
+                  <p role="status" className="py-10 text-center text-sm text-zinc-500">Közeli termelők betöltése…</p>
+                ) : hasCoords === 0 ? (
                   <div className="py-10 text-center space-y-2">
                     <MapPin className="w-8 h-8 text-zinc-700 mx-auto" />
                     <p className="text-sm text-zinc-500">Még egyetlen termelőnek sincs rögzített koordinátája.</p>
@@ -429,7 +542,7 @@ export default function ProducersPage() {
                   </div>
                 ) : (
                   <div className="space-y-2">
-                    {nearby.slice(0, visibleCount).map((p) => (
+                    {nearby.slice(0, nearbyVisible).map((p) => (
                       <button
                         key={p.id}
                         onClick={() => navigate(`/producers/${p.id}`)}
@@ -457,10 +570,10 @@ export default function ProducersPage() {
                         <ChevronRight className="w-4 h-4 text-zinc-600 group-hover:text-[#7a1f2b] transition-colors flex-shrink-0" />
                       </button>
                     ))}
-                    {nearby.length > visibleCount && (
+                    {nearby.length > nearbyVisible && (
                       <div className="pt-2 text-center">
-                        <button type="button" onClick={() => setVisibleCount((c) => c + PAGE_SIZE)} className="rounded-full bg-[#7a1f2b] px-6 py-3 text-sm font-bold text-white">
-                          További termelők ({nearby.length - visibleCount} maradt)
+                        <button type="button" onClick={() => setNearbyVisible((c) => c + PAGE_SIZE)} className="rounded-full bg-[#7a1f2b] px-6 py-3 text-sm font-bold text-white">
+                          További termelők ({nearby.length - nearbyVisible} maradt)
                         </button>
                       </div>
                     )}
@@ -486,7 +599,7 @@ export default function ProducersPage() {
               <div className="mx-auto flex justify-center"><PiacLogo variant="icon" alt="" className="h-14 w-14 rounded-2xl object-cover" /></div>
               <p className="text-zinc-400 font-medium">Nem sikerült betölteni a termelőket</p>
               <p className="text-zinc-600 text-sm">Ez betöltési hiba, nem azt jelenti, hogy nincs termelő.</p>
-              <button onClick={fetchProducers} className="glass-pill-active px-5 py-2.5 rounded-xl text-sm font-semibold">Újrapróbálom</button>
+              <button onClick={() => fetchProducers(0)} className="glass-pill-active px-5 py-2.5 rounded-xl text-sm font-semibold">Újrapróbálom</button>
             </div>
           ) : filtered.length === 0 ? (
             <div className="glass rounded-3xl p-8 sm:p-12 text-center space-y-3">
@@ -498,14 +611,17 @@ export default function ProducersPage() {
           ) : (
             <>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                {filtered.slice(0, visibleCount).map((p) => (
+                {filtered.map((p) => (
                   <ProducerCard key={p.id} producer={p} onChat={() => startChat(p)} />
                 ))}
               </div>
-              {filtered.length > visibleCount && (
+              {loadMoreError && (
+                <p role="alert" className="mt-6 text-center text-sm text-[#7a1f2b]">A további termelők betöltése nem sikerült — próbáld újra a gombbal.</p>
+              )}
+              {hasMore && (
                 <div className="mt-6 text-center">
-                  <button type="button" onClick={() => setVisibleCount((c) => c + PAGE_SIZE)} className="rounded-full bg-[#7a1f2b] px-6 py-3 text-sm font-bold text-white">
-                    További termelők ({filtered.length - visibleCount} maradt)
+                  <button type="button" disabled={loadingMore} onClick={() => fetchProducers(fetchedCount)} className="rounded-full bg-[#7a1f2b] px-6 py-3 text-sm font-bold text-white disabled:opacity-60">
+                    {loadingMore ? 'Betöltés…' : `További termelők (${remainingCount(fetchedCount, totalCount)} maradt)`}
                   </button>
                 </div>
               )}

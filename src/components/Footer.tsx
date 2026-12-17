@@ -252,7 +252,7 @@ export default function Footer() {
           {/* Brand */}
           <div className="col-span-2 sm:col-span-1">
             <Link to="/" onClick={closeGuide} aria-label="PiacPro főoldal" className="mb-3 inline-block rounded-xl hover:opacity-80 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
-              <PiacLogo alt="" loading="lazy" className="h-20 w-auto max-w-[190px] object-contain" />
+              <PiacLogo alt="" loading="lazy" className="h-14 w-auto max-w-[170px] object-contain" />
             </Link>
             <PiacEditable editKey="footer.tagline" as="p" className="text-[#6b5f52] text-sm leading-relaxed">
               {config.footer.tagline}
