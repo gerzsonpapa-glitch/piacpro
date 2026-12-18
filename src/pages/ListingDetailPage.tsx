@@ -622,6 +622,7 @@ export default function ListingDetailPage() {
                       className="absolute right-2 sm:right-3 top-1/2 -translate-y-1/2 w-11 h-11 shrink-0 bg-black/55 backdrop-blur rounded-full flex items-center justify-center text-white shadow-lg hover:bg-black/75 active:scale-95 touch-manipulation transition z-20">
                       <ChevronRight className="w-5 h-5 text-white" />
                     </button>
+                    <div aria-live="polite" className="absolute bottom-3 right-3 z-20 rounded-full bg-black/65 px-2.5 py-1 text-xs font-bold text-white">{currentImage + 1} / {images.length}</div>
                     <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5 z-10">
                       {images.map((_, i) => (
                         <button key={i} type="button" aria-label={`${i + 1}. kép`} aria-current={i === currentImage} onClick={() => setCurrentImage(i)}

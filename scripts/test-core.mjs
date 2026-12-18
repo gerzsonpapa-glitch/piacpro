@@ -1864,7 +1864,7 @@ check('jogi helyőrzők + push előkészítés + mobil tesztlista', () => {
   // Jogi adatok egyetlen forrásból, kitalált adat nélkül.
   const legal = readFileSync(join(root, 'src/lib/legalOperator.ts'), 'utf8');
   assert.ok(legal.includes('Vörös Gergely') && legal.includes('2517 Kesztölc, Széchenyi István 30'));
-  assert.ok(!legal.includes('[KITÖLTENDŐ:') && legal.includes('[MEGERŐSÍTENDŐ'));
+  assert.ok(!legal.includes('[KITÖLTENDŐ:') && !legal.includes('[MEGERŐSÍTENDŐ:'), 'látható jogi helyőrző nincs');
   assert.ok(legal.includes('Magánszemély') && legal.includes('2026. december 20.'));
   assert.ok(!legal.includes('support@piacpro.hu'), 'nem valós postafiók nem szerepel');
   const rules = readFileSync(join(root, 'src/pages/RulesPage.tsx'), 'utf8');

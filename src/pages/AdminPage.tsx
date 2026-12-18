@@ -943,8 +943,8 @@ export default function AdminPage() {
     { id: 'producers', label: 'Termelők', icon: Leaf, badge: pendingProducerApps.length || undefined },
     { id: 'businesses', label: 'Helyi vállalkozások', icon: Building2, badge: businessApps.filter((app) => app.status === 'pending').length || undefined },
     { id: 'moderation', label: 'Moderáció', icon: ShieldCheck, badge: (pendingJobs.length + pendingSeekers.length) || undefined },
-    { id: 'bugreports', label: 'Hibajelentések', icon: Bug, badge: bugReports.filter((r) => r.status === 'open').length || undefined },
-    { id: 'feedback', label: 'Visszajelzések / Ötletfal', icon: MessageCircle, badge: feedbackItems.filter((f) => f.status === 'new').length || undefined },
+    { id: 'bugreports', label: 'Hibajelentések', icon: Bug, badge: bugReports.length + feedbackItems.filter((f) => (f.category || f.type) === 'bug').length || undefined },
+    { id: 'feedback', label: 'Visszajelzések / Ötletfal', icon: MessageCircle, badge: feedbackItems.length || undefined },
     ...(isDeveloper ? [{ id: 'developer' as const, label: 'Weboldal szerkesztő', icon: Code2 }] : []),
   ];
 

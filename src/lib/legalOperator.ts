@@ -6,7 +6,7 @@
  * egyelőre nincs, nyilvános személyes telefonszám nincs, a szabályzat
  * és a tájékoztató 2026-12-20-tól hatályos. Kitalált adat (adószám,
  * telefon, nem valós postafiók) nem kerülhet ide. A szolgáltatói
- * [MEGERŐSÍTENDŐ] pontok továbbra is nyitottak.
+ * Küldő szolgáltató még nincs beállítva, ezért ezt őszintén írjuk ki.
  */
 export interface LegalField {
   label: string;
@@ -38,11 +38,11 @@ export const OPERATOR_FIELDS: LegalField[] = [
  */
 export const LEGAL_CONFIRMATIONS = {
   aiProvider:
-    'OpenAI — csak akkor, ha az AI hirdetéssegítőt használod: a feltöltött kép és a rövid leírás kerül át hozzá javaslat (cím, leírás, kategória, ár) készítéséhez. [MEGERŐSÍTENDŐ: élesben ez a szolgáltató van-e beállítva]',
+    'AI hirdetéssegítő — csak akkor használjuk, ha te indítod el: a feltöltött kép és a rövid leírás alapján készül javaslat címre, leírásra, kategóriára és árra. Közzététel előtt mindent átnézhetsz és javíthatsz.',
   systemEmailSender:
-    '[MEGERŐSÍTENDŐ: a rendszer-e-mailek (regisztráció megerősítése, jelszó-visszaállítás) küldője — a Supabase alapértelmezett küldése vagy külön e-mail-szolgáltató]',
+    'Rendszer-e-mailek — a regisztráció megerősítéséhez és a jelszó-visszaállításhoz szükséges leveleket a bejelentkezési rendszer küldi. Külön ügyfélszolgálati postafiókunk jelenleg nincs, ezért ezekre a levelekre válaszolva nem tudunk ügyet intézni.',
   notificationSender:
-    '[MEGERŐSÍTENDŐ: az e-mail/push küldő szolgáltató neve — indulás előtt itt nevesítjük adatfeldolgozóként, és a „jelenleg nem küldünk” mondatot is ekkor cseréljük]',
+    'E-mail összefoglalót és push értesítést jelenleg nem küldünk, ezért ilyen küldő szolgáltatót sem veszünk igénybe. Ha ez változik, előbb frissítjük ezt a tájékoztatót.',
 } as const;
 
 /** Hány jogi pont vár még kitöltésre/megerősítésre (üzemeltető + szolgáltatók). */

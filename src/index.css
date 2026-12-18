@@ -4336,3 +4336,20 @@ body.piac-chat-open .piac-floating-pwa { display: none !important; }
 @media(prefers-reduced-motion:reduce){
   .piac-floating-feedback,.piac-floating-bell{transition:none}
 }
+
+
+/* Élő hibák záró javítása (2026-12-18) */
+html,body{background:#f7f1e7!important;color:#211d1a}
+body::before,body::after{pointer-events:none}
+footer{padding-bottom:calc(7rem + env(safe-area-inset-bottom,0px))!important}
+@media(max-width:767px){
+  main{padding-bottom:7rem}
+  .piac-floating-feedback,.piac-floating-bell{opacity:.78;left:.35rem!important}
+  .piac-floating-feedback:active,.piac-floating-bell:active{opacity:1}
+  .home-header-quick-nav{padding-right:3.5rem;scrollbar-width:none}
+  .piac-dev-top-bar--collapsed{top:calc(7.25rem + env(safe-area-inset-top,0px))!important;right:.35rem!important}
+}
+[data-world-zone='admin'] .glass,[data-world-zone='admin'] .glass-strong,[data-world-zone='admin'] .glass-subtle{
+  background:#fffdf8!important;color:#211d1a!important;border:1px solid #e3d5bd!important;box-shadow:0 10px 30px rgba(90,60,30,.08)!important;backdrop-filter:none!important}
+[data-world-zone='admin'] .text-zinc-100,[data-world-zone='admin'] .text-zinc-200,[data-world-zone='admin'] .text-zinc-300{color:#211d1a!important}
+[data-world-zone='admin'] .text-zinc-400,[data-world-zone='admin'] .text-zinc-500{color:#5c5145!important}
