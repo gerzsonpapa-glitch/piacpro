@@ -1,4 +1,7 @@
 -- PiacPro vendég oszlopjogok és SELECT policy szigorítás.
+-- guarded-existing-columns-v2: minden tábla/oszlop/függvény hivatkozás
+-- őrzött; hiányzó élő oszlop (profiles/categories/listings esetén is)
+-- egyszerűen kimarad, nem okoz 42703 hibát.
 -- Idempotens, adatot nem töröl. Csak külön jóváhagyással futtatandó.
 -- A kliens explicit oszloplistákat kér; ez a migráció adatbázis-szinten is
 -- lezárja a kapcsolati oszlopokat vendég (anon) elől, és explicit SELECT
@@ -17,8 +20,10 @@ begin
       -- (pl. lat/lng vagy latitude/longitude, hiányzó rank/trust mezők),
       -- ezért itt is csak a ténylegesen létező oszlop kap jogot (lásd lent
       -- az information_schema szűrést). Kapcsolati/jogosultsági oszlop
-      -- (phone, contact_email, contact_phone, settlement, is_admin stb.)
-      -- szándékosan egyik listában sincs: azokat csak RPC adhatja vissza.
+      -- (phone, contact_email, contact_phone, is_admin stb.) szándékosan
+      -- nincs a nyilvános listákban. A listings/local_businesses
+      -- settlement mezője a hirdetés/vállalkozás nyilvános települése;
+      -- a profiles settlement mezője viszont nincs a listában.
       ('profiles',
        'id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at',
        ''),
@@ -60,11 +65,19 @@ begin
     execute format('alter table public.%I enable row level security', spec.tbl);
     execute format('revoke select on public.%I from public, anon, authenticated', spec.tbl);
 
+    -- Őrzött grant: a kívánt lista és a tényleges élő oszlopok metszete.
+    -- A tiltólista második védelmi vonal arra az esetre is, ha egy későbbi
+    -- szerkesztés kapcsolati/jogosultsági oszlopot tenne a listába.
     select string_agg(quote_ident(column_name), ',')
       into cols
       from information_schema.columns
      where table_schema = 'public' and table_name = spec.tbl
-       and column_name = any (string_to_array(spec.public_cols, ','));
+       and column_name = any (string_to_array(spec.public_cols, ','))
+       and column_name not in (
+         'phone', 'contact_phone', 'contact_email',
+         'is_admin', 'is_super_admin', 'ai_access',
+         'settlement_visible', 'is_banned'
+       );
     if cols is not null then
       execute format('grant select (%s) on public.%I to anon, authenticated', cols, spec.tbl);
     end if;
@@ -74,7 +87,8 @@ begin
         into contact_cols
         from information_schema.columns
        where table_schema = 'public' and table_name = spec.tbl
-         and column_name = any (string_to_array(spec.contact, ','));
+         and column_name = any (string_to_array(spec.contact, ','))
+         and column_name in ('contact_email', 'contact_phone');
       if contact_cols is not null then
         -- Kapcsolati adat csak bejelentkezett felhasználónak, vendégnek nem.
         execute format('grant select (%s) on public.%I to authenticated', contact_cols, spec.tbl);
@@ -107,6 +121,7 @@ declare
   has_status boolean;
   has_moderation boolean;
   has_seller boolean;
+  has_auth_uid boolean;
   has_is_admin boolean;
   public_clause text;
   clauses text[] := '{}';
@@ -115,29 +130,43 @@ begin
     return;
   end if;
   select
-    bool_or(column_name = 'status'),
-    bool_or(column_name = 'moderation_status'),
-    bool_or(column_name = 'seller_id')
+    coalesce(bool_or(column_name = 'status'), false),
+    coalesce(bool_or(column_name = 'moderation_status'), false),
+    coalesce(bool_or(column_name = 'seller_id' and data_type = 'uuid'), false)
     into has_status, has_moderation, has_seller
     from information_schema.columns
    where table_schema = 'public' and table_name = 'listings';
-  has_is_admin := to_regprocedure('public.is_admin()') is not null;
+  -- Függvényt is csak akkor használunk, ha létezik és a várt típust adja.
+  select exists (
+    select 1
+      from pg_proc p
+      join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'auth' and p.proname = 'uid'
+       and p.pronargs = 0 and p.prorettype = 'uuid'::regtype
+  ) into has_auth_uid;
+  select exists (
+    select 1
+      from pg_proc p
+      join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'public' and p.proname = 'is_admin'
+       and p.pronargs = 0 and p.prorettype = 'boolean'::regtype
+  ) into has_is_admin;
 
   -- Csak létező oszlopra/függvényre hivatkozunk: az élő sémában bármelyik
   -- hiányozhat, ilyenkor az adott feltétel egyszerűen kimarad, a migráció
   -- nem bukik el oszlopnév-hibával.
   if has_status and has_moderation then
-    public_clause := '(status in (''active'',''sold'',''ended'')'
-      || ' and coalesce(moderation_status, ''active'') = ''active'')';
+    public_clause := '(status::text in (''active'',''sold'',''ended'')'
+      || ' and coalesce(moderation_status::text, ''active'') = ''active'')';
   elsif has_status then
-    public_clause := '(status in (''active'',''sold'',''ended''))';
+    public_clause := '(status::text in (''active'',''sold'',''ended''))';
   elsif has_moderation then
-    public_clause := '(coalesce(moderation_status, ''active'') = ''active'')';
+    public_clause := '(coalesce(moderation_status::text, ''active'') = ''active'')';
   end if;
   if public_clause is not null then
     clauses := clauses || public_clause;
   end if;
-  if has_seller then
+  if has_seller and has_auth_uid then
     clauses := clauses || '(seller_id = (select auth.uid()))';
   end if;
   if has_is_admin then

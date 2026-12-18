@@ -1542,4 +1542,33 @@ check('vendég oldalak: nincs select(*), egy kereső, álláslista teljes széle
   }
 });
 
+check('vendég migráció: csak őrzött, létező oszlopokra ad grantot', () => {
+  const sql = readFileSync(
+    join(root, 'supabase/migrations/20261218060000_guest_column_grants.sql'),
+    'utf8',
+  );
+  assert.ok(sql.includes('guarded-existing-columns-v2'));
+  for (const table of ['profiles', 'categories', 'listings']) {
+    assert.ok(sql.includes(`('${table}',`), `${table} spec hiányzik`);
+  }
+  // Régi élő-séma nevek sehol nem szerepelhetnek, őrizetlenül sem.
+  for (const stale of [
+    'display_name', 'rating_avg', 'seller_rating', 'seller_review_count',
+    'phone_number', 'seller_phone',
+  ]) {
+    assert.ok(!sql.includes(stale), `régi oszlopnév maradt: ${stale}`);
+  }
+  // Minden oszlopgrant dinamikus: a kívánt lista és az information_schema
+  // szerint ténylegesen létező oszlopok metszetéből épül.
+  assert.ok((sql.match(/from information_schema\.columns/g) || []).length >= 3);
+  assert.ok(sql.includes("column_name = any (string_to_array(spec.public_cols, ','))"));
+  assert.ok(sql.includes("column_name = any (string_to_array(spec.contact, ','))"));
+  for (const grant of sql.match(/grant select \([^)]*\)/g) || []) {
+    assert.equal(grant, 'grant select (%s)', `statikus oszlopgrant: ${grant}`);
+  }
+  assert.ok(sql.includes("to_regclass('public.' || spec.tbl) is null"));
+  assert.ok(sql.includes("n.nspname = 'auth' and p.proname = 'uid'"));
+  assert.ok(sql.includes("n.nspname = 'public' and p.proname = 'is_admin'"));
+});
+
 console.log(`\n${passed} teszt rendben.`);
