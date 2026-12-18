@@ -219,7 +219,7 @@ export default function CreateListingPage() {
     const keywords: Record<string, string[]> = {
       elektronika: ['electronics', 'elektronika'],
       'szamitogep': ['computer', 'it', 'electronics'],
-      butor: ['furniture', 'home', 'butor'],
+      butor: ['furniture', 'home', 'butor','otthon'], kanape: ['home','otthon','furniture'], fotel: ['home','otthon'],
       otthon: ['home', 'garden', 'otthon'],
       ruhazat: ['clothing', 'fashion', 'ruh'],
       sport: ['sport'],
@@ -276,11 +276,17 @@ export default function CreateListingPage() {
         return;
       }
       const r = json.data;
-      if (r.title) setTitle(String(r.title).slice(0, 100));
-      if (r.description) setDescription(String(r.description));
-      if (typeof r.suggestedPrice === 'number' && r.suggestedPrice > 0) setPrice(String(Math.round(r.suggestedPrice)));
-      const catId = matchCategoryId(String(r.category || ''));
-      if (catId) setCategoryId(catId);
+      // Felhasználó által írt címet/leírást/árat AI nem ír felül.
+      if (r.title && !title.trim()) setTitle(String(r.title).slice(0, 100));
+      if (r.description && !description.trim()) setDescription(String(r.description));
+      if (typeof r.suggestedPrice === 'number' && r.suggestedPrice > 0 && !price.trim()) setPrice(String(Math.round(r.suggestedPrice)));
+      const catId = matchCategoryId(String(r.category || aiShortText || title || ''));
+      if (catId && !categoryId) setCategoryId(catId);
+      const hint = `${aiShortText} ${r.description || ''}`.toLowerCase();
+      if (/alkuképes|alkukepes|alku/.test(hint)) setNegotiable(true);
+      if (/személyes átvétel|szemelyes atvetel|átvétel|atvetel/.test(hint)) setSelectedDelivery((prev) => prev.includes('personal') ? prev : [...prev, 'personal']);
+      const settlementHint = ['Kesztölc','Esztergom','Dorog','Budapest'].find((n) => hint.includes(n.toLowerCase()));
+      if (settlementHint && !locationCity.trim()) { setLocationCity(settlementHint); if (!locationCounty) setLocationCounty(settlementHint === 'Budapest' ? 'Budapest' : 'Komárom-Esztergom'); }
       setAiDone(true);
       showToast('success', 'Kész, kitöltöttem a hirdetést', 'Nézd át a címet, leírást és árat, javítsd, ha kell, utána közzéteheted.');
     } catch {

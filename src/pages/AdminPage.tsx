@@ -1615,7 +1615,7 @@ export default function AdminPage() {
                   <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#e3d5bd] text-[#6b5f52] font-semibold">{producers.length} db</span>
                 </h2>
                 {producers.length === 0 ? (
-                  <div className="glass rounded-2xl p-8 text-center text-[#6b5f52]">Nincsenek regisztrált termelők.</div>
+                  <div className="glass rounded-2xl p-8 text-center text-[#6b5f52]">Még nincs létrehozott termelői profil. A jóváhagyott kérelem csak jogosultságot ad, a termelőnek külön létre kell hoznia profilját.</div>
                 ) : (
                   <div className="glass rounded-2xl overflow-hidden">
                     <table className="w-full text-sm">
