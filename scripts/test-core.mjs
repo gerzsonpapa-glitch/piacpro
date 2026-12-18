@@ -1641,4 +1641,51 @@ check('deploy integritás: minden relatív import feloldható, build-jelölő é
 });
 
 
+check('vercel.json: minden source minta érvényes Vercel path-minta', () => {
+  // 2026-12-18: a képekre vonatkozó header source nem-capture-ölő
+  // csoportot használt (/(.*)\\.(?:jpg|...)), amit a Vercel
+  // path-to-regexp mintaparserje érvénytelen source mintaként
+  // elutasít, így a deployment el sem indult. A Vercel csak
+  // capture-ölő zárójeles regex-fragmentumokat fogad el.
+  const vercel = JSON.parse(readFileSync(join(root, 'vercel.json'), 'utf8'));
+  const sources = [
+    ...(vercel.redirects || []),
+    ...(vercel.rewrites || []),
+    ...(vercel.headers || []),
+  ].map((r) => r.source);
+  assert.ok(sources.length >= 10, 'minden redirects/rewrites/headers source ellenőrizve');
+  for (const src of sources) {
+    assert.equal(typeof src, 'string', `source szöveg: ${src}`);
+    assert.ok(src.startsWith('/'), `source / jellel kezdődik: ${src}`);
+    assert.ok(!/\(\?/.test(src), `nincs (?:/(?=/(?! csoport Vercel-mintában: ${src}`);
+    // Kiegyensúlyozott zárójelek (escape-elt karakterek kihagyásával).
+    let depth = 0;
+    for (let i = 0; i < src.length; i++) {
+      if (src[i] === '\\') { i++; continue; }
+      if (src[i] === '(') depth++;
+      if (src[i] === ')') depth--;
+      assert.ok(depth >= 0, `zárójel-egyensúly: ${src}`);
+    }
+    assert.equal(depth, 0, `zárójel-egyensúly: ${src}`);
+    // Nevesített paraméterek: :nev, opcionális * + ? módosítóval.
+    for (const m of src.matchAll(/:([^/]*)/g)) {
+      assert.ok(/^[A-Za-z_][A-Za-z0-9_]*[*+?]?$/.test(m[1]), `érvényes paraméternév: ${src}`);
+    }
+    // A minta regex-fragmentumként is fordítható legyen
+    // (:param -> egy szegmens), különben a Vercel elutasítja.
+    const asRegex = src.replace(/:[A-Za-z_][A-Za-z0-9_]*[*+?]?/g, '[^/]+');
+    assert.doesNotThrow(() => new RegExp(`^${asRegex}$`), `fordítható minta: ${src}`);
+  }
+  // A javított kép-minta tényleg csak képkiterjesztésekre illeszkedik.
+  const img = vercel.headers.find((x) => x.source.includes('jpg'));
+  assert.equal(img.source, '/(.*)\\.(jpg|jpeg|png|webp|svg|ico)');
+  const imgRe = new RegExp(`^${img.source}$`);
+  for (const p of ['/favicon.ico', '/img/hero.webp', '/a/b/photo.JPG'.toLowerCase(), '/logo.svg']) {
+    assert.ok(imgRe.test(p), `kép-minta illeszkedik: ${p}`);
+  }
+  for (const p of ['/index.html', '/assets/index.js', '/robots.txt', '/search']) {
+    assert.ok(!imgRe.test(p), `kép-minta nem illeszkedik: ${p}`);
+  }
+});
+
 console.log(`\n${passed} teszt rendben.`);
