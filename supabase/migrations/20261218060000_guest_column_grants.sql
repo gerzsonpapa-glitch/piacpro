@@ -13,6 +13,18 @@ declare
 begin
   for spec in
     select * from (values
+      -- profiles/listings: az élő séma oszlopnevei eltérhetnek a repótól
+      -- (pl. lat/lng vagy latitude/longitude, hiányzó rank/trust mezők),
+      -- ezért itt is csak a ténylegesen létező oszlop kap jogot (lásd lent
+      -- az information_schema szűrést). Kapcsolati/jogosultsági oszlop
+      -- (phone, contact_email, contact_phone, settlement, is_admin stb.)
+      -- szándékosan egyik listában sincs: azokat csak RPC adhatja vissza.
+      ('profiles',
+       'id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at',
+       ''),
+      ('listings',
+       'id,seller_id,category_id,title,description,price,currency,condition,location,settlement,lat,lng,latitude,longitude,images,video_url,negotiable,bumped_at,is_featured,views,status,listing_type,moderation_status,trust_required,delivery_options,sold_at,ended_at,created_at,updated_at',
+       ''),
       ('auctions',
        'id,listing_id,seller_id,starting_price,current_price,min_bid_increment,duration_hours,ends_at,timer_started,timer_started_at,extension_count,status,winner_id,bid_count,created_at,updated_at',
        ''),
@@ -91,23 +103,55 @@ end $$;
 -- Hirdetés vendégnek csak aktív moderációs állapotban (lezárt is látható,
 -- törölt/rejtett/elutasított nem); tulajdonos és admin mindent lát.
 do $$
+declare
+  has_status boolean;
+  has_moderation boolean;
+  has_seller boolean;
+  has_is_admin boolean;
+  public_clause text;
+  clauses text[] := '{}';
 begin
-  if to_regclass('public.listings') is not null
-     and exists (select 1 from information_schema.columns
-                  where table_schema='public' and table_name='listings'
-                    and column_name='moderation_status') then
-    execute 'drop policy if exists piacpro_listings_select on public.listings';
-    execute $p$
-      create policy piacpro_listings_select on public.listings
-        for select to anon, authenticated
-        using (
-          (status in ('active','sold','ended')
-             and coalesce(moderation_status, 'active') = 'active')
-          or seller_id = (select auth.uid())
-          or public.is_admin()
-        )
-    $p$;
+  if to_regclass('public.listings') is null then
+    return;
   end if;
+  select
+    bool_or(column_name = 'status'),
+    bool_or(column_name = 'moderation_status'),
+    bool_or(column_name = 'seller_id')
+    into has_status, has_moderation, has_seller
+    from information_schema.columns
+   where table_schema = 'public' and table_name = 'listings';
+  has_is_admin := to_regprocedure('public.is_admin()') is not null;
+
+  -- Csak létező oszlopra/függvényre hivatkozunk: az élő sémában bármelyik
+  -- hiányozhat, ilyenkor az adott feltétel egyszerűen kimarad, a migráció
+  -- nem bukik el oszlopnév-hibával.
+  if has_status and has_moderation then
+    public_clause := '(status in (''active'',''sold'',''ended'')'
+      || ' and coalesce(moderation_status, ''active'') = ''active'')';
+  elsif has_status then
+    public_clause := '(status in (''active'',''sold'',''ended''))';
+  elsif has_moderation then
+    public_clause := '(coalesce(moderation_status, ''active'') = ''active'')';
+  end if;
+  if public_clause is not null then
+    clauses := clauses || public_clause;
+  end if;
+  if has_seller then
+    clauses := clauses || '(seller_id = (select auth.uid()))';
+  end if;
+  if has_is_admin then
+    clauses := clauses || 'public.is_admin()';
+  end if;
+  if coalesce(array_length(clauses, 1), 0) = 0 then
+    return;
+  end if;
+
+  execute 'drop policy if exists piacpro_listings_select on public.listings';
+  execute format(
+    'create policy piacpro_listings_select on public.listings'
+    || ' for select to anon, authenticated using (%s)',
+    array_to_string(clauses, ' or '));
 end $$;
 
 notify pgrst, 'reload schema';
