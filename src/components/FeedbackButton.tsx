@@ -76,7 +76,7 @@ export default function FeedbackButton() {
         onClick={() => setOpen(true)}
         aria-label="Hiba vagy ötlet küldése" aria-haspopup="dialog" aria-expanded={open} className="piac-floating-feedback fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom,0px))] left-[max(0.75rem,env(safe-area-inset-left,0px))] z-40 flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-full bg-[#7a1f2b] px-3 py-2 text-xs font-bold text-white shadow-xl hover:bg-[#5f1620] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2 sm:bottom-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:left-5"
       >
-        <Lightbulb aria-hidden="true" className="h-4 w-4" /> <span className="hidden min-[420px]:inline">Hiba vagy ötlet?</span>
+        <Lightbulb aria-hidden="true" className="h-4 w-4" /> <span className="hidden sm:inline">Hiba vagy ötlet?</span>
       </button>
       {open && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#211d1a]/45 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] sm:items-center" onClick={(e) => { if (e.target === e.currentTarget) setOpen(false); }}>

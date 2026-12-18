@@ -93,7 +93,7 @@ export default function PwaInstallPrompt() {
     <div
       role="complementary"
       aria-label="PiacPro telepítése"
-      className="piac-floating-pwa fixed bottom-[calc(9.75rem+env(safe-area-inset-bottom,0px))] right-[max(0.75rem,env(safe-area-inset-right,0px))] z-40 w-[min(calc(100vw-1.5rem),340px)] rounded-3xl p-5 shadow-2xl md:bottom-[calc(6rem+env(safe-area-inset-bottom,0px))] md:right-5"
+      className="piac-floating-pwa fixed bottom-[calc(9.75rem+env(safe-area-inset-bottom,0px))] right-[max(0.75rem,env(safe-area-inset-right,0px))] z-40 w-[min(calc(100vw-5.5rem),340px)] rounded-3xl p-5 shadow-2xl md:bottom-[calc(6rem+env(safe-area-inset-bottom,0px))] md:right-5"
       style={{ background: '#fffdf8', border: `1px solid ${LINE}`, color: INK }}
     >
       <div className="flex items-start justify-between gap-3">

@@ -15,6 +15,8 @@ export interface QueryResultLike<T = unknown> {
   data: T | null;
   error: QueryErrorLike | null;
   count?: number | null;
+  /** Igaz, ha a válasz a minimális fokozaton jött (kliensoldali szűrés kell). */
+  minimal?: boolean;
 }
 
 const COLUMN_ERROR = /(?:column|oszlop)\s+(?:[a-z_]+\.)?["']?([a-z_][a-z0-9_]*)["']?\s+(?:does not exist|nem létezik)|permission denied for column\s+["']?([a-z_][a-z0-9_]*)["']?|could not find the ['"]([a-z_][a-z0-9_]*)['"] column/i;
@@ -75,7 +77,7 @@ export async function runResilient<T>(
     } catch {
       return { data: null, error: { message: 'network' } };
     }
-    if (!last.error) return last;
+    if (!last.error) return { ...last, minimal: minimalMode };
     const bad = badColumnFromError(last.error);
     if (bad && strips < 2) {
       const stripped = stripSelectColumn(select, bad);
@@ -110,7 +112,7 @@ export const CORE_PRODUCER_COLUMNS =
   'id,user_id,name,bio,avatar_url,location,lat,lng,created_at';
 
 /** Valóban minimális, join nélküli oszloplisták az utolsó fokozathoz. */
-export const MINIMAL_LISTING_COLUMNS = 'id,title,price,images,location,status,created_at';
-export const MINIMAL_AUCTION_COLUMNS = 'id,listing_id,current_price,ends_at,status,created_at';
-export const MINIMAL_JOB_COLUMNS = 'id,title,company,location,status,created_at';
-export const MINIMAL_PRODUCER_COLUMNS = 'id,name,location,created_at';
+export const MINIMAL_LISTING_COLUMNS = 'id,title,price';
+export const MINIMAL_AUCTION_COLUMNS = 'id,listing_id,current_price';
+export const MINIMAL_JOB_COLUMNS = 'id,title';
+export const MINIMAL_PRODUCER_COLUMNS = 'id,name';

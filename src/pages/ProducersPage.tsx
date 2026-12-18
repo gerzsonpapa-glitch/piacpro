@@ -249,13 +249,14 @@ export default function ProducersPage() {
     // Minimal módban szűrő nélkül (is_verified/categories/search-or egy
     // hiányzó oszloppal az egész listát eldöntené), csak id rendezés.
     let q = minimal
-      ? supabase.from('producers').select(select ?? full, { count: 'exact' })
+      ? supabase.from('producers').select(select ?? full)
       : applyProducerFilters(
         supabase.from('producers').select(select ?? full, { count: 'exact' }),
         core ? { searchIds: [], categoryIds: [] } : match,
       );
     if (!core) q = q.order('is_verified', { ascending: false })
       .order('avg_rating', { ascending: false, nullsFirst: false });
+    if (minimal) return q; // nincs rendezés-oszlop függés
     q = q.order('id', { ascending: true });
     return core ? q : q.limit(4, { referencedTable: 'products' });
   }

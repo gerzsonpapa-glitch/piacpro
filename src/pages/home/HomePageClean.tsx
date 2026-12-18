@@ -106,7 +106,8 @@ export default function HomePageClean() {
         if (!core) q = type === 'auction'
           ? q.eq('listing_type', 'auction')
           : q.in('listing_type', ['regular', ...COMMUNITY_TYPES.map((t) => t.type)]);
-        return q.order(minimal ? 'id' : 'created_at', { ascending: false }).limit(type === 'map' ? 200 : type === 'auction' ? 10 : 4);
+        const lim = type === 'map' ? 200 : type === 'auction' ? 10 : 4;
+        return minimal ? q.limit(lim) : q.order('created_at', { ascending: false }).limit(lim);
       };
      const [fresh, auctions, jobRows, producers, mapRows] = await Promise.allSettled([
         runResilient((s, core, minimal) => listingQuery(s, core, 'fresh', minimal),
@@ -119,12 +120,12 @@ export default function HomePageClean() {
           let q = supabase.from('jobs').select(s);
           if (!minimal) q = q.eq('status', 'active');
           if (!core) q = q.eq('moderation_status', 'active').gt('expires_at', new Date().toISOString());
-          return q.order(minimal ? 'id' : 'created_at', { ascending: false }).limit(3);
+          return minimal ? q.limit(3) : q.order('created_at', { ascending: false }).limit(3);
         }, HOME_JOB_COLUMNS, CORE_JOB_COLUMNS, MINIMAL_JOB_COLUMNS),
         runResilient((s, core, minimal) => {
           let q = supabase.from('producers').select(s);
           if (!core) q = q.order('is_verified', { ascending: false }).order('avg_rating', { ascending: false });
-          return q.order(minimal ? 'id' : 'created_at', { ascending: false }).limit(1);
+          return minimal ? q.limit(1) : q.order('created_at', { ascending: false }).limit(1);
         }, HOME_PRODUCER_COLUMNS, CORE_PRODUCER_COLUMNS, MINIMAL_PRODUCER_COLUMNS),
         runResilient((s, core, minimal) => listingQuery(s, core, 'map', minimal), PUBLIC_LISTING_COLUMNS, CORE_LISTING_COLUMNS, MINIMAL_LISTING_COLUMNS),
       ]);

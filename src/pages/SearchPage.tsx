@@ -339,9 +339,9 @@ export default function SearchPage() {
     }
 
     const buildQuery = (select: string, core: boolean, minimal = false) => {
-      let dbQuery = supabase
-        .from('listings')
-        .select(select, { count: 'exact' });
+      let dbQuery = minimal
+        ? supabase.from('listings').select(select)
+        : supabase.from('listings').select(select, { count: 'exact' });
       if (!minimal) dbQuery = dbQuery.neq('status', 'deleted');
       // Típusszűrő: alapból sima + közösségi hirdetések (állás/aukció külön oldalon).
       if (core) {
@@ -355,15 +355,13 @@ export default function SearchPage() {
       }
       if (statusFilter && !minimal) dbQuery = dbQuery.eq('status', statusFilter);
       const safeQuery = query.trim().replace(/[%_,()*\\]/g, ' ');
-      if (safeQuery) dbQuery = minimal
-        ? dbQuery.ilike('title', `%${safeQuery}%`)
-        : dbQuery.or(`title.ilike.%${safeQuery}%,description.ilike.%${safeQuery}%`);
+      if (safeQuery && !minimal) dbQuery = dbQuery.or(`title.ilike.%${safeQuery}%,description.ilike.%${safeQuery}%`);
       if (categoryIds && !minimal) dbQuery = dbQuery.in('category_id', categoryIds);
       if (locationFilter && !minimal) dbQuery = dbQuery.ilike('location', `%${locationFilter.replace(/[%_]/g, ' ')}%`);
       if (minPrice && !minimal) dbQuery = dbQuery.gte('price', minP);
       if (maxPrice && !minimal) dbQuery = dbQuery.lte('price', maxP);
-      if (minimal) dbQuery = dbQuery.order('id', { ascending: false });
-      else switch (sortBy) {
+      if (minimal) return dbQuery; // nincs szűrő/rendezés-oszlop függés
+      switch (sortBy) {
         case 'price-asc': dbQuery = dbQuery.order('price', { ascending: true }); break;
         case 'price-desc': dbQuery = dbQuery.order('price', { ascending: false }); break;
         case 'popular': dbQuery = core ? dbQuery.order('created_at', { ascending: false }) : dbQuery.order('views', { ascending: false, nullsFirst: false }); break;
@@ -379,14 +377,15 @@ export default function SearchPage() {
       // Távolságra szűrni csak a teljes egyező halmazon lehet helyesen.
       const all: Listing[] = [];
       for (let from = 0; ; from += NEAR_FETCH_CHUNK) {
-        const { data, error: dbError } = await runResilient((s, core, minimal) => buildQuery(s, core, minimal).range(from, from + NEAR_FETCH_CHUNK - 1), `${PUBLIC_LISTING_COLUMNS}, seller:profiles(${PUBLIC_PROFILE_COLUMNS}), auction:auctions(${PUBLIC_AUCTION_COLUMNS})`, `${CORE_LISTING_COLUMNS}, seller:profiles(${CORE_PROFILE_COLUMNS}), auction:auctions(${CORE_AUCTION_COLUMNS})`, MINIMAL_LISTING_COLUMNS);
+        const { data, error: dbError, minimal: minimalMode } = await runResilient((s, core, minimal) => buildQuery(s, core, minimal).range(from, from + NEAR_FETCH_CHUNK - 1), `${PUBLIC_LISTING_COLUMNS}, seller:profiles(${PUBLIC_PROFILE_COLUMNS}), auction:auctions(${PUBLIC_AUCTION_COLUMNS})`, `${CORE_LISTING_COLUMNS}, seller:profiles(${CORE_PROFILE_COLUMNS}), auction:auctions(${CORE_AUCTION_COLUMNS})`, MINIMAL_LISTING_COLUMNS);
         if (seq !== requestSeq.current) return;
         if (dbError) {
           setError('A keresés most nem sikerült. Próbáld újra.');
           setListings([]); setTotalCount(0); setLoading(false); setLoadingMore(false);
           return;
         }
-        const chunk = ((data || []) as unknown as Listing[]).map(normalizeListingAuction);
+        const chunk = ((data || []) as unknown as Listing[]).map(normalizeListingAuction)
+          .filter((l) => !minimalMode || !query.trim() || (l.title ?? '').toLowerCase().includes(query.trim().toLowerCase()));
         all.push(...chunk);
         if (chunk.length < NEAR_FETCH_CHUNK) break;
       }
@@ -409,7 +408,7 @@ export default function SearchPage() {
       return;
     }
 
-    const { data, error: dbError, count } = await runResilient((s, core, minimal) => buildQuery(s, core, minimal).range(offset, offset + PAGE_SIZE - 1), `${PUBLIC_LISTING_COLUMNS}, seller:profiles(${PUBLIC_PROFILE_COLUMNS}), auction:auctions(${PUBLIC_AUCTION_COLUMNS})`, `${CORE_LISTING_COLUMNS}, seller:profiles(${CORE_PROFILE_COLUMNS}), auction:auctions(${CORE_AUCTION_COLUMNS})`, MINIMAL_LISTING_COLUMNS);
+    const { data, error: dbError, count, minimal: minimalMode } = await runResilient((s, core, minimal) => buildQuery(s, core, minimal).range(offset, offset + PAGE_SIZE - 1), `${PUBLIC_LISTING_COLUMNS}, seller:profiles(${PUBLIC_PROFILE_COLUMNS}), auction:auctions(${PUBLIC_AUCTION_COLUMNS})`, `${CORE_LISTING_COLUMNS}, seller:profiles(${CORE_PROFILE_COLUMNS}), auction:auctions(${CORE_AUCTION_COLUMNS})`, MINIMAL_LISTING_COLUMNS);
     if (seq !== requestSeq.current) return; // elavult válasz, újabb keresés fut
     if (dbError) {
       if (append) {
@@ -422,7 +421,8 @@ export default function SearchPage() {
       setLoading(false); setLoadingMore(false);
       return;
     }
-    const rows = ((data || []) as unknown as Listing[]).map(normalizeListingAuction);
+    const rows = ((data || []) as unknown as Listing[]).map(normalizeListingAuction)
+      .filter((l) => !minimalMode || !query.trim() || (l.title ?? '').toLowerCase().includes(query.trim().toLowerCase()));
     setError('');
     setTotalCount(count ?? (append ? listings.length + rows.length : rows.length));
     setListings((prev) => {

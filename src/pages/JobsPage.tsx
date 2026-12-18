@@ -887,19 +887,20 @@ export default function JobsPage() {
     let data, error, count;
     try {
       ({ data, error, count } = await runResilient((select, core, minimal) => {
-        let query = core
-          ? supabase.from('jobs').select(select, { count: 'exact' }).eq('status', 'active')
-          : jobsBaseQuery(true, select, true);
+        let query = minimal
+          ? supabase.from('jobs').select(select)
+          : core
+            ? supabase.from('jobs').select(select, { count: 'exact' }).eq('status', 'active')
+            : jobsBaseQuery(true, select, true);
         if (!minimal) {
           const searchFilter = ilikeOrFilter(['title', 'company', 'description', 'location', 'category'], search);
           if (searchFilter) query = query.or(searchFilter);
           if (category !== 'Összes') query = query.eq('category', category);
           if (typeFilter) query = query.eq('type', typeFilter);
           if (remoteOnly) query = query.eq('remote', true);
-        } else if (search.trim()) {
-          query = query.ilike('title', `%${search.trim().replace(/[%_]/g, ' ')}%`);
         }
-        return query.order(minimal ? 'id' : 'created_at', { ascending: false }).order('id', { ascending: true }).range(from, to);
+        return minimal ? query.range(from, to)
+          : query.order('created_at', { ascending: false }).order('id', { ascending: true }).range(from, to);
       }, `${jobColumns(Boolean(user), true)}, poster:profiles(${JOB_POSTER_COLUMNS})`, `${CORE_JOB_COLUMNS}, poster:profiles(${CORE_PROFILE_COLUMNS})`, MINIMAL_JOB_COLUMNS));
     } catch {
       if (seq !== jobsSeq.current) return;

@@ -256,15 +256,15 @@ export default function AuctionsPage() {
   }
 
   function buildQuery(forTab: 'active' | 'ended', term: string, sort: SortKey, nowIso: string, select: string, core: boolean, minimal = false) {
-    let query = supabase
-      .from('auctions')
-      .select(select, { count: 'exact' });
+    let query = minimal
+      ? supabase.from('auctions').select(select)
+      : supabase.from('auctions').select(select, { count: 'exact' });
     // Join-szűrő csak teljes módban: core/minimal join nélkül is fusson.
     if (!core) query = query.neq('listing.status', 'deleted').eq('listing.listing_type', 'auction');
     if (!minimal) query = core ? query.eq('status', forTab === 'active' ? 'active' : 'ended') : tabFilter(query, forTab, nowIso);
     const searchFilter = core ? null : ilikeOrFilter(['title', 'location', 'description'], term);
     if (searchFilter) query = query.or(searchFilter, { referencedTable: 'listing' });
-    if (minimal) return query.order('id', { ascending: false });
+    if (minimal) return query; // nincs szűrő/rendezés-oszlop függés
     switch (sort) {
       case 'ending_soon':
         query = core ? query.order('ends_at', { ascending: true })
@@ -373,7 +373,7 @@ export default function AuctionsPage() {
         let q = supabase.from('auctions').select(s);
         if (!core) q = q.eq('listing.listing_type', 'auction').neq('listing.status', 'deleted').gt('bid_count', 0);
         if (!minimal) q = q.eq('status', 'active');
-        return q.order(minimal ? 'id' : 'created_at', { ascending: false }).limit(2);
+        return minimal ? q.limit(2) : q.order('created_at', { ascending: false }).limit(2);
       }, `${PUBLIC_AUCTION_COLUMNS}, listing:listings!inner(${PUBLIC_LISTING_COLUMNS}, seller:profiles(${PUBLIC_PROFILE_COLUMNS}))`,
         `${CORE_AUCTION_COLUMNS}, listing:listings!inner(${CORE_LISTING_COLUMNS}, seller:profiles(${CORE_PROFILE_COLUMNS}))`,
         MINIMAL_AUCTION_COLUMNS),

@@ -1614,7 +1614,7 @@ check('vendég minimal gyors eszkaláció és számláló zárás', () => {
   const auctions = readFileSync(join(root,'src/pages/AuctionsPage.tsx'),'utf8');
   assert.ok(auctions.includes('setCountsLoaded(true)'));
   assert.ok(auctions.includes('countFor'));
-  assert.ok(auctions.includes("if (minimal) return query.order('id'"));
+  assert.ok(auctions.includes("if (minimal) return query;"));
   const producers = readFileSync(join(root,'src/pages/ProducersPage.tsx'),'utf8');
   assert.ok(producers.includes('MINIMAL_PRODUCER_COLUMNS'));
   assert.ok(producers.includes('producerListQuery(match, sel, core, minimal)'));
@@ -1622,6 +1622,25 @@ check('vendég minimal gyors eszkaláció és számláló zárás', () => {
   assert.ok(search.includes("if (!minimal) dbQuery = dbQuery.neq('status', 'deleted')"));
   const home = readFileSync(join(root,'src/pages/home/HomePageClean.tsx'),'utf8');
   assert.ok(home.includes('MINIMAL_PRODUCER_COLUMNS'));
+});
+
+check('vendég minimal: id/title/price, szűrő/rendezés nélkül, mobil lebegő', () => {
+  const helper = readFileSync(join(root, 'src/lib/resilientQuery.ts'), 'utf8');
+  assert.ok(helper.includes("MINIMAL_LISTING_COLUMNS = 'id,title,price'"));
+  assert.ok(helper.includes("MINIMAL_PRODUCER_COLUMNS = 'id,name'"));
+  assert.ok(helper.includes('minimal: minimalMode'));
+  const search = readFileSync(join(root, 'src/pages/SearchPage.tsx'), 'utf8');
+  assert.ok(search.includes('if (minimal) return dbQuery;'));
+  assert.ok(!search.includes("dbQuery.ilike('title'"));
+  assert.ok(search.includes('minimalMode'));
+  const home = readFileSync(join(root, 'src/pages/home/HomePageClean.tsx'), 'utf8');
+  assert.ok(!home.includes("order(minimal ? 'id'"));
+  const producers = readFileSync(join(root, 'src/pages/ProducersPage.tsx'), 'utf8');
+  assert.ok(producers.includes('if (minimal) return q;'));
+  const feedback = readFileSync(join(root, 'src/components/FeedbackButton.tsx'), 'utf8');
+  assert.ok(feedback.includes('hidden sm:inline'));
+  const pwa = readFileSync(join(root, 'src/components/PwaInstallPrompt.tsx'), 'utf8');
+  assert.ok(pwa.includes('100vw-5.5rem'));
 });
 
 check('deploy integritás: minden relatív import feloldható, build-jelölő és cache-fejlécek', () => {
