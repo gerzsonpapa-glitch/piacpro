@@ -23,6 +23,17 @@ export default function FeedbackButton() {
   useEffect(() => { if (cooldown <= 0) return; const t = setInterval(() => setCooldown((c) => Math.max(0, c - 1)), 1000); return () => clearInterval(t); }, [cooldown > 0]);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  // Más felületek (pl. Ötletfal meghívó gombja) közvetlenül megnyithatják
+  // a beküldőt, előre kiválasztott típussal.
+  useEffect(() => {
+    const onOpen = (e: Event) => {
+      const detail = (e as CustomEvent<{ type?: FeedbackType }>).detail;
+      if (detail?.type && TYPES.some((t) => t.id === detail.type)) setType(detail.type);
+      setOpen(true);
+    };
+    window.addEventListener('piacpro:open-feedback', onOpen);
+    return () => window.removeEventListener('piacpro:open-feedback', onOpen);
+  }, []);
   useEffect(() => {
     if (!open) return;
     setStatus('idle');
@@ -94,8 +105,13 @@ export default function FeedbackButton() {
                 </button>
               ))}
             </div>
-            <label htmlFor="feedback-message" className="mb-1.5 block text-sm font-semibold">Üzeneted <span className="font-normal text-[#6b5f52]">(legalább 3 karakter)</span></label>
-            <textarea ref={textareaRef} id="feedback-message" value={message} onChange={(e) => setMessage(e.target.value)} rows={5} maxLength={2000} placeholder="Írd le röviden, mit láttál vagy mit szeretnél…" aria-describedby="feedback-counter" className="w-full rounded-xl border border-[#c9b896] bg-white p-3 text-sm text-[#211d1a] outline-none focus:border-[#7a1f2b] focus:ring-2 focus:ring-[#7a1f2b]/30" />
+            {type === 'idea' && (
+              <p className="mb-3 rounded-xl border border-[#e3d5bd] bg-[#faf3e6] p-3 text-sm leading-relaxed text-[#5c5145]">
+                Örülünk, hogy ötleted van! Írd le bátran, mitől lenne jobb a PiacPro — minden ötletet szívesen fogadunk és elolvasunk.
+              </p>
+            )}
+            <label htmlFor="feedback-message" className="mb-1.5 block text-sm font-semibold">{type === 'idea' ? 'Ötleted' : 'Üzeneted'} <span className="font-normal text-[#6b5f52]">(legalább 3 karakter)</span></label>
+            <textarea ref={textareaRef} id="feedback-message" value={message} onChange={(e) => setMessage(e.target.value)} rows={5} maxLength={2000} placeholder={type === 'idea' ? 'Pl. Jó lenne, ha a PiacPrón…' : 'Írd le röviden, mit láttál vagy mit szeretnél…'} aria-describedby="feedback-counter" className="w-full rounded-xl border border-[#c9b896] bg-white p-3 text-sm text-[#211d1a] outline-none focus:border-[#7a1f2b] focus:ring-2 focus:ring-[#7a1f2b]/30" />
             <p id="feedback-counter" className="mt-1 text-right text-xs text-[#5c5145]">{message.length}/2000 karakter</p>
             {status === 'sent' && <p role="status" className="mt-2 text-sm font-semibold text-[#7a1f2b]">Köszönjük, megkaptuk! Az ötletek jóváhagyás után jelennek meg az Ötletfalon.</p>}
             {status === 'error' && <p role="alert" className="mt-2 text-sm font-semibold text-[#7a1f2b]">{errorText || 'Nem sikerült elküldeni. Próbáld újra.'}</p>}

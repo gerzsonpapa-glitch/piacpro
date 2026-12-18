@@ -2113,4 +2113,15 @@ check('TikTok: @piacpro footerben és közösségi sarokban, biztonságos küls�
 });
 
 
+
+check('Ötletfal meghívó: meleg közösségi szöveg, közvetlen ötletküldő gomb', () => {
+  const wall = readFileSync(join(root, 'src/pages/IdeaWallPage.tsx'), 'utf8');
+  for (const text of ['Van egy ötleted? Szívesen fogadjuk!', 'A PiacPro értetek készül', 'Minden ötletet elolvasunk', 'Szívesen fogadom minden ötleteteket', '— Vörös', 'Elküldöm az ötletem', 'Te lehetsz az első']) assert.ok(wall.includes(text), text);
+  assert.ok(wall.includes("new CustomEvent('piacpro:open-feedback', { detail: { type: 'idea' } })"), 'meghívó gomb ötlet típussal nyit');
+  assert.ok(wall.includes('min-h-[48px]') && wall.includes('sm:flex-row'), 'mobil/PC érintési és elrendezési védelem');
+  const feedback = readFileSync(join(root, 'src/components/FeedbackButton.tsx'), 'utf8');
+  assert.ok(feedback.includes("window.addEventListener('piacpro:open-feedback'"), 'beküldő figyel meghívó eseményre');
+  assert.ok(feedback.includes('Örülünk, hogy ötleted van!'), 'ötlet beküldő meghívó szöveg');
+});
+
 console.log(`\n${passed} teszt rendben.`);
