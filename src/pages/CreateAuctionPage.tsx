@@ -8,6 +8,7 @@ import type { Category } from '../lib/types';
 import { HUNGARIAN_COUNTIES } from '../lib/utils';
 import { hungarianCategoryLabel } from '../lib/categoryLabels';
 import { IMAGE_ACCEPT, imageExtension, validateImageFiles } from '../lib/uploadValidation';
+import { missingListingRequirements } from '../lib/listingRequirements';
 import { Upload, X, MapPin, Gavel, Tag, FileText, ImagePlus, Clock, TrendingUp } from 'lucide-react';
 
 const conditions = [
@@ -80,31 +81,50 @@ export default function CreateAuctionPage() {
     if (loading || uploading) return;
     const priceValue = Number(startingPrice);
     if (!user) { navigate('/login?next=/create-auction'); return; }
-    if (title.trim().length < 3 || !Number.isInteger(priceValue) || priceValue <= 0 || priceValue > 100_000_000) {
-      showToast('error', 'Hiányzó vagy hibás adat', 'Add meg a termék nevét (legalább 3 karakter) és egy egész forintösszegű kikiáltási árat.');
+    // Aukciónál fotó, kikiáltási ár és kategória is kötelező (szabályzat).
+    const missing = missingListingRequirements({
+      type: 'auction', price: startingPrice, imageCount: imageUrls.length, categoryId,
+    });
+    if (title.trim().length < 3 || !Number.isInteger(priceValue) || priceValue > 100_000_000 || missing.length > 0) {
+      showToast('error', 'Hiányzó vagy hibás adat', `Add meg a termék nevét (legalább 3 karakter)${missing.length ? `, és töltsd ki ezt: ${missing.join(', ')}` : ' és egy egész forintösszegű kikiáltási árat'}.`);
       return;
     }
     setLoading(true);
     try {
     const endsAt = new Date(Date.now() + durationHours * 3600 * 1000).toISOString();
 
-    // Create listing first
-    const { data: listing, error: listingError } = await supabase
+    // Create listing first. A moderation_status explicit 'active':
+    // enélkül az élő alapérték 'pending' is lehet, és a nyilvános
+    // SELECT policy elrejti a hirdetést (lista 0, részletező nem
+    // található, adminban viszont látszik). Sémaeltérésnél (hiányzó
+    // opcionális oszlop) az alapmezőkkel próbáljuk újra.
+    const listingPayload = {
+      seller_id: user.id,
+      title: title.trim(),
+      description: description.trim(),
+      price: priceValue,
+      category_id: categoryId || null,
+      condition,
+      location,
+      images: imageUrls,
+      listing_type: 'auction',
+      status: 'active',
+      moderation_status: 'active',
+      currency: 'HUF',
+    };
+    let { data: listing, error: listingError } = await supabase
       .from('listings')
-      .insert({
-        seller_id: user.id,
-        title: title.trim(),
-        description: description.trim(),
-        price: priceValue,
-        category_id: categoryId || null,
-        condition,
-        location,
-        images: imageUrls,
-        listing_type: 'auction',
-        status: 'active',
-      })
+      .insert(listingPayload)
       .select('id')
       .single();
+    if (listingError && /42703|pgrst204|column|schema cache/i.test(`${listingError.code ?? ''} ${listingError.message ?? ''}`)) {
+      const { moderation_status: _m, currency: _c, ...basePayload } = listingPayload;
+      ({ data: listing, error: listingError } = await supabase
+        .from('listings')
+        .insert(basePayload)
+        .select('id')
+        .single());
+    }
 
     if (listingError || !listing) {
       showToast('error', 'Nem sikerült elindítani', 'Kérjük, ellenőrizd az adatokat, és próbáld újra.');
@@ -155,7 +175,7 @@ export default function CreateAuctionPage() {
         {/* Images */}
         <div>
           <label className="block text-sm font-medium text-zinc-300 mb-2">
-            <ImagePlus className="w-4 h-4 inline mr-1" />Képek (max 8)
+            <ImagePlus className="w-4 h-4 inline mr-1" />Képek (max 8) — legalább egy fotó kötelező
           </label>
           <div className="grid grid-cols-4 gap-3">
             {imageUrls.map((url, i) => (
@@ -201,7 +221,7 @@ export default function CreateAuctionPage() {
         {/* Starting price */}
         <div>
           <label htmlFor="auction-price" className="block text-sm font-medium text-zinc-300 mb-1.5">
-            <TrendingUp className="w-4 h-4 inline mr-1" />Kikiáltási ár (Ft)
+            <TrendingUp className="w-4 h-4 inline mr-1" />Kikiáltási ár (Ft, kötelező)
           </label>
           <input id="auction-price" type="number" inputMode="numeric" value={startingPrice} onChange={(e) => setStartingPrice(e.target.value)} required min="1" step="1"
             className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none transition-all"
@@ -244,10 +264,10 @@ export default function CreateAuctionPage() {
         {/* Category & Condition */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label htmlFor="auction-category" className="block text-sm font-medium text-zinc-300 mb-1.5">Kategória (nem kötelező)</label>
+            <label htmlFor="auction-category" className="block text-sm font-medium text-zinc-300 mb-1.5">Kategória (kötelező)</label>
             <select id="auction-category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}
               className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 focus:outline-none transition-all">
-              <option value="">{categories.length ? 'Válassz kategóriát' : 'Kategória nélkül is indítható'}</option>
+              <option value="">Válassz kategóriát</option>
               {categories.filter((c) => !c.parent_id).map((parent) => {
                 const children = categories.filter((c) => c.parent_id === parent.id);
                 return children.length > 0 ? (
@@ -262,7 +282,7 @@ export default function CreateAuctionPage() {
                 );
               })}
             </select>
-            {categoriesError && <p role="alert" className="text-xs text-[#6b5f52] mt-1.5">A kategórialista most nem töltődött be — kategória nélkül is elindíthatod az aukciót.</p>}
+            {categoriesError && <p role="alert" className="text-xs text-red-700 mt-1.5">A kategórialista betöltése nem sikerült — frissítsd az oldalt, kategória nélkül aukció nem indítható.</p>}
           </div>
           <div>
             <label className="block text-sm font-medium text-zinc-300 mb-2">Állapot</label>

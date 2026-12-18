@@ -5,7 +5,9 @@ import { useAuth } from '../contexts/AuthContext';
 import { useNotification } from '../contexts/NotificationContext';
 import { useRouter } from '../lib/router';
 import type { Listing, AuctionBid } from '../lib/types';
-import { formatPrice, formatRelativeTime, getOnlineStatus, getOnlineLabel, normalizeListingAuction } from '../lib/utils';
+import { auctionFromListing, formatPrice, formatRelativeTime, getOnlineStatus, getOnlineLabel, normalizeListingAuction } from '../lib/utils';
+import { runResilient, CORE_AUCTION_COLUMNS, CORE_LISTING_COLUMNS, CORE_PROFILE_COLUMNS, MINIMAL_AUCTION_COLUMNS, MINIMAL_LISTING_COLUMNS } from '../lib/resilientQuery';
+import { PUBLIC_PROFILE_COLUMNS } from '../lib/profileColumns';
 import ReportModal from '../components/ReportModal';
 import { findOrCreateConversation } from '../lib/conversations';
 import {
@@ -143,21 +145,53 @@ export default function AuctionDetailPage() {
 
   const fetchListing = useCallback(async () => {
     try {
-    const { data, error } = await supabase
-      .from('listings')
-      .select(`${PUBLIC_LISTING_COLUMNS}, seller:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at), auction:auctions(${PUBLIC_AUCTION_COLUMNS})`)
-      .eq('id', id)
-      .maybeSingle();
-    setLoadError(Boolean(error));
-    if (data) {
+    // Ellenálló lekérdezés: egyetlen hiányzó/nem engedélyezett oszlop
+    // vagy join-hiba ne adjon „nem található”-t (a lista már így működik).
+    const loadByListingId = async (listingId: string) => {
+      const result = await runResilient(
+        (select) => supabase.from('listings').select(select).eq('id', listingId).maybeSingle(),
+        `${PUBLIC_LISTING_COLUMNS}, seller:profiles(${PUBLIC_PROFILE_COLUMNS}), auction:auctions(${PUBLIC_AUCTION_COLUMNS})`,
+        `${CORE_LISTING_COLUMNS}, seller:profiles(${CORE_PROFILE_COLUMNS}), auction:auctions(${CORE_AUCTION_COLUMNS})`,
+        MINIMAL_LISTING_COLUMNS,
+      );
+      return result;
+    };
+    let { data, error } = await loadByListingId(id);
+    if (!data && !error) {
+      // Az URL aukció-azonosítót is hordozhat (admin/külső link):
+      // ilyenkor az auctions sor listing_id-je adja a hirdetést.
+      const { data: auctionRow } = await supabase
+        .from('auctions').select('listing_id').eq('id', id).maybeSingle();
+      if (auctionRow?.listing_id) {
+        ({ data, error } = await loadByListingId(auctionRow.listing_id as string));
+      }
+    }
+    let listingData = data as (Listing & { auction?: unknown }) | null;
+    if (listingData && !listingData.auction) {
+      // A beágyazott auctions üres lehet, ha az auctions tábla
+      // nyilvánosan nem olvasható (adminban látszik, itt nem):
+      // külön lekérdezés, végső esetben áthidaló megjelenítés a
+      // nyilvános hirdetésből, licitálás nélkül.
+      const auctionResult = await runResilient(
+        (select) => supabase.from('auctions').select(select).eq('listing_id', listingData!.id).maybeSingle(),
+        PUBLIC_AUCTION_COLUMNS, CORE_AUCTION_COLUMNS, MINIMAL_AUCTION_COLUMNS,
+      );
+      if (!auctionResult.error && auctionResult.data) {
+        listingData = { ...listingData, auction: auctionResult.data };
+      } else if (listingData.listing_type === 'auction' && listingData.status !== 'deleted') {
+        listingData = auctionFromListing(listingData as Listing);
+      }
+    }
+    setLoadError(Boolean(error) && !listingData);
+    if (listingData) {
       // Lezárt aukciónál a kapcsolattartási adat nem kerül a felületre;
       // a nyertes–eladó üzenet a felületen belül marad (20261217210000).
-      setListing(normalizeListingAuction(sanitizeListingContact(data, user?.id) as unknown as Listing));
-      if (data.status === 'active' && !viewCountedRef.current) {
+      setListing(normalizeListingAuction(sanitizeListingContact(listingData, user?.id) as unknown as Listing));
+      if (listingData.status === 'active' && !viewCountedRef.current) {
         viewCountedRef.current = true;
         // Nézőnként/naponta egyszer (listingViews.ts); saját aukciót a
         // szerver sem számol.
-        void countListingView(data.id);
+        void countListingView(listingData.id);
       }
     }
     } catch {
@@ -324,7 +358,7 @@ export default function AuctionDetailPage() {
 
   async function placeBid(amount: number) {
     if (!user) { navigate(`/login?next=${encodeURIComponent(`/auction/${id}`)}`); return; }
-    if (!listing?.auction || bidLoading) return;
+    if (!listing?.auction?.id || bidLoading) return;
     setBidError('');
     if (listing.seller_id === user.id) { setBidError('Saját aukciódra nem licitálhatsz.'); return; }
     if (listing.auction.status !== 'active' || listing.status !== 'active') { setBidError('Az aukció már lezárult.'); return; }
@@ -475,7 +509,9 @@ export default function AuctionDetailPage() {
   const images = listing.images?.length ? listing.images : [];
   const isOwner = !!user && user.id === listing.seller_id;
   const timerExpired = auction.timer_started && new Date(auction.ends_at) <= new Date();
-  const canBid = auction.status === 'active' && listing.status === 'active' && !isOwner && !!user && !timerExpired;
+  // Üres auction.id = áthidaló megjelenítés (auctions nem olvasható):
+  // licitálni ilyenkor nem lehet, kitalált azonosítóval nem próbálkozunk.
+  const canBid = auction.status === 'active' && listing.status === 'active' && !isOwner && !!user && !timerExpired && Boolean(auction.id);
   const hasBids = (auction.bid_count ?? bids.length) > 0;
   const minNextBid = hasBids ? auction.current_price + auction.min_bid_increment : auction.current_price;
 
@@ -798,6 +834,8 @@ export default function AuctionDetailPage() {
                 </>
               ) : isOwner ? (
                 <p className="text-zinc-500 text-sm">Ez a te aukciód — saját aukciódra nem licitálhatsz.</p>
+              ) : !auction.id ? (
+                <p className="text-zinc-500 text-sm">A licitálás átmenetileg nem elérhető ezen az aukción. Próbáld újra később, vagy írj az eladónak.</p>
               ) : timerExpired ? (
                 <p className="text-zinc-500 text-sm">Az aukció lejárt.</p>
               ) : null}

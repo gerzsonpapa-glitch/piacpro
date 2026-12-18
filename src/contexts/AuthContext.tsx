@@ -1,6 +1,8 @@
 import { createContext, useContext, useEffect, useRef, useState, useCallback, type ReactNode } from 'react';
 import { supabase } from '../lib/supabase';
 import { translateMessage } from '../lib/hu';
+import { runResilient, withTimeout, CORE_PROFILE_COLUMNS } from '../lib/resilientQuery';
+import { PUBLIC_PROFILE_COLUMNS } from '../lib/profileColumns';
 import type { Profile } from '../lib/types';
 import type { User, Session } from '@supabase/supabase-js';
 
@@ -190,7 +192,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setLoading(false);
       }
     };
-    supabase.auth.getSession()
+    // Elakadt getSession ne ragassza be az egész felületet betöltő
+    // állapotban (tulajdonosi profil/admin skeleton örökre): időkorlát
+    // után vendégként indulunk, az onAuthStateChange később még
+    // alkalmazhatja a valódi munkamenetet.
+    withTimeout(supabase.auth.getSession(), 10_000,
+      { data: { session: null }, error: null } as Awaited<ReturnType<typeof supabase.auth.getSession>>)
       .then(({ data: { session } }) => applySession(session))
       .catch(() => { if (active) { setLoading(false); } });
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => applySession(session, event));
@@ -207,18 +214,41 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   async function fetchProfile(userId: string) {
     const requestId = ++profileRequestRef.current;
     try {
-      let { data, error } = await supabase.rpc('get_my_profile');
+      // Minden fokozat időkorlátos: korábban egyetlen elakadt RPC vagy
+      // select('*') örökre betöltő állapotban tartotta a saját profilt
+      // és az admint (loading csak a válasz után állt false-ra).
+      let { data, error } = await withTimeout<{ data: unknown; error: { message?: string } | null }>(
+        supabase.rpc('get_my_profile'), 8_000,
+        { data: null, error: { message: 'timeout' } },
+      );
       if (error || !data) {
         // Pre-migration fallback; after the tightening migration the RPC is
         // the only path that returns privileged own-profile fields.
-        ({ data, error } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle());
+        ({ data, error } = await withTimeout<{ data: unknown; error: { message?: string } | null }>(
+          supabase.from('profiles').select('*').eq('id', userId).maybeSingle(), 8_000,
+          { data: null, error: { message: 'timeout' } },
+        ));
       }
       if (Array.isArray(data)) data = data[0] ?? null;
+      if (!data) {
+        // Végső fokozat: nyilvános oszlopok. Név/avatar így is betölt,
+        // a jogosultsági mezők hiánya profileError-ként jelződik, nem
+        // csendes „nincs jogod” állapotként.
+        const fallback = await runResilient(
+          (select) => supabase.from('profiles').select(select).eq('id', userId).limit(1),
+          PUBLIC_PROFILE_COLUMNS,
+          CORE_PROFILE_COLUMNS,
+          'id,username,full_name,avatar_url',
+        );
+        const rows = (fallback.data as unknown as Array<Record<string, unknown>> | null) ?? [];
+        data = rows[0] ?? null;
+        error = fallback.error;
+      }
       if (requestId !== profileRequestRef.current) return;
       // A profile is only trusted when it belongs to the current auth user.
-      const own = data?.id === userId ? data : null;
+      const own = (data as { id?: string } | null)?.id === userId ? data as Profile : null;
       setProfile(own);
-      setProfileError(!own);
+      setProfileError(!own || !('is_admin' in (own as object) || 'role' in (own as object)));
     } catch {
       if (requestId !== profileRequestRef.current) return;
       setProfile(null);

@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { badColumnFromError, withTimeout, QUERY_TIMEOUT_MS } from './resilientQuery';
 
 export type ConversationContext =
   | { kind: 'listing'; listingId: string }
@@ -47,6 +48,50 @@ function contextToRpcParams(context: ConversationContext): {
   }
 }
 
+interface DbErrorLike { message?: string; code?: string }
+
+/**
+ * Az RPC ilyen hibánál biztosan nem hozott létre semmit (hiányzó
+ * függvény/oszlop/tábla, jogosultság), ezért a direkt kliens út
+ * (find-or-create + üzenet) megpróbálható. Üzleti hiba (tiltott fiók,
+ * saját magadnak írás, hiányzó eladóprofil — magyar üzenet) és
+ * timeout/hálózati hiba esetén NEM próbálunk újra: előbbinél a direkt
+ * út is elhasalna vagy megkerülné a szabályt, utóbbinál az RPC már
+ * létrehozhatta a beszélgetést és az üzenetet (duplikátum lenne).
+ *
+ * Korábban csak a „could not find / schema cache” szöveg esett vissza;
+ * ha az élő RPC teste hivatkozott hiányzó oszlopra (context_key,
+ * shop_product_id, is_read…), a SQLERRM angolul jött vissza, és az
+ * állásjelentkezés generikus hibával megállt fallback nélkül.
+ */
+export function isRpcFallbackError(error: DbErrorLike | string | null | undefined): boolean {
+  if (!error) return false;
+  const code = typeof error === 'string' ? '' : error.code || '';
+  const message = typeof error === 'string' ? error : error.message || '';
+  if (['42703', '42P01', '42883', '42501', 'PGRST202', 'PGRST204', 'PGRST205'].includes(code)) return true;
+  return /could not find|schema cache|does not exist|permission denied|column .* (?:of relation|does not exist)|relation .* does not exist|function .* does not exist/i.test(message);
+}
+
+/** Oszlop-/sémahiba-e (ilyenkor az opcionális oszlop elhagyható és újrapróbálható). */
+function isSchemaError(error: DbErrorLike | null | undefined): boolean {
+  if (!error) return false;
+  const code = error.code || '';
+  if (['42703', '42P01', 'PGRST204', 'PGRST205'].includes(code)) return true;
+  return /column|schema cache|does not exist/i.test(error.message || '');
+}
+
+function newConversationId(): string {
+  const c = globalThis.crypto;
+  if (c && typeof c.randomUUID === 'function') return c.randomUUID();
+  const bytes = new Uint8Array(16);
+  if (c && typeof c.getRandomValues === 'function') c.getRandomValues(bytes);
+  else for (let i = 0; i < bytes.length; i += 1) bytes[i] = Math.floor(Math.random() * 256);
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
 /**
  * Résztvevő-e a felhasználó a beszélgetésben? Admin/developer fióknál az
  * RLS mások beszélgetéseit/üzeneteit is visszaadhatja (moderálás), ezért
@@ -82,82 +127,148 @@ export async function fetchIsConversationParticipant(
   }
 }
 
+/**
+ * Meglévő beszélgetés keresése. maybeSingle() helyett limit(1): ha
+ * duplikált sorok keletkeztek, a maybeSingle hibát ad és a kliens
+ * újabb sort próbált beszúrni (unique-hiba, „sikertelen jelentkezés”).
+ * Hiányzó kontextus-oszlopnál (context_key / shop_product_id) a szűrő
+ * nélkül, a két résztvevő hirdetés nélküli beszélgetését keressük.
+ */
+async function findExistingConversation(options: {
+  buyerId: string;
+  sellerId: string;
+  context: ConversationContext;
+}): Promise<string | null> {
+  const { buyerId, sellerId, context } = options;
+  const key = contextKey(context);
+  const attempts: Array<() => PromiseLike<{ data: unknown; error: DbErrorLike | null }>> = [];
+  if (context.kind === 'listing') {
+    attempts.push(() => supabase.from('conversations').select('id')
+      .eq('listing_id', context.listingId).eq('buyer_id', buyerId).limit(1));
+  } else if (context.kind === 'shop_product') {
+    attempts.push(() => supabase.from('conversations').select('id')
+      .eq('buyer_id', buyerId).eq('seller_id', sellerId)
+      .eq('shop_product_id', context.shopProductId).limit(1));
+  } else if (key) {
+    attempts.push(() => supabase.from('conversations').select('id')
+      .eq('buyer_id', buyerId).eq('seller_id', sellerId)
+      .eq('context_key', key).limit(1));
+  }
+  // Tartalék: kontextus-oszlop nélkül csak a résztvevők alapján, és csak
+  // hirdetéshez nem kötött sort használunk újra (állás/termelő/bolt).
+  if (context.kind !== 'listing') {
+    attempts.push(() => supabase.from('conversations').select('id,listing_id')
+      .eq('buyer_id', buyerId).eq('seller_id', sellerId).is('listing_id', null).limit(1));
+    attempts.push(() => supabase.from('conversations').select('id')
+      .eq('buyer_id', buyerId).eq('seller_id', sellerId).limit(1));
+  }
+  for (const attempt of attempts) {
+    try {
+      const { data, error } = await withTimeout(attempt(), QUERY_TIMEOUT_MS,
+        { data: null, error: { message: 'timeout', code: 'timeout' } });
+      if (error) {
+        if (isSchemaError(error)) continue;
+        return null;
+      }
+      const rows = (data ?? []) as Array<{ id?: string }>;
+      if (rows[0]?.id) return rows[0].id;
+      return null; // A lekérdezés működött, csak nincs ilyen sor.
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+/**
+ * Beszélgetés beszúrása visszatérő sor olvasása nélkül: az azonosítót a
+ * kliens adja (mint a hirdetésközzétételnél), így az INSERT utáni SELECT
+ * RLS/grant hibája nem dobja el a sikeres létrehozást. Sémahibánál a
+ * hibás opcionális oszlopot (context_key, shop_product_id, listing_id)
+ * elhagyjuk és újrapróbáljuk; 23505 = a sor már létrejött, az siker.
+ */
+async function insertConversationResilient(options: {
+  buyerId: string;
+  sellerId: string;
+  context: ConversationContext;
+}): Promise<{ id: string | null; error: DbErrorLike | null }> {
+  const { buyerId, sellerId, context } = options;
+  const key = contextKey(context);
+  const id = newConversationId();
+  const payload: Record<string, unknown> = {
+    id,
+    buyer_id: buyerId,
+    seller_id: sellerId,
+    listing_id: context.kind === 'listing' ? context.listingId : null,
+  };
+  if (context.kind === 'shop_product') payload.shop_product_id = context.shopProductId;
+  if (key) payload.context_key = key;
+
+  let lastError: DbErrorLike | null = null;
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    let result: { data?: unknown; error: DbErrorLike | null };
+    try {
+      result = 'id' in payload
+        ? await withTimeout<{ error: DbErrorLike | null }>(supabase.from('conversations').insert(payload), QUERY_TIMEOUT_MS,
+          { error: { message: 'timeout', code: 'timeout' } })
+        : await withTimeout<{ data: unknown; error: DbErrorLike | null }>(
+          supabase.from('conversations').insert(payload).select('id').limit(1),
+          QUERY_TIMEOUT_MS,
+          { data: null, error: { message: 'timeout', code: 'timeout' } },
+        );
+    } catch {
+      return { id: null, error: { message: 'network' } };
+    }
+    if (!result.error) {
+      if ('id' in payload) return { id, error: null };
+      const rows = (result.data ?? []) as Array<{ id?: string }>;
+      return rows[0]?.id ? { id: rows[0].id, error: null } : { id: null, error: { message: 'missing id' } };
+    }
+    lastError = result.error;
+    if (result.error.code === '23505' && 'id' in payload) return { id, error: null };
+    if (!isSchemaError(result.error)) break;
+    const bad = badColumnFromError(result.error);
+    if (bad && bad in payload && bad !== 'buyer_id' && bad !== 'seller_id') {
+      delete payload[bad];
+      continue;
+    }
+    // Nem nevesített oszlophiba: az opcionális mezőket sorban elhagyjuk.
+    const optional = ['context_key', 'shop_product_id', 'listing_id', 'id'].find((c) => c in payload);
+    if (!optional) break;
+    delete payload[optional];
+  }
+  return { id: null, error: lastError };
+}
+
 export async function findOrCreateConversation(options: {
   buyerId: string;
   sellerId: string;
   context: ConversationContext;
 }): Promise<{ id: string | null; error: string | null }> {
-  const { buyerId, sellerId, context } = options;
+  const { buyerId, sellerId } = options;
   if (!buyerId || !sellerId) return { id: null, error: 'A beszélgetés résztvevői hiányoznak.' };
   if (buyerId === sellerId) return { id: null, error: 'Saját magaddal nem indíthatsz beszélgetést.' };
-  let authUser;
+  let authUser: { id: string } | null = null;
   try {
-    ({ data: { user: authUser } } = await supabase.auth.getUser());
+    const { data } = await withTimeout(supabase.auth.getUser(), QUERY_TIMEOUT_MS,
+      { data: { user: null } } as Awaited<ReturnType<typeof supabase.auth.getUser>>);
+    authUser = data.user;
   } catch {
     return { id: null, error: 'A beszélgetés megnyitása sikertelen. Ellenőrizd a kapcsolatot, majd próbáld újra.' };
   }
   if (!authUser) return { id: null, error: 'Bejelentkezés szükséges.' };
   if (authUser.id !== buyerId && authUser.id !== sellerId) return { id: null, error: 'Csak a saját beszélgetéseidet nyithatod meg.' };
-  const key = contextKey(context);
 
-  if (context.kind === 'listing') {
-    const { data: existing } = await supabase
-      .from('conversations')
-      .select('id')
-      .eq('listing_id', context.listingId)
-      .eq('buyer_id', buyerId)
-      .maybeSingle();
-    if (existing?.id) return { id: existing.id, error: null };
+  const existingId = await findExistingConversation(options);
+  if (existingId) return { id: existingId, error: null };
 
-    const { data, error } = await supabase
-      .from('conversations')
-      .insert({
-        listing_id: context.listingId,
-        buyer_id: buyerId,
-        seller_id: sellerId,
-      })
-      .select('id')
-      .single();
-    return { id: data?.id ?? null, error: error ? 'A beszélgetés megnyitása sikertelen. Próbáld újra.' : null };
-  }
+  const inserted = await insertConversationResilient(options);
+  if (inserted.id) return { id: inserted.id, error: null };
 
-  if (context.kind === 'shop_product') {
-    const { data: existing } = await supabase
-      .from('conversations')
-      .select('id')
-      .eq('buyer_id', buyerId)
-      .eq('seller_id', sellerId)
-      .eq('shop_product_id', context.shopProductId)
-      .maybeSingle();
-    if (existing?.id) return { id: existing.id, error: null };
-  } else if (key) {
-    const { data: existing } = await supabase
-      .from('conversations')
-      .select('id')
-      .eq('buyer_id', buyerId)
-      .eq('seller_id', sellerId)
-      .eq('context_key', key)
-      .maybeSingle();
-    if (existing?.id) return { id: existing.id, error: null };
-  }
-
-  const insertPayload: Record<string, unknown> = {
-    buyer_id: buyerId,
-    seller_id: sellerId,
-    listing_id: null,
-  };
-  if (context.kind === 'shop_product') {
-    insertPayload.shop_product_id = context.shopProductId;
-  }
-  if (key) insertPayload.context_key = key;
-
-  const { data, error } = await supabase
-    .from('conversations')
-    .insert(insertPayload)
-    .select('id')
-    .single();
-
-  return { id: data?.id ?? null, error: error ? 'A beszélgetés megnyitása sikertelen. Próbáld újra.' : null };
+  // Unique-ütközés / párhuzamos létrehozás: a sor közben létrejött.
+  const racedId = await findExistingConversation(options);
+  if (racedId) return { id: racedId, error: null };
+  return { id: null, error: 'A beszélgetés megnyitása sikertelen. Próbáld újra.' };
 }
 
 export async function sendConversationMessage(options: {
@@ -169,91 +280,117 @@ export async function sendConversationMessage(options: {
   const trimmed = content.trim();
   if (!trimmed) return { error: 'Üres üzenet nem küldhető.' };
   if (trimmed.length > 2000) return { error: 'Az üzenet legfeljebb 2000 karakter lehet.' };
-  const { data: { user: authUser } } = await supabase.auth.getUser();
+  let authUser: { id: string } | null = null;
+  try {
+    const { data } = await withTimeout(supabase.auth.getUser(), QUERY_TIMEOUT_MS,
+      { data: { user: null } } as Awaited<ReturnType<typeof supabase.auth.getUser>>);
+    authUser = data.user;
+  } catch {
+    return { error: 'Az üzenet küldése sikertelen. Ellenőrizd a kapcsolatot, majd próbáld újra.' };
+  }
   if (!authUser || authUser.id !== senderId) return { error: 'Bejelentkezés szükséges az üzenet küldéséhez.' };
 
-  const { error: msgError } = await supabase.from('messages').insert({
-    conversation_id: conversationId,
-    sender_id: senderId,
-    content: trimmed,
-    is_read: false,
-  });
-
+  // is_read oszlop hiányában az egész üzenet elhasalt; nélküle is megy
+  // (a DB alapértelmezése / olvasatlan-számláló ilyenkor a sor meglétére épül).
+  const variants: Record<string, unknown>[] = [
+    { conversation_id: conversationId, sender_id: senderId, content: trimmed, is_read: false },
+    { conversation_id: conversationId, sender_id: senderId, content: trimmed },
+  ];
+  let msgError: DbErrorLike | null = null;
+  for (const payload of variants) {
+    try {
+      ({ error: msgError } = await withTimeout<{ error: DbErrorLike | null }>(supabase.from('messages').insert(payload), QUERY_TIMEOUT_MS,
+        { error: { message: 'timeout', code: 'timeout' } }));
+    } catch {
+      return { error: 'Az üzenet küldése sikertelen. Ellenőrizd a kapcsolatot, majd próbáld újra.' };
+    }
+    if (!msgError) break;
+    if (!isSchemaError(msgError)) break;
+  }
   if (msgError) return { error: 'Az üzenet küldése sikertelen. Próbáld újra.' };
 
-  await supabase
-    .from('conversations')
-    .update({ last_message_at: new Date().toISOString() })
-    .eq('id', conversationId);
+  // Best-effort: hiányzó last_message_at oszlop nem teheti sikertelenné
+  // a már elküldött üzenetet.
+  try {
+    await withTimeout<{ error: DbErrorLike | null }>(
+      supabase.from('conversations')
+        .update({ last_message_at: new Date().toISOString() })
+        .eq('id', conversationId),
+      QUERY_TIMEOUT_MS,
+      { error: { message: 'timeout' } },
+    );
+  } catch { /* best-effort */ }
 
   return { error: null };
 }
 
-/** Meglévő beszélgetés + első üzenet — RPC-vel (megbízható). */
+/** Direkt kliens út: find-or-create + első üzenet (RPC-fallback). */
+async function openConversationDirect(options: {
+  buyerId: string;
+  sellerId: string;
+  context: ConversationContext;
+  message: string;
+}): Promise<{ conversationId: string | null; error: string | null }> {
+  const { id, error: convError } = await findOrCreateConversation({
+    buyerId: options.buyerId, sellerId: options.sellerId, context: options.context,
+  });
+  if (!id) return { conversationId: null, error: convError ?? 'Beszélgetés létrehozása sikertelen.' };
+  const { error: msgError } = await sendConversationMessage({
+    conversationId: id, senderId: options.buyerId, content: options.message,
+  });
+  return msgError ? { conversationId: id, error: msgError } : { conversationId: id, error: null };
+}
+
+/** Meglévő beszélgetés + első üzenet — RPC-vel, séma-/jogosultsági hibánál direkt úttal. */
 export async function openConversationWithMessage(options: {
   buyerId: string;
   sellerId: string;
   context: ConversationContext;
   message: string;
 }): Promise<{ conversationId: string | null; error: string | null }> {
+  if (!options.buyerId || !options.sellerId) return { conversationId: null, error: 'A beszélgetés résztvevői hiányoznak.' };
   if (options.buyerId === options.sellerId) return { conversationId: null, error: 'Saját magaddal nem indíthatsz beszélgetést.' };
   const trimmedMessage = options.message.trim();
   if (!trimmedMessage) return { conversationId: null, error: 'Üres üzenet nem küldhető.' };
   if (trimmedMessage.length > 2000) return { conversationId: null, error: 'Az üzenet legfeljebb 2000 karakter lehet.' };
   const rpcParams = contextToRpcParams(options.context);
 
-  const { data, error } = await supabase.rpc('open_conversation_with_message', {
-    p_seller_id: options.sellerId,
-    p_message: trimmedMessage,
-    p_listing_id: rpcParams.p_listing_id,
-    p_shop_product_id: rpcParams.p_shop_product_id,
-    p_context_key: rpcParams.p_context_key,
-  });
+  let data: { success?: boolean; conversation_id?: string; error?: string } | null = null;
+  let error: DbErrorLike | null = null;
+  try {
+    ({ data, error } = await withTimeout<{ data: { success?: boolean; conversation_id?: string; error?: string } | null; error: DbErrorLike | null }>(
+      supabase.rpc('open_conversation_with_message', {
+        p_seller_id: options.sellerId,
+        p_message: trimmedMessage,
+        p_listing_id: rpcParams.p_listing_id,
+        p_shop_product_id: rpcParams.p_shop_product_id,
+        p_context_key: rpcParams.p_context_key,
+      }),
+      QUERY_TIMEOUT_MS,
+      { data: null, error: { message: 'timeout', code: 'timeout' } },
+    ));
+  } catch {
+    // Hálózati hiba: az RPC már létrehozhatta az üzenetet, nem küldjük újra.
+    return { conversationId: null, error: 'A beszélgetés megnyitása sikertelen. Ellenőrizd a kapcsolatot, majd próbáld újra.' };
+  }
 
   if (error) {
-    // RPC-hiány esetén a lenti fallback fut; más hiba magyar üzenetet kap.
-    if (!/could not find|schema cache|open_conversation_with_message/i.test(error.message || '')) {
-      return { conversationId: null, error: 'A beszélgetés megnyitása sikertelen. Próbáld újra.' };
+    if (isRpcFallbackError(error)) {
+      return openConversationDirect({ ...options, message: trimmedMessage });
     }
-    const { id, error: convError } = await findOrCreateConversation({
-      buyerId: options.buyerId, sellerId: options.sellerId, context: options.context,
-    });
-    if (!id) return { conversationId: null, error: convError ?? 'Beszélgetés létrehozása sikertelen.' };
-    const { error: msgError } = await sendConversationMessage({
-      conversationId: id, senderId: options.buyerId, content: trimmedMessage,
-    });
-    return msgError ? { conversationId: id, error: msgError } : { conversationId: id, error: null };
+    return { conversationId: null, error: 'A beszélgetés megnyitása sikertelen. Próbáld újra.' };
   }
 
   if (data?.success && data?.conversation_id) {
-    return { conversationId: data.conversation_id as string, error: null };
+    return { conversationId: data.conversation_id, error: null };
   }
 
-  const rpcError = (data?.error as string | undefined) ?? 'Beszélgetés létrehozása sikertelen.';
-
-  // Fallback: régi kliens út, ha az RPC még nincs telepítve
-  if (
-    rpcError.includes('Could not find the function') ||
-    rpcError.includes('schema cache') ||
-    rpcError.includes('open_conversation_with_message')
-  ) {
-    const { id, error: convError } = await findOrCreateConversation({
-      buyerId: options.buyerId,
-      sellerId: options.sellerId,
-      context: options.context,
-    });
-    if (!id) return { conversationId: null, error: convError ?? 'Beszélgetés létrehozása sikertelen.' };
-
-    const { error: msgError } = await sendConversationMessage({
-      conversationId: id,
-      senderId: options.buyerId,
-      content: trimmedMessage,
-    });
-    if (msgError) return { conversationId: id, error: msgError };
-
-    return { conversationId: id, error: null };
+  const rpcError = data?.error ?? 'Beszélgetés létrehozása sikertelen.';
+  // Az RPC exception-ága SQLERRM-et ad vissza: hiányzó oszlop/tábla esetén
+  // a tranzakció visszatekerődött, a direkt út biztonságosan próbálható.
+  if (isRpcFallbackError(rpcError)) {
+    return openConversationDirect({ ...options, message: trimmedMessage });
   }
-
   return { conversationId: null, error: /[áéíóöőüű]/i.test(rpcError) ? rpcError : 'A beszélgetés megnyitása sikertelen. Próbáld újra.' };
 }
 

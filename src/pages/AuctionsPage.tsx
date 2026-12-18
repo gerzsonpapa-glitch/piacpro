@@ -6,7 +6,7 @@ import { runResilient, CORE_LISTING_COLUMNS, CORE_PROFILE_COLUMNS, CORE_AUCTION_
 import { useRouter } from '../lib/router';
 import { useAuth } from '../contexts/AuthContext';
 import type { Listing } from '../lib/types';
-import { formatPrice, normalizeListingAuction } from '../lib/utils';
+import { auctionFromListing, formatPrice, normalizeListingAuction } from '../lib/utils';
 import {
   Gavel, Clock, TrendingUp, Plus, MapPin, Timer, Flame,
   Search, SlidersHorizontal, ChevronDown, Users, Zap
@@ -260,7 +260,9 @@ export default function AuctionsPage() {
       ? supabase.from('auctions').select(select)
       : supabase.from('auctions').select(select, { count: 'exact' });
     // Join-szűrő csak teljes módban: core/minimal join nélkül is fusson.
-    if (!core) query = query.neq('listing.status', 'deleted').eq('listing.listing_type', 'auction');
+    // A listing_type nem feltétel: az auctions sor léte az irányadó,
+    // régi/eltérő típusjelölésű hirdetés se essen ki a listából.
+    if (!core) query = query.neq('listing.status', 'deleted');
     if (!minimal) query = core ? query.eq('status', forTab === 'active' ? 'active' : 'ended') : tabFilter(query, forTab, nowIso);
     const searchFilter = core ? null : ilikeOrFilter(['title', 'location', 'description'], term);
     if (searchFilter) query = query.or(searchFilter, { referencedTable: 'listing' });
@@ -332,9 +334,33 @@ export default function AuctionsPage() {
         rawRows = rawRows.filter((r) => `${r.listing?.title ?? ''} ${r.listing?.location ?? ''}`.toLowerCase().includes(t));
       }
     }
-    const rows = (rawRows as (Record<string, unknown> & { listing: Listing })[]).map(toListing);
+    let rows = (rawRows as (Record<string, unknown> & { listing: Listing })[]).map(toListing);
+    let total = count;
+    if (rows.length === 0) {
+      // Áthidalás: ha az auctions tábla a kliensnek nem olvasható
+      // (hiányzó SELECT policy — adminban látszik, nyilvánosan 0),
+      // a nyilvános aukciós hirdetésekből töltjük a listát. A licit
+      // részletei ilyenkor a részletezőben sem hamisítódnak.
+      try {
+        const fallback = await runResilient((s, _core, minimal) => {
+          let q = supabase.from('listings').select(s, { count: 'exact' })
+            .eq('listing_type', 'auction');
+          q = forTab === 'active' ? q.eq('status', 'active') : q.in('status', ['sold', 'ended']);
+          const searchFilter = ilikeOrFilter(['title', 'location', 'description'], term);
+          if (searchFilter) q = q.or(searchFilter);
+          return q.order(minimal ? 'id' : 'created_at', { ascending: false }).range(from, to);
+        }, `${PUBLIC_LISTING_COLUMNS}, seller:profiles(${PUBLIC_PROFILE_COLUMNS})`,
+          `${CORE_LISTING_COLUMNS}, seller:profiles(${CORE_PROFILE_COLUMNS})`,
+          MINIMAL_LISTING_COLUMNS);
+        if (!fallback.error && fallback.data) {
+          rows = (fallback.data as unknown as Listing[]).map((l) => auctionFromListing(l));
+          total = fallback.count ?? rows.length;
+        }
+      } catch { /* marad az üres lista, hibajelzés nélkül */ }
+    }
+    if (seq !== requestSeq.current) return;
     setLoadError(false);
-    setTotalCount(count ?? (append ? offset + rows.length : rows.length));
+    setTotalCount(total ?? (append ? offset + rows.length : rows.length));
     setFetchedCount(offset + rows.length);
     setAuctions((prev) => (append ? appendUniqueById(prev, rows) : appendUniqueById([], rows)));
     setLoading(false); setLoadingMore(false);
@@ -348,21 +374,34 @@ export default function AuctionsPage() {
     // hibájánál egyszerű status-számlálásra esünk vissza, végső esetben
     // 0-val zárunk (a lista hibája külön látszik).
     const countFor = async (forTab: 'active' | 'ended'): Promise<number> => {
+      let auctionsCount = 0;
       try {
         const joined = await tabFilter(
           supabase.from('auctions')
             .select('id, listing:listings!inner(id)', { count: 'exact', head: true })
-            .eq('listing.listing_type', 'auction')
             .neq('listing.status', 'deleted'),
           forTab, nowIso,
         );
-        if (!joined.error) return joined.count ?? 0;
+        if (!joined.error) auctionsCount = joined.count ?? 0;
       } catch { /* egyszerű számlálás következik */ }
+      if (auctionsCount === 0) {
+        try {
+          const simple = await supabase.from('auctions')
+            .select('id', { count: 'exact', head: true })
+            .eq('status', forTab === 'active' ? 'active' : 'ended');
+          if (!simple.error) auctionsCount = simple.count ?? 0;
+        } catch { /* hirdetés-számlálás következik */ }
+      }
+      if (auctionsCount > 0) return auctionsCount;
+      // auctions nem olvasható nyilvánosan: a lista áthidalásával
+      // egyezően a nyilvános aukciós hirdetéseket számoljuk.
       try {
-        const simple = await supabase.from('auctions')
+        let q = supabase.from('listings')
           .select('id', { count: 'exact', head: true })
-          .eq('status', forTab === 'active' ? 'active' : 'ended');
-        if (!simple.error) return simple.count ?? 0;
+          .eq('listing_type', 'auction');
+        q = forTab === 'active' ? q.eq('status', 'active') : q.in('status', ['sold', 'ended']);
+        const { count, error } = await q;
+        if (!error) return count ?? 0;
       } catch { /* 0-val zárunk */ }
       return 0;
     };
@@ -371,7 +410,7 @@ export default function AuctionsPage() {
       countFor('ended'),
       runResilient((s, core, minimal) => {
         let q = supabase.from('auctions').select(s);
-        if (!core) q = q.eq('listing.listing_type', 'auction').neq('listing.status', 'deleted').gt('bid_count', 0);
+        if (!core) q = q.neq('listing.status', 'deleted').gt('bid_count', 0);
         if (!minimal) q = q.eq('status', 'active');
         return minimal ? q.limit(2) : q.order('created_at', { ascending: false }).limit(2);
       }, `${PUBLIC_AUCTION_COLUMNS}, listing:listings!inner(${PUBLIC_LISTING_COLUMNS}, seller:profiles(${PUBLIC_PROFILE_COLUMNS}))`,

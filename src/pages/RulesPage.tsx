@@ -18,7 +18,7 @@ const sections = [
       'Egy személy csak egy fiókot hozhat létre. Duplikált fiókok törlésre kerülnek.',
       'Fiókodat nem ruházhatod át másra, és nem adhatod kölcsön.',
       'A jelszavad titkosságáért te felelsz. Illetéktelen hozzáférést azonnal jelezd.',
-      'Fiókot 18 éves kor felett hozhatsz létre önállóan; 18 év alatt csak szülő vagy törvényes képviselő hozzájárulásával és felügyeletével használható a PiacPro.',
+      'Fiókot csak 18 éves kor felett hozhatsz létre: a regisztrációnál ki kell jelentened, hogy elmúltál 18 éves. 18 év alattiak számára a PiacPro jelenleg nem érhető el, szülői hozzájárulással sem.',
     ],
   },
   {
@@ -41,7 +41,9 @@ const sections = [
       'A hirdetés szövege és képei pontosan kell tükrözzék az eladott terméket.',
       'Tilos tiltott, veszélyes, hamisított, vagy illegális termékek hirdetése.',
       'Egy termékhez csak egy aktív hirdetés adható fel.',
-      'Az ár feltüntetése kötelező; rejtett díjak nem megengedettek.',
+      'Eladó hirdetésnél legalább egy fotó, 0 Ft-nál nagyobb ár és kategória kötelező; rejtett díjak nem megengedettek. Ingyenes átadáshoz az „Ingyen elvihető” típust használd (ott az ár 0 Ft, fotó és kategória kötelező).',
+      'Csere hirdetésnél fotó és kategória kötelező, az ár csak tájékoztató érték lehet. „Keresem” hirdetésnél a kategória kötelező, a fotó és a keret opcionális.',
+      'Segítségkérés/felajánlás, elveszett–talált és helyi esemény hirdetésnél a fotó, az ár (jutalom/belépő) és a kategória opcionális.',
       'Elkelt vagy már nem aktuális hirdetésedet jelöld eladottnak, vagy töröld.',
       'Tilos más hirdetők zavarása, illetve hirdetési spam.',
     ],
@@ -51,6 +53,7 @@ const sections = [
     title: 'Aukciók',
     color: 'text-[#7a1f2b]',
     items: [
+      'Aukció indításához legalább egy fotó, kikiáltási ár és kategória kötelező.',
       'Az árverésen tett ajánlat kötelező érvényű — visszavonni nem lehet.',
       'Az árverés az első licit leadásakor indul el; a visszaszámlálás csak ekkor kezdődik.',
       'Minden ajánlatnak magasabbnak kell lennie az aktuális legmagasabb ajánlatnál.',

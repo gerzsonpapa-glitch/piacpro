@@ -78,6 +78,28 @@ const FIELD_LABELS: Record<string, string> = {
   moderation_status: 'moderációs állapot',
 };
 
+/**
+ * A felhasználó szövegében kifejezetten megadott forintár (pl. „1100 Ft”,
+ * „1 100 forint”, „ár: 1100”). Az AI által javasolt ár ezt sosem írhatja
+ * felül: az AI becslése (pl. 1086) nem jutalék/átszámítás, csak tipp —
+ * a megadott ár az irányadó. Csak Ft/forint/ár környezetben értelmezünk
+ * számot, hogy méret/darabszám ne legyen árrá.
+ */
+export function parseExplicitHufPrice(text: string): number | null {
+  const normalized = text.replace(/\u00a0/g, ' ');
+  const patterns = [
+    /(\d{1,3}(?:[ .]\d{3})+|\d+)\s*(?:ft|forint)\b/i,
+    /(?:ár|ara|áron|kikiáltási ár)\s*[:=]?\s*(\d{1,3}(?:[ .]\d{3})+|\d+)/i,
+  ];
+  for (const pattern of patterns) {
+    const match = normalized.match(pattern);
+    if (!match) continue;
+    const value = Number(match[1].replace(/[ .]/g, ''));
+    if (Number.isInteger(value) && value > 0 && value <= 100_000_000) return value;
+  }
+  return null;
+}
+
 export function newListingId(): string {
   const c = globalThis.crypto;
   if (c && typeof c.randomUUID === 'function') return c.randomUUID();

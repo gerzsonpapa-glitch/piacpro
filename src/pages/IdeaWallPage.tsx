@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import PiacLogo from '../components/PiacLogo';
 import { supabase } from '../lib/supabase';
+import { withTimeout, QUERY_TIMEOUT_MS } from '../lib/resilientQuery';
 
 type Idea = { id: string; message: string; status: string; votes: number; created_at: string };
 
@@ -17,26 +18,43 @@ export default function IdeaWallPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
-  const load = useCallback(() => {
+  const load = useCallback(async () => {
     setLoading(true);
     setError(false);
-    supabase
-      .from('feedback')
-      .select('id,message,status,votes,created_at')
-      .eq('category', 'idea')
-      .in('status', ['reviewed', 'reviewing', 'planned', 'done'])
-      .order('votes', { ascending: false })
-      .order('created_at', { ascending: false })
-      .limit(50)
-      .then(({ data, error: fetchError }) => {
-        setError(Boolean(fetchError));
-        setIdeas((data as Idea[]) || []);
+    // Séma-változatok: category/votes oszlop hiányában type, illetve
+    // minimál oszloplista — egyetlen hiányzó oszlop ne döntse el az
+    // egész ötletfalat (a beküldés ugyanezeket a változatokat próbálja).
+    const tiers: Array<() => PromiseLike<{ data: unknown; error: { message?: string } | null }>> = [
+      () => supabase.from('feedback').select('id,message,status,votes,created_at')
+        .eq('category', 'idea').in('status', ['reviewed', 'reviewing', 'planned', 'done'])
+        .order('votes', { ascending: false }).order('created_at', { ascending: false }).limit(50),
+      () => supabase.from('feedback').select('id,message,status,created_at')
+        .eq('type', 'idea').in('status', ['reviewed', 'reviewing', 'planned', 'done'])
+        .order('created_at', { ascending: false }).limit(50),
+      () => supabase.from('feedback').select('id,message,status,created_at')
+        .eq('category', 'idea').order('created_at', { ascending: false }).limit(50),
+    ];
+    for (const tier of tiers) {
+      try {
+        const { data, error: fetchError } = await withTimeout(tier(), QUERY_TIMEOUT_MS,
+          { data: null, error: { message: 'timeout' } });
+        if (fetchError) continue;
+        const rows = ((data ?? []) as Array<Partial<Idea>>)
+          .filter((row) => ['reviewed', 'reviewing', 'planned', 'done'].includes(String(row.status)))
+          .map((row) => ({
+            id: String(row.id), message: String(row.message ?? ''),
+            status: String(row.status), votes: Number(row.votes ?? 0),
+            created_at: String(row.created_at ?? ''),
+          }));
+        setIdeas(rows);
+        setError(false);
         setLoading(false);
-      }, () => {
-        setError(true);
-        setIdeas([]);
-        setLoading(false);
-      });
+        return;
+      } catch { /* következő fokozat */ }
+    }
+    setError(true);
+    setIdeas([]);
+    setLoading(false);
   }, []);
   useEffect(() => { load(); }, [load]);
 
@@ -47,7 +65,7 @@ export default function IdeaWallPage() {
         <p className="mt-2 text-sm text-[#6b5f52]">Itt láthatod, milyen ötleteket vizsgálunk, tervezünk vagy készítettünk el. Új ötletet a „Hiba vagy ötlet?” gombbal küldhetsz.</p>
       </header>
       {loading ? <p role="status" aria-live="polite" className="rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-6 text-center text-[#6b5f52]">Ötletek betöltése…</p> : error ? (
-        <div role="alert" className="rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-6 text-center text-[#6b5f52]"><p>Az ötletek most nem tölthetők be. Próbáld újra később.</p><button type="button" onClick={load} className="mt-4 rounded-full bg-[#7a1f2b] px-5 py-2.5 font-bold text-white">Újrapróbálom</button></div>
+        <div role="alert" className="rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-6 text-center text-[#6b5f52]"><p>Az ötletek most nem tölthetők be. Próbáld újra később.</p><button type="button" onClick={() => { void load(); }} className="mt-4 rounded-full bg-[#7a1f2b] px-5 py-2.5 font-bold text-white">Újrapróbálom</button></div>
       ) : ideas.length === 0 ? (
         <div className="rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-6 text-center text-[#6b5f52]">Még nincs jóváhagyott ötlet. Küldj egyet a „Hiba vagy ötlet?” gombbal!</div>
       ) : ideas.map((idea) => (

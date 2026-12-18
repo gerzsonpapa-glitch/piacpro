@@ -13,6 +13,7 @@ import FlowInfoBar from '../components/navigation/FlowInfoBar';
 import { IMAGE_ACCEPT, imageExtension, validateImageFile, validateImageFiles } from '../lib/uploadValidation';
 import { producerColumns, PRODUCER_PRODUCT_COLUMNS } from '../lib/publicColumns';
 import { PUBLIC_PROFILE_COLUMNS } from '../lib/profileColumns';
+import { runResilient, CORE_PRODUCER_COLUMNS, CORE_PROFILE_COLUMNS } from '../lib/resilientQuery';
 
 // ── Hungarian counties ─────────────────────────────────────────────────────────
 const HU_COUNTIES = [
@@ -991,6 +992,8 @@ export default function ProducerProfilePage() {
   const [products, setProducts] = useState<ProducerProduct[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
+  const [productsError, setProductsError] = useState(false);
+  const producerRequestSeqRef = useRef(0);
   const [showEditProfile, setShowEditProfile] = useState(false);
   const [editingProduct, setEditingProduct] = useState<ProducerProduct | null | 'new'>('new');
   const [showProductModal, setShowProductModal] = useState(false);
@@ -1073,28 +1076,66 @@ export default function ProducerProfilePage() {
   }, [cart, producerId, isOwner]);
 
   async function fetchProducer() {
+    const seq = ++producerRequestSeqRef.current;
     setLoading(true);
+    setLoadError(false);
+    setProductsError(false);
     try {
-    const { data: prodData, error: prodError } = await supabase
-      .from('producers')
-      .select(`${producerColumns(Boolean(user))}, products:producer_products(${PRODUCER_PRODUCT_COLUMNS})`)
-      .eq('id', producerId)
-      .maybeSingle();
-    setLoadError(Boolean(prodError));
-    const prod = prodData as unknown as (Producer & { products?: ProducerProduct[] }) | null;
-    if (prod) {
-      const { data: profileData } = await supabase
-        .from('profiles')
-        .select(PUBLIC_PROFILE_COLUMNS)
-        .eq('id', prod.user_id)
-        .maybeSingle();
-      setProducer({ ...prod, profile: profileData ?? undefined } as Producer);
-      setProducts((prod.products ?? []) as ProducerProduct[]);
-    }
+      // Join nélkül, fokozatokban (mint a termelőlista és a vállalkozás-
+      // profil): korábban egyetlen lekérdezés kérte a termelőt + termék-
+      // join + kontaktoszlopokat, így egyetlen hiányzó/nem engedélyezett
+      // oszlop vagy kapcsolat az egész profilt eldobta
+      // („A termelői profil betöltése nem sikerült”).
+      const result = await runResilient(
+        (select) => supabase.from('producers').select(select).eq('id', producerId).limit(1),
+        producerColumns(Boolean(user)),
+        CORE_PRODUCER_COLUMNS,
+        'id,user_id,name,bio,avatar_url,location',
+      );
+      if (seq !== producerRequestSeqRef.current) return;
+      const rows = (result.data as unknown as Producer[] | null) ?? [];
+      const prod = rows.find((row) => row.id === producerId) ?? rows[0] ?? null;
+      setLoadError(Boolean(result.error));
+      if (!prod) {
+        setProducer(null);
+        setProducts([]);
+        return;
+      }
+      // A profil azonnal megjelenik; a termékek és a tulajdonosi profil
+      // best-effort, külön lekérdezésben csatolódnak — hibájuk nem
+      // döntheti el az egész oldalt.
+      setProducer(prod);
+      const [productsResult, profileResult] = await Promise.all([
+        runResilient(
+          (select, _core, minimal) => {
+            const q = supabase.from('producer_products').select(select).eq('producer_id', prod.id);
+            return minimal ? q.limit(200) : q.order('created_at', { ascending: false }).limit(200);
+          },
+          PRODUCER_PRODUCT_COLUMNS,
+          'id,producer_id,name,description,images,price,unit,is_available,created_at',
+          'id,producer_id,name,price',
+        ),
+        prod.user_id
+          ? runResilient(
+            (select) => supabase.from('profiles').select(select).eq('id', prod.user_id).limit(1),
+            PUBLIC_PROFILE_COLUMNS,
+            CORE_PROFILE_COLUMNS,
+            'id,username,full_name,avatar_url',
+          )
+          : Promise.resolve({ data: null, error: null }),
+      ]);
+      if (seq !== producerRequestSeqRef.current) return;
+      setProductsError(Boolean(productsResult.error));
+      setProducts(((productsResult.data as unknown as ProducerProduct[] | null) ?? []));
+      const profileRows = (profileResult.data as unknown as Array<Record<string, unknown>> | null) ?? [];
+      if (profileRows[0]) {
+        setProducer({ ...prod, profile: profileRows[0] } as unknown as Producer);
+      }
     } catch {
-      setLoadError(true);
+      if (seq === producerRequestSeqRef.current) setLoadError(true);
+    } finally {
+      if (seq === producerRequestSeqRef.current) setLoading(false);
     }
-    setLoading(false);
   }
 
   async function deleteProduct(productId: string) {
@@ -1291,7 +1332,12 @@ export default function ProducerProfilePage() {
           )}
         </div>
 
-        {products.length === 0 ? (
+        {productsError && products.length === 0 ? (
+          <div role="alert" className="glass rounded-2xl p-8 sm:p-10 text-center space-y-3">
+            <p className="text-zinc-500 text-sm">A termékek betöltése nem sikerült.</p>
+            <button type="button" onClick={fetchProducer} className="rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Újrapróbálom</button>
+          </div>
+        ) : products.length === 0 ? (
           <div className="glass rounded-2xl p-8 sm:p-10 text-center space-y-3">
             <div className="mx-auto flex justify-center"><PiacLogo variant="icon" alt="" className="h-14 w-14 rounded-2xl object-cover" /></div>
             <p className="text-zinc-500 text-sm">

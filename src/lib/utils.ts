@@ -20,6 +20,39 @@ export function normalizeListingAuction(listing: Listing): Listing {
   };
 }
 
+/**
+ * Áthidaló aukció-objektum a nyilvános hirdetésből, ha az auctions sor
+ * a kliens számára nem olvasható (pl. hiányzó SELECT policy: a lista
+ * üres, a részletező „nem található”, miközben adminban látszik).
+ * Az id üres: licitálni ezzel nem lehet (a felület letiltja), csak a
+ * hirdetés és a kikiáltási ár jelenik meg — kitalált licitadat nélkül.
+ */
+export function auctionFromListing(listing: Listing): Listing {
+  if (listing.auction) return normalizeListingAuction(listing);
+  const price = Number(listing.price) || 0;
+  return {
+    ...listing,
+    auction: {
+      id: '',
+      listing_id: listing.id,
+      seller_id: listing.seller_id,
+      starting_price: price,
+      current_price: price,
+      min_bid_increment: 500,
+      duration_hours: 24,
+      ends_at: listing.created_at,
+      timer_started: false,
+      timer_started_at: null,
+      extension_count: 0,
+      status: listing.status === 'sold' ? 'sold' : listing.status === 'ended' ? 'ended' : 'active',
+      winner_id: null,
+      bid_count: 0,
+      created_at: listing.created_at,
+      updated_at: listing.updated_at,
+    },
+  };
+}
+
 export function formatPrice(price: number): string {
   if (!Number.isFinite(price)) return '— Ft';
   return new Intl.NumberFormat('hu-HU').format(price) + ' Ft';

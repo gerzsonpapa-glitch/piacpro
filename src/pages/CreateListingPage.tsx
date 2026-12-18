@@ -18,8 +18,9 @@ import { SETTLEMENTS, findSettlement } from '../lib/settlements';
 import { COMMUNITY_TYPES, communityTypeMeta, isCommunityType, validateCommunityListing } from '../lib/community';
 import { SafeMeetingCard } from '../components/VerifiedBadge';
 import { hungarianCategoryLabel } from '../lib/categoryLabels';
-import { describeListingPublishError, newListingId, publishListing } from '../lib/listingPublish';
+import { describeListingPublishError, newListingId, parseExplicitHufPrice, publishListing } from '../lib/listingPublish';
 import { IMAGE_ACCEPT, imageExtension, validateImageFiles, validateVideoFile, videoExtension } from '../lib/uploadValidation';
+import { listingRequirements, missingListingRequirements } from '../lib/listingRequirements';
 
 const DELIVERY_OPTIONS = [
   {
@@ -279,7 +280,11 @@ export default function CreateListingPage() {
       // Felhasználó által írt címet/leírást/árat AI nem ír felül.
       if (r.title && !title.trim()) setTitle(String(r.title).slice(0, 100));
       if (r.description && !description.trim()) setDescription(String(r.description));
-      if (typeof r.suggestedPrice === 'number' && r.suggestedPrice > 0 && !price.trim()) setPrice(String(Math.round(r.suggestedPrice)));
+      // A szövegben megadott ár (pl. 1100 Ft) az irányadó: az AI
+      // javaslata (pl. 1086) csak akkor tölt, ha nincs megadott ár.
+      const explicitPrice = parseExplicitHufPrice(aiShortText);
+      if (explicitPrice && !price.trim()) setPrice(String(explicitPrice));
+      else if (typeof r.suggestedPrice === 'number' && r.suggestedPrice > 0 && !price.trim()) setPrice(String(Math.round(r.suggestedPrice)));
       const catId = matchCategoryId(String(r.category || aiShortText || title || ''));
       if (catId && !categoryId) setCategoryId(catId);
       const hint = `${aiShortText} ${r.description || ''}`.toLowerCase();
@@ -309,11 +314,14 @@ export default function CreateListingPage() {
     setSubmitError('');
     const missing: string[] = [];
     if (!title.trim()) missing.push('cím');
-    const categoryOptional = listingType === 'help' || listingType === 'lost' || listingType === 'event';
-    if (!categoryId && !categoryOptional) missing.push('kategória');
+    // Fotó/ár/kategória kötelezősége típusonként, a szabályzattal egyezően
+    // (listingRequirements). Üres ár nem lesz csendben 0 Ft.
+    missing.push(...missingListingRequirements({
+      type: listingType, price, imageCount: imageUrls.length, categoryId,
+    }));
     if (!locationCounty) missing.push('megye');
     if (missing.length > 0) {
-      const text = `Töltsd ki ezt: ${missing.join(', ')}. Kép nélkül is feladhatod, de képpel sokkal többen megnézik.`;
+      const text = `Töltsd ki ezt: ${missing.join(', ')}.`;
       setSubmitError(text);
       showToast('error', 'Még hiányzik valami', text);
       return;
@@ -333,7 +341,7 @@ export default function CreateListingPage() {
     }
     const typeError = validateCommunityListing(listingType, finalPrice);
     if (typeError || !Number.isFinite(finalPrice) || finalPrice < 0 || !Number.isInteger(finalPrice)) {
-      showToast('error', 'Érvénytelen ár', typeError ?? 'Adj meg egész forintösszeget (üresen hagyva ingyenes).');
+      showToast('error', 'Érvénytelen ár', typeError ?? 'Adj meg egész forintösszeget.');
       return;
     }
     setLoading(true);
@@ -512,7 +520,7 @@ export default function CreateListingPage() {
         <div>
           <label className="block text-sm font-medium text-zinc-300 mb-2">
             <ImagePlus className="w-4 h-4 inline mr-1" />
-            Képek (max 8)
+            Képek (max 8){listingRequirements(listingType).photoRequired ? ' — legalább egy fotó kötelező' : ' — opcionális'}
           </label>
           <div className="grid grid-cols-4 gap-3">
             {imageUrls.map((url, i) => (
@@ -612,7 +620,7 @@ export default function CreateListingPage() {
         <div>
           <label className="block text-sm font-medium text-zinc-300 mb-1.5">
             <span className="mr-1 inline-flex rounded bg-[#7a1f2b]/10 px-1.5 py-0.5 text-[11px] font-bold text-[#7a1f2b]">Ft</span>
-            Ár
+            Ár{listingType === 'regular' ? ' (kötelező)' : listingType === 'free' ? ' (0 Ft)' : ' (opcionális)'}
           </label>
           <input
             type="number"
@@ -620,14 +628,14 @@ export default function CreateListingPage() {
             onChange={(e) => setPrice(e.target.value)}
             min="0"
             className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none transition-all"
-            placeholder={listingType === 'free' ? 'Ingyenes — az ár automatikusan 0 Ft' : communityMeta ? communityMeta.priceHint : '0 — ha ingyen adod oda, hagyd üresen'}
+            placeholder={listingType === 'free' ? 'Ingyenes — az ár automatikusan 0 Ft' : communityMeta ? communityMeta.priceHint : 'pl. 15000 — ingyenes átadáshoz válaszd az „Ingyen elvihető” típust'}
             disabled={listingType === 'free'}
           />
           {listingType === 'regular' && (price === '' || price === '0') && (
             <div className="mt-2 flex items-start gap-2.5 px-3.5 py-3 bg-[#7a1f2b]/8 border border-[#7a1f2b]/20 rounded-xl">
               <Gift className="w-4 h-4 text-[#7a1f2b] flex-shrink-0 mt-0.5" />
               <p className="text-xs text-[#5f1620] leading-relaxed">
-                Ár nélkül a hirdetés <strong>0 Ft</strong>-tal jelenik meg. Ha ingyen adod, ezt a címben vagy a leírásban is jelezd.
+                Eladó hirdetésnél az ár kötelező. Ha ingyen adod oda, válaszd fent az <strong>Ingyen elvihető</strong> típust.
               </p>
             </div>
           )}
@@ -657,7 +665,7 @@ export default function CreateListingPage() {
 
         {/* Category */}
         <div>
-          <label className="block text-sm font-medium text-zinc-300 mb-1.5">Kategória</label>
+          <label className="block text-sm font-medium text-zinc-300 mb-1.5">Kategória{listingRequirements(listingType).categoryRequired ? ' (kötelező)' : ' (opcionális)'}</label>
           <select
             value={categoryId}
             onChange={(e) => setCategoryId(e.target.value)}

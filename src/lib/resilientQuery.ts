@@ -19,6 +19,30 @@ export interface QueryResultLike<T = unknown> {
   minimal?: boolean;
 }
 
+/** Egy lekérdezés ennyi idő után hibának számít, nem ragadhat be örökre. */
+export const QUERY_TIMEOUT_MS = 12_000;
+
+/**
+ * Időkorlát egy lekérdezésre: ha a hálózat/PostgREST válasza elakad, a
+ * hívó a fallback értéket kapja vissza ahelyett, hogy a betöltő állapot
+ * (profil, termelő, küldés gomb) végleg beragadna. A háttérben futó
+ * kérés eredményét ilyenkor eldobjuk — írásnál ezért csak olyan helyen
+ * használjuk, ahol az ismétlés nem hozhat létre duplikátumot, vagy a
+ * timeoutot végleges hibaként kezeljük (nem próbáljuk újra vakon).
+ */
+export function withTimeout<T>(promise: PromiseLike<T>, ms: number, fallback: T): Promise<T> {
+  return new Promise<T>((resolve) => {
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (!settled) { settled = true; resolve(fallback); }
+    }, ms);
+    Promise.resolve(promise).then(
+      (value) => { if (!settled) { settled = true; clearTimeout(timer); resolve(value); } },
+      () => { if (!settled) { settled = true; clearTimeout(timer); resolve(fallback); } },
+    );
+  });
+}
+
 const COLUMN_ERROR = /(?:column|oszlop)\s+(?:[a-z_]+\.)?["']?([a-z_][a-z0-9_]*)["']?\s+(?:does not exist|nem létezik)|permission denied for column\s+["']?([a-z_][a-z0-9_]*)["']?|could not find the ['"]([a-z_][a-z0-9_]*)['"] column/i;
 
 export function badColumnFromError(error: QueryErrorLike | null | undefined): string | null {
@@ -73,11 +97,19 @@ export async function runResilient<T>(
   let last: QueryResultLike<T> = { data: null, error: { message: 'network' } };
   for (let attempt = 0; attempt < 12; attempt += 1) {
     try {
-      last = await build(select, core, minimalMode);
+      // Elakadt válasz: kevesebb oszloppal újrapróbálni nem segít, csak
+      // többszörözné a várakozást — timeoutnál azonnal hibát adunk vissza,
+      // hogy a felület újrapróbálás gombot mutathasson beragadás helyett.
+      last = await withTimeout<QueryResultLike<T>>(
+        build(select, core, minimalMode),
+        QUERY_TIMEOUT_MS,
+        { data: null, error: { message: 'timeout', code: 'timeout' } },
+      );
     } catch {
       return { data: null, error: { message: 'network' } };
     }
     if (!last.error) return { ...last, minimal: minimalMode };
+    if (last.error.code === 'timeout') return last;
     const bad = badColumnFromError(last.error);
     if (bad && strips < 2) {
       const stripped = stripSelectColumn(select, bad);

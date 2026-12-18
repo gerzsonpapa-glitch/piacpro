@@ -9,6 +9,7 @@ import ListingCard from '../components/ListingCard';
 import { formatRelativeTime, HUNGARIAN_COUNTIES, getOnlineStatus, getOnlineLabel } from '../lib/utils';
 import { resolveRank, nextRankHint } from '../lib/rank';
 import { PUBLIC_PROFILE_COLUMNS } from '../lib/profileColumns';
+import { runResilient, withTimeout, QUERY_TIMEOUT_MS } from '../lib/resilientQuery';
 import {
   countyForSettlement, locationVisibilityPreview, normalizeSettlement,
   publicLocationLabel, validateSettlement,
@@ -102,6 +103,10 @@ export default function ProfilePage() {
   const [priceAlerts, setPriceAlerts] = useState<PriceAlert[]>([]);
   const [savedSynced, setSavedSynced] = useState(false);
   const [listingsError, setListingsError] = useState(false);
+  // Részleges saját profil (kontaktmezők nélkül töltött be): mentéskor
+  // a nem ismert mezőket nem írjuk felül üres értékkel.
+  const [profilePartial, setProfilePartial] = useState(false);
+  const fetchSeqRef = useRef(0);
 
   // edit state
   const [editing, setEditing] = useState(false);
@@ -133,64 +138,111 @@ export default function ProfilePage() {
     }
   }, [profileId, authLoading]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  async function fetchProfileRow(): Promise<{ data: Profile | null; error: unknown }> {
+  async function fetchProfileRow(): Promise<{ data: Profile | null; error: unknown; partial: boolean }> {
+    // Minden fokozat időkorlátos és oszlop-fokozatos: korábban egyetlen
+    // elakadt RPC / select('*') örökre skeletonban tartotta a saját
+    // (tulajdonosi) profilt, grant-hibánál pedig egyáltalán nem töltött be.
+    const timed = (promise: PromiseLike<{ data: unknown; error: { message?: string } | null }>) =>
+      withTimeout(promise, 8_000, { data: null, error: { message: 'timeout' } });
+    const resilientRow = async (full: string) => {
+      const result = await runResilient(
+        (select) => supabase.from('profiles').select(select).eq('id', profileId).limit(1),
+        full,
+        PUBLIC_PROFILE_COLUMNS,
+        'id,username,full_name,avatar_url',
+      );
+      const rows = (result.data as unknown as Array<Record<string, unknown>> | null) ?? [];
+      return { row: rows[0] ?? null, error: result.error };
+    };
     if (!!user && user.id === profileId) {
       // Saját profil: minden mező, a rejtett településbeállítással együtt.
-      const rpc = await supabase.rpc('get_my_profile');
+      const rpc = await timed(supabase.rpc('get_my_profile'));
       if (!rpc.error && rpc.data) {
-        return { data: (Array.isArray(rpc.data) ? rpc.data[0] ?? null : rpc.data) as Profile | null, error: null };
+        const row = (Array.isArray(rpc.data) ? rpc.data[0] ?? null : rpc.data) as Profile | null;
+        if (row) return { data: row, error: null, partial: false };
       }
-      const fallback = await supabase.from('profiles').select('*').eq('id', profileId).maybeSingle();
-      return { data: fallback.data as Profile | null, error: fallback.error };
+      const fallback = await timed(supabase.from('profiles').select('*').eq('id', profileId).maybeSingle());
+      if (!fallback.error && fallback.data) {
+        return { data: fallback.data as Profile, error: null, partial: false };
+      }
+      const { row, error } = await resilientRow(
+        `${PUBLIC_PROFILE_COLUMNS},phone,contact_email,settlement,settlement_visible,is_admin,is_super_admin,is_banned,role`,
+      );
+      return {
+        data: row as unknown as Profile | null,
+        error: row ? null : error ?? fallback.error,
+        // Kontaktmezők nélkül a mentés nem írhatja felül őket üresre.
+        partial: Boolean(row) && !('phone' in (row as object) && 'contact_email' in (row as object)),
+      };
     }
     // Nyilvános profil: a település csak akkor érkezik, ha a tulajdonos
     // láthatóvá tette (get_public_profile). Migráció előtt a közvetlen
     // nyilvános oszloplista a tartalék — abban település sosem szerepel.
-    const rpc = await supabase.rpc('get_public_profile', { p_profile_id: profileId });
+    const rpc = await timed(supabase.rpc('get_public_profile', { p_profile_id: profileId }));
     if (!rpc.error) {
-      return { data: (Array.isArray(rpc.data) ? rpc.data[0] ?? null : rpc.data) as Profile | null, error: null };
+      return {
+        data: (Array.isArray(rpc.data) ? rpc.data[0] ?? null : rpc.data) as Profile | null,
+        error: null,
+        partial: false,
+      };
     }
-    const fallback = await supabase
-      .from('profiles')
-      .select(PUBLIC_PROFILE_COLUMNS)
-      .eq('id', profileId)
-      .maybeSingle();
-    return { data: fallback.data as Profile | null, error: fallback.error };
+    const { row, error } = await resilientRow(PUBLIC_PROFILE_COLUMNS);
+    return { data: row as unknown as Profile | null, error: row ? null : error, partial: false };
   }
 
   async function fetchAll() {
+    const seq = ++fetchSeqRef.current;
+    // 1) A profil önmagában dönti el a betöltő állapotot. Korábban a
+    // hirdetések/jelvény/értékelések/kedvencek Promise.all-ban vártak
+    // együtt, így egyetlen elakadt melléklekérdezés az egész profilt
+    // beragasztotta, hiába volt meg maga a profil.
+    let profileRes: { data: Profile | null; error: unknown; partial: boolean };
     try {
-    const [profileRes, listingsRes, badgeRes, ratingsRes, reviewsRes] = await Promise.all([
-      fetchProfileRow(),
-      supabase.from('listings').select(`${PUBLIC_LISTING_COLUMNS}, seller:profiles(${PUBLIC_PROFILE_COLUMNS})`)
-        .eq('seller_id', profileId).neq('status', 'deleted').order('created_at', { ascending: false }).limit(200),
-      supabase.from('seller_badges').select('*').eq('seller_id', profileId).maybeSingle(),
-      supabase.from('listing_ratings').select('*, rater:profiles(id, username, full_name, avatar_url)')
-        .eq('rated_id', profileId).order('created_at', { ascending: false }).limit(20),
-      supabase.from('listing_reviews').select('*, reviewer:profiles(id, username, full_name, avatar_url), listing:listings(id, title)')
-        .eq('reviewed_id', profileId).order('created_at', { ascending: false }).limit(30),
-    ]);
-
+      profileRes = await fetchProfileRow();
+    } catch {
+      profileRes = { data: null, error: { message: 'network' }, partial: false };
+    }
+    if (seq !== fetchSeqRef.current) return;
     setLoadError(Boolean(profileRes.error));
+    setProfilePartial(profileRes.partial);
     if (!profileRes.data && !profileRes.error) {
       setNotFound(true);
     } else if (profileRes.data) {
       setProfile(profileRes.data);
     }
-    setListings((listingsRes.data || []) as unknown as Listing[]);
+    setLoading(false);
+    if (!profileRes.data) return;
+
+    // 2) Mellékadatok best-effort, időkorláttal: hibájuk legfeljebb
+    // üres listát / hibajelzést okoz, beragadást nem.
+    const timed = <T,>(promise: PromiseLike<T>, fallback: unknown): Promise<T> =>
+      withTimeout(promise, QUERY_TIMEOUT_MS, fallback as T);
+    const empty = { data: null, error: { message: 'timeout' } };
+    const [listingsRes, badgeRes, ratingsRes, reviewsRes] = await Promise.all([
+      timed(supabase.from('listings').select(`${PUBLIC_LISTING_COLUMNS}, seller:profiles(${PUBLIC_PROFILE_COLUMNS})`)
+        .eq('seller_id', profileId).neq('status', 'deleted').order('created_at', { ascending: false }).limit(200), empty),
+      timed(supabase.from('seller_badges').select('*').eq('seller_id', profileId).maybeSingle(), empty),
+      timed(supabase.from('listing_ratings').select('*, rater:profiles(id, username, full_name, avatar_url)')
+        .eq('rated_id', profileId).order('created_at', { ascending: false }).limit(20), empty),
+      timed(supabase.from('listing_reviews').select('*, reviewer:profiles(id, username, full_name, avatar_url), listing:listings(id, title)')
+        .eq('reviewed_id', profileId).order('created_at', { ascending: false }).limit(30), empty),
+    ]);
+    if (seq !== fetchSeqRef.current) return;
+    setListings(((listingsRes.data || []) as unknown as Listing[]));
     setListingsError(Boolean(listingsRes.error));
-    setBadge(badgeRes.data);
+    setBadge(badgeRes.data as SellerBadge | null);
 
     // Kedvencek, mentett keresések és árfigyelések csak saját profilnál —
     // ezek magánadatok, nyilvános profilon sosem jelennek meg.
     if (!!user && user.id === profileId) {
       const [favRes, savedRes, alertsRes] = await Promise.all([
-        supabase
+        timed(supabase
           .from('favorites').select('listing_id, created_at')
-          .eq('user_id', profileId).order('created_at', { ascending: false }).limit(200),
-        loadSavedSearches(user.id),
-        loadPriceAlerts(user.id),
+          .eq('user_id', profileId).order('created_at', { ascending: false }).limit(200), empty),
+        timed(loadSavedSearches(user.id), { searches: [], synced: false }),
+        timed(loadPriceAlerts(user.id), { alerts: [], synced: false }),
       ]);
+      if (seq !== fetchSeqRef.current) return;
       setSavedSearches(savedRes.searches);
       setPriceAlerts(alertsRes.alerts);
       setSavedSynced(savedRes.synced && alertsRes.synced);
@@ -202,12 +254,13 @@ export default function ProfilePage() {
       ));
       const favIds = favRowsMeta.map((d) => d.listing_id);
       if (favIds.length) {
-        const { data: favRows, error: favListingsError } = await supabase
+        const favListings = await timed(supabase
           .from('listings')
           .select(`${PUBLIC_LISTING_COLUMNS}, seller:profiles(${PUBLIC_PROFILE_COLUMNS})`)
-          .in('id', favIds).neq('status', 'deleted');
-        if (favListingsError) setListingsError(true);
-        const byId = new Map(((favRows || []) as unknown as Listing[]).map((l) => [l.id, l]));
+          .in('id', favIds).neq('status', 'deleted'), empty);
+        if (seq !== fetchSeqRef.current) return;
+        if (favListings.error) setListingsError(true);
+        const byId = new Map(((favListings.data || []) as unknown as Listing[]).map((l) => [l.id, l]));
         setFavorites(
           favIds
             .map((id) => byId.get(id))
@@ -224,8 +277,8 @@ export default function ProfilePage() {
     }
 
     // Merge both rating sources, deduplicate by id, sort by date
-    const legacyRatings = (ratingsRes.data || []).map((r: ListingRating) => ({ ...r, _source: 'legacy' as const }));
-    const newReviews = (reviewsRes.data || []).map((r: import('../lib/types').ListingReview) => ({
+    const legacyRatings = ((ratingsRes.data || []) as ListingRating[]).map((r) => ({ ...r, _source: 'legacy' as const }));
+    const newReviews = ((reviewsRes.data || []) as import('../lib/types').ListingReview[]).map((r) => ({
       id: r.id,
       listing_id: r.listing_id || '',
       rater_id: r.reviewer_id,
@@ -241,12 +294,6 @@ export default function ProfilePage() {
       (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
     );
     setRatings(merged as ListingRating[]);
-    setLoading(false);
-    } catch {
-      // Hálózati hiba esetén se maradjon örökre a betöltő állapot.
-      setLoadError(true);
-      setLoading(false);
-    }
   }
 
   // ── Mentett keresések / árfigyelések (saját profil) ─────────────────────
@@ -451,8 +498,8 @@ export default function ProfilePage() {
       username: editUsername.trim() || null,
       bio: editBio.trim(),
       location: county,
-      phone: editPhone.trim(),
-      contact_email: editEmail.trim(),
+      ...(!profilePartial || editPhone.trim() ? { phone: editPhone.trim() } : {}),
+      ...(!profilePartial || editEmail.trim() ? { contact_email: editEmail.trim() } : {}),
       updated_at: new Date().toISOString(),
     };
     // Csak változott településbeállítást küldünk: migráció előtt így a

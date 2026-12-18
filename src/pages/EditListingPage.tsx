@@ -9,6 +9,7 @@ import { HUNGARIAN_COUNTIES } from '../lib/utils';
 import { hungarianCategoryLabel } from '../lib/categoryLabels';
 import { findSettlement } from '../lib/settlements';
 import { validateCommunityListing } from '../lib/community';
+import { listingRequirements, missingListingRequirements } from '../lib/listingRequirements';
 import { IMAGE_ACCEPT, VIDEO_ACCEPT, imageExtension, validateImageFiles, validateVideoFile, videoExtension } from '../lib/uploadValidation';
 import { Upload, X, MapPin, Tag, FileText, Phone, Mail, Save, Truck, Package, Handshake, Video, Play } from 'lucide-react';
 import PiacLogo from '../components/PiacLogo';
@@ -185,11 +186,15 @@ export default function EditListingPage() {
       setError('Törölt hirdetés nem szerkeszthető.');
       return;
     }
-    const categoryOptional = listing.listing_type === 'help' || listing.listing_type === 'lost' || listing.listing_type === 'event';
     const priceValue = listing.listing_type === 'free' ? 0 : Number(price);
     const typeError = validateCommunityListing(listing.listing_type ?? 'regular', priceValue);
-    if (!title.trim() || (!categoryId && !categoryOptional) || !locationCounty || !Number.isFinite(priceValue) || priceValue < 0 || !Number.isInteger(priceValue) || typeError) {
-      setError(typeError ?? 'Add meg a címet, a kategóriát, a megyét és egy egész forintösszeget (0 = ingyenes).');
+    // Szerkesztésnél ugyanaz a fotó/ár/kategória-szabály, mint feladásnál
+    // és a szabályzatban (régi, fotó/ár nélküli hirdetés mentéskor pótlandó).
+    const missing = missingListingRequirements({
+      type: listing.listing_type ?? 'regular', price, imageCount: imageUrls.length, categoryId,
+    });
+    if (!title.trim() || missing.length > 0 || !locationCounty || !Number.isFinite(priceValue) || priceValue < 0 || !Number.isInteger(priceValue) || typeError) {
+      setError(typeError ?? `Töltsd ki ezt: ${[!title.trim() ? 'cím' : '', ...missing, !locationCounty ? 'megye' : ''].filter(Boolean).join(', ')}.`);
       return;
     }
     if (contactEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail.trim())) {
@@ -363,7 +368,7 @@ export default function EditListingPage() {
         {/* Price */}
         <div>
           <label htmlFor="edit-price" className="block text-sm font-medium text-zinc-300 mb-1.5">
-            <span className="mr-1 font-bold text-[#7a1f2b]">Ft</span>Ár
+            <span className="mr-1 font-bold text-[#7a1f2b]">Ft</span>Ár{listingRequirements(listing?.listing_type).price === 'positive' ? ' (kötelező)' : listing?.listing_type === 'free' ? ' (0 Ft)' : ' (opcionális)'}
           </label>
           <input id="edit-price" type="number" inputMode="numeric" step="1" value={listing?.listing_type === 'free' ? '0' : price} onChange={(e) => setPrice(e.target.value)} required min="0" disabled={listing?.listing_type === 'free'}
             className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none transition-all" />
@@ -397,7 +402,7 @@ export default function EditListingPage() {
 
         {/* Category */}
         <div>
-          <label htmlFor="edit-category" className="block text-sm font-medium text-zinc-300 mb-1.5">Kategória</label>
+          <label htmlFor="edit-category" className="block text-sm font-medium text-zinc-300 mb-1.5">Kategória{listingRequirements(listing?.listing_type).categoryRequired ? ' (kötelező)' : ' (opcionális)'}</label>
           <select id="edit-category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}
             className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 focus:outline-none transition-all">
             <option value="">Válassz kategóriát</option>

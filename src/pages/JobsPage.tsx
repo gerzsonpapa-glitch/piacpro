@@ -140,14 +140,20 @@ function ContactSeekerModal({ seekerAd, onClose }: { seekerAd: JobSeekerAd; onCl
 
     const fullMsg = `Üzenet állást kereső hirdetésedre ("${seekerAd.title}"):\n\n${message.trim()}`;
 
-    const { conversationId, error } = await openConversationWithMessage({
-      buyerId: user.id,
-      sellerId: seekerAd.user_id,
-      context: { kind: 'seeker', seekerAdId: seekerAd.id },
-      message: fullMsg,
-    });
-
-    setSending(false);
+    let conversationId: string | null = null;
+    let error: string | null = null;
+    try {
+      ({ conversationId, error } = await openConversationWithMessage({
+        buyerId: user.id,
+        sellerId: seekerAd.user_id,
+        context: { kind: 'seeker', seekerAdId: seekerAd.id },
+        message: fullMsg,
+      }));
+    } catch {
+      error = 'Az üzenet küldése sikertelen. Ellenőrizd a kapcsolatot, majd próbáld újra.';
+    } finally {
+      setSending(false);
+    }
     if (error || !conversationId) {
       showToast('error', 'Hiba', error ?? 'Az üzenet küldése sikertelen.');
       return;
@@ -180,6 +186,7 @@ function ContactSeekerModal({ seekerAd, onClose }: { seekerAd: JobSeekerAd; onCl
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             rows={5}
+            maxLength={1800}
             placeholder="pl. Érdekes a profilod, szeretnénk felvenni Önnel a kapcsolatot egy pozíciónkkal kapcsolatban…"
             className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none resize-none text-sm leading-relaxed"
           />
@@ -217,14 +224,20 @@ function ApplyJobModal({ job, onClose }: { job: Job; onClose: () => void }) {
 
     const fullMsg = `Jelentkezés az állásra: "${job.title}" (${job.company})\n\n${message.trim()}`;
 
-    const { conversationId, error } = await openConversationWithMessage({
-      buyerId: user.id,
-      sellerId: job.poster_id,
-      context: { kind: 'job', jobId: job.id },
-      message: fullMsg,
-    });
-
-    setSending(false);
+    let conversationId: string | null = null;
+    let error: string | null = null;
+    try {
+      ({ conversationId, error } = await openConversationWithMessage({
+        buyerId: user.id,
+        sellerId: job.poster_id,
+        context: { kind: 'job', jobId: job.id },
+        message: fullMsg,
+      }));
+    } catch {
+      error = 'A jelentkezés elküldése sikertelen. Ellenőrizd a kapcsolatot, majd próbáld újra.';
+    } finally {
+      setSending(false);
+    }
     if (error || !conversationId) {
       showToast('error', 'Hiba', error ?? 'A jelentkezés elküldése sikertelen.');
       return;
@@ -255,6 +268,7 @@ function ApplyJobModal({ job, onClose }: { job: Job; onClose: () => void }) {
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             rows={5}
+            maxLength={1800}
             placeholder="Írd le röviden, miért érdekel ez az állás, és mi a tapasztalatod…"
             className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none resize-none text-sm leading-relaxed"
           />

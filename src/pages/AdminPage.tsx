@@ -46,6 +46,33 @@ const LEVEL_COLORS: Record<number, string> = {
 // eladásokból/értékelésekből), ezért itt nem használjuk a rangcímeket.
 const LEVEL_OPTIONS = [1, 2, 3, 4, 5].map((v) => ({ value: v, label: `Admin szint ${v}` }));
 
+type AdminErrorLike = { code?: string; message?: string } | null | undefined;
+
+/** Hiányzó RPC (a javító SQL még nincs élesítve) felismerése. */
+function isMissingRpc(error: AdminErrorLike): boolean {
+  const text = `${error?.code ?? ''} ${error?.message ?? ''}`;
+  return /PGRST202|42883|could not find the function|function .* does not exist/i.test(text);
+}
+
+/**
+ * Pontos, magyar admin hibaüzenet hibakóddal. Korábban a szerepkör- és
+ * tiltáshiba általános üzenet mögé bújt, a legördülő meg csendben
+ * visszaállt, így nem látszott, mi a valódi ok (hiányzó RPC, belső
+ * mező oszlopjoga, trigger által visszaírt érték).
+ */
+function describeAdminError(error: AdminErrorLike, fallback: string): string {
+  if (!error) return fallback;
+  if (isMissingRpc(error)) {
+    return 'A szükséges adatbázis-függvény (RPC) még nincs élesítve a Supabase-ben, ezért a módosítás nem történt meg. Futtatni kell a jóváhagyott javító SQL-t.';
+  }
+  const column = /permission denied for column\s+["']?([a-z_][a-z0-9_]*)/i.exec(error.message ?? '')?.[1];
+  if (column) {
+    return `Nincs jogosultság a belső „${column}” mező közvetlen írásához (${error.code ?? '42501'}). A módosítás nem történt meg; RPC-n keresztül kell elvégezni (javító SQL).`;
+  }
+  const detail = [error.code, error.message].filter(Boolean).join(': ').slice(0, 220);
+  return detail ? `${fallback} (${detail})` : fallback;
+}
+
 // ── Helpers ────────────────────────────────────────────────────────────────────
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
@@ -312,6 +339,12 @@ export default function AdminPage() {
 
   const [stats, setStats] = useState({ users: 0, listings: 0, auctions: 0, jobs: 0, seekers: 0, reports: 0, businesses: 0, producers: 0 });
   const [users, setUsers] = useState<Profile[]>([]);
+  // Igaz, ha a felhasználólista az admin RPC-ből jött (role/is_banned/
+  // is_admin ismert). Nyilvános fallback-listában ezek a belső mezők
+  // hiányoznak: ilyenkor a szerepkör/tiltás vezérlőket letiltjuk, mert
+  // a hiányzó mező „Felhasználó / nem tiltott” látszatot keltene, és a
+  // módosítás csendben visszaállni látszana.
+  const [usersInternalKnown, setUsersInternalKnown] = useState(false);
   const [listings, setListings] = useState<Listing[]>([]);
   const [auctions, setAuctions] = useState<AuctionAdmin[]>([]);
   const [jobs, setJobs] = useState<JobAdmin[]>([]);
@@ -344,24 +377,39 @@ export default function AdminPage() {
     showToast('error', 'Nincs admin jogosultságod ehhez a művelethez.');
     return false;
   };
+  const requireModerator = () => {
+    if (user && ownProfile && isModerator) return true;
+    showToast('error', 'Nincs moderátor jogosultságod ehhez a művelethez.');
+    return false;
+  };
 
   useEffect(() => {
     if (authLoading || !user || !ownProfile) return;
     if (!isModerator) return;
     loadAll();
-  }, [authLoading, user, ownProfile, isAdmin]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [authLoading, user, ownProfile, isAdmin, isModerator]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (ownProfile && isModerator && !isAdmin && !['reports', 'moderation', 'bugreports'].includes(tab)) {
+      setTab('reports');
+    }
+  }, [ownProfile, isModerator, isAdmin, tab]);
 
   async function loadAll() {
-    if (!requireAdmin()) return;
+    // Moderátor (nem admin) csak a moderációs részeket tölti; korábban
+    // requireAdmin() miatt a panel örök töltésben maradt nála.
+    if (!isModerator) { setLoading(false); return; }
     setLoading(true);
     setLoadError('');
     try {
-      const sections: [string, () => Promise<boolean>][] = [
+      const sections: [string, () => Promise<boolean>][] = isAdmin ? [
         ['statisztika', loadStats], ['felhasználók', loadUsers], ['hirdetések', loadListings],
         ['aukciók', loadAuctions], ['állások', loadJobs], ['munkakeresők', loadSeekers],
         ['bejelentések', loadReports], ['termelői kérelmek', loadProducerApps], ['termelők', loadProducers],
         ['vállalkozások', loadBusinesses], ['vállalkozói kérelmek', loadBusinessApps],
         ['moderálás', loadPendingModeration], ['hibajelentések', loadBugReports], ['visszajelzések', loadFeedback],
+      ] : [
+        ['bejelentések', loadReports], ['moderálás', loadPendingModeration], ['hibajelentések', loadBugReports],
       ];
       const results = await Promise.all(sections.map(async ([name, fn]) => {
         try { return (await fn()) ? name : null; } catch { return name; }
@@ -398,11 +446,22 @@ export default function AdminPage() {
     return Boolean(u.error || l.error || a.error || j.error || sk.error || r.error || s.error || pr.error);
   }
 
-  async function loadUsers() {
-    let { data, error } = await supabase.rpc('admin_list_profiles');
-    if (error) ({ data, error } = await supabase.from('profiles').select('id,username,full_name,avatar_url,location,verified,created_at').order('created_at', { ascending: false }).limit(200));
-    setUsers(data || []);
-    return Boolean(error);
+  async function loadUsers(): Promise<boolean> {
+    const rpc = await supabase.rpc('admin_list_profiles');
+    if (!rpc.error && rpc.data) {
+      setUsers(rpc.data as Profile[]);
+      setUsersInternalKnown(true);
+      return false;
+    }
+    // Fallback: csak nyilvános oszlopok. A role/is_banned/is_admin itt
+    // NEM ismert — ezt jelezzük és a belső-mezős vezérlőket letiltjuk,
+    // különben mindenki „Felhasználó”-nak látszana (csendes visszaállás).
+    const { data } = await supabase.from('profiles')
+      .select('id,username,full_name,avatar_url,location,verified,created_at')
+      .order('created_at', { ascending: false }).limit(200);
+    setUsers((data || []) as Profile[]);
+    setUsersInternalKnown(false);
+    return true;
   }
   async function loadListings() {
     const { data, error } = await runResilient((select) => supabase.from('listings').select(select)
@@ -642,7 +701,7 @@ export default function AdminPage() {
   }
 
   async function updateBugReport(reportId: string, updates: Partial<BugReport>) {
-    if (!requireAdmin()) return;
+    if (!requireModerator()) return;
     setActionLoading(reportId);
     const { data: updated, error } = await supabase.from('bug_reports').update(updates).eq('id', reportId).select('id');
     if (error || !updated?.length) { showToast('error', 'Hiba', 'A hibajelentés frissítése nem történt meg.'); setActionLoading(null); return; }
@@ -674,7 +733,7 @@ export default function AdminPage() {
   }
 
   async function moderateJob(id: string, status: 'active' | 'rejected') {
-    if (!requireAdmin()) return;
+    if (!requireModerator()) return;
     setActionLoading(id);
     const { error } = await supabase.rpc('admin_moderate_job', { job_id: id, new_status: status });
     if (error) {
@@ -697,7 +756,7 @@ export default function AdminPage() {
   }
 
   async function moderateSeekerAd(id: string, status: 'active' | 'rejected') {
-    if (!requireAdmin()) return;
+    if (!requireModerator()) return;
     setActionLoading(id);
     const { error } = await supabase.rpc('admin_moderate_seeker_ad', { seeker_ad_id: id, new_status: status });
     if (error) {
@@ -781,14 +840,41 @@ export default function AdminPage() {
     if (userId === user!.id) { showToast('error', 'Saját fiókodat nem tilthatod le.'); return; }
     if (ban && !confirm('Biztosan letiltod ezt a felhasználót?')) return;
     setActionLoading(userId);
-    const { data: updated, error } = await supabase.from('profiles').update({ is_banned: ban }).eq('id', userId).select('id');
-    if (error || !updated?.length) {
-      showToast('error', 'A tiltás módosítása nem történt meg.');
+    // Az is_banned belső mező: közvetlen tábla-update oszlopjog/RLS/
+    // trigger miatt hibázhat vagy csendben visszaíródhat. Elsődleges út
+    // az admin_set_banned RPC (SECURITY DEFINER, visszaadja az új
+    // állapotot); csak hiányzó RPC esetén próbáljuk a régi közvetlen
+    // utat, és mindkét esetben visszaolvasással igazolunk.
+    let error: AdminErrorLike = null;
+    const rpc = await supabase.rpc('admin_set_banned', { target_user_id: userId, banned: ban });
+    if (rpc.error && isMissingRpc(rpc.error)) {
+      const direct = await supabase.from('profiles').update({ is_banned: ban }).eq('id', userId).select('id');
+      error = direct.error ?? (direct.data?.length ? null : { message: 'A frissítés egyetlen sort sem érintett.' });
+    } else {
+      error = rpc.error;
+    }
+    if (error) {
+      showToast('error', 'A tiltás módosítása nem történt meg', describeAdminError(error, 'A tiltás módosítása nem történt meg.'));
       setActionLoading(null);
       return;
     }
-    await loadUsers();
+    // Igazolás visszaolvasással: siker csak egyező állapotnál.
+    const { data, error: verifyError } = await supabase.rpc('admin_list_profiles');
     setActionLoading(null);
+    if (verifyError || !data) {
+      showToast('error', 'Tiltás nem igazolható', describeAdminError(verifyError, 'A művelet lefutott, de az új állapotot nem tudjuk visszaolvasni. Frissítsd az oldalt.'));
+      await loadUsers();
+      return;
+    }
+    const rows = data as Profile[];
+    setUsers(rows);
+    setUsersInternalKnown(true);
+    const updated = rows.find((u) => u.id === userId);
+    if (!updated || Boolean(updated.is_banned) !== ban) {
+      showToast('error', 'A tiltás nem állt be', 'A visszaolvasott állapot nem egyezik a kért állapottal; a módosítást nem tekintjük késznek.');
+      return;
+    }
+    showToast('success', ban ? 'Felhasználó letiltva' : 'Tiltás feloldva');
   }
   async function setVerified(userId: string, verified: boolean) {
     if (!requireAdmin()) return;
@@ -817,10 +903,30 @@ export default function AdminPage() {
     if (!confirm(`Szerepkör beállítása: ${ROLE_LABELS[role]}?`)) return;
     setActionLoading(userId);
     const { error } = await supabase.rpc('set_user_role', { target_user_id: userId, new_role: role });
+    if (error) {
+      setActionLoading(null);
+      showToast('error', 'A szerepkör módosítása nem történt meg', describeAdminError(error, 'A szerepkör módosítása sikertelen.'));
+      return;
+    }
+    // Igazolás visszaolvasással: korábban a sikerüzenet a betöltés előtt
+    // ment ki, és ha a lista belső mezők nélkül töltődött vissza, a
+    // legördülő csendben „Felhasználó”-ra állt vissza.
+    const { data, error: verifyError } = await supabase.rpc('admin_list_profiles');
     setActionLoading(null);
-    if (error) { showToast('error', 'Hiba', 'A szerepkör módosítása sikertelen. A szerepkör SQL még nincs élesítve vagy nincs tulajdonosi jog.'); return; }
+    if (verifyError || !data) {
+      showToast('error', 'Szerepkör nem igazolható', describeAdminError(verifyError, 'A módosítás lefutott, de az új szerepkört nem tudjuk visszaolvasni. Frissítsd az oldalt.'));
+      await loadUsers();
+      return;
+    }
+    const rows = data as Profile[];
+    setUsers(rows);
+    setUsersInternalKnown(true);
+    const updated = rows.find((u) => u.id === userId);
+    if (!updated || profileRole(updated) !== role) {
+      showToast('error', 'A szerepkör nem állt be', `A visszaolvasott szerepkör: ${updated ? ROLE_LABELS[profileRole(updated)] : 'nem található'}. A módosítást nem tekintjük késznek.`);
+      return;
+    }
     showToast('success', 'Szerepkör frissítve', ROLE_LABELS[role]);
-    await loadUsers();
   }
   async function toggleAiAccess(userId: string, grant: boolean) {
     if (!requireAdmin()) return;
@@ -875,7 +981,7 @@ export default function AdminPage() {
     setActionLoading(null);
   }
   async function resolveReport(reportId: string, status: 'resolved' | 'dismissed') {
-    if (!requireAdmin()) return;
+    if (!requireModerator()) return;
     setActionLoading(reportId);
     const { data: updated, error } = await supabase
       .from('reports')
@@ -940,7 +1046,8 @@ export default function AdminPage() {
     ...(isDeveloper ? [{ id: 'developer' as const, label: 'Weboldal szerkesztő', icon: Code2 }] : []),
   ];
 
-  const activeTab = tabs.find((t) => t.id === tab);
+  const visibleTabs = isAdmin ? tabs : tabs.filter((t) => ['reports', 'moderation', 'bugreports'].includes(t.id));
+  const activeTab = visibleTabs.find((t) => t.id === tab);
 
   return (
     <div className="piac-page-content max-w-6xl mx-auto space-y-5 px-3 sm:px-4 py-4 sm:py-6">
@@ -1001,7 +1108,7 @@ export default function AdminPage() {
       {/* ── Tab navigation (scrollable pill row) ────────────────────── */}
       <div className="glass rounded-2xl p-1.5 overflow-x-auto">
         <div className="flex items-center gap-1 min-w-max" role="tablist" aria-label="Admin fülek">
-          {tabs.map((t) => (
+          {visibleTabs.map((t) => (
             <button
               key={t.id}
               type="button"
@@ -1208,6 +1315,11 @@ export default function AdminPage() {
           {/* ── USERS TAB ─────────────────────────────────────────────────── */}
           {tab === 'users' && (
             <div className="space-y-4">
+              {!usersInternalKnown && (
+                <div role="alert" className="rounded-2xl border border-[#7a1f2b]/40 bg-[#fffdf8] p-4 text-sm text-[#7a1f2b]">
+                  A felhasználólista belső mezői (szerepkör, tiltás, admin jog) most nem olvashatók — az admin lista RPC hibázott. A szerepkör- és tiltásvezérlők ezért le vannak tiltva; a lent látható állapot nem tekinthető valósnak. Ellenőrizni kell a Supabase jogosultságokat / javító SQL-t, majd frissíteni.
+                </div>
+              )}
               {/* Search */}
               <div className="glass rounded-2xl px-4 py-3 flex items-center gap-3">
                 <Search className="w-4 h-4 text-[#6b5f52] flex-shrink-0" />
@@ -1227,7 +1339,7 @@ export default function AdminPage() {
                   <div className="divide-y divide-[#e3d5bd]">
                     {filteredUsers.filter((u) => u.is_banned).map((u) => (
                       <UserRow key={u.id} u={u} currentUserId={user!.id} isSuperAdmin={isSuperAdmin} actionLoading={actionLoading}
-                        onBan={banUser} onVerify={setVerified} onRole={setRole} onLevel={setEditingUser} onAiAccess={toggleAiAccess} navigate={navigate} />
+                        onBan={banUser} onVerify={setVerified} onRole={setRole} onLevel={setEditingUser} onAiAccess={toggleAiAccess} navigate={navigate} internalKnown={usersInternalKnown} />
                     ))}
                   </div>
                 </div>
@@ -1242,7 +1354,7 @@ export default function AdminPage() {
                 <div className="divide-y divide-[#e3d5bd]">
                   {filteredUsers.filter((u) => !u.is_banned).map((u) => (
                     <UserRow key={u.id} u={u} currentUserId={user!.id} isSuperAdmin={isSuperAdmin} actionLoading={actionLoading}
-                      onBan={banUser} onVerify={setVerified} onRole={setRole} onLevel={setEditingUser} onAiAccess={toggleAiAccess} navigate={navigate} />
+                      onBan={banUser} onVerify={setVerified} onRole={setRole} onLevel={setEditingUser} onAiAccess={toggleAiAccess} navigate={navigate} internalKnown={usersInternalKnown} />
                   ))}
                 </div>
               </div>
@@ -1315,7 +1427,7 @@ export default function AdminPage() {
                   <SectionTitle>Függő bejelentések ({pendingReports.length})</SectionTitle>
                   <div className="space-y-2">
                     {pendingReports.map((report) => (
-                      <ReportCard key={report.id} report={report} actionLoading={actionLoading} onResolve={resolveReport} onBan={banUser} />
+                      <ReportCard key={report.id} report={report} actionLoading={actionLoading} onResolve={resolveReport} onBan={isAdmin ? banUser : undefined} />
                     ))}
                   </div>
                 </div>
@@ -1327,7 +1439,7 @@ export default function AdminPage() {
                   <SectionTitle>Lezárt bejelentések</SectionTitle>
                   <div className="space-y-2">
                     {reports.filter((r) => r.status !== 'pending').map((report) => (
-                      <ReportCard key={report.id} report={report} actionLoading={actionLoading} onResolve={resolveReport} onBan={banUser} />
+                      <ReportCard key={report.id} report={report} actionLoading={actionLoading} onResolve={resolveReport} onBan={isAdmin ? banUser : undefined} />
                     ))}
                   </div>
                 </div>
@@ -2031,7 +2143,7 @@ export default function AdminPage() {
 }
 
 // ── User Row ──────────────────────────────────────────────────────────────────
-function UserRow({ u, currentUserId, isSuperAdmin, actionLoading, onBan, onVerify, onRole, onLevel, onAiAccess, navigate }: {
+function UserRow({ u, currentUserId, isSuperAdmin, actionLoading, onBan, onVerify, onRole, onLevel, onAiAccess, navigate, internalKnown }: {
   u: Profile;
   currentUserId: string;
   isSuperAdmin: boolean;
@@ -2042,9 +2154,10 @@ function UserRow({ u, currentUserId, isSuperAdmin, actionLoading, onBan, onVerif
   onLevel: (u: Profile) => void;
   onAiAccess: (id: string, v: boolean) => void;
   navigate: (path: string) => void;
+  internalKnown: boolean;
 }) {
   const isCurrentUser = u.id === currentUserId;
-  const canModify = !isCurrentUser && profileRole(u) !== 'owner';
+  const canModify = internalKnown && !isCurrentUser && profileRole(u) !== 'owner';
   const lvl = Math.min(5, Math.max(1, u.level ?? 1));
 
   return (
@@ -2060,7 +2173,6 @@ function UserRow({ u, currentUserId, isSuperAdmin, actionLoading, onBan, onVerif
           </button>
           {profileRole(u) !== 'user' && <span className="text-[9px] font-bold text-[#7a1f2b] bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 px-1.5 py-0.5 rounded-md">{ROLE_LABELS[profileRole(u)]}</span>}
           {false && <span className="text-[9px] font-bold text-[#7a1f2b] bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 px-1.5 py-0.5 rounded-md">Szuperadmin</span>}
-          {u.is_admin && !u.is_super_admin && <span className="text-[9px] font-bold text-[#7a1f2b] bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 px-1.5 py-0.5 rounded-md">ADMIN</span>}
           {u.is_business_owner && <span className="text-[9px] font-bold text-[#7a1f2b] bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 px-1.5 py-0.5 rounded-md flex items-center gap-0.5"><Building2 className="w-2.5 h-2.5" />VÁLLALKOZÁS</span>}
           {u.ai_access && <span className="text-[9px] font-bold text-[#7a1f2b] bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 px-1.5 py-0.5 rounded-md flex items-center gap-0.5"><Wifi className="w-2.5 h-2.5" />AI</span>}
           {u.is_banned && <span className="text-[9px] font-bold text-[#7a1f2b] bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 px-1.5 py-0.5 rounded-md flex items-center gap-0.5"><Ban className="w-2.5 h-2.5" />TILTOTT</span>}
@@ -2140,7 +2252,7 @@ function ReportCard({ report, actionLoading, onResolve, onBan }: {
   report: Report;
   actionLoading: string | null;
   onResolve: (id: string, status: 'resolved' | 'dismissed') => void;
-  onBan: (id: string, ban: boolean) => void;
+  onBan?: (id: string, ban: boolean) => void;
 }) {
   return (
     <div className={`glass rounded-2xl p-4 border ${report.status === 'pending' ? 'border-[#7a1f2b]/10' : 'border-[#e3d5bd] opacity-60'}`}>
@@ -2178,7 +2290,7 @@ function ReportCard({ report, actionLoading, onResolve, onBan }: {
               className="flex items-center gap-1 text-[10px] text-[#6b5f52] hover:text-[#7a1f2b] glass-pill px-2.5 py-1.5 rounded-lg transition-colors">
               <XCircle className="w-3 h-3" />Elutasít
             </button>
-            {report.reported_user_id && (
+            {onBan && report.reported_user_id && (
               <button onClick={() => onBan(report.reported_user_id!, true)} disabled={actionLoading === report.reported_user_id}
                 className="flex items-center gap-1 text-[10px] text-[#7a1f2b] hover:text-[#5f1620] glass-pill px-2.5 py-1.5 rounded-lg transition-colors">
                 <Ban className="w-3 h-3" />Tilt

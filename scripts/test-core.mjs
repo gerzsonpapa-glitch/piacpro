@@ -1895,4 +1895,140 @@ check('szerepkörök: tulajdonos/admin/moderátor, csak tulajdonos adhat jogot',
   assert.ok(admin.includes("rpc('set_user_role'") && admin.includes('Csak a PiacPro Tulajdonos'));
   assert.ok(admin.includes("profileRole(u) !== 'owner'"), 'tulajdonos nem módosítható');
 });
+check('aukció áthidalás + megadott ár: 1100 Ft nem lesz 1086', () => {
+  // A szövegben megadott ár az irányadó, az AI-javaslat nem írja felül.
+  assert.equal(listingPublish.parseExplicitHufPrice('kanapé 1100 Ft, jó állapot'), 1100);
+  assert.equal(listingPublish.parseExplicitHufPrice('ára: 1 100 forint'), 1100);
+  assert.equal(listingPublish.parseExplicitHufPrice('1.100 Ft'), 1100);
+  assert.equal(listingPublish.parseExplicitHufPrice('200x100 cm, 2 db'), null);
+  assert.equal(listingPublish.parseExplicitHufPrice(''), null);
+  // auctions sor nélkül is megjelenik a hirdetés, licit-azonosító nélkül.
+  const bridged = utils.auctionFromListing({
+    id: 'l1', seller_id: 's1', price: 1100, status: 'active',
+    listing_type: 'auction', created_at: '2026-12-18T10:00:00Z', updated_at: '2026-12-18T10:00:00Z',
+  });
+  assert.equal(bridged.auction.id, '');
+  assert.equal(bridged.auction.current_price, 1100);
+  assert.equal(bridged.auction.status, 'active');
+  assert.match(utils.formatPrice(1100), /1\s?100 Ft/);
+  const auctionsPage = readFileSync(join(root, 'src/pages/AuctionsPage.tsx'), 'utf8');
+  assert.ok(!auctionsPage.includes("eq('listing.listing_type', 'auction')"), 'lista nem szűr listing_type-ra');
+  assert.ok(auctionsPage.includes('auctionFromListing'), 'lista áthidalás nyilvános hirdetésből');
+  const detail = readFileSync(join(root, 'src/pages/AuctionDetailPage.tsx'), 'utf8');
+  assert.ok(detail.includes('runResilient') && detail.includes('auctionFromListing'), 'részletező ellenálló + áthidaló');
+  const createAuction = readFileSync(join(root, 'src/pages/CreateAuctionPage.tsx'), 'utf8');
+  assert.ok(createAuction.includes("moderation_status: 'active'"), 'aukciós hirdetés moderációja aktív');
+});
+
+
+const listingReq = await loadTs('src/lib/listingRequirements.ts');
+check('hirdetés-kötelezőség mátrix: fotó/ár/kategória típusonként', () => {
+  const m = listingReq.missingListingRequirements;
+  // Eladó: fotó + pozitív ár + kategória; üres/0 ár nem lesz csendben 0 Ft.
+  assert.equal(m({ type: 'regular', price: '', imageCount: 0, categoryId: '' }).length, 3);
+  assert.equal(m({ type: 'regular', price: '0', imageCount: 1, categoryId: 'c' }).length, 1);
+  assert.deepEqual(m({ type: 'regular', price: '15000', imageCount: 1, categoryId: 'c' }), []);
+  // Ingyenes/csere: fotó+kategória kötelező, ár nem.
+  assert.deepEqual(m({ type: 'free', price: '', imageCount: 1, categoryId: 'c' }), []);
+  assert.equal(m({ type: 'swap', price: '', imageCount: 0, categoryId: 'c' }).length, 1);
+  // Keresem: csak kategória. Segítség/elveszett/esemény: semmi sem kötelező.
+  assert.deepEqual(m({ type: 'wanted', price: '', imageCount: 0, categoryId: 'c' }), []);
+  assert.equal(m({ type: 'wanted', price: '', imageCount: 0, categoryId: '' }).length, 1);
+  for (const t of ['help', 'lost', 'event']) {
+    assert.deepEqual(m({ type: t, price: '', imageCount: 0, categoryId: '' }), []);
+  }
+  // Aukció: fotó + kikiáltási ár + kategória.
+  assert.equal(m({ type: 'auction', price: '', imageCount: 0, categoryId: '' }).length, 3);
+  assert.deepEqual(m({ type: 'auction', price: '1000', imageCount: 2, categoryId: 'c' }), []);
+});
+
+check('szabályzat és működés összhangja: 18+, fotó/ár/kategória', () => {
+  const rules = readFileSync(join(root, 'src/pages/RulesPage.tsx'), 'utf8');
+  assert.ok(rules.includes('csak 18 éves kor felett') && rules.includes('szülői hozzájárulással sem'));
+  assert.ok(!rules.includes('18 év alatt csak szülő'), 'nincs szülői kivétel a szabályzatban');
+  const register = readFileSync(join(root, 'src/pages/RegisterPage.tsx'), 'utf8');
+  assert.ok(register.includes('elmúltam 18 éves'), 'regisztráció 18+ nyilatkozat');
+  assert.ok(rules.includes('legalább egy fotó, 0 Ft-nál nagyobb ár és kategória kötelező'));
+  assert.ok(rules.includes('Aukció indításához legalább egy fotó, kikiáltási ár és kategória kötelező'));
+  for (const page of ['CreateListingPage.tsx', 'EditListingPage.tsx', 'CreateAuctionPage.tsx']) {
+    const src = readFileSync(join(root, 'src/pages', page), 'utf8');
+    assert.ok(src.includes('missingListingRequirements'), `${page} a közös mátrixot használja`);
+  }
+  const create = readFileSync(join(root, 'src/pages/CreateListingPage.tsx'), 'utf8');
+  assert.ok(!create.includes('Kép nélkül is feladhatod'), 'nincs fotó nélküli feladás ígérete');
+  const auction = readFileSync(join(root, 'src/pages/CreateAuctionPage.tsx'), 'utf8');
+  assert.ok(!auction.includes('Kategória nélkül is indítható'));
+});
+
+check('admin szerepkör/tiltás: igazolt művelet, nincs csendes visszaállás', () => {
+  const admin = readFileSync(join(root, 'src/pages/AdminPage.tsx'), 'utf8');
+  assert.ok(admin.includes("rpc('admin_set_banned'"), 'tiltás RPC-n keresztül');
+  assert.ok(admin.includes('usersInternalKnown'), 'belső mezők ismertsége jelölve');
+  assert.ok(admin.includes('internalKnown={usersInternalKnown}'), 'vezérlők letiltva fallback-listánál');
+  assert.ok(admin.includes('A szerepkör nem állt be') && admin.includes('A tiltás nem állt be'),
+    'visszaolvasásos igazolás, siker csak egyezésnél');
+  assert.ok(admin.includes('describeAdminError') && admin.includes('permission denied for column'),
+    'pontos hibakód/mező a toastban');
+  assert.ok(admin.includes('requireModerator'), 'moderátor nem ragad töltésben');
+});
+
+
+// ── 2026-12-18 kliensoldali ellenállóság: állásjelentkezés, ötletfal,
+// termelői profil, tulajdonosi/saját profil ─────────────────────────────
+check('beszélgetés RPC-fallback: séma/jogosultság igen, üzleti hiba és timeout nem', () => {
+  const f = conversationsLib.isRpcFallbackError;
+  // Élő RPC teste hiányzó oszlopra hivatkozik -> SQLERRM angolul.
+  assert.equal(f('column "context_key" of relation "conversations" does not exist'), true);
+  assert.equal(f('column conversations.shop_product_id does not exist'), true);
+  assert.equal(f({ code: 'PGRST202', message: 'Could not find the function' }), true);
+  assert.equal(f({ code: '42501', message: 'permission denied for function' }), true);
+  // Üzleti hiba: direkt úttal sem kerülhető meg.
+  assert.equal(f('Fiókod le van tiltva.'), false);
+  assert.equal(f('Az eladó profilja nem található.'), false);
+  // Timeout/hálózat: az RPC már létrehozhatta az üzenetet.
+  assert.equal(f({ code: 'timeout', message: 'timeout' }), false);
+  assert.equal(f(null), false);
+  const conv = readFileSync(join(root, 'src/lib/conversations.ts'), 'utf8');
+  assert.ok(conv.includes('insertConversationResilient'), 'kliens-UUID + oszlop-eltávolító insert');
+  assert.equal((conv.match(/\.maybeSingle\(\)/g) || []).length, 1, 'beszélgetés-keresés limit(1), maybeSingle csak PK-ellenőrzésnél');
+  const jobs = readFileSync(join(root, 'src/pages/JobsPage.tsx'), 'utf8');
+  assert.ok((jobs.match(/finally \{\s+setSending\(false\)/g) || []).length >= 2,
+    'jelentkezés/küldés gomb hibánál sem ragad be');
+});
+
+check('feedback változatok: rating NOT NULL, minimál és user_id nélküli fokozat is van', () => {
+  const variants = feedbackLib.feedbackPayloadVariants({ userId: 'u1', type: 'idea', message: 'mukodik?', pageUrl: '/otletfal' });
+  assert.ok(variants.some((v) => v.rating === 0 && v.category === 'idea'), 'rating-os változat');
+  assert.ok(variants.some((v) => v.type === 'idea' && v.title && v.page_path === '/otletfal'), 'type+title változat');
+  assert.ok(variants.some((v) => Object.keys(v).length === 1 && v.message === 'mukodik?'), 'üzenet-only minimál');
+  assert.equal(new Set(variants.map((v) => JSON.stringify(v))).size, variants.length, 'nincs duplikált változat');
+  assert.equal(feedbackLib.isFeedbackSchemaError({ code: '22P02', message: 'invalid input value for enum feedback_status: "new"' }), true);
+  const lib = readFileSync(join(root, 'src/lib/feedback.ts'), 'utf8');
+  assert.ok(lib.includes("code === '23503' || code === '42501'"), 'FK/RLS esetén anonim újrapróbálás');
+  const wall = readFileSync(join(root, 'src/pages/IdeaWallPage.tsx'), 'utf8');
+  assert.ok(wall.includes(".eq('type', 'idea')"), 'ötletfal type-séma fokozat');
+});
+
+check('termelői profil: join nélkül, fokozatokban, termékhiba külön jelződik', () => {
+  const page = readFileSync(join(root, 'src/pages/ProducerProfilePage.tsx'), 'utf8');
+  assert.ok(!page.includes('products:producer_products('), 'termék-join nem döntheti el a profilt');
+  assert.ok(page.includes('runResilient') && page.includes('CORE_PRODUCER_COLUMNS'));
+  assert.ok(page.includes('productsError'), 'termékhiba nem üres listának látszik');
+  assert.ok(page.includes('producerRequestSeqRef'), 'elavult válasz nem ír felül');
+});
+
+check('saját/tulajdonosi profil: időkorlát, profil előbb, mellékadat nem ragaszt be', () => {
+  const profile = readFileSync(join(root, 'src/pages/ProfilePage.tsx'), 'utf8');
+  assert.ok(profile.indexOf('profileRes = await fetchProfileRow()') < profile.indexOf("from('listings')"),
+    'a profil a melléklekérdezések előtt tölt be');
+  assert.ok(profile.includes('withTimeout') && profile.includes('profilePartial'),
+    'időkorlát + részleges profil mentési védelem');
+  const auth = readFileSync(join(root, 'src/contexts/AuthContext.tsx'), 'utf8');
+  assert.ok(auth.includes('withTimeout(supabase.auth.getSession()'), 'getSession időkorlát');
+  assert.ok(auth.includes('PUBLIC_PROFILE_COLUMNS'), 'saját profil nyilvános-oszlop fallback');
+  const resilient = readFileSync(join(root, 'src/lib/resilientQuery.ts'), 'utf8');
+  assert.ok(resilient.includes('export function withTimeout'));
+  assert.ok(resilient.includes("last.error.code === 'timeout'"), 'timeout nem szorozza a várakozást fokozatokkal');
+});
+
 console.log(`\n${passed} teszt rendben.`);

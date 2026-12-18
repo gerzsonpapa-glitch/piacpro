@@ -42,7 +42,7 @@ export default function FeedbackButton() {
     if (text.length > 2000) { setErrorText('Az üzenet legfeljebb 2000 karakter lehet.'); setStatus('error'); return; }
     setErrorText('');
     setStatus('sending');
-    let error: { message?: string } | null = null;
+    let error: { message?: string; code?: string } | null = null;
     try {
       ({ error } = await submitFeedback({
         userId: user?.id ?? null,
@@ -58,6 +58,8 @@ export default function FeedbackButton() {
       if (/rate|too many|429|spam|duplicate/i.test(error.message || '')) {
         setCooldown(60);
         setErrorText('Túl sok beküldés rövid idő alatt. Várj 60 másodpercet, majd próbáld újra egyszer.');
+      } else if (!user && (error.code === '42501' || /row-level security|permission denied/i.test(error.message || ''))) {
+        setErrorText('Vendégként most nem sikerült elküldeni. Jelentkezz be, és próbáld újra — az üzeneted megmaradt.');
       } else {
         setErrorText('Nem sikerült elküldeni. Ellenőrizd a kapcsolatot, majd próbáld újra.');
       }
