@@ -534,18 +534,18 @@ export default function ListingDetailPage() {
       {lightboxOpen && images.length > 0 && (
         <div className="fixed inset-0 z-[100] bg-black/95 flex items-center justify-center"
           onClick={() => setLightboxOpen(false)}>
-          <button type="button" aria-label="Képnézegető bezárása" className="absolute top-4 right-4 w-10 h-10 glass rounded-full flex items-center justify-center text-zinc-300 hover:text-white transition-colors z-10"
+          <button type="button" aria-label="Képnézegető bezárása" className="absolute top-4 right-4 w-11 h-11 bg-white/10 backdrop-blur rounded-full flex items-center justify-center text-zinc-200 hover:text-white hover:bg-white/20 active:scale-95 touch-manipulation transition z-20"
             onClick={() => setLightboxOpen(false)}>
             <X className="w-5 h-5" />
           </button>
           {images.length > 1 && (
             <>
-              <button type="button" aria-label="Előző kép" className="absolute left-4 top-1/2 -translate-y-1/2 w-12 h-12 glass rounded-full flex items-center justify-center text-zinc-300 hover:text-white transition-colors z-10"
-                onClick={(e) => { e.stopPropagation(); setLightboxIndex((lightboxIndex - 1 + images.length) % images.length); }}>
+              <button type="button" aria-label="Előző kép" className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 w-12 h-12 bg-white/10 backdrop-blur rounded-full flex items-center justify-center text-zinc-200 hover:text-white hover:bg-white/20 active:scale-95 touch-manipulation transition z-20"
+                onClick={(e) => { e.stopPropagation(); setLightboxIndex((prev) => (prev - 1 + images.length) % images.length); }}>
                 <ChevronLeft className="w-6 h-6" />
               </button>
-              <button type="button" aria-label="Következő kép" className="absolute right-4 top-1/2 -translate-y-1/2 w-12 h-12 glass rounded-full flex items-center justify-center text-zinc-300 hover:text-white transition-colors z-10"
-                onClick={(e) => { e.stopPropagation(); setLightboxIndex((lightboxIndex + 1) % images.length); }}>
+              <button type="button" aria-label="Következő kép" className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 w-12 h-12 bg-white/10 backdrop-blur rounded-full flex items-center justify-center text-zinc-200 hover:text-white hover:bg-white/20 active:scale-95 touch-manipulation transition z-20"
+                onClick={(e) => { e.stopPropagation(); setLightboxIndex((prev) => (prev + 1) % images.length); }}>
                 <ChevronRight className="w-6 h-6" />
               </button>
             </>
@@ -597,12 +597,12 @@ export default function ListingDetailPage() {
               <>
                 {images.map((src, i) => (
                   <img key={src} src={src} alt={listing.title}
-                    className={`absolute inset-0 w-full h-full object-cover cursor-zoom-in transition-opacity duration-300 ${i === currentImage ? 'opacity-100' : 'opacity-0'}`}
+                    className={`absolute inset-0 w-full h-full object-cover cursor-zoom-in transition-opacity duration-300 ${i === currentImage ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}
                     onClick={() => openLightbox(currentImage)} />
                 ))}
                 <button type="button" aria-label="Kép nagyítása"
                   onClick={() => openLightbox(currentImage)}
-                  className="absolute top-3 right-3 w-9 h-9 glass-strong rounded-xl flex items-center justify-center text-white/70 hover:text-white opacity-0 group-hover/img:opacity-100 transition-opacity z-10">
+                  className="absolute top-3 right-3 w-11 h-11 bg-black/55 backdrop-blur rounded-full flex items-center justify-center text-white/90 hover:text-white hover:bg-black/70 active:scale-95 touch-manipulation transition z-20">
                   <ZoomIn className="w-4 h-4" />
                 </button>
                 {(listing.status === 'sold' || listing.status === 'ended') && (
@@ -614,12 +614,12 @@ export default function ListingDetailPage() {
                 )}
                 {images.length > 1 && (
                   <>
-                    <button type="button" aria-label="Előző kép" onClick={() => setCurrentImage((currentImage - 1 + images.length) % images.length)}
-                      className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 glass-strong rounded-full flex items-center justify-center hover:bg-white/20 z-10">
+                    <button type="button" aria-label="Előző kép" onClick={(e) => { e.stopPropagation(); setCurrentImage((prev) => (prev - 1 + images.length) % images.length); }}
+                      className="absolute left-2 sm:left-3 top-1/2 -translate-y-1/2 w-11 h-11 shrink-0 bg-black/55 backdrop-blur rounded-full flex items-center justify-center text-white shadow-lg hover:bg-black/75 active:scale-95 touch-manipulation transition z-20">
                       <ChevronLeft className="w-5 h-5 text-white" />
                     </button>
-                    <button type="button" aria-label="Következő kép" onClick={() => setCurrentImage((currentImage + 1) % images.length)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 glass-strong rounded-full flex items-center justify-center hover:bg-white/20 z-10">
+                    <button type="button" aria-label="Következő kép" onClick={(e) => { e.stopPropagation(); setCurrentImage((prev) => (prev + 1) % images.length); }}
+                      className="absolute right-2 sm:right-3 top-1/2 -translate-y-1/2 w-11 h-11 shrink-0 bg-black/55 backdrop-blur rounded-full flex items-center justify-center text-white shadow-lg hover:bg-black/75 active:scale-95 touch-manipulation transition z-20">
                       <ChevronRight className="w-5 h-5 text-white" />
                     </button>
                     <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5 z-10">
