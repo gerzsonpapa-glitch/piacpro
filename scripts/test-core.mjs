@@ -1888,4 +1888,11 @@ check('jogi helyőrzők + push előkészítés + mobil tesztlista', () => {
   assert.ok(mobile.includes('TESZT') && mobile.includes('Jelszót'));
 });
 
+check('szerepkörök: tulajdonos/admin/moderátor, csak tulajdonos adhat jogot', () => {
+  const roles = readFileSync(join(root, 'src/lib/roles.ts'), 'utf8');
+  assert.ok(roles.includes('PiacPro Tulajdonos') && roles.includes('PiacPro Admin') && roles.includes('PiacPro Moderátor'));
+  const admin = readFileSync(join(root, 'src/pages/AdminPage.tsx'), 'utf8');
+  assert.ok(admin.includes("rpc('set_user_role'") && admin.includes('Csak a PiacPro Tulajdonos'));
+  assert.ok(admin.includes("profileRole(u) !== 'owner'"), 'tulajdonos nem módosítható');
+});
 console.log(`\n${passed} teszt rendben.`);

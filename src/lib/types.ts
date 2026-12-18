@@ -41,6 +41,7 @@ export interface Profile {
   verified: boolean;
   is_admin: boolean;
   is_super_admin: boolean;
+  role?: 'owner' | 'admin' | 'moderator' | 'user' | null;
   is_shop_owner: boolean;
   is_business_owner: boolean;
   response_speed: 'fast' | 'medium' | 'slow' | 'unknown';

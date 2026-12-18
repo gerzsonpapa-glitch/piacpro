@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { profileRole, ROLE_LABELS, isOwner, canAdmin, canModerate, type PiacRole } from '../lib/roles';
 import { supabase } from '../lib/supabase';
 import { EMPTY_LISTING_CONTACT, PUBLIC_AUCTION_COLUMNS, PUBLIC_LISTING_COLUMNS, fetchAdminListingContacts, mergeListingContact } from '../lib/listingColumns';
 import { translateStatus } from '../lib/hu';
@@ -332,8 +333,10 @@ export default function AdminPage() {
   const [editingUser, setEditingUser] = useState<Profile | null>(null);
 
   const ownProfile = user && profile?.id === user.id ? profile : null;
-  const isSuperAdmin = ownProfile?.is_super_admin === true;
-  const isAdmin = ownProfile?.is_admin === true || isSuperAdmin;
+  const ownRole = profileRole(ownProfile); void ownRole;
+  const isSuperAdmin = isOwner(ownProfile);
+  const isAdmin = canAdmin(ownProfile);
+  const isModerator = canModerate(ownProfile);
   // Minden admin művelet saját őrt kap (nem csak a render): ha a jogosultság
   // menet közben megszűnik vagy a fiók vált, a handler nem fut le.
   const requireAdmin = () => {
@@ -344,7 +347,7 @@ export default function AdminPage() {
 
   useEffect(() => {
     if (authLoading || !user || !ownProfile) return;
-    if (!isAdmin) return;
+    if (!isModerator) return;
     loadAll();
   }, [authLoading, user, ownProfile, isAdmin]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -809,26 +812,15 @@ export default function AdminPage() {
     await loadUsers();
     return true;
   }
-  async function toggleAdmin(userId: string, makeAdmin: boolean) {
-    if (!isSuperAdmin) { showToast('error', 'Csak szuperadmin módosíthat admin jogosultságot.'); return; }
-    if (!confirm(makeAdmin ? 'Admin jogosultságot adsz ennek a felhasználónak?' : 'Elveszed ennek a felhasználónak az admin jogosultságát?')) return;
+  async function setRole(userId: string, role: PiacRole) {
+    if (!isSuperAdmin) { showToast('error', 'Csak a PiacPro Tulajdonos adhat vagy vonhat el szerepkört.'); return; }
+    if (!confirm(`Szerepkör beállítása: ${ROLE_LABELS[role]}?`)) return;
     setActionLoading(userId);
-    const { error } = await supabase.rpc('set_user_admin', { target_user_id: userId, admin_value: makeAdmin });
-    if (error) {
-      showToast('error', 'Hiba', 'Az admin jogosultság módosítása sikertelen.');
-      setActionLoading(null);
-      return;
-    }
-    const { data: row, error: checkError } = await supabase
-      .from('profiles')
-      .select('is_admin')
-      .eq('id', userId)
-      .maybeSingle();
-    await loadUsers();
+    const { error } = await supabase.rpc('set_user_role', { target_user_id: userId, new_role: role });
     setActionLoading(null);
-    if (checkError || row?.is_admin !== makeAdmin) {
-      showToast('error', 'Módosítás nem igazolható', 'A művelet után az admin jogosultság nem a várt érték. Frissítsd a listát.');
-    }
+    if (error) { showToast('error', 'Hiba', 'A szerepkör módosítása sikertelen. A szerepkör SQL még nincs élesítve vagy nincs tulajdonosi jog.'); return; }
+    showToast('success', 'Szerepkör frissítve', ROLE_LABELS[role]);
+    await loadUsers();
   }
   async function toggleAiAccess(userId: string, grant: boolean) {
     if (!requireAdmin()) return;
@@ -901,7 +893,7 @@ export default function AdminPage() {
   if (user && !ownProfile && profileError) {
     return <div className="piac-page-content mx-auto max-w-3xl px-4 py-16"><div role="alert" className="rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-8 text-center shadow-sm"><Shield className="mx-auto h-10 w-10 text-[#7a1f2b]" /><h1 className="mt-4 font-serif text-3xl text-[#211d1a]">Admin vezérlő</h1><p className="mx-auto mt-2 max-w-md text-sm text-[#6b5f52]">A profilod betöltése nem sikerült, ezért a jogosultságot sem tudjuk ellenőrizni. Ez nem azt jelenti, hogy nincs admin jogod.</p><button type="button" onClick={() => void refreshProfile()} className="mt-6 min-h-[44px] rounded-full bg-[#7a1f2b] px-6 py-3 font-bold text-white">Újrapróbálom</button></div></div>;
   }
-  if (!user || !isAdmin) {
+  if (!user || !isModerator) {
     return <div className="piac-page-content mx-auto max-w-3xl px-4 py-16"><div className="rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-8 text-center shadow-sm"><Shield className="mx-auto h-10 w-10 text-[#7a1f2b]" /><h1 className="mt-4 font-serif text-3xl text-[#211d1a]">Admin vezérlő</h1><p className="mx-auto mt-2 max-w-md text-sm text-[#6b5f52]">{user ? 'Ehhez a fiókhoz nincs admin jogosultság beállítva. Ha szerinted tévedés, a Supabase profiles táblában ellenőrizni kell az is_admin / is_super_admin mezőt.' : 'Az admin felülethez be kell jelentkezned.'}</p><button type="button" onClick={() => navigate(user ? '/' : '/login')} className="mt-6 rounded-full bg-[#7a1f2b] px-6 py-3 font-bold text-white">{user ? 'Vissza a főoldalra' : 'Bejelentkezés'}</button></div></div>;
   }
 
@@ -1131,7 +1123,7 @@ export default function AdminPage() {
                         {users.filter((u) => u.is_admin && !u.is_super_admin).map((u) => (
                           <div key={u.id} className="flex items-center justify-between glass-pill px-3 py-2 rounded-xl">
                             <span className="text-sm text-[#211d1a]">{u.full_name || u.username || u.id.slice(0, 8)}</span>
-                            <button onClick={() => toggleAdmin(u.id, false)} disabled={actionLoading === u.id}
+                            <button onClick={() => setRole(u.id, 'user')} disabled={actionLoading === u.id}
                               className="text-xs text-[#7a1f2b] hover:text-[#5f1620] transition-colors flex items-center gap-1">
                               <ShieldOff className="w-3 h-3" />Elvesz
                             </button>
@@ -1235,7 +1227,7 @@ export default function AdminPage() {
                   <div className="divide-y divide-[#e3d5bd]">
                     {filteredUsers.filter((u) => u.is_banned).map((u) => (
                       <UserRow key={u.id} u={u} currentUserId={user!.id} isSuperAdmin={isSuperAdmin} actionLoading={actionLoading}
-                        onBan={banUser} onVerify={setVerified} onAdmin={toggleAdmin} onLevel={setEditingUser} onAiAccess={toggleAiAccess} navigate={navigate} />
+                        onBan={banUser} onVerify={setVerified} onRole={setRole} onLevel={setEditingUser} onAiAccess={toggleAiAccess} navigate={navigate} />
                     ))}
                   </div>
                 </div>
@@ -1250,7 +1242,7 @@ export default function AdminPage() {
                 <div className="divide-y divide-[#e3d5bd]">
                   {filteredUsers.filter((u) => !u.is_banned).map((u) => (
                     <UserRow key={u.id} u={u} currentUserId={user!.id} isSuperAdmin={isSuperAdmin} actionLoading={actionLoading}
-                      onBan={banUser} onVerify={setVerified} onAdmin={toggleAdmin} onLevel={setEditingUser} onAiAccess={toggleAiAccess} navigate={navigate} />
+                      onBan={banUser} onVerify={setVerified} onRole={setRole} onLevel={setEditingUser} onAiAccess={toggleAiAccess} navigate={navigate} />
                   ))}
                 </div>
               </div>
@@ -2039,20 +2031,20 @@ export default function AdminPage() {
 }
 
 // ── User Row ──────────────────────────────────────────────────────────────────
-function UserRow({ u, currentUserId, isSuperAdmin, actionLoading, onBan, onVerify, onAdmin, onLevel, onAiAccess, navigate }: {
+function UserRow({ u, currentUserId, isSuperAdmin, actionLoading, onBan, onVerify, onRole, onLevel, onAiAccess, navigate }: {
   u: Profile;
   currentUserId: string;
   isSuperAdmin: boolean;
   actionLoading: string | null;
   onBan: (id: string, ban: boolean) => void;
   onVerify: (id: string, v: boolean) => void;
-  onAdmin: (id: string, v: boolean) => void;
+  onRole: (id: string, role: PiacRole) => void;
   onLevel: (u: Profile) => void;
   onAiAccess: (id: string, v: boolean) => void;
   navigate: (path: string) => void;
 }) {
   const isCurrentUser = u.id === currentUserId;
-  const canModify = !isCurrentUser && !u.is_super_admin;
+  const canModify = !isCurrentUser && profileRole(u) !== 'owner';
   const lvl = Math.min(5, Math.max(1, u.level ?? 1));
 
   return (
@@ -2066,7 +2058,8 @@ function UserRow({ u, currentUserId, isSuperAdmin, actionLoading, onBan, onVerif
           >
             {u.full_name || u.username || 'Névtelen'}
           </button>
-          {u.is_super_admin && <span className="text-[9px] font-bold text-[#7a1f2b] bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 px-1.5 py-0.5 rounded-md">Szuperadmin</span>}
+          {profileRole(u) !== 'user' && <span className="text-[9px] font-bold text-[#7a1f2b] bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 px-1.5 py-0.5 rounded-md">{ROLE_LABELS[profileRole(u)]}</span>}
+          {false && <span className="text-[9px] font-bold text-[#7a1f2b] bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 px-1.5 py-0.5 rounded-md">Szuperadmin</span>}
           {u.is_admin && !u.is_super_admin && <span className="text-[9px] font-bold text-[#7a1f2b] bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 px-1.5 py-0.5 rounded-md">ADMIN</span>}
           {u.is_business_owner && <span className="text-[9px] font-bold text-[#7a1f2b] bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 px-1.5 py-0.5 rounded-md flex items-center gap-0.5"><Building2 className="w-2.5 h-2.5" />VÁLLALKOZÁS</span>}
           {u.ai_access && <span className="text-[9px] font-bold text-[#7a1f2b] bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 px-1.5 py-0.5 rounded-md flex items-center gap-0.5"><Wifi className="w-2.5 h-2.5" />AI</span>}
@@ -2095,175 +2088,47 @@ function UserRow({ u, currentUserId, isSuperAdmin, actionLoading, onBan, onVerif
       {canModify && (
         <div className="flex items-center gap-1 flex-wrap">
           {isSuperAdmin && (
-            u.is_admin
-              ? <button onClick={() => onAdmin(u.id, false)} disabled={actionLoading === u.id}
-                  title="Admin jog elvétele"
-                  className="p-1.5 rounded-lg bg-[#7a1f2b]/10 hover:bg-[#7a1f2b]/20 text-[#7a1f2b] transition-colors disabled:opacity-40">
-                  <ShieldOff className="w-3.5 h-3.5" />
-                </button>
-              : <button onClick={() => onAdmin(u.id, true)} disabled={actionLoading === u.id}
-                  title="Admin joggá tétel"
-                  className="p-1.5 rounded-lg bg-[#f7f1e7] hover:bg-[#7a1f2b]/10 text-[#6b5f52] hover:text-[#5f1620] transition-colors disabled:opacity-40">
-                  <ShieldCheck className="w-3.5 h-3.5" />
-                </button>
+            <select aria-label="Szerepkör" value={profileRole(u)} disabled={actionLoading === u.id} onChange={(e) => onRole(u.id, e.target.value as PiacRole)} className="min-h-[36px] rounded-lg border border-[#e3d5bd] bg-white px-2 text-xs font-semibold text-[#211d1a]">
+              <option value="user">Felhasználó</option>
+              <option value="moderator">PiacPro Moderátor</option>
+              <option value="admin">PiacPro Admin</option>
+            </select>
           )}
-          {canModify && (
-            u.ai_access
-              ? <button onClick={() => onAiAccess(u.id, false)} disabled={actionLoading === u.id + '-ai'}
-                  title="AI-hirdetéssegítő jog elvétele"
-                  className="p-1.5 rounded-lg bg-[#7a1f2b]/10 hover:bg-[#f7f1e7] text-[#7a1f2b] hover:text-[#7a1f2b] transition-colors disabled:opacity-40">
-                  <Wifi className="w-3.5 h-3.5" />
-                </button>
-              : <button onClick={() => onAiAccess(u.id, true)} disabled={actionLoading === u.id + '-ai'}
-                  title="AI-hirdetéssegítő jog adása"
-                  className="p-1.5 rounded-lg bg-[#f7f1e7] hover:bg-[#7a1f2b]/10 text-[#6b5f52] hover:text-[#7a1f2b] transition-colors disabled:opacity-40">
-                  <Wifi className="w-3.5 h-3.5" />
-                </button>
-          )}
-          {u.verified
-            ? <button onClick={() => onVerify(u.id, false)} disabled={actionLoading === u.id}
-                title="Verifikáció elvétele"
-                className="p-1.5 rounded-lg bg-[#7a1f2b]/10 hover:bg-[#f7f1e7] text-[#7a1f2b] hover:text-[#7a1f2b] transition-colors disabled:opacity-40">
-                <CheckCircle className="w-3.5 h-3.5" />
-              </button>
-            : <button onClick={() => onVerify(u.id, true)} disabled={actionLoading === u.id}
-                title="Verifikálás"
-                className="p-1.5 rounded-lg bg-[#f7f1e7] hover:bg-[#7a1f2b]/10 text-[#6b5f52] hover:text-[#7a1f2b] transition-colors disabled:opacity-40">
-                <CheckCircle className="w-3.5 h-3.5" />
-              </button>
-          }
-          {u.is_banned
-            ? <button onClick={() => onBan(u.id, false)} disabled={actionLoading === u.id}
-                title="Tiltás feloldása"
-                className="p-1.5 rounded-lg bg-[#7a1f2b]/10 hover:bg-[#7a1f2b]/20 text-[#7a1f2b] transition-colors disabled:opacity-40">
-                <CheckCircle className="w-3.5 h-3.5" />
-              </button>
-            : <button onClick={() => onBan(u.id, true)} disabled={actionLoading === u.id}
-                title="Felhasználó tiltása"
-                className="p-1.5 rounded-lg bg-[#f7f1e7] hover:bg-[#7a1f2b]/10 text-[#6b5f52] hover:text-[#5f1620] transition-colors disabled:opacity-40">
-                <Ban className="w-3.5 h-3.5" />
-              </button>
-          }
+          <button onClick={() => onAiAccess(u.id, !u.ai_access)} disabled={actionLoading === u.id + '-ai'} title="AI jog" className="p-1.5 rounded-lg bg-[#f7f1e7] text-[#6b5f52] disabled:opacity-40"><Wifi className="w-3.5 h-3.5" /></button>
+          <button onClick={() => onVerify(u.id, !u.verified)} disabled={actionLoading === u.id} title="Ellenőrzött" className="p-1.5 rounded-lg bg-[#f7f1e7] text-[#6b5f52] disabled:opacity-40"><CheckCircle className="w-3.5 h-3.5" /></button>
+          <button onClick={() => onBan(u.id, !u.is_banned)} disabled={actionLoading === u.id} title="Tiltás" className="p-1.5 rounded-lg bg-[#f7f1e7] text-[#7a1f2b] disabled:opacity-40"><Ban className="w-3.5 h-3.5" /></button>
         </div>
       )}
     </div>
   );
 }
 
-// ── Bug Report Admin Card ─────────────────────────────────────────────────────
-const BUG_TYPE_META: Record<string, { label: string; Icon: React.ElementType; color: string }> = {
-  bug:         { label: 'Hiba',               Icon: Bug,         color: 'text-[#7a1f2b]' },
-  suggestion:  { label: 'Fejlesztési ötlet',  Icon: Lightbulb,   color: 'text-[#7a1f2b]' },
-  improvement: { label: 'Javítási javaslat',  Icon: Zap,         color: 'text-[#7a1f2b]' },
-  question:    { label: 'Kérdés a csapatnak', Icon: HelpCircle,  color: 'text-[#7a1f2b]' },
-};
-const BUG_PRIORITY_META: Record<string, { label: string; color: string }> = {
-  low:      { label: 'Alacsony', color: 'text-[#6b5f52] bg-[#f7f1e7] border-[#e3d5bd]' },
-  medium:   { label: 'Közepes',  color: 'text-[#7a1f2b] bg-[#7a1f2b]/10 border-[#7a1f2b]/20' },
-  high:     { label: 'Magas',    color: 'text-[#7a1f2b] bg-[#7a1f2b]/10 border-[#7a1f2b]/20' },
-  critical: { label: 'Kritikus', color: 'text-[#7a1f2b] bg-[#7a1f2b]/10 border-[#7a1f2b]/20' },
-};
-const BUG_STATUS_OPTIONS = [
-  { value: 'open',        label: 'Nyitott' },
-  { value: 'in_progress', label: 'Folyamatban' },
-  { value: 'resolved',    label: 'Megoldva' },
-  { value: 'closed',      label: 'Lezárva' },
-  { value: 'duplicate',   label: 'Duplikált' },
-];
-
 function BugReportAdminCard({ report, actionLoading, onUpdate, onDelete }: {
-  report: BugReport;
-  actionLoading: string | null;
+  report: BugReport; actionLoading: string | null;
   onUpdate: (id: string, updates: Partial<BugReport>) => void;
   onDelete: (id: string) => void;
 }) {
   const [expanded, setExpanded] = useState(false);
   const [adminNote, setAdminNote] = useState(report.admin_note || '');
-  const [savingNote, setSavingNote] = useState(false);
-  const typeMeta = BUG_TYPE_META[report.type] ?? BUG_TYPE_META.bug;
-  const priorityMeta = BUG_PRIORITY_META[report.priority] ?? BUG_PRIORITY_META.medium;
-  const TypeIcon = typeMeta.Icon;
-
-  async function saveNote() {
-    setSavingNote(true);
-    await onUpdate(report.id, { admin_note: adminNote });
-    setSavingNote(false);
-  }
-
   return (
-    <div className="glass rounded-2xl overflow-hidden border border-[#e3d5bd]">
-      <div className="p-4">
-        <div className="flex items-start gap-3">
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 flex-wrap mb-1">
-              <TypeIcon className={`w-3.5 h-3.5 flex-shrink-0 ${typeMeta.color}`} />
-              <p className="font-semibold text-[#211d1a] text-sm line-clamp-1">{report.title}</p>
-            </div>
-            <div className="flex items-center gap-2 flex-wrap text-[10px]">
-              <span className={`px-2 py-0.5 rounded-lg border font-semibold ${priorityMeta.color}`}>{priorityMeta.label}</span>
-              <span className="text-[#6b5f52]">{typeMeta.label}</span>
-              <span className="text-[#6b5f52]">{report.reporter?.full_name || report.reporter?.username || '—'}</span>
-              <span className="text-[#6b5f52]">{formatRelativeTime(report.created_at)}</span>
-            </div>
-          </div>
-          <div className="flex items-center gap-1 flex-shrink-0">
-            {/* Priority selector */}
-            <select
-              value={report.priority}
-              onChange={(e) => onUpdate(report.id, { priority: e.target.value as BugReport['priority'] })}
-              disabled={actionLoading === report.id}
-              className="text-[10px] glass-input rounded-lg px-2 py-1 text-[#211d1a] focus:outline-none cursor-pointer">
-              <option value="low">Alacsony</option>
-              <option value="medium">Közepes</option>
-              <option value="high">Magas</option>
-              <option value="critical">Kritikus</option>
-            </select>
-            {/* Status selector */}
-            <select
-              value={report.status}
-              onChange={(e) => onUpdate(report.id, { status: e.target.value as BugReport['status'] })}
-              disabled={actionLoading === report.id}
-              className="text-[10px] glass-input rounded-lg px-2 py-1 text-[#211d1a] focus:outline-none cursor-pointer">
-              {BUG_STATUS_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-            </select>
-            <button aria-label={expanded ? 'Részletek elrejtése' : 'Részletek megjelenítése'} aria-expanded={expanded} onClick={() => setExpanded(!expanded)}
-              className="p-1.5 glass-pill rounded-lg text-[#6b5f52] hover:text-[#7a1f2b] transition-colors">
-              {expanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-            </button>
-            <button aria-label="Törlés" onClick={() => onDelete(report.id)} disabled={actionLoading === report.id}
-              className="p-1.5 glass-pill rounded-lg text-[#7a1f2b] hover:text-[#5f1620] transition-colors disabled:opacity-50">
-              <Trash2 className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </div>
+    <div className="glass rounded-2xl p-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="flex-1 min-w-[160px] text-sm font-semibold text-[#211d1a]">{report.title}</p>
+        <select aria-label="Prioritás" value={report.priority || 'medium'} onChange={(e) => onUpdate(report.id, { priority: e.target.value as BugReport['priority'] })} disabled={actionLoading === report.id} className="text-[10px] glass-input rounded-lg px-2 py-1 text-[#211d1a]">
+          <option value="low">Alacsony</option><option value="medium">Közepes</option><option value="high">Magas</option><option value="critical">Kritikus</option>
+        </select>
+        <select aria-label="Állapot" value={report.status} onChange={(e) => onUpdate(report.id, { status: e.target.value as BugReport['status'] })} disabled={actionLoading === report.id} className="text-[10px] glass-input rounded-lg px-2 py-1 text-[#211d1a]">
+          <option value="open">Nyitott</option><option value="in_progress">Folyamatban</option><option value="resolved">Megoldva</option><option value="closed">Lezárva</option><option value="duplicate">Duplikált</option>
+        </select>
+        <button aria-label="Részletek" onClick={() => setExpanded(!expanded)} className="p-1.5 glass-pill rounded-lg text-[#6b5f52]">{expanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}</button>
+        <button aria-label="Törlés" onClick={() => onDelete(report.id)} disabled={actionLoading === report.id} className="p-1.5 glass-pill rounded-lg text-[#7a1f2b] disabled:opacity-50"><Trash2 className="w-3.5 h-3.5" /></button>
       </div>
-
       {expanded && (
-        <div className="border-t border-[#e3d5bd] p-4 space-y-3 bg-[#f7f1e7]">
-          <div>
-            <p className="text-[10px] text-[#6b5f52] uppercase tracking-wider mb-1">Leírás</p>
-            <p className="text-xs text-[#6b5f52] leading-relaxed whitespace-pre-wrap">{report.description}</p>
-          </div>
-          {report.steps_to_reproduce && (
-            <div>
-              <p className="text-[10px] text-[#6b5f52] uppercase tracking-wider mb-1">Reprodukálási lépések</p>
-              <p className="text-xs text-[#6b5f52] leading-relaxed whitespace-pre-wrap">{report.steps_to_reproduce}</p>
-            </div>
-          )}
-          <div>
-            <p className="text-[10px] text-[#6b5f52] uppercase tracking-wider mb-1">Admin megjegyzés (látják a felhasználók)</p>
-            <textarea
-              value={adminNote}
-              onChange={(e) => setAdminNote(e.target.value)}
-              rows={2}
-              placeholder="Pl: Köszönjük, a következő kiadásban javítjuk…"
-              className="w-full px-3 py-2 glass-input rounded-xl text-[#211d1a] placeholder-[#6b5f52] focus:outline-none text-xs resize-none"
-            />
-            <button onClick={saveNote} disabled={savingNote}
-              className="mt-1.5 flex items-center gap-1.5 px-3 py-1.5 glass-pill-active text-[#7a1f2b] rounded-xl text-xs font-medium disabled:opacity-60">
-              <Save className="w-3 h-3" />{savingNote ? 'Mentés…' : 'Megjegyzés mentése'}
-            </button>
-          </div>
+        <div className="mt-3 space-y-3 border-t border-[#e3d5bd] pt-3">
+          <p className="text-xs text-[#6b5f52] whitespace-pre-wrap">{report.description}</p>
+          {report.steps_to_reproduce && <p className="text-xs text-[#6b5f52] whitespace-pre-wrap">{report.steps_to_reproduce}</p>}
+          <textarea value={adminNote} onChange={(e) => setAdminNote(e.target.value)} rows={2} placeholder="Admin megjegyzés" className="w-full px-3 py-2 glass-input rounded-xl text-[#211d1a] text-xs resize-none" />
+          <button onClick={() => onUpdate(report.id, { admin_note: adminNote })} className="px-3 py-1.5 glass-pill-active text-[#7a1f2b] rounded-xl text-xs font-medium">Megjegyzés mentése</button>
         </div>
       )}
     </div>
