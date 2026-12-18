@@ -2034,4 +2034,23 @@ check('saját/tulajdonosi profil: időkorlát, profil előbb, mellékadat nem ra
   assert.ok(resilient.includes("last.error.code === 'timeout'"), 'timeout nem szorozza a várakozást fokozatokkal');
 });
 
+
+check('admin: nincs kézi admin szint/egyedi cím, csak automatikus rang + szerepkör, saját confirm modal', () => {
+  const admin = readFileSync(join(root, 'src/pages/AdminPage.tsx'), 'utf8');
+  for (const gone of ['Admin szint', 'LevelEditor', 'Egyedi cím', 'level_title', 'saveUserLevel', 'onLevel']) {
+    assert.ok(!admin.includes(gone), `nincs kézi admin szint UI: ${gone}`);
+  }
+  assert.ok(admin.includes('resolveRank(u)') && admin.includes('Eladói rangok (automatikus'),
+    'automatikus eladói rang látszik adminban');
+  assert.ok(admin.includes('ROLE_LABELS[profileRole(u)]'), 'szerepkör jelvény minden felhasználón');
+  assert.ok(admin.includes('AdminConfirmModal') && admin.includes('data-testid="admin-confirm-yes"'),
+    'saját megerősítő modal gombokkal');
+  assert.ok(!/Szerepkör beállítása:[^\n]*confirm\(|confirm\('Biztosan letiltod/.test(admin),
+    'szerepkör/tiltás nem natív confirmmal megy');
+  assert.ok(admin.includes('onConfirm: () => performSetRole(userId, role)'), 'szerepkör modal után fut');
+  assert.ok(admin.includes('onConfirm: () => performBanUser(userId, ban)'), 'tiltás/feloldás modal után fut');
+  assert.ok(admin.includes("'Felhasználó letiltva'") && admin.includes("'Tiltás feloldva'") && admin.includes("'Szerepkör frissítve'"),
+    'siker toastok megmaradtak');
+});
+
 console.log(`\n${passed} teszt rendben.`);

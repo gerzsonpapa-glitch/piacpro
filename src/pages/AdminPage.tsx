@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { profileRole, ROLE_LABELS, isOwner, canAdmin, canModerate, type PiacRole } from '../lib/roles';
+import { RANK_LEVELS, resolveRank } from '../lib/rank';
 import { supabase } from '../lib/supabase';
 import { EMPTY_LISTING_CONTACT, PUBLIC_AUCTION_COLUMNS, PUBLIC_LISTING_COLUMNS, fetchAdminListingContacts, mergeListingContact } from '../lib/listingColumns';
 import { translateStatus } from '../lib/hu';
@@ -12,7 +13,7 @@ import { formatRelativeTime, formatPrice } from '../lib/utils';
 import {
   Shield, Users, LayoutGrid, Flag,
   Ban, CheckCircle, Trash2, Eye, XCircle, Search,
-  RefreshCw, BarChart3, ChevronDown, Save, X,
+  RefreshCw, BarChart3, ChevronDown, X,
   AlertTriangle, ShieldAlert, Plus, ShieldCheck, ShieldOff,
   Gavel, Briefcase, UserSearch, MapPin, Wifi, Building2, Leaf,
   MessageCircle, Bug, Lightbulb, Zap, HelpCircle, ChevronUp, Code2
@@ -35,16 +36,6 @@ const DEFAULT_SCAM_KEYWORDS = [
   'nigéria', 'örökség', 'nyeremény', '100% biztos',
 ];
 
-const LEVEL_COLORS: Record<number, string> = {
-  1: 'text-[#6b5f52] bg-[#f7f1e7] border-[#e3d5bd]',
-  2: 'text-[#7a1f2b] bg-[#7a1f2b]/10 border-[#7a1f2b]/20',
-  3: 'text-[#7a1f2b] bg-[#7a1f2b]/10 border-[#7a1f2b]/20',
-  4: 'text-[#7a1f2b] bg-[#7a1f2b]/10 border-[#7a1f2b]/20',
-  5: 'text-white bg-[#7a1f2b] border-[#5f1620]',
-};
-// Az admin által állítható `level` NEM rang (a rangot a rank.ts számolja
-// eladásokból/értékelésekből), ezért itt nem használjuk a rangcímeket.
-const LEVEL_OPTIONS = [1, 2, 3, 4, 5].map((v) => ({ value: v, label: `Admin szint ${v}` }));
 
 type AdminErrorLike = { code?: string; message?: string } | null | undefined;
 
@@ -100,58 +91,60 @@ function StatCard({ icon: Icon, label, value, color = 'text-[#7a1f2b]' }: {
   );
 }
 
-// ── Level Editor Modal ─────────────────────────────────────────────────────────
-function LevelEditor({ user, onSave, onClose }: {
-  user: Profile;
-  onSave: (userId: string, level: number, title: string) => Promise<boolean>;
-  onClose: () => void;
+// ── Saját megerősítő modal ───────────────────────────────────────────────────
+// Natív confirm() helyett: mobil böngészőben és automatizált tesztben is
+// látható, kattintható gombokkal működik (szerepkör, tiltás/feloldás).
+export interface AdminConfirmRequest {
+  title: string;
+  description: string;
+  confirmLabel: string;
+  danger?: boolean;
+  onConfirm: () => Promise<void>;
+}
+
+function AdminConfirmModal({ request, busy, onCancel, onConfirm }: {
+  request: AdminConfirmRequest;
+  busy: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
 }) {
-  const [level, setLevel] = useState(user.level ?? 1);
-  const [title, setTitle] = useState(user.level_title || '');
-  const [saving, setSaving] = useState(false);
-
-  async function handleSave() {
-    setSaving(true);
-    const saved = await onSave(user.id, level, title);
-    setSaving(false);
-    if (saved) onClose();
-  }
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#211d1a]/60 backdrop-blur-sm">
-      <div role="dialog" aria-modal="true" aria-label="Admin szint szerkesztése" className="glass rounded-3xl p-6 w-full max-w-sm space-y-4">
-        <div className="flex items-center justify-between">
-          <h3 className="font-bold text-[#211d1a]">Admin szint szerkesztése</h3>
-          <button aria-label="Bezárás" onClick={onClose} className="p-1.5 glass-pill rounded-xl text-[#6b5f52] hover:text-[#7a1f2b] transition-colors">
+    <div
+      className="fixed inset-0 z-[80] flex items-end justify-center bg-[#211d1a]/60 p-4 backdrop-blur-sm sm:items-center"
+      onClick={() => { if (!busy) onCancel(); }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={request.title}
+        data-testid="admin-confirm-modal"
+        className="w-full max-w-sm space-y-4 rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-6 shadow-xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between gap-3">
+          <h3 className="font-serif text-lg font-bold text-[#211d1a]">{request.title}</h3>
+          <button type="button" aria-label="Bezárás" disabled={busy} onClick={onCancel} className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-[#6b5f52] hover:text-[#7a1f2b] disabled:opacity-50">
             <X className="w-4 h-4" />
           </button>
         </div>
-        <p className="text-sm text-[#6b5f52]">
-          <span className="font-medium text-[#211d1a]">{user.full_name || user.username || 'Névtelen'}</span> kézi admin szintje. Ez nem a nyilvános rang: a rang a sikeres eladások és értékelések alapján automatikusan számolódik.
-        </p>
-        <div className="space-y-2">
-          {LEVEL_OPTIONS.map((opt) => (
-            <button key={opt.value} onClick={() => setLevel(opt.value)}
-              className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl border text-sm font-medium transition-all ${
-                level === opt.value ? LEVEL_COLORS[opt.value] + ' border-current/40' : 'glass-pill text-[#6b5f52] border-transparent hover:text-[#7a1f2b]'
-              }`}>
-              <span className="w-6 h-6 glass-bubble rounded-lg flex items-center justify-center text-xs font-bold">{opt.value}</span>
-              {opt.label}
-            </button>
-          ))}
-        </div>
-        <div>
-          <label className="text-xs text-[#6b5f52] mb-1 block">Egyedi cím (opcionális)</label>
-          <input type="text" value={title} onChange={(e) => setTitle(e.target.value)}
-            placeholder="Egyéni cím (opcionális, nem rang)"
-            className="w-full px-3 py-2 glass-input rounded-xl text-[#211d1a] placeholder-[#6b5f52] focus:outline-none text-sm" />
-        </div>
+        <p className="text-sm leading-relaxed text-[#6b5f52]">{request.description}</p>
         <div className="flex gap-2">
-          <button onClick={handleSave} disabled={saving}
-            className="flex-1 flex items-center justify-center gap-1.5 py-2.5 glass-pill-active text-[#7a1f2b] text-sm font-medium rounded-xl disabled:opacity-60">
-            <Save className="w-4 h-4" />{saving ? 'Mentés…' : 'Mentés'}
+          <button
+            type="button"
+            data-testid="admin-confirm-yes"
+            disabled={busy}
+            onClick={onConfirm}
+            className={`min-h-[44px] flex-1 rounded-xl px-4 py-2.5 text-sm font-bold text-white disabled:opacity-60 ${request.danger ? 'bg-[#7a1f2b]' : 'bg-[#211d1a]'}`}
+          >
+            {busy ? 'Folyamatban…' : request.confirmLabel}
           </button>
-          <button onClick={onClose} className="px-4 py-2.5 glass-pill text-[#6b5f52] text-sm rounded-xl hover:text-[#7a1f2b] transition-colors">
+          <button
+            type="button"
+            data-testid="admin-confirm-cancel"
+            disabled={busy}
+            onClick={onCancel}
+            className="min-h-[44px] rounded-xl border border-[#e3d5bd] bg-white px-4 py-2.5 text-sm font-semibold text-[#6b5f52] disabled:opacity-50"
+          >
             Mégse
           </button>
         </div>
@@ -363,7 +356,19 @@ export default function AdminPage() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [actionLoading, setActionLoading] = useState<string | null>(null);
-  const [editingUser, setEditingUser] = useState<Profile | null>(null);
+  const [pendingConfirm, setPendingConfirm] = useState<AdminConfirmRequest | null>(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
+
+  async function runPendingConfirm() {
+    if (!pendingConfirm || confirmBusy) return;
+    setConfirmBusy(true);
+    try {
+      await pendingConfirm.onConfirm();
+    } finally {
+      setConfirmBusy(false);
+      setPendingConfirm(null);
+    }
+  }
 
   const ownProfile = user && profile?.id === user.id ? profile : null;
   const ownRole = profileRole(ownProfile); void ownRole;
@@ -845,10 +850,24 @@ export default function AdminPage() {
     );
   }
 
-  async function banUser(userId: string, ban: boolean) {
+  function banUser(userId: string, ban: boolean) {
     if (!requireAdmin()) return;
     if (userId === user!.id) { showToast('error', 'Saját fiókodat nem tilthatod le.'); return; }
-    if (ban && !confirm('Biztosan letiltod ezt a felhasználót?')) return;
+    const target = users.find((u) => u.id === userId);
+    const name = target?.full_name || target?.username || 'ezt a felhasználót';
+    setPendingConfirm({
+      title: ban ? 'Felhasználó letiltása' : 'Tiltás feloldása',
+      description: ban
+        ? `Biztosan letiltod ${name}? A letiltott felhasználó nem tud hirdetni és üzenni, amíg fel nem oldod.`
+        : `Biztosan feloldod ${name} tiltását? Újra tud hirdetni és üzenni.`,
+      confirmLabel: ban ? 'Igen, letiltom' : 'Igen, feloldom',
+      danger: ban,
+      onConfirm: () => performBanUser(userId, ban),
+    });
+  }
+
+  async function performBanUser(userId: string, ban: boolean) {
+    if (!requireAdmin()) return;
     setActionLoading(userId);
     // Az is_banned belső mező: közvetlen tábla-update oszlopjog/RLS/
     // trigger miatt hibázhat vagy csendben visszaíródhat. Elsődleges út
@@ -899,23 +918,22 @@ export default function AdminPage() {
     await loadUsers();
     setActionLoading(null);
   }
-  async function saveUserLevel(userId: string, level: number, levelTitle: string): Promise<boolean> {
-    if (!requireAdmin()) return false;
-    const { data: updated, error } = await supabase
-      .from('profiles')
-      .update({ level, level_title: levelTitle || null })
-      .eq('id', userId)
-      .select('id');
-    if (error || !updated?.length) {
-      showToast('error', 'Hiba', 'Az admin szint mentése nem történt meg.');
-      return false;
-    }
-    await loadUsers();
-    return true;
-  }
-  async function setRole(userId: string, role: PiacRole) {
+  function setRole(userId: string, role: PiacRole) {
     if (!isSuperAdmin) { showToast('error', 'Csak a PiacPro Tulajdonos adhat vagy vonhat el szerepkört.'); return; }
-    if (!confirm(`Szerepkör beállítása: ${ROLE_LABELS[role]}?`)) return;
+    const target = users.find((u) => u.id === userId);
+    if (target && profileRole(target) === role) return;
+    const name = target?.full_name || target?.username || 'A felhasználó';
+    setPendingConfirm({
+      title: 'Szerepkör módosítása',
+      description: `${name} új szerepköre: ${ROLE_LABELS[role]}. ${role === 'user' ? 'Minden admin/moderátor joga megszűnik.' : role === 'moderator' ? 'Moderálhat bejelentéseket, állásokat és visszajelzéseket, de szerepkört nem adhat.' : 'Admin jogot kap, de szerepkört csak a Tulajdonos adhat.'}`,
+      confirmLabel: 'Igen, beállítom',
+      danger: role === 'admin',
+      onConfirm: () => performSetRole(userId, role),
+    });
+  }
+
+  async function performSetRole(userId: string, role: PiacRole) {
+    if (!isSuperAdmin) { showToast('error', 'Csak a PiacPro Tulajdonos adhat vagy vonhat el szerepkört.'); return; }
     setActionLoading(userId);
     const { error } = await supabase.rpc('set_user_role', { target_user_id: userId, new_role: role });
     if (error) {
@@ -1066,8 +1084,8 @@ export default function AdminPage() {
 
   return (
     <div className="piac-page-content max-w-6xl mx-auto space-y-5 px-3 sm:px-4 py-4 sm:py-6">
-      {editingUser && (
-        <LevelEditor user={editingUser} onSave={saveUserLevel} onClose={() => setEditingUser(null)} />
+      {pendingConfirm && (
+        <AdminConfirmModal request={pendingConfirm} busy={confirmBusy} onCancel={() => setPendingConfirm(null)} onConfirm={() => void runPendingConfirm()} />
       )}
 
       <header className="glass flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-5">
@@ -1194,22 +1212,23 @@ export default function AdminPage() {
                 </div>
               </div>
 
-              {/* User levels */}
+              {/* Automatikus eladói rangok (nem kézzel állítható) */}
               <div className="glass rounded-2xl p-5">
-                <SectionTitle>Admin szintek (kézi beállítás, nem nyilvános rang)</SectionTitle>
-                <div className="grid grid-cols-5 gap-2">
-                  {[1, 2, 3, 4, 5].map((lvl) => {
-                    const count = users.filter((u) => (u.level ?? 1) === lvl).length;
+                <SectionTitle>Eladói rangok (automatikus, eladások és értékelések alapján)</SectionTitle>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                  {RANK_LEVELS.map((rank) => {
+                    const count = users.filter((u) => resolveRank(u).level === rank.level).length;
                     const pct = users.length > 0 ? Math.round((count / users.length) * 100) : 0;
                     return (
-                      <div key={lvl} className={`rounded-xl p-3 text-center border ${LEVEL_COLORS[lvl]}`}>
+                      <div key={rank.level} className={`rounded-xl border p-3 text-center ${rank.color} ${rank.bg} ${rank.border}`}>
                         <p className="text-lg font-bold">{count}</p>
-                        <p className="text-[10px] opacity-70 mt-0.5">{lvl}. admin szint</p>
+                        <p className="mt-0.5 text-[10px] opacity-80">{rank.title}</p>
                         <p className="text-[10px] opacity-50">{pct}%</p>
                       </div>
                     );
                   })}
                 </div>
+                <p className="mt-3 text-[11px] text-[#6b5f52]">A rangot nem lehet kézzel állítani: sikeres eladások és értékelések alapján számolódik. A jogosultságot a szerepkör adja (Tulajdonos / Admin / Moderátor / Felhasználó).</p>
               </div>
 
               {/* Two column: banned + admins */}
@@ -1354,7 +1373,7 @@ export default function AdminPage() {
                   <div className="divide-y divide-[#e3d5bd]">
                     {filteredUsers.filter((u) => u.is_banned).map((u) => (
                       <UserRow key={u.id} u={u} currentUserId={user!.id} isSuperAdmin={isSuperAdmin} actionLoading={actionLoading}
-                        onBan={banUser} onVerify={setVerified} onRole={setRole} onLevel={setEditingUser} onAiAccess={toggleAiAccess} navigate={navigate} internalKnown={usersInternalKnown} />
+                        onBan={banUser} onVerify={setVerified} onRole={setRole} onAiAccess={toggleAiAccess} navigate={navigate} internalKnown={usersInternalKnown} />
                     ))}
                   </div>
                 </div>
@@ -1369,7 +1388,7 @@ export default function AdminPage() {
                 <div className="divide-y divide-[#e3d5bd]">
                   {filteredUsers.filter((u) => !u.is_banned).map((u) => (
                     <UserRow key={u.id} u={u} currentUserId={user!.id} isSuperAdmin={isSuperAdmin} actionLoading={actionLoading}
-                      onBan={banUser} onVerify={setVerified} onRole={setRole} onLevel={setEditingUser} onAiAccess={toggleAiAccess} navigate={navigate} internalKnown={usersInternalKnown} />
+                      onBan={banUser} onVerify={setVerified} onRole={setRole} onAiAccess={toggleAiAccess} navigate={navigate} internalKnown={usersInternalKnown} />
                   ))}
                 </div>
               </div>
@@ -2158,7 +2177,7 @@ export default function AdminPage() {
 }
 
 // ── User Row ──────────────────────────────────────────────────────────────────
-function UserRow({ u, currentUserId, isSuperAdmin, actionLoading, onBan, onVerify, onRole, onLevel, onAiAccess, navigate, internalKnown }: {
+function UserRow({ u, currentUserId, isSuperAdmin, actionLoading, onBan, onVerify, onRole, onAiAccess, navigate, internalKnown }: {
   u: Profile;
   currentUserId: string;
   isSuperAdmin: boolean;
@@ -2166,14 +2185,13 @@ function UserRow({ u, currentUserId, isSuperAdmin, actionLoading, onBan, onVerif
   onBan: (id: string, ban: boolean) => void;
   onVerify: (id: string, v: boolean) => void;
   onRole: (id: string, role: PiacRole) => void;
-  onLevel: (u: Profile) => void;
   onAiAccess: (id: string, v: boolean) => void;
   navigate: (path: string) => void;
   internalKnown: boolean;
 }) {
   const isCurrentUser = u.id === currentUserId;
   const canModify = internalKnown && !isCurrentUser && profileRole(u) !== 'owner';
-  const lvl = Math.min(5, Math.max(1, u.level ?? 1));
+  const rank = resolveRank(u);
 
   return (
     <div className={`px-4 py-3 flex items-center gap-3 flex-wrap transition-colors ${u.is_banned ? 'bg-[#7a1f2b]/3' : 'hover:bg-[#f7f1e7]'}`}>
@@ -2186,7 +2204,7 @@ function UserRow({ u, currentUserId, isSuperAdmin, actionLoading, onBan, onVerif
           >
             {u.full_name || u.username || 'Névtelen'}
           </button>
-          {profileRole(u) !== 'user' && <span className="text-[9px] font-bold text-[#7a1f2b] bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 px-1.5 py-0.5 rounded-md">{ROLE_LABELS[profileRole(u)]}</span>}
+          <span className="text-[9px] font-bold text-[#7a1f2b] bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 px-1.5 py-0.5 rounded-md">{ROLE_LABELS[profileRole(u)]}</span>
           {false && <span className="text-[9px] font-bold text-[#7a1f2b] bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 px-1.5 py-0.5 rounded-md">Szuperadmin</span>}
           {u.is_business_owner && <span className="text-[9px] font-bold text-[#7a1f2b] bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 px-1.5 py-0.5 rounded-md flex items-center gap-0.5"><Building2 className="w-2.5 h-2.5" />VÁLLALKOZÁS</span>}
           {u.ai_access && <span className="text-[9px] font-bold text-[#7a1f2b] bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 px-1.5 py-0.5 rounded-md flex items-center gap-0.5"><Wifi className="w-2.5 h-2.5" />AI</span>}
@@ -2200,16 +2218,13 @@ function UserRow({ u, currentUserId, isSuperAdmin, actionLoading, onBan, onVerif
         </div>
       </div>
 
-      {/* Level badge */}
-      <button
-        onClick={() => canModify && onLevel(u)}
-        disabled={!canModify}
-        title="Admin szint szerkesztése (nem a nyilvános rang)"
-        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[10px] font-semibold transition-all ${LEVEL_COLORS[lvl]} ${canModify ? 'hover:scale-105 cursor-pointer' : 'opacity-50 cursor-default'}`}
+      {/* Automatikus eladói rang — nem szerkeszthető */}
+      <span
+        title={`Eladói rang (automatikus): ${rank.req}`}
+        className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[10px] font-semibold ${rank.color} ${rank.bg} ${rank.border}`}
       >
-        Admin szint {lvl}{u.level_title ? ` · ${u.level_title}` : ''}
-        {canModify && <ChevronDown className="w-2.5 h-2.5 opacity-60" />}
-      </button>
+        {rank.title}
+      </span>
 
       {/* Actions */}
       {canModify && (
