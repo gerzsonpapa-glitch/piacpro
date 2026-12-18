@@ -373,6 +373,14 @@ export default function AdminPage() {
   }
 
   async function loadStats() {
+    const rpc = await supabase.rpc('admin_stats');
+    if (!rpc.error && rpc.data) {
+      const d = (Array.isArray(rpc.data) ? rpc.data[0] : rpc.data) as Record<string, number> | undefined;
+      if (d) {
+        setStats({ users: d.users ?? 0, listings: d.listings ?? 0, auctions: d.auctions ?? 0, jobs: d.jobs ?? 0, seekers: d.seekers ?? 0, reports: d.reports ?? 0, businesses: d.businesses ?? 0, producers: d.producers ?? 0 });
+        return false;
+      }
+    }
     const [u, l, a, j, sk, r, s, pr] = await Promise.all([
       supabase.from('profiles').select('id', { count: 'exact', head: true }),
       supabase.from('listings').select('id', { count: 'exact', head: true }).neq('status', 'deleted'),
@@ -652,8 +660,10 @@ export default function AdminPage() {
 
   async function loadPendingModeration() {
     const [jobRes, seekerRes] = await Promise.all([
-      supabase.from('jobs').select(`${jobColumns(true)}, poster:profiles(id, username, full_name)`).eq('moderation_status', 'pending').order('created_at', { ascending: false }).limit(200),
-      supabase.from('job_seeker_ads').select(`${seekerColumns(true)}, user:profiles(id, username, full_name)`).eq('moderation_status', 'pending').order('created_at', { ascending: false }).limit(200),
+      runResilient((select) => supabase.from('jobs').select(select).eq('moderation_status', 'pending').order('created_at', { ascending: false }).limit(200),
+        `${jobColumns(true)}, poster:profiles(id, username, full_name)`, jobColumns(false), MINIMAL_JOB_COLUMNS),
+      runResilient((select) => supabase.from('job_seeker_ads').select(select).eq('moderation_status', 'pending').order('created_at', { ascending: false }).limit(200),
+        `${seekerColumns(true)}, user:profiles(id, username, full_name)`, seekerColumns(false), 'id,user_id,title,status,created_at'),
     ]);
     setPendingJobs((jobRes.data || []) as unknown as JobAdmin[]);
     setPendingSeekers((seekerRes.data || []) as unknown as SeekerAdmin[]);

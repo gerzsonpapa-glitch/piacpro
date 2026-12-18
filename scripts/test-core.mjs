@@ -1825,4 +1825,10 @@ check('kategória + admin kör: resilient kategória, explicit admin oszlopok', 
   assert.ok(sql.includes('piacpro_categories_select'));
 });
 
+check('admin javítás: admin_stats RPC és moderálás fallback', () => {
+  const admin = readFileSync(join(root, 'src/pages/AdminPage.tsx'), 'utf8');
+  assert.ok(admin.includes("rpc('admin_stats')"));
+  assert.ok(admin.includes("eq('moderation_status', 'pending')") && admin.includes('MINIMAL_JOB_COLUMNS'));
+});
+
 console.log(`\n${passed} teszt rendben.`);
