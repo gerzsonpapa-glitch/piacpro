@@ -2096,4 +2096,21 @@ check('teljes teszt FAIL2: termelő, üzenetművelet, blokk, számlálók, mobil
 });
 
 
+
+check('TikTok: @piacpro footerben és közösségi sarokban, biztonságos külső link', () => {
+  const tiktok = readFileSync(join(root, 'src/components/TikTokProfileLink.tsx'), 'utf8');
+  assert.ok(tiktok.includes("https://www.tiktok.com/@piacpro"), 'hivatalos TikTok URL');
+  assert.ok(tiktok.includes("PIACPRO_TIKTOK_HANDLE = '@piacpro'"), 'TikTok felhasználónév');
+  assert.ok(tiktok.includes('target="_blank"') && tiktok.includes('rel="noopener noreferrer"'), 'biztonságos új lapos link');
+  assert.ok(tiktok.includes('min-h-[44px]') && tiktok.includes('sm:flex-row'), 'mobil/PC érintési és elrendezési védelem');
+  const footer = readFileSync(join(root, 'src/components/Footer.tsx'), 'utf8');
+  assert.ok(footer.includes('<TikTokProfileLink variant="compact" />'), 'TikTok footerben');
+  assert.ok(footer.includes('Közösségi oldalunk'), 'footer közösségi címke');
+  const home = readFileSync(join(root, 'src/pages/home/HomePageClean.tsx'), 'utf8');
+  const communityAt = home.indexOf('Közösségi sarok');
+  const tiktokAt = home.indexOf('<TikTokProfileLink />');
+  assert.ok(communityAt >= 0 && tiktokAt > communityAt, 'TikTok közösségi sarokban');
+});
+
+
 console.log(`\n${passed} teszt rendben.`);

@@ -3,6 +3,7 @@ import { Link } from '../lib/router';
 import { useSiteCustomization } from '../contexts/SiteCustomizationContext';
 import PiacEditable from './PiacEditable';
 import PiacLogo from './PiacLogo';
+import TikTokProfileLink from './TikTokProfileLink';
 import { RANK_LEVELS } from '../lib/rank';
 import {
   ShoppingBag, ScrollText, Shield, Lightbulb, Heart, Users,
@@ -353,6 +354,10 @@ export default function Footer() {
                 <p className="text-sm text-[#5c5145] leading-relaxed">
                   Kérdés, panasz vagy bejelentés esetén használd a „Hiba vagy ötlet?” gombot vagy az Ötletfalat. Írd le röviden, miről van szó, hirdetésnél add meg a címét vagy linkjét is.
                 </p>
+              </li>
+              <li className="pt-1">
+                <p className="text-xs font-semibold uppercase tracking-widest text-[#5c5145] mb-2">Közösségi oldalunk</p>
+                <TikTokProfileLink variant="compact" />
               </li>
               <li className="pt-1">
                 <p className="text-xs font-semibold uppercase tracking-widest text-[#5c5145] mb-2">Facebook csoportok</p>

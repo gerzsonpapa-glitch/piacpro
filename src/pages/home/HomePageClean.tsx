@@ -15,6 +15,7 @@ import { useRouter } from '../../lib/router';
 import { useSEO, SEO_PAGES } from '../../lib/seo';
 import PiacLogo from '../../components/PiacLogo';
 import MapSearch from '../../components/MapSearch';
+import TikTokProfileLink from '../../components/TikTokProfileLink';
 import { COMMUNITY_TYPES } from '../../lib/community';
 import { runResilient, CORE_LISTING_COLUMNS, CORE_PROFILE_COLUMNS, CORE_AUCTION_COLUMNS, CORE_JOB_COLUMNS, CORE_PRODUCER_COLUMNS, MINIMAL_LISTING_COLUMNS, MINIMAL_JOB_COLUMNS, MINIMAL_PRODUCER_COLUMNS } from '../../lib/resilientQuery';
 
@@ -501,6 +502,7 @@ export default function HomePageClean() {
             </div>
           ))}
         </div>
+        <TikTokProfileLink />
       </section>
 
       <section className="w-full px-4 pb-16 pt-6 sm:px-6 lg:px-10 xl:px-14 2xl:px-20" aria-label="Térképes keresés">
