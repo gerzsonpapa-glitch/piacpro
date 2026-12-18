@@ -34,7 +34,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const homeVariant = normalizeHomeVariant(config.home?.variant);
   const isHome = path === '/';
   // Ezeken az oldalakon saját, célzott kereső van: fejlécben nem duplikáljuk.
-  const hasOwnSearch = isHome || path === '/search' || path === '/auctions' || path === '/jobs';
+  const hasOwnSearch = isHome || ['/search','/auctions','/jobs','/producers','/helyi-vallalkozasok','/kozosseg'].includes(path) || path.startsWith('/helyi-vallalkozasok/');
   const isImmersiveHome = isHome && isImmersiveHomeVariant(homeVariant);
   const activeZone = getZoneForPath(path);
   const showDevStudio = canEdit && isSiteDeveloper(user);

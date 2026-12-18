@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from 'react';
 import { supabase } from '../lib/supabase';
+import { SELLER_BADGE_COLUMNS } from '../lib/publicColumns';
 import { PUBLIC_LISTING_COLUMNS, fetchListingContact, mergeListingContact } from '../lib/listingColumns';
 import { useAuth } from '../contexts/AuthContext';
 import { useNotification } from '../contexts/NotificationContext';
@@ -271,7 +272,7 @@ export default function ListingDetailPage() {
       // Fetch seller badge
       const { data: badge } = await supabase
         .from('seller_badges')
-        .select('*')
+        .select(SELLER_BADGE_COLUMNS)
         .eq('seller_id', data.seller_id)
         .maybeSingle();
       setSellerBadge(badge);

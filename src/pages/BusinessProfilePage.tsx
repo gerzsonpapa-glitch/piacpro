@@ -1,6 +1,7 @@
 import PiacLogo from '../components/PiacLogo';
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
+import { businessColumns, BUSINESS_ITEM_COLUMNS } from '../lib/publicColumns';
 import { useAuth } from '../contexts/AuthContext';
 import { useNotification } from '../contexts/NotificationContext';
 import { useRouter } from '../lib/router';
@@ -360,7 +361,7 @@ export default function BusinessProfilePage({ id }: { id: string }) {
   const [deletingItemId, setDeletingItemId] = useState<string | null>(null);
   const [itemSearch, setItemSearch] = useState('');
 
-  useEffect(() => { fetchBusiness(); }, [id]);
+  useEffect(() => { fetchBusiness(); }, [id, user?.id]);
 
   async function fetchBusiness() {
     setLoading(true);
@@ -368,13 +369,13 @@ export default function BusinessProfilePage({ id }: { id: string }) {
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
     const { data, error } = await supabase
       .from('local_businesses')
-      .select('*, owner:profiles(id, username, full_name, avatar_url)')
+      .select(`${businessColumns(Boolean(user))}, owner:profiles(id, username, full_name, avatar_url)`)
       .eq(isUuid ? 'id' : 'slug', id)
       .maybeSingle();
     setLoadError(Boolean(error));
     if (data) {
-      setBusiness(data as LocalBusiness);
-      await fetchItems(data.id);
+      setBusiness(data as unknown as LocalBusiness);
+      await fetchItems((data as unknown as LocalBusiness).id);
     }
     } catch {
       setLoadError(true);
@@ -386,7 +387,7 @@ export default function BusinessProfilePage({ id }: { id: string }) {
     try {
     const { data, error } = await supabase
       .from('local_business_items')
-      .select('*')
+      .select(BUSINESS_ITEM_COLUMNS)
       .eq('business_id', businessId)
       .order('is_featured', { ascending: false })
       .order('created_at', { ascending: false })

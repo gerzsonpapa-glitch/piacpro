@@ -2,6 +2,7 @@ import PiacLogo from '../components/PiacLogo';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { appendUniqueById, hasMorePages, ilikeOrFilter, pageRange, remainingCount, sanitizeSearchTerm } from '../lib/pagination';
 import { supabase } from '../lib/supabase';
+import { businessColumns } from '../lib/publicColumns';
 import { useAuth } from '../contexts/AuthContext';
 import { useRouter } from '../lib/router';
 import type { LocalBusiness, BusinessType } from '../lib/types';
@@ -199,7 +200,7 @@ export default function LocalBusinessesPage() {
     else setLoading(true);
     let query = supabase
       .from('local_businesses')
-      .select('*, owner:profiles(id, username, full_name, avatar_url)', { count: 'exact' })
+      .select(`${businessColumns(Boolean(user))}, owner:profiles(id, username, full_name, avatar_url)`, { count: 'exact' })
       .eq('is_active', true);
     if (typeFilter !== 'all') query = query.eq('business_type', typeFilter);
     if (availableOnly) query = query.eq('is_available_today', true);
@@ -234,13 +235,13 @@ export default function LocalBusinessesPage() {
       setLoading(false); setLoadingMore(false);
       return;
     }
-    const rows = (data || []) as LocalBusiness[];
+    const rows = (data || []) as unknown as LocalBusiness[];
     setLoadError(false);
     setTotalCount(count ?? offset + rows.length);
     setFetchedCount(offset + rows.length);
     setBusinesses((prev) => (append ? appendUniqueById(prev, rows) : rows));
     setLoading(false); setLoadingMore(false);
-  }, [search, typeFilter, availableOnly, verifiedOnly]);
+  }, [search, typeFilter, availableOnly, verifiedOnly, user]);
 
   async function fetchTypeCounts() {
     let results;
@@ -269,7 +270,7 @@ export default function LocalBusinessesPage() {
     try {
       ({ data } = await supabase
         .from('local_businesses')
-        .select('*')
+        .select(businessColumns(true))
         .eq('owner_id', user.id)
         .order('created_at', { ascending: false })
         .limit(1));

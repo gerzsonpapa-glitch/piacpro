@@ -4296,3 +4296,8 @@ body.piac-chat-open #piac-chat-mount{z-index:260!important}
 /* Aloldal-fejléc zöld fátyla bordóra (elefántcsont/grafit/bordó arculat). */
 .piac-page-content::before{
   background:radial-gradient(ellipse 80% 100% at 50% 0%, rgba(122,31,43,0.05) 0%, transparent 70%)}
+
+/* Nyitott chatpanel ne fedje / ne ütközzön a többi lebegő gombbal. */
+body.piac-chat-open .piac-floating-feedback,
+body.piac-chat-open .piac-floating-bell,
+body.piac-chat-open .piac-floating-pwa { display: none !important; }

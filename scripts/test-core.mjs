@@ -791,7 +791,7 @@ check('térkép/chat-jelzés/főoldal-szélesség regresszió', () => {
   assert.ok(home.includes('2xl:px-20'), 'főoldal széles PC margó');
   assert.ok(home.includes("whiteSpace: 'nowrap'"), 'Reklámmentes nem törhet kötőjellel');
   const layout = readFileSync(join(root, 'src/components/Layout.tsx'), 'utf8');
-  assert.ok(layout.includes("const hasOwnSearch = isHome || path === '/search' || path === '/auctions' || path === '/jobs'"), 'saját keresős oldalakon nincs fejléc-kereső');
+  assert.ok(layout.includes("'/producers','/helyi-vallalkozasok'"), 'saját keresős oldalakon nincs fejléc-kereső');
   assert.ok(layout.includes('Üzenetek') && layout.includes('Hirdetés feladása'), 'Üzenetek/Hirdetés gomb marad');
   const devBar = readFileSync(join(root, 'src/components/DeveloperModeBar.tsx'), 'utf8');
   assert.ok(devBar.includes('useState(() => {\n    return true;'), 'fejlesztői sáv alapból rejtett/összecsukott');
@@ -1446,7 +1446,7 @@ check('scope C: aloldal PC-n teljes szélesség, hero 2xl margó, gyorsnav 44px 
   assert.ok(!quick.includes('sr-only'), 'mobil gyorsnav felirat nem csak képernyőolvasónak szól');
   // Regresszió-őrök: Üzenetek/Hirdetés marad, főoldalon nincs dupla kereső.
   assert.ok(layout.includes('Üzenetek') && layout.includes('Hirdetés feladása'));
-  assert.ok(layout.includes("const hasOwnSearch = isHome || path === '/search' || path === '/auctions' || path === '/jobs'"));
+  assert.ok(layout.includes("'/producers','/helyi-vallalkozasok'"));
 });
 
 
@@ -1522,7 +1522,15 @@ check('vendég oldalak: nincs select(*), egy kereső, álláslista teljes széle
   assert.ok(jobs.includes('seekerColumns(Boolean(user), withModeration)'));
   assert.ok(jobs.includes('<div className="w-full space-y-6">'));
   assert.ok(!jobs.includes('max-w-5xl mx-auto space-y-6'));
-  assert.ok(layout.includes("path === '/auctions' || path === '/jobs'"));
+  assert.ok(layout.includes("'/auctions','/jobs','/producers','/helyi-vallalkozasok'"));
+  const businesses = readFileSync(join(root, 'src/pages/LocalBusinessesPage.tsx'), 'utf8');
+  const businessProfile = readFileSync(join(root, 'src/pages/BusinessProfilePage.tsx'), 'utf8');
+  assert.ok(!businesses.includes(".select('*')") && !businesses.includes(".select('*,"));
+  assert.ok(!businessProfile.includes(".select('*')") && !businessProfile.includes(".select('*,"));
+  assert.ok(!publicColumns.businessColumns(false).includes('contact_'));
+  assert.ok(publicColumns.businessColumns(true).includes('contact_phone'));
+  const css = readFileSync(join(root, 'src/index.css'), 'utf8');
+  assert.ok(css.includes('body.piac-chat-open .piac-floating-feedback'));
   assert.equal((layout.match(/\{!hasOwnSearch && \(/g) || []).length, 2, 'desktop+mobil fejléc-kereső is kizárva saját keresős oldalon');
   const producers = readFileSync(join(root, 'src/pages/ProducersPage.tsx'), 'utf8');
   const producerProfile = readFileSync(join(root, 'src/pages/ProducerProfilePage.tsx'), 'utf8');

@@ -74,7 +74,7 @@ export default function FeedbackButton() {
         ref={triggerRef}
         type="button"
         onClick={() => setOpen(true)}
-        aria-label="Hiba vagy ötlet küldése" aria-haspopup="dialog" aria-expanded={open} className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom,0px))] left-[max(0.75rem,env(safe-area-inset-left,0px))] z-40 flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-full bg-[#7a1f2b] px-3 py-2 text-xs font-bold text-white shadow-xl hover:bg-[#5f1620] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2 sm:bottom-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:left-5"
+        aria-label="Hiba vagy ötlet küldése" aria-haspopup="dialog" aria-expanded={open} className="piac-floating-feedback fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom,0px))] left-[max(0.75rem,env(safe-area-inset-left,0px))] z-40 flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-full bg-[#7a1f2b] px-3 py-2 text-xs font-bold text-white shadow-xl hover:bg-[#5f1620] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2 sm:bottom-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:left-5"
       >
         <Lightbulb aria-hidden="true" className="h-4 w-4" /> <span className="hidden min-[420px]:inline">Hiba vagy ötlet?</span>
       </button>

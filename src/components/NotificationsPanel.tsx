@@ -187,7 +187,7 @@ export default function NotificationsPanel() {
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-label={badgeCount ? `Értesítések és mentett keresések (${badgeCount} aktív)` : 'Értesítések és mentett keresések'}
-        className="fixed bottom-[calc(9.25rem+env(safe-area-inset-bottom,0px))] left-[max(0.75rem,env(safe-area-inset-left,0px))] z-40 flex h-12 w-12 items-center justify-center rounded-full shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2 sm:bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] sm:left-5"
+        className="piac-floating-bell fixed bottom-[calc(9.25rem+env(safe-area-inset-bottom,0px))] left-[max(0.75rem,env(safe-area-inset-left,0px))] z-40 flex h-12 w-12 items-center justify-center rounded-full shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2 sm:bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] sm:left-5"
         style={{ background: '#fffdf8', border: `1px solid ${LINE}`, color: BURGUNDY }}
       >
         <Bell className="h-5 w-5" aria-hidden="true" />
