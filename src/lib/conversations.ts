@@ -436,7 +436,7 @@ export async function enrichConversations<T extends Record<string, unknown>>(row
   if (rows.length === 0) return rows;
   const [profiles, listings, shopProducts] = await Promise.all([
     fetchProfilesMap(rows.flatMap((c) => [String(c.buyer_id ?? ''), String(c.seller_id ?? '')])),
-    fetchByIds('listings', 'id,title,images,price,status', rows.map((c) => c.listing_id as string | null)),
+    fetchByIds('listings', 'id,title,images,price,status,listing_type', rows.map((c) => c.listing_id as string | null)),
     fetchByIds('shop_products', 'id,name,images,price', rows.map((c) => c.shop_product_id as string | null)),
   ]);
   return rows.map((c) => ({

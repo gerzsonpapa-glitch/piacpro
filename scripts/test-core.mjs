@@ -2053,4 +2053,25 @@ check('admin: nincs kézi admin szint/egyedi cím, csak automatikus rang + szere
     'siker toastok megmaradtak');
 });
 
+check('chat képküldés: csere kiemelés, előnézet, biztonságos storage URL', async () => {
+  const lib = await loadTs('src/lib/messageImages.ts');
+  assert.equal(lib.isSafeMessageImageUrl('https://abc.supabase.co/storage/v1/object/public/listing-images/u/chat/c/a.jpg'), true);
+  assert.equal(lib.isSafeMessageImageUrl('https://evil.example/a.jpg'), false);
+  assert.equal(lib.isSafeMessageImageUrl('javascript:alert(1)'), false);
+  assert.match(lib.messageImagePath('user1', 'conv1', { type: 'image/png' }), /^user1\/chat\/conv1\/.+\.png$/);
+  for (const file of ['src/pages/MessagesPage.tsx', 'src/components/ChatWidget.tsx']) {
+    const src = readFileSync(join(root, file), 'utf8');
+    assert.ok(src.includes('Kép küldése arról, mire cserélnél'), file);
+    assert.ok(src.includes('Küldendő kép előnézete'), file);
+    assert.ok(src.includes('uploadMessageImage'), file);
+    assert.ok(src.includes('image_url: uploadedImageUrl'), file);
+    assert.ok(src.includes("listing?.listing_type === 'swap'") || src.includes("listing_type === 'swap'"), file);
+  }
+  const sql = readFileSync(join(root, 'supabase/migrations/20261218224500_message_image_url.sql'), 'utf8');
+  assert.ok(sql.includes('add column if not exists image_url'));
+  assert.ok(sql.includes("sender_id::text || '/chat/%'"));
+  assert.ok(!sql.toLowerCase().includes('delete from'));
+});
+
+
 console.log(`\n${passed} teszt rendben.`);
