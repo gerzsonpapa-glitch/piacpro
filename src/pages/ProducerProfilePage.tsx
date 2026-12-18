@@ -13,7 +13,7 @@ import FlowInfoBar from '../components/navigation/FlowInfoBar';
 import { IMAGE_ACCEPT, imageExtension, validateImageFile, validateImageFiles } from '../lib/uploadValidation';
 import { producerColumns, PRODUCER_PRODUCT_COLUMNS } from '../lib/publicColumns';
 import { PUBLIC_PROFILE_COLUMNS } from '../lib/profileColumns';
-import { runResilient, CORE_PRODUCER_COLUMNS, CORE_PROFILE_COLUMNS } from '../lib/resilientQuery';
+import { runResilient, badColumnFromError, CORE_PRODUCER_COLUMNS, CORE_PROFILE_COLUMNS } from '../lib/resilientQuery';
 
 // ── Hungarian counties ─────────────────────────────────────────────────────────
 const HU_COUNTIES = [
@@ -623,8 +623,8 @@ function ProductModal({
     if (!user) { showToast('error', 'Bejelentkezés szükséges'); return; }
     if (saving) return;
     if (!form.name.trim()) { showToast('error', 'Add meg a termék nevét'); return; }
-    const priceValue = form.price ? Number(form.price) : null;
-    const stockValue = form.stock_quantity ? Number(form.stock_quantity) : null;
+    const priceValue = form.price ? Number(form.price.replace(/\s/g, '').replace(',', '.')) : null;
+    const stockValue = form.stock_quantity ? Number(form.stock_quantity.replace(/\s/g, '').replace(',', '.')) : null;
     if ((priceValue != null && (!Number.isFinite(priceValue) || priceValue < 0)) || (stockValue != null && (!Number.isFinite(stockValue) || stockValue < 0))) {
       showToast('error', 'Érvénytelen ár vagy készlet', 'Az ár és a készlet csak nullánál nem kisebb szám lehet.');
       return;
@@ -660,19 +660,37 @@ function ProductModal({
       images,
     };
 
-    let error: { message?: string } | null = null;
-    let updatedRows: { id: string }[] | null = null;
-    try {
-      if (product) {
-        ({ data: updatedRows, error } = await supabase.from('producer_products').update(payload).eq('id', product.id).eq('producer_id', producerId).select('id'));
-      } else {
-        ({ error } = await supabase.from('producer_products').insert(payload));
+    // Élő sémaeltérés (hiányzó opcionális oszlop) ne akadályozza a
+    // termék mentését: a hibás opcionális mezőt elhagyjuk és újrapróbáljuk.
+    // Kötelező mezőt (producer_id, name) sosem hagyunk el, és a mentést
+    // visszaolvasott sorral igazoljuk — hamis siker nincs.
+    let error: { message?: string; code?: string } | null = null;
+    let savedRows: { id: string }[] | null = null;
+    const mutablePayload: Record<string, unknown> = { ...payload };
+    for (let attempt = 0; attempt < 8; attempt += 1) {
+      try {
+        if (product) {
+          ({ data: savedRows, error } = await supabase.from('producer_products').update(mutablePayload).eq('id', product.id).eq('producer_id', producerId).select('id'));
+        } else {
+          ({ data: savedRows, error } = await supabase.from('producer_products').insert(mutablePayload).select('id'));
+        }
+      } catch {
+        error = { message: 'network' };
       }
-    } catch {
-      error = { message: 'network' };
+      if (!error && savedRows?.length) break;
+      if (!error) { error = { message: 'no rows', code: '42501' }; break; }
+      const bad = badColumnFromError(error);
+      if (!bad || !(bad in mutablePayload) || bad === 'producer_id' || bad === 'name') break;
+      delete mutablePayload[bad];
     }
     setSaving(false);
-    if (error || (product && !updatedRows?.length)) { showToast('error', 'Hiba', 'A termék mentése nem történt meg. Kérjük, próbáld újra pár perc múlva.'); return; }
+    if (error || !savedRows?.length) {
+      const denied = error?.code === '42501' || /permission|policy|row-level/i.test(error?.message ?? '');
+      showToast('error', 'Hiba', denied
+        ? 'A termék mentését a jogosultság utasította el. Ellenőrizd, hogy a saját termelői profilodon vagy, majd próbáld újra.'
+        : 'A termék mentése nem történt meg. Kérjük, próbáld újra pár perc múlva.');
+      return;
+    }
     showToast('success', product ? 'Termék frissítve' : 'Termék hozzáadva');
     onSaved();
     onClose();

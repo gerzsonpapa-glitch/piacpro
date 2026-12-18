@@ -202,14 +202,31 @@ export default function AuctionDetailPage() {
 
   const fetchBids = useCallback(async (auctionId: string) => {
     try {
-    const { data, error } = await supabase
+    // Join nélkül: profil-grant hiba korábban az egész licitlistát
+    // eldobta, így a számláló/minimum licit sem frissült.
+    let { data, error }: { data: Array<Record<string, unknown>> | null; error: { message?: string } | null } = await supabase
       .from('auction_bids')
-      .select('*, bidder:profiles(id, username, full_name)')
+      .select('id,auction_id,bidder_id,amount,created_at')
       .eq('auction_id', auctionId)
       .order('amount', { ascending: false })
       .limit(50);
+    if (error) {
+      ({ data, error } = await supabase
+        .from('auction_bids')
+        .select('id,auction_id,bidder_id,amount')
+        .eq('auction_id', auctionId)
+        .order('amount', { ascending: false })
+        .limit(50));
+    }
     setBidsError(Boolean(error));
-    const newBids = data || [];
+    const rawBids = (data || []) as unknown as AuctionBid[];
+    const bidderIds = [...new Set(rawBids.map((b) => b.bidder_id).filter(Boolean))];
+    let bidderMap = new Map<string, { id: string; username?: string; full_name?: string }>();
+    if (bidderIds.length) {
+      const { data: profiles } = await supabase.from('profiles').select('id,username,full_name').in('id', bidderIds);
+      bidderMap = new Map(((profiles || []) as Array<{ id: string; username?: string; full_name?: string }>).map((p) => [p.id, p]));
+    }
+    const newBids = rawBids.map((b) => ({ ...b, bidder: bidderMap.get(b.bidder_id) })) as unknown as AuctionBid[];
     setBids(newBids);
     // Update top bidder ref
     topBidderRef.current = newBids.length > 0 ? newBids[0].bidder_id : null;
@@ -365,9 +382,11 @@ export default function AuctionDetailPage() {
     if (listing.auction.timer_started && new Date(listing.auction.ends_at) <= new Date()) { setBidError('Az aukció lejárt.'); return; }
     if (!Number.isFinite(amount) || amount <= 0 || !Number.isInteger(amount)) { setBidError('Adj meg érvényes, egész forintösszeget.'); return; }
     // Első licit lehet maga a kikiáltási ár; utána a licitlépés kötelező.
-    const hasBids = (listing.auction.bid_count ?? bids.length) > 0;
+    const effectiveCount = Math.max(listing.auction.bid_count ?? 0, bids.length);
+    const effectivePrice = Math.max(listing.auction.current_price, bids[0]?.amount ?? 0);
+    const hasBids = effectiveCount > 0;
     const minRequired = hasBids
-      ? listing.auction.current_price + listing.auction.min_bid_increment
+      ? effectivePrice + listing.auction.min_bid_increment
       : listing.auction.current_price;
     if (amount < minRequired) { setBidError(`A legkisebb licit ${formatPrice(minRequired)}.`); return; }
 
@@ -395,8 +414,10 @@ export default function AuctionDetailPage() {
     if (latestBid) setUndoBid({ bidId: latestBid.id, auctionId, prevPrice, placedAt: Date.now() });
 
     setBidAmount('');
-    await fetchListing();
+    // Azonnali visszajelzés akkor is, ha a visszaolvasás késik:
+    setListing((prev) => prev?.auction ? { ...prev, auction: { ...prev.auction, current_price: Math.max(prev.auction.current_price, amount), bid_count: Math.max(prev.auction.bid_count ?? 0, bids.length) + 1, timer_started: true } } : prev);
     await fetchBids(auctionId);
+    await fetchListing();
     } catch {
       setBidError('A licit leadása most nem sikerült. Ellenőrizd a kapcsolatot, és próbáld újra.');
     }
@@ -512,8 +533,10 @@ export default function AuctionDetailPage() {
   // Üres auction.id = áthidaló megjelenítés (auctions nem olvasható):
   // licitálni ilyenkor nem lehet, kitalált azonosítóval nem próbálkozunk.
   const canBid = auction.status === 'active' && listing.status === 'active' && !isOwner && !!user && !timerExpired && Boolean(auction.id);
-  const hasBids = (auction.bid_count ?? bids.length) > 0;
-  const minNextBid = hasBids ? auction.current_price + auction.min_bid_increment : auction.current_price;
+  const effectiveBidCount = Math.max(auction.bid_count ?? 0, bids.length);
+  const effectiveCurrentPrice = Math.max(auction.current_price, bids[0]?.amount ?? 0);
+  const hasBids = effectiveBidCount > 0;
+  const minNextBid = hasBids ? effectiveCurrentPrice + auction.min_bid_increment : auction.current_price;
 
   const quickBids = [
     { label: 'Min', amount: minNextBid },
@@ -621,7 +644,7 @@ export default function AuctionDetailPage() {
             <h3 className="font-semibold mb-4 flex items-center gap-2 text-sm">
               <TrendingUp className="w-4 h-4 text-[#7a1f2b]" />
               Licitek
-              <span className="ml-auto text-zinc-600 font-normal">{auction.bid_count ?? bids.length} ajánlat</span>
+              <span className="ml-auto text-zinc-600 font-normal">{effectiveBidCount} ajánlat</span>
             </h3>
             {bids.length > 0 ? (
               <div className="space-y-2">
@@ -712,14 +735,14 @@ export default function AuctionDetailPage() {
 
             {/* Current price */}
             <div className="glass-subtle rounded-2xl p-4">
-              <p className="text-xs text-zinc-500 mb-1">{bids.length === 0 && !(auction.bid_count) ? 'Kikiáltási ár' : 'Jelenlegi legmagasabb ajánlat'}</p>
-              <p className="text-3xl font-bold text-[#7a1f2b] tabular-nums">{formatPrice(auction.current_price)}</p>
+              <p className="text-xs text-zinc-500 mb-1">{!hasBids ? 'Kikiáltási ár' : 'Jelenlegi legmagasabb ajánlat'}</p>
+              <p className="text-3xl font-bold text-[#7a1f2b] tabular-nums">{formatPrice(effectiveCurrentPrice)}</p>
               <div className="flex items-center gap-3 mt-2 text-xs text-zinc-600">
                 <span>Kikiáltási ár: {formatPrice(auction.starting_price)}</span>
                 <span>·</span>
                 <span>Min. lépés: {formatPrice(auction.min_bid_increment)}</span>
               </div>
-              {bids.length === 0 && (
+              {!hasBids && (
                 <p className="text-xs text-[#8a5a00]/80 mt-2 flex items-center gap-1">
                   <Clock className="w-3 h-3" />Még nincs licit — az első indítja az órát
                 </p>
@@ -731,7 +754,7 @@ export default function AuctionDetailPage() {
               <p className="text-xs text-zinc-500 mb-2">{auction.timer_started ? 'Hátralévő idő' : 'Időzítő'}</p>
               <Countdown endsAt={auction.ends_at} timerStarted={auction.timer_started} extensionCount={auction.extension_count} />
               {auction.timer_started && (
-                <p className="text-xs text-zinc-600 mt-2">{auction.duration_hours} órás aukció · {auction.bid_count ?? bids.length} licit</p>
+                <p className="text-xs text-zinc-600 mt-2">{auction.duration_hours} órás aukció · {effectiveBidCount} licit</p>
               )}
             </div>
 
@@ -756,12 +779,12 @@ export default function AuctionDetailPage() {
               <div className="flex items-center justify-between">
                 <h2 className="font-semibold flex items-center gap-2">
                   <Gavel className="w-4 h-4 text-[#8a5a00]" />
-                  {bids.length === 0 ? 'Első licit' : 'Licit leadása'}
+                  {!hasBids ? 'Első licit' : 'Licit leadása'}
                 </h2>
                 <span className="text-xs text-zinc-500">Legalacsonyabb licit: <span className="text-[#7a1f2b] font-semibold">{formatPrice(minNextBid)}</span></span>
               </div>
 
-              {bids.length === 0 && (
+              {!hasBids && (
                 <div className="flex items-start gap-2 bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs px-3 py-2.5 rounded-xl">
                   <Clock className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
                   Az első licit elindítja az aukciót. Ezután {auction.duration_hours} óra van lezárásig.

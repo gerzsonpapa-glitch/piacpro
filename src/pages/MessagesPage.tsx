@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { supabase } from '../lib/supabase';
-import { enrichConversations, enrichMessages, fetchIsConversationParticipant } from '../lib/conversations';
+import { enrichConversations, enrichMessages, fetchIsConversationParticipant, editOwnMessage, recallOwnMessage, fetchBlockState, setUserBlocked } from '../lib/conversations';
 import { useAuth } from '../contexts/AuthContext';
 import { useNotification } from '../contexts/NotificationContext';
 import { useRouter } from '../lib/router';
@@ -13,7 +13,7 @@ import Avatar from '../components/Avatar';
 import {
   MessageCircle, Send, ArrowLeft, CheckCheck, Flag, Shield,
   ShoppingBag, Tag, Star, ThumbsUp, X, CheckCircle2, Package,
-  BadgeCheck, Award, ShoppingCart, Minus, Plus, Leaf, ImagePlus, Repeat2,
+  BadgeCheck, Award, ShoppingCart, Minus, Plus, Leaf, ImagePlus, Repeat2, Pencil, Trash2, Ban,
 } from 'lucide-react';
 import { useSEO, SEO_PAGES } from '../lib/seo';
 import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
@@ -439,6 +439,11 @@ export default function MessagesPage() {
   const [clearingUnread, setClearingUnread] = useState(false);
   const [pendingImage, setPendingImage] = useState<File | null>(null);
   const [pendingImageUrl, setPendingImageUrl] = useState('');
+  const [editingMessage, setEditingMessage] = useState<Message | null>(null);
+  const [editText, setEditText] = useState('');
+  const [messageActionBusy, setMessageActionBusy] = useState(false);
+  const [blockState, setBlockState] = useState<{ blockedByMe: boolean; blockedMe: boolean; available: boolean }>({ blockedByMe: false, blockedMe: false, available: true });
+  const [blockBusy, setBlockBusy] = useState(false);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const activeConvRef = useRef<Conversation | null>(null);
@@ -631,6 +636,9 @@ export default function MessagesPage() {
   async function openConversation(conv: Conversation) {
     if (!user || (conv.buyer_id !== user.id && conv.seller_id !== user.id)) return;
     setActiveConversation(conv);
+    setEditingMessage(null);
+    const otherId = conv.buyer_id === user.id ? conv.seller_id : conv.buyer_id;
+    void fetchBlockState(user.id, otherId).then(setBlockState);
     setConversations((prev) => prev.map((c) => c.id === conv.id ? { ...c, unread_count: 0 } : c));
     await fetchMessages(conv.id);
     await fetchMyReview(conv);
@@ -641,6 +649,7 @@ export default function MessagesPage() {
     e.preventDefault();
     if (sending || (!newMessage.trim() && !pendingImage) || !activeConversation || !user) return;
     if (activeConversation.buyer_id !== user.id && activeConversation.seller_id !== user.id) return;
+    if (blockState.blockedByMe || blockState.blockedMe) { showToast('error', blockState.blockedByMe ? 'Ezt a felhasználót blokkoltad.' : 'Ennek a felhasználónak nem küldhetsz üzenetet.'); return; }
     if (newMessage.trim().length > 2000) { showToast('error', 'Az üzenet legfeljebb 2000 karakter lehet.'); return; }
     const urlPattern = /https?:\/\/|www\./i;
     if (urlPattern.test(newMessage)) {
@@ -686,6 +695,41 @@ export default function MessagesPage() {
     if (activeConversation?.listing?.listing_type === 'swap' && !newMessage.trim()) {
       setNewMessage('Ezt tudnám cserébe adni:');
     }
+  }
+
+  async function saveEditedMessage() {
+    if (!editingMessage || !user || messageActionBusy) return;
+    setMessageActionBusy(true);
+    const { error } = await editOwnMessage(editingMessage.id, user.id, editText);
+    setMessageActionBusy(false);
+    if (error) { showToast('error', error); return; }
+    setMessages((prev) => prev.map((m) => m.id === editingMessage.id ? { ...m, content: editText.trim(), edited_at: new Date().toISOString() } : m));
+    setEditingMessage(null); setEditText('');
+    showToast('success', 'Üzenet szerkesztve');
+  }
+
+  async function recallMessage(msg: Message) {
+    if (!user || messageActionBusy) return;
+    if (!window.confirm('Biztosan visszavonod ezt az üzenetet? A partner ezután csak a visszavonás jelzését látja.')) return;
+    setMessageActionBusy(true);
+    const { error } = await recallOwnMessage(msg.id, user.id);
+    setMessageActionBusy(false);
+    if (error) { showToast('error', error); return; }
+    if (msg.image_url) void removeMessageImage(msg.image_url);
+    setMessages((prev) => prev.map((m) => m.id === msg.id ? { ...m, content: 'Ezt az üzenetet visszavonták.', image_url: null, deleted_at: new Date().toISOString() } : m));
+    showToast('success', 'Üzenet visszavonva');
+  }
+
+  async function toggleBlock() {
+    if (!user || !otherUser || blockBusy) return;
+    const next = !blockState.blockedByMe;
+    if (next && !window.confirm(`Biztosan blokkolod ${otherUser.full_name || otherUser.username || 'ezt a felhasználót'}? Nem tudtok egymásnak üzenni, amíg fel nem oldod.`)) return;
+    setBlockBusy(true);
+    const { error } = await setUserBlocked(user.id, otherUser.id, next);
+    setBlockBusy(false);
+    if (error) { showToast('error', error); return; }
+    setBlockState((prev) => ({ ...prev, blockedByMe: next, available: true }));
+    showToast('success', next ? 'Felhasználó blokkolva' : 'Blokkolás feloldva');
   }
 
   async function handleCloseSale() {
@@ -905,6 +949,12 @@ export default function MessagesPage() {
               </div>
               <div className="flex items-center gap-1">
                 {otherUser && (
+                  <button type="button" onClick={() => void toggleBlock()} disabled={blockBusy} aria-label={blockState.blockedByMe ? 'Blokkolás feloldása' : 'Felhasználó blokkolása'}
+                    className="flex min-h-[44px] items-center justify-center gap-1 glass-pill rounded-xl px-2 text-[#6b5f52] hover:text-[#7a1f2b] transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2" title={blockState.blockedByMe ? 'Blokkolás feloldása' : 'Felhasználó blokkolása'}>
+                    <Ban aria-hidden="true" className="w-4 h-4" /><span className="hidden sm:inline text-xs font-semibold">{blockState.blockedByMe ? 'Feloldás' : 'Blokkolás'}</span>
+                  </button>
+                )}
+                {otherUser && (
                   <button type="button" aria-label="Felhasználó bejelentése" onClick={() => setReportTarget({ userId: otherUser.id })}
                     className="flex min-h-[44px] min-w-[44px] items-center justify-center glass-pill rounded-xl text-[#6b5f52] hover:text-[#7a1f2b] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2" title="Felhasználó bejelentése">
                     <Flag className="w-4 h-4" />
@@ -1002,15 +1052,21 @@ export default function MessagesPage() {
                       <div key={msg.id} className={`flex ${isOwn ? 'justify-end' : 'justify-start'}`}>
                         <div className="max-w-[75%]">
                           <div className={`px-4 py-2.5 rounded-2xl text-sm ${isOwn ? 'bg-[#7a1f2b] text-white rounded-br-md' : 'border border-[#e3d5bd] bg-[#fffdf8] text-[#211d1a] rounded-bl-md'}`}>
-                            {isSafeMessageImageUrl(msg.image_url) && (
+                            {!msg.deleted_at && isSafeMessageImageUrl(msg.image_url) && (
                               <a href={msg.image_url} target="_blank" rel="noreferrer" className="mb-2 block overflow-hidden rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
                                 <img src={msg.image_url} alt="Csatolt kép" loading="lazy" decoding="async" className="max-h-80 w-full min-w-48 object-cover" />
                               </a>
                             )}
-                            <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{msg.content}</p>
+                            <p className={`whitespace-pre-wrap [overflow-wrap:anywhere] ${msg.deleted_at ? 'italic opacity-80' : ''}`}>{msg.deleted_at ? 'Ezt az üzenetet visszavonták.' : msg.content}</p>
                             <p className={`text-[11px] mt-1 ${isOwn ? 'text-white/85' : 'text-[#6b5f52]'}`}>
-                              {formatRelativeTime(msg.created_at)}
+                              {formatRelativeTime(msg.created_at)}{msg.edited_at && !msg.deleted_at ? ' · szerkesztve' : ''}
                             </p>
+                            {isOwn && !msg.deleted_at && (
+                              <div className="mt-1 flex gap-1">
+                                <button type="button" disabled={messageActionBusy} onClick={() => { setEditingMessage(msg); setEditText(msg.content); }} className="inline-flex min-h-[36px] items-center gap-1 rounded-lg bg-white/15 px-2 text-[11px] font-semibold disabled:opacity-50"><Pencil aria-hidden="true" className="h-3 w-3" />Szerkesztés</button>
+                                <button type="button" disabled={messageActionBusy} onClick={() => void recallMessage(msg)} className="inline-flex min-h-[36px] items-center gap-1 rounded-lg bg-white/15 px-2 text-[11px] font-semibold disabled:opacity-50"><Trash2 aria-hidden="true" className="h-3 w-3" />Visszavonás</button>
+                              </div>
+                            )}
                           </div>
                           {showSeen && (
                             <p className="text-[11px] text-[#6b5f52] text-right mt-0.5 flex items-center justify-end gap-1">
@@ -1065,6 +1121,21 @@ export default function MessagesPage() {
                   </div>
                 )}
 
+                {editingMessage && (
+                  <div className="mx-3 sm:mx-4 mb-2 rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-3">
+                    <label htmlFor="edit-message" className="text-xs font-bold text-[#211d1a]">Üzenet szerkesztése</label>
+                    <textarea id="edit-message" value={editText} onChange={(e) => setEditText(e.target.value)} rows={3} maxLength={2000} className="mt-2 w-full rounded-xl border border-[#e3d5bd] bg-white px-3 py-2 text-sm text-[#211d1a]" />
+                    <div className="mt-2 flex gap-2">
+                      <button type="button" disabled={messageActionBusy || !editText.trim()} onClick={() => void saveEditedMessage()} className="min-h-[44px] flex-1 rounded-xl bg-[#7a1f2b] px-4 text-sm font-bold text-white disabled:opacity-50">Mentés</button>
+                      <button type="button" disabled={messageActionBusy} onClick={() => { setEditingMessage(null); setEditText(''); }} className="min-h-[44px] rounded-xl border border-[#e3d5bd] px-4 text-sm font-semibold">Mégse</button>
+                    </div>
+                  </div>
+                )}
+                {(blockState.blockedByMe || blockState.blockedMe) && (
+                  <div role="alert" className="mx-3 sm:mx-4 mb-2 rounded-2xl border border-[#e3d5bd] bg-[#f7f1e7] p-3 text-center text-sm text-[#4a4239]">
+                    {blockState.blockedByMe ? 'Blokkoltad ezt a felhasználót. Üzenetküldéshez oldd fel a blokkolást fent.' : 'Ennek a felhasználónak nem küldhetsz üzenetet.'}
+                  </div>
+                )}
                 <form onSubmit={sendMessage} className="p-3 sm:p-4 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] sm:pb-4 border-t border-[#e3d5bd] flex-shrink-0">
                   {listing?.listing_type === 'swap' && (
                     <button type="button" onClick={() => imageInputRef.current?.click()} disabled={sending}

@@ -1460,19 +1460,19 @@ export default function JobsPage() {
           { label: 'Állások', path: '/jobs' },
           { label: selectedJob.title },
         ]} />
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
           <button onClick={() => { setView('list'); setSelectedJob(null); navigate('/jobs'); }} className="flex items-center gap-2 glass-pill px-4 py-2 rounded-xl text-zinc-400 hover:text-zinc-200 transition-colors text-sm">
             <ArrowLeft className="w-4 h-4" />Vissza
           </button>
           {isOwn && (
-            <div className="flex gap-2">
-              <button onClick={() => handleJobClose(selectedJob.id)} className="flex items-center gap-2 glass-pill px-4 py-2 rounded-xl text-zinc-400 hover:text-amber-300 transition-colors text-sm">
+            <div className="flex flex-wrap gap-2 max-w-full">
+              <button onClick={() => handleJobClose(selectedJob.id)} className="flex items-center gap-2 glass-pill min-h-[44px] px-3 sm:px-4 py-2 rounded-xl text-zinc-400 hover:text-amber-300 transition-colors text-sm">
                 <CheckCircle className="w-3.5 h-3.5" />Lezárom
               </button>
-              <button onClick={() => { setEditingJob(selectedJob); setView('edit'); }} className="flex items-center gap-2 glass-pill px-4 py-2 rounded-xl text-zinc-400 hover:text-[#7a1f2b] transition-colors text-sm">
+              <button onClick={() => { setEditingJob(selectedJob); setView('edit'); }} className="flex items-center gap-2 glass-pill min-h-[44px] px-3 sm:px-4 py-2 rounded-xl text-zinc-400 hover:text-[#7a1f2b] transition-colors text-sm">
                 <Pencil className="w-3.5 h-3.5" />Szerkesztés
               </button>
-              <button onClick={() => setDeletingJobId(selectedJob.id)} className="flex items-center gap-2 glass-pill px-4 py-2 rounded-xl text-zinc-400 hover:text-red-400 transition-colors text-sm">
+              <button onClick={() => setDeletingJobId(selectedJob.id)} className="flex items-center gap-2 glass-pill min-h-[44px] px-3 sm:px-4 py-2 rounded-xl text-zinc-400 hover:text-red-400 transition-colors text-sm">
                 <Trash2 className="w-3.5 h-3.5" />Törlés
               </button>
             </div>
@@ -1687,16 +1687,16 @@ export default function JobsPage() {
         {contactSeekerAd && (
           <ContactSeekerModal seekerAd={contactSeekerAd} onClose={() => setContactSeekerAd(null)} />
         )}
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
           <button onClick={() => { setView('list'); setSelectedSeekerAd(null); navigate('/jobs'); }} className="flex items-center gap-2 glass-pill px-4 py-2 rounded-xl text-zinc-400 hover:text-zinc-200 transition-colors text-sm">
             <ArrowLeft className="w-4 h-4" />Vissza
           </button>
           {isOwn && (
             <div className="flex gap-2">
-              <button onClick={() => { setEditingSeekerAd(selectedSeekerAd); setView('seeker-edit'); }} className="flex items-center gap-2 glass-pill px-4 py-2 rounded-xl text-zinc-400 hover:text-[#7a1f2b] transition-colors text-sm">
+              <button onClick={() => { setEditingSeekerAd(selectedSeekerAd); setView('seeker-edit'); }} className="flex items-center gap-2 glass-pill min-h-[44px] px-3 sm:px-4 py-2 rounded-xl text-zinc-400 hover:text-[#7a1f2b] transition-colors text-sm">
                 <Pencil className="w-3.5 h-3.5" />Szerkesztés
               </button>
-              <button onClick={() => setDeletingSeekerAdId(selectedSeekerAd.id)} className="flex items-center gap-2 glass-pill px-4 py-2 rounded-xl text-zinc-400 hover:text-red-400 transition-colors text-sm">
+              <button onClick={() => setDeletingSeekerAdId(selectedSeekerAd.id)} className="flex items-center gap-2 glass-pill min-h-[44px] px-3 sm:px-4 py-2 rounded-xl text-zinc-400 hover:text-red-400 transition-colors text-sm">
                 <Trash2 className="w-3.5 h-3.5" />Törlés
               </button>
             </div>

@@ -2074,4 +2074,26 @@ check('chat képküldés: csere kiemelés, előnézet, biztonságos storage URL'
 });
 
 
+check('teljes teszt FAIL2: termelő, üzenetművelet, blokk, számlálók, mobil állásgomb', () => {
+  const producer = readFileSync(join(root, 'src/pages/ProducerProfilePage.tsx'), 'utf8');
+  assert.ok(producer.includes('badColumnFromError') && producer.includes("delete mutablePayload[bad]"), 'termék opcionális oszlop elhagyható');
+  assert.ok(producer.includes(".insert(mutablePayload).select('id')"), 'termék mentés visszaolvasva');
+  const conv = readFileSync(join(root, 'src/lib/conversations.ts'), 'utf8');
+  for (const fn of ['editOwnMessage', 'recallOwnMessage', 'fetchBlockState', 'setUserBlocked']) assert.ok(conv.includes(`function ${fn}`), fn);
+  assert.ok(conv.includes('blockedByMe') && conv.includes('blockedMe'), 'blokkolás beszélgetésnyitáskor ellenőrizve');
+  const messages = readFileSync(join(root, 'src/pages/MessagesPage.tsx'), 'utf8');
+  for (const text of ['Üzenet szerkesztése', 'Visszavonás', 'Blokkolás', 'Feloldás', 'szerkesztve']) assert.ok(messages.includes(text), text);
+  const auction = readFileSync(join(root, 'src/pages/AuctionDetailPage.tsx'), 'utf8');
+  assert.ok(auction.includes('effectiveBidCount') && auction.includes('effectiveCurrentPrice'), 'licit effektív számláló/ár');
+  assert.ok(!auction.includes("bidder:profiles(id, username, full_name)"), 'licitlista join nélkül');
+  const profile = readFileSync(join(root, 'src/pages/ProfilePage.tsx'), 'utf8');
+  assert.ok(profile.includes('effectiveTotalSales') && profile.includes('soldListings.length'), 'eladásszámláló sold alapján is');
+  const jobs = readFileSync(join(root, 'src/pages/JobsPage.tsx'), 'utf8');
+  assert.ok(jobs.includes('flex flex-wrap items-center justify-between gap-2 mb-6'), 'állás részletező gombok mobilon törnek');
+  const sql = readFileSync(join(root, 'supabase/migrations/20261218230000_full_test_fail_fixes.sql'), 'utf8');
+  for (const text of ['user_blocks', 'edited_at', 'deleted_at', 'sync_seller_total_sales', 'sync_auction_bid_stats', 'piacpro_producer_products_insert']) assert.ok(sql.includes(text), text);
+  assert.ok(!sql.toLowerCase().includes('delete from'), 'SQL nem töröl adatot');
+});
+
+
 console.log(`\n${passed} teszt rendben.`);

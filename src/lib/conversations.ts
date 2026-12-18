@@ -258,6 +258,10 @@ export async function findOrCreateConversation(options: {
   }
   if (!authUser) return { id: null, error: 'Bejelentkezés szükséges.' };
   if (authUser.id !== buyerId && authUser.id !== sellerId) return { id: null, error: 'Csak a saját beszélgetéseidet nyithatod meg.' };
+  const otherId = authUser.id === buyerId ? sellerId : buyerId;
+  const block = await fetchBlockState(authUser.id, otherId);
+  if (block.blockedByMe) return { id: null, error: 'Ezt a felhasználót blokkoltad. Előbb oldd fel a blokkolást az Üzenetekben.' };
+  if (block.blockedMe) return { id: null, error: 'Ennek a felhasználónak nem küldhetsz üzenetet.' };
 
   const existingId = await findExistingConversation(options);
   if (existingId) return { id: existingId, error: null };
@@ -353,6 +357,13 @@ export async function openConversationWithMessage(options: {
   const trimmedMessage = options.message.trim();
   if (!trimmedMessage) return { conversationId: null, error: 'Üres üzenet nem küldhető.' };
   if (trimmedMessage.length > 2000) return { conversationId: null, error: 'Az üzenet legfeljebb 2000 karakter lehet.' };
+  const { data: authData } = await supabase.auth.getUser();
+  if (authData.user) {
+    const otherId = authData.user.id === options.buyerId ? options.sellerId : options.buyerId;
+    const block = await fetchBlockState(authData.user.id, otherId);
+    if (block.blockedByMe) return { conversationId: null, error: 'Ezt a felhasználót blokkoltad. Előbb oldd fel a blokkolást az Üzenetekben.' };
+    if (block.blockedMe) return { conversationId: null, error: 'Ennek a felhasználónak nem küldhetsz üzenetet.' };
+  }
   const rpcParams = contextToRpcParams(options.context);
 
   let data: { success?: boolean; conversation_id?: string; error?: string } | null = null;
@@ -453,4 +464,46 @@ export async function enrichMessages<T extends Record<string, unknown>>(rows: T[
   if (rows.length === 0) return rows;
   const profiles = await fetchProfilesMap(rows.map((m) => String(m.sender_id ?? '')));
   return rows.map((m) => ({ ...m, sender: profiles.get(String(m.sender_id)) }));
+}
+
+// ── Üzenet szerkesztés / visszavonás / blokkolás ────────────────────────────
+export async function editOwnMessage(messageId: string, senderId: string, content: string): Promise<{ error: string | null }> {
+  const trimmed = content.trim();
+  if (!trimmed || trimmed.length > 2000) return { error: 'Az üzenet 1–2000 karakter lehet.' };
+  if (/https?:\/\/|www\./i.test(trimmed)) return { error: 'Biztonsági okból link nem küldhető üzenetben.' };
+  const { data, error } = await supabase.from('messages')
+    .update({ content: trimmed, edited_at: new Date().toISOString() })
+    .eq('id', messageId).eq('sender_id', senderId).is('deleted_at', null).select('id');
+  if (error || !data?.length) return { error: 'Az üzenet szerkesztése nem sikerült. Lehet, hogy az adatbázis-frissítés még nincs élesítve.' };
+  return { error: null };
+}
+
+export async function recallOwnMessage(messageId: string, senderId: string): Promise<{ error: string | null }> {
+  const { data, error } = await supabase.from('messages')
+    .update({ content: 'Ezt az üzenetet visszavonták.', image_url: null, deleted_at: new Date().toISOString() })
+    .eq('id', messageId).eq('sender_id', senderId).is('deleted_at', null).select('id');
+  if (error || !data?.length) return { error: 'Az üzenet visszavonása nem sikerült. Lehet, hogy az adatbázis-frissítés még nincs élesítve.' };
+  return { error: null };
+}
+
+export async function fetchBlockState(userId: string, otherId: string): Promise<{ blockedByMe: boolean; blockedMe: boolean; available: boolean }> {
+  const { data, error } = await supabase.from('user_blocks')
+    .select('blocker_id,blocked_id')
+    .or(`and(blocker_id.eq.${userId},blocked_id.eq.${otherId}),and(blocker_id.eq.${otherId},blocked_id.eq.${userId})`);
+  if (error) return { blockedByMe: false, blockedMe: false, available: false };
+  const rows = (data || []) as Array<{ blocker_id: string; blocked_id: string }>;
+  return {
+    blockedByMe: rows.some((r) => r.blocker_id === userId),
+    blockedMe: rows.some((r) => r.blocker_id === otherId),
+    available: true,
+  };
+}
+
+export async function setUserBlocked(userId: string, otherId: string, blocked: boolean): Promise<{ error: string | null }> {
+  if (userId === otherId) return { error: 'Saját magadat nem blokkolhatod.' };
+  const result = blocked
+    ? await supabase.from('user_blocks').upsert({ blocker_id: userId, blocked_id: otherId }, { onConflict: 'blocker_id,blocked_id' }).select('blocker_id')
+    : await supabase.from('user_blocks').delete().eq('blocker_id', userId).eq('blocked_id', otherId).select('blocker_id');
+  if (result.error || (blocked && !result.data?.length)) return { error: 'A blokkolás módosítása nem sikerült. Lehet, hogy az adatbázis-frissítés még nincs élesítve.' };
+  return { error: null };
 }

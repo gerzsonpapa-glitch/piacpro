@@ -334,6 +334,8 @@ export interface Message {
   sender_id: string;
   content: string;
   image_url?: string | null;
+  edited_at?: string | null;
+  deleted_at?: string | null;
   is_read: boolean;
   seen_at: string | null;
   created_at: string;

@@ -712,7 +712,8 @@ export default function ProfilePage() {
     listingTab === 'favorites' ? favorites :
     listings;
 
-  const rank = resolveRank(profile);
+  const effectiveTotalSales = Math.max(profile.total_sales ?? 0, soldListings.length);
+  const rank = resolveRank({ ...profile, total_sales: effectiveTotalSales });
   const rankHint = nextRankHint(profile);
   const onlineStatus = getOnlineStatus(profile.last_seen);
   const displayName = profile.full_name || profile.username || 'Névtelen felhasználó';
@@ -1095,7 +1096,7 @@ export default function ProfilePage() {
                       <Award className="w-3.5 h-3.5" />{rank.level}. rang · {rank.title}
                     </span>
                     <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#e3d5bd] bg-[#f7f1e7] text-xs text-[#4a4239]">
-                      <Package className="w-3 h-3" />{profile.total_sales ?? 0} sikeres eladás
+                      <Package className="w-3 h-3" />{effectiveTotalSales} sikeres eladás
                     </span>
                     <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#e3d5bd] bg-[#f7f1e7] text-xs text-[#4a4239]">
                       <Star className="w-3 h-3" />{profile.total_reviews ?? 0} értékelés
@@ -1138,7 +1139,7 @@ export default function ProfilePage() {
         }}
         rank={rank}
         rankHint={rankHint}
-        totalSales={profile.total_sales ?? 0}
+        totalSales={effectiveTotalSales}
         totalReviews={profile.total_reviews ?? ratings.length}
         positiveRatio={profile.positive_ratio ?? 0}
         avgRating={Number(profile.avg_rating ?? badge?.avg_score ?? 0)}
