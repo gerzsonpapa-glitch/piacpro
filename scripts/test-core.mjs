@@ -1587,4 +1587,21 @@ check('vendég lekérdezés: oszlophiba nem dönti el az egész listát', () => 
   for (const route of ['/search','/auctions','/jobs','/producers']) assert.ok(layout.includes(route));
 });
 
+check('vendég minimal fokozat: join nélküli fallback, egy kereső, teljes szélesség', () => {
+  const helper = readFileSync(join(root, 'src/lib/resilientQuery.ts'), 'utf8');
+  assert.ok(helper.includes('stripJoins') && helper.includes('MINIMAL_LISTING_COLUMNS'));
+  assert.ok(helper.includes('MINIMAL_AUCTION_COLUMNS') && helper.includes('MINIMAL_JOB_COLUMNS'));
+  const auctions = readFileSync(join(root,'src/pages/AuctionsPage.tsx'),'utf8');
+  assert.ok(!auctions.includes(".neq('listing.status'") || auctions.includes("if (!core) query = query.neq('listing.status'"));
+  assert.ok(auctions.includes('MINIMAL_LISTING_COLUMNS'));
+  const shell = readFileSync(join(root,'src/components/ui/PageShell.tsx'),'utf8');
+  assert.ok(!shell.includes('max-w-[1600px]'));
+  const producers = readFileSync(join(root,'src/pages/ProducersPage.tsx'),'utf8');
+  assert.ok(!producers.includes('max-w-6xl mx-auto space-y-8'));
+  const css = readFileSync(join(root,'src/index.css'),'utf8');
+  assert.ok(css.includes('.piac-page-content{max-width:none!important'));
+  const layout = readFileSync(join(root,'src/components/Layout.tsx'),'utf8');
+  assert.ok(layout.includes("'/admin'"));
+});
+
 console.log(`\n${passed} teszt rendben.`);

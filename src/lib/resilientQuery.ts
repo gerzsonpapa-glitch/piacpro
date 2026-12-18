@@ -42,28 +42,52 @@ export function stripSelectColumn(select: string, column: string): string {
     .replace(/,\s*,/g, ',').replace(/^,|,$/g, '').trim();
 }
 
+/** Minden join levágása: csak a fő tábla oszlopai maradnak. */
+export function stripJoins(select: string): string {
+  let out = ''; let depth = 0;
+  for (const part of select.split(',')) {
+    const opens = (part.match(/\(/g) || []).length;
+    const closes = (part.match(/\)/g) || []).length;
+    if (depth === 0 && opens === 0) out += (out ? ',' : '') + part.trim();
+    depth += opens - closes;
+  }
+  return out;
+}
+
 export async function runResilient<T>(
-  build: (select: string, core: boolean) => PromiseLike<QueryResultLike<T>>,
+  build: (select: string, core: boolean, minimal: boolean) => PromiseLike<QueryResultLike<T>>,
   fullSelect: string,
   coreSelect: string,
+  minimalSelect?: string,
 ): Promise<QueryResultLike<T>> {
+  const minimal = minimalSelect ?? stripJoins(coreSelect);
   let select = fullSelect;
   let core = false;
+  let minimalMode = false;
   let last: QueryResultLike<T> = { data: null, error: { message: 'network' } };
   for (let attempt = 0; attempt < 16; attempt += 1) {
     try {
-      last = await build(select, core);
+      last = await build(select, core, minimalMode);
     } catch {
       return { data: null, error: { message: 'network' } };
     }
     if (!last.error) return last;
     const bad = badColumnFromError(last.error);
-    if (!bad) return last;
-    const stripped = stripSelectColumn(select, bad);
-    if (stripped && stripped !== select) { select = stripped; continue; }
+    if (bad) {
+      const stripped = stripSelectColumn(select, bad);
+      if (stripped && stripped !== select) { select = stripped; continue; }
+    }
+    // Nem oszlophiba (pl. join-kapcsolat PGRST200) vagy szűrőoszlop:
+    // következő, egyszerűbb fokozat — core, majd join nélküli minimal.
     if (!core && coreSelect && coreSelect !== select) {
       core = true;
       select = coreSelect;
+      continue;
+    }
+    if (!minimalMode && minimal && minimal !== select) {
+      core = true;
+      minimalMode = true;
+      select = minimal;
       continue;
     }
     return last;
@@ -80,3 +104,8 @@ export const CORE_JOB_COLUMNS =
   'id,poster_id,title,company,description,category,type,location,salary_min,salary_max,salary_currency,remote,status,created_at,updated_at';
 export const CORE_PRODUCER_COLUMNS =
   'id,user_id,name,bio,avatar_url,location,lat,lng,created_at';
+
+/** Valóban minimális, join nélküli oszloplisták az utolsó fokozathoz. */
+export const MINIMAL_LISTING_COLUMNS = 'id,seller_id,title,price,images,location,status,created_at';
+export const MINIMAL_AUCTION_COLUMNS = 'id,listing_id,seller_id,current_price,ends_at,status,created_at';
+export const MINIMAL_JOB_COLUMNS = 'id,poster_id,title,company,location,status,created_at';

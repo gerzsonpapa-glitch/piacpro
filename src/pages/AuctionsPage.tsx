@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import { supabase } from '../lib/supabase';
 import { PUBLIC_AUCTION_COLUMNS, PUBLIC_LISTING_COLUMNS } from '../lib/listingColumns';
 import { PUBLIC_PROFILE_COLUMNS } from '../lib/profileColumns';
-import { runResilient, CORE_LISTING_COLUMNS, CORE_PROFILE_COLUMNS, CORE_AUCTION_COLUMNS } from '../lib/resilientQuery';
+import { runResilient, CORE_LISTING_COLUMNS, CORE_PROFILE_COLUMNS, CORE_AUCTION_COLUMNS, MINIMAL_AUCTION_COLUMNS, MINIMAL_LISTING_COLUMNS } from '../lib/resilientQuery';
 import { useRouter } from '../lib/router';
 import { useAuth } from '../contexts/AuthContext';
 import type { Listing } from '../lib/types';
@@ -255,14 +255,14 @@ export default function AuctionsPage() {
       : q.or(`status.in.(ended,sold),and(status.eq.active,timer_started.eq.true,ends_at.lte.${nowIso})`)) as T;
   }
 
-  function buildQuery(forTab: 'active' | 'ended', term: string, sort: SortKey, nowIso: string, select: string, core: boolean) {
+  function buildQuery(forTab: 'active' | 'ended', term: string, sort: SortKey, nowIso: string, select: string, core: boolean, minimal = false) {
     let query = supabase
       .from('auctions')
-      .select(select, { count: 'exact' })
-      .neq('listing.status', 'deleted');
-    if (!core) query = query.eq('listing.listing_type', 'auction');
+      .select(select, { count: 'exact' });
+    // Join-szűrő csak teljes módban: core/minimal join nélkül is fusson.
+    if (!core) query = query.neq('listing.status', 'deleted').eq('listing.listing_type', 'auction');
     query = core ? query.eq('status', forTab === 'active' ? 'active' : 'ended') : tabFilter(query, forTab, nowIso);
-    const searchFilter = ilikeOrFilter(['title', 'location', 'description'], term);
+    const searchFilter = core ? null : ilikeOrFilter(['title', 'location', 'description'], term);
     if (searchFilter) query = query.or(searchFilter, { referencedTable: 'listing' });
     switch (sort) {
       case 'ending_soon':
@@ -270,14 +270,14 @@ export default function AuctionsPage() {
           : query.order('timer_started', { ascending: false }).order('ends_at', { ascending: true });
         break;
       case 'most_bids':
-        query = core ? query.order('created_at', { ascending: false })
+        query = core ? query.order(minimal ? 'id' : 'created_at', { ascending: false })
           : query.order('bid_count', { ascending: false }).order('created_at', { ascending: false });
         break;
       case 'lowest_price':
         query = query.order('current_price', { ascending: true }).order('created_at', { ascending: false });
         break;
       default:
-        query = query.order('created_at', { ascending: false });
+        query = query.order(minimal ? 'id' : 'created_at', { ascending: false });
     }
     // Másodlagos rendezés: oldalak között ne duplikálódjon/maradjon ki sor.
     return query.order('id', { ascending: true });
@@ -298,7 +298,7 @@ export default function AuctionsPage() {
     const { from, to } = pageRange(offset, append ? PAGE_SIZE : replaceCount);
     let data, error, count;
     try {
-      ({ data, error, count } = await runResilient((s, core) => buildQuery(forTab, term, sort, new Date().toISOString(), s, core).range(from, to), `${PUBLIC_AUCTION_COLUMNS}, listing:listings!inner(${PUBLIC_LISTING_COLUMNS}, seller:profiles(${PUBLIC_PROFILE_COLUMNS}))`, `${CORE_AUCTION_COLUMNS}, listing:listings!inner(${CORE_LISTING_COLUMNS}, seller:profiles(${CORE_PROFILE_COLUMNS}))`));
+      ({ data, error, count } = await runResilient((s, core, minimal) => buildQuery(forTab, term, sort, new Date().toISOString(), s, core, minimal).range(from, to), `${PUBLIC_AUCTION_COLUMNS}, listing:listings!inner(${PUBLIC_LISTING_COLUMNS}, seller:profiles(${PUBLIC_PROFILE_COLUMNS}))`, `${CORE_AUCTION_COLUMNS}, listing:listings!inner(${CORE_LISTING_COLUMNS}, seller:profiles(${CORE_PROFILE_COLUMNS}))`, MINIMAL_AUCTION_COLUMNS));
     } catch {
       // Hálózati reject esetén se maradjon beragadt loading.
       if (seq !== requestSeq.current) return;
@@ -314,7 +314,24 @@ export default function AuctionsPage() {
       setLoading(false); setLoadingMore(false);
       return;
     }
-    const rows = ((data || []) as unknown as (Record<string, unknown> & { listing: Listing })[]).map(toListing);
+    let rawRows = (data || []) as unknown as (Record<string, unknown> & { listing?: Listing })[];
+    if (rawRows.some((r) => !r.listing)) {
+      // Minimal mód: join nélkül jöttek az aukciók, a hirdetéseket
+      // külön, egyszerű lekérdezéssel töltjük hozzájuk.
+      const ids = rawRows.map((r) => r.listing_id).filter(Boolean) as string[];
+      const { data: listingRows } = ids.length
+        ? await supabase.from('listings').select(MINIMAL_LISTING_COLUMNS).in('id', ids)
+        : { data: [] };
+      const byId = new Map(((listingRows || []) as unknown as Listing[]).map((l) => [l.id, l]));
+      rawRows = rawRows
+        .map((r) => ({ ...r, listing: byId.get(r.listing_id as string) }))
+        .filter((r) => r.listing && r.listing.status !== 'deleted');
+      if (term.trim()) {
+        const t = term.trim().toLowerCase();
+        rawRows = rawRows.filter((r) => `${r.listing?.title ?? ''} ${r.listing?.location ?? ''}`.toLowerCase().includes(t));
+      }
+    }
+    const rows = (rawRows as (Record<string, unknown> & { listing: Listing })[]).map(toListing);
     setLoadError(false);
     setTotalCount(count ?? (append ? offset + rows.length : rows.length));
     setFetchedCount(offset + rows.length);

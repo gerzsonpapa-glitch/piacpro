@@ -4311,3 +4311,9 @@ body.piac-chat-open .piac-floating-pwa { display: none !important; }
     padding-left:clamp(2.5rem,4vw,5rem);padding-right:clamp(2.5rem,4vw,5rem)}
   main{width:100%;max-width:none}
 }
+
+/* Teljes szélesség záró szabály (2026-12-18): utility max-w korlát
+   se hagyjon ~340px oldalmargót 1920px-en. */
+@media(min-width:1024px){
+  .piac-page-content{max-width:none!important;width:100%;margin-left:0!important;margin-right:0!important}
+}
