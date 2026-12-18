@@ -47,13 +47,14 @@ export default function HomeHeaderQuickNav({ compact = false }: { compact?: bool
             title={item.label}
             aria-label={'badge' in item && item.badge ? `${item.label}, ${item.badge} olvasatlan` : item.label}
             aria-current={item.match ? 'page' : undefined}
-            className={`${compact && item.path === '/messages' ? 'md:hidden ' : ''}${compact && item.path === '/create' ? 'sm:hidden ' : ''}home-header-quick-nav__btn flex min-h-[44px] shrink-0 items-center gap-1.5 px-2.5 py-1.5 xl:px-3 xl:text-xs rounded-xl text-[11px] font-semibold whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] ${
+            style={{ border: 'none', boxShadow: 'none', outline: 'none', backdropFilter: 'none', WebkitBackdropFilter: 'none' }}
+            className={`${compact && item.path === '/messages' ? 'md:hidden ' : ''}${compact && item.path === '/create' ? 'sm:hidden ' : ''}home-header-quick-nav__btn flex min-h-[44px] shrink-0 items-center gap-2 border-0 px-3 py-1.5 shadow-none xl:px-3.5 xl:text-[13px] rounded-full text-[11px] font-semibold whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] ${
               item.match
-                ? 'bg-[#7a1f2b]/15 text-[#7a1f2b] border border-[#7a1f2b]/30'
-                : 'text-[#4a4239] hover:text-[#7a1f2b] hover:bg-[#f7f1e7] border border-transparent'
+                ? 'bg-[#7a1f2b]/10 text-[#7a1f2b]'
+                : 'bg-transparent text-[#4a4239] hover:text-[#7a1f2b] hover:bg-[#f3e7cf]'
             }`}
           >
-            <Icon className="w-3.5 h-3.5 flex-shrink-0" />
+            <Icon aria-hidden="true" strokeWidth={2} className="h-4 w-4 flex-shrink-0" style={{ filter: 'none' }} />
             <span>{item.label}</span>
             {'badge' in item && item.badge ? (
               <span aria-hidden="true" className="min-w-[1rem] h-4 px-0.5 bg-red-500 text-white text-[9px] font-black rounded-full flex items-center justify-center">

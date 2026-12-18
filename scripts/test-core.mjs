@@ -2231,4 +2231,11 @@ checkAsync('chunk hiba: felismerés és újrapróbálás', async () => {
   assert.ok(app.includes('<ErrorBoundary fallback={null}>'), 'chat hiba nem dönti el oldalt');
 });
 
+check('fejléc gyorsgombok: nincs halvány keret/árnyék', () => {
+  const nav = readFileSync(join(root, 'src/components/world/HomeHeaderQuickNav.tsx'), 'utf8');
+  assert.ok(nav.includes("border: 'none'") && nav.includes("boxShadow: 'none'"), 'inline keret/árnyék kikapcsolva globális szabály ellen');
+  assert.ok(!nav.includes('border-transparent') && !nav.includes('border-[#7a1f2b]/30'), 'nincs keret osztály');
+  assert.ok(nav.includes('rounded-full') && nav.includes('bg-transparent'), 'prémium tiszta pill gomb');
+});
+
 console.log(`\n${passed} teszt rendben.`);
