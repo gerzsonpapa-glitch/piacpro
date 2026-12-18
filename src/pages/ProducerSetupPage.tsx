@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useConfirm } from '../components/ConfirmModal';
 import { supabase } from '../lib/supabase';
 import { useRouter } from '../lib/router';
 import { useAuth } from '../contexts/AuthContext';
@@ -19,6 +20,7 @@ const CATEGORIES = [
 ];
 
 export default function ProducerSetupPage() {
+  const { askConfirm, confirmModal } = useConfirm();
   const { navigate } = useRouter();
   const { user, profile, refreshProfile, loading: authLoading } = useAuth();
   const { showToast } = useNotification();
@@ -156,7 +158,10 @@ export default function ProducerSetupPage() {
 
   async function deleteProducer() {
     if (!producerId || !user || deleting) return;
-    if (!confirm('Biztosan törlöd a termelői profilodat? Ez visszavonhatatlan, és az összes terméked törlődik.')) return;
+    askConfirm({ title: 'Megerősítés', description: 'Biztosan törlöd a termelői profilodat? Ez visszavonhatatlan, és az összes terméked törlődik.', confirmLabel: 'Igen, folytatom', danger: true, onConfirm: () => performDeleteProducer() });
+  }
+  async function performDeleteProducer() {
+    if (!producerId || !user || deleting) return;
     setDeleting(true);
     let error: { message?: string } | null = null;
     try {
@@ -409,6 +414,7 @@ export default function ProducerSetupPage() {
           )}
         </div>
       )}
+      {confirmModal}
     </div>
   );
 }

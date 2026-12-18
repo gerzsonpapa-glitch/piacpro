@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useConfirm } from '../components/ConfirmModal';
 import {
   Code, ExternalLink, Megaphone, Palette, RotateCcw, Save,
 } from 'lucide-react';
@@ -121,6 +122,7 @@ function ColorField({ label, value, onChange, hint }: {
 }
 
 export default function DeveloperStudioTab() {
+  const { askConfirm, confirmModal } = useConfirm();
   const { persistedConfig, saveConfig, setDevPreviewConfig } = useSiteCustomization();
   const { showToast } = useNotification();
   const [draft, setDraft] = useState<SiteCustomizationConfig>(() => normalizeDraft(persistedConfig));
@@ -203,7 +205,9 @@ export default function DeveloperStudioTab() {
   }
 
   function handleReset() {
-    if (!confirm('Visszaállítod az itt szerkeszthető beállításokat az elefántcsont–grafit–bordó alapra? A visszaállítás csak a Mentés gomb után lesz élő.')) return;
+    askConfirm({ title: 'Megerősítés', description: 'Visszaállítod az itt szerkeszthető beállításokat az elefántcsont–grafit–bordó alapra? A visszaállítás csak a Mentés gomb után lesz élő.', confirmLabel: 'Igen, folytatom', danger: true, onConfirm: () => performHandleReset() });
+  }
+  function performHandleReset() {
     setSaveError('');
     setDraft((current) => normalizeDraft({
       ...current,
@@ -451,6 +455,7 @@ export default function DeveloperStudioTab() {
           )}
         </div>
       </div>
+      {confirmModal}
     </div>
   );
 }

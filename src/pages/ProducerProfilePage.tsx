@@ -6,6 +6,7 @@ import { useNotification } from '../contexts/NotificationContext';
 import type { Producer, ProducerProduct } from '../lib/types';
 import { MapPin, Star, CheckCircle2, Leaf, MessageCircle, Phone, Mail, Award, Clock, Package, Plus, Trash2, X, Save, ToggleLeft, ToggleRight, Sprout, Sun, Apple, Egg, Beef, MilkOff, FlaskConical, UtensilsCrossed, Tag, User, Camera, ImagePlus, CreditCard as Edit2, ChevronRight, ChevronLeft as ChevLeft, ShoppingCart, Minus, Send, Search, Loader2, Lock } from 'lucide-react';
 import PiacLogo from '../components/PiacLogo';
+import { useConfirm } from '../components/ConfirmModal';
 import { useSEO } from '../lib/seo';
 import { findOrCreateConversation, openConversationWithMessage } from '../lib/conversations';
 import Breadcrumb from '../components/navigation/Breadcrumb';
@@ -993,6 +994,7 @@ function ProfileEditModal({ producer, onClose, onSaved }: {
 
 // ── Main page ─────────────────────────────────────────────────────────────────
 export default function ProducerProfilePage() {
+  const { askConfirm, confirmModal } = useConfirm();
   const { params, navigate } = useRouter();
   const { user } = useAuth();
   const { showToast } = useNotification();
@@ -1156,9 +1158,12 @@ export default function ProducerProfilePage() {
     }
   }
 
-  async function deleteProduct(productId: string) {
+  function deleteProduct(productId: string) {
     if (!producer || !isOwner) return;
-    if (!confirm('Biztosan törlöd ezt a terméket?')) return;
+    askConfirm({ title: 'Termék törlése', description: 'Biztosan törlöd ezt a terméket?', confirmLabel: 'Igen, törlöm', danger: true, onConfirm: () => performDeleteProduct(productId) });
+  }
+  async function performDeleteProduct(productId: string) {
+    if (!producer || !isOwner) return;
     let deleted: { id: string }[] | null = null;
     let error: { message?: string } | null = null;
     try {
@@ -1436,6 +1441,7 @@ export default function ProducerProfilePage() {
           }}
         />
       )}
+      {confirmModal}
     </div>
   );
 }

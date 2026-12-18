@@ -2124,4 +2124,17 @@ check('Ötletfal meghívó: meleg közösségi szöveg, közvetlen ötletküldő
   assert.ok(feedback.includes('Örülünk, hogy ötleted van!'), 'ötlet beküldő meghívó szöveg');
 });
 
+check('maradék FAIL: rendelés azonosítás, saját confirm modal mindenhol, csere első betöltés', () => {
+  const messages = readFileSync(join(root, 'src/pages/MessagesPage.tsx'), 'utf8');
+  assert.ok(messages.includes('normalizeName') && messages.includes('manualProductIds') && messages.includes('Termék kiválasztása'), 'rendelés termék kézi azonosítás');
+  assert.ok(!messages.includes('window.confirm'), 'üzenet/blokk nem natív confirm');
+  for (const file of ['src/pages/AdminPage.tsx','src/pages/ProducerProfilePage.tsx','src/pages/ProducerSetupPage.tsx','src/pages/BusinessSetupPage.tsx','src/pages/DeveloperStudioTab.tsx']) {
+    const src = readFileSync(join(root, file), 'utf8');
+    assert.ok(!/[^A-Za-z]confirm\(/.test(src.replace(/\/\/.*$/gm, '')), file + ' natív confirm nélkül');
+    assert.ok(src.includes('confirmModal') || src.includes('pendingConfirm'), file + ' saját modal');
+  }
+  const create = readFileSync(join(root, 'src/pages/CreateListingPage.tsx'), 'utf8');
+  assert.ok(create.includes("new URLSearchParams(search).get('type')") && create.includes('attempt < 3'), 'csere típus első renderben, kategória újrapróbálás');
+});
+
 console.log(`\n${passed} teszt rendben.`);

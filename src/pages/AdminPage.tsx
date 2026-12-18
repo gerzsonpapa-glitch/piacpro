@@ -23,6 +23,7 @@ import { isSiteDeveloper } from '../lib/developer';
 import { runResilient, CORE_JOB_COLUMNS, MINIMAL_JOB_COLUMNS } from '../lib/resilientQuery';
 import { jobColumns, seekerColumns } from '../lib/publicColumns';
 import DeveloperStudioTab from './DeveloperStudioTab';
+import { useConfirm } from '../components/ConfirmModal';
 
 type Tab = 'stats' | 'users' | 'listings' | 'auctions' | 'jobs' | 'seekers' | 'reports' | 'scam' | 'producers' | 'businesses' | 'moderation' | 'bugreports' | 'feedback' | 'developer';
 
@@ -155,6 +156,7 @@ function AdminConfirmModal({ request, busy, onCancel, onConfirm }: {
 
 // ── Scam Tab ──────────────────────────────────────────────────────────────────
 function ScamTab() {
+  const { askConfirm, confirmModal } = useConfirm();
   const [keywords, setKeywords] = useState<string[]>(() => {
     try { return JSON.parse(localStorage.getItem('scam_keywords') || 'null') || DEFAULT_SCAM_KEYWORDS; }
     catch { return DEFAULT_SCAM_KEYWORDS; }
@@ -274,7 +276,9 @@ function ScamTab() {
                   </div>
                   <div className="flex gap-1.5 flex-shrink-0">
                     <button aria-label="Megnyitás" onClick={() => navigate(`/listing/${l.id}`)} className="p-1.5 glass-pill rounded-lg text-[#6b5f52] hover:text-[#7a1f2b] transition-colors"><Eye className="w-3.5 h-3.5" /></button>
-                    <button aria-label="Hirdetés törlése" onClick={async () => { if (!confirm(`Biztosan törlöd ezt a hirdetést?\n\n${l.title}`)) return; const { data: deleted, error } = await supabase.from('listings').update({ status: 'deleted' }).eq('id', l.id).select('id'); if (error || !deleted?.length) { showToast('error', 'Hiba', 'A törlés nem történt meg. Ellenőrizd a jogosultságot, és próbáld újra.'); } else { setSuspiciousListings((prev) => prev.filter((x) => x.id !== l.id)); showToast('success', 'Törölve', 'Hirdetés eltávolítva.'); } }}
+                    <button aria-label="Hirdetés törlése" onClick={() => askConfirm({ title: 'Hirdetés törlése', description: `Biztosan törlöd ezt a hirdetést?
+
+${l.title}`, confirmLabel: 'Igen, törlöm', danger: true, onConfirm: async () => { const { data: deleted, error } = await supabase.from('listings').update({ status: 'deleted' }).eq('id', l.id).select('id'); if (error || !deleted?.length) { showToast('error', 'Hiba', 'A törlés nem történt meg. Ellenőrizd a jogosultságot, és próbáld újra.'); } else { setSuspiciousListings((prev) => prev.filter((x) => x.id !== l.id)); showToast('success', 'Törölve', 'Hirdetés eltávolítva.'); } } })}
                       className="p-1.5 glass-pill rounded-lg text-[#7a1f2b] hover:text-[#5f1620] transition-colors"><Trash2 className="w-3.5 h-3.5" /></button>
                   </div>
                 </div>
@@ -288,6 +292,7 @@ function ScamTab() {
           <p className="text-[#6b5f52] text-sm">{scannedCount === null ? 'Indítsd el a vizsgálatot a kulcsszavas találatok megkereséséhez.' : 'A vizsgált hirdetések között nincs kulcsszavas találat.'}</p>
         </div>
       ) : null}
+      {confirmModal}
     </div>
   );
 }
@@ -556,9 +561,12 @@ export default function AdminPage() {
     return Boolean(profilesError);
   }
 
-  async function deleteProducer(producerId: string, _userId: string) {
+  function deleteProducer(producerId: string, _userId: string) {
     if (!requireAdmin()) return;
-    if (!confirm('Biztosan törlöd a termelői profilt és a termelői jogot?')) return;
+    setPendingConfirm({ title: 'Megerősítés', description: 'Biztosan törlöd a termelői profilt és a termelői jogot?', confirmLabel: 'Igen, folytatom', danger: true, onConfirm: () => performDeleteProducer(producerId, _userId) });
+  }
+  async function performDeleteProducer(producerId: string, _userId: string) {
+    if (!requireAdmin()) return;
     setActionLoading(producerId);
     const { error } = await supabase.rpc('admin_delete_producer', { p_producer_id: producerId });
     if (error) { showToast('error', 'Hiba', 'A művelet sikertelen. Ellenőrizd a jogosultságot, és próbáld újra.'); setActionLoading(null); return; }
@@ -622,9 +630,16 @@ export default function AdminPage() {
     setActionLoading(null);
   }
 
-  async function deleteBusiness(business: (typeof businesses)[number]) {
+  function deleteBusiness(business: (typeof businesses)[number]) {
     if (!requireAdmin()) return;
-    if (!confirm(`Biztosan törlöd ezt a vállalkozásprofilt?\n\n${business.name}\n\nA hozzá tartozó termékek és szolgáltatások is törlődhetnek.`)) return;
+    setPendingConfirm({ title: 'Megerősítés', description: `Biztosan törlöd ezt a vállalkozásprofilt?
+
+${business.name}
+
+A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLabel: 'Igen, folytatom', danger: true, onConfirm: () => performDeleteBusiness(business) });
+  }
+  async function performDeleteBusiness(business: (typeof businesses)[number]) {
+    if (!requireAdmin()) return;
     setActionLoading(business.id);
     const { data: deleted, error } = await supabase
       .from('local_businesses')
@@ -724,9 +739,12 @@ export default function AdminPage() {
     setActionLoading(null);
   }
 
-  async function deleteBugReport(reportId: string) {
+  function deleteBugReport(reportId: string) {
     if (!requireAdmin()) return;
-    if (!confirm('Biztosan törlöd ezt a hibajelentést?')) return;
+    setPendingConfirm({ title: 'Megerősítés', description: 'Biztosan törlöd ezt a hibajelentést?', confirmLabel: 'Igen, folytatom', danger: true, onConfirm: () => performDeleteBugReport(reportId) });
+  }
+  async function performDeleteBugReport(reportId: string) {
+    if (!requireAdmin()) return;
     setActionLoading(reportId);
     const { data: deleted, error } = await supabase.from('bug_reports').delete().eq('id', reportId).select('id');
     if (error || !deleted?.length) { showToast('error', 'Hiba', 'A bejegyzés törlése nem történt meg.'); setActionLoading(null); return; }
@@ -793,9 +811,12 @@ export default function AdminPage() {
     showToast('success', status === 'active' ? 'Álláskereső hirdetés jóváhagyva' : 'Álláskereső hirdetés elutasítva');
   }
 
-  async function revokeProducerRights(producerId: string, userId: string) {
+  function revokeProducerRights(producerId: string, userId: string) {
     if (!requireAdmin()) return;
-    if (!confirm('Visszavonod a termelői jogot? A meglévő termelői profil megmarad, de új profil létrehozására nem lesz jogosultság.')) return;
+    setPendingConfirm({ title: 'Megerősítés', description: 'Visszavonod a termelői jogot? A meglévő termelői profil megmarad, de új profil létrehozására nem lesz jogosultság.', confirmLabel: 'Igen, folytatom', danger: true, onConfirm: () => performRevokeProducerRights(producerId, userId) });
+  }
+  async function performRevokeProducerRights(producerId: string, userId: string) {
+    if (!requireAdmin()) return;
     setActionLoading(`revoke-${producerId}`);
     // A termelői oldal a jóváhagyott kérelmet is jogosultságnak tekinti,
     // ezért csak a profiljelző levétele hatástalan lenne.
@@ -969,18 +990,24 @@ export default function AdminPage() {
     await loadUsers();
     setActionLoading(null);
   }
-  async function deleteListing(listingId: string) {
+  function deleteListing(listingId: string) {
     if (!requireAdmin()) return;
-    if (!confirm('Biztosan törlöd ezt a hirdetést?')) return;
+    setPendingConfirm({ title: 'Megerősítés', description: 'Biztosan törlöd ezt a hirdetést?', confirmLabel: 'Igen, folytatom', danger: true, onConfirm: () => performDeleteListing(listingId) });
+  }
+  async function performDeleteListing(listingId: string) {
+    if (!requireAdmin()) return;
     setActionLoading(listingId);
     const { data: deleted, error } = await supabase.from('listings').update({ status: 'deleted' }).eq('id', listingId).select('id');
     if (error || !deleted?.length) { showToast('error', 'Hiba', 'A törlés nem történt meg.'); }
     else { setListings((prev) => prev.filter((l) => l.id !== listingId)); showToast('success', 'Törölve', 'Hirdetés eltávolítva.'); }
     setActionLoading(null);
   }
-  async function deleteAuction(auctionId: string, listingId: string) {
+  function deleteAuction(auctionId: string, listingId: string) {
     if (!requireAdmin()) return;
-    if (!confirm('Biztosan lezárod és törlöd ezt az aukciót a hirdetésével együtt?')) return;
+    setPendingConfirm({ title: 'Megerősítés', description: 'Biztosan lezárod és törlöd ezt az aukciót a hirdetésével együtt?', confirmLabel: 'Igen, folytatom', danger: true, onConfirm: () => performDeleteAuction(auctionId, listingId) });
+  }
+  async function performDeleteAuction(auctionId: string, listingId: string) {
+    if (!requireAdmin()) return;
     setActionLoading(auctionId);
     const [r1, r2] = await Promise.all([
       supabase.from('auctions').update({ status: 'cancelled' }).eq('id', auctionId).select('id'),
@@ -995,18 +1022,24 @@ export default function AdminPage() {
     }
     setActionLoading(null);
   }
-  async function deleteJob(jobId: string) {
+  function deleteJob(jobId: string) {
     if (!requireAdmin()) return;
-    if (!confirm('Biztosan törlöd ezt az álláshirdetést?')) return;
+    setPendingConfirm({ title: 'Megerősítés', description: 'Biztosan törlöd ezt az álláshirdetést?', confirmLabel: 'Igen, folytatom', danger: true, onConfirm: () => performDeleteJob(jobId) });
+  }
+  async function performDeleteJob(jobId: string) {
+    if (!requireAdmin()) return;
     setActionLoading(jobId);
     const { data: deleted, error } = await supabase.from('jobs').delete().eq('id', jobId).select('id');
     if (error || !deleted?.length) { showToast('error', 'Hiba', 'A törlés nem történt meg.'); }
     else { setJobs((prev) => prev.filter((j) => j.id !== jobId)); showToast('success', 'Törölve', 'Álláshirdetés eltávolítva.'); }
     setActionLoading(null);
   }
-  async function deleteSeeker(seekerId: string) {
+  function deleteSeeker(seekerId: string) {
     if (!requireAdmin()) return;
-    if (!confirm('Biztosan törlöd ezt az álláskereső hirdetést?')) return;
+    setPendingConfirm({ title: 'Megerősítés', description: 'Biztosan törlöd ezt az álláskereső hirdetést?', confirmLabel: 'Igen, folytatom', danger: true, onConfirm: () => performDeleteSeeker(seekerId) });
+  }
+  async function performDeleteSeeker(seekerId: string) {
+    if (!requireAdmin()) return;
     setActionLoading(seekerId);
     const { data: deleted, error } = await supabase.from('job_seeker_ads').delete().eq('id', seekerId).select('id');
     if (error || !deleted?.length) { showToast('error', 'Hiba', 'A törlés nem történt meg.'); }

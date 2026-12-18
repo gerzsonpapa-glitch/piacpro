@@ -1,4 +1,5 @@
 import PiacLogo from '../components/PiacLogo';
+import { useConfirm } from '../components/ConfirmModal';
 import { IMAGE_ACCEPT, MB, imageExtension, validateImageFile } from '../lib/uploadValidation';
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
@@ -139,6 +140,7 @@ const EMPTY_FORM: FormState = {
 };
 
 export default function BusinessSetupPage() {
+  const { askConfirm, confirmModal } = useConfirm();
   const { user, loading: authLoading } = useAuth();
   const { showToast } = useNotification();
   const { navigate } = useRouter();
@@ -295,7 +297,10 @@ export default function BusinessSetupPage() {
 
   async function handleDeleteBusiness() {
     if (!user || !myBusiness || myBusiness.owner_id !== user.id || saving) return;
-    if (!confirm('Biztosan törlöd a vállalkozásod profilját? A termékek és szolgáltatások is törlődnek. Ez visszavonhatatlan.')) return;
+    askConfirm({ title: 'Megerősítés', description: 'Biztosan törlöd a vállalkozásod profilját? A termékek és szolgáltatások is törlődnek. Ez visszavonhatatlan.', confirmLabel: 'Igen, folytatom', danger: true, onConfirm: () => performHandleDeleteBusiness() });
+  }
+  async function performHandleDeleteBusiness() {
+    if (!user || !myBusiness || myBusiness.owner_id !== user.id || saving) return;
     setSaving(true);
     let deleted: { id: string }[] | null = null;
     let error: { message?: string } | null = null;
@@ -583,6 +588,7 @@ export default function BusinessSetupPage() {
           )}
         </form>
       )}
+      {confirmModal}
     </div>
   );
 }

@@ -77,7 +77,7 @@ export default function CreateListingPage() {
 
   const [mode, setMode] = useState<Mode>('manual');
 
-  const [listingType, setListingType] = useState<string>('regular');
+  const [listingType, setListingType] = useState<string>(() => { const typeParam = new URLSearchParams(search).get('type') || ''; return isCommunityType(typeParam) ? typeParam : 'regular'; });
   const communityMeta = communityTypeMeta(listingType);
 
   useEffect(() => {
@@ -122,10 +122,10 @@ export default function CreateListingPage() {
   // Ugyanaz az azonosító újraküldésnél is: nem keletkezik duplikátum.
   const publishIdRef = useRef(newListingId());
 
+  useEffect(() => { void fetchCategories(); }, []);
   useEffect(() => {
     if (authLoading) return;
-    if (!user) { navigate('/login?next=/create'); return; }
-    fetchCategories();
+    if (!user) navigate('/login?next=/create');
   }, [user, authLoading]);
 
   // A gyanús tartalom megerősítése csak az ellenőrzött szövegre érvényes.
@@ -133,9 +133,16 @@ export default function CreateListingPage() {
 
 
   async function fetchCategories() {
-    const result = await fetchCategoriesResilient();
-    setCategories(result.categories);
-    setCategoriesError(result.error);
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const result = await fetchCategoriesResilient();
+      if (result.categories.length > 0 || !result.error) {
+        setCategories(result.categories);
+        setCategoriesError(result.error);
+        return;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 400 * (attempt + 1)));
+    }
+    setCategoriesError(true);
   }
 
   // --- Image upload ---

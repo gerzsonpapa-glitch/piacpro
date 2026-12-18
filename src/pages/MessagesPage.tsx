@@ -9,6 +9,7 @@ import { formatRelativeTime } from '../lib/utils';
 import { RANK_CONFIG, clampRankLevel, resolveRank } from '../lib/rank';
 import PiacLogo from '../components/PiacLogo';
 import ReportModal from '../components/ReportModal';
+import { useConfirm } from '../components/ConfirmModal';
 import Avatar from '../components/Avatar';
 import {
   MessageCircle, Send, ArrowLeft, CheckCheck, Flag, Shield,
@@ -90,10 +91,14 @@ function ConfirmOrderModal({
     })();
   }, [producerId]);
 
-  // Try to match parsed item names to actual products
-  function matchProduct(itemName: string) {
-    const lower = itemName.toLowerCase();
-    return products.find((p) => p.name.toLowerCase() === lower || p.name.toLowerCase().includes(lower) || lower.includes(p.name.toLowerCase()));
+  const [manualProductIds, setManualProductIds] = useState<Record<number, string>>({});
+  const normalizeName = (value: string) => value.toLocaleLowerCase('hu-HU').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  function matchProduct(itemName: string, index?: number) {
+    if (index != null && manualProductIds[index]) return products.find((p) => p.id === manualProductIds[index]);
+    const wanted = normalizeName(itemName);
+    return products.find((p) => normalizeName(p.name) === wanted)
+      ?? products.find((p) => normalizeName(p.name).includes(wanted) || wanted.includes(normalizeName(p.name)))
+      ?? (products.length === 1 ? products[0] : undefined);
   }
 
   async function confirm() {
@@ -107,7 +112,7 @@ function ConfirmOrderModal({
       return;
     }
     const items = parsedItems.map((item, i) => {
-      const matched = matchProduct(item.name);
+      const matched = matchProduct(item.name, i);
       return {
         product_id: matched?.id ?? null,
         product_name: item.name,
@@ -171,7 +176,7 @@ function ConfirmOrderModal({
         ) : (
           <div className="space-y-3">
             {parsedItems.map((item, i) => {
-              const matched = matchProduct(item.name);
+              const matched = matchProduct(item.name, i);
               return (
                 <div key={i} className={`p-3 rounded-xl border ${matched ? 'border-[#7a1f2b]/20 bg-[#7a1f2b]/5' : 'border-[#e3d5bd] bg-[#f7f1e7]'}`}>
                   <div className="flex items-start justify-between gap-2 mb-2">
@@ -182,7 +187,14 @@ function ConfirmOrderModal({
                           {matched.stock_quantity != null && ` — készlet: ${matched.stock_quantity} ${matched.unit}`}
                         </p>
                       ) : (
-                        <p className="text-[10px] text-[#7a1f2b]">Nem azonosítható termék</p>
+                        <p className="text-[10px] text-[#7a1f2b]">Válaszd ki, melyik termék ez:</p>
+                      )}
+                      {!matched && products.length > 0 && (
+                        <select aria-label="Termék kiválasztása" value={manualProductIds[i] ?? ''} onChange={(e) => setManualProductIds((prev) => ({ ...prev, [i]: e.target.value }))}
+                          className="mt-2 min-h-[44px] w-full rounded-xl border border-[#e3d5bd] bg-white px-3 text-sm text-[#211d1a]">
+                          <option value="">Termék kiválasztása…</option>
+                          {products.map((product) => <option key={product.id} value={product.id}>{product.name}</option>)}
+                        </select>
                       )}
                     </div>
                   </div>
@@ -416,6 +428,7 @@ function CloseSaleModal({
 
 // ── Main component ─────────────────────────────────────────────────────────────
 export default function MessagesPage() {
+  const { askConfirm, confirmModal } = useConfirm();
   useSEO(SEO_PAGES.messages);
   const { user, loading: authLoading, refreshUnread, unreadCount, markAllMessagesRead } = useAuth();
   const [loadError, setLoadError] = useState('');
@@ -708,9 +721,12 @@ export default function MessagesPage() {
     showToast('success', 'Üzenet szerkesztve');
   }
 
-  async function recallMessage(msg: Message) {
+  function recallMessage(msg: Message) {
     if (!user || messageActionBusy) return;
-    if (!window.confirm('Biztosan visszavonod ezt az üzenetet? A partner ezután csak a visszavonás jelzését látja.')) return;
+    askConfirm({ title: 'Üzenet visszavonása', description: 'Biztosan visszavonod ezt az üzenetet? A partner ezután csak a visszavonás jelzését látja.', confirmLabel: 'Igen, visszavonom', danger: true, onConfirm: () => performRecallMessage(msg) });
+  }
+  async function performRecallMessage(msg: Message) {
+    if (!user || messageActionBusy) return;
     setMessageActionBusy(true);
     const { error } = await recallOwnMessage(msg.id, user.id);
     setMessageActionBusy(false);
@@ -720,10 +736,13 @@ export default function MessagesPage() {
     showToast('success', 'Üzenet visszavonva');
   }
 
-  async function toggleBlock() {
+  function toggleBlock() {
     if (!user || !otherUser || blockBusy) return;
     const next = !blockState.blockedByMe;
-    if (next && !window.confirm(`Biztosan blokkolod ${otherUser.full_name || otherUser.username || 'ezt a felhasználót'}? Nem tudtok egymásnak üzenni, amíg fel nem oldod.`)) return;
+    askConfirm({ title: next ? 'Felhasználó blokkolása' : 'Blokkolás feloldása', description: next ? `Biztosan blokkolod ${otherUser.full_name || otherUser.username || 'ezt a felhasználót'}? Nem tudtok egymásnak üzenni, amíg fel nem oldod.` : 'Biztosan feloldod a blokkolást? Újra tudtok egymásnak üzenni.', confirmLabel: next ? 'Igen, blokkolom' : 'Igen, feloldom', danger: next, onConfirm: () => performToggleBlock(next) });
+  }
+  async function performToggleBlock(next: boolean) {
+    if (!user || !otherUser || blockBusy) return;
     setBlockBusy(true);
     const { error } = await setUserBlocked(user.id, otherUser.id, next);
     setBlockBusy(false);
@@ -1328,6 +1347,7 @@ export default function MessagesPage() {
           }}
         />
       )}
+      {confirmModal}
     </div>
     </div>
   );
