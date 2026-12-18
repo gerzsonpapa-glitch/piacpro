@@ -249,7 +249,7 @@ export default function RulesPage() {
                 ? 'Ez a tájékoztató összefoglalja, milyen személyes adatokat kezel a PiacPro, milyen célból, és milyen jogaid vannak.'
                 : 'A PiacPro reklámmentes magyar közösségi piactér: hirdetések, aukciók, helyi vállalkozások, termelők, állások, üzenetek és ötletfal egy helyen. Kérjük, olvasd el az alábbi szabályokat.'}
             </p>
-            <p className="text-zinc-600 text-xs mt-3">Utolsó frissítés: 2026. december</p>
+            <p className="text-zinc-600 text-xs mt-3">Hatályos: 2026. december 20-tól</p>
           </div>
         </div>
       </div>
@@ -333,16 +333,17 @@ export default function RulesPage() {
         ))}
       </div>
 
-      {/* Üzemeltetői adatok — kitöltendő helyőrzők */}
+      {/* Üzemeltetői adatok */}
       <section aria-labelledby="operator-heading" className="glass rounded-3xl p-6">
         <h2 id="operator-heading" className="font-semibold text-zinc-100 flex items-center gap-2">
           <Info className="w-5 h-5 text-[#7a1f2b]" aria-hidden="true" />
           Üzemeltetői adatok
         </h2>
         <p className="mt-3 text-sm text-zinc-400 leading-relaxed">
-          Itt szerepelnek a PiacPrót üzemeltető személy vagy vállalkozás adatai.
-          Amíg egy sorban [KITÖLTENDŐ] vagy [MEGERŐSÍTENDŐ] jelölés látszik, az az
-          adat még nincs véglegesítve — kitalált adatot nem írunk ki helyette.
+          A PiacPrót magánszemély üzemelteti. Ügyfélszolgálati e-mail-címünk
+          és nyilvános telefonszámunk jelenleg nincs, ezért kapcsolatot a
+          weboldalon keresztül, a „Hiba vagy ötlet?” gombbal vagy az
+          Ötletfalon, illetve postai úton a levelezési címen lehet kezdeményezni.
         </p>
         <dl className="mt-4 space-y-2.5">
           {OPERATOR_FIELDS.map((item) => (
@@ -353,10 +354,9 @@ export default function RulesPage() {
           ))}
         </dl>
         <p className="mt-4 text-xs text-zinc-500 leading-relaxed">
-          A hatálybalépés dátuma az a nap legyen, amikor a kitöltött üzemeltetői
-          adatok és a megerősített ügyfélszolgálati postafiók élesbe kerülnek —
-          visszadátumozni nem szabad. Ugyanekkor az oldal tetején az „Utolsó
-          frissítés” sort is frissíteni kell.
+          Ez a szabályzat és az adatvédelmi tájékoztató 2026. december
+          20-tól hatályos. Ha később ügyfélszolgálati e-mail-cím vagy más
+          kapcsolati lehetőség indul, azt ezen az oldalon tüntetjük fel.
         </p>
       </section>
 

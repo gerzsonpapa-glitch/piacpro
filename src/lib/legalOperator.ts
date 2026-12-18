@@ -1,12 +1,12 @@
 /**
  * Jogi üzemeltetői adatok egyetlen forrása (szabályzat + adatvédelem).
  *
- * Vörös által megadva 2026-12-17-én: név és levelezési cím.
- * A még hiányzó sorok szándékosan, jól láthatóan kitöltendőként
- * szerepelnek — kitalált adat (adószám, telefon, dátum, nem valós
- * postafiók) nem kerülhet ide. Amíg egy értékben [KITÖLTENDŐ] vagy
- * [MEGERŐSÍTENDŐ] jelölés van, az adat nincs véglegesítve, és a
- * promóció előtti jogi zárás nem teljes.
+ * Vörös által megadva: név és levelezési cím (2026-12-17), valamint
+ * 2026-12-18-án: magánszemély üzemeltető, ügyfélszolgálati e-mail
+ * egyelőre nincs, nyilvános személyes telefonszám nincs, a szabályzat
+ * és a tájékoztató 2026-12-20-tól hatályos. Kitalált adat (adószám,
+ * telefon, nem valós postafiók) nem kerülhet ide. A szolgáltatói
+ * [MEGERŐSÍTENDŐ] pontok továbbra is nyitottak.
  */
 export interface LegalField {
   label: string;
@@ -23,13 +23,13 @@ export const OPERATOR_FIELDS: LegalField[] = [
   { label: 'Üzemeltető neve', value: 'Vörös Gergely' },
   // Csak levelezési címként írjuk ki: székhelyként nincs megerősítve.
   { label: 'Levelezési cím', value: '2517 Kesztölc, Széchenyi István 30' },
-  { label: 'Adószám', value: '[KITÖLTENDŐ; cég esetén a cégjegyzékszám is]' },
+  { label: 'Üzemeltető típusa', value: 'Magánszemély' },
   {
-    label: 'Ügyfélszolgálat',
-    value: '[KITÖLTENDŐ: működő, rendszeresen olvasott postafiók — jelenleg nincs ilyen cím, ezért nem írunk ki e-mail-címet]',
+    label: 'Kapcsolat',
+    value: 'Ügyfélszolgálati e-mail-címünk jelenleg nincs. Kapcsolat a weboldalon keresztül: a „Hiba vagy ötlet?” gombbal, az Ötletfalon, vagy postai úton a levelezési címen.',
   },
-  { label: 'Telefon', value: '[KITÖLTENDŐ, vagy törlendő, ha nincs nyilvános telefonszám]' },
-  { label: 'Hatálybalépés', value: '[KITÖLTENDŐ: a szabályzat és a tájékoztató hatálybalépésének dátuma]' },
+  { label: 'Telefon', value: 'Nyilvános telefonszám nincs; személyes számot nem teszünk közzé.' },
+  { label: 'Hatálybalépés', value: '2026. december 20.' },
 ];
 
 /**

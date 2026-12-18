@@ -684,15 +684,18 @@ check('robots/sitemap/jogi oldal konzisztencia (fájlszinten)', () => {
   // Jogi adatok egyetlen forrása: src/lib/legalOperator.ts.
   const legal = readFileSync(join(root, 'src/lib/legalOperator.ts'), 'utf8');
   assert.ok(rules.includes("from '../lib/legalOperator'"));
-  assert.ok(legal.includes('[KITÖLTENDŐ'));
+  assert.ok(legal.includes('Magánszemély'));
+  assert.ok(legal.includes('2026. december 20.'));
   assert.ok(legal.includes('Vörös Gergely'));
   assert.ok(legal.includes('2517 Kesztölc, Széchenyi István 30'));
-  // A hiányzó jogi adatok egyenként, jól láthatóan kitöltendők maradnak;
-  // kitalált adószám/telefon/hatálybalépés/support cím nem kerülhet be.
-  for (const label of ['Adószám', 'Ügyfélszolgálat', 'Telefon', 'Hatálybalépés']) {
+  // Vörös döntése: magánszemély, nincs support email és nyilvános telefon,
+  // hatály 2026-12-20; kitalált adószám/telefon/support cím nem kerülhet be.
+  for (const label of ['Üzemeltető típusa', 'Kapcsolat', 'Telefon', 'Hatálybalépés']) {
     assert.ok(legal.includes(`label: '${label}'`), `jogi sor hiányzik: ${label}`);
   }
-  assert.ok((legal.match(/\[KITÖLTENDŐ/g) ?? []).length >= 4, 'legalább 4 kitöltendő jogi mező');
+  assert.ok(legal.includes('Ügyfélszolgálati e-mail-címünk jelenleg nincs'));
+  assert.ok(legal.includes('Nyilvános telefonszám nincs'));
+  assert.ok(!legal.includes('[KITÖLTENDŐ:'), 'üzemeltetői kitöltendő helyőrző nem maradt');
   assert.ok(legal.includes("label: 'Levelezési cím'"), 'cím csak levelezési címként szerepeljen');
   const indexHtml = readFileSync(join(root, 'index.html'), 'utf8');
   assert.ok(!indexHtml.includes('"email": "support@piacpro.hu"'), 'strukturált adatban sincs nem valós support cím');
@@ -1861,7 +1864,8 @@ check('jogi helyőrzők + push előkészítés + mobil tesztlista', () => {
   // Jogi adatok egyetlen forrásból, kitalált adat nélkül.
   const legal = readFileSync(join(root, 'src/lib/legalOperator.ts'), 'utf8');
   assert.ok(legal.includes('Vörös Gergely') && legal.includes('2517 Kesztölc, Széchenyi István 30'));
-  assert.ok(legal.includes('[KITÖLTENDŐ') && legal.includes('[MEGERŐSÍTENDŐ'));
+  assert.ok(!legal.includes('[KITÖLTENDŐ:') && legal.includes('[MEGERŐSÍTENDŐ'));
+  assert.ok(legal.includes('Magánszemély') && legal.includes('2026. december 20.'));
   assert.ok(!legal.includes('support@piacpro.hu'), 'nem valós postafiók nem szerepel');
   const rules = readFileSync(join(root, 'src/pages/RulesPage.tsx'), 'utf8');
   assert.ok(rules.includes("from '../lib/legalOperator'"), 'szabályzat a közös jogi forrásból olvas');
