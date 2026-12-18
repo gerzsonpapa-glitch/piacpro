@@ -1948,6 +1948,14 @@ check('szabályzat és működés összhangja: 18+, fotó/ár/kategória', () =>
   assert.ok(!rules.includes('18 év alatt csak szülő'), 'nincs szülői kivétel a szabályzatban');
   const register = readFileSync(join(root, 'src/pages/RegisterPage.tsx'), 'utf8');
   assert.ok(register.includes('elmúltam 18 éves'), 'regisztráció 18+ nyilatkozat');
+  assert.ok(register.includes('register-age-18') && register.includes('ageConfirmed'), 'külön 18+ jelölőnégyzet');
+  assert.ok(register.includes('register-accept-terms') && register.includes('acceptedTerms'), 'külön szabályzat jelölőnégyzet');
+  assert.ok(register.includes('e-mailben megerősítő linket küldünk') && register.includes('levélszemét'), 'email megerősítés jelzés regisztráció előtt');
+  const legal = readFileSync(join(root, 'src/lib/legalOperator.ts'), 'utf8');
+  for (const name of ['Vercel','Supabase','Rackhost','Google Fonts','AI hirdetéssegítő']) assert.ok(legal.includes(name), `szolgáltató a közös jogi forrásban: ${name}`);
+  assert.ok(legal.includes('DATA_RETENTION') && legal.includes('ACCOUNT_DELETION'), 'megőrzés és törlés közös forrásban');
+  assert.ok(rules.includes('DATA_PROCESSORS') && rules.includes('DATA_RETENTION') && rules.includes('ACCOUNT_DELETION'), 'adatvédelem közös forrásból');
+  assert.ok(!rules.includes('Hatályos: 2026'), 'hatály dátum nem duplikált');
   assert.ok(rules.includes('legalább egy fotó, 0 Ft-nál nagyobb ár és kategória kötelező'));
   assert.ok(rules.includes('Aukció indításához legalább egy fotó, kikiáltási ár és kategória kötelező'));
   for (const page of ['CreateListingPage.tsx', 'EditListingPage.tsx', 'CreateAuctionPage.tsx']) {

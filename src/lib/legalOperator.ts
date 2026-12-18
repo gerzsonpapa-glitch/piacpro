@@ -19,6 +19,11 @@ export function isLegalPlaceholder(value: string): boolean {
   return LEGAL_PENDING_MARKERS.some((marker) => value.includes(marker));
 }
 
+export const LEGAL_EFFECTIVE_DATE = '2026. december 20.';
+export const LEGAL_EFFECTIVE_FROM = '2026. december 20-tól';
+export const LEGAL_CONTACT_TEXT =
+  'Ügyfélszolgálati e-mail-címünk és nyilvános telefonszámunk jelenleg nincs. Kapcsolat a weboldalon keresztül: a „Hiba vagy ötlet?” gombbal, az Ötletfalon, vagy postai úton a levelezési címen.';
+
 export const OPERATOR_FIELDS: LegalField[] = [
   { label: 'Üzemeltető neve', value: 'Vörös Gergely' },
   // Csak levelezési címként írjuk ki: székhelyként nincs megerősítve.
@@ -26,10 +31,10 @@ export const OPERATOR_FIELDS: LegalField[] = [
   { label: 'Üzemeltető típusa', value: 'Magánszemély' },
   {
     label: 'Kapcsolat',
-    value: 'Ügyfélszolgálati e-mail-címünk jelenleg nincs. Kapcsolat a weboldalon keresztül: a „Hiba vagy ötlet?” gombbal, az Ötletfalon, vagy postai úton a levelezési címen.',
+    value: LEGAL_CONTACT_TEXT,
   },
   { label: 'Telefon', value: 'Nyilvános telefonszám nincs; személyes számot nem teszünk közzé.' },
-  { label: 'Hatálybalépés', value: '2026. december 20.' },
+  { label: 'Hatálybalépés', value: LEGAL_EFFECTIVE_DATE },
 ];
 
 /**
@@ -51,3 +56,30 @@ export function legalPendingCount(): number {
   const confirmations = Object.values(LEGAL_CONFIRMATIONS).filter(isLegalPlaceholder).length;
   return operator + confirmations;
 }
+
+/** Adatfeldolgozók / szolgáltatók egyetlen listában (adatvédelem). */
+export const DATA_PROCESSORS: string[] = [
+  'Vercel — a weboldal tárhelye és kiszolgálása (hosting). A biztonságos működéshez technikai naplók (például IP-cím, böngészőtípus) keletkezhetnek nála.',
+  'Supabase — adatbázis, bejelentkezés, képtárolás és szerveroldali funkciók. A fiók-, hirdetés-, kép- és üzenetadatok itt tárolódnak.',
+  'Rackhost — a piacpro.hu domain és a DNS szolgáltatója; felhasználói tartalmat nem tárol.',
+  LEGAL_CONFIRMATIONS.aiProvider,
+  'Google Fonts — a betűtípust a Google Fonts szolgáltatásból töltjük be, ezért a böngésződ közvetlenül a Google-től kéri le; az IP-címed technikailag látható számára.',
+  LEGAL_CONFIRMATIONS.systemEmailSender,
+];
+
+/** Adatmegőrzés érthetően, kitalált határidők nélkül. */
+export const DATA_RETENTION: string[] = [
+  'Fiókadatok és tartalmak (hirdetések, képek, üzenetek, értékelések): főszabályként a fiókod fennállásáig őrizzük meg.',
+  'Lezárt vagy törölt hirdetések: a nyilvános felületről lekerülnek; a visszaélés- és jogvitakezeléshez szükséges adatok csak a szükséges ideig maradhatnak meg.',
+  'Jelentések és moderációs adatok: a kivizsgáláshoz és az ismételt visszaélés megelőzéséhez szükséges ideig őrizzük meg.',
+  'Technikai naplók: a biztonságos működéshez szükséges ideig, a szolgáltatók (Vercel, Supabase) beállításai szerint keletkeznek és törlődnek.',
+  'Jogszabályi kötelezettség vagy jogvita esetén az érintett adatot csak a kötelezettség, illetve a jogvita rendezéséhez szükséges ideig tároljuk tovább.',
+];
+
+/** Fiók- és adattörlés menete. */
+export const ACCOUNT_DELETION: string[] = [
+  'Adataid letöltését és fiókod törlését a Profil oldal „Adataid és fiókod” részében kezdeményezheted.',
+  'Fióktörléskor a profilod és a nyilvános tartalmaid lekerülnek a felületről, és a fiókhoz kötött személyes adatokat töröljük vagy anonimizáljuk.',
+  'Amit jogszabályi kötelezettség, folyamatban lévő jogvita vagy visszaélés kivizsgálása miatt meg kell őriznünk, azt csak a szükséges ideig és mértékben tartjuk meg.',
+  'Ha a felületen nem tudsz törlést kezdeményezni, jelezd a „Hiba vagy ötlet?” gombbal vagy postai úton az üzemeltető levelezési címén. Ügyfélszolgálati e-mail-címünk jelenleg nincs.',
+];

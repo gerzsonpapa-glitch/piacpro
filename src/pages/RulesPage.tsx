@@ -6,7 +6,7 @@ import {
   BadgeCheck, Megaphone, Lightbulb, Eye, Info
 } from 'lucide-react';
 import { useSEO, SEO_PAGES } from '../lib/seo';
-import { OPERATOR_FIELDS, LEGAL_CONFIRMATIONS } from '../lib/legalOperator';
+import { OPERATOR_FIELDS, LEGAL_CONFIRMATIONS, LEGAL_EFFECTIVE_FROM, LEGAL_CONTACT_TEXT, DATA_PROCESSORS, DATA_RETENTION, ACCOUNT_DELETION } from '../lib/legalOperator';
 
 const sections = [
   {
@@ -191,15 +191,12 @@ const privacySections = [
     'A csalás- és visszaélés-megelőzéshez, valamint a jelentések kivizsgálásához fűződő jogos érdekünk alapján is kezelhetünk adatokat.',
     'Ahol hozzájárulást kérünk, azt bármikor visszavonhatod; a visszavonás a korábbi adatkezelés jogszerűségét nem érinti.',
     'Adataidat főszabályként a fiókod fennállásáig őrizzük meg; fióktörlés után csak jogszabályi kötelezettség vagy jogvita esetén, a szükséges ideig tárolunk adatot.',
+    ...DATA_RETENTION,
+    ...ACCOUNT_DELETION,
   ]},
   { icon: Info, title: 'Adatfeldolgozók és tárhely', color: 'text-[#7a1f2b]', items: [
     'A működéshez az alábbi szolgáltatókat vesszük igénybe; ők az adatokat csak a PiacPro működtetése érdekében kezelhetik.',
-    'Vercel — a weboldal tárhelye és kiszolgálása (hosting). A biztonságos működéshez technikai naplók (például IP-cím, böngészőtípus) keletkezhetnek nála.',
-    'Supabase — adatbázis, bejelentkezés, képtárolás és szerveroldali funkciók. A fiók-, hirdetés-, kép- és üzenetadatok itt tárolódnak.',
-    'Rackhost — a piacpro.hu domain és a DNS szolgáltatója; felhasználói tartalmat nem tárol.',
-    LEGAL_CONFIRMATIONS.aiProvider,
-    'A betűtípust a Google Fonts szolgáltatásból töltjük be, ezért a böngésződ közvetlenül a Google-től kéri le; az IP-címed technikailag látható számára.',
-    LEGAL_CONFIRMATIONS.systemEmailSender,
+    ...DATA_PROCESSORS,
     'Adataidat nem adjuk el, és reklámcélú profilalkotásra nem használjuk.',
   ]},
   { icon: Eye, title: 'Sütik és helyi tárolás', color: 'text-[#7a1f2b]', items: [
@@ -252,7 +249,7 @@ export default function RulesPage() {
                 ? 'Ez a tájékoztató összefoglalja, milyen személyes adatokat kezel a PiacPro, milyen célból, és milyen jogaid vannak.'
                 : 'A PiacPro reklámmentes magyar közösségi piactér: hirdetések, aukciók, helyi vállalkozások, termelők, állások, üzenetek és ötletfal egy helyen. Kérjük, olvasd el az alábbi szabályokat.'}
             </p>
-            <p className="text-zinc-600 text-xs mt-3">Hatályos: 2026. december 20-tól</p>
+            <p className="text-zinc-600 text-xs mt-3">Hatályos: {LEGAL_EFFECTIVE_FROM}</p>
           </div>
         </div>
       </div>
@@ -343,10 +340,7 @@ export default function RulesPage() {
           Üzemeltetői adatok
         </h2>
         <p className="mt-3 text-sm text-zinc-400 leading-relaxed">
-          A PiacPrót magánszemély üzemelteti. Ügyfélszolgálati e-mail-címünk
-          és nyilvános telefonszámunk jelenleg nincs, ezért kapcsolatot a
-          weboldalon keresztül, a „Hiba vagy ötlet?” gombbal vagy az
-          Ötletfalon, illetve postai úton a levelezési címen lehet kezdeményezni.
+          A PiacPrót magánszemély üzemelteti. {LEGAL_CONTACT_TEXT}
         </p>
         <dl className="mt-4 space-y-2.5">
           {OPERATOR_FIELDS.map((item) => (
@@ -357,8 +351,7 @@ export default function RulesPage() {
           ))}
         </dl>
         <p className="mt-4 text-xs text-zinc-500 leading-relaxed">
-          Ez a szabályzat és az adatvédelmi tájékoztató 2026. december
-          20-tól hatályos. Ha később ügyfélszolgálati e-mail-cím vagy más
+          Ez a szabályzat és az adatvédelmi tájékoztató {LEGAL_EFFECTIVE_FROM} hatályos. Ha később ügyfélszolgálati e-mail-cím vagy más
           kapcsolati lehetőség indul, azt ezen az oldalon tüntetjük fel.
         </p>
       </section>

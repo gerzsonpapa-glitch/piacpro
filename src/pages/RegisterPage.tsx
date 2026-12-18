@@ -16,6 +16,7 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [ageConfirmed, setAgeConfirmed] = useState(false);
   const [cooldown, setCooldown] = useState(0);
   useEffect(() => { if (!cooldown) return; const t = setInterval(() => setCooldown((c) => Math.max(0, c - 1)), 1000); return () => clearInterval(t); }, [cooldown > 0]);
   useEffect(() => { if (!authLoading && user) navigate('/profile'); }, [authLoading, user]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -24,7 +25,8 @@ export default function RegisterPage() {
     e.preventDefault();
     setError('');
     if (loading || cooldown > 0) return;
-    if (!acceptedTerms) { setError('A regisztrációhoz el kell fogadnod a szabályzatot, és ki kell jelentened, hogy elmúltál 18 éves.'); return; }
+    if (!acceptedTerms) { setError('A regisztrációhoz el kell fogadnod a Felhasználási szabályzatot, és tudomásul kell venned az Adatvédelmi tájékoztatót.'); return; }
+    if (!ageConfirmed) { setError('A regisztrációhoz külön ki kell jelentened, hogy elmúltál 18 éves. 18 év alatt a PiacPro nem használható.'); return; }
     if (fullName.trim().length < 2) { setError('Add meg a teljes neved.'); return; }
     if (!/^[a-zA-Z0-9_.-]{3,30}$/.test(username.trim())) { setError('A felhasználónév 3–30 karakter lehet: betű, szám, pont, kötőjel vagy aláhúzás.'); return; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { setError('Adj meg érvényes e-mail-címet.'); return; }
@@ -179,15 +181,32 @@ export default function RegisterPage() {
           <div className="flex items-start gap-2.5 text-sm text-[#6b5f52]">
             <input id="register-accept-terms" type="checkbox" required checked={acceptedTerms}
               onChange={(e) => setAcceptedTerms(e.target.checked)}
-              aria-label="Elfogadom a felhasználási szabályzatot, tudomásul veszem az adatvédelmi tájékoztatót, és kijelentem, hogy elmúltam 18 éves"
+              aria-label="Elfogadom a felhasználási szabályzatot és tudomásul veszem az adatvédelmi tájékoztatót"
               className="mt-0.5 h-5 w-5 shrink-0 accent-[#7a1f2b]" />
             <span>
               Elfogadom a{' '}
               <button type="button" onClick={() => navigate('/rules')} className="text-[#7a1f2b] font-medium hover:underline">Felhasználási szabályzatot</button>
-              {', tudomásul veszem az '}
+              {', és tudomásul veszem az '}
               <button type="button" onClick={() => navigate('/adatvedelem')} className="text-[#7a1f2b] font-medium hover:underline">Adatvédelmi tájékoztatót</button>
-              {', és kijelentem, hogy elmúltam 18 éves.'}
+              {'.'}
             </span>
+          </div>
+
+          <div className="flex items-start gap-2.5 text-sm text-[#6b5f52]">
+            <input id="register-age-18" type="checkbox" required checked={ageConfirmed}
+              onChange={(e) => setAgeConfirmed(e.target.checked)}
+              aria-label="Kijelentem, hogy elmúltam 18 éves"
+              className="mt-0.5 h-5 w-5 shrink-0 accent-[#7a1f2b]" />
+            <label htmlFor="register-age-18">
+              Kijelentem, hogy elmúltam 18 éves. Tudom, hogy 18 év alatt a PiacPro szülői hozzájárulással sem használható.
+            </label>
+          </div>
+
+          <div className="flex items-start gap-2 bg-[#7a1f2b]/5 border border-[#7a1f2b]/15 rounded-xl px-4 py-3">
+            <Mail className="w-4 h-4 text-[#7a1f2b] flex-shrink-0 mt-0.5" aria-hidden="true" />
+            <p className="text-[#6b5f52] text-xs leading-relaxed">
+              Regisztráció után e-mailben megerősítő linket küldünk. A fiókod csak a linkre kattintva lesz aktív — ha nem látod a levelet, nézd meg a levélszemét- és a Promóciók mappát is.
+            </p>
           </div>
 
           {error && (
