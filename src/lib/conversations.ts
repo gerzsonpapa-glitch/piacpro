@@ -501,9 +501,15 @@ export async function fetchBlockState(userId: string, otherId: string): Promise<
 
 export async function setUserBlocked(userId: string, otherId: string, blocked: boolean): Promise<{ error: string | null }> {
   if (userId === otherId) return { error: 'Saját magadat nem blokkolhatod.' };
+  // Nem upsert: az ON CONFLICT DO UPDATE UPDATE-jogot és update policyt is
+  // igényelne, miközben a blokk sor soha nem módosul. Sima insert + a már
+  // meglévő sor (23505) sikerként kezelése elég a select/insert/delete joghoz.
   const result = blocked
-    ? await supabase.from('user_blocks').upsert({ blocker_id: userId, blocked_id: otherId }, { onConflict: 'blocker_id,blocked_id' }).select('blocker_id')
+    ? await supabase.from('user_blocks').insert({ blocker_id: userId, blocked_id: otherId }).select('blocker_id')
     : await supabase.from('user_blocks').delete().eq('blocker_id', userId).eq('blocked_id', otherId).select('blocker_id');
-  if (result.error || (blocked && !result.data?.length)) return { error: 'A blokkolás módosítása nem sikerült. Lehet, hogy az adatbázis-frissítés még nincs élesítve.' };
+  const alreadyBlocked = blocked && result.error?.code === '23505';
+  if ((result.error && !alreadyBlocked) || (blocked && !alreadyBlocked && !result.data?.length)) {
+    return { error: 'A blokkolás módosítása nem sikerült. Próbáld újra.' };
+  }
   return { error: null };
 }

@@ -2137,4 +2137,18 @@ check('maradék FAIL: rendelés azonosítás, saját confirm modal mindenhol, cs
   assert.ok(create.includes("new URLSearchParams(search).get('type')") && create.includes('attempt < 3'), 'csere típus első renderben, kategória újrapróbálás');
 });
 
+check('blokk insert és elfogadott rendelés állapota', () => {
+  const conv = readFileSync(join(root, 'src/lib/conversations.ts'), 'utf8');
+  assert.ok(conv.includes("from('user_blocks').insert({ blocker_id: userId, blocked_id: otherId })"), 'blokk sima insert');
+  assert.ok(!conv.includes("from('user_blocks').upsert"), 'blokk nem igényel update jogot');
+  assert.ok(conv.includes("result.error?.code === '23505'"), 'már blokkolt állapot sikeres');
+  const messages = readFileSync(join(root, 'src/pages/MessagesPage.tsx'), 'utf8');
+  assert.ok(messages.includes('producer_order_confirmations') && messages.includes('confirmedOrderConversationIds'), 'elfogadott rendelés visszaolvasva');
+  assert.ok(messages.includes('Rendelés elfogadva – lezárva') && messages.includes('!orderConfirmed'), 'elfogadás után gomb helyett lezárt jelzés');
+  const sql = readFileSync(join(root, 'supabase/migrations/20261218233000_block_insert_order_state.sql'), 'utf8');
+  assert.ok(sql.includes('grant select, insert, delete on public.user_blocks to authenticated'));
+  assert.ok(sql.includes('producer_order_confirmations'));
+  assert.ok(!sql.toLowerCase().includes('delete from'));
+});
+
 console.log(`\n${passed} teszt rendben.`);

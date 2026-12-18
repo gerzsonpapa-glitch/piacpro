@@ -457,6 +457,7 @@ export default function MessagesPage() {
   const [messageActionBusy, setMessageActionBusy] = useState(false);
   const [blockState, setBlockState] = useState<{ blockedByMe: boolean; blockedMe: boolean; available: boolean }>({ blockedByMe: false, blockedMe: false, available: true });
   const [blockBusy, setBlockBusy] = useState(false);
+  const [confirmedOrderConversationIds, setConfirmedOrderConversationIds] = useState<Set<string>>(new Set());
   const imageInputRef = useRef<HTMLInputElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const activeConvRef = useRef<Conversation | null>(null);
@@ -652,6 +653,10 @@ export default function MessagesPage() {
     setEditingMessage(null);
     const otherId = conv.buyer_id === user.id ? conv.seller_id : conv.buyer_id;
     void fetchBlockState(user.id, otherId).then(setBlockState);
+    void supabase.from('producer_order_confirmations').select('conversation_id').eq('conversation_id', conv.id).maybeSingle()
+      .then(({ data }) => {
+        if (data) setConfirmedOrderConversationIds((prev) => new Set(prev).add(conv.id));
+      });
     setConversations((prev) => prev.map((c) => c.id === conv.id ? { ...c, unread_count: 0 } : c));
     await fetchMessages(conv.id);
     await fetchMyReview(conv);
@@ -1012,7 +1017,9 @@ export default function MessagesPage() {
                     const showSeen = isOwn && isLast && !!msg.seen_at;
                     const orderItems = parseOrderMessage(msg.content);
                     const isOrderMsg = orderItems !== null && orderItems.length > 0;
-                    const canConfirmOrder = isOrderMsg && !isOwn && myProducerId && isSeller;
+                    const orderConfirmed = confirmedOrderConversationIds.has(activeConversation?.id ?? '')
+                      || messages.some((m) => m.created_at >= msg.created_at && m.content.startsWith('Rendelésedet elfogadtam!'));
+                    const canConfirmOrder = isOrderMsg && !isOwn && myProducerId && isSeller && !orderConfirmed;
 
                     if (isOrderMsg) {
                       return (
@@ -1045,6 +1052,13 @@ export default function MessagesPage() {
                                   </p>
                                 )}
                               </div>
+                              {orderConfirmed && (
+                                <div className="px-4 pb-3">
+                                  <p role="status" className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#7a1f2b]/30 bg-[#7a1f2b]/10 px-3 text-xs font-bold text-[#7a1f2b]">
+                                    <CheckCircle2 aria-hidden="true" className="h-4 w-4" /> Rendelés elfogadva – lezárva
+                                  </p>
+                                </div>
+                              )}
                               {canConfirmOrder && (
                                 <div className="px-4 pb-3">
                                   <button
@@ -1336,6 +1350,7 @@ export default function MessagesPage() {
           parsedItems={parseOrderMessage(confirmOrderModal.message.content) ?? []}
           onClose={() => setConfirmOrderModal(null)}
           onConfirmed={async () => {
+            setConfirmedOrderConversationIds((prev) => new Set(prev).add(activeConversation.id));
             setConfirmOrderModal(null);
             // Send a confirmation message in the chat
             await supabase.from('messages').insert({
