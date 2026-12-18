@@ -155,6 +155,21 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
           showToast('producer_app', 'Új termelői igénylés', 'Kattints a kérelem elbírálásához.', 12000, '/admin?tab=producers');
         })
         .on('postgres_changes', {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'producer_applications',
+        }, (payload) => {
+          // Csak a saját kérelmünk jóváhagyását jelezzük a kérelmezőnek:
+          // a jóváhagyás csak jogosultság, a profilt külön létre kell
+          // hoznia a /producers/apply oldalon.
+          if (watchedUserId !== userId) return;
+          const updated = payload.new as { user_id?: string; status?: string };
+          const previous = payload.old as { status?: string };
+          if (updated.user_id !== userId || updated.status !== 'approved') return;
+          if (previous.status === 'approved') return;
+          showToast('producer_app', 'Termelői kérelmed jóváhagyva!', 'Kattints, és hozd létre a termelői profilodat — a jóváhagyás önmagában még nem hozza létre.', 12000, '/producers/apply');
+        })
+        .on('postgres_changes', {
           event: 'INSERT',
           schema: 'public',
           table: 'messages',

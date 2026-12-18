@@ -238,6 +238,18 @@ export default function ProducerSetupPage() {
         </div>
       )}
 
+      {/* Jóváhagyva, de profil még nincs: a jóváhagyás csak jogosultság,
+          a következő lépés az alábbi űrlap kitöltése és mentése. */}
+      {isApproved && !hasProducer && (
+        <div role="status" className="glass rounded-2xl p-4 border border-[#7a1f2b]/20 flex items-start gap-3">
+          <CheckCircle2 className="w-5 h-5 text-[#7a1f2b] flex-shrink-0 mt-0.5" />
+          <div>
+            <p className="text-sm font-medium text-zinc-200">Kérelmed jóváhagyva — már csak a profil létrehozása van hátra</p>
+            <p className="text-xs text-zinc-500 mt-0.5">A jóváhagyás önmagában még nem hoz létre termelői profilt. Töltsd ki az alábbi űrlapot, és nyomd meg a „Profil létrehozása” gombot — a profilod csak mentés után jelenik meg a Termelők listájában, és utána tudsz terméket feltölteni.</p>
+          </div>
+        </div>
+      )}
+
       {/* Application status — only if not yet approved and no producer profile */}
       {!isApproved && !hasProducer && (
         <div className="glass rounded-3xl p-6 space-y-5">

@@ -1831,4 +1831,27 @@ check('admin javítás: admin_stats RPC és moderálás fallback', () => {
   assert.ok(admin.includes("eq('moderation_status', 'pending')") && admin.includes('MINIMAL_JOB_COLUMNS'));
 });
 
+check('termelői folyamat: jóváhagyás utáni következő lépés mindenhol egyértelmű', () => {
+  // A jóváhagyott kérelem csak jogosultság, a producers-profil külön
+  // jön létre a /producers/apply oldalon. Ezt a kérelmezőnek (banner +
+  // értesítés), az adminnak (kérelmenkénti profilállapot) és a GYIK-nak
+  // is ugyanígy kell mondania, különben az aktív számláló eltérése
+  // hibának látszik.
+  const setup = readFileSync(join(root, 'src/pages/ProducerSetupPage.tsx'), 'utf8');
+  assert.ok(setup.includes('isApproved && !hasProducer'), 'jóváhagyott, profil nélküli állapot külön banner');
+  assert.ok(setup.includes('Kérelmed jóváhagyva — már csak a profil létrehozása van hátra'));
+  assert.ok(setup.includes('csak mentés után jelenik meg a Termelők listájában'));
+  const admin = readFileSync(join(root, 'src/pages/AdminPage.tsx'), 'utf8');
+  assert.ok(admin.includes('approvedWithoutProfile'), 'admin: jóváhagyott, profil nélküli kérelmek');
+  assert.ok(admin.includes('Termelői profil még nincs létrehozva'));
+  assert.ok(admin.includes('Termelői profil létrehozva — aktív termelő.'));
+  const notif = readFileSync(join(root, 'src/contexts/NotificationContext.tsx'), 'utf8');
+  assert.ok(notif.includes("event: 'UPDATE'") && notif.includes("table: 'producer_applications'"), 'kérelmező értesítése jóváhagyáskor');
+  assert.ok(notif.includes("updated.user_id !== userId || updated.status !== 'approved'"), 'csak saját jóváhagyás jelez');
+  assert.ok(notif.includes("'/producers/apply'"), 'értesítés a profil-létrehozó oldalra visz');
+  const footer = readFileSync(join(root, 'src/components/Footer.tsx'), 'utf8');
+  assert.ok(footer.includes('jóváhagyás után ugyanazon az oldalon (/producers/apply)'), 'GYIK helyes sorrend: kérelem, jóváhagyás, profil');
+  assert.ok(!footer.includes('Jóváhagyás után saját termelői profilod lesz'), 'GYIK nem ígér automatikus profilt');
+});
+
 console.log(`\n${passed} teszt rendben.`);

@@ -95,7 +95,7 @@ const GUIDE_SECTIONS = [
   },
   {
     title: 'Hogyan leszek Termelő?',
-    content: 'A Termelők oldalon kattints a "Termelői profil létrehozása" gombra. Töltsd ki az adatokat (név, kategóriák, telephely, bemutatkozás). Az admin jóváhagyja a kérelmet. Jóváhagyás után saját termelői profilod lesz termékek feltöltésével.',
+    content: 'A Termelők oldalon kattints a "Termelői profil" gombra, és küldj rövid bemutatkozást kérelemként. Az admin elbírálja: jóváhagyás után ugyanazon az oldalon (/producers/apply) töltheted ki a profilod adatait (név, kategóriák, telephely, bemutatkozás), és a "Profil létrehozása" gombbal mentheted. A jóváhagyás önmagában még nem hoz létre profilt; terméket a létrehozott profilodon tudsz feltölteni.',
   },
 ];
 

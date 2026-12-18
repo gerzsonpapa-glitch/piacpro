@@ -769,7 +769,7 @@ export default function AdminPage() {
     showToast(
       'success',
       approve ? 'Termelői jog megadva' : 'Kérelem elutasítva',
-      approve ? 'A felhasználó ezután létrehozhatja a termelői profilját.' : undefined,
+      approve ? 'A felhasználó a /producers/apply oldalon hozhatja létre a termelői profilját; addig nem számít aktív termelőnek.' : undefined,
     );
   }
 
@@ -923,6 +923,13 @@ export default function AdminPage() {
   const pendingReports = reports.filter((r) => r.status === 'pending');
 
   const pendingProducerApps = producerApps.filter((a) => a.status === 'pending');
+  // A jóváhagyott kérelem csak jogosultság: aktív termelőnek az számít,
+  // akinek már létrejött a producers-profilja. A kettő eltérhet, ezért
+  // az admin kérelmenként is látja, kinél hiányzik még a profil.
+  const producerProfileUserIds = new Set(producers.map((p) => p.user_id));
+  const approvedWithoutProfile = producerApps.filter(
+    (a) => a.status === 'approved' && !producerProfileUserIds.has(a.user_id),
+  );
 
   const tabs: { id: Tab; label: string; icon: React.ElementType; badge?: number }[] = [
     { id: 'stats', label: 'Áttekintés', icon: BarChart3 },
@@ -1562,6 +1569,11 @@ export default function AdminPage() {
                     </span>
                   )}
                 </h2>
+                {approvedWithoutProfile.length > 0 && (
+                  <p role="status" className="text-xs text-[#6b5f52]">
+                    {approvedWithoutProfile.length} jóváhagyott kérelemhez még nem jött létre termelői profil — ők a /producers/apply oldalon tudják létrehozni, addig nem számítanak aktív termelőnek.
+                  </p>
+                )}
                 {producerApps.length === 0 ? (
                   <div className="glass rounded-2xl p-8 text-center text-[#6b5f52]">Nincsenek termelői kérelmek.</div>
                 ) : (
@@ -1581,6 +1593,13 @@ export default function AdminPage() {
                               {app.status === 'pending' ? 'Függőben' : app.status === 'approved' ? 'Jóváhagyva' : 'Elutasítva'}
                             </span>
                           </div>
+                          {app.status === 'approved' && (
+                            <p className="text-xs text-[#6b5f52] mt-1">
+                              {producerProfileUserIds.has(app.user_id)
+                                ? 'Termelői profil létrehozva — aktív termelő.'
+                                : 'Termelői profil még nincs létrehozva — a jóváhagyás csak jogosultság, a felhasználónak a /producers/apply oldalon kell létrehoznia.'}
+                            </p>
+                          )}
                           {app.message && <p className="text-xs text-[#6b5f52] mt-1 leading-relaxed">{app.message}</p>}
                           <p className="text-xs text-[#6b5f52] mt-1">{new Date(app.created_at).toLocaleDateString('hu-HU')}</p>
                         </div>
