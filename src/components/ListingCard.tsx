@@ -1,6 +1,6 @@
 import { Heart, MapPin, Gavel, Eye } from 'lucide-react';
 import { useRouter } from '../lib/router';
-import { formatPrice, formatRelativeTime, getOptimizedImageUrl } from '../lib/utils';
+import { formatPrice, formatRelativeTime, getImageSrcSet, getOptimizedImageUrl } from '../lib/utils';
 import { communityPriceLabel, distanceLabel, isCommunityType } from '../lib/community';
 import VerifiedBadge, { ListingTypeBadge } from './VerifiedBadge';
 import type { Listing } from '../lib/types';
@@ -13,7 +13,7 @@ const statusLabel: Record<string, { text: string; cls: string }> = {
 export default function ListingCard({ listing, priority = false, distanceKm }: { listing: Listing; priority?: boolean; distanceKm?: number }) {
   const { navigate } = useRouter();
   const imageUrl = listing.images?.[0] || '';
-  const optimizedUrl = getOptimizedImageUrl(imageUrl, 480);
+  const optimizedUrl = getOptimizedImageUrl(imageUrl, 800);
   const status = listing.status !== 'active' ? statusLabel[listing.status] : null;
   const isAuction = listing.listing_type === 'auction';
   const isCommunity = isCommunityType(listing.listing_type);
@@ -49,7 +49,7 @@ export default function ListingCard({ listing, priority = false, distanceKm }: {
     >
       <div className="relative aspect-[16/10] overflow-hidden" style={{ background: '#f3e7cf' }}>
         {imageUrl ? (
-          <img src={optimizedUrl} alt="" aria-hidden="true" width={640} height={400}
+          <img src={optimizedUrl} srcSet={getImageSrcSet(imageUrl,[480,800,1200])} alt="" aria-hidden="true" width={640} height={400}
             loading={priority ? 'eager' : 'lazy'}
             decoding={priority ? 'sync' : 'async'}
             fetchPriority={priority ? 'high' : 'low'}

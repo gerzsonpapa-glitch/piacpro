@@ -285,7 +285,7 @@ export default function HomePageClean() {
         <div className="relative">
           <div className="aspect-[16/10] overflow-hidden lg:aspect-[4/3] xl:aspect-[16/11]" style={{ borderRadius: 22, boxShadow: '0 30px 70px rgba(90,60,30,.22)', background: '#e9dcc3' }}>
             {heroOk ? (
-              <img src={HERO_IMAGE} width={1400} height={612}
+              <img src={HERO_IMAGE} width={2048} height={896}
                 alt="Magyar kerámia kancsó, akácméz és friss paradicsom hímzett terítőn"
                 fetchPriority="high" loading="eager" decoding="async"
                 className="h-full w-full object-cover"
@@ -450,7 +450,7 @@ export default function HomePageClean() {
         <div className="overflow-hidden rounded-3xl" style={{ background: '#fffdf8', border: `1px solid ${LINE}` }}>
           <div className="relative">
             {heroOk ? (
-              <img src={HERO_IMAGE} width={1400} height={612} alt="Akácméz és magyar kerámia" loading="lazy" decoding="async"
+              <img src={HERO_IMAGE} width={2048} height={896} alt="Akácméz és magyar kerámia" loading="lazy" decoding="async"
                 className="h-48 w-full object-cover" style={{ objectPosition: '78% 50%' }}
                 onError={() => setHeroOk(false)} />
             ) : (

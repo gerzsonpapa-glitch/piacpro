@@ -92,7 +92,7 @@ export function getOptimizedImageUrl(url: string | null | undefined, width: numb
     const u = new URL(url);
     if (u.hostname.endsWith('.supabase.co') && u.pathname.includes('/storage/')) {
       u.searchParams.set('width', String(width));
-      u.searchParams.set('quality', '80');
+      u.searchParams.set('quality', '90');
       u.searchParams.set('format', 'webp');
       return u.toString();
     }
@@ -100,6 +100,12 @@ export function getOptimizedImageUrl(url: string | null | undefined, width: numb
     // not a valid URL, return as-is
   }
   return url;
+}
+
+export function getImageSrcSet(url: string | null | undefined, widths: number[]): string | undefined {
+  if (!url) return undefined;
+  const entries = widths.map((w) => `${getOptimizedImageUrl(url, w)} ${w}w`);
+  return entries.join(', ');
 }
 
 export type OnlineStatus = 'online' | 'recently' | 'offline';

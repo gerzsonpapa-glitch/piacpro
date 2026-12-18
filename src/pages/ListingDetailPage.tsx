@@ -6,7 +6,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useNotification } from '../contexts/NotificationContext';
 import { useRouter } from '../lib/router';
 import type { Listing, SellerBadge } from '../lib/types';
-import { formatPrice, formatRelativeTime, getOnlineStatus, getOnlineLabel } from '../lib/utils';
+import { formatPrice, formatRelativeTime, getOnlineStatus, getImageSrcSet, getOnlineLabel, getOptimizedImageUrl } from '../lib/utils';
 import { resolveRank } from '../lib/rank';
 import {
   Heart, MessageCircle, MapPin, Tag, Clock, ChevronLeft, ChevronRight,
@@ -552,7 +552,7 @@ export default function ListingDetailPage() {
           )}
           <div className="relative max-w-[90vw] max-h-[90vh]" onClick={(e) => e.stopPropagation()}>
             {images.map((src, i) => (
-              <img key={src} src={src} alt={listing?.title}
+              <img key={src} src={getOptimizedImageUrl(src,1920)} srcSet={getImageSrcSet(src,[960,1440,1920])} sizes="95vw" alt={listing?.title}
                 className={`max-w-[90vw] max-h-[90vh] object-contain rounded-2xl transition-opacity duration-300 ${i === lightboxIndex ? 'opacity-100 relative' : 'opacity-0 absolute inset-0'}`} />
             ))}
           </div>
@@ -596,7 +596,7 @@ export default function ListingDetailPage() {
             {images.length > 0 ? (
               <>
                 {images.map((src, i) => (
-                  <img key={src} src={src} alt={listing.title}
+                  <img key={src} src={getOptimizedImageUrl(src,1440)} srcSet={getImageSrcSet(src,[720,1080,1440])} sizes="(max-width:1024px) 100vw, 60vw" alt={listing.title}
                     className={`absolute inset-0 w-full h-full object-cover cursor-zoom-in transition-opacity duration-300 ${i === currentImage ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}
                     onClick={() => openLightbox(currentImage)} />
                 ))}
@@ -643,7 +643,7 @@ export default function ListingDetailPage() {
                   onClick={() => { setCurrentImage(i); }}
                   onDoubleClick={() => openLightbox(i)}
                   className={`flex-shrink-0 w-16 h-16 rounded-xl overflow-hidden transition-all hover:opacity-90 ${i === currentImage ? 'ring-2 ring-[#7a1f2b]' : 'ring-1 ring-white/10'}`}>
-                  <img src={url} alt="" className="w-full h-full object-cover" />
+                  <img src={getOptimizedImageUrl(url,240)} srcSet={getImageSrcSet(url,[160,240])} sizes="64px" alt="" className="w-full h-full object-cover" />
                 </button>
               ))}
               <button type="button" aria-label="Kép nagyítása"

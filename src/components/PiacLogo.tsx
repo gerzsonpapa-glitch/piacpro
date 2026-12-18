@@ -20,8 +20,8 @@ export default function PiacLogo({
       style={{
         filter: 'contrast(1.22) saturate(1.16) brightness(0.97) drop-shadow(0 1px 1px rgba(33,29,26,0.16))',
       }}
-      width={variant === 'icon' ? 256 : 560}
-      height={variant === 'icon' ? 256 : 379}
+      width={variant === 'icon' ? 1024 : 2360}
+      height={variant === 'icon' ? 1024 : 1600}
       draggable={false}
       loading={loading}
       decoding="async"
