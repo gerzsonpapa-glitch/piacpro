@@ -176,13 +176,21 @@ export default function DeveloperModeBar() {
   const fmt = (value: number | null, loading: boolean) =>
     value === null ? (loading ? '…' : '—') : value.toLocaleString('hu-HU');
 
+  // Panelből navigálva előbb összecsukunk: nyitott sticky panel mobilon
+  // takarta a céloldalt, és az Admin gomb látszólag nem navigált.
+  const go = (target: string) => {
+    setCollapsed(true);
+    navigate(target);
+    window.scrollTo({ top: 0 });
+  };
+
   const functionCard = (item: DevFunctionItem) => {
     const Icon = FUNCTION_ICONS[item.id] ?? ShoppingBag;
     const checked = Boolean(checks[item.id]);
     const isCurrent = path === item.path.split('?')[0];
     return (
       <div key={item.id} className="rounded-2xl p-3" style={{ background: IVORY, border: `1px solid ${isCurrent ? BURGUNDY : BORDER}` }}>
-        <button type="button" onClick={() => navigate(item.path)} className="flex min-h-[44px] w-full items-start gap-2 text-left">
+        <button type="button" onClick={() => go(item.path)} className="flex min-h-[44px] w-full items-start gap-2 text-left">
           <Icon className="mt-0.5 h-4 w-4 flex-shrink-0" style={{ color: BURGUNDY }} />
           <span className="min-w-0 flex-1">
             <span className="block text-[12px] font-bold" style={{ color: INK, fontFamily: SERIF }}>{item.label}</span>
@@ -212,7 +220,7 @@ export default function DeveloperModeBar() {
     <button
       key={label}
       type="button"
-      onClick={() => navigate(target)}
+      onClick={() => go(target)}
       className="min-h-[44px] rounded-2xl p-3 text-left"
       style={{ background: IVORY, border: `1px solid ${BORDER}` }}
     >
@@ -228,11 +236,11 @@ export default function DeveloperModeBar() {
 
   if (collapsed) {
     return (
-      <div className="piac-dev-top-bar piac-dev-top-bar--collapsed fixed right-3 top-[calc(60px+env(safe-area-inset-top,0px))] z-[220] lg:top-[84px]">
-        <button type="button" aria-expanded={false} onClick={() => setCollapsed(false)} className="flex min-h-[36px] opacity-90 hover:opacity-100 items-center gap-2 rounded-full px-3 py-1.5 text-[10px] font-semibold shadow-sm" style={{ color: BURGUNDY, border: `1px solid ${BORDER}`, background: 'rgba(255,253,248,0.95)' }}>
-          <Code2 className="h-3.5 w-3.5" />
-          Fejlesztői mód {devModeActive ? '· szerkesztés aktív' : ''} · {doneCount}/{DEV_CHECK_ITEMS.length} ellenőrizve
-          <ChevronDown className="h-3.5 w-3.5" />
+      <div className="piac-dev-top-bar piac-dev-top-bar--collapsed fixed right-2 top-[calc(108px+env(safe-area-inset-top,0px))] z-[220] sm:right-3 lg:top-[84px]">
+        <button type="button" aria-expanded={false} aria-label="Fejlesztői mód megnyitása" title="Fejlesztői mód" onClick={() => setCollapsed(false)} className="flex min-h-[44px] min-w-[44px] opacity-90 hover:opacity-100 items-center justify-center gap-2 rounded-full px-2 py-1.5 text-[10px] font-semibold shadow-sm sm:min-h-[36px] sm:px-3" style={{ color: BURGUNDY, border: `1px solid ${BORDER}`, background: 'rgba(255,253,248,0.95)' }}>
+          <Code2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+          <span className="hidden sm:inline">Fejlesztői mód {devModeActive ? '· szerkesztés aktív' : ''} · {doneCount}/{DEV_CHECK_ITEMS.length} ellenőrizve</span>
+          <ChevronDown className="hidden h-3.5 w-3.5 sm:block" />
         </button>
       </div>
     );
@@ -307,7 +315,7 @@ export default function DeveloperModeBar() {
                   {attention.length > 0 ? (
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       {attention.map((a) => (
-                        <button key={a.path} type="button" onClick={() => navigate(a.path)} className="min-h-[40px] rounded-full px-3 py-1.5 text-[11px] font-bold text-white" style={{ background: BURGUNDY }}>
+                        <button key={a.path} type="button" onClick={() => go(a.path)} className="min-h-[40px] rounded-full px-3 py-1.5 text-[11px] font-bold text-white" style={{ background: BURGUNDY }}>
                           {a.count} {a.label}
                         </button>
                       ))}
@@ -322,9 +330,9 @@ export default function DeveloperModeBar() {
                     </p>
                   )}
                   <div className="mt-2 flex flex-wrap gap-1.5">
-                    <button type="button" onClick={() => navigate('/admin')} className="min-h-[40px] rounded-full px-3 py-1.5 text-[11px] font-bold" style={{ background: CREAM, color: BURGUNDY, border: `1px solid ${BORDER}` }}>Admin</button>
-                    <button type="button" onClick={() => navigate('/otletfal')} className="min-h-[40px] rounded-full px-3 py-1.5 text-[11px] font-bold" style={{ background: CREAM, color: INK, border: `1px solid ${BORDER}` }}>Ötletfal</button>
-                    <button type="button" onClick={() => navigate('/create')} className="min-h-[40px] rounded-full px-3 py-1.5 text-[11px] font-bold" style={{ background: CREAM, color: INK, border: `1px solid ${BORDER}` }}>Hirdetés feladása</button>
+                    <button type="button" onClick={() => go('/admin')} className="min-h-[40px] rounded-full px-3 py-1.5 text-[11px] font-bold" style={{ background: CREAM, color: BURGUNDY, border: `1px solid ${BORDER}` }}>Admin</button>
+                    <button type="button" onClick={() => go('/otletfal')} className="min-h-[40px] rounded-full px-3 py-1.5 text-[11px] font-bold" style={{ background: CREAM, color: INK, border: `1px solid ${BORDER}` }}>Ötletfal</button>
+                    <button type="button" onClick={() => go('/create')} className="min-h-[40px] rounded-full px-3 py-1.5 text-[11px] font-bold" style={{ background: CREAM, color: INK, border: `1px solid ${BORDER}` }}>Hirdetés feladása</button>
                     <button type="button" onClick={() => setTab('functions')} className="min-h-[40px] rounded-full px-3 py-1.5 text-[11px] font-bold" style={{ background: CREAM, color: INK, border: `1px solid ${BORDER}` }}>Funkciólista ({doneCount}/{DEV_CHECK_ITEMS.length})</button>
                   </div>
                 </div>
@@ -370,7 +378,7 @@ export default function DeveloperModeBar() {
                     { label: 'Szabályzat', desc: 'Üzemeltetői adatok kitöltendők jelölve', target: '/rules', Icon: Scale },
                     { label: 'Adatvédelem', desc: 'Adatkezelési tájékoztató', target: '/adatvedelem', Icon: Scale },
                   ].map(({ label, desc, target, Icon }) => (
-                    <button key={target} type="button" onClick={() => navigate(target)} className="min-h-[44px] rounded-2xl p-3 text-left" style={{ background: IVORY, border: `1px solid ${BORDER}` }}>
+                    <button key={target} type="button" onClick={() => go(target)} className="min-h-[44px] rounded-2xl p-3 text-left" style={{ background: IVORY, border: `1px solid ${BORDER}` }}>
                       <span className="flex items-center gap-2 text-[12px] font-bold" style={{ color: INK, fontFamily: SERIF }}>
                         <Icon className="h-4 w-4" style={{ color: BURGUNDY }} />{label}
                       </span>
@@ -394,7 +402,7 @@ export default function DeveloperModeBar() {
                       </a>
                     )}
                     {r.internalPath && (
-                      <button type="button" onClick={() => navigate(r.internalPath!)} className="mt-2 inline-flex min-h-[40px] items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-bold" style={{ background: CREAM, color: BURGUNDY, border: `1px solid ${BORDER}` }}>
+                      <button type="button" onClick={() => go(r.internalPath!)} className="mt-2 inline-flex min-h-[40px] items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-bold" style={{ background: CREAM, color: BURGUNDY, border: `1px solid ${BORDER}` }}>
                         Kipróbálás: {r.internalPath}
                       </button>
                     )}
@@ -435,7 +443,7 @@ export default function DeveloperModeBar() {
                     <LayoutGrid className="h-3.5 w-3.5" /> Oldalszerkesztő fiók
                   </button>
                   {!onAdmin && (
-                    <button type="button" onClick={() => navigate('/admin?tab=developer')} className="flex min-h-[44px] items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-bold" style={{ background: IVORY, color: BURGUNDY, border: `1px solid ${BORDER}` }}>
+                    <button type="button" onClick={() => go('/admin?tab=developer')} className="flex min-h-[44px] items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-bold" style={{ background: IVORY, color: BURGUNDY, border: `1px solid ${BORDER}` }}>
                       <Settings2 className="h-3.5 w-3.5" /> Teljes weboldal-szerkesztő
                     </button>
                   )}

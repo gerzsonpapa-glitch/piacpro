@@ -18,6 +18,8 @@ import {
 } from 'lucide-react';
 import { useSEO, SEO_PAGES } from '../lib/seo';
 import { isSiteDeveloper } from '../lib/developer';
+import { runResilient, CORE_JOB_COLUMNS, MINIMAL_JOB_COLUMNS } from '../lib/resilientQuery';
+import { jobColumns, seekerColumns } from '../lib/publicColumns';
 import DeveloperStudioTab from './DeveloperStudioTab';
 
 type Tab = 'stats' | 'users' | 'listings' | 'auctions' | 'jobs' | 'seekers' | 'reports' | 'scam' | 'producers' | 'businesses' | 'moderation' | 'bugreports' | 'feedback' | 'developer';
@@ -307,7 +309,7 @@ export default function AdminPage() {
     if (t && VALID_TABS.includes(t)) setTab(t);
   }, [routerSearch, isDeveloper]);
 
-  const [stats, setStats] = useState({ users: 0, listings: 0, auctions: 0, jobs: 0, seekers: 0, reports: 0, businesses: 0 });
+  const [stats, setStats] = useState({ users: 0, listings: 0, auctions: 0, jobs: 0, seekers: 0, reports: 0, businesses: 0, producers: 0 });
   const [users, setUsers] = useState<Profile[]>([]);
   const [listings, setListings] = useState<Listing[]>([]);
   const [auctions, setAuctions] = useState<AuctionAdmin[]>([]);
@@ -351,8 +353,18 @@ export default function AdminPage() {
     setLoading(true);
     setLoadError('');
     try {
-      const results = await Promise.all([loadStats(), loadUsers(), loadListings(), loadAuctions(), loadJobs(), loadSeekers(), loadReports(), loadProducerApps(), loadProducers(), loadBusinesses(), loadBusinessApps(), loadPendingModeration(), loadBugReports(), loadFeedback()]);
-      if (results.some(Boolean)) setLoadError('Egyes admin adatok nem tölthetők be. Ellenőrizd a bejelentkezést és a Supabase jogosultságokat, majd próbáld újra.');
+      const sections: [string, () => Promise<boolean>][] = [
+        ['statisztika', loadStats], ['felhasználók', loadUsers], ['hirdetések', loadListings],
+        ['aukciók', loadAuctions], ['állások', loadJobs], ['munkakeresők', loadSeekers],
+        ['bejelentések', loadReports], ['termelői kérelmek', loadProducerApps], ['termelők', loadProducers],
+        ['vállalkozások', loadBusinesses], ['vállalkozói kérelmek', loadBusinessApps],
+        ['moderálás', loadPendingModeration], ['hibajelentések', loadBugReports], ['visszajelzések', loadFeedback],
+      ];
+      const results = await Promise.all(sections.map(async ([name, fn]) => {
+        try { return (await fn()) ? name : null; } catch { return name; }
+      }));
+      const failed = results.filter(Boolean) as string[];
+      if (failed.length) setLoadError(`Egyes admin adatok nem tölthetők be: ${failed.join(', ')}. A többi adat látszik; ellenőrizd a Supabase jogosultságokat, majd próbáld újra.`);
     } catch {
       setLoadError('Az admin adatok betöltése sikertelen. Ellenőrizd a kapcsolatot, majd próbáld újra.');
     } finally {
@@ -361,7 +373,7 @@ export default function AdminPage() {
   }
 
   async function loadStats() {
-    const [u, l, a, j, sk, r, s] = await Promise.all([
+    const [u, l, a, j, sk, r, s, pr] = await Promise.all([
       supabase.from('profiles').select('id', { count: 'exact', head: true }),
       supabase.from('listings').select('id', { count: 'exact', head: true }).neq('status', 'deleted'),
       supabase.from('auctions').select('id', { count: 'exact', head: true }).eq('status', 'active'),
@@ -369,56 +381,56 @@ export default function AdminPage() {
       supabase.from('job_seeker_ads').select('id', { count: 'exact', head: true }).neq('status', 'deleted'),
       supabase.from('reports').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
       supabase.from('local_businesses').select('id', { count: 'exact', head: true }).eq('is_active', true),
+      supabase.from('producers').select('id', { count: 'exact', head: true }),
     ]);
-    setStats({ users: u.count ?? 0, listings: l.count ?? 0, auctions: a.count ?? 0, jobs: j.count ?? 0, seekers: sk.count ?? 0, reports: r.count ?? 0, businesses: s.count ?? 0 });
-    return Boolean(u.error || l.error || a.error || j.error || sk.error || r.error || s.error);
+    setStats((prev) => ({ users: u.error ? prev.users : u.count ?? 0, listings: l.error ? prev.listings : l.count ?? 0, auctions: a.error ? prev.auctions : a.count ?? 0, jobs: j.error ? prev.jobs : j.count ?? 0, seekers: sk.error ? prev.seekers : sk.count ?? 0, reports: r.error ? prev.reports : r.count ?? 0, businesses: s.error ? prev.businesses : s.count ?? 0, producers: pr.error ? prev.producers : pr.count ?? 0 }));
+    return Boolean(u.error || l.error || a.error || j.error || sk.error || r.error || s.error || pr.error);
   }
 
   async function loadUsers() {
     let { data, error } = await supabase.rpc('admin_list_profiles');
-    if (error) ({ data, error } = await supabase.from('profiles').select('*').order('created_at', { ascending: false }).limit(200));
+    if (error) ({ data, error } = await supabase.from('profiles').select('id,username,full_name,avatar_url,location,verified,created_at').order('created_at', { ascending: false }).limit(200));
     setUsers(data || []);
     return Boolean(error);
   }
   async function loadListings() {
-    const { data, error } = await supabase.from('listings').select(`${PUBLIC_LISTING_COLUMNS}, seller:profiles(id, username, full_name)`)
-      .neq('status', 'deleted').order('created_at', { ascending: false }).limit(200);
+    const { data, error } = await runResilient((select) => supabase.from('listings').select(select)
+      .neq('status', 'deleted').order('created_at', { ascending: false }).limit(200),
+      `${PUBLIC_LISTING_COLUMNS}, seller:profiles(id, username, full_name)`, PUBLIC_LISTING_COLUMNS, 'id,seller_id,title,price,status,created_at');
     setListings((data || []) as unknown as Listing[]);
     return Boolean(error);
   }
   async function loadAuctions() {
-    const { data, error } = await supabase.from('auctions')
-      .select(`${PUBLIC_AUCTION_COLUMNS}, listing:listings(id, title, seller:profiles(id, username, full_name))`)
-      .neq('status', 'cancelled')
-      .order('created_at', { ascending: false }).limit(200);
+    const { data, error } = await runResilient((select) => supabase.from('auctions').select(select)
+      .neq('status', 'cancelled').order('created_at', { ascending: false }).limit(200),
+      `${PUBLIC_AUCTION_COLUMNS}, listing:listings(id, title, seller:profiles(id, username, full_name))`, PUBLIC_AUCTION_COLUMNS, 'id,listing_id,current_price,status,ends_at,created_at');
     setAuctions((data || []) as unknown as AuctionAdmin[]);
     return Boolean(error);
   }
   async function loadJobs() {
-    const { data, error } = await supabase.from('jobs')
-      .select('*, poster:profiles(id, username, full_name)')
-      .neq('status', 'deleted')
-      .order('created_at', { ascending: false }).limit(200);
-    setJobs((data || []) as JobAdmin[]);
+    const { data, error } = await runResilient((select) => supabase.from('jobs').select(select)
+      .neq('status', 'deleted').order('created_at', { ascending: false }).limit(200),
+      `${jobColumns(true)}, poster:profiles(id, username, full_name)`, jobColumns(false), MINIMAL_JOB_COLUMNS);
+    setJobs((data || []) as unknown as JobAdmin[]);
     return Boolean(error);
   }
   async function loadSeekers() {
-    const { data, error } = await supabase.from('job_seeker_ads')
-      .select('*, user:profiles(id, username, full_name)')
-      .neq('status', 'deleted')
-      .order('created_at', { ascending: false }).limit(200);
-    setSeekers((data || []) as SeekerAdmin[]);
+    const { data, error } = await runResilient((select) => supabase.from('job_seeker_ads').select(select)
+      .neq('status', 'deleted').order('created_at', { ascending: false }).limit(200),
+      `${seekerColumns(true)}, user:profiles(id, username, full_name)`, seekerColumns(false), 'id,user_id,title,status,created_at');
+    setSeekers((data || []) as unknown as SeekerAdmin[]);
     return Boolean(error);
   }
   async function loadReports() {
-    const { data: rawReports, error: reportsError } = await supabase.from('reports')
-      .select('*')
-      .order('created_at', { ascending: false }).limit(100);
+    const { data: rawReports, error: reportsError } = await runResilient((select) => supabase.from('reports').select(select).order('created_at', { ascending: false }).limit(100),
+      'id,reporter_id,reported_user_id,reported_listing_id,reason,description,status,created_at,reviewed_at,reviewed_by',
+      'id,reporter_id,reported_user_id,reported_listing_id,reason,status,created_at',
+      'id,reporter_id,status,created_at');
     if (!rawReports || rawReports.length === 0) { setReports([]); return Boolean(reportsError); }
 
-    const reporterIds = [...new Set(rawReports.map((r) => r.reporter_id).filter(Boolean))];
-    const reportedIds = [...new Set(rawReports.map((r) => r.reported_user_id).filter(Boolean))];
-    const listingIds = [...new Set(rawReports.map((r) => r.reported_listing_id).filter(Boolean))];
+    const reporterIds = [...new Set((rawReports as unknown as { reporter_id: string }[]).map((r) => r.reporter_id).filter(Boolean))];
+    const reportedIds = [...new Set((rawReports as unknown as { reported_user_id: string }[]).map((r) => r.reported_user_id).filter(Boolean))];
+    const listingIds = [...new Set((rawReports as unknown as { reported_listing_id: string }[]).map((r) => r.reported_listing_id).filter(Boolean))];
     const allUserIds = [...new Set([...reporterIds, ...reportedIds])];
 
     const [{ data: profilesData, error: profilesError }, { data: listingsData, error: listingsError }] = await Promise.all([
@@ -429,30 +441,29 @@ export default function AdminPage() {
     const profileMap = Object.fromEntries((profilesData || []).map((p) => [p.id, p]));
     const listingMap = Object.fromEntries((listingsData || []).map((l) => [l.id, l]));
 
-    setReports(rawReports.map((r) => ({
+    setReports((rawReports as unknown as Report[]).map((r) => ({
       ...r,
       reporter: profileMap[r.reporter_id] ?? null,
-      reported_user: profileMap[r.reported_user_id] ?? null,
-      reported_listing: listingMap[r.reported_listing_id] ?? null,
+      reported_user: r.reported_user_id ? profileMap[r.reported_user_id] ?? null : null,
+      reported_listing: r.reported_listing_id ? listingMap[r.reported_listing_id] ?? null : null,
     })));
     return Boolean(profilesError || listingsError);
   }
 
   async function loadProducerApps() {
-    const { data: apps, error: appsError } = await supabase
-      .from('producer_applications')
-      .select('*')
-      .order('created_at', { ascending: false });
+    const { data: apps, error: appsError } = await runResilient((select) => supabase.from('producer_applications').select(select).order('created_at', { ascending: false }),
+      'id,user_id,message,status,reviewed_by,reviewed_at,created_at',
+      'id,user_id,status,created_at', 'id,user_id,status');
     if (!apps || apps.length === 0) { setProducerApps([]); return Boolean(appsError); }
 
-    const userIds = [...new Set(apps.map((a) => a.user_id))];
+    const userIds = [...new Set((apps as unknown as { user_id: string }[]).map((a) => a.user_id))];
     const { data: profiles, error: profilesError } = await supabase
       .from('profiles')
       .select('id, username, full_name, avatar_url')
       .in('id', userIds);
 
     const profileMap = Object.fromEntries((profiles || []).map((p) => [p.id, p]));
-    setProducerApps(apps.map((a) => ({ ...a, profile: profileMap[a.user_id] ?? null })) as ProducerApplication[]);
+    setProducerApps((apps as unknown as ProducerApplication[]).map((a) => ({ ...a, profile: profileMap[a.user_id] ?? null })) as ProducerApplication[]);
     return Boolean(profilesError);
   }
 
@@ -465,6 +476,7 @@ export default function AdminPage() {
     const userIds = [...new Set(data.map((p) => p.user_id))];
     const { data: profiles, error: profilesError } = await supabase.from('profiles').select('id, username, full_name').in('id', userIds);
     const profileMap = Object.fromEntries((profiles || []).map((p) => [p.id, p]));
+    setStats((prev) => ({ ...prev, producers: Math.max(prev.producers, data.length) }));
     setProducers(data.map((p) => ({ ...p, profile: profileMap[p.user_id] ?? null })));
     return Boolean(profilesError);
   }
@@ -490,12 +502,13 @@ export default function AdminPage() {
   }
 
   async function loadBusinesses() {
-    const { data, error } = await supabase
-      .from('local_businesses')
-      .select('id, owner_id, name, slug, tagline, business_type, location, is_active, is_verified, created_at, owner:profiles(id, username, full_name)')
-      .order('created_at', { ascending: false })
-      .limit(200);
-    setBusinesses((data || []).map((business) => ({
+    const { data, error } = await runResilient((select) => supabase.from('local_businesses').select(select)
+      .order('created_at', { ascending: false }).limit(200),
+      'id, owner_id, name, slug, tagline, business_type, location, is_active, is_verified, created_at, owner:profiles(id, username, full_name)',
+      'id, owner_id, name, business_type, location, is_active, is_verified, created_at',
+      'id, name, is_active');
+    if (!error && data) setStats((prev) => ({ ...prev, businesses: Math.max(prev.businesses, (data as unknown as { is_active?: boolean }[]).filter((b) => b.is_active !== false).length) }));
+    setBusinesses(((data || []) as unknown as Record<string, unknown>[]).map((business) => ({
       ...business,
       owner: Array.isArray(business.owner) ? (business.owner[0] ?? null) : business.owner,
     })) as unknown as typeof businesses);
@@ -503,19 +516,17 @@ export default function AdminPage() {
   }
 
   async function loadBusinessApps() {
-    const { data: apps, error: appsError } = await supabase
-      .from('local_business_applications')
-      .select('*')
-      .order('created_at', { ascending: false })
-      .limit(200);
+    const { data: apps, error: appsError } = await runResilient((select) => supabase.from('local_business_applications').select(select).order('created_at', { ascending: false }).limit(200),
+      'id,user_id,business_type,message,status,reviewed_by,reviewed_at,created_at',
+      'id,user_id,status,created_at', 'id,user_id,status');
     if (!apps || apps.length === 0) { setBusinessApps([]); return Boolean(appsError); }
-    const userIds = [...new Set(apps.map((a) => a.user_id))];
+    const userIds = [...new Set((apps as unknown as { user_id: string }[]).map((a) => a.user_id))];
     const { data: profiles, error: profilesError } = await supabase
       .from('profiles')
       .select('id, username, full_name')
       .in('id', userIds);
     const profileMap = Object.fromEntries((profiles || []).map((profile) => [profile.id, profile]));
-    setBusinessApps(apps.map((app) => ({ ...app, applicant: profileMap[app.user_id] ?? null })) as typeof businessApps);
+    setBusinessApps((apps as unknown as LocalBusinessApplication[]).map((app) => ({ ...app, applicant: profileMap[app.user_id] ?? null })) as typeof businessApps);
     return Boolean(profilesError);
   }
 
@@ -598,12 +609,11 @@ export default function AdminPage() {
   }
 
   async function loadBugReports() {
-    const { data, error } = await supabase
-      .from('bug_reports')
-      .select('*, reporter:profiles(id, username, full_name, avatar_url)')
-      .order('created_at', { ascending: false })
-      .limit(200);
-    setBugReports((data ?? []) as BugReport[]);
+    const { data, error } = await runResilient((select) => supabase.from('bug_reports').select(select).order('created_at', { ascending: false }).limit(200),
+      'id,reporter_id,type,title,description,steps_to_reproduce,status,priority,admin_note,created_at,updated_at, reporter:profiles(id, username, full_name, avatar_url)',
+      'id,reporter_id,type,title,description,status,priority,created_at,updated_at',
+      'id,title,status,created_at');
+    setBugReports((data ?? []) as unknown as BugReport[]);
     return Boolean(error);
   }
 
@@ -642,11 +652,11 @@ export default function AdminPage() {
 
   async function loadPendingModeration() {
     const [jobRes, seekerRes] = await Promise.all([
-      supabase.from('jobs').select('*, poster:profiles(id, username, full_name, trust_level)').eq('moderation_status', 'pending').order('created_at', { ascending: false }).limit(200),
-      supabase.from('job_seeker_ads').select('*, user:profiles(id, username, full_name, trust_level)').eq('moderation_status', 'pending').order('created_at', { ascending: false }).limit(200),
+      supabase.from('jobs').select(`${jobColumns(true)}, poster:profiles(id, username, full_name)`).eq('moderation_status', 'pending').order('created_at', { ascending: false }).limit(200),
+      supabase.from('job_seeker_ads').select(`${seekerColumns(true)}, user:profiles(id, username, full_name)`).eq('moderation_status', 'pending').order('created_at', { ascending: false }).limit(200),
     ]);
-    setPendingJobs((jobRes.data || []) as JobAdmin[]);
-    setPendingSeekers((seekerRes.data || []) as SeekerAdmin[]);
+    setPendingJobs((jobRes.data || []) as unknown as JobAdmin[]);
+    setPendingSeekers((seekerRes.data || []) as unknown as SeekerAdmin[]);
     return Boolean(jobRes.error || seekerRes.error);
   }
 
@@ -1046,6 +1056,7 @@ export default function AdminPage() {
                   <StatCard icon={LayoutGrid} label="Nem törölt hirdetések" value={stats.listings} />
                   <StatCard icon={Gavel} label="Aktív aukciók" value={stats.auctions} color="text-[#7a1f2b]" />
                   <StatCard icon={Building2} label="Aktív helyi vállalkozások" value={stats.businesses} color="text-[#7a1f2b]" />
+                  <StatCard icon={Leaf} label="Termelők" value={stats.producers} color="text-[#7a1f2b]" />
                   <StatCard icon={Briefcase} label="Álláshirdetések" value={stats.jobs} color="text-[#7a1f2b]" />
                   <StatCard icon={UserSearch} label="Munkakeresők" value={stats.seekers} color="text-[#7a1f2b]" />
                   <StatCard icon={Flag} label="Függő bejelentések" value={stats.reports} color="text-[#7a1f2b]" />

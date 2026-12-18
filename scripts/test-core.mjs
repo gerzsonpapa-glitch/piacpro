@@ -1515,7 +1515,7 @@ check('vendég oldalak: nincs select(*), egy kereső, álláslista teljes széle
     assert.ok(!src.includes('.select("*, '), `${name}: select('*, ...) maradt`);
   }
   assert.ok(home.includes('Promise.allSettled') && home.includes('producerError'));
-  assert.ok(search.includes('CATEGORY_COLUMNS') && search.includes('PUBLIC_PROFILE_COLUMNS'));
+  assert.ok(search.includes('fetchCategoriesResilient') && search.includes('PUBLIC_PROFILE_COLUMNS'));
   assert.ok(search.includes('} catch {') && search.includes('A keresés most nem sikerült'));
   assert.ok(auctions.includes('Promise.allSettled') && auctions.includes('PUBLIC_PROFILE_COLUMNS'));
   assert.ok(jobs.includes('jobColumns(Boolean(user), withModeration)'));
@@ -1804,6 +1804,25 @@ check('PWA ikonok: szöveges SVG asset, nincs PNG 404', () => {
     const r = (vercel.redirects || []).find((x) => x.source === png);
     assert.ok(r && r.destination.endsWith('.svg'), `régi PNG URL átirányít: ${png}`);
   }
+});
+
+check('kategória + admin kör: resilient kategória, explicit admin oszlopok', () => {
+  const cats = readFileSync(join(root, 'src/lib/categories.ts'), 'utf8');
+  assert.ok(cats.includes('MINIMAL_CATEGORY_COLUMNS') && cats.includes('runResilient'));
+  for (const page of ['CreateListingPage.tsx', 'CreateAuctionPage.tsx', 'EditListingPage.tsx', 'SearchPage.tsx']) {
+    const body = readFileSync(join(root, 'src/pages', page), 'utf8');
+    assert.ok(body.includes('fetchCategoriesResilient'), `${page} resilient kategória`);
+    assert.ok(!body.includes("from('categories')"), `${page} nincs közvetlen categories lekérdezés`);
+  }
+  const admin = readFileSync(join(root, 'src/pages/AdminPage.tsx'), 'utf8');
+  assert.ok(!admin.includes("select('*')"), 'admin nincs select(*)');
+  assert.ok(admin.includes('producers:') && admin.includes('Termelők'));
+  assert.ok(admin.includes('Egyes admin adatok nem tölthetők be:'));
+  const dev = readFileSync(join(root, 'src/components/DeveloperModeBar.tsx'), 'utf8');
+  assert.ok(dev.includes('const go =') && dev.includes("go('/admin')"));
+  assert.ok(dev.includes('hidden sm:inline'));
+  const sql = readFileSync(join(root, 'supabase/migrations/20261218120000_categories_admin_guest_fix.sql'), 'utf8');
+  assert.ok(sql.includes('piacpro_categories_select'));
 });
 
 console.log(`\n${passed} teszt rendben.`);

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, useRef } from 'react';
 import { supabase } from '../lib/supabase';
 import { PUBLIC_AUCTION_COLUMNS, PUBLIC_LISTING_COLUMNS } from '../lib/listingColumns';
-import { CATEGORY_COLUMNS } from '../lib/publicColumns';
+import { fetchCategoriesResilient } from '../lib/categories';
 import { PUBLIC_PROFILE_COLUMNS } from '../lib/profileColumns';
 import { runResilient, CORE_LISTING_COLUMNS, CORE_PROFILE_COLUMNS, CORE_AUCTION_COLUMNS, MINIMAL_LISTING_COLUMNS } from '../lib/resilientQuery';
 import type { Listing, Category } from '../lib/types';
@@ -263,14 +263,10 @@ export default function SearchPage() {
   }, [search]);
 
   useEffect(() => {
-    supabase.from('categories').select(CATEGORY_COLUMNS).order('sort_order')
-      .then(({ data, error: catError }) => {
-        setCategories(catError ? [] : (data as unknown as Category[]) || []);
-        setCategoriesLoaded(true);
-      }, () => {
-        setCategories([]);
-        setCategoriesLoaded(true);
-      });
+    fetchCategoriesResilient().then((result) => {
+      setCategories(result.categories);
+      setCategoriesLoaded(true);
+    });
   }, []);
 
   useEffect(() => {
@@ -320,9 +316,9 @@ export default function SearchPage() {
     if (categorySlug) {
       let cats = categories;
       if (cats.length === 0) {
-        const { data, error: catError } = await supabase.from('categories').select(CATEGORY_COLUMNS).order('sort_order');
-        if (catError) throw catError;
-        cats = (data as unknown as Category[]) || [];
+        const result = await fetchCategoriesResilient();
+        if (result.error && result.categories.length === 0) throw new Error('categories');
+        cats = result.categories;
         if (seq !== requestSeq.current) return;
       }
       const cat = cats.find((c) => c.slug === categorySlug);

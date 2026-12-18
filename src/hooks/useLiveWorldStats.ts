@@ -79,12 +79,30 @@ export function useLiveWorldStatsPolling(pollMs = 5 * 60 * 1000, enabled = true)
         supabase.from('jobs').select('id, title, created_at').eq('status', 'active').order('created_at', { ascending: false }).limit(2),
       ]);
 
+      // Fallback: ha szűrőoszlop (listing_type/status) joga hiányzik,
+      // egyszerűbb számlálással próbáljuk újra, hogy ne maradjon „—”.
+      let listingsCount = listingsRes.error ? null : listingsRes.count;
+      let auctionsCount = auctionsRes.error ? null : auctionsRes.count;
+      let jobsCount = jobsRes.error ? null : jobsRes.count;
+      if (listingsCount === null) {
+        const retry = await supabase.from('listings').select('id', { count: 'exact', head: true }).eq('status', 'active');
+        if (!retry.error) listingsCount = retry.count;
+      }
+      if (auctionsCount === null) {
+        const retry = await supabase.from('auctions').select('id', { count: 'exact', head: true }).eq('status', 'active');
+        if (!retry.error) auctionsCount = retry.count;
+      }
+      if (jobsCount === null) {
+        const retry = await supabase.from('jobs').select('id', { count: 'exact', head: true });
+        if (!retry.error) jobsCount = retry.count;
+      }
+
       // Hibás részlekérdezés nem írja felül hamis 0-val az előző értéket,
       // és unavailable jelölést kap, hogy a felület ne állítson 0-t.
       setStats((prev) => ({
-        listings: listingsRes.error ? prev.listings : (listingsRes.count ?? 0),
-        auctions: auctionsRes.error ? prev.auctions : (auctionsRes.count ?? 0),
-        jobs: jobsRes.error ? prev.jobs : (jobsRes.count ?? 0),
+        listings: listingsCount === null ? prev.listings : listingsCount,
+        auctions: auctionsCount === null ? prev.auctions : auctionsCount,
+        jobs: jobsCount === null ? prev.jobs : jobsCount,
         donations: donationsRes.count ?? prev.donations,
         shops: shopsRes.count ?? prev.shops,
         producers: producersRes.count ?? prev.producers,
@@ -92,9 +110,9 @@ export function useLiveWorldStatsPolling(pollMs = 5 * 60 * 1000, enabled = true)
         jobsToday: jobsTodayRes.count ?? prev.jobsToday,
         loading: false,
         unavailable: {
-          listings: Boolean(listingsRes.error),
-          auctions: Boolean(auctionsRes.error),
-          jobs: Boolean(jobsRes.error),
+          listings: listingsCount === null,
+          auctions: auctionsCount === null,
+          jobs: jobsCount === null,
         },
       }));
 

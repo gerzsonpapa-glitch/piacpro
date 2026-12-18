@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
-import { CATEGORY_COLUMNS } from '../lib/publicColumns';
+import { fetchCategoriesResilient } from '../lib/categories';
 import { PUBLIC_LISTING_COLUMNS, fetchListingContact } from '../lib/listingColumns';
 import { useAuth } from '../contexts/AuthContext';
 import { useRouter } from '../lib/router';
@@ -81,9 +81,9 @@ export default function EditListingPage() {
 
     Promise.all([
       supabase.from('listings').select(PUBLIC_LISTING_COLUMNS).eq('id', id).maybeSingle(),
-      supabase.from('categories').select(CATEGORY_COLUMNS).order('sort_order'),
+      fetchCategoriesResilient(),
       fetchListingContact(supabase, id),
-    ]).then(([{ data: listingData, error: listingError }, { data: catData, error: catError }, { contact, error: contactError }]) => {
+    ]).then(([{ data: listingData, error: listingError }, { categories: catData, error: catError }, { contact, error: contactError }]) => {
       setCategoriesError(Boolean(catError));
       if (listingError || contactError) { setLoadError(true); setPageLoading(false); return; }
       if (!listingData || listingData.seller_id !== user.id) { setNotFound(true); setPageLoading(false); return; }

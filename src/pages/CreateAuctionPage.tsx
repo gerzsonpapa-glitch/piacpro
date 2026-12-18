@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
-import { CATEGORY_COLUMNS } from '../lib/publicColumns';
+import { fetchCategoriesResilient } from '../lib/categories';
 import { useAuth } from '../contexts/AuthContext';
 import { useRouter } from '../lib/router';
 import { useNotification } from '../contexts/NotificationContext';
@@ -41,9 +41,10 @@ export default function CreateAuctionPage() {
   useEffect(() => {
     if (authLoading) return;
     if (!user) { navigate('/login?next=/create-auction'); return; }
-    supabase.from('categories').select(CATEGORY_COLUMNS).order('sort_order')
-      .then(({ data, error }) => { setCategories(data || []); setCategoriesError(Boolean(error)); },
-        () => { setCategories([]); setCategoriesError(true); });
+    fetchCategoriesResilient().then((result) => {
+      setCategories(result.categories);
+      setCategoriesError(result.error);
+    });
   }, [user, authLoading]);
 
   async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
