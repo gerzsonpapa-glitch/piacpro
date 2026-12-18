@@ -2231,12 +2231,15 @@ checkAsync('chunk hiba: felismerés és újrapróbálás', async () => {
   assert.ok(app.includes('<ErrorBoundary fallback={null}>'), 'chat hiba nem dönti el oldalt');
 });
 
-check('fejléc gyorsgombok: lekerekített, nincs halvány keret/árnyék', () => {
+check('fejléc gyorsgombok: Üzenetek-stílus, aktív bordó fehér szöveggel', () => {
   const nav = readFileSync(join(root, 'src/components/world/HomeHeaderQuickNav.tsx'), 'utf8');
-  assert.ok(nav.includes("border: 'none'") && nav.includes('inset 0 0 0 1px'), 'inline keret/árnyék kikapcsolva globális szabály ellen');
-  assert.ok(!nav.includes('border-transparent') && !nav.includes('border-[#7a1f2b]/30'), 'nincs keret osztály');
-  assert.ok(nav.includes('rounded-[14px]') && nav.includes("borderRadius: '14px'"), 'láthatóan legömbölyített pill forma');
-  assert.ok(nav.includes('bg-[#fffaf0]') && !nav.includes('bg-transparent'), 'elefántcsont kitöltés mutatja a lekerekítést keret nélkül');
+  const css = readFileSync(join(root, 'src/index.css'), 'utf8');
+  assert.ok(nav.includes("border: 'none'") && nav.includes("borderRadius: '14px'"), 'Üzenetek gomb lekerekítése');
+  assert.ok(nav.includes("background: item.match ? '#7a1f2b' : '#fffaf0'"), 'aktív bordó, inaktív elefántcsont háttér');
+  assert.ok(nav.includes("color: item.match ? '#ffffff' : '#211d1a'"), 'aktív fehér, inaktív sötét szöveg');
+  assert.ok(nav.includes('px-3 py-2') && nav.includes('text-sm font-semibold') && nav.includes('h-5 w-5'), 'Üzenetek gomb mérete és ikonmérete');
+  assert.ok(!nav.includes('bg-[#7a1f2b]/10'), 'nincs halvány aktív háttér');
+  assert.ok(css.includes('header .home-header-quick-nav__btn[aria-current="page"]{background:#7a1f2b!important;color:#fff!important'), 'globális szabály sem halványítja az aktív gombot');
 });
 
 check('PiacPro logó: erős prémium kontraszt, nem halvány', () => {
