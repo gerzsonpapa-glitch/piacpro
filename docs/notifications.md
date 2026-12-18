@@ -1,6 +1,6 @@
 # PiacPro — e-mail és push értesítések (terv + beállítás)
 
-Utolsó frissítés: 2026-12-17. Belső dokumentum, nem nyilvános oldal.
+Utolsó frissítés: 2026-12-18. Belső dokumentum, nem nyilvános oldal.
 Állapot: **előkészítve, nem éles.** E-mailt és push értesítést jelenleg
 nem küldünk; a felületen ez így is szerepel („Előkészítés: e-mailt még
 nem küldünk"). A `[KITÖLTENDŐ]` / `[MEGERŐSÍTENDŐ]` pontok Vörös
@@ -13,9 +13,9 @@ döntését igénylik.
 | `saved_searches`, `price_alerts` táblák | Migráció kész (`20261217170000_community_expansions.sql`), kliens localStorage + best-effort szinkron. Csak alkalmazáson belüli jelzés van. |
 | `notification_preferences` | Megvan: kategóriák (`saved_search`, `price_drop`, `messages`, `community`) + `email_digest` (`off`/`daily`/`weekly`, alap: `off`). Kliens: localStorage + upsert (`NotificationsPanel`, `ProfileOverview`). |
 | Alkalmazáson belüli értesítés | `NotificationContext`: Supabase Realtime (üzenet, közösségi hirdetés) → toast, amíg az oldal nyitva van. |
-| Outbox + push-feliratkozás + hozzájárulás-bélyeg | Új migráció: `20261217200000_notification_outbox_push.sql` — **nem futott még**, jóváhagyással futtatható. |
+| Outbox + push-feliratkozás + hozzájárulás-bélyeg | Migráció: `20261217200000_notification_outbox_push.sql` — **lefutott 2026-12-17-én**, táblák/RLS/trigger ellenőrizve. |
 | Küldő | Új Edge Function váz: `supabase/functions/notification-sender/` — **nincs telepítve/beállítva**. Env nélkül, helykitöltő/hibás env értékkel vagy a nem valós support címmel biztonságosan no-op: sort sem foglal le. |
-| Service worker / böngésző-push kliens | **Nincs.** Manifest van, service worker nincs (operations.md 8. pont). Push kliensoldal külön kör. |
+| Service worker / böngésző-push kliens | **Előkészítve, alapból kikapcsolva:** `public/sw.js` (csak push, cache/fetch-kezelő nélkül) + `src/lib/pushClient.ts`. Regisztráció és engedélykérés csak felhasználói kattintásra, `VITE_VAPID_PUBLIC_KEY` nélkül be sem kapcsolható; a felület őszintén „előkészítés” állapotot mutat. |
 | Esemény → outbox illesztés (digest job) | **Nincs.** Senki nem állít még sorba értesítést; lásd 5. pont. |
 
 ## 2. Architektúra
@@ -135,10 +135,11 @@ annak küldője továbbra is [MEGERŐSÍTENDŐ] az Adatvédelemben.
   biztonságos, utána jöjjön, ami megtölti. Illesztésnél figyelni:
   saját hirdetésről ne menjen értesítés, mennyiségi korlát
   felhasználónként, `last_notified_at` frissítése.
-- **Push kliensoldal:** service worker (frissítési stratégiával együtt,
-  operations.md 8. pont), engedélykérés csak felhasználói kattintásra,
-  feliratkozás mentése `push_subscriptions`-ba, `push_enabled`
-  bekapcsolása a beállításokban, iOS-en csak telepített PWA-ból működik.
+- **Push élesítés:** VAPID kulcspár generálása, privát kulcs Supabase
+  Secretsbe, nyilvános kulcs `VITE_VAPID_PUBLIC_KEY` envbe, küldő
+  telepítése és tesztküldés saját eszközre. A kliensoldal kész
+  (kattintásra engedély, feliratkozás mentése, `push_enabled`),
+  iOS-en csak telepített PWA-ból működik.
 - **Leiratkozó végpont** e-mailhez (aláírt token, bejelentkezés nélkül).
 - **Takarítás:** `sent`/`skipped` outbox-sorok törlése pl. 90 nap után;
   visszavont push-feliratkozások törlése. [KITÖLTENDŐ: megőrzési idő az

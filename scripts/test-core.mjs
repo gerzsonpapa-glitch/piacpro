@@ -681,16 +681,19 @@ check('robots/sitemap/jogi oldal konzisztencia (fájlszinten)', () => {
   // Nem valós support postafiók nem szerepelhet kapcsolatként.
   assert.ok(!rules.includes('mailto:support@piacpro.hu'));
   assert.ok(!rules.includes('support@piacpro.hu'));
-  assert.ok(rules.includes('[KITÖLTENDŐ'));
-  assert.ok(rules.includes('Vörös Gergely'));
-  assert.ok(rules.includes('2517 Kesztölc, Széchenyi István 30'));
+  // Jogi adatok egyetlen forrása: src/lib/legalOperator.ts.
+  const legal = readFileSync(join(root, 'src/lib/legalOperator.ts'), 'utf8');
+  assert.ok(rules.includes("from '../lib/legalOperator'"));
+  assert.ok(legal.includes('[KITÖLTENDŐ'));
+  assert.ok(legal.includes('Vörös Gergely'));
+  assert.ok(legal.includes('2517 Kesztölc, Széchenyi István 30'));
   // A hiányzó jogi adatok egyenként, jól láthatóan kitöltendők maradnak;
   // kitalált adószám/telefon/hatálybalépés/support cím nem kerülhet be.
   for (const label of ['Adószám', 'Ügyfélszolgálat', 'Telefon', 'Hatálybalépés']) {
-    assert.ok(rules.includes(`label: '${label}'`), `jogi sor hiányzik: ${label}`);
+    assert.ok(legal.includes(`label: '${label}'`), `jogi sor hiányzik: ${label}`);
   }
-  assert.ok((rules.match(/\[KITÖLTENDŐ/g) ?? []).length >= 4, 'legalább 4 kitöltendő jogi mező');
-  assert.ok(rules.includes("label: 'Levelezési cím'"), 'cím csak levelezési címként szerepeljen');
+  assert.ok((legal.match(/\[KITÖLTENDŐ/g) ?? []).length >= 4, 'legalább 4 kitöltendő jogi mező');
+  assert.ok(legal.includes("label: 'Levelezési cím'"), 'cím csak levelezési címként szerepeljen');
   const indexHtml = readFileSync(join(root, 'index.html'), 'utf8');
   assert.ok(!indexHtml.includes('"email": "support@piacpro.hu"'), 'strukturált adatban sincs nem valós support cím');
 });
@@ -1852,6 +1855,33 @@ check('termelői folyamat: jóváhagyás utáni következő lépés mindenhol eg
   const footer = readFileSync(join(root, 'src/components/Footer.tsx'), 'utf8');
   assert.ok(footer.includes('jóváhagyás után ugyanazon az oldalon (/producers/apply)'), 'GYIK helyes sorrend: kérelem, jóváhagyás, profil');
   assert.ok(!footer.includes('Jóváhagyás után saját termelői profilod lesz'), 'GYIK nem ígér automatikus profilt');
+});
+
+check('jogi helyőrzők + push előkészítés + mobil tesztlista', () => {
+  // Jogi adatok egyetlen forrásból, kitalált adat nélkül.
+  const legal = readFileSync(join(root, 'src/lib/legalOperator.ts'), 'utf8');
+  assert.ok(legal.includes('Vörös Gergely') && legal.includes('2517 Kesztölc, Széchenyi István 30'));
+  assert.ok(legal.includes('[KITÖLTENDŐ') && legal.includes('[MEGERŐSÍTENDŐ'));
+  assert.ok(!legal.includes('support@piacpro.hu'), 'nem valós postafiók nem szerepel');
+  const rules = readFileSync(join(root, 'src/pages/RulesPage.tsx'), 'utf8');
+  assert.ok(rules.includes("from '../lib/legalOperator'"), 'szabályzat a közös jogi forrásból olvas');
+  assert.ok(!rules.includes('OPERATOR_PLACEHOLDERS'), 'nincs duplikált üzemeltetői lista');
+  assert.ok(!rules.includes('support@piacpro.hu'));
+  // Push: csak kattintásra, VAPID nélkül nem kapcsolható, SW cache nélkül.
+  const push = readFileSync(join(root, 'src/lib/pushClient.ts'), 'utf8');
+  assert.ok(push.includes('VITE_VAPID_PUBLIC_KEY') && push.includes('not-configured'));
+  assert.ok(push.includes('requestPermission') && push.includes("from('push_subscriptions')"));
+  assert.ok(!push.includes('VAPID_PRIVATE'), 'privát kulcs kliensben sosem');
+  const sw = readFileSync(join(root, 'public/sw.js'), 'utf8');
+  assert.ok(sw.includes("addEventListener('push'") && sw.includes('safeInternalPath'));
+  assert.ok(!sw.includes("addEventListener('fetch'"), 'SW nem cache-el, elavult oldal nem ragad be');
+  const panel = readFileSync(join(root, 'src/components/NotificationsPanel.tsx'), 'utf8');
+  assert.ok(panel.includes('pushReadiness') && panel.includes('Előkészítés: push értesítést még nem küldünk'));
+  assert.ok(panel.includes('min-h-11'), 'push kapcsoló mobil érintőfelület');
+  // Mobil bejelentkezett teszt előkészítés két fiókkal.
+  const mobile = readFileSync(join(root, 'docs/mobile-logged-in-test.md'), 'utf8');
+  assert.ok(mobile.includes('390') && mobile.includes('Tesztfiók A és B'));
+  assert.ok(mobile.includes('TESZT') && mobile.includes('Jelszót'));
 });
 
 console.log(`\n${passed} teszt rendben.`);

@@ -13,6 +13,7 @@ import { formatPrice } from '../lib/utils';
 import { useRouter } from '../lib/router';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
+import { disablePush, enablePush, pushReadiness } from '../lib/pushClient';
 
 const BURGUNDY = '#7a1f2b';
 const INK = '#211d1a';
@@ -58,6 +59,8 @@ export default function NotificationsPanel() {
   const [alerts, setAlerts] = useState<PriceAlert[]>([]);
   const [message, setMessage] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushOn, setPushOn] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
 
   function refresh() {
@@ -79,12 +82,22 @@ export default function NotificationsPanel() {
   useEffect(() => {
     if (!open) return;
     refresh();
+    if (user) {
+      supabase
+        .from('notification_preferences')
+        .select('push_enabled')
+        .eq('user_id', user.id)
+        .maybeSingle()
+        .then(({ data }) => setPushOn(Boolean(data?.push_enabled)), () => undefined);
+    } else {
+      setPushOn(false);
+    }
     setMessage('');
     closeRef.current?.focus();
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [open]);
+  }, [open, user]);
 
   async function updatePrefs(next: NotificationPrefs) {
     setPrefs(next);
@@ -173,6 +186,15 @@ export default function NotificationsPanel() {
       setMessage('A művelet nem sikerült. Ellenőrizd a kapcsolatot, és próbáld újra.');
     }
     setBusyId(null);
+  }
+
+  async function handlePushToggle() {
+    if (pushBusy || !user) return;
+    setPushBusy(true);
+    const result = pushOn ? await disablePush(user.id) : await enablePush(user.id);
+    if (result.ok) setPushOn(!pushOn);
+    setMessage(result.message);
+    setPushBusy(false);
   }
 
   // Csak az aktív jelzések számítanak: kikapcsolt keresés/figyelés nem növeli a számot.
@@ -266,6 +288,36 @@ export default function NotificationsPanel() {
                 <option value="daily">Naponta egyszer</option>
                 <option value="weekly">Hetente egyszer</option>
               </select>
+            </div>
+
+            <div className="rounded-2xl px-4 py-3" style={{ background: CREAM, border: `1px solid ${LINE}` }}>
+              <span className="block text-sm font-bold">Push értesítés ezen az eszközön</span>
+              <span className="mb-2 block text-xs" style={{ color: MUTED }}>
+                {!user
+                  ? 'Push értesítéshez jelentkezz be. Engedélyt csak a bekapcsolás gombra kattintva kérünk.'
+                  : pushReadiness() === 'unsupported'
+                    ? 'Ez a böngésző nem támogatja a push értesítést. iPhone-on a PiacPrót előbb add hozzá a kezdőképernyőhöz.'
+                    : pushReadiness() === 'not-configured'
+                      ? 'Előkészítés: push értesítést még nem küldünk, ezért egyelőre nem kapcsolható be.'
+                      : pushReadiness() === 'denied'
+                        ? 'Az értesítések le vannak tiltva ebben a böngészőben. A böngésző beállításaiban engedélyezheted újra.'
+                        : 'Csak akkor küldünk, ha itt bekapcsolod, és a böngészőben is engedélyezed. Reklámot sosem küldünk.'}
+              </span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={pushOn}
+                aria-label={`Push értesítés ${pushOn ? 'kikapcsolása' : 'bekapcsolása'}`}
+                disabled={!user || pushBusy || (!pushOn && pushReadiness() !== 'ready')}
+                onClick={() => void handlePushToggle()}
+                className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2 text-left disabled:opacity-50"
+                style={{ background: '#fffdf8', border: `1px solid ${LINE}`, color: INK }}
+              >
+                <span className="min-w-0 flex-1 text-sm font-semibold">
+                  {pushBusy ? 'Folyamatban…' : pushOn ? 'Bekapcsolva' : 'Kikapcsolva'}
+                </span>
+                <Switch on={pushOn} />
+              </button>
             </div>
           </div>
 

@@ -6,6 +6,7 @@ import {
   BadgeCheck, Megaphone, Lightbulb, Eye, Info
 } from 'lucide-react';
 import { useSEO, SEO_PAGES } from '../lib/seo';
+import { OPERATOR_FIELDS, LEGAL_CONFIRMATIONS } from '../lib/legalOperator';
 
 const sections = [
   {
@@ -193,9 +194,9 @@ const privacySections = [
     'Vercel — a weboldal tárhelye és kiszolgálása (hosting). A biztonságos működéshez technikai naplók (például IP-cím, böngészőtípus) keletkezhetnek nála.',
     'Supabase — adatbázis, bejelentkezés, képtárolás és szerveroldali funkciók. A fiók-, hirdetés-, kép- és üzenetadatok itt tárolódnak.',
     'Rackhost — a piacpro.hu domain és a DNS szolgáltatója; felhasználói tartalmat nem tárol.',
-    'OpenAI — csak akkor, ha az AI hirdetéssegítőt használod: a feltöltött kép és a rövid leírás kerül át hozzá javaslat (cím, leírás, kategória, ár) készítéséhez. [MEGERŐSÍTENDŐ: élesben ez a szolgáltató van-e beállítva]',
+    LEGAL_CONFIRMATIONS.aiProvider,
     'A betűtípust a Google Fonts szolgáltatásból töltjük be, ezért a böngésződ közvetlenül a Google-től kéri le; az IP-címed technikailag látható számára.',
-    '[MEGERŐSÍTENDŐ: a rendszer-e-mailek (regisztráció megerősítése, jelszó-visszaállítás) küldője — a Supabase alapértelmezett küldése vagy külön e-mail-szolgáltató]',
+    LEGAL_CONFIRMATIONS.systemEmailSender,
     'Adataidat nem adjuk el, és reklámcélú profilalkotásra nem használjuk.',
   ]},
   { icon: Eye, title: 'Sütik és helyi tárolás', color: 'text-[#7a1f2b]', items: [
@@ -209,7 +210,7 @@ const privacySections = [
     'E-mail összefoglalót és böngésző-push értesítést jelenleg nem küldünk. Ha a Profil oldalon e-mail összefoglalót kapcsolsz be, azzal előzetesen hozzájárulsz ahhoz, hogy a szolgáltatás indulásától a választott gyakorisággal (naponta vagy hetente) értesítést küldjünk a mentett kereséseidről, árfigyeléseidről és üzeneteidről — a bekapcsolás időpontját rögzítjük.',
     'A hozzájárulásodat bármikor visszavonhatod a Profil oldalon; kikapcsolás után nem küldünk e-mail vagy push értesítést. A rendszerüzenetek (például regisztráció megerősítése, jelszó-visszaállítás) ettől függetlenül érkeznek, mert azok a fiók működéséhez szükségesek.',
     'Push értesítés csak akkor működhet, ha azt külön bekapcsolod, és a böngésződben is engedélyezed; ilyenkor az eszközöd push-feliratkozása (a böngésző által adott végpont és titkosítási kulcsok) tárolódik nálunk, amíg ki nem kapcsolod vagy a feliratkozás le nem jár.',
-    '[MEGERŐSÍTENDŐ: az e-mail/push küldő szolgáltató neve — indulás előtt itt nevesítjük adatfeldolgozóként, és a „jelenleg nem küldünk” mondatot is ekkor cseréljük]',
+    LEGAL_CONFIRMATIONS.notificationSender,
   ]},
   { icon: Mail, title: 'Jogaid és kapcsolat', color: 'text-[#7a1f2b]', items: [
     'Kérheted adataidhoz való hozzáférést, azok helyesbítését, törlését vagy kezelésének korlátozását, tiltakozhatsz bizonyos adatkezelések ellen, és kérheted adataid hordozhatóságát.',
@@ -219,21 +220,8 @@ const privacySections = [
   ]},
 ];
 
-// Üzemeltetői adatok: Vörös által megadva 2026-12-17-én.
-// A még hiányzó sorok szándékosan, jól láthatóan kitöltendőként
-// szerepelnek — kitalált adat nem kerülhet ide.
-const OPERATOR_PLACEHOLDERS: { label: string; value: string }[] = [
-  { label: 'Üzemeltető neve', value: 'Vörös Gergely' },
-  // Csak levelezési címként írjuk ki: székhelyként nincs megerősítve.
-  { label: 'Levelezési cím', value: '2517 Kesztölc, Széchenyi István 30' },
-  { label: 'Adószám', value: '[KITÖLTENDŐ; cég esetén a cégjegyzékszám is]' },
-  {
-    label: 'Ügyfélszolgálat',
-    value: '[KITÖLTENDŐ: működő, rendszeresen olvasott postafiók — jelenleg nincs ilyen cím, ezért nem írunk ki e-mail-címet]',
-  },
-  { label: 'Telefon', value: '[KITÖLTENDŐ, vagy törlendő, ha nincs nyilvános telefonszám]' },
-  { label: 'Hatálybalépés', value: '[KITÖLTENDŐ: a szabályzat és a tájékoztató hatálybalépésének dátuma]' },
-];
+// Üzemeltetői adatok és megerősítendő pontok: src/lib/legalOperator.ts
+// (egyetlen forrás; kitalált adat nem kerülhet bele).
 
 function renderItem(item: string) {
   return item;
@@ -357,7 +345,7 @@ export default function RulesPage() {
           adat még nincs véglegesítve — kitalált adatot nem írunk ki helyette.
         </p>
         <dl className="mt-4 space-y-2.5">
-          {OPERATOR_PLACEHOLDERS.map((item) => (
+          {OPERATOR_FIELDS.map((item) => (
             <div key={item.label} className="flex flex-col gap-0.5 text-sm leading-relaxed sm:flex-row sm:gap-3">
               <dt className="font-medium text-zinc-300 sm:w-48 sm:flex-shrink-0">{item.label}</dt>
               <dd className="text-zinc-400">{renderItem(item.value)}</dd>
