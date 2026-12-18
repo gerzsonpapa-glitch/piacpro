@@ -2233,10 +2233,16 @@ checkAsync('chunk hiba: felismerés és újrapróbálás', async () => {
 
 check('fejléc gyorsgombok: lekerekített, nincs halvány keret/árnyék', () => {
   const nav = readFileSync(join(root, 'src/components/world/HomeHeaderQuickNav.tsx'), 'utf8');
-  assert.ok(nav.includes("border: 'none'") && nav.includes("boxShadow: 'none'"), 'inline keret/árnyék kikapcsolva globális szabály ellen');
+  assert.ok(nav.includes("border: 'none'") && nav.includes('inset 0 0 0 1px'), 'inline keret/árnyék kikapcsolva globális szabály ellen');
   assert.ok(!nav.includes('border-transparent') && !nav.includes('border-[#7a1f2b]/30'), 'nincs keret osztály');
-  assert.ok(nav.includes('rounded-full') && nav.includes("borderRadius: '9999px'"), 'láthatóan legömbölyített pill forma');
-  assert.ok(nav.includes('bg-[#fffdf8]') && !nav.includes('bg-transparent'), 'elefántcsont kitöltés mutatja a lekerekítést keret nélkül');
+  assert.ok(nav.includes('rounded-[14px]') && nav.includes("borderRadius: '14px'"), 'láthatóan legömbölyített pill forma');
+  assert.ok(nav.includes('bg-[#fffaf0]') && !nav.includes('bg-transparent'), 'elefántcsont kitöltés mutatja a lekerekítést keret nélkül');
+});
+
+check('PiacPro logó: erős prémium kontraszt, nem halvány', () => {
+  const logo = readFileSync(join(root, 'src/components/PiacLogo.tsx'), 'utf8');
+  assert.ok(logo.includes('contrast(1.22)') && logo.includes('saturate(1.16)'), 'kontraszt és szín erősítve');
+  assert.ok(logo.includes('drop-shadow(0 1px 1px'), 'finom prémium árnyék');
 });
 
 console.log(`\n${passed} teszt rendben.`);

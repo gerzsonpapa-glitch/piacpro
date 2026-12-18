@@ -155,7 +155,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 {isHome && (
                   <button
                     type="submit"
-                    className="piac-btn-burgundy absolute right-1.5 sm:right-2 top-1/2 min-h-[44px] -translate-y-1/2 px-4 rounded-full flex items-center justify-center text-white font-bold text-sm transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2"
+                    className="piac-btn-burgundy absolute right-1.5 sm:right-2 top-1/2 min-h-[44px] -translate-y-1/2 px-4 rounded-[14px] flex items-center justify-center text-white font-bold text-sm transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2"
                     style={{ background: '#7a1f2b' }}
                     aria-label="Keresés"
                   >
@@ -174,8 +174,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <>
                 <button type="button" onClick={() => navigate(user ? '/messages' : '/login')}
                   aria-label={unreadCount > 0 ? `Üzenetek, ${unreadCount} olvasatlan` : 'Üzenetek'}
-                  className="relative hidden min-h-[44px] shrink-0 whitespace-nowrap md:inline-flex items-center gap-2 rounded-xl text-sm font-semibold px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]"
-                  style={{ color: '#211d1a', background: 'transparent' }}>
+                  className="relative hidden min-h-[44px] shrink-0 whitespace-nowrap md:inline-flex items-center gap-2 rounded-[14px] text-sm font-semibold px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]"
+                  style={{ color: '#211d1a', background: '#fffaf0', boxShadow: 'inset 0 0 0 1px rgba(227,213,189,0.55)' }}>
                   <Mail aria-hidden="true" className="w-5 h-5" style={{ color: '#7a1f2b' }} /> Üzenetek
                   {unreadCount > 0 && (
                     <span aria-hidden="true" className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-black text-white">
@@ -184,7 +184,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                   )}
                 </button>
                 <button type="button" onClick={() => navigate('/create')}
-                  className="piac-btn-burgundy hidden min-h-[44px] shrink-0 whitespace-nowrap sm:inline-flex items-center gap-1.5 rounded-full px-5 py-2.5 text-sm font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2"
+                  className="piac-btn-burgundy hidden min-h-[44px] shrink-0 whitespace-nowrap sm:inline-flex items-center gap-1.5 rounded-[14px] px-5 py-2.5 text-sm font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2"
                   style={{ background: '#7a1f2b' }}>
                   <Plus aria-hidden="true" className="w-4 h-4" /> Hirdetés feladása
                 </button>

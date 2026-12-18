@@ -47,11 +47,11 @@ export default function HomeHeaderQuickNav({ compact = false }: { compact?: bool
             title={item.label}
             aria-label={'badge' in item && item.badge ? `${item.label}, ${item.badge} olvasatlan` : item.label}
             aria-current={item.match ? 'page' : undefined}
-            style={{ border: 'none', borderRadius: '9999px', boxShadow: 'none', outline: 'none', backdropFilter: 'none', WebkitBackdropFilter: 'none' }}
-            className={`${compact && item.path === '/messages' ? 'md:hidden ' : ''}${compact && item.path === '/create' ? 'sm:hidden ' : ''}home-header-quick-nav__btn flex min-h-[44px] shrink-0 items-center gap-2 border-0 px-3 py-1.5 shadow-none xl:px-3.5 xl:text-[13px] rounded-full text-[11px] font-semibold whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] ${
+            style={{ border: 'none', borderRadius: '14px', boxShadow: 'inset 0 0 0 1px rgba(227,213,189,0.55), 0 1px 2px rgba(90,60,30,0.06)', outline: 'none', backdropFilter: 'none', WebkitBackdropFilter: 'none' }}
+            className={`${compact && item.path === '/messages' ? 'md:hidden ' : ''}${compact && item.path === '/create' ? 'sm:hidden ' : ''}home-header-quick-nav__btn flex min-h-[44px] shrink-0 items-center gap-2 border-0 px-3 py-1.5 shadow-none xl:px-3.5 xl:text-[13px] rounded-[14px] text-[11px] font-semibold whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] ${
               item.match
                 ? 'bg-[#7a1f2b]/10 text-[#7a1f2b]'
-                : 'bg-[#fffdf8] text-[#4a4239] hover:text-[#7a1f2b] hover:bg-[#f3e7cf]'
+                : 'bg-[#fffaf0] text-[#4a4239] hover:text-[#7a1f2b] hover:bg-[#f3e7cf]'
             }`}
           >
             <Icon aria-hidden="true" strokeWidth={2} className="h-4 w-4 flex-shrink-0" style={{ filter: 'none' }} />
