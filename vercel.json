@@ -19,6 +19,26 @@
       "source": "/ai-assistant",
       "destination": "/",
       "permanent": false
+    },
+    {
+      "source": "/icon-192.png",
+      "destination": "/icon-192.svg",
+      "permanent": false
+    },
+    {
+      "source": "/icon-512.png",
+      "destination": "/icon-512.svg",
+      "permanent": false
+    },
+    {
+      "source": "/icon-maskable-512.png",
+      "destination": "/icon-maskable-512.svg",
+      "permanent": false
+    },
+    {
+      "source": "/apple-touch-icon.png",
+      "destination": "/apple-touch-icon.svg",
+      "permanent": false
     }
   ],
   "rewrites": [
