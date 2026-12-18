@@ -1,8 +1,29 @@
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 
+// Build-jelölő: minden deploy egyedi azonosítót kap, így az élő HTML
+// <meta name="piac-build"> értékéből azonnal látszik, hogy a legújabb
+// bundle fut-e, vagy egy régi deployment maradt kint (2026-12-18-i
+// verzióeltérés diagnosztikája). Vercelen a commit SHA is belekerül.
+const buildId = `${new Date().toISOString()}${process.env.VERCEL_GIT_COMMIT_SHA ? `@${process.env.VERCEL_GIT_COMMIT_SHA.slice(0, 12)}` : ''}`;
+
+function piacBuildMarker(): Plugin {
+  return {
+    name: 'piac-build-marker',
+    transformIndexHtml(html) {
+      return html.replace(
+        '<meta charset="UTF-8" />',
+        `<meta charset="UTF-8" />\n    <meta name="piac-build" content="${buildId}" />`,
+      );
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), piacBuildMarker()],
+  define: {
+    __PIAC_BUILD_ID__: JSON.stringify(buildId),
+  },
   optimizeDeps: {
     exclude: ['lucide-react'],
   },

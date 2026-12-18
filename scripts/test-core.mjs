@@ -5,7 +5,7 @@
  * ideiglenes fájlba, így régebbi Node-on is fut.
  */
 import assert from 'node:assert/strict';
-import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, statSync as fsStatSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -1603,5 +1603,42 @@ check('vendég minimal fokozat: join nélküli fallback, egy kereső, teljes sz�
   const layout = readFileSync(join(root,'src/components/Layout.tsx'),'utf8');
   assert.ok(layout.includes("'/admin'"));
 });
+
+check('deploy integritás: minden relatív import feloldható, build-jelölő és cache-fejlécek', () => {
+  // 2026-12-18: a push kihagyta az untracked src/components/profile/
+  // könyvtárat, ezért a Vercel build import-hibával elhalt és régi
+  // deployment maradt élőben. Ez a teszt a fájlszintű előfeltételt őrzi;
+  // a push útvonallistájának az untracked könyvtárakat fájlokra kell
+  // bontania (git status --porcelain -uall), különben ugyanez ismétlődik.
+  const existsSync = (f) => { try { return fsStatSync(f).isFile(); } catch { return false; } };
+  const walk = (dir) => readdirSync(join(root, dir), { withFileTypes: true })
+    .flatMap((e) => e.isDirectory() ? walk(`${dir}/${e.name}`) : [`${dir}/${e.name}`]);
+  const files = walk('src').filter((f) => /\.(ts|tsx)$/.test(f));
+  assert.ok(files.includes('src/components/profile/ProfileOverview.tsx'));
+  for (const file of files) {
+    const text = readFileSync(join(root, file), 'utf8');
+    for (const m of text.matchAll(/from\s+['"](\.[^'"]+)['"]|import\(['"](\.[^'"]+)['"]\)/g)) {
+      const spec = m[1] || m[2];
+      const base = join(root, dirname(file), spec);
+      const ok = ['', '.ts', '.tsx', '.js', '.jsx', '.css', '.json']
+        .some((ext) => existsSync(base + ext))
+        || ['.ts', '.tsx'].some((ext) => existsSync(join(base, `index${ext}`)));
+      assert.ok(ok, `${file} -> ${spec} nem oldható fel`);
+    }
+  }
+  const vercel = JSON.parse(readFileSync(join(root, 'vercel.json'), 'utf8'));
+  const sitemap = vercel.redirects.find((r) => r.source === '/sitemap.xml');
+  assert.ok(sitemap.destination.includes('yvlaygufbdtvxvpqchon.supabase.co'), 'sitemap élő Supabase-ref');
+  for (const src of ['/', '/index.html']) {
+    const h = vercel.headers.find((x) => x.source === src);
+    assert.ok(h && h.headers.some((x) => x.key === 'Cache-Control' && x.value.includes('no-cache')), `${src} no-cache`);
+  }
+  const assets = vercel.headers.find((x) => x.source === '/assets/(.*)');
+  assert.ok(assets.headers.some((x) => x.value.includes('immutable')), 'hash-elt asset immutable marad');
+  const vite = readFileSync(join(root, 'vite.config.ts'), 'utf8');
+  assert.ok(vite.includes('piac-build') && vite.includes('__PIAC_BUILD_ID__'));
+  assert.ok(readFileSync(join(root, 'src/main.tsx'), 'utf8').includes('__PIAC_BUILD__'));
+});
+
 
 console.log(`\n${passed} teszt rendben.`);
