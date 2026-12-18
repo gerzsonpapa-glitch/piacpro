@@ -26,6 +26,8 @@ export interface ListingPublishInput {
   negotiable: boolean;
   deliveryOptions: string[];
   listingType: string;
+  /** Automatikus figyelő döntése: 'pending' = moderálásig nem nyilvános. */
+  moderationStatus?: 'active' | 'pending';
 }
 
 type Payload = Record<string, unknown>;
@@ -132,7 +134,7 @@ function basePayload(input: ListingPublishInput): Payload {
     delivery_options: input.deliveryOptions,
     listing_type: input.listingType,
     status: 'active',
-    moderation_status: 'active',
+    moderation_status: input.moderationStatus ?? 'active',
     currency: 'HUF',
   };
 }
@@ -159,7 +161,9 @@ export function listingPayloadVariants(input: ListingPublishInput): Payload[] {
   };
   const minimal: Payload = { ...base };
   delete minimal.status;
-  delete minimal.moderation_status;
+  // Visszatartott (pending) hirdetésnél a moderation_status sosem
+  // hagyható el, különben az adatbázis alapértéke nyilvánossá tenné.
+  if (input.moderationStatus !== 'pending') delete minimal.moderation_status;
   delete minimal.currency;
   return [withCoords, withLatitude, base, minimal];
 }
@@ -257,6 +261,8 @@ export async function publishListing(
       lastError = error;
       const column = errorColumn(error);
       if (isSchemaError(error) && column && column in payload && OPTIONAL_COLUMNS.has(column)) {
+        // Visszatartott hirdetést nem teszünk közzé moderációs mező nélkül.
+        if (column === 'moderation_status' && input.moderationStatus === 'pending') return { id: input.id, error };
         delete payload[column];
         continue;
       }
@@ -276,6 +282,7 @@ export async function publishListing(
           continue;
         }
         if (column && OPTIONAL_COLUMNS.has(column) && column in payload) {
+          if (column === 'moderation_status' && input.moderationStatus === 'pending') return { id: input.id, error };
           delete payload[column];
           continue;
         }

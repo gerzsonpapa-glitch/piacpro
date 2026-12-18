@@ -13,6 +13,8 @@ import { listingRequirements, missingListingRequirements } from '../lib/listingR
 import { IMAGE_ACCEPT, VIDEO_ACCEPT, imageExtension, validateImageFiles, validateVideoFile, videoExtension } from '../lib/uploadValidation';
 import { Upload, X, MapPin, Tag, FileText, Phone, Mail, Save, Truck, Package, Handshake, Video, Play } from 'lucide-react';
 import PiacLogo from '../components/PiacLogo';
+import { assessListingRisk } from '../lib/listingRisk';
+import { canModerate } from '../lib/roles';
 
 const DELIVERY_OPTIONS = [
   {
@@ -47,7 +49,7 @@ const conditions = [
 ];
 
 export default function EditListingPage() {
-  const { user, loading: authLoading } = useAuth();
+  const { user, profile, loading: authLoading } = useAuth();
   const { params, navigate } = useRouter();
   const id = params.id;
 
@@ -210,7 +212,19 @@ export default function EditListingPage() {
     try {
 
     const settlement = findSettlement(locationCity.trim());
+    const { data: recent } = await supabase.from('listings')
+      .select('id,title,description,price,created_at,status')
+      .eq('seller_id', user.id).neq('status', 'deleted')
+      .order('created_at', { ascending: false }).limit(50);
+    const risk = assessListingRisk({
+      title, description, price: priceValue, listingType: listing.listing_type,
+      imageCount: imageUrls.length, accountCreatedAt: user.created_at,
+      accountVerified: profile?.verified, accountTotalSales: profile?.total_sales,
+      accountTotalReviews: profile?.total_reviews, trustedRole: canModerate(profile),
+      recentListings: (recent || []) as never[], excludeListingId: listing.id,
+    });
     const payload: Record<string, unknown> = {
+        ...(risk.holdForReview ? { moderation_status: 'pending' } : {}),
         title: title.trim(),
         description: description.trim(),
         price: priceValue,
@@ -241,6 +255,9 @@ export default function EditListingPage() {
 
     if (updateError) {
       setError('Hiba a mentés során. Kérjük, próbáld újra.');
+    } else if (risk.holdForReview) {
+      setError('Mentve, de a figyelőrendszer gyanús jeleket talált, ezért a hirdetés jóváhagyásig nem nyilvános.');
+      navigate('/profile');
     } else {
       navigate(`/listing/${listing.id}`);
     }

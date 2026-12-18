@@ -2159,4 +2159,59 @@ check('blokk insert és elfogadott rendelés állapota', () => {
   assert.ok(!sql.toLowerCase().includes('delete from'));
 });
 
+
+const listingRisk = await loadTs('src/lib/listingRisk.ts');
+check('automatikus figyelő: link, előre utalás, telefon, alacsony ár', () => {
+  const now = Date.parse('2026-12-18T12:00:00Z');
+  const scam = listingRisk.assessListingRisk({
+    title: 'iPhone 15 olcsón', description: 'Csak előre utalás, írj WhatsApp 06 30 123 4567, részletek bit.ly/abc',
+    price: 5000, listingType: 'regular', imageCount: 1,
+    accountCreatedAt: '2026-12-18T10:00:00Z', now,
+  });
+  assert.equal(scam.holdForReview, true);
+  for (const code of ['advance_payment','external_link','phone_in_text','price_too_low','account_new_1d']) {
+    assert.ok(scam.reasons.some((r) => r.code === code), code);
+  }
+  const normal = listingRisk.assessListingRisk({
+    title: 'Fekete kanapé', description: 'Személyes átvétel Kesztölcön, megtekinthető.',
+    price: 59900, listingType: 'regular', imageCount: 2,
+    accountCreatedAt: '2025-01-01T00:00:00Z', now,
+  });
+  assert.equal(normal.level, 'ok');
+  const free = listingRisk.assessListingRisk({ title: 'Ingyen dobozok', description: 'Elvihető', price: 0, listingType: 'free', imageCount: 1, now });
+  assert.ok(!free.reasons.some((r) => r.code.startsWith('price')));
+});
+check('automatikus figyelő: ismétlés, ütem, új fiók korlát, megbízható szerep', () => {
+  const now = Date.parse('2026-12-18T12:00:00Z');
+  const recent = Array.from({ length: 3 }, (_, i) => ({
+    id: `r${i}`, title: 'iPhone tok eladó', price: 3000,
+    created_at: new Date(now - (i + 1) * 3600000).toISOString(), status: 'active',
+  }));
+  const dup = listingRisk.assessListingRisk({
+    title: 'iPhone tok eladó', description: 'Új', price: 3000, listingType: 'regular', imageCount: 1,
+    accountCreatedAt: '2026-12-17T12:00:00Z', recentListings: recent, now,
+  });
+  assert.ok(dup.reasons.some((r) => r.code === 'duplicate'));
+  assert.ok(dup.reasons.some((r) => r.code === 'new_account_limit'));
+  assert.equal(dup.holdForReview, true);
+  const trusted = listingRisk.assessListingRisk({
+    title: 'iPhone', description: 'előre utalás bit.ly/x', price: 100, listingType: 'regular',
+    imageCount: 1, trustedRole: true, now,
+  });
+  assert.equal(trusted.holdForReview, false);
+});
+check('admin szerepkör szerint: moderátor lát/jóváhagy, admin töröl/tilt, tulajdonos szerepkör', () => {
+  const admin = readFileSync(join(root, 'src/pages/AdminPage.tsx'), 'utf8');
+  assert.ok(admin.includes("['reports', 'scam', 'moderation', 'bugreports']"), 'moderátor látja jelentés/figyelő/moderáció');
+  assert.ok(admin.includes('Automatikus csalásfigyelő') && admin.includes('Kockázat:'), 'figyelő okokkal és pontszámmal');
+  assert.ok(admin.includes('Ellenőrzésre váró hirdetések') && admin.includes('moderateListing'), 'pending hirdetés jóváhagyás/elutasítás');
+  assert.ok(admin.includes('Hirdetés törlése') && admin.includes('Felhasználó tiltása'), 'jelentésből törlés/tiltás');
+  assert.ok(admin.includes('if (!requireModerator()) return;') && admin.includes('if (!requireAdmin()) return;'), 'handler őrök szerepkör szerint');
+  const create = readFileSync(join(root, 'src/pages/CreateListingPage.tsx'), 'utf8');
+  assert.ok(create.includes('assessListingRisk') && create.includes("moderationStatus: assessed?.holdForReview ? 'pending' : 'active'"), 'feladásnál visszatartás');
+  const sql = readFileSync(join(root, 'supabase/migrations/20261218234500_listing_risk_watcher.sql'), 'utf8');
+  assert.ok(sql.includes('listing_risk_flags') && sql.includes('piacpro_listing_risk_guard'), 'szerveroldali figyelő');
+  assert.ok(!sql.toLowerCase().includes('delete from'), 'SQL nem töröl adatot');
+});
+
 console.log(`\n${passed} teszt rendben.`);

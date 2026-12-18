@@ -21,6 +21,8 @@ import { hungarianCategoryLabel } from '../lib/categoryLabels';
 import { describeListingPublishError, newListingId, parseExplicitHufPrice, publishListing } from '../lib/listingPublish';
 import { IMAGE_ACCEPT, imageExtension, validateImageFiles, validateVideoFile, videoExtension } from '../lib/uploadValidation';
 import { listingRequirements, missingListingRequirements } from '../lib/listingRequirements';
+import { assessListingRisk, type ListingRisk } from '../lib/listingRisk';
+import { canModerate } from '../lib/roles';
 
 const DELIVERY_OPTIONS = [
   {
@@ -61,14 +63,6 @@ function getAccountAgeDays(createdAt: string): number {
 }
 
 type Mode = 'manual' | 'ai';
-
-const SCAM_KEYWORDS = [
-  'előre utalás', 'előre fizet', 'előre pénz', 'crypto only', 'bitcoin only',
-  'csak átutalás', 'kriptovaluta', 'western union', 'moneygram',
-  'bit.ly', 'tinyurl', 't.me/', 'whatsapp.com/invite',
-  'nem találkozom', 'ajándék küldök',
-  'nigéria', 'örökség', 'nyeremény', '100% biztos',
-];
 
 export default function CreateListingPage() {
   const { user, profile, loading: authLoading } = useAuth();
@@ -111,6 +105,7 @@ export default function CreateListingPage() {
   const [uploading, setUploading] = useState(false);
   const [uploadingVideo, setUploadingVideo] = useState(false);
   const [scamWarning, setScamWarning] = useState<string[]>([]);
+  const [risk, setRisk] = useState<ListingRisk | null>(null);
   const [scamConfirmed, setScamConfirmed] = useState(false);
   // AI-generálás: elég egy kép + rövid leírás, a többit kitölti magától
   const [aiShortText, setAiShortText] = useState('');
@@ -129,7 +124,7 @@ export default function CreateListingPage() {
   }, [user, authLoading]);
 
   // A gyanús tartalom megerősítése csak az ellenőrzött szövegre érvényes.
-  useEffect(() => { setScamConfirmed(false); }, [title, description, phone, contactEmail]);
+  useEffect(() => { setScamConfirmed(false); setRisk(null); setScamWarning([]); }, [title, description, price, listingType, imageUrls.length]);
 
 
   async function fetchCategories() {
@@ -312,10 +307,32 @@ export default function CreateListingPage() {
     e.preventDefault();
     if (!user || loading || uploading || uploadingVideo) return;
 
-    if (!scamConfirmed) {
-      const text = `${title} ${description} ${phone} ${contactEmail}`.toLowerCase();
-      const matched = SCAM_KEYWORDS.filter((kw) => text.includes(kw));
-      if (matched.length > 0) { setScamWarning(matched); return; }
+    // Automatikus figyelő: gyanús szavak, link/telefon a szövegben,
+    // túl alacsony ár, ismétlés, ütem és új fiók korlát. Közepes
+    // kockázatnál jelzést mutatunk; magasnál a hirdetés ellenőrzésre
+    // vár (nem nyilvános), és moderátor/admin/tulajdonos dönt róla.
+    let assessed = risk;
+    if (!scamConfirmed || !assessed) {
+      const { data: recent } = await supabase.from('listings')
+        .select('id,title,description,price,created_at,status')
+        .eq('seller_id', user.id).neq('status', 'deleted')
+        .order('created_at', { ascending: false }).limit(50);
+      assessed = assessListingRisk({
+        title, description,
+        price: listingType === 'free' ? 0 : price.trim() === '' ? null : Number(price),
+        listingType, imageCount: imageUrls.length,
+        accountCreatedAt: user.created_at,
+        accountVerified: profile?.verified,
+        accountTotalSales: profile?.total_sales,
+        accountTotalReviews: profile?.total_reviews,
+        trustedRole: canModerate(profile),
+        recentListings: (recent || []) as never[],
+      });
+      setRisk(assessed);
+      if (assessed.level !== 'ok' && !scamConfirmed) {
+        setScamWarning(assessed.reasons.map((r) => r.label));
+        return;
+      }
     }
 
     setSubmitError('');
@@ -373,6 +390,7 @@ export default function CreateListingPage() {
         negotiable: listingType === 'regular' ? negotiable : false,
         deliveryOptions: selectedDelivery,
         listingType,
+        moderationStatus: assessed?.holdForReview ? 'pending' : 'active',
       });
       if (error) {
         const text = describeListingPublishError(error);
@@ -380,7 +398,13 @@ export default function CreateListingPage() {
         showToast('error', 'Nem sikerült közzétenni', text);
       } else {
         markChecklistItem('createdListing');
-        navigate(`/listing/${id}`);
+        if (assessed?.holdForReview) {
+          showToast('success', 'Hirdetés ellenőrzésre küldve', 'A rendszer gyanús jeleket talált, ezért a hirdetés csak jóváhagyás után jelenik meg nyilvánosan. A profilodban látod az állapotát.');
+          navigate('/profile');
+        } else {
+          if (assessed?.level === 'watch') showToast('success', 'Hirdetés közzétéve', 'A figyelőrendszer jelzést küldött az adminoknak ellenőrzésre; ez nem jelenti azt, hogy baj van a hirdetéssel.');
+          navigate(`/listing/${id}`);
+        }
       }
     } catch (thrown) {
       const text = describeListingPublishError({
@@ -840,7 +864,7 @@ export default function CreateListingPage() {
               </div>
               <div>
                 <p className="text-sm font-semibold text-red-400 mb-1">Gyanús tartalom észlelve</p>
-                <p className="text-xs text-zinc-400 leading-relaxed">A hirdetésed gyanúsnak tűnő kifejezést tartalmaz. Ha biztosan valódi a hirdetésed, erősítsd meg.</p>
+                <p className="text-xs text-zinc-400 leading-relaxed">{risk?.holdForReview ? 'A figyelőrendszer több gyanús jelet talált. A hirdetés feladható, de csak moderátor/admin jóváhagyása után jelenik meg nyilvánosan. Javíthatod is a szöveget, és újra próbálhatod.' : 'A figyelőrendszer gyanús jelet talált, ezért jelzést kapnak az adminok. Ha valódi a hirdetésed, erősítsd meg és tedd közzé.'}</p>
                 <div className="flex flex-wrap gap-1.5 mt-2">
                   {scamWarning.map((kw) => (
                     <span key={kw} className="px-2 py-0.5 bg-red-500/20 border border-red-500/30 rounded-lg text-[11px] text-red-300 font-medium">"{kw}"</span>
@@ -853,7 +877,7 @@ export default function CreateListingPage() {
               onClick={() => { setScamConfirmed(true); setScamWarning([]); }}
               className="w-full py-2.5 bg-red-500/15 border border-red-500/25 text-red-400 text-sm font-medium rounded-xl hover:bg-red-500/25 transition-colors"
             >
-              Megértettem — utána nyomd meg újra a Közzététel gombot
+              {risk?.holdForReview ? 'Értem — ellenőrzésre küldöm, utána nyomd meg újra a Közzététel gombot' : 'Megértettem — utána nyomd meg újra a Közzététel gombot'}
             </button>
           </div>
         )}

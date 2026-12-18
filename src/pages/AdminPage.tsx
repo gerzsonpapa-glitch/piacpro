@@ -24,6 +24,7 @@ import { runResilient, CORE_JOB_COLUMNS, MINIMAL_JOB_COLUMNS } from '../lib/resi
 import { jobColumns, seekerColumns } from '../lib/publicColumns';
 import DeveloperStudioTab from './DeveloperStudioTab';
 import { useConfirm } from '../components/ConfirmModal';
+import { assessListingRisk } from '../lib/listingRisk';
 
 type Tab = 'stats' | 'users' | 'listings' | 'auctions' | 'jobs' | 'seekers' | 'reports' | 'scam' | 'producers' | 'businesses' | 'moderation' | 'bugreports' | 'feedback' | 'developer';
 
@@ -154,15 +155,23 @@ function AdminConfirmModal({ request, busy, onCancel, onConfirm }: {
   );
 }
 
-// ── Scam Tab ──────────────────────────────────────────────────────────────────
-function ScamTab() {
-  const { askConfirm, confirmModal } = useConfirm();
+// ── Scam Tab: automatikus figyelő ─────────────────────────────────────────────
+// Moderátor, admin és tulajdonos is látja. Jóváhagyás/elutasítás
+// moderátortól, törlés/tiltás csak admintól/tulajdonostól (szerepkör szerint).
+function ScamTab({ reports, isAdmin, actionLoading, onModerate, onDelete, onBan }: {
+  reports: Report[];
+  isAdmin: boolean;
+  actionLoading: string | null;
+  onModerate: (id: string, status: 'active' | 'rejected' | 'hidden') => void;
+  onDelete: (id: string) => void;
+  onBan: (id: string, ban: boolean) => void;
+}) {
   const [keywords, setKeywords] = useState<string[]>(() => {
     try { return JSON.parse(localStorage.getItem('scam_keywords') || 'null') || DEFAULT_SCAM_KEYWORDS; }
     catch { return DEFAULT_SCAM_KEYWORDS; }
   });
   const [newKw, setNewKw] = useState('');
-  const [suspiciousListings, setSuspiciousListings] = useState<Listing[]>([]);
+  const [rows, setRows] = useState<Listing[]>([]);
   const [scanning, setScanning] = useState(false);
   const [scanError, setScanError] = useState('');
   const [scannedCount, setScannedCount] = useState<number | null>(null);
@@ -171,11 +180,8 @@ function ScamTab() {
 
   function saveKeywords(kws: string[]) {
     setKeywords(kws);
-    try {
-      localStorage.setItem('scam_keywords', JSON.stringify(kws));
-    } catch {
-      showToast('error', 'Kulcsszavak mentése sikertelen', 'A böngésző nem engedte a helyi mentést; a lista frissítés után visszaállhat.');
-    }
+    try { localStorage.setItem('scam_keywords', JSON.stringify(kws)); }
+    catch { showToast('error', 'Kulcsszavak mentése sikertelen', 'A böngésző nem engedte a helyi mentést.'); }
   }
   function addKeyword() { const kw = newKw.trim().toLowerCase(); if (kw && !keywords.includes(kw)) saveKeywords([...keywords, kw]); setNewKw(''); }
   function removeKeyword(kw: string) { saveKeywords(keywords.filter((k) => k !== kw)); }
@@ -183,27 +189,61 @@ function ScamTab() {
   async function scanListings() {
     setScanning(true);
     setScanError('');
-    const { data, error } = await supabase.from('listings').select(`${PUBLIC_LISTING_COLUMNS}, seller:profiles(id, username, full_name)`)
+    const rich = await supabase.from('listings')
+      .select(`${PUBLIC_LISTING_COLUMNS}, seller:profiles(id, username, full_name, created_at, verified, total_sales, total_reviews, is_banned)`)
       .neq('status', 'deleted').order('created_at', { ascending: false }).limit(500);
-    setScanning(false);
-    if (error) {
-      setSuspiciousListings([]);
-      setScannedCount(null);
-      setScanError('A hirdetések lekérdezése sikertelen, ezért a vizsgálat nem futott le. Próbáld újra.');
-      return;
+    let data = rich.data as unknown as Listing[] | null;
+    if (rich.error) {
+      const basic = await supabase.from('listings')
+        .select(`${PUBLIC_LISTING_COLUMNS}, seller:profiles(id, username, full_name)`)
+        .neq('status', 'deleted').order('created_at', { ascending: false }).limit(500);
+      if (basic.error) {
+        setRows([]); setScannedCount(null); setScanning(false);
+        setScanError('A hirdetések lekérdezése sikertelen, ezért a vizsgálat nem futott le. Próbáld újra.');
+        return;
+      }
+      data = basic.data as unknown as Listing[];
+      setScanError('Az eladói adatok egy része nem olvasható; a vizsgálat a hirdetés szövege, ára és ismétlése alapján futott.');
     }
-    const baseRows = (data || []) as unknown as Listing[];
+    const baseRows = data || [];
     const { contacts, error: contactError } = await fetchAdminListingContacts(supabase, baseRows.map((l) => l.id));
     const contactById = new Map(contacts.map((c) => [c.id, c]));
-    const rows = baseRows.map((l) => mergeListingContact(l, contactById.get(l.id) ?? EMPTY_LISTING_CONTACT));
+    setRows(baseRows.map((l) => mergeListingContact(l, contactById.get(l.id) ?? EMPTY_LISTING_CONTACT)));
     if (contactError) setScanError('Az elérhetőségek lekérdezése sikertelen, ezért a vizsgálat csak a cím és leírás alapján futott.');
-    const matches = rows.filter((l) => {
-      const text = `${l.title} ${l.description} ${l.phone} ${l.contact_email}`.toLowerCase();
-      return keywords.some((kw) => text.includes(kw));
-    });
-    setSuspiciousListings(matches);
-    setScannedCount(rows.length);
+    setScannedCount(baseRows.length);
+    setScanning(false);
   }
+
+  // Automatikus vizsgálat megnyitáskor, nem csak kézi gombra.
+  useEffect(() => { void scanListings(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const pendingReportCount = new Map<string, number>();
+  for (const r of reports) {
+    if (r.status === 'pending' && r.reported_listing_id) {
+      pendingReportCount.set(r.reported_listing_id, (pendingReportCount.get(r.reported_listing_id) ?? 0) + 1);
+    }
+  }
+  const assessed = rows.map((l) => {
+    const risk = assessListingRisk({
+      title: l.title, description: l.description, price: l.price, listingType: l.listing_type,
+      imageCount: l.images?.length ?? 0,
+      accountCreatedAt: l.seller?.created_at, accountVerified: l.seller?.verified,
+      accountTotalSales: l.seller?.total_sales, accountTotalReviews: l.seller?.total_reviews,
+      recentListings: rows.filter((o) => o.seller_id === l.seller_id),
+      excludeListingId: l.id,
+      now: l.created_at ? new Date(l.created_at).getTime() : Date.now(),
+    });
+    const text = `${l.title} ${l.description} ${l.phone ?? ''} ${l.contact_email ?? ''}`.toLowerCase();
+    const keywordHits = keywords.filter((kw) => text.includes(kw));
+    const reportCount = pendingReportCount.get(l.id) ?? 0;
+    const reasons = [...risk.reasons.map((r) => r.label)];
+    if (keywordHits.length) reasons.push(`Kulcsszó: ${keywordHits.join(', ')}`);
+    if (reportCount) reasons.push(`${reportCount} függő bejelentés`);
+    if (l.moderation_status === 'pending') reasons.push('Moderálásra vár');
+    const score = Math.min(100, risk.score + keywordHits.length * 5 + reportCount * 15);
+    return { listing: l, risk, score, reasons, reportCount };
+  }).filter((x) => x.score >= 30 || x.listing.moderation_status === 'pending' || x.reportCount > 0)
+    .sort((a, b) => b.score - a.score);
 
   return (
     <div className="space-y-5">
@@ -212,14 +252,19 @@ function ScamTab() {
           <ShieldAlert className="w-5 h-5 text-[#7a1f2b]" />
         </div>
         <div>
-          <h3 className="font-semibold text-[#211d1a] text-sm mb-1">Kézi csalásvizsgálat</h3>
-          <p className="text-[#6b5f52] text-xs leading-relaxed">A kulcsszavak csak ebben a böngészőben tárolódnak, és nem szűrnek automatikusan. A vizsgálat a legfrissebb 500, nem törölt hirdetést nézi át; a találat önmagában nem bizonyíték.</p>
+          <h3 className="font-semibold text-[#211d1a] text-sm mb-1">Automatikus csalásfigyelő</h3>
+          <p className="text-[#6b5f52] text-xs leading-relaxed">
+            Gyanús szavak, külső link, telefonszám/e-mail a szövegben, túl alacsony ár, ismétlés,
+            túl gyors feladás és új fiók korlát alapján pontoz. Magas kockázatnál a hirdetés
+            ellenőrzésre vár és nem nyilvános. Automatikus törlés/tiltás nincs: ember dönt.
+            {isAdmin ? ' Adminként törölhetsz és tilthatsz is.' : ' Moderátorként jóváhagyhatsz/elutasíthatsz; törléshez és tiltáshoz admin kell.'}
+          </p>
         </div>
       </div>
 
       <div className="glass rounded-2xl p-5 space-y-4">
         <div className="flex items-center justify-between">
-          <SectionTitle>Vizsgálati kulcsszavak ({keywords.length})</SectionTitle>
+          <SectionTitle>Extra vizsgálati kulcsszavak ({keywords.length})</SectionTitle>
           <button onClick={() => saveKeywords(DEFAULT_SCAM_KEYWORDS)} className="text-xs text-[#6b5f52] hover:text-[#7a1f2b] transition-colors flex items-center gap-1">
             <RefreshCw className="w-3 h-3" />Alapértelmezett
           </button>
@@ -243,56 +288,60 @@ function ScamTab() {
 
       <button onClick={scanListings} disabled={scanning}
         className="w-full py-3.5 glass-pill-active text-[#7a1f2b] font-semibold rounded-2xl disabled:opacity-60 flex items-center justify-center gap-2 text-sm">
-        <Search className="w-4 h-4" />{scanning ? 'Vizsgálat…' : 'Hirdetések vizsgálata'}
+        <Search className="w-4 h-4" />{scanning ? 'Vizsgálat…' : 'Újravizsgálat'}
       </button>
-
-      {scanError && (
-        <div role="alert" className="rounded-2xl border border-[#7a1f2b]/40 bg-[#fffdf8] p-4 text-sm font-semibold text-[#7a1f2b]">{scanError}</div>
-      )}
-      {scannedCount !== null && !scanError && (
+      {scanError && <div role="alert" className="rounded-2xl border border-[#7a1f2b]/40 bg-[#fffdf8] p-4 text-sm font-semibold text-[#7a1f2b]">{scanError}</div>}
+      {scannedCount !== null && (
         <p role="status" className="text-xs font-semibold text-[#6b5f52]">
-          Vizsgálat kész: {scannedCount} hirdetés átnézve, {suspiciousListings.length} kulcsszavas találat.
+          Vizsgálat kész: {scannedCount} hirdetés átnézve, {assessed.length} figyelendő.
         </p>
       )}
-      {suspiciousListings.length > 0 ? (
+      {assessed.length > 0 ? (
         <div className="space-y-2">
-          <p className="text-sm font-semibold text-[#7a1f2b] flex items-center gap-2">
-            <ShieldAlert className="w-4 h-4" />{suspiciousListings.length} gyanús hirdetés
-          </p>
-          {suspiciousListings.map((l) => {
-            const text = `${l.title} ${l.description}`.toLowerCase();
-            const matched = keywords.filter((kw) => text.includes(kw));
-            return (
-              <div key={l.id} className="glass rounded-2xl p-4 border border-[#7a1f2b]/10">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex-1 min-w-0">
-                    <p className="font-medium text-[#211d1a] text-sm truncate">{l.title}</p>
-                    <p className="text-xs text-[#6b5f52]">{l.seller?.full_name || l.seller?.username || '—'}</p>
-                    <div className="flex flex-wrap gap-1 mt-1.5">
-                      {matched.map((kw) => (
-                        <span key={kw} className="px-1.5 py-0.5 bg-[#7a1f2b]/15 border border-[#7a1f2b]/20 rounded-md text-[10px] text-[#7a1f2b] font-medium">"{kw}"</span>
-                      ))}
-                    </div>
-                  </div>
-                  <div className="flex gap-1.5 flex-shrink-0">
-                    <button aria-label="Megnyitás" onClick={() => navigate(`/listing/${l.id}`)} className="p-1.5 glass-pill rounded-lg text-[#6b5f52] hover:text-[#7a1f2b] transition-colors"><Eye className="w-3.5 h-3.5" /></button>
-                    <button aria-label="Hirdetés törlése" onClick={() => askConfirm({ title: 'Hirdetés törlése', description: `Biztosan törlöd ezt a hirdetést?
-
-${l.title}`, confirmLabel: 'Igen, törlöm', danger: true, onConfirm: async () => { const { data: deleted, error } = await supabase.from('listings').update({ status: 'deleted' }).eq('id', l.id).select('id'); if (error || !deleted?.length) { showToast('error', 'Hiba', 'A törlés nem történt meg. Ellenőrizd a jogosultságot, és próbáld újra.'); } else { setSuspiciousListings((prev) => prev.filter((x) => x.id !== l.id)); showToast('success', 'Törölve', 'Hirdetés eltávolítva.'); } } })}
-                      className="p-1.5 glass-pill rounded-lg text-[#7a1f2b] hover:text-[#5f1620] transition-colors"><Trash2 className="w-3.5 h-3.5" /></button>
+          {assessed.map(({ listing: l, score, reasons }) => (
+            <div key={l.id} className="glass rounded-2xl p-4 border border-[#7a1f2b]/10">
+              <div className="flex items-start justify-between gap-3 flex-wrap">
+                <div className="flex-1 min-w-[220px]">
+                  <p className="font-medium text-[#211d1a] text-sm">{l.title}</p>
+                  <p className="text-xs text-[#6b5f52]">
+                    {l.seller?.full_name || l.seller?.username || '—'} · {formatPrice(l.price)} · {formatRelativeTime(l.created_at)}
+                    {' · '}{l.status}/{l.moderation_status ?? 'active'}
+                    {l.seller?.is_banned ? ' · TILTOTT ELADÓ' : ''}
+                  </p>
+                  <p className="mt-1 line-clamp-2 text-xs text-[#6b5f52]">{l.description}</p>
+                  <div className="flex flex-wrap gap-1 mt-2">
+                    <span className="px-1.5 py-0.5 bg-[#7a1f2b] text-white rounded-md text-[10px] font-bold">Kockázat: {score}/100</span>
+                    {reasons.map((reason) => (
+                      <span key={reason} className="px-1.5 py-0.5 bg-[#7a1f2b]/15 border border-[#7a1f2b]/20 rounded-md text-[10px] text-[#7a1f2b] font-medium">{reason}</span>
+                    ))}
                   </div>
                 </div>
+                <div className="flex flex-wrap gap-1.5">
+                  <button onClick={() => navigate(`/listing/${l.id}`)} className="min-h-[36px] px-2.5 glass-pill rounded-lg text-xs text-[#6b5f52]">Megnyitás</button>
+                  <button onClick={() => navigate(`/profile/${l.seller_id}`)} className="min-h-[36px] px-2.5 glass-pill rounded-lg text-xs text-[#6b5f52]">Eladó</button>
+                  {l.moderation_status !== 'active' && (
+                    <button disabled={actionLoading === l.id} onClick={() => onModerate(l.id, 'active')} className="min-h-[36px] px-2.5 rounded-lg bg-[#7a1f2b] text-white text-xs font-bold disabled:opacity-50">Jóváhagy</button>
+                  )}
+                  {l.moderation_status !== 'rejected' && (
+                    <button disabled={actionLoading === l.id} onClick={() => onModerate(l.id, 'rejected')} className="min-h-[36px] px-2.5 glass-pill rounded-lg text-xs text-[#7a1f2b] disabled:opacity-50">Elutasít</button>
+                  )}
+                  {isAdmin && (
+                    <>
+                      <button disabled={actionLoading === l.id} onClick={() => onDelete(l.id)} className="min-h-[36px] px-2.5 glass-pill rounded-lg text-xs text-[#7a1f2b] disabled:opacity-50">Törlés</button>
+                      <button disabled={actionLoading === l.seller_id} onClick={() => onBan(l.seller_id, !l.seller?.is_banned)} className="min-h-[36px] px-2.5 glass-pill rounded-lg text-xs text-[#7a1f2b] disabled:opacity-50">{l.seller?.is_banned ? 'Tiltás feloldása' : 'Eladó tiltása'}</button>
+                    </>
+                  )}
+                </div>
               </div>
-            );
-          })}
+            </div>
+          ))}
         </div>
       ) : !scanning ? (
         <div className="glass rounded-2xl p-10 text-center">
           <CheckCircle className="w-10 h-10 text-[#6b5f52] mx-auto mb-3" />
-          <p className="text-[#6b5f52] text-sm">{scannedCount === null ? 'Indítsd el a vizsgálatot a kulcsszavas találatok megkereséséhez.' : 'A vizsgált hirdetések között nincs kulcsszavas találat.'}</p>
+          <p className="text-[#6b5f52] text-sm">{scannedCount === null ? 'Vizsgálat indul…' : 'Nincs figyelendő hirdetés.'}</p>
         </div>
       ) : null}
-      {confirmModal}
     </div>
   );
 }
@@ -352,6 +401,7 @@ export default function AdminPage() {
   const [producers, setProducers] = useState<ProducerAdmin[]>([]);
   const [businesses, setBusinesses] = useState<(LocalBusiness & { owner?: Pick<Profile, 'id' | 'username' | 'full_name'> | null })[]>([]);
   const [businessApps, setBusinessApps] = useState<(LocalBusinessApplication & { applicant?: Pick<Profile, 'id' | 'username' | 'full_name'> | null })[]>([]);
+  const [pendingListings, setPendingListings] = useState<Listing[]>([]);
   const [pendingJobs, setPendingJobs] = useState<JobAdmin[]>([]);
   const [pendingSeekers, setPendingSeekers] = useState<SeekerAdmin[]>([]);
   const [bugReports, setBugReports] = useState<BugReport[]>([]);
@@ -400,7 +450,7 @@ export default function AdminPage() {
   }, [authLoading, user, ownProfile, isAdmin, isModerator]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    if (ownProfile && isModerator && !isAdmin && !['reports', 'moderation', 'bugreports'].includes(tab)) {
+    if (ownProfile && isModerator && !isAdmin && !['reports', 'scam', 'moderation', 'bugreports'].includes(tab)) {
       setTab('reports');
     }
   }, [ownProfile, isModerator, isAdmin, tab]);
@@ -514,8 +564,8 @@ export default function AdminPage() {
     const allUserIds = [...new Set([...reporterIds, ...reportedIds])];
 
     const [{ data: profilesData, error: profilesError }, { data: listingsData, error: listingsError }] = await Promise.all([
-      allUserIds.length > 0 ? supabase.from('profiles').select('id, username, full_name').in('id', allUserIds) : Promise.resolve({ data: [], error: null }),
-      listingIds.length > 0 ? supabase.from('listings').select('id, title').in('id', listingIds) : Promise.resolve({ data: [], error: null }),
+      allUserIds.length > 0 ? supabase.from('profiles').select('id, username, full_name, created_at, verified, is_banned, role, total_sales, total_reviews').in('id', allUserIds) : Promise.resolve({ data: [], error: null }),
+      listingIds.length > 0 ? supabase.from('listings').select('id, title, description, price, status, moderation_status, seller_id, created_at, listing_type, images').in('id', listingIds) : Promise.resolve({ data: [], error: null }),
     ]);
 
     const profileMap = Object.fromEntries((profilesData || []).map((p) => [p.id, p]));
@@ -754,6 +804,10 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
   }
 
   async function loadPendingModeration() {
+    const listingRes = await runResilient((select) => supabase.from('listings').select(select).eq('moderation_status', 'pending').neq('status', 'deleted').order('created_at', { ascending: false }).limit(200),
+      `${PUBLIC_LISTING_COLUMNS}, seller:profiles(id, username, full_name, created_at, verified, total_sales, total_reviews, is_banned)`,
+      `${PUBLIC_LISTING_COLUMNS}, seller:profiles(id, username, full_name)`, PUBLIC_LISTING_COLUMNS);
+    setPendingListings((listingRes.data || []) as unknown as Listing[]);
     const [jobRes, seekerRes] = await Promise.all([
       runResilient((select) => supabase.from('jobs').select(select).eq('moderation_status', 'pending').order('created_at', { ascending: false }).limit(200),
         `${jobColumns(true)}, poster:profiles(id, username, full_name)`, jobColumns(false), MINIMAL_JOB_COLUMNS),
@@ -762,9 +816,22 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
     ]);
     setPendingJobs((jobRes.data || []) as unknown as JobAdmin[]);
     setPendingSeekers((seekerRes.data || []) as unknown as SeekerAdmin[]);
-    return Boolean(jobRes.error || seekerRes.error);
+    return Boolean(listingRes.error || jobRes.error || seekerRes.error);
   }
 
+  async function moderateListing(id: string, status: 'active' | 'rejected' | 'hidden') {
+    if (!requireModerator()) return;
+    setActionLoading(id);
+    const { data: updated, error } = await supabase.from('listings')
+      .update({ moderation_status: status }).eq('id', id).select('id, moderation_status');
+    setActionLoading(null);
+    if (error || !updated?.length || updated[0].moderation_status !== status) {
+      showToast('error', 'Elbírálás nem sikerült', describeAdminError(error, 'A hirdetés állapota nem módosult. Ellenőrizd a jogosultságot, és próbáld újra.'));
+      return;
+    }
+    showToast('success', status === 'active' ? 'Hirdetés jóváhagyva' : status === 'rejected' ? 'Hirdetés elutasítva' : 'Hirdetés elrejtve');
+    await Promise.all([loadPendingModeration(), ...(isAdmin ? [loadListings()] : [])]);
+  }
   async function moderateJob(id: string, status: 'active' | 'rejected') {
     if (!requireModerator()) return;
     setActionLoading(id);
@@ -999,7 +1066,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
     setActionLoading(listingId);
     const { data: deleted, error } = await supabase.from('listings').update({ status: 'deleted' }).eq('id', listingId).select('id');
     if (error || !deleted?.length) { showToast('error', 'Hiba', 'A törlés nem történt meg.'); }
-    else { setListings((prev) => prev.filter((l) => l.id !== listingId)); showToast('success', 'Törölve', 'Hirdetés eltávolítva.'); }
+    else { setListings((prev) => prev.filter((l) => l.id !== listingId)); setPendingListings((prev) => prev.filter((l) => l.id !== listingId)); showToast('success', 'Törölve', 'Hirdetés eltávolítva.'); }
     setActionLoading(null);
   }
   function deleteAuction(auctionId: string, listingId: string) {
@@ -1103,16 +1170,16 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
     { id: 'jobs', label: 'Állások', icon: Briefcase },
     { id: 'seekers', label: 'Munkakeresők', icon: UserSearch },
     { id: 'reports', label: 'Bejelentések', icon: Flag, badge: pendingReports.length || undefined },
-    { id: 'scam', label: 'Csalásfigyelő', icon: ShieldAlert },
+    { id: 'scam', label: 'Csalásfigyelő', icon: ShieldAlert, badge: pendingListings.length || undefined },
     { id: 'producers', label: 'Termelők', icon: Leaf, badge: pendingProducerApps.length || undefined },
     { id: 'businesses', label: 'Helyi vállalkozások', icon: Building2, badge: businessApps.filter((app) => app.status === 'pending').length || undefined },
-    { id: 'moderation', label: 'Moderáció', icon: ShieldCheck, badge: (pendingJobs.length + pendingSeekers.length) || undefined },
+    { id: 'moderation', label: 'Moderáció', icon: ShieldCheck, badge: (pendingListings.length + pendingJobs.length + pendingSeekers.length) || undefined },
     { id: 'bugreports', label: 'Hibajelentések', icon: Bug, badge: bugReports.length + feedbackItems.filter((f) => (f.category || f.type) === 'bug').length || undefined },
     { id: 'feedback', label: 'Visszajelzések / Ötletfal', icon: MessageCircle, badge: feedbackItems.length || undefined },
     ...(isDeveloper ? [{ id: 'developer' as const, label: 'Weboldal szerkesztő', icon: Code2 }] : []),
   ];
 
-  const visibleTabs = isAdmin ? tabs : tabs.filter((t) => ['reports', 'moderation', 'bugreports'].includes(t.id));
+  const visibleTabs = isAdmin ? tabs : tabs.filter((t) => ['reports', 'scam', 'moderation', 'bugreports'].includes(t.id));
   const activeTab = visibleTabs.find((t) => t.id === tab);
 
   return (
@@ -1160,6 +1227,12 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
             <button aria-label={`Függő bejelentések: ${pendingReports.length}`} onClick={() => { setTab('reports'); setSearch(''); }}
               className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/15 transition-colors">
               <Flag className="w-3.5 h-3.5" />{pendingReports.length}
+            </button>
+          )}
+          {pendingListings.length > 0 && (
+            <button aria-label={`Ellenőrzésre váró hirdetések: ${pendingListings.length}`} onClick={() => { setTab('moderation'); setSearch(''); }}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/15 transition-colors">
+              <ShieldAlert className="w-3.5 h-3.5" />{pendingListings.length} ellenőrzésre vár
             </button>
           )}
           {pendingProducerApps.length > 0 && (
@@ -1465,10 +1538,14 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                               l.status === 'sold' ? 'bg-[#7a1f2b]/10 border-[#7a1f2b]/20 text-[#7a1f2b]' :
                               'bg-[#f7f1e7] border-[#e3d5bd] text-[#6b5f52]'
                             }`}>{{ active: 'Aktív', sold: 'Eladva', ended: 'Lezárult', deleted: 'Törölve' }[l.status] ?? translateStatus(l.status)}</span>
+                            <p className="mt-1 text-[10px] text-[#6b5f52]">{{ pending: 'Ellenőrzésre vár', active: 'Jóváhagyva', rejected: 'Elutasítva', hidden: 'Elrejtve' }[l.moderation_status ?? 'active'] ?? l.moderation_status} · Kockázat: {assessListingRisk({ title: l.title, description: l.description, price: l.price, listingType: l.listing_type, imageCount: l.images?.length ?? 0 }).score}/100</p>
                           </td>
                           <td className="px-4 py-3 text-right">
                             <div className="flex items-center justify-end gap-1">
                               <button aria-label="Megnyitás" onClick={() => navigate(`/listing/${l.id}`)} className="p-1.5 glass-pill rounded-lg text-[#6b5f52] hover:text-[#7a1f2b] transition-colors"><Eye className="w-3.5 h-3.5" /></button>
+                              {l.moderation_status === 'pending' && <button aria-label="Jóváhagyás" title="Jóváhagyás" onClick={() => moderateListing(l.id, 'active')} disabled={actionLoading === l.id} className="p-1.5 glass-pill rounded-lg text-[#7a1f2b] disabled:opacity-50"><CheckCircle className="w-3.5 h-3.5" /></button>}
+                              {l.moderation_status !== 'rejected' && <button aria-label="Elutasítás" title="Elutasítás" onClick={() => moderateListing(l.id, 'rejected')} disabled={actionLoading === l.id} className="p-1.5 glass-pill rounded-lg text-[#7a1f2b] disabled:opacity-50"><XCircle className="w-3.5 h-3.5" /></button>}
+                              <button aria-label="Eladó tiltása" title="Eladó tiltása" onClick={() => banUser(l.seller_id, true)} disabled={actionLoading === l.seller_id} className="p-1.5 glass-pill rounded-lg text-[#7a1f2b] disabled:opacity-50"><Ban className="w-3.5 h-3.5" /></button>
                               <button aria-label="Törlés" onClick={() => deleteListing(l.id)} disabled={actionLoading === l.id}
                                 className="p-1.5 glass-pill rounded-lg text-[#7a1f2b] hover:text-[#5f1620] transition-colors disabled:opacity-50"><Trash2 className="w-3.5 h-3.5" /></button>
                             </div>
@@ -1494,7 +1571,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                   <SectionTitle>Függő bejelentések ({pendingReports.length})</SectionTitle>
                   <div className="space-y-2">
                     {pendingReports.map((report) => (
-                      <ReportCard key={report.id} report={report} actionLoading={actionLoading} onResolve={resolveReport} onBan={isAdmin ? banUser : undefined} />
+                      <ReportCard key={report.id} report={report} actionLoading={actionLoading} onResolve={resolveReport} onBan={isAdmin ? banUser : undefined} onDeleteListing={isAdmin ? deleteListing : undefined} onModerateListing={moderateListing} navigate={navigate} />
                     ))}
                   </div>
                 </div>
@@ -1506,7 +1583,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                   <SectionTitle>Lezárt bejelentések</SectionTitle>
                   <div className="space-y-2">
                     {reports.filter((r) => r.status !== 'pending').map((report) => (
-                      <ReportCard key={report.id} report={report} actionLoading={actionLoading} onResolve={resolveReport} onBan={isAdmin ? banUser : undefined} />
+                      <ReportCard key={report.id} report={report} actionLoading={actionLoading} onResolve={resolveReport} onBan={isAdmin ? banUser : undefined} onDeleteListing={isAdmin ? deleteListing : undefined} onModerateListing={moderateListing} navigate={navigate} />
                     ))}
                   </div>
                 </div>
@@ -1725,7 +1802,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
           )}
 
           {/* ── SCAM TAB ──────────────────────────────────────────────────── */}
-          {tab === 'scam' && <ScamTab />}
+          {tab === 'scam' && <ScamTab reports={reports} isAdmin={isAdmin} actionLoading={actionLoading} onModerate={moderateListing} onDelete={deleteListing} onBan={banUser} />}
 
           {/* ── PRODUCERS TAB ─────────────────────────────────────────────── */}
           {tab === 'producers' && (
@@ -1866,6 +1943,46 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
           {/* ── MODERATION TAB ───────────────────────────────────────────── */}
           {tab === 'moderation' && (
             <div className="space-y-6">
+              {/* Pending listings (automatikus figyelő) */}
+              <div>
+                <h3 className="text-sm font-bold text-[#211d1a] mb-3 flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-[#7a1f2b]" />
+                  Ellenőrzésre váró hirdetések
+                  {pendingListings.length > 0 && (
+                    <span className="px-2 py-0.5 rounded-full bg-[#7a1f2b]/15 text-[#7a1f2b] text-xs font-bold border border-[#7a1f2b]/20">{pendingListings.length}</span>
+                  )}
+                </h3>
+                {pendingListings.length === 0 ? (
+                  <div className="glass-bubble rounded-2xl p-8 text-center text-[#6b5f52] text-sm">Nincs ellenőrzésre váró hirdetés</div>
+                ) : (
+                  <div className="space-y-3">
+                    {pendingListings.map((l) => {
+                      const risk = assessListingRisk({ title: l.title, description: l.description, price: l.price, listingType: l.listing_type, imageCount: l.images?.length ?? 0, accountCreatedAt: l.seller?.created_at, accountVerified: l.seller?.verified, accountTotalSales: l.seller?.total_sales, accountTotalReviews: l.seller?.total_reviews });
+                      return (
+                        <div key={l.id} className="glass-bubble rounded-2xl p-4">
+                          <div className="flex flex-wrap items-start justify-between gap-3">
+                            <div className="flex-1 min-w-[220px]">
+                              <p className="font-semibold text-[#211d1a] text-sm">{l.title}</p>
+                              <p className="text-xs text-[#6b5f52] mt-0.5">{l.seller?.full_name || l.seller?.username || '—'} · {formatPrice(l.price)} · {formatRelativeTime(l.created_at)} · Kockázat: {risk.score}/100</p>
+                              <p className="text-xs text-[#6b5f52] mt-1 line-clamp-2">{l.description}</p>
+                              <div className="flex flex-wrap gap-1 mt-2">
+                                {risk.reasons.map((r) => <span key={r.code} className="px-1.5 py-0.5 bg-[#7a1f2b]/15 border border-[#7a1f2b]/20 rounded-md text-[10px] text-[#7a1f2b] font-medium">{r.label}</span>)}
+                              </div>
+                            </div>
+                            <div className="flex flex-wrap gap-1.5">
+                              <button onClick={() => navigate(`/listing/${l.id}`)} className="min-h-[36px] px-2.5 glass-pill rounded-lg text-xs text-[#6b5f52]">Megnyitás</button>
+                              <button disabled={actionLoading === l.id} onClick={() => moderateListing(l.id, 'active')} className="min-h-[36px] px-2.5 rounded-lg bg-[#7a1f2b] text-white text-xs font-bold disabled:opacity-50">Jóváhagy</button>
+                              <button disabled={actionLoading === l.id} onClick={() => moderateListing(l.id, 'rejected')} className="min-h-[36px] px-2.5 glass-pill rounded-lg text-xs text-[#7a1f2b] disabled:opacity-50">Elutasít</button>
+                              {isAdmin && <button disabled={actionLoading === l.id} onClick={() => deleteListing(l.id)} className="min-h-[36px] px-2.5 glass-pill rounded-lg text-xs text-[#7a1f2b] disabled:opacity-50">Törlés</button>}
+                              {isAdmin && <button disabled={actionLoading === l.seller_id} onClick={() => banUser(l.seller_id, !l.seller?.is_banned)} className="min-h-[36px] px-2.5 glass-pill rounded-lg text-xs text-[#7a1f2b] disabled:opacity-50">{l.seller?.is_banned ? 'Tiltás feloldása' : 'Eladó tiltása'}</button>}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
               {/* Pending jobs */}
               <div>
                 <h3 className="text-sm font-bold text-[#211d1a] mb-3 flex items-center gap-2">
@@ -2247,7 +2364,7 @@ function UserRow({ u, currentUserId, isSuperAdmin, actionLoading, onBan, onVerif
         </div>
         <div className="flex items-center gap-2">
           {u.username && <p className="text-[11px] text-[#6b5f52]">@{u.username}</p>}
-          <p className="text-[10px] text-[#6b5f52]">{formatRelativeTime(u.created_at)}</p>
+          <p className="text-[10px] text-[#6b5f52]">{formatRelativeTime(u.created_at)} · {u.total_sales ?? 0} eladás · {u.total_reviews ?? 0} értékelés{u.location ? ` · ${u.location}` : ''}</p>
         </div>
       </div>
 
@@ -2311,56 +2428,79 @@ function BugReportAdminCard({ report, actionLoading, onUpdate, onDelete }: {
 }
 
 // ── Report Card ───────────────────────────────────────────────────────────────
-function ReportCard({ report, actionLoading, onResolve, onBan }: {
+function ReportCard({ report, actionLoading, onResolve, onBan, onDeleteListing, onModerateListing, navigate }: {
   report: Report;
   actionLoading: string | null;
   onResolve: (id: string, status: 'resolved' | 'dismissed') => void;
   onBan?: (id: string, ban: boolean) => void;
+  onDeleteListing?: (id: string) => void;
+  onModerateListing?: (id: string, status: 'active' | 'rejected' | 'hidden') => void;
+  navigate: (path: string) => void;
 }) {
+  const listing = report.reported_listing;
+  const risk = listing ? assessListingRisk({
+    title: listing.title, description: listing.description, price: listing.price,
+    listingType: listing.listing_type, imageCount: listing.images?.length ?? 0,
+    accountCreatedAt: report.reported_user?.created_at,
+    accountVerified: report.reported_user?.verified,
+    accountTotalSales: report.reported_user?.total_sales,
+    accountTotalReviews: report.reported_user?.total_reviews,
+  }) : null;
   return (
     <div className={`glass rounded-2xl p-4 border ${report.status === 'pending' ? 'border-[#7a1f2b]/10' : 'border-[#e3d5bd] opacity-60'}`}>
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex-1 min-w-0">
+      <div className="flex items-start justify-between gap-4 flex-wrap">
+        <div className="flex-1 min-w-[240px]">
           <div className="flex items-center gap-2 mb-2 flex-wrap">
-            <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-lg border ${
-              report.status === 'pending' ? 'bg-[#7a1f2b]/10 border-[#7a1f2b]/20 text-[#7a1f2b]' :
-              report.status === 'resolved' ? 'bg-[#7a1f2b]/10 border-[#7a1f2b]/20 text-[#7a1f2b]' :
-              'bg-[#f7f1e7] border-[#e3d5bd] text-[#6b5f52]'
-            }`}>{{ pending: 'Függőben', reviewed: 'Átnézve', resolved: 'Megoldva', dismissed: 'Elutasítva' }[report.status] ?? translateStatus(report.status)}</span>
+            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-lg border bg-[#7a1f2b]/10 border-[#7a1f2b]/20 text-[#7a1f2b]">{{ pending: 'Függőben', reviewed: 'Átnézve', resolved: 'Megoldva', dismissed: 'Elutasítva' }[report.status] ?? translateStatus(report.status)}</span>
             <span className="text-[10px] glass-pill px-2 py-0.5 rounded-lg text-[#6b5f52]">{{ spam: 'Spam', scam: 'Csalásgyanú', inappropriate: 'Nem megfelelő tartalom', duplicate: 'Duplikált', offensive: 'Sértő tartalom', other: 'Egyéb' }[report.reason] ?? report.reason}</span>
             <span className="text-[10px] text-[#6b5f52]">{formatRelativeTime(report.created_at)}</span>
+            {risk && <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-[#7a1f2b] text-white">Kockázat: {risk.score}/100</span>}
           </div>
-          <p className="text-xs text-[#211d1a]">
-            <span className="text-[#6b5f52]">Bejelentő:</span> {report.reporter?.full_name || report.reporter?.username || '—'}
-          </p>
+          <p className="text-xs text-[#211d1a]"><span className="text-[#6b5f52]">Bejelentő:</span> {report.reporter?.full_name || report.reporter?.username || '—'}</p>
           {report.reported_user && (
-            <p className="text-xs text-[#6b5f52]"><span className="text-[#6b5f52]">Érintett:</span> {report.reported_user.full_name || report.reported_user.username}</p>
+            <p className="text-xs text-[#6b5f52]">
+              <span>Érintett:</span> {report.reported_user.full_name || report.reported_user.username}
+              {report.reported_user.username ? ` (@${report.reported_user.username})` : ''}
+              {report.reported_user.created_at ? ` · fiók: ${formatRelativeTime(report.reported_user.created_at)}` : ''}
+              {report.reported_user.is_banned ? ' · TILTOTT' : ''}
+              {report.reported_user.verified ? ' · Ellenőrzött' : ''}
+            </p>
           )}
-          {report.reported_listing && (
-            <p className="text-xs text-[#6b5f52]"><span className="text-[#6b5f52]">Hirdetés:</span> {report.reported_listing.title}</p>
+          {listing && (
+            <>
+              <p className="text-xs text-[#6b5f52]"><span>Hirdetés:</span> {listing.title} · {formatPrice(listing.price)} · {listing.status}/{listing.moderation_status ?? 'active'}</p>
+              {listing.description && <p className="text-xs text-[#6b5f52] mt-1 line-clamp-2">{listing.description}</p>}
+            </>
           )}
-          {report.description && (
-            <p className="text-xs text-[#6b5f52] mt-1 italic">"{report.description}"</p>
+          {report.description && <p className="text-xs text-[#6b5f52] mt-1 italic">„{report.description}”</p>}
+          {risk && risk.reasons.length > 0 && (
+            <div className="flex flex-wrap gap-1 mt-2">
+              {risk.reasons.map((r) => <span key={r.code} className="px-1.5 py-0.5 bg-[#7a1f2b]/15 border border-[#7a1f2b]/20 rounded-md text-[10px] text-[#7a1f2b] font-medium">{r.label}</span>)}
+            </div>
           )}
         </div>
-        {report.status === 'pending' && (
-          <div className="flex flex-col gap-1.5 flex-shrink-0">
-            <button onClick={() => onResolve(report.id, 'resolved')} disabled={actionLoading === report.id}
-              className="flex items-center gap-1 text-[10px] text-[#7a1f2b] hover:text-[#5f1620] glass-pill px-2.5 py-1.5 rounded-lg transition-colors">
-              <CheckCircle className="w-3 h-3" />Elfogad
-            </button>
-            <button onClick={() => onResolve(report.id, 'dismissed')} disabled={actionLoading === report.id}
-              className="flex items-center gap-1 text-[10px] text-[#6b5f52] hover:text-[#7a1f2b] glass-pill px-2.5 py-1.5 rounded-lg transition-colors">
-              <XCircle className="w-3 h-3" />Elutasít
-            </button>
-            {onBan && report.reported_user_id && (
-              <button onClick={() => onBan(report.reported_user_id!, true)} disabled={actionLoading === report.reported_user_id}
-                className="flex items-center gap-1 text-[10px] text-[#7a1f2b] hover:text-[#5f1620] glass-pill px-2.5 py-1.5 rounded-lg transition-colors">
-                <Ban className="w-3 h-3" />Tilt
-              </button>
-            )}
-          </div>
-        )}
+        <div className="flex flex-wrap gap-1.5">
+          {listing && <button onClick={() => navigate(`/listing/${listing.id}`)} className="min-h-[36px] px-2.5 glass-pill rounded-lg text-xs text-[#6b5f52]">Hirdetés</button>}
+          {report.reported_user_id && <button onClick={() => navigate(`/profile/${report.reported_user_id}`)} className="min-h-[36px] px-2.5 glass-pill rounded-lg text-xs text-[#6b5f52]">Felhasználó</button>}
+          {report.status === 'pending' && (
+            <>
+              {listing && onModerateListing && listing.moderation_status !== 'active' && (
+                <button disabled={actionLoading === listing.id} onClick={() => onModerateListing(listing.id, 'active')} className="min-h-[36px] px-2.5 rounded-lg bg-[#7a1f2b] text-white text-xs font-bold disabled:opacity-50">Hirdetés jóváhagyása</button>
+              )}
+              {listing && onModerateListing && listing.moderation_status !== 'rejected' && (
+                <button disabled={actionLoading === listing.id} onClick={() => onModerateListing(listing.id, 'rejected')} className="min-h-[36px] px-2.5 glass-pill rounded-lg text-xs text-[#7a1f2b] disabled:opacity-50">Hirdetés elutasítása</button>
+              )}
+              {listing && onDeleteListing && (
+                <button disabled={actionLoading === listing.id} onClick={() => onDeleteListing(listing.id)} className="min-h-[36px] px-2.5 glass-pill rounded-lg text-xs text-[#7a1f2b] disabled:opacity-50">Hirdetés törlése</button>
+              )}
+              {onBan && report.reported_user_id && (
+                <button disabled={actionLoading === report.reported_user_id} onClick={() => onBan(report.reported_user_id!, !report.reported_user?.is_banned)} className="min-h-[36px] px-2.5 glass-pill rounded-lg text-xs text-[#7a1f2b] disabled:opacity-50">{report.reported_user?.is_banned ? 'Tiltás feloldása' : 'Felhasználó tiltása'}</button>
+              )}
+              <button onClick={() => onResolve(report.id, 'resolved')} disabled={actionLoading === report.id} className="min-h-[36px] px-2.5 glass-pill rounded-lg text-xs text-[#7a1f2b] disabled:opacity-50">Jelentés megoldva</button>
+              <button onClick={() => onResolve(report.id, 'dismissed')} disabled={actionLoading === report.id} className="min-h-[36px] px-2.5 glass-pill rounded-lg text-xs text-[#6b5f52] disabled:opacity-50">Jelentés elutasítása</button>
+            </>
+          )}
+        </div>
       </div>
     </div>
   );
