@@ -21,6 +21,7 @@ import PiacLogo from '../components/PiacLogo';
 import { IMAGE_ACCEPT, MB, imageExtension, validateImageFile } from '../lib/uploadValidation';
 import { appendUniqueById, hasMorePages, ilikeOrFilter, pageRange, remainingCount } from '../lib/pagination';
 import { JOB_POSTER_COLUMNS, SEEKER_USER_COLUMNS, jobColumns, seekerColumns } from '../lib/publicColumns';
+import { runResilient, CORE_JOB_COLUMNS, CORE_PROFILE_COLUMNS } from '../lib/resilientQuery';
 
 const DEFAULT_JOB_CATEGORY = 'Egyéb';
 
@@ -885,15 +886,17 @@ export default function JobsPage() {
     const { from, to } = pageRange(offset, PAGE_SIZE);
     let data, error, count;
     try {
-      ({ data, error, count } = await runWithModeration((withModeration) => {
-        let query = jobsBaseQuery(withModeration, `${jobColumns(Boolean(user), withModeration)}, poster:profiles(${JOB_POSTER_COLUMNS})`, true);
+      ({ data, error, count } = await runResilient((select, core) => {
+        let query = core
+          ? supabase.from('jobs').select(select, { count: 'exact' }).eq('status', 'active')
+          : jobsBaseQuery(true, select, true);
       const searchFilter = ilikeOrFilter(['title', 'company', 'description', 'location', 'category'], search);
       if (searchFilter) query = query.or(searchFilter);
       if (category !== 'Összes') query = query.eq('category', category);
       if (typeFilter) query = query.eq('type', typeFilter);
       if (remoteOnly) query = query.eq('remote', true);
         return query.order('created_at', { ascending: false }).order('id', { ascending: true }).range(from, to);
-      }));
+      }, `${jobColumns(Boolean(user), true)}, poster:profiles(${JOB_POSTER_COLUMNS})`, `${CORE_JOB_COLUMNS}, poster:profiles(${CORE_PROFILE_COLUMNS})`));
     } catch {
       if (seq !== jobsSeq.current) return;
       if (append) setLoadMoreJobsError(true);
@@ -908,7 +911,7 @@ export default function JobsPage() {
       setJobsLoading(false); setLoadingMoreJobs(false);
       return;
     }
-    const rows = (data || []) as Job[];
+    const rows = (data || []) as unknown as Job[];
     setJobsError(false);
     setJobsTotal(count ?? offset + rows.length);
     setFetchedJobs(offset + rows.length);

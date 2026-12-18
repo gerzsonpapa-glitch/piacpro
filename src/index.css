@@ -4301,3 +4301,13 @@ body.piac-chat-open #piac-chat-mount{z-index:260!important}
 body.piac-chat-open .piac-floating-feedback,
 body.piac-chat-open .piac-floating-bell,
 body.piac-chat-open .piac-floating-pwa { display: none !important; }
+
+/* 1920px teljes szélesség + egy kereső (2026-12-18): PC-n nincs
+   középre zárt keskeny sáv; fejléc/tartalom/lábléc a viewport
+   teljes szélességét használja egységes oldalmargóval. */
+@media(min-width:1024px){
+  .piac-header-inner,.piac-page-content,footer .piac-footer-inner{
+    width:100%;max-width:none;margin-left:0;margin-right:0;
+    padding-left:clamp(2.5rem,4vw,5rem);padding-right:clamp(2.5rem,4vw,5rem)}
+  main{width:100%;max-width:none}
+}

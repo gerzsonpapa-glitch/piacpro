@@ -1,5 +1,5 @@
 -- PiacPro vendég oszlopjogok és SELECT policy szigorítás.
--- guarded-existing-columns-v2: minden tábla/oszlop/függvény hivatkozás
+-- guarded-existing-columns-v3: minden tábla/oszlop/függvény hivatkozás
 -- őrzött; hiányzó élő oszlop (profiles/categories/listings esetén is)
 -- egyszerűen kimarad, nem okoz 42703 hibát.
 -- Idempotens, adatot nem töröl. Csak külön jóváhagyással futtatandó.
@@ -164,13 +164,13 @@ begin
     public_clause := '(coalesce(moderation_status::text, ''active'') = ''active'')';
   end if;
   if public_clause is not null then
-    clauses := clauses || public_clause;
+    clauses := array_append(clauses, public_clause);
   end if;
   if has_seller and has_auth_uid then
-    clauses := clauses || '(seller_id = (select auth.uid()))';
+    clauses := array_append(clauses, '(seller_id = (select auth.uid()))');
   end if;
   if has_is_admin then
-    clauses := clauses || 'public.is_admin()';
+    clauses := array_append(clauses, 'public.is_admin()');
   end if;
   if coalesce(array_length(clauses, 1), 0) = 0 then
     return;

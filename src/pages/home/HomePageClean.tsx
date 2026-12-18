@@ -16,6 +16,7 @@ import { useSEO, SEO_PAGES } from '../../lib/seo';
 import PiacLogo from '../../components/PiacLogo';
 import MapSearch from '../../components/MapSearch';
 import { COMMUNITY_TYPES } from '../../lib/community';
+import { runResilient, CORE_LISTING_COLUMNS, CORE_PROFILE_COLUMNS, CORE_AUCTION_COLUMNS, CORE_JOB_COLUMNS, CORE_PRODUCER_COLUMNS } from '../../lib/resilientQuery';
 
 /*
   PiacPro nyitóoldal — a jóváhagyott referenciakép szerint:
@@ -97,31 +98,31 @@ export default function HomePageClean() {
     (async () => {
      // Minden blokk külön fut: egy hálózati/jogosultsági hiba nem
      // jelölheti hibásnak a többi, sikeresen betöltött szekciót.
+     const listingQuery = (select: string, core: boolean, type: 'fresh' | 'auction' | 'map') => {
+        let q = supabase.from('listings').select(select).eq('status', 'active');
+        if (!core) q = type === 'auction'
+          ? q.eq('listing_type', 'auction')
+          : q.in('listing_type', ['regular', ...COMMUNITY_TYPES.map((t) => t.type)]);
+        return q.order('created_at', { ascending: false }).limit(type === 'map' ? 200 : type === 'auction' ? 10 : 4);
+      };
      const [fresh, auctions, jobRows, producers, mapRows] = await Promise.allSettled([
-        supabase.from('listings').select(`${PUBLIC_LISTING_COLUMNS}, seller:profiles(${PUBLIC_PROFILE_COLUMNS})`)
-          .eq('status', 'active').in('listing_type', ['regular', ...COMMUNITY_TYPES.map((t) => t.type)])
-          .order('created_at', { ascending: false }).limit(4),
-        supabase.from('listings').select(`${PUBLIC_LISTING_COLUMNS}, seller:profiles(${PUBLIC_PROFILE_COLUMNS}), auction:auctions(${PUBLIC_AUCTION_COLUMNS})`)
-          .eq('status', 'active').eq('listing_type', 'auction')
-          .order('created_at', { ascending: false }).limit(10),
-        (async () => {
-          const base = () => supabase.from('jobs').select(HOME_JOB_COLUMNS)
-            .eq('status', 'active')
-            .gt('expires_at', new Date().toISOString())
-            .order('created_at', { ascending: false }).limit(3);
-          const moderated = await base().eq('moderation_status', 'active');
-          // Régi sémában a moderation_status oszlop hiányozhat.
-          if (moderated.error && /moderation_status/i.test(moderated.error.message || '')) return base();
-          return moderated;
-        })(),
-        supabase.from('producers').select(HOME_PRODUCER_COLUMNS)
-          .order('is_verified', { ascending: false })
-          .order('avg_rating', { ascending: false }).limit(1),
-        // A térkép nem a 4 friss hirdetésből dolgozik: külön, helyadatos
-        // lekérdezés adja a jelvényeket (településszintű pontok).
-        supabase.from('listings').select(PUBLIC_LISTING_COLUMNS)
-          .eq('status', 'active').in('listing_type', ['regular', ...COMMUNITY_TYPES.map((t) => t.type)])
-          .order('created_at', { ascending: false }).limit(200),
+        runResilient((s, core) => listingQuery(s, core, 'fresh'),
+          `${PUBLIC_LISTING_COLUMNS}, seller:profiles(${PUBLIC_PROFILE_COLUMNS})`,
+          `${CORE_LISTING_COLUMNS}, seller:profiles(${CORE_PROFILE_COLUMNS})`),
+        runResilient((s, core) => listingQuery(s, core, 'auction'),
+          `${PUBLIC_LISTING_COLUMNS}, seller:profiles(${PUBLIC_PROFILE_COLUMNS}), auction:auctions(${PUBLIC_AUCTION_COLUMNS})`,
+          `${CORE_LISTING_COLUMNS}, seller:profiles(${CORE_PROFILE_COLUMNS}), auction:auctions(${CORE_AUCTION_COLUMNS})`),
+        runResilient((s, core) => {
+          let q = supabase.from('jobs').select(s).eq('status', 'active');
+          if (!core) q = q.eq('moderation_status', 'active').gt('expires_at', new Date().toISOString());
+          return q.order('created_at', { ascending: false }).limit(3);
+        }, HOME_JOB_COLUMNS, CORE_JOB_COLUMNS),
+        runResilient((s, core) => {
+          let q = supabase.from('producers').select(s);
+          if (!core) q = q.order('is_verified', { ascending: false }).order('avg_rating', { ascending: false });
+          return q.limit(1);
+        }, HOME_PRODUCER_COLUMNS, CORE_PRODUCER_COLUMNS),
+        runResilient((s, core) => listingQuery(s, core, 'map'), PUBLIC_LISTING_COLUMNS, CORE_LISTING_COLUMNS),
       ]);
       if (!alive) return;
       const value = <T,>(result: PromiseSettledResult<T>): T | null =>

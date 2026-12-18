@@ -10,6 +10,7 @@ import { useSEO, SEO_PAGES } from '../lib/seo';
 import { useNotification } from '../contexts/NotificationContext';
 import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
 import { producerColumns } from '../lib/publicColumns';
+import { runResilient, CORE_PRODUCER_COLUMNS } from '../lib/resilientQuery';
 
 type GeoState = 'idle' | 'loading' | 'granted' | 'denied' | 'unsupported';
 
@@ -243,18 +244,16 @@ export default function ProducersPage() {
     return q as T;
   }
 
-  function producerListQuery(match: { searchIds: string[]; categoryIds: string[] }) {
-    return applyProducerFilters(
-      supabase.from('producers')
-        .select(`${producerColumns(Boolean(user))}, products:producer_products(id, name, category_tag, is_available, price, unit, is_fresh_harvest)`, { count: 'exact' }),
-      match,
-    )
-      .order('is_verified', { ascending: false })
-      // nullsFirst:false — értékelés nélküli termelő ne kerüljön előre.
-      .order('avg_rating', { ascending: false, nullsFirst: false })
-      .order('id', { ascending: true })
-      // Kártyán csak mintatermékek kellenek, ne jöjjön az összes termék.
-      .limit(4, { referencedTable: 'products' });
+  function producerListQuery(match: { searchIds: string[]; categoryIds: string[] }, select?: string, core = false) {
+    const full = `${producerColumns(Boolean(user))}, products:producer_products(id, name, category_tag, is_available, price, unit, is_fresh_harvest)`;
+    let q = applyProducerFilters(
+      supabase.from('producers').select(select ?? full, { count: 'exact' }),
+      core ? { searchIds: [], categoryIds: [] } : match,
+    );
+    if (!core) q = q.order('is_verified', { ascending: false })
+      .order('avg_rating', { ascending: false, nullsFirst: false });
+    q = q.order('id', { ascending: true });
+    return core ? q : q.limit(4, { referencedTable: 'products' });
   }
 
   /** offset=0: első oldal (szűrőváltás); offset>0: következő oldal hozzáfűzése. */
@@ -274,16 +273,12 @@ export default function ProducersPage() {
       return;
     }
     if (seq !== requestSeq.current) return;
-    if (!match) {
-      if (append) setLoadMoreError(true);
-      else { setLoadError(true); setProducers([]); setTotalCount(0); setFetchedCount(0); }
-      setLoading(false); setLoadingMore(false);
-      return;
-    }
+    // Termék-egyezés hibája nem döntheti el a termelőlistát.
+    if (!match) match = { searchIds: [], categoryIds: [] };
     const { from, to } = pageRange(offset, PAGE_SIZE);
     let data, error, count;
     try {
-      ({ data, error, count } = await producerListQuery(match).range(from, to));
+      ({ data, error, count } = await runResilient((sel, core) => producerListQuery(match, sel, core).range(from, to), `${producerColumns(Boolean(user))}, products:producer_products(id, name, category_tag, is_available, price, unit, is_fresh_harvest)`, CORE_PRODUCER_COLUMNS));
     } catch {
       if (seq !== requestSeq.current) return;
       if (append) setLoadMoreError(true);

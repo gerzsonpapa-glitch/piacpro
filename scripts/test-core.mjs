@@ -776,7 +776,7 @@ check('térkép/chat-jelzés/főoldal-szélesség regresszió', () => {
   const search = readFileSync(join(root, 'src/pages/SearchPage.tsx'), 'utf8');
   assert.ok(search.includes('onRadiusChange={setRadiusKm}'));
   const homeSrc = readFileSync(join(root, 'src/pages/home/HomePageClean.tsx'), 'utf8');
-  assert.ok(homeSrc.includes('mapListings') && homeSrc.includes('.limit(200)'), 'főoldali térkép külön lekérdezés');
+  assert.ok(homeSrc.includes('mapListings') && homeSrc.includes('200') && homeSrc.includes('runResilient'), 'főoldali térkép külön lekérdezés');
   const auth = readFileSync(join(root, 'src/contexts/AuthContext.tsx'), 'utf8');
   assert.ok(auth.includes('markAllMessagesRead'));
   assert.ok(auth.includes(".update({ is_read: true, seen_at:"));
@@ -1547,7 +1547,7 @@ check('vendég migráció: csak őrzött, létező oszlopokra ad grantot', () =>
     join(root, 'supabase/migrations/20261218060000_guest_column_grants.sql'),
     'utf8',
   );
-  assert.ok(sql.includes('guarded-existing-columns-v2'));
+  assert.ok(sql.includes('guarded-existing-columns-v3'));
   for (const table of ['profiles', 'categories', 'listings']) {
     assert.ok(sql.includes(`('${table}',`), `${table} spec hiányzik`);
   }
@@ -1569,6 +1569,22 @@ check('vendég migráció: csak őrzött, létező oszlopokra ad grantot', () =>
   assert.ok(sql.includes("to_regclass('public.' || spec.tbl) is null"));
   assert.ok(sql.includes("n.nspname = 'auth' and p.proname = 'uid'"));
   assert.ok(sql.includes("n.nspname = 'public' and p.proname = 'is_admin'"));
+});
+
+check('vendég lekérdezés: oszlophiba nem dönti el az egész listát', () => {
+  const helper = readFileSync(join(root, 'src/lib/resilientQuery.ts'), 'utf8');
+  assert.ok(helper.includes('badColumnFromError') && helper.includes('stripSelectColumn'));
+  assert.ok(helper.includes('CORE_LISTING_COLUMNS') && helper.includes('CORE_JOB_COLUMNS'));
+  for (const page of ['src/pages/home/HomePageClean.tsx','src/pages/SearchPage.tsx','src/pages/AuctionsPage.tsx','src/pages/JobsPage.tsx','src/pages/ProducersPage.tsx']) {
+    assert.ok(readFileSync(join(root, page), 'utf8').includes('runResilient'), page);
+  }
+  const sql = readFileSync(join(root,'supabase/migrations/20261218060000_guest_column_grants.sql'),'utf8');
+  assert.ok(sql.includes('array_append(clauses'));
+  assert.ok(!sql.includes('clauses := clauses ||'));
+  const css = readFileSync(join(root,'src/index.css'),'utf8');
+  assert.ok(css.includes('1920px teljes szélesség'));
+  const layout = readFileSync(join(root,'src/components/Layout.tsx'),'utf8');
+  for (const route of ['/search','/auctions','/jobs','/producers']) assert.ok(layout.includes(route));
 });
 
 console.log(`\n${passed} teszt rendben.`);
