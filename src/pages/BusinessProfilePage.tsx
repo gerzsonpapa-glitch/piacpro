@@ -643,7 +643,7 @@ export default function BusinessProfilePage({ id }: { id: string }) {
 
           {(business.categories?.length ?? 0) > 0 && (
             <div className="flex flex-wrap gap-1.5">
-              {business.categories.map((cat) => (
+              {(business.categories ?? []).map((cat) => (
                 <span key={cat} className="text-xs px-2.5 py-1 rounded-xl glass-pill text-zinc-400">{cat}</span>
               ))}
             </div>

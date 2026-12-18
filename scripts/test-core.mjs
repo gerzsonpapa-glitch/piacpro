@@ -2214,4 +2214,21 @@ check('admin szerepkör szerint: moderátor lát/jóváhagy, admin töröl/tilt,
   assert.ok(!sql.toLowerCase().includes('delete from'), 'SQL nem töröl adatot');
 });
 
+const lazyRetry = await loadTs('src/lib/chunkError.ts');
+checkAsync('chunk hiba: felismerés és újrapróbálás', async () => {
+  assert.equal(lazyRetry.isChunkLoadError(new Error('Failed to fetch dynamically imported module')), true);
+  assert.equal(lazyRetry.isChunkLoadError(new Error('más hiba')), false);
+  let calls = 0;
+  const value = await lazyRetry.importWithRetry(async () => {
+    calls += 1;
+    if (calls < 3) throw new Error('Loading chunk 12 failed');
+    return 'ok';
+  });
+  assert.equal(value, 'ok');
+  assert.equal(calls, 3);
+  const app = readFileSync(join(root, 'src/App.tsx'), 'utf8');
+  assert.ok(app.includes('lazyWithRetry') && app.includes('resetKey='), 'oldalankénti boundary és retry');
+  assert.ok(app.includes('<ErrorBoundary fallback={null}>'), 'chat hiba nem dönti el oldalt');
+});
+
 console.log(`\n${passed} teszt rendben.`);

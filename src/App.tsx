@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { Suspense, useEffect } from 'react';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { NotificationProvider } from './contexts/NotificationContext';
 import { SiteCustomizationProvider } from './contexts/SiteCustomizationContext';
@@ -6,39 +6,41 @@ import { Link, RouterContext, useRouterProvider, useRouter } from './lib/router'
 import { isKnownAppPath } from './lib/routes';
 import { SEO_PAGES, seoForRouteWithoutOwnMeta, useSEO, type SEOOptions } from './lib/seo';
 import Layout from './components/Layout';
+import ErrorBoundary from './components/ErrorBoundary';
+import { lazyWithRetry } from './lib/lazyWithRetry';
 import PiacLogo from './components/PiacLogo';
 import { LiveWorldStatsProvider } from './contexts/LiveWorldStatsContext';
 
 // A chat-lebegőgomb nem kell az első festéshez: külön chunk, üres fallbackkel.
-const ChatWidget = lazy(() => import('./components/ChatWidget'));
-const IdeaWallPage = lazy(() => import('./pages/IdeaWallPage'));
-const HomePage = lazy(() => import('./pages/HomePage'));
-const LoginPage = lazy(() => import('./pages/LoginPage'));
-const RegisterPage = lazy(() => import('./pages/RegisterPage'));
-const CreateListingPage = lazy(() => import('./pages/CreateListingPage'));
-const ListingDetailPage = lazy(() => import('./pages/ListingDetailPage'));
-const SearchPage = lazy(() => import('./pages/SearchPage'));
-const ProfilePage = lazy(() => import('./pages/ProfilePage'));
-const FavoritesPage = lazy(() => import('./pages/FavoritesPage'));
-const MessagesPage = lazy(() => import('./pages/MessagesPage'));
-const AuctionsPage = lazy(() => import('./pages/AuctionsPage'));
-const AuctionDetailPage = lazy(() => import('./pages/AuctionDetailPage'));
-const CreateAuctionPage = lazy(() => import('./pages/CreateAuctionPage'));
-const EditListingPage = lazy(() => import('./pages/EditListingPage'));
-const CheckoutPage = lazy(() => import('./pages/CheckoutPage'));
-const AdminPage = lazy(() => import('./pages/AdminPage'));
-const RulesPage = lazy(() => import('./pages/RulesPage'));
-const JobsPage = lazy(() => import('./pages/JobsPage'));
-const ProducersPage = lazy(() => import('./pages/ProducersPage'));
-const ProducerProfilePage = lazy(() => import('./pages/ProducerProfilePage'));
-const ProducerSetupPage = lazy(() => import('./pages/ProducerSetupPage'));
-const LocalBusinessesPage = lazy(() => import('./pages/LocalBusinessesPage'));
-const BusinessProfilePage = lazy(() => import('./pages/BusinessProfilePage'));
-const BusinessSetupPage = lazy(() => import('./pages/BusinessSetupPage'));
-const BusinessHubPage = lazy(() => import('./pages/BusinessHubPage'));
-const HowItWorksPage = lazy(() => import('./pages/HowItWorksPage'));
-const OnboardingPage = lazy(() => import('./pages/OnboardingPage'));
-const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'));
+const ChatWidget = lazyWithRetry(() => import('./components/ChatWidget'));
+const IdeaWallPage = lazyWithRetry(() => import('./pages/IdeaWallPage'));
+const HomePage = lazyWithRetry(() => import('./pages/HomePage'));
+const LoginPage = lazyWithRetry(() => import('./pages/LoginPage'));
+const RegisterPage = lazyWithRetry(() => import('./pages/RegisterPage'));
+const CreateListingPage = lazyWithRetry(() => import('./pages/CreateListingPage'));
+const ListingDetailPage = lazyWithRetry(() => import('./pages/ListingDetailPage'));
+const SearchPage = lazyWithRetry(() => import('./pages/SearchPage'));
+const ProfilePage = lazyWithRetry(() => import('./pages/ProfilePage'));
+const FavoritesPage = lazyWithRetry(() => import('./pages/FavoritesPage'));
+const MessagesPage = lazyWithRetry(() => import('./pages/MessagesPage'));
+const AuctionsPage = lazyWithRetry(() => import('./pages/AuctionsPage'));
+const AuctionDetailPage = lazyWithRetry(() => import('./pages/AuctionDetailPage'));
+const CreateAuctionPage = lazyWithRetry(() => import('./pages/CreateAuctionPage'));
+const EditListingPage = lazyWithRetry(() => import('./pages/EditListingPage'));
+const CheckoutPage = lazyWithRetry(() => import('./pages/CheckoutPage'));
+const AdminPage = lazyWithRetry(() => import('./pages/AdminPage'));
+const RulesPage = lazyWithRetry(() => import('./pages/RulesPage'));
+const JobsPage = lazyWithRetry(() => import('./pages/JobsPage'));
+const ProducersPage = lazyWithRetry(() => import('./pages/ProducersPage'));
+const ProducerProfilePage = lazyWithRetry(() => import('./pages/ProducerProfilePage'));
+const ProducerSetupPage = lazyWithRetry(() => import('./pages/ProducerSetupPage'));
+const LocalBusinessesPage = lazyWithRetry(() => import('./pages/LocalBusinessesPage'));
+const BusinessProfilePage = lazyWithRetry(() => import('./pages/BusinessProfilePage'));
+const BusinessSetupPage = lazyWithRetry(() => import('./pages/BusinessSetupPage'));
+const BusinessHubPage = lazyWithRetry(() => import('./pages/BusinessHubPage'));
+const HowItWorksPage = lazyWithRetry(() => import('./pages/HowItWorksPage'));
+const OnboardingPage = lazyWithRetry(() => import('./pages/OnboardingPage'));
+const ResetPasswordPage = lazyWithRetry(() => import('./pages/ResetPasswordPage'));
 
 function RedirectTo({ to }: { to: string }) {
   const { navigate } = useRouter();
@@ -197,7 +199,11 @@ function App() {
     else if (path === '/auction') page = <RedirectTo to="/auctions" />;
     else page = <NotFoundPage />;
 
-    return <Suspense fallback={<PageLoader />}>{page}</Suspense>;
+    return (
+      <ErrorBoundary resetKey={`${router.path}${router.search}`}>
+        <Suspense fallback={<PageLoader />}>{page}</Suspense>
+      </ErrorBoundary>
+    );
   }
 
   return (
@@ -211,7 +217,7 @@ function App() {
               const routeSeo = seoForRouteWithoutOwnMeta(router.path);
               return routeSeo ? <RouteSEO config={routeSeo} /> : null;
             })()}
-            <Suspense fallback={null}><ChatWidget /></Suspense>
+            <ErrorBoundary fallback={null}><Suspense fallback={null}><ChatWidget /></Suspense></ErrorBoundary>
             </LiveWorldStatsProvider>
           </NotificationProvider>
         </SiteCustomizationProvider>

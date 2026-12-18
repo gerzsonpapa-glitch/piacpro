@@ -1,10 +1,12 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { reportClientError } from '../lib/errorReport';
+import { isChunkLoadError, reloadOnceForChunkError } from '../lib/lazyWithRetry';
 
 interface ErrorBoundaryProps {
   children: ReactNode;
   /** Ha változik (pl. útvonalváltás), a határ magától visszaáll. */
   resetKey?: string;
+  fallback?: ReactNode;
 }
 
 interface ErrorBoundaryState {
@@ -25,6 +27,7 @@ export default class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBo
   }
 
   componentDidCatch(error: Error, info: ErrorInfo): void {
+    if (isChunkLoadError(error) && reloadOnceForChunkError()) return;
     reportClientError(
       new Error(`${error.message}\n${info.componentStack ?? ''}`.trim()),
       'boundary',
@@ -39,6 +42,7 @@ export default class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBo
 
   render(): ReactNode {
     if (!this.state.hasError) return this.props.children;
+    if (this.props.fallback !== undefined) return this.props.fallback;
     return (
       <div
         role="alert"

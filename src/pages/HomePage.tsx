@@ -1,4 +1,5 @@
-import { lazy, Suspense } from 'react';
+import { Suspense } from 'react';
+import { lazyWithRetry } from '../lib/lazyWithRetry';
 import { useSiteCustomization } from '../contexts/SiteCustomizationContext';
 import HomeVariantTransition from '../components/home/HomeVariantTransition';
 import {
@@ -7,8 +8,8 @@ import {
   type HomeVariantId,
 } from '../lib/homeVariants';
 import HomePageClean from './home/HomePageClean';
-const HomePageFantasy = lazy(() => import('./home/HomePageFantasy'));
-const HomePageImmersive = lazy(() => import('./home/HomePageImmersive'));
+const HomePageFantasy = lazyWithRetry(() => import('./home/HomePageFantasy'));
+const HomePageImmersive = lazyWithRetry(() => import('./home/HomePageImmersive'));
 
 function renderHomeVariant(variant: HomeVariantId) {
   if (variant === 'city') return <HomePageClean />;
