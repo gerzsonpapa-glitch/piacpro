@@ -1963,6 +1963,9 @@ check('szabályzat és működés összhangja: 18+, fotó/ár/kategória', () =>
 check('admin szerepkör/tiltás: igazolt művelet, nincs csendes visszaállás', () => {
   const admin = readFileSync(join(root, 'src/pages/AdminPage.tsx'), 'utf8');
   assert.ok(admin.includes("rpc('admin_set_banned'"), 'tiltás RPC-n keresztül');
+  assert.ok(admin.includes('p_banned: ban'), 'tiltás RPC élő paraméterneve p_banned');
+  assert.ok(admin.includes("rpc('admin_set_feedback_status'") && admin.includes('p_feedback_id: id'),
+    'visszajelzés állapot admin RPC-n keresztül');
   assert.ok(admin.includes('usersInternalKnown'), 'belső mezők ismertsége jelölve');
   assert.ok(admin.includes('internalKnown={usersInternalKnown}'), 'vezérlők letiltva fallback-listánál');
   assert.ok(admin.includes('A szerepkör nem állt be') && admin.includes('A tiltás nem állt be'),

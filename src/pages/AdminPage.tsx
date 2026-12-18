@@ -695,9 +695,19 @@ export default function AdminPage() {
   }
   async function setFeedbackStatus(id: string, status: string) {
     if (!requireAdmin()) return;
-    const { data: updated, error } = await supabase.from('feedback').update({ status }).eq('id', id).select('id');
-    if (error || !updated?.length) { showToast('error', 'Állapot módosítása sikertelen', 'A visszajelzés állapota nem változott.'); return; }
+    // Közvetlen update RLS/oszlopjog miatt csendben 0 sort érinthet.
+    // Elsődleges út admin RPC, csak hiányzó RPC esetén régi közvetlen út.
+    let error: AdminErrorLike = null;
+    const rpc = await supabase.rpc('admin_set_feedback_status', { p_feedback_id: id, p_status: status });
+    if (rpc.error && isMissingRpc(rpc.error)) {
+      const direct = await supabase.from('feedback').update({ status }).eq('id', id).select('id');
+      error = direct.error ?? (direct.data?.length ? null : { message: 'A frissítés egyetlen sort sem érintett.' });
+    } else {
+      error = rpc.error;
+    }
+    if (error) { showToast('error', 'Állapot módosítása sikertelen', describeAdminError(error, 'A visszajelzés állapota nem változott.')); return; }
     setFeedbackItems((prev) => prev.map((f) => f.id === id ? { ...f, status } : f));
+    showToast('success', 'Visszajelzés állapota frissítve');
   }
 
   async function updateBugReport(reportId: string, updates: Partial<BugReport>) {
@@ -846,7 +856,12 @@ export default function AdminPage() {
     // állapotot); csak hiányzó RPC esetén próbáljuk a régi közvetlen
     // utat, és mindkét esetben visszaolvasással igazolunk.
     let error: AdminErrorLike = null;
-    const rpc = await supabase.rpc('admin_set_banned', { target_user_id: userId, banned: ban });
+    // Élő RPC paraméter neve p_banned (korábban banned ment, ezért a
+    // hívás paraméterhibával elhasalt és az ikon hatástalannak látszott).
+    let rpc = await supabase.rpc('admin_set_banned', { target_user_id: userId, p_banned: ban });
+    if (rpc.error && isMissingRpc(rpc.error)) {
+      rpc = await supabase.rpc('admin_set_banned', { target_user_id: userId, banned: ban });
+    }
     if (rpc.error && isMissingRpc(rpc.error)) {
       const direct = await supabase.from('profiles').update({ is_banned: ban }).eq('id', userId).select('id');
       error = direct.error ?? (direct.data?.length ? null : { message: 'A frissítés egyetlen sort sem érintett.' });
