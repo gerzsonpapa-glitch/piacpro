@@ -4317,3 +4317,22 @@ body.piac-chat-open .piac-floating-pwa { display: none !important; }
 @media(min-width:1024px){
   .piac-page-content{max-width:none!important;width:100%;margin-left:0!important;margin-right:0!important}
 }
+
+/* Mobil + szélesség kör (2026-12-18): a Layout már adja az egységes
+   oldalmargót. Ha egy oldal gyökere is piac-page-content, a margó
+   duplázódott (Termelők PC-n keskenyebb volt); beágyazott esetben
+   ezért nincs második vízszintes margó. A belső, szándékos max-w
+   korlátok (űrlap/admin állapot) változatlanok. */
+.piac-page-content .piac-page-content{padding-left:0;padding-right:0}
+
+/* Lebegő gombok: kompakt, ikon-only, szélhez közel és enyhén
+   áttetsző görgetés közben, hogy minél kevesebb szöveget takarjanak.
+   Hover/fókusz esetén teljesen láthatóak; a 44px érintési cél és
+   az aria-label megmarad. */
+.piac-floating-feedback,.piac-floating-bell{
+  opacity:.9;transition:opacity .18s ease,transform .18s ease}
+.piac-floating-feedback:hover,.piac-floating-feedback:focus-visible,
+.piac-floating-bell:hover,.piac-floating-bell:focus-visible{opacity:1}
+@media(prefers-reduced-motion:reduce){
+  .piac-floating-feedback,.piac-floating-bell{transition:none}
+}

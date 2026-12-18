@@ -59,7 +59,7 @@ export const PRODUCER_PRODUCT_COLUMNS =
   'id,producer_id,name,description,images,price,unit,category_tag,is_available,is_seasonal,is_fresh_harvest,stock_note,stock_quantity,created_at';
 
 const BUSINESS_BASE_COLUMNS =
-  'id,owner_id,name,slug,tagline,description,business_type,logo_url,cover_url,location,settlement,lat,lng,categories,website,is_active,is_verified,is_local_favorite,is_available_today,avg_rating,review_count,created_at,updated_at';
+  'id,owner_id,name,slug,tagline,description,business_type,logo_url,cover_url,location,lat,lng,categories,website,is_active,is_verified,is_local_favorite,is_available_today,avg_rating,review_count,created_at,updated_at';
 
 export function businessColumns(includeContact: boolean): string {
   return includeContact

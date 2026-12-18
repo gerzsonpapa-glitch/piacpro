@@ -2,6 +2,7 @@ import PiacLogo from '../components/PiacLogo';
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { businessColumns, BUSINESS_ITEM_COLUMNS } from '../lib/publicColumns';
+import { runResilient, CORE_BUSINESS_COLUMNS, MINIMAL_BUSINESS_COLUMNS } from '../lib/resilientQuery';
 import { useAuth } from '../contexts/AuthContext';
 import { useNotification } from '../contexts/NotificationContext';
 import { useRouter } from '../lib/router';
@@ -367,15 +368,24 @@ export default function BusinessProfilePage({ id }: { id: string }) {
     setLoading(true);
     try {
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
-    const { data, error } = await supabase
-      .from('local_businesses')
-      .select(`${businessColumns(Boolean(user))}, owner:profiles(id, username, full_name, avatar_url)`)
-      .eq(isUuid ? 'id' : 'slug', id)
-      .maybeSingle();
-    setLoadError(Boolean(error));
+    // Kontaktoszlop csak bejelentkezettnek; hiányzó oszlop (pl. settlement)
+    // ne döntse el az egész profilt: teljes -> core -> minimal fokozat.
+    const result = await runResilient(
+      (select, _core, minimal) => {
+        let q = supabase.from('local_businesses').select(select);
+        if (!minimal || isUuid) q = q.eq(isUuid ? 'id' : 'slug', id);
+        return q.limit(1);
+      },
+      `${businessColumns(Boolean(user))}, owner:profiles(id, username, full_name, avatar_url)`,
+      CORE_BUSINESS_COLUMNS,
+      MINIMAL_BUSINESS_COLUMNS,
+    );
+    const rows = (result.data as unknown as LocalBusiness[] | null) ?? [];
+    const data = rows.find((b) => isUuid ? b.id === id : b.slug === id) ?? null;
+    setLoadError(Boolean(result.error));
     if (data) {
-      setBusiness(data as unknown as LocalBusiness);
-      await fetchItems((data as unknown as LocalBusiness).id);
+      setBusiness(data);
+      await fetchItems(data.id);
     }
     } catch {
       setLoadError(true);

@@ -110,9 +110,14 @@ export const CORE_JOB_COLUMNS =
   'id,poster_id,title,company,description,category,type,location,salary_min,salary_max,salary_currency,remote,status,created_at,updated_at';
 export const CORE_PRODUCER_COLUMNS =
   'id,user_id,name,bio,avatar_url,location,lat,lng,created_at';
+// local_businesses: a létrehozó migrációban nincs settlement oszlop, ezért
+// core/minimal szinten szándékosan nem kérjük; kontaktoszlop sincs benne.
+export const CORE_BUSINESS_COLUMNS =
+  'id,owner_id,name,slug,tagline,business_type,logo_url,cover_url,location,categories,is_active,is_verified,is_local_favorite,is_available_today,avg_rating,review_count,created_at';
 
 /** Valóban minimális, join nélküli oszloplisták az utolsó fokozathoz. */
-export const MINIMAL_LISTING_COLUMNS = 'id,title,price';
+export const MINIMAL_LISTING_COLUMNS = 'id,title,price,status,listing_type';
 export const MINIMAL_AUCTION_COLUMNS = 'id,listing_id,current_price';
 export const MINIMAL_JOB_COLUMNS = 'id,title';
 export const MINIMAL_PRODUCER_COLUMNS = 'id,name';
+export const MINIMAL_BUSINESS_COLUMNS = 'id,name,business_type,is_active,location';

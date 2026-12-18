@@ -35,11 +35,11 @@ export default function HomeLivePulseBar() {
             'Élő adatok betöltése…'
           ) : (
             <>
-              <strong>{stats.listings.toLocaleString('hu-HU')}</strong> aktív hirdetés
+              <strong>{stats.unavailable.listings ? '—' : stats.listings.toLocaleString('hu-HU')}</strong> aktív hirdetés
               {stats.listingsToday > 0 && (
                 <> · <strong className="text-emerald-300">{stats.listingsToday}</strong> új ma</>
               )}
-              {stats.jobs > 0 && (
+              {!stats.unavailable.jobs && stats.jobs > 0 && (
                 <> · <strong>{stats.jobs.toLocaleString('hu-HU')}</strong> állás</>
               )}
             </>

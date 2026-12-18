@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { appendUniqueById, hasMorePages, ilikeOrFilter, pageRange, remainingCount, sanitizeSearchTerm } from '../lib/pagination';
 import { supabase } from '../lib/supabase';
 import { businessColumns } from '../lib/publicColumns';
+import { runResilient, CORE_BUSINESS_COLUMNS, MINIMAL_BUSINESS_COLUMNS } from '../lib/resilientQuery';
 import { useAuth } from '../contexts/AuthContext';
 import { useRouter } from '../lib/router';
 import type { LocalBusiness, BusinessType } from '../lib/types';
@@ -198,50 +199,58 @@ export default function LocalBusinessesPage() {
     const append = offset > 0;
     if (append) { setLoadingMore(true); setLoadMoreError(false); }
     else setLoading(true);
-    let query = supabase
-      .from('local_businesses')
-      .select(`${businessColumns(Boolean(user))}, owner:profiles(id, username, full_name, avatar_url)`, { count: 'exact' })
-      .eq('is_active', true);
-    if (typeFilter !== 'all') query = query.eq('business_type', typeFilter);
-    if (availableOnly) query = query.eq('is_available_today', true);
-    if (verifiedOnly) query = query.eq('is_verified', true);
     const term = sanitizeSearchTerm(search);
-    if (term) {
-      // Kategóriában pontos címke-egyezés (contains), a többi mezőben részszöveg.
-      const textFilter = ilikeOrFilter(['name', 'tagline', 'description', 'location'], term);
-      query = query.or(`${textFilter},categories.cs.{${term}}`);
-    }
     const { from, to } = pageRange(offset, PAGE_SIZE);
-    let data, error, count;
-    try {
-      ({ data, error, count } = await query
-        .order('is_verified', { ascending: false })
-      // nullsFirst:false — értékelés nélküli vállalkozás ne kerüljön előre.
-      .order('avg_rating', { ascending: false, nullsFirst: false })
-      .order('created_at', { ascending: false })
-        .order('id', { ascending: true })
-        .range(from, to));
-    } catch {
-      if (seq !== requestSeq.current) return;
-      if (append) setLoadMoreError(true);
-      else { setLoadError(true); setBusinesses([]); setTotalCount(0); setFetchedCount(0); }
-      setLoading(false); setLoadingMore(false);
-      return;
-    }
+    // A fejléc-számláló csak id-t kér, ezért akkor is működhet, ha a lista
+    // egy hiányzó/jogosultság nélküli oszlopon elhasal (élőben: a táblában
+    // nincs settlement oszlop). Lista ezért resilient: teljes -> core ->
+    // minimal, kontaktadatot listában senkinek nem kérünk (anonnak sem).
+    const build = (select: string, core: boolean, minimal: boolean) => {
+      let query = supabase.from('local_businesses').select(select, { count: 'exact' });
+      if (!minimal) query = query.eq('is_active', true);
+      if (!minimal && typeFilter !== 'all') query = query.eq('business_type', typeFilter);
+      if (!core && availableOnly) query = query.eq('is_available_today', true);
+      if (!core && verifiedOnly) query = query.eq('is_verified', true);
+      if (term && !minimal) {
+        const fields = core ? ['name', 'location'] : ['name', 'tagline', 'description', 'location'];
+        const textFilter = ilikeOrFilter(fields, term);
+        query = query.or(core ? textFilter : `${textFilter},categories.cs.{${term}}`);
+      }
+      if (minimal) return query.range(from, to);
+      if (!core) {
+        query = query.order('is_verified', { ascending: false })
+          .order('avg_rating', { ascending: false, nullsFirst: false });
+      }
+      return query.order('created_at', { ascending: false }).order('id', { ascending: true }).range(from, to);
+    };
+    const result = await runResilient(
+      build,
+      `${businessColumns(false)}, owner:profiles(id, username, full_name, avatar_url)`,
+      CORE_BUSINESS_COLUMNS,
+      MINIMAL_BUSINESS_COLUMNS,
+    );
     if (seq !== requestSeq.current) return; // elavult válasz
-    if (error) {
+    if (result.error || !result.data) {
       if (append) setLoadMoreError(true);
-      else { setLoadError(true); setBusinesses([]); setTotalCount(0); setFetchedCount(0); }
+      else { setLoadError(true); setBusinesses([]); setFetchedCount(0); }
       setLoading(false); setLoadingMore(false);
       return;
     }
-    const rows = (data || []) as unknown as LocalBusiness[];
+    let rows = result.data as unknown as LocalBusiness[];
+    if (result.minimal) {
+      // Minimal szinten nincs szerveroldali szűrő: kliensen zárjuk ki az
+      // inaktív/szűrőnek nem megfelelő sort, amennyire az oszlopok engedik.
+      rows = rows.filter((b) =>
+        b.is_active !== false
+        && (typeFilter === 'all' || b.business_type === typeFilter)
+        && (!term || `${b.name ?? ''} ${b.location ?? ''}`.toLowerCase().includes(term.toLowerCase())));
+    }
     setLoadError(false);
-    setTotalCount(count ?? offset + rows.length);
+    setTotalCount(result.minimal ? offset + rows.length : (result.count ?? offset + rows.length));
     setFetchedCount(offset + rows.length);
     setBusinesses((prev) => (append ? appendUniqueById(prev, rows) : rows));
     setLoading(false); setLoadingMore(false);
-  }, [search, typeFilter, availableOnly, verifiedOnly, user]);
+  }, [search, typeFilter, availableOnly, verifiedOnly]);
 
   async function fetchTypeCounts() {
     let results;
@@ -252,14 +261,19 @@ export default function LocalBusinessesPage() {
         .select('id', { count: 'exact', head: true })
         .eq('is_active', true)
         .eq('business_type', t);
-        return [t, error ? 0 : (count ?? 0)] as const;
+        return [t, error ? null : (count ?? 0)] as const;
       }));
     } catch {
       return; // számlálók nélkül is használható az oldal
     }
-    const counts = Object.fromEntries(results) as Partial<Record<BusinessType, number>>;
+    const counts = Object.fromEntries(
+      results.filter(([, n]) => n !== null),
+    ) as Partial<Record<BusinessType, number>>;
     setTypeCounts(counts);
-    setAllCount(results.reduce((sum, [, n]) => sum + n, 0));
+    // Hibás részszámlálóból nem gyártunk hamis összesen értéket.
+    setAllCount(results.some(([, n]) => n === null)
+      ? null
+      : results.reduce((sum, [, n]) => sum + (n ?? 0), 0));
   }
 
   async function fetchMyBusiness() {
@@ -423,7 +437,11 @@ export default function LocalBusinessesPage() {
       {/* ── Results ── */}
       <div className="flex items-center justify-between">
         <p className="text-sm text-zinc-500">
-          {hasMore ? (
+          {loadError && !loading ? (
+            !hasFilters && allCount !== null
+              ? <><span className="text-zinc-200 font-semibold">{allCount}</span> vállalkozás (a lista most nem tölthető be)</>
+              : <>A vállalkozások száma most nem ellenőrizhető</>
+          ) : hasMore ? (
             <>Első <span className="text-zinc-200 font-semibold">{filtered.length}</span> vállalkozás (összesen {totalCount})</>
           ) : (
             <><span className="text-zinc-200 font-semibold">{totalCount}</span> vállalkozás</>
@@ -444,7 +462,7 @@ export default function LocalBusinessesPage() {
           <div className="mx-auto mb-3 flex justify-center"><PiacLogo variant="icon" alt="" className="h-14 w-14 rounded-2xl object-cover" /></div>
           <p className="text-lg font-medium">A vállalkozások betöltése nem sikerült.</p>
           <p className="text-sm mt-1 text-zinc-500">Ez betöltési hiba, nem azt jelenti, hogy nincs vállalkozás.</p>
-          <button type="button" onClick={() => fetchBusinesses(0)} className="mt-4 rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Újrapróbálom</button>
+          <button type="button" onClick={() => { void fetchBusinesses(0); void fetchTypeCounts(); }} className="mt-4 rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Újrapróbálom</button>
         </div>
       ) : loading ? (
         <div role="status" aria-label="Vállalkozások betöltése" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">

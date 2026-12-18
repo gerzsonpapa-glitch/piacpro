@@ -92,6 +92,8 @@ export default function HomePageClean() {
   const [auctionError, setAuctionError] = useState(false);
   const [jobsError, setJobsError] = useState(false);
   const [producerError, setProducerError] = useState(false);
+  const [listingsTotal, setListingsTotal] = useState<number | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let alive = true;
@@ -99,15 +101,19 @@ export default function HomePageClean() {
      // Minden blokk külön fut: egy hálózati/jogosultsági hiba nem
      // jelölheti hibásnak a többi, sikeresen betöltött szekciót.
      const listingQuery = (select: string, core: boolean, type: 'fresh' | 'auction' | 'map', minimal = false) => {
-        // Minimal módban szűrő nélkül: az RLS vendégnek amúgy is csak
-        // aktív/lezárt sort ad, egy hiányzó szűrőoszlop nem döntheti el.
-        let q = supabase.from('listings').select(select);
-        if (!minimal) q = q.eq('status', 'active');
+        // Minimal módban is státuszszűrővel: az RLS lezárt (sold/ended)
+        // sort is kiad vendégnek, szűretlenül hamis kártya jelenne meg,
+        // miközben a számláló aktívat számol. Ha a status oszlop hiányzik,
+        // a lekérdezés hibázik és hibaállapotot mutatunk, nem hamis üreset.
+        let q = type === 'fresh'
+          ? supabase.from('listings').select(select, { count: 'exact' })
+          : supabase.from('listings').select(select);
+        q = q.eq('status', 'active');
         if (!core) q = type === 'auction'
           ? q.eq('listing_type', 'auction')
           : q.in('listing_type', ['regular', ...COMMUNITY_TYPES.map((t) => t.type)]);
         const lim = type === 'map' ? 200 : type === 'auction' ? 10 : 4;
-        return minimal ? q.limit(lim) : q.order('created_at', { ascending: false }).limit(lim);
+        return minimal ? q.limit(type === 'fresh' ? 50 : lim) : q.order('created_at', { ascending: false }).limit(lim);
       };
      const [fresh, auctions, jobRows, producers, mapRows] = await Promise.allSettled([
         runResilient((s, core, minimal) => listingQuery(s, core, 'fresh', minimal),
@@ -118,7 +124,7 @@ export default function HomePageClean() {
           `${CORE_LISTING_COLUMNS}, seller:profiles(${CORE_PROFILE_COLUMNS}), auction:auctions(${CORE_AUCTION_COLUMNS})`, MINIMAL_LISTING_COLUMNS),
         runResilient((s, core, minimal) => {
           let q = supabase.from('jobs').select(s);
-          if (!minimal) q = q.eq('status', 'active');
+          q = q.eq('status', 'active');
           if (!core) q = q.eq('moderation_status', 'active').gt('expires_at', new Date().toISOString());
           return minimal ? q.limit(3) : q.order('created_at', { ascending: false }).limit(3);
         }, HOME_JOB_COLUMNS, CORE_JOB_COLUMNS, MINIMAL_JOB_COLUMNS),
@@ -137,13 +143,26 @@ export default function HomePageClean() {
       const jobsValue = value(jobRows);
       const producersValue = value(producers);
       const mapValue = value(mapRows);
-      setMapListings((mapValue?.data as unknown as Listing[]) || []);
-      setListingsError(!freshValue || Boolean(freshValue.error));
+      const isActiveListing = (l: Listing) => !l.status || l.status === 'active';
+      const freshTypes = new Set(['regular', ...COMMUNITY_TYPES.map((t) => t.type)]);
+      const freshRows = ((freshValue?.data as unknown as Listing[] | null) || [])
+        .filter((l) => isActiveListing(l) && (!l.listing_type || freshTypes.has(l.listing_type)));
+      setMapListings(((mapValue?.data as unknown as Listing[] | null) || []).filter(isActiveListing));
+      setListingsError(!freshValue || Boolean(freshValue.error) || !freshValue.data);
+      // Számláló és lista ugyanabból a lekérdezésből: hiba esetén null
+      // (ismeretlen), nem hamis 0.
+      const degraded = Boolean(freshValue?.minimal)
+        || ((freshValue?.data as unknown as Listing[] | null) || [])
+          .some((l) => l.listing_type && !freshTypes.has(l.listing_type));
+      setListingsTotal(!freshValue || freshValue.error || !freshValue.data
+        ? null
+        : degraded ? freshRows.length : (freshValue.count ?? freshRows.length));
       setAuctionError(!auctionsValue || Boolean(auctionsValue.error));
       setJobsError(!jobsValue || Boolean(jobsValue.error));
       setProducerError(!producersValue || Boolean(producersValue.error));
-      setListings((freshValue?.data as unknown as Listing[]) || []);
+      setListings(freshRows.slice(0, 4));
       const liveAuction = ((auctionsValue?.data as unknown as Listing[] | null) || [])
+        .filter((l) => isActiveListing(l) && (!l.listing_type || l.listing_type === 'auction'))
         .map(normalizeListingAuction)
         .find((l) => l.auction?.status === 'active'
           && !(l.auction.timer_started && new Date(l.auction.ends_at).getTime() <= Date.now()));
@@ -153,7 +172,7 @@ export default function HomePageClean() {
       setLoading(false);
     })();
     return () => { alive = false; };
-  }, []);
+  }, [reloadKey]);
 
   function submitSearch(e: React.FormEvent) {
     e.preventDefault();
@@ -305,6 +324,9 @@ export default function HomePageClean() {
         <SectionTitle action="Összes hirdetés megtekintése" onAction={() => navigate('/search')}>
           Friss hirdetések
         </SectionTitle>
+        {!loading && !listingsError && listingsTotal !== null && listingsTotal > 0 && (
+          <p className="-mt-3 mb-4 text-sm" style={{ color: '#6b5f52' }}>{listingsTotal.toLocaleString('hu-HU')} aktív hirdetés</p>
+        )}
         {loading ? (
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6" role="status" aria-label="Hirdetések betöltése">
             {[0,1,2,3].map((i) => <div key={i} className="animate-pulse" style={{ height: 280, borderRadius: 18, background: '#fffdf8', border: '1px solid #e3d5bd' }} />)}
@@ -317,10 +339,16 @@ export default function HomePageClean() {
           <div className="rounded-3xl px-6 py-12 text-center" style={{ background: '#fffdf8', border: `1px dashed ${LINE}` }}>
             <div className="flex justify-center"><PiacLogo variant="icon" alt="" className="h-14 w-14 rounded-2xl object-cover" /></div>
             <p className="mt-3 text-xl font-bold" style={{ fontFamily: SERIF }}>{listingsError ? 'A hirdetések most nem tölthetők be.' : 'Te lehetsz az első hirdető.'}</p>
-            <p className="mt-1 text-[15px]" style={{ color: '#6b5f52' }}>{listingsError ? 'Próbáld újra később.' : 'Add fel ingyen, pár perc alatt — reklám nélkül.'}</p>
-            <button onClick={() => navigate('/create')} className="mt-5 rounded-full px-6 py-3 font-bold text-white" style={{ background: BURGUNDY }}>
-              Hirdetés feladása
-            </button>
+            <p className="mt-1 text-[15px]" style={{ color: '#6b5f52' }}>{listingsError ? 'Ez betöltési hiba, nem azt jelenti, hogy nincs hirdetés.' : 'Add fel ingyen, pár perc alatt — reklám nélkül.'}</p>
+            {listingsError ? (
+              <button type="button" onClick={() => { setLoading(true); setReloadKey((k) => k + 1); }} className="mt-5 rounded-full px-6 py-3 font-bold text-white" style={{ background: BURGUNDY }}>
+                Újrapróbálom
+              </button>
+            ) : (
+              <button onClick={() => navigate('/create')} className="mt-5 rounded-full px-6 py-3 font-bold text-white" style={{ background: BURGUNDY }}>
+                Hirdetés feladása
+              </button>
+            )}
           </div>
         )}
       </section>

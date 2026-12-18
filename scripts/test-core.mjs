@@ -1624,9 +1624,9 @@ check('vendég minimal gyors eszkaláció és számláló zárás', () => {
   assert.ok(home.includes('MINIMAL_PRODUCER_COLUMNS'));
 });
 
-check('vendég minimal: id/title/price, szűrő/rendezés nélkül, mobil lebegő', () => {
+check('vendég minimal: id/title/price/status/type, mobil lebegő', () => {
   const helper = readFileSync(join(root, 'src/lib/resilientQuery.ts'), 'utf8');
-  assert.ok(helper.includes("MINIMAL_LISTING_COLUMNS = 'id,title,price'"));
+  assert.ok(helper.includes("MINIMAL_LISTING_COLUMNS = 'id,title,price,status,listing_type'"));
   assert.ok(helper.includes("MINIMAL_PRODUCER_COLUMNS = 'id,name'"));
   assert.ok(helper.includes('minimal: minimalMode'));
   const search = readFileSync(join(root, 'src/pages/SearchPage.tsx'), 'utf8');
@@ -1638,9 +1638,40 @@ check('vendég minimal: id/title/price, szűrő/rendezés nélkül, mobil lebeg�
   const producers = readFileSync(join(root, 'src/pages/ProducersPage.tsx'), 'utf8');
   assert.ok(producers.includes('if (minimal) return q;'));
   const feedback = readFileSync(join(root, 'src/components/FeedbackButton.tsx'), 'utf8');
-  assert.ok(feedback.includes('hidden sm:inline'));
+  assert.ok(feedback.includes('<span className="sr-only">Hiba vagy ötlet?</span>'));
   const pwa = readFileSync(join(root, 'src/components/PwaInstallPrompt.tsx'), 'utf8');
   assert.ok(pwa.includes('100vw-5.5rem'));
+});
+
+check('vállalkozások + főoldali számláló következetesség (2026-12-18)', () => {
+  const businesses = readFileSync(join(root, 'src/pages/LocalBusinessesPage.tsx'), 'utf8');
+  const profile = readFileSync(join(root, 'src/pages/BusinessProfilePage.tsx'), 'utf8');
+  const helper = readFileSync(join(root, 'src/lib/resilientQuery.ts'), 'utf8');
+  // Lista resilient fallbackkal, kontakt nélkül; fejléc-számláló hibája nem 0.
+  assert.ok(businesses.includes('runResilient') && businesses.includes('CORE_BUSINESS_COLUMNS'));
+  assert.ok(businesses.includes('businessColumns(false)'));
+  assert.ok(!businesses.includes('businessColumns(Boolean(user))'));
+  assert.ok(businesses.includes('error ? null'));
+  assert.ok(profile.includes('runResilient') && profile.includes('businessColumns(Boolean(user))'));
+  assert.ok(helper.includes('MINIMAL_BUSINESS_COLUMNS'));
+  assert.ok(!publicColumns.businessColumns(false).includes('settlement'));
+  assert.ok(!publicColumns.businessColumns(false).includes('contact_'));
+  const sql = readFileSync(join(root, 'supabase/migrations/20261218110000_local_businesses_guest_fix.sql'), 'utf8');
+  assert.ok(sql.includes('add column if not exists settlement'));
+  assert.ok(sql.includes("not in ('contact_phone', 'contact_email'"));
+  // Főoldal: minimal is státuszszűrős, kliens típus/státusz szűrés,
+  // hiba esetén nincs hamis „első hirdető”, számláló null hibánál.
+  const home = readFileSync(join(root, 'src/pages/home/HomePageClean.tsx'), 'utf8');
+  assert.ok(home.includes("q = q.eq('status', 'active')"));
+  assert.ok(home.includes('freshTypes.has(l.listing_type)'));
+  assert.ok(home.includes('listingsTotal'));
+  assert.ok(home.includes('Ez betöltési hiba, nem azt jelenti, hogy nincs hirdetés.'));
+  const stats = readFileSync(join(root, 'src/hooks/useLiveWorldStats.ts'), 'utf8');
+  assert.ok(stats.includes("['regular', ...COMMUNITY_TYPES.map"));
+  assert.ok(stats.includes('unavailable'));
+  assert.ok(!stats.includes('listings: listingsRes.count ?? 0'));
+  const strip = readFileSync(join(root, 'src/components/world/LiveActivityStrip.tsx'), 'utf8');
+  assert.ok(strip.includes('stats.unavailable.listings'));
 });
 
 check('deploy integritás: minden relatív import feloldható, build-jelölő és cache-fejlécek', () => {
@@ -1725,6 +1756,27 @@ check('vercel.json: minden source minta érvényes Vercel path-minta', () => {
   for (const p of ['/index.html', '/assets/index.js', '/robots.txt', '/search']) {
     assert.ok(!imgRe.test(p), `kép-minta nem illeszkedik: ${p}`);
   }
+});
+
+check('mobil + szélesség kör: nincs dupla oldalmargó, kompakt lebegő gombok', () => {
+  const css = readFileSync(join(root, 'src/index.css'), 'utf8');
+  const producers = readFileSync(join(root, 'src/pages/ProducersPage.tsx'), 'utf8');
+  const feedback = readFileSync(join(root, 'src/components/FeedbackButton.tsx'), 'utf8');
+  const bell = readFileSync(join(root, 'src/components/NotificationsPanel.tsx'), 'utf8');
+  // A Layout adja az egységes margót; a Termelők gyökere nem adhat másodikat.
+  assert.ok(producers.includes('<div className="w-full space-y-8">'));
+  assert.ok(!producers.includes('<div className="piac-page-content w-full space-y-8">'));
+  assert.ok(css.includes('.piac-page-content .piac-page-content{padding-left:0;padding-right:0}'));
+  // Ikon-only, 44px-es gombok: funkció és akadálymentes név megmarad,
+  // de görgetéskor nem széles feliratos kapszula takarja a szöveget.
+  assert.ok(feedback.includes('piac-floating-feedback') && feedback.includes('h-11 w-11'));
+  assert.ok(feedback.includes('aria-label="Hiba vagy ötlet küldése"'));
+  assert.ok(feedback.includes('<span className="sr-only">Hiba vagy ötlet?</span>'));
+  assert.ok(!feedback.includes('hidden sm:inline'));
+  assert.ok(bell.includes('piac-floating-bell') && bell.includes('h-11 w-11'));
+  assert.ok(bell.includes('Értesítések és mentett keresések'));
+  assert.ok(css.includes('.piac-floating-feedback,.piac-floating-bell{'));
+  assert.ok(css.includes('opacity:.9'));
 });
 
 console.log(`\n${passed} teszt rendben.`);

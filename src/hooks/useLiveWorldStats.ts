@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback, createContext, useContext } from 'react';
 import { supabase } from '../lib/supabase';
+import { COMMUNITY_TYPES } from '../lib/community';
 
 export interface LiveWorldStats {
   listings: number;
@@ -11,6 +12,9 @@ export interface LiveWorldStats {
   listingsToday: number;
   jobsToday: number;
   loading: boolean;
+  /** Igaz, ha az adott számláló lekérdezése hibázott: ilyenkor a szám
+   *  nem nulla tény, a felület „—” jelet mutat helyette. */
+  unavailable: { listings: boolean; auctions: boolean; jobs: boolean };
 }
 
 export interface LiveActivityItem {
@@ -30,6 +34,7 @@ const EMPTY: LiveWorldStats = {
   listingsToday: 0,
   jobsToday: 0,
   loading: true,
+  unavailable: { listings: true, auctions: true, jobs: true },
 };
 
 function startOfTodayIso(): string {
@@ -62,7 +67,7 @@ export function useLiveWorldStatsPolling(pollMs = 5 * 60 * 1000, enabled = true)
         recentListings,
         recentJobs,
       ] = await Promise.all([
-        supabase.from('listings').select('id', { count: 'exact', head: true }).eq('status', 'active').eq('listing_type', 'regular'),
+        supabase.from('listings').select('id', { count: 'exact', head: true }).eq('status', 'active').in('listing_type', ['regular', ...COMMUNITY_TYPES.map((t) => t.type)]),
         supabase.from('listings').select('id', { count: 'exact', head: true }).eq('status', 'active').eq('listing_type', 'auction'),
         supabase.from('jobs').select('id', { count: 'exact', head: true }).eq('status', 'active'),
         supabase.from('donations').select('id', { count: 'exact', head: true }).eq('status', 'active'),
@@ -74,17 +79,24 @@ export function useLiveWorldStatsPolling(pollMs = 5 * 60 * 1000, enabled = true)
         supabase.from('jobs').select('id, title, created_at').eq('status', 'active').order('created_at', { ascending: false }).limit(2),
       ]);
 
-      setStats({
-        listings: listingsRes.count ?? 0,
-        auctions: auctionsRes.count ?? 0,
-        jobs: jobsRes.count ?? 0,
-        donations: donationsRes.count ?? 0,
-        shops: shopsRes.count ?? 0,
-        producers: producersRes.count ?? 0,
-        listingsToday: listingsTodayRes.count ?? 0,
-        jobsToday: jobsTodayRes.count ?? 0,
+      // Hibás részlekérdezés nem írja felül hamis 0-val az előző értéket,
+      // és unavailable jelölést kap, hogy a felület ne állítson 0-t.
+      setStats((prev) => ({
+        listings: listingsRes.error ? prev.listings : (listingsRes.count ?? 0),
+        auctions: auctionsRes.error ? prev.auctions : (auctionsRes.count ?? 0),
+        jobs: jobsRes.error ? prev.jobs : (jobsRes.count ?? 0),
+        donations: donationsRes.count ?? prev.donations,
+        shops: shopsRes.count ?? prev.shops,
+        producers: producersRes.count ?? prev.producers,
+        listingsToday: listingsTodayRes.count ?? prev.listingsToday,
+        jobsToday: jobsTodayRes.count ?? prev.jobsToday,
         loading: false,
-      });
+        unavailable: {
+          listings: Boolean(listingsRes.error),
+          auctions: Boolean(auctionsRes.error),
+          jobs: Boolean(jobsRes.error),
+        },
+      }));
 
       const feed: LiveActivityItem[] = [];
       for (const l of recentListings.data ?? []) {

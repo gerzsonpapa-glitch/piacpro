@@ -391,7 +391,7 @@ export default function ProducersPage() {
   const hasMore = hasMorePages(fetchedCount, totalCount);
 
   return (
-    <div className="piac-page-content w-full space-y-8">
+    <div className="w-full space-y-8">
       <WorldZonePageHeader
         zoneId="producers"
         title="Termelők"

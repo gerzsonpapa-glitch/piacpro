@@ -41,7 +41,7 @@ export default function LiveActivityStrip() {
             })
           ) : (
             <span className="text-[11px] text-[#6b5f52]">
-              {stats.listings.toLocaleString('hu-HU')} hirdetés · {stats.auctions} aukció · {stats.jobs} állás
+              {stats.unavailable.listings ? '—' : stats.listings.toLocaleString('hu-HU')} hirdetés · {stats.unavailable.auctions ? '—' : stats.auctions} aukció · {stats.unavailable.jobs ? '—' : stats.jobs} állás
             </span>
           )}
         </div>
