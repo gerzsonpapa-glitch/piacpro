@@ -1,0 +1,59 @@
+/**
+ * Explicit oszloplisták a vendégként is elérhető listaoldalakhoz.
+ *
+ * A `select('*')` két okból veszélyes ezen a felületen:
+ * - ha egy oszlop SELECT-jogát később visszavonjuk (kapcsolati adatok),
+ *   az egész lista jogosultsági hibával elhasal;
+ * - felesleges/szenzitív mezőket is letölt a böngészőbe.
+ *
+ * Állásoknál a kapcsolati mezőket csak bejelentkezett felhasználónak
+ * kérjük le; vendég listában és főoldali blokkban nincsenek benne.
+ * A moderation/trust oszlopok külön kapcsolhatók, mert régebbi sémában
+ * hiányozhatnak: ilyenkor a hívó moderációs szűrő nélkül újrapróbálkozik,
+ * és az oszloplistából is kimaradnak.
+ */
+
+export const CATEGORY_COLUMNS = 'id,name,slug,icon,description,sort_order,parent_id';
+
+export const HOME_JOB_COLUMNS =
+  'id,title,company,location,remote,salary_min,salary_max,salary_currency,created_at';
+
+export const HOME_PRODUCER_COLUMNS = 'id,name,location,bio,is_verified,avg_rating,review_count';
+
+const JOB_BASE_COLUMNS =
+  'id,poster_id,title,company,description,category,type,location,salary_min,salary_max,salary_currency,logo_url,remote,status,expires_at,created_at,updated_at';
+
+const SEEKER_BASE_COLUMNS =
+  'id,user_id,title,description,category,type,location,remote,expected_salary_min,expected_salary_max,salary_currency,experience,status,expires_at,created_at,updated_at';
+
+export function jobColumns(includeContact: boolean, withModeration = true): string {
+  return [
+    JOB_BASE_COLUMNS,
+    includeContact ? 'contact_email,contact_phone' : '',
+    withModeration ? 'moderation_status,poster_trust_level' : '',
+  ].filter(Boolean).join(',');
+}
+
+export function seekerColumns(includeContact: boolean, withModeration = true): string {
+  return [
+    SEEKER_BASE_COLUMNS,
+    includeContact ? 'contact_email,contact_phone' : '',
+    withModeration ? 'moderation_status' : '',
+  ].filter(Boolean).join(',');
+}
+
+export const JOB_POSTER_COLUMNS = 'id,username,full_name,avatar_url';
+export const SEEKER_USER_COLUMNS = 'id,username,full_name,avatar_url';
+
+
+const PRODUCER_BASE_COLUMNS =
+  'id,user_id,name,slug,bio,cover_url,avatar_url,location,lat,lng,is_verified,is_local_favorite,is_available_today,categories,avg_rating,review_count,transaction_count,created_at';
+
+export function producerColumns(includeContact: boolean): string {
+  return includeContact
+    ? `${PRODUCER_BASE_COLUMNS},contact_phone,contact_email`
+    : PRODUCER_BASE_COLUMNS;
+}
+
+export const PRODUCER_PRODUCT_COLUMNS =
+  'id,producer_id,name,description,images,price,unit,category_tag,is_available,is_seasonal,is_fresh_harvest,stock_note,stock_quantity,created_at';

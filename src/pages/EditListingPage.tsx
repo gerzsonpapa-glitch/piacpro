@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
+import { CATEGORY_COLUMNS } from '../lib/publicColumns';
 import { PUBLIC_LISTING_COLUMNS, fetchListingContact } from '../lib/listingColumns';
 import { useAuth } from '../contexts/AuthContext';
 import { useRouter } from '../lib/router';
@@ -80,7 +81,7 @@ export default function EditListingPage() {
 
     Promise.all([
       supabase.from('listings').select(PUBLIC_LISTING_COLUMNS).eq('id', id).maybeSingle(),
-      supabase.from('categories').select('*').order('sort_order'),
+      supabase.from('categories').select(CATEGORY_COLUMNS).order('sort_order'),
       fetchListingContact(supabase, id),
     ]).then(([{ data: listingData, error: listingError }, { data: catData, error: catError }, { contact, error: contactError }]) => {
       setCategoriesError(Boolean(catError));

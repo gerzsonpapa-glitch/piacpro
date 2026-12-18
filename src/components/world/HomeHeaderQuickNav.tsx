@@ -23,8 +23,9 @@ export default function HomeHeaderQuickNav({ compact = false }: { compact?: bool
       : []),
   ];
   // PC-n az Üzenetek és a Hirdetés feladása már a fejléc jobb oldalán
-  // szerepel egyetlen jelvénnyel — itt nem duplikáljuk. Mobil (compact)
-  // változatlanul minden gyorslinket mutat.
+  // szerepel egyetlen jelvénnyel — itt nem duplikáljuk. Compact nézetben
+  // csak azon a szélességen mutatjuk őket, ahol a fejlécgomb még rejtett:
+  // Üzenetek md alatt, Hirdetés feladása sm alatt.
   const items = compact
     ? allItems
     : allItems.filter((item) => item.path !== '/messages' && item.path !== '/create');
@@ -46,7 +47,7 @@ export default function HomeHeaderQuickNav({ compact = false }: { compact?: bool
             title={item.label}
             aria-label={'badge' in item && item.badge ? `${item.label}, ${item.badge} olvasatlan` : item.label}
             aria-current={item.match ? 'page' : undefined}
-            className={`home-header-quick-nav__btn flex min-h-[44px] shrink-0 items-center gap-1.5 px-2.5 py-1.5 xl:px-3 xl:text-xs rounded-xl text-[11px] font-semibold whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] ${
+            className={`${compact && item.path === '/messages' ? 'md:hidden ' : ''}${compact && item.path === '/create' ? 'sm:hidden ' : ''}home-header-quick-nav__btn flex min-h-[44px] shrink-0 items-center gap-1.5 px-2.5 py-1.5 xl:px-3 xl:text-xs rounded-xl text-[11px] font-semibold whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] ${
               item.match
                 ? 'bg-[#7a1f2b]/15 text-[#7a1f2b] border border-[#7a1f2b]/30'
                 : 'text-[#4a4239] hover:text-[#7a1f2b] hover:bg-[#f7f1e7] border border-transparent'

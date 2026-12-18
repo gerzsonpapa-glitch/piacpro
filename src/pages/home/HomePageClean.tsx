@@ -6,6 +6,8 @@ import {
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { PUBLIC_AUCTION_COLUMNS, PUBLIC_LISTING_COLUMNS } from '../../lib/listingColumns';
+import { HOME_JOB_COLUMNS, HOME_PRODUCER_COLUMNS } from '../../lib/publicColumns';
+import { PUBLIC_PROFILE_COLUMNS } from '../../lib/profileColumns';
 import type { Job, Listing, Producer } from '../../lib/types';
 import { formatPrice, normalizeListingAuction } from '../../lib/utils';
 import ListingCard from '../../components/ListingCard';
@@ -88,51 +90,61 @@ export default function HomePageClean() {
   const [listingsError, setListingsError] = useState(false);
   const [auctionError, setAuctionError] = useState(false);
   const [jobsError, setJobsError] = useState(false);
+  const [producerError, setProducerError] = useState(false);
 
   useEffect(() => {
     let alive = true;
     (async () => {
-     try {
-      const [fresh, auctions, jobRows, producers] = await Promise.all([
-        supabase.from('listings').select(`${PUBLIC_LISTING_COLUMNS}, seller:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at)`)
+     // Minden blokk külön fut: egy hálózati/jogosultsági hiba nem
+     // jelölheti hibásnak a többi, sikeresen betöltött szekciót.
+     const [fresh, auctions, jobRows, producers, mapRows] = await Promise.allSettled([
+        supabase.from('listings').select(`${PUBLIC_LISTING_COLUMNS}, seller:profiles(${PUBLIC_PROFILE_COLUMNS})`)
           .eq('status', 'active').in('listing_type', ['regular', ...COMMUNITY_TYPES.map((t) => t.type)])
           .order('created_at', { ascending: false }).limit(4),
-        supabase.from('listings').select(`${PUBLIC_LISTING_COLUMNS}, seller:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at), auction:auctions(${PUBLIC_AUCTION_COLUMNS})`)
+        supabase.from('listings').select(`${PUBLIC_LISTING_COLUMNS}, seller:profiles(${PUBLIC_PROFILE_COLUMNS}), auction:auctions(${PUBLIC_AUCTION_COLUMNS})`)
           .eq('status', 'active').eq('listing_type', 'auction')
           .order('created_at', { ascending: false }).limit(10),
-        supabase.from('jobs').select('*')
-          .eq('status', 'active').eq('moderation_status', 'active')
-          .gt('expires_at', new Date().toISOString())
-          .order('created_at', { ascending: false }).limit(3),
-        supabase.from('producers').select('*')
+        (async () => {
+          const base = () => supabase.from('jobs').select(HOME_JOB_COLUMNS)
+            .eq('status', 'active')
+            .gt('expires_at', new Date().toISOString())
+            .order('created_at', { ascending: false }).limit(3);
+          const moderated = await base().eq('moderation_status', 'active');
+          // Régi sémában a moderation_status oszlop hiányozhat.
+          if (moderated.error && /moderation_status/i.test(moderated.error.message || '')) return base();
+          return moderated;
+        })(),
+        supabase.from('producers').select(HOME_PRODUCER_COLUMNS)
           .order('is_verified', { ascending: false })
           .order('avg_rating', { ascending: false }).limit(1),
+        // A térkép nem a 4 friss hirdetésből dolgozik: külön, helyadatos
+        // lekérdezés adja a jelvényeket (településszintű pontok).
+        supabase.from('listings').select(PUBLIC_LISTING_COLUMNS)
+          .eq('status', 'active').in('listing_type', ['regular', ...COMMUNITY_TYPES.map((t) => t.type)])
+          .order('created_at', { ascending: false }).limit(200),
       ]);
       if (!alive) return;
-      // A térkép nem a 4 friss hirdetésből dolgozik: külön, helyadatos
-      // lekérdezés adja a jelvényeket (településszintű pontok).
-      const mapRows = await supabase.from('listings').select(PUBLIC_LISTING_COLUMNS)
-        .eq('status', 'active').in('listing_type', ['regular', ...COMMUNITY_TYPES.map((t) => t.type)])
-        .order('created_at', { ascending: false }).limit(200);
-      if (!alive) return;
-      setMapListings((mapRows.data as unknown as Listing[]) || []);
-      setListingsError(Boolean(fresh.error));
-      setAuctionError(Boolean(auctions.error));
-      setJobsError(Boolean(jobRows.error));
-      setListings((fresh.data as unknown as Listing[]) || []);
-      const liveAuction = ((auctions.data as unknown as Listing[] | null) || [])
+      const value = <T,>(result: PromiseSettledResult<T>): T | null =>
+        result.status === 'fulfilled' ? result.value : null;
+      const freshValue = value(fresh);
+      const auctionsValue = value(auctions);
+      const jobsValue = value(jobRows);
+      const producersValue = value(producers);
+      const mapValue = value(mapRows);
+      setMapListings((mapValue?.data as unknown as Listing[]) || []);
+      setListingsError(!freshValue || Boolean(freshValue.error));
+      setAuctionError(!auctionsValue || Boolean(auctionsValue.error));
+      setJobsError(!jobsValue || Boolean(jobsValue.error));
+      setProducerError(!producersValue || Boolean(producersValue.error));
+      setListings((freshValue?.data as unknown as Listing[]) || []);
+      const liveAuction = ((auctionsValue?.data as unknown as Listing[] | null) || [])
         .map(normalizeListingAuction)
         .find((l) => l.auction?.status === 'active'
           && !(l.auction.timer_started && new Date(l.auction.ends_at).getTime() <= Date.now()));
       setAuction(liveAuction ?? null);
-      setJobs((jobRows.data as Job[]) || []);
-      setProducer(((producers.data as Producer[] | null)?.[0]) ?? null);
+      setJobs((jobsValue?.data as unknown as Job[]) || []);
+      setProducer(((producersValue?.data as unknown as Producer[] | null)?.[0]) ?? null);
       setLoading(false);
-     } catch {
-      if (!alive) return;
-      setListingsError(true); setAuctionError(true); setJobsError(true);
-      setLoading(false);
-     }
     })();
     return () => { alive = false; };
   }, []);
@@ -269,7 +281,7 @@ export default function HomePageClean() {
             </span>
             <span className="min-w-0">
               <span className="flex items-center gap-1.5 font-bold [overflow-wrap:anywhere]">
-                {producer ? producer.name : 'Helyi termelők'}
+                {producer ? producer.name : producerError ? 'Termelők most nem tölthetők be' : 'Helyi termelők'}
                 {producer?.is_verified && <BadgeCheck className="h-4 w-4" style={{ color: BURGUNDY }} />}
               </span>
               <span className="block text-sm" style={{ color: '#6b5f52' }}>
@@ -288,11 +300,11 @@ export default function HomePageClean() {
           Friss hirdetések
         </SectionTitle>
         {loading ? (
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4" role="status" aria-label="Hirdetések betöltése">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6" role="status" aria-label="Hirdetések betöltése">
             {[0,1,2,3].map((i) => <div key={i} className="animate-pulse" style={{ height: 280, borderRadius: 18, background: '#fffdf8', border: '1px solid #e3d5bd' }} />)}
           </div>
         ) : listings.length ? (
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
             {listings.map((listing) => <ListingCard key={listing.id} listing={listing} />)}
           </div>
         ) : (
@@ -417,7 +429,7 @@ export default function HomePageClean() {
           </div>
           <div className="p-5">
             <h3 style={{ fontFamily: SERIF, fontSize: '1.45rem', fontWeight: 600 }}>
-              {producer ? producer.name : 'Helyi termelők'}
+              {producer ? producer.name : producerError ? 'Termelők most nem tölthetők be' : 'Helyi termelők'}
             </h3>
             <p className="mt-1 text-sm" style={{ color: '#6b5f52' }}>
               {producer

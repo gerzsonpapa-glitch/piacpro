@@ -11,6 +11,8 @@ import { findOrCreateConversation, openConversationWithMessage } from '../lib/co
 import Breadcrumb from '../components/navigation/Breadcrumb';
 import FlowInfoBar from '../components/navigation/FlowInfoBar';
 import { IMAGE_ACCEPT, imageExtension, validateImageFile, validateImageFiles } from '../lib/uploadValidation';
+import { producerColumns, PRODUCER_PRODUCT_COLUMNS } from '../lib/publicColumns';
+import { PUBLIC_PROFILE_COLUMNS } from '../lib/profileColumns';
 
 // ── Hungarian counties ─────────────────────────────────────────────────────────
 const HU_COUNTIES = [
@@ -1043,7 +1045,7 @@ export default function ProducerProfilePage() {
 
   useEffect(() => {
     if (producerId) fetchProducer();
-  }, [producerId]);
+  }, [producerId, user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     cartHydratedRef.current = false;
@@ -1073,16 +1075,17 @@ export default function ProducerProfilePage() {
   async function fetchProducer() {
     setLoading(true);
     try {
-    const { data: prod, error: prodError } = await supabase
+    const { data: prodData, error: prodError } = await supabase
       .from('producers')
-      .select('*, products:producer_products(*)')
+      .select(`${producerColumns(Boolean(user))}, products:producer_products(${PRODUCER_PRODUCT_COLUMNS})`)
       .eq('id', producerId)
       .maybeSingle();
     setLoadError(Boolean(prodError));
+    const prod = prodData as unknown as (Producer & { products?: ProducerProduct[] }) | null;
     if (prod) {
       const { data: profileData } = await supabase
         .from('profiles')
-        .select('*')
+        .select(PUBLIC_PROFILE_COLUMNS)
         .eq('id', prod.user_id)
         .maybeSingle();
       setProducer({ ...prod, profile: profileData ?? undefined } as Producer);
@@ -1232,7 +1235,7 @@ export default function ProducerProfilePage() {
 
           {producer.bio && <p className="text-zinc-400 text-sm leading-relaxed max-w-2xl">{producer.bio}</p>}
 
-          {(producer.contact_phone || producer.contact_email) && (
+          {(!user || producer.contact_phone || producer.contact_email) && (
             <div className="flex flex-wrap gap-4 text-sm">
               {user ? (
                 <>

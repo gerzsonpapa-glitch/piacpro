@@ -791,7 +791,7 @@ check('térkép/chat-jelzés/főoldal-szélesség regresszió', () => {
   assert.ok(home.includes('2xl:px-20'), 'főoldal széles PC margó');
   assert.ok(home.includes("whiteSpace: 'nowrap'"), 'Reklámmentes nem törhet kötőjellel');
   const layout = readFileSync(join(root, 'src/components/Layout.tsx'), 'utf8');
-  assert.ok(layout.includes("path !== '/search' && !isHome"), 'főoldalon nincs dupla kereső (csak hero kereső)');
+  assert.ok(layout.includes("const hasOwnSearch = isHome || path === '/search' || path === '/auctions' || path === '/jobs'"), 'saját keresős oldalakon nincs fejléc-kereső');
   assert.ok(layout.includes('Üzenetek') && layout.includes('Hirdetés feladása'), 'Üzenetek/Hirdetés gomb marad');
   const devBar = readFileSync(join(root, 'src/components/DeveloperModeBar.tsx'), 'utf8');
   assert.ok(devBar.includes('useState(() => {\n    return true;'), 'fejlesztői sáv alapból rejtett/összecsukott');
@@ -1446,7 +1446,7 @@ check('scope C: aloldal PC-n teljes szélesség, hero 2xl margó, gyorsnav 44px 
   assert.ok(!quick.includes('sr-only'), 'mobil gyorsnav felirat nem csak képernyőolvasónak szól');
   // Regresszió-őrök: Üzenetek/Hirdetés marad, főoldalon nincs dupla kereső.
   assert.ok(layout.includes('Üzenetek') && layout.includes('Hirdetés feladása'));
-  assert.ok(layout.includes("path !== '/search' && !isHome"));
+  assert.ok(layout.includes("const hasOwnSearch = isHome || path === '/search' || path === '/auctions' || path === '/jobs'"));
 });
 
 
@@ -1483,6 +1483,55 @@ check('főoldal: nincs dupla Üzenetek, szekciónkénti hiba, lábléc elgépel�
   assert.ok(footer.includes('Állás hirdetés (Komárom-Esztergom)'));
   assert.ok(footer.includes('PiacPro. Minden jog fenntartva.'));
   assert.ok(footer.includes("Készült{' '}") && footer.includes("{' '}Magyarországon"));
+});
+
+
+// ── vendég listaoldalak: explicit oszlopok, hibaizoláció, teljes szélesség ──
+const publicColumns = await loadTs('src/lib/publicColumns.ts');
+check('publicColumns: vendég állás/termelő/kategória lista kapcsolati mező nélkül', () => {
+  assert.ok(!publicColumns.HOME_JOB_COLUMNS.includes('contact_'));
+  assert.ok(!publicColumns.HOME_PRODUCER_COLUMNS.includes('contact_'));
+  assert.ok(!publicColumns.jobColumns(false, true).includes('contact_'));
+  assert.ok(publicColumns.jobColumns(true, true).includes('contact_email'));
+  assert.ok(!publicColumns.jobColumns(true, false).includes('moderation_status'));
+  assert.ok(!publicColumns.seekerColumns(false, true).includes('contact_'));
+  assert.ok(publicColumns.seekerColumns(true, false).includes('contact_phone'));
+  assert.ok(!publicColumns.seekerColumns(true, false).includes('moderation_status'));
+  assert.equal(publicColumns.CATEGORY_COLUMNS, 'id,name,slug,icon,description,sort_order,parent_id');
+  assert.ok(publicColumns.HOME_PRODUCER_COLUMNS.includes('review_count'));
+  assert.ok(!publicColumns.producerColumns(false).includes('contact_'));
+  assert.ok(publicColumns.producerColumns(true).includes('contact_phone'));
+  assert.ok(!publicColumns.PRODUCER_PRODUCT_COLUMNS.includes('*'));
+});
+
+check('vendég oldalak: nincs select(*), egy kereső, álláslista teljes szélességű', () => {
+  const home = readFileSync(join(root, 'src/pages/home/HomePageClean.tsx'), 'utf8');
+  const search = readFileSync(join(root, 'src/pages/SearchPage.tsx'), 'utf8');
+  const auctions = readFileSync(join(root, 'src/pages/AuctionsPage.tsx'), 'utf8');
+  const jobs = readFileSync(join(root, 'src/pages/JobsPage.tsx'), 'utf8');
+  const layout = readFileSync(join(root, 'src/components/Layout.tsx'), 'utf8');
+  for (const [name, src] of [['home', home], ['search', search], ['auctions', auctions], ['jobs', jobs]]) {
+    assert.ok(!src.includes(".select('*')"), `${name}: select('*') maradt`);
+    assert.ok(!src.includes('.select("*, '), `${name}: select('*, ...) maradt`);
+  }
+  assert.ok(home.includes('Promise.allSettled') && home.includes('producerError'));
+  assert.ok(search.includes('CATEGORY_COLUMNS') && search.includes('PUBLIC_PROFILE_COLUMNS'));
+  assert.ok(search.includes('} catch {') && search.includes('A keresés most nem sikerült'));
+  assert.ok(auctions.includes('Promise.allSettled') && auctions.includes('PUBLIC_PROFILE_COLUMNS'));
+  assert.ok(jobs.includes('jobColumns(Boolean(user), withModeration)'));
+  assert.ok(jobs.includes('seekerColumns(Boolean(user), withModeration)'));
+  assert.ok(jobs.includes('<div className="w-full space-y-6">'));
+  assert.ok(!jobs.includes('max-w-5xl mx-auto space-y-6'));
+  assert.ok(layout.includes("path === '/auctions' || path === '/jobs'"));
+  assert.equal((layout.match(/\{!hasOwnSearch && \(/g) || []).length, 2, 'desktop+mobil fejléc-kereső is kizárva saját keresős oldalon');
+  const producers = readFileSync(join(root, 'src/pages/ProducersPage.tsx'), 'utf8');
+  const producerProfile = readFileSync(join(root, 'src/pages/ProducerProfilePage.tsx'), 'utf8');
+  assert.ok(!producers.includes(".select('*')") && !producers.includes(".select('*,"));
+  assert.ok(!producerProfile.includes(".select('*')") && !producerProfile.includes('producer_products(*)'));
+  assert.ok(producerProfile.includes('PUBLIC_PROFILE_COLUMNS'));
+  for (const src of [home, search, auctions]) {
+    assert.ok(src.includes('xl:grid-cols-5 2xl:grid-cols-6'), 'széles PC-n több oszlop, nem nyújtott kártya');
+  }
 });
 
 console.log(`\n${passed} teszt rendben.`);

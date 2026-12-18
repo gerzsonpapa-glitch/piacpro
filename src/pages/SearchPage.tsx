@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState, useRef } from 'react';
 import { supabase } from '../lib/supabase';
 import { PUBLIC_AUCTION_COLUMNS, PUBLIC_LISTING_COLUMNS } from '../lib/listingColumns';
+import { CATEGORY_COLUMNS } from '../lib/publicColumns';
+import { PUBLIC_PROFILE_COLUMNS } from '../lib/profileColumns';
 import type { Listing, Category } from '../lib/types';
 import ListingCard from '../components/ListingCard';
 import { HUNGARIAN_COUNTIES, normalizeListingAuction } from '../lib/utils';
@@ -260,9 +262,12 @@ export default function SearchPage() {
   }, [search]);
 
   useEffect(() => {
-    supabase.from('categories').select('*').order('sort_order')
+    supabase.from('categories').select(CATEGORY_COLUMNS).order('sort_order')
       .then(({ data, error: catError }) => {
-        setCategories(catError ? [] : data || []);
+        setCategories(catError ? [] : (data as unknown as Category[]) || []);
+        setCategoriesLoaded(true);
+      }, () => {
+        setCategories([]);
         setCategoriesLoaded(true);
       });
   }, []);
@@ -294,6 +299,7 @@ export default function SearchPage() {
     const seq = ++requestSeq.current;
     const append = offset > 0;
     if (append) { setLoadingMore(true); setLoadMoreError(''); } else setLoading(true);
+    try {
 
     // Érvénytelen ársávnál nincs értelme lekérdezni: üres találat +
     // a panelben már látható hibaüzenet.
@@ -313,8 +319,9 @@ export default function SearchPage() {
     if (categorySlug) {
       let cats = categories;
       if (cats.length === 0) {
-        const { data } = await supabase.from('categories').select('*').order('sort_order');
-        cats = data || [];
+        const { data, error: catError } = await supabase.from('categories').select(CATEGORY_COLUMNS).order('sort_order');
+        if (catError) throw catError;
+        cats = (data as unknown as Category[]) || [];
         if (seq !== requestSeq.current) return;
       }
       const cat = cats.find((c) => c.slug === categorySlug);
@@ -333,7 +340,7 @@ export default function SearchPage() {
     const buildQuery = () => {
       let dbQuery = supabase
         .from('listings')
-        .select(`${PUBLIC_LISTING_COLUMNS}, seller:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at), auction:auctions(${PUBLIC_AUCTION_COLUMNS})`, { count: 'exact' })
+        .select(`${PUBLIC_LISTING_COLUMNS}, seller:profiles(${PUBLIC_PROFILE_COLUMNS}), auction:auctions(${PUBLIC_AUCTION_COLUMNS})`, { count: 'exact' })
         .neq('status', 'deleted');
       // Típusszűrő: alapból sima + közösségi hirdetések (állás/aukció külön oldalon).
       if (typeFilter === 'community') {
@@ -418,6 +425,16 @@ export default function SearchPage() {
       return [...prev, ...rows.filter((l) => !seen.has(l.id))];
     });
     setLoading(false); setLoadingMore(false);
+    } catch {
+      if (seq !== requestSeq.current) return;
+      if (append) {
+        setLoadMoreError('A további hirdetések betöltése nem sikerült.');
+      } else {
+        setError('A keresés most nem sikerült. Próbáld újra.');
+        setListings([]); setTotalCount(0);
+      }
+      setLoading(false); setLoadingMore(false);
+    }
   }
 
   const shownCount = Math.min(visibleCount, listings.length);
@@ -579,7 +596,7 @@ export default function SearchPage() {
 
       {/* Search bar */}
       <div className="flex gap-3">
-        <div className="relative flex-1">
+        <div className="relative min-w-0 flex-1">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-500" />
           <input
             type="text"
@@ -870,7 +887,7 @@ export default function SearchPage() {
             <button type="button" onClick={() => fetchListings(0)} className="mt-4 rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Újrapróbálom</button>
           </div>
         ) : loading ? (
-          <div role="status" aria-label="Hirdetések betöltése" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div role="status" aria-label="Hirdetések betöltése" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-4">
             {Array.from({ length: 8 }).map((_, i) => (
               <div key={i} className="glass-bubble rounded-3xl overflow-hidden animate-pulse">
                 <div className="aspect-[4/3] bg-white/5" />
@@ -882,7 +899,7 @@ export default function SearchPage() {
             ))}
           </div>
         ) : listings.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-4">
             {listings.slice(0, visibleCount).map((listing) => (
               // A kártya egésze navigál; a kattintás egyben megtekintés.
               <div key={listing.id} className="min-w-0">

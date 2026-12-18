@@ -20,6 +20,7 @@ import ReportModal from '../components/ReportModal';
 import PiacLogo from '../components/PiacLogo';
 import { IMAGE_ACCEPT, MB, imageExtension, validateImageFile } from '../lib/uploadValidation';
 import { appendUniqueById, hasMorePages, ilikeOrFilter, pageRange, remainingCount } from '../lib/pagination';
+import { JOB_POSTER_COLUMNS, SEEKER_USER_COLUMNS, jobColumns, seekerColumns } from '../lib/publicColumns';
 
 const DEFAULT_JOB_CATEGORY = 'Egyéb';
 
@@ -700,12 +701,12 @@ export default function JobsPage() {
     const t = setTimeout(() => fetchJobsPage(0), search ? 300 : 0);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search, category, typeFilter, remoteOnly]);
+  }, [search, category, typeFilter, remoteOnly, user?.id]);
   useEffect(() => {
     const t = setTimeout(() => fetchSeekersPage(0), seekerSearch ? 300 : 0);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [seekerSearch, seekerCategory, seekerRemoteOnly]);
+  }, [seekerSearch, seekerCategory, seekerRemoteOnly, user?.id]);
   useEffect(() => { fetchCounts(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { fetchOwnAds(); }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   // Kategória-egyezéses ajánlások a részletező nézethez (korlátozott).
@@ -747,19 +748,23 @@ export default function JobsPage() {
 
     let cancelled = false;
     (async () => {
-      const { data } = await supabase
-        .from('jobs')
-        .select('*, poster:profiles(id, username, full_name, avatar_url)')
-        .eq('id', jobId)
-        .eq('status', 'active')
-        .eq('moderation_status', 'active')
-        .gt('expires_at', new Date().toISOString())
-        .maybeSingle();
+      const { data, error } = await runWithModeration((withModeration) => {
+        let query = supabase
+          .from('jobs')
+          .select(`${jobColumns(Boolean(user), withModeration)}, poster:profiles(${JOB_POSTER_COLUMNS})`)
+          .eq('id', jobId)
+          .eq('status', 'active');
+        if (withModeration) query = query.eq('moderation_status', 'active');
+        return query.gt('expires_at', new Date().toISOString()).maybeSingle();
+      });
       if (cancelled) return;
       if (data) {
-        setSelectedJob(data);
+        setSelectedJob(data as Job);
         setView('detail');
         setMainTab('offers');
+      } else if (error) {
+        showToast('error', 'Betöltési hiba', 'Az álláshirdetés most nem tölthető be. Próbáld újra később.');
+        navigate('/jobs');
       } else {
         showToast('error', 'Nem található', 'Az álláshirdetés nem elérhető.');
         navigate('/jobs');
@@ -767,7 +772,7 @@ export default function JobsPage() {
     })();
 
     return () => { cancelled = true; };
-  }, [params.id, path, jobs, jobsLoading]);
+  }, [params.id, path, jobs, jobsLoading, user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const seekerId = params.seekerId;
@@ -783,29 +788,23 @@ export default function JobsPage() {
 
     let cancelled = false;
     (async () => {
-      const { data: seekerData, error: seekerError } = await supabase
-        .from('job_seeker_ads')
-        .select('*, user:profiles(id, username, full_name, avatar_url)')
-        .eq('id', seekerId)
-        .eq('status', 'active')
-        .eq('moderation_status', 'active')
-        .gt('expires_at', new Date().toISOString())
-        .maybeSingle();
-      let data = seekerData;
-      if (seekerError && /moderation_status|column|schema cache/i.test(seekerError.message || '')) {
-        ({ data } = await supabase
+      const { data, error } = await runWithModeration((withModeration) => {
+        let query = supabase
           .from('job_seeker_ads')
-          .select('*, user:profiles(id, username, full_name, avatar_url)')
+          .select(`${seekerColumns(Boolean(user), withModeration)}, user:profiles(${SEEKER_USER_COLUMNS})`)
           .eq('id', seekerId)
-          .eq('status', 'active')
-          .gt('expires_at', new Date().toISOString())
-          .maybeSingle());
-      }
+          .eq('status', 'active');
+        if (withModeration) query = query.eq('moderation_status', 'active');
+        return query.gt('expires_at', new Date().toISOString()).maybeSingle();
+      });
       if (cancelled) return;
       if (data) {
-        setSelectedSeekerAd(data);
+        setSelectedSeekerAd(data as JobSeekerAd);
         setView('seeker-detail');
         setMainTab('seekers');
+      } else if (error) {
+        showToast('error', 'Betöltési hiba', 'Az álláskereső hirdetés most nem tölthető be. Próbáld újra később.');
+        navigate('/jobs');
       } else {
         showToast('error', 'Nem található', 'Az álláskereső hirdetés nem elérhető.');
         navigate('/jobs');
@@ -813,7 +812,7 @@ export default function JobsPage() {
     })();
 
     return () => { cancelled = true; };
-  }, [params.seekerId, path, seekerAds, seekersLoading]);
+  }, [params.seekerId, path, seekerAds, seekersLoading, user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (user) loadUserInteractions(); }, [user]);
 
   // Track search queries with debounce
@@ -855,7 +854,7 @@ export default function JobsPage() {
   type ModerationResult = { data: unknown; error: { message?: string } | null; count?: number | null };
   async function runWithModeration(build: (withModeration: boolean) => PromiseLike<ModerationResult>): Promise<ModerationResult> {
     let result = await build(true);
-    if (result?.error && /moderation_status|column|schema cache/i.test(result.error.message || '')) {
+    if (result?.error && /moderation_status|poster_trust_level/i.test(result.error.message || '')) {
       result = await build(false);
     }
     return result;
@@ -887,7 +886,7 @@ export default function JobsPage() {
     let data, error, count;
     try {
       ({ data, error, count } = await runWithModeration((withModeration) => {
-        let query = jobsBaseQuery(withModeration, '*, poster:profiles(id, username, full_name, avatar_url)', true);
+        let query = jobsBaseQuery(withModeration, `${jobColumns(Boolean(user), withModeration)}, poster:profiles(${JOB_POSTER_COLUMNS})`, true);
       const searchFilter = ilikeOrFilter(['title', 'company', 'description', 'location', 'category'], search);
       if (searchFilter) query = query.or(searchFilter);
       if (category !== 'Összes') query = query.eq('category', category);
@@ -926,7 +925,7 @@ export default function JobsPage() {
     let data, error, count;
     try {
       ({ data, error, count } = await runWithModeration((withModeration) => {
-        let query = seekersBaseQuery(withModeration, '*, user:profiles(id, username, full_name, avatar_url)', true);
+        let query = seekersBaseQuery(withModeration, `${seekerColumns(Boolean(user), withModeration)}, user:profiles(${SEEKER_USER_COLUMNS})`, true);
       const searchFilter = ilikeOrFilter(['title', 'description', 'location', 'category'], seekerSearch);
       if (searchFilter) query = query.or(searchFilter);
       if (seekerCategory !== 'Összes') query = query.eq('category', seekerCategory);
@@ -957,41 +956,39 @@ export default function JobsPage() {
 
   // Fejléc/fül számlálók: szűrőtől független összes, head counttal.
   async function fetchCounts() {
-    let jobsRes, seekersRes;
-    try {
-      [jobsRes, seekersRes] = await Promise.all([
+    const [jobsSettled, seekersSettled] = await Promise.allSettled([
       runWithModeration((withModeration) => jobsBaseQuery(withModeration, 'id', true, true)),
-        runWithModeration((withModeration) => seekersBaseQuery(withModeration, 'id', true, true)),
-      ]);
-    } catch { return; }
-    if (!jobsRes?.error) setJobsAllTotal(jobsRes.count ?? 0);
-    if (!seekersRes?.error) setSeekersAllTotal(seekersRes.count ?? 0);
+      runWithModeration((withModeration) => seekersBaseQuery(withModeration, 'id', true, true)),
+    ]);
+    const jobsRes = jobsSettled.status === 'fulfilled' ? jobsSettled.value : null;
+    const seekersRes = seekersSettled.status === 'fulfilled' ? seekersSettled.value : null;
+    if (jobsRes && !jobsRes.error) setJobsAllTotal(jobsRes.count ?? 0);
+    if (seekersRes && !seekersRes.error) setSeekersAllTotal(seekersRes.count ?? 0);
   }
 
   async function fetchOwnAds() {
     if (!user) { setOwnJobs([]); setOwnSeekers([]); return; }
-    let jobsRes, seekersRes;
-    try {
-      [jobsRes, seekersRes] = await Promise.all([
-      runWithModeration((withModeration) => jobsBaseQuery(withModeration, '*, poster:profiles(id, username, full_name, avatar_url)')
+    const [jobsSettled, seekersSettled] = await Promise.allSettled([
+      runWithModeration((withModeration) => jobsBaseQuery(withModeration, `${jobColumns(true, withModeration)}, poster:profiles(${JOB_POSTER_COLUMNS})`)
         .eq('poster_id', user.id)
         .order('created_at', { ascending: false }).order('id', { ascending: true })
         .limit(OWN_ADS_CAP)),
-      runWithModeration((withModeration) => seekersBaseQuery(withModeration, '*, user:profiles(id, username, full_name, avatar_url)')
+      runWithModeration((withModeration) => seekersBaseQuery(withModeration, `${seekerColumns(true, withModeration)}, user:profiles(${SEEKER_USER_COLUMNS})`)
         .eq('user_id', user.id)
           .order('created_at', { ascending: false }).order('id', { ascending: true })
           .limit(OWN_ADS_CAP)),
-      ]);
-    } catch { return; }
-    if (!jobsRes?.error) setOwnJobs((jobsRes.data || []) as Job[]);
-    if (!seekersRes?.error) setOwnSeekers((seekersRes.data || []) as JobSeekerAd[]);
+    ]);
+    const jobsRes = jobsSettled.status === 'fulfilled' ? jobsSettled.value : null;
+    const seekersRes = seekersSettled.status === 'fulfilled' ? seekersSettled.value : null;
+    if (jobsRes && !jobsRes.error) setOwnJobs((jobsRes.data || []) as Job[]);
+    if (seekersRes && !seekersRes.error) setOwnSeekers((seekersRes.data || []) as JobSeekerAd[]);
   }
 
   async function fetchMatchedSeekers(jobCategory: string) {
     let data, error, count;
     try {
       ({ data, error, count } = await runWithModeration((withModeration) =>
-      seekersBaseQuery(withModeration, '*, user:profiles(id, username, full_name, avatar_url)', true)
+      seekersBaseQuery(withModeration, `${seekerColumns(Boolean(user), withModeration)}, user:profiles(${SEEKER_USER_COLUMNS})`, true)
         .eq('category', jobCategory)
         .order('created_at', { ascending: false }).order('id', { ascending: true })
         .limit(MATCHED_CAP)));
@@ -1005,7 +1002,7 @@ export default function JobsPage() {
     let data, error, count;
     try {
       ({ data, error, count } = await runWithModeration((withModeration) =>
-      jobsBaseQuery(withModeration, '*, poster:profiles(id, username, full_name, avatar_url)', true)
+      jobsBaseQuery(withModeration, `${jobColumns(Boolean(user), withModeration)}, poster:profiles(${JOB_POSTER_COLUMNS})`, true)
         .eq('category', seekerCategoryValue)
         .order('created_at', { ascending: false }).order('id', { ascending: true })
         .limit(MATCHED_CAP)));
@@ -1238,7 +1235,7 @@ export default function JobsPage() {
       experience: d.experience, status: 'active',
     };
     let { error } = await supabase.from('job_seeker_ads').insert({ ...baseSeeker, moderation_status: isHighTrust ? 'active' : 'pending' });
-    if (error && /moderation_status|column|schema cache/i.test(error.message || '')) {
+    if (error && /moderation_status|poster_trust_level/i.test(error.message || '')) {
       ({ error } = await supabase.from('job_seeker_ads').insert(baseSeeker));
     }
     if (error) { showToast('error', 'Hiba', 'A hirdetés feladása sikertelen. Ellenőrizd az adatokat, és próbáld újra.'); return; }
@@ -1863,7 +1860,7 @@ export default function JobsPage() {
   // ── Main list view ─────────────────────────────────────────────────────────
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
+    <div className="w-full space-y-6">
       {/* Modals */}
       {deletingJobId && (
         <DeleteModal
@@ -2124,7 +2121,7 @@ export default function JobsPage() {
               {!user && <p className="text-xs text-zinc-600">A feladáshoz bejelentkezés szükséges.</p>}
             </div>
           ) : (
-            <div className="space-y-3">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 2xl:grid-cols-3">
               {filteredJobs.map((job, idx) => {
                 const typeInfo = JOB_TYPES[job.type] ?? JOB_TYPES.teljes;
                 const salary = formatSalary(job.salary_min, job.salary_max, job.salary_currency);
@@ -2135,7 +2132,7 @@ export default function JobsPage() {
                   <article
                     key={job.id}
                     onClick={() => openJob(job)}
-                    className={`w-full cursor-pointer text-left glass rounded-2xl p-5 group hover:bg-white/[0.03] border transition-all ${isRecommended ? 'border-[#7a1f2b]/20 hover:border-[#7a1f2b]/30' : 'border-transparent hover:border-[#7a1f2b]/15'}`}
+                    className={`h-full w-full cursor-pointer text-left glass rounded-2xl p-5 group hover:bg-white/[0.03] border transition-all ${isRecommended ? 'border-[#7a1f2b]/20 hover:border-[#7a1f2b]/30' : 'border-transparent hover:border-[#7a1f2b]/15'}`}
                   >
                     <div className="flex items-start gap-4">
                       <CompanyLogo src={job.logo_url} name={job.company} size="md" />
@@ -2322,7 +2319,7 @@ export default function JobsPage() {
               {!user && <p className="text-xs text-zinc-600">A feladáshoz bejelentkezés szükséges.</p>}
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
               {filteredSeekers.map((ad, idx) => {
                 const typeInfo = JOB_TYPES[ad.type] ?? JOB_TYPES.teljes;
                 const salary = formatSalary(ad.expected_salary_min, ad.expected_salary_max, ad.salary_currency);

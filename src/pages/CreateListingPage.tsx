@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { supabase } from '../lib/supabase';
+import { CATEGORY_COLUMNS } from '../lib/publicColumns';
 import { translateMessage } from '../lib/hu';
 import { useAuth } from '../contexts/AuthContext';
 import { useRouter } from '../lib/router';
@@ -132,7 +133,7 @@ export default function CreateListingPage() {
 
   async function fetchCategories() {
     try {
-      const { data, error } = await supabase.from('categories').select('*').order('sort_order');
+      const { data, error } = await supabase.from('categories').select(CATEGORY_COLUMNS).order('sort_order');
       setCategories(data || []);
       setCategoriesError(Boolean(error));
     } catch {

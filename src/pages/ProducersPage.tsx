@@ -9,6 +9,7 @@ import PiacLogo from '../components/PiacLogo';
 import { useSEO, SEO_PAGES } from '../lib/seo';
 import { useNotification } from '../contexts/NotificationContext';
 import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
+import { producerColumns } from '../lib/publicColumns';
 
 type GeoState = 'idle' | 'loading' | 'granted' | 'denied' | 'unsupported';
 
@@ -179,7 +180,7 @@ export default function ProducersPage() {
     const t = setTimeout(() => fetchProducers(0), search ? 300 : 0);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search, activeCategory, filterAvailable, filterVerified]);
+  }, [search, activeCategory, filterAvailable, filterVerified, user?.id]);
 
   useEffect(() => {
     supabase.from('producers').select('id', { count: 'exact', head: true })
@@ -245,7 +246,7 @@ export default function ProducersPage() {
   function producerListQuery(match: { searchIds: string[]; categoryIds: string[] }) {
     return applyProducerFilters(
       supabase.from('producers')
-        .select('*, products:producer_products(id, name, category_tag, is_available, price, unit, is_fresh_harvest)', { count: 'exact' }),
+        .select(`${producerColumns(Boolean(user))}, products:producer_products(id, name, category_tag, is_available, price, unit, is_fresh_harvest)`, { count: 'exact' }),
       match,
     )
       .order('is_verified', { ascending: false })
@@ -297,7 +298,7 @@ export default function ProducersPage() {
       setLoading(false); setLoadingMore(false);
       return;
     }
-    const rows = (data ?? []) as Producer[];
+    const rows = (data ?? []) as unknown as Producer[];
     setLoadError(false);
     setTotalCount(count ?? offset + rows.length);
     setFetchedCount(offset + rows.length);
@@ -345,7 +346,7 @@ export default function ProducersPage() {
     if (seq !== nearbySeq.current) return;
     setNearbyHasCoords(coordsCount ?? 0);
     if (error) { setNearby([]); setNearbyLoading(false); return; }
-    const withDist = ((data ?? []) as Producer[])
+    const withDist = ((data ?? []) as unknown as Producer[])
       .filter((prod) => prod.lat && prod.lng)
       .map((prod) => ({ ...prod, distKm: haversineKm(userCoords.lat, userCoords.lng, prod.lat!, prod.lng!) }))
       .filter((prod) => prod.distKm <= radiusKm)

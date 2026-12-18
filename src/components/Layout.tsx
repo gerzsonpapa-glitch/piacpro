@@ -33,6 +33,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const { config, canEdit } = useSiteCustomization();
   const homeVariant = normalizeHomeVariant(config.home?.variant);
   const isHome = path === '/';
+  // Ezeken az oldalakon saját, célzott kereső van: fejlécben nem duplikáljuk.
+  const hasOwnSearch = isHome || path === '/search' || path === '/auctions' || path === '/jobs';
   const isImmersiveHome = isHome && isImmersiveHomeVariant(homeVariant);
   const activeZone = getZoneForPath(path);
   const showDevStudio = canEdit && isSiteDeveloper(user);
@@ -122,7 +124,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           <div className="absolute top-0 left-0 right-0 h-[1px]"
             style={{ background: 'linear-gradient(90deg, transparent 0%, rgba(122,31,43,0.45) 30%, rgba(122,31,43,0.8) 50%, rgba(122,31,43,0.45) 70%, transparent 100%)' }} />
         )}
-        <div className="piac-header-inner w-full px-3 sm:px-4 lg:px-8 xl:px-10 2xl:px-14">
+        <div className="piac-header-inner w-full px-3 sm:px-4 lg:px-10 xl:px-14 2xl:px-20">
         <div className="flex items-center gap-2 sm:gap-3 lg:gap-4 min-h-[52px] lg:h-[76px] h-auto py-1.5 lg:py-0 min-w-0 w-full">
 
           {/* Logo */}
@@ -132,7 +134,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
           {/* Kereső + gyors linkek — egy sor, mint a főoldalon */}
           <div className={`flex-1 min-w-0 mx-1 sm:mx-2 lg:mx-0 items-center gap-2 lg:gap-4 ${isHome ? 'hidden lg:flex' : wideNavCenter ? 'flex' : 'max-w-md lg:max-w-none hidden sm:flex'}`}>
-            {path !== '/search' && !isHome && (
+            {!hasOwnSearch && (
             <form role="search" onSubmit={handleSearch} className={`min-w-0 hidden md:block ${wideNavCenter ? 'flex-1 max-w-sm lg:max-w-none lg:min-w-[220px]' : 'w-full'}`}>
               <div className={`relative flex items-center rounded-2xl overflow-hidden transition-colors duration-200 piac-nav-search ${isHome ? 'piac-nav-search-hero flex' : 'piac-nav-search-compact'}`}
                 style={{
@@ -231,7 +233,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         )}
 
         {/* Mobil kereső — nem a főoldalon */}
-        {!isHome && path !== '/search' && (
+        {!hasOwnSearch && (
         <div className="md:hidden px-3 pb-2">
           <form role="search" onSubmit={handleSearch} className="relative flex items-center rounded-xl"
             style={{ background: '#fffdf8', border: '1px solid #e3d5bd' }}>

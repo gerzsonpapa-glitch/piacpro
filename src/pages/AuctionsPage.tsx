@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { supabase } from '../lib/supabase';
 import { PUBLIC_AUCTION_COLUMNS, PUBLIC_LISTING_COLUMNS } from '../lib/listingColumns';
+import { PUBLIC_PROFILE_COLUMNS } from '../lib/profileColumns';
 import { useRouter } from '../lib/router';
 import { useAuth } from '../contexts/AuthContext';
 import type { Listing } from '../lib/types';
@@ -21,7 +22,6 @@ import { appendUniqueById, hasMorePages, ilikeOrFilter, pageRange, remainingCoun
 // cím/helyszín/leírás mezőire szűr szerveroldalon. A fül-számlálók és a
 // kiemelt sor külön, korlátozott lekérdezésből jönnek.
 const PAGE_SIZE = 48;
-const SELLER_COLUMNS = 'id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at';
 
 function useCountdown(endsAt: string, timerStarted: boolean) {
   const calc = useCallback(() => {
@@ -257,7 +257,7 @@ export default function AuctionsPage() {
   function buildQuery(forTab: 'active' | 'ended', term: string, sort: SortKey, nowIso: string) {
     let query = supabase
       .from('auctions')
-      .select(`${PUBLIC_AUCTION_COLUMNS}, listing:listings!inner(${PUBLIC_LISTING_COLUMNS}, seller:profiles(${SELLER_COLUMNS}))`, { count: 'exact' })
+      .select(`${PUBLIC_AUCTION_COLUMNS}, listing:listings!inner(${PUBLIC_LISTING_COLUMNS}, seller:profiles(${PUBLIC_PROFILE_COLUMNS}))`, { count: 'exact' })
       .eq('listing.listing_type', 'auction')
       .neq('listing.status', 'deleted');
     query = tabFilter(query, forTab, nowIso);
@@ -331,27 +331,25 @@ export default function AuctionsPage() {
         .neq('listing.status', 'deleted'),
       forTab, nowIso,
     );
-    let activeRes, endedRes, featuredRes;
-    try {
-      [activeRes, endedRes, featuredRes] = await Promise.all([
+    const [activeSettled, endedSettled, featuredSettled] = await Promise.allSettled([
       countQuery('active'),
       countQuery('ended'),
       tabFilter(
         supabase.from('auctions')
-          .select(`${PUBLIC_AUCTION_COLUMNS}, listing:listings!inner(${PUBLIC_LISTING_COLUMNS}, seller:profiles(${SELLER_COLUMNS}))`)
+          .select(`${PUBLIC_AUCTION_COLUMNS}, listing:listings!inner(${PUBLIC_LISTING_COLUMNS}, seller:profiles(${PUBLIC_PROFILE_COLUMNS}))`)
           .eq('listing.listing_type', 'auction')
           .neq('listing.status', 'deleted')
           .gt('bid_count', 0),
         'active', nowIso,
       ).order('bid_count', { ascending: false }).order('id', { ascending: true }).limit(2),
-      ]);
-    } catch {
-      return; // számlálók/kiemelt nélkül is használható az oldal
-    }
-    if (!activeRes.error) setActiveCount(activeRes.count ?? 0);
-    if (!endedRes.error) setEndedCount(endedRes.count ?? 0);
-    if (!activeRes.error && !endedRes.error) setCountsLoaded(true);
-    if (!featuredRes.error) setFeatured(((featuredRes.data || []) as unknown as (Record<string, unknown> & { listing: Listing })[]).map(toListing));
+    ]);
+    const activeRes = activeSettled.status === 'fulfilled' ? activeSettled.value : null;
+    const endedRes = endedSettled.status === 'fulfilled' ? endedSettled.value : null;
+    const featuredRes = featuredSettled.status === 'fulfilled' ? featuredSettled.value : null;
+    if (activeRes && !activeRes.error) setActiveCount(activeRes.count ?? 0);
+    if (endedRes && !endedRes.error) setEndedCount(endedRes.count ?? 0);
+    if (activeRes && endedRes && !activeRes.error && !endedRes.error) setCountsLoaded(true);
+    if (featuredRes && !featuredRes.error) setFeatured(((featuredRes.data || []) as unknown as (Record<string, unknown> & { listing: Listing })[]).map(toListing));
   }, []);
 
   const refresh = useCallback(() => {
@@ -433,7 +431,7 @@ export default function AuctionsPage() {
 
       {/* Search + Filter bar */}
       <div className="flex flex-col sm:flex-row gap-3">
-        <div className="relative flex-1">
+        <div className="relative min-w-0 flex-1">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
           <input
             type="text"
@@ -495,7 +493,7 @@ export default function AuctionsPage() {
           <button type="button" onClick={refresh} className="mt-4 rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Újrapróbálom</button>
         </div>
       ) : loading ? (
-        <div role="status" aria-label="Aukciók betöltése" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div role="status" aria-label="Aukciók betöltése" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-4">
           {Array.from({ length: 8 }).map((_, i) => (
             <div key={i} className="glass-bubble rounded-3xl overflow-hidden animate-pulse">
               <div className="aspect-[4/3] bg-white/5" />
@@ -508,7 +506,7 @@ export default function AuctionsPage() {
         </div>
       ) : shown.length > 0 ? (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-4">
             {shown.map((listing) => (
               <AuctionCard key={listing.id} listing={listing} />
             ))}
