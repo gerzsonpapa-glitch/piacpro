@@ -10,7 +10,7 @@ import { useSEO, SEO_PAGES } from '../lib/seo';
 import { useNotification } from '../contexts/NotificationContext';
 import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
 import { producerColumns } from '../lib/publicColumns';
-import { runResilient, CORE_PRODUCER_COLUMNS } from '../lib/resilientQuery';
+import { runResilient, CORE_PRODUCER_COLUMNS, MINIMAL_PRODUCER_COLUMNS } from '../lib/resilientQuery';
 
 type GeoState = 'idle' | 'loading' | 'granted' | 'denied' | 'unsupported';
 
@@ -244,12 +244,16 @@ export default function ProducersPage() {
     return q as T;
   }
 
-  function producerListQuery(match: { searchIds: string[]; categoryIds: string[] }, select?: string, core = false) {
+  function producerListQuery(match: { searchIds: string[]; categoryIds: string[] }, select?: string, core = false, minimal = false) {
     const full = `${producerColumns(Boolean(user))}, products:producer_products(id, name, category_tag, is_available, price, unit, is_fresh_harvest)`;
-    let q = applyProducerFilters(
-      supabase.from('producers').select(select ?? full, { count: 'exact' }),
-      core ? { searchIds: [], categoryIds: [] } : match,
-    );
+    // Minimal módban szűrő nélkül (is_verified/categories/search-or egy
+    // hiányzó oszloppal az egész listát eldöntené), csak id rendezés.
+    let q = minimal
+      ? supabase.from('producers').select(select ?? full, { count: 'exact' })
+      : applyProducerFilters(
+        supabase.from('producers').select(select ?? full, { count: 'exact' }),
+        core ? { searchIds: [], categoryIds: [] } : match,
+      );
     if (!core) q = q.order('is_verified', { ascending: false })
       .order('avg_rating', { ascending: false, nullsFirst: false });
     q = q.order('id', { ascending: true });
@@ -278,7 +282,7 @@ export default function ProducersPage() {
     const { from, to } = pageRange(offset, PAGE_SIZE);
     let data, error, count;
     try {
-      ({ data, error, count } = await runResilient((sel, core) => producerListQuery(match, sel, core).range(from, to), `${producerColumns(Boolean(user))}, products:producer_products(id, name, category_tag, is_available, price, unit, is_fresh_harvest)`, CORE_PRODUCER_COLUMNS));
+      ({ data, error, count } = await runResilient((sel, core, minimal) => producerListQuery(match, sel, core, minimal).range(from, to), `${producerColumns(Boolean(user))}, products:producer_products(id, name, category_tag, is_available, price, unit, is_fresh_harvest)`, CORE_PRODUCER_COLUMNS, MINIMAL_PRODUCER_COLUMNS));
     } catch {
       if (seq !== requestSeq.current) return;
       if (append) setLoadMoreError(true);

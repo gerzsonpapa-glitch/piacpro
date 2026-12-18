@@ -64,8 +64,12 @@ export async function runResilient<T>(
   let select = fullSelect;
   let core = false;
   let minimalMode = false;
+  // Oszloponkénti kivétel csak néhányszor: a teljes lista 60+ oszlopából
+  // sok hiányozhat élőben, egyenként kivéve sosem érnénk el a minimal
+  // fokozatot a kísérletkereten belül (ez döntötte el a listákat).
+  let strips = 0;
   let last: QueryResultLike<T> = { data: null, error: { message: 'network' } };
-  for (let attempt = 0; attempt < 16; attempt += 1) {
+  for (let attempt = 0; attempt < 12; attempt += 1) {
     try {
       last = await build(select, core, minimalMode);
     } catch {
@@ -73,9 +77,9 @@ export async function runResilient<T>(
     }
     if (!last.error) return last;
     const bad = badColumnFromError(last.error);
-    if (bad) {
+    if (bad && strips < 2) {
       const stripped = stripSelectColumn(select, bad);
-      if (stripped && stripped !== select) { select = stripped; continue; }
+      if (stripped && stripped !== select) { select = stripped; strips += 1; continue; }
     }
     // Nem oszlophiba (pl. join-kapcsolat PGRST200) vagy szűrőoszlop:
     // következő, egyszerűbb fokozat — core, majd join nélküli minimal.
@@ -106,6 +110,7 @@ export const CORE_PRODUCER_COLUMNS =
   'id,user_id,name,bio,avatar_url,location,lat,lng,created_at';
 
 /** Valóban minimális, join nélküli oszloplisták az utolsó fokozathoz. */
-export const MINIMAL_LISTING_COLUMNS = 'id,seller_id,title,price,images,location,status,created_at';
-export const MINIMAL_AUCTION_COLUMNS = 'id,listing_id,seller_id,current_price,ends_at,status,created_at';
-export const MINIMAL_JOB_COLUMNS = 'id,poster_id,title,company,location,status,created_at';
+export const MINIMAL_LISTING_COLUMNS = 'id,title,price,images,location,status,created_at';
+export const MINIMAL_AUCTION_COLUMNS = 'id,listing_id,current_price,ends_at,status,created_at';
+export const MINIMAL_JOB_COLUMNS = 'id,title,company,location,status,created_at';
+export const MINIMAL_PRODUCER_COLUMNS = 'id,name,location,created_at';

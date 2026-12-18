@@ -1604,6 +1604,26 @@ check('vendég minimal fokozat: join nélküli fallback, egy kereső, teljes sz�
   assert.ok(layout.includes("'/admin'"));
 });
 
+check('vendég minimal gyors eszkaláció és számláló zárás', () => {
+  const helper = readFileSync(join(root, 'src/lib/resilientQuery.ts'), 'utf8');
+  // Oszloponkénti kivétel korlátozott, különben 60+ oszlopnál sosem
+  // érjük el a minimal fokozatot.
+  assert.ok(helper.includes('strips < 2'));
+  assert.ok(helper.includes('MINIMAL_PRODUCER_COLUMNS'));
+  assert.ok(!helper.includes("MINIMAL_LISTING_COLUMNS = 'id,seller_id"));
+  const auctions = readFileSync(join(root,'src/pages/AuctionsPage.tsx'),'utf8');
+  assert.ok(auctions.includes('setCountsLoaded(true)'));
+  assert.ok(auctions.includes('countFor'));
+  assert.ok(auctions.includes("if (minimal) return query.order('id'"));
+  const producers = readFileSync(join(root,'src/pages/ProducersPage.tsx'),'utf8');
+  assert.ok(producers.includes('MINIMAL_PRODUCER_COLUMNS'));
+  assert.ok(producers.includes('producerListQuery(match, sel, core, minimal)'));
+  const search = readFileSync(join(root,'src/pages/SearchPage.tsx'),'utf8');
+  assert.ok(search.includes("if (!minimal) dbQuery = dbQuery.neq('status', 'deleted')"));
+  const home = readFileSync(join(root,'src/pages/home/HomePageClean.tsx'),'utf8');
+  assert.ok(home.includes('MINIMAL_PRODUCER_COLUMNS'));
+});
+
 check('deploy integritás: minden relatív import feloldható, build-jelölő és cache-fejlécek', () => {
   // 2026-12-18: a push kihagyta az untracked src/components/profile/
   // könyvtárat, ezért a Vercel build import-hibával elhalt és régi

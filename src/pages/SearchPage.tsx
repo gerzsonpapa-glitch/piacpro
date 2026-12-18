@@ -341,8 +341,8 @@ export default function SearchPage() {
     const buildQuery = (select: string, core: boolean, minimal = false) => {
       let dbQuery = supabase
         .from('listings')
-        .select(select, { count: 'exact' })
-        .neq('status', 'deleted');
+        .select(select, { count: 'exact' });
+      if (!minimal) dbQuery = dbQuery.neq('status', 'deleted');
       // Típusszűrő: alapból sima + közösségi hirdetések (állás/aukció külön oldalon).
       if (core) {
         // core módban nincs opcionális listing_type szűrő
@@ -362,11 +362,12 @@ export default function SearchPage() {
       if (locationFilter && !minimal) dbQuery = dbQuery.ilike('location', `%${locationFilter.replace(/[%_]/g, ' ')}%`);
       if (minPrice && !minimal) dbQuery = dbQuery.gte('price', minP);
       if (maxPrice && !minimal) dbQuery = dbQuery.lte('price', maxP);
-      switch (sortBy) {
+      if (minimal) dbQuery = dbQuery.order('id', { ascending: false });
+      else switch (sortBy) {
         case 'price-asc': dbQuery = dbQuery.order('price', { ascending: true }); break;
         case 'price-desc': dbQuery = dbQuery.order('price', { ascending: false }); break;
         case 'popular': dbQuery = core ? dbQuery.order('created_at', { ascending: false }) : dbQuery.order('views', { ascending: false, nullsFirst: false }); break;
-        default: dbQuery = dbQuery.order(minimal ? 'id' : 'created_at', { ascending: false });
+        default: dbQuery = dbQuery.order('created_at', { ascending: false });
       }
       // Másodlagos rendezés: azonos ár/dátum/megtekintés esetén se
       // duplikálódjon vagy maradjon ki sor két oldal között.

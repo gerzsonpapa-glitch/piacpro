@@ -261,9 +261,10 @@ export default function AuctionsPage() {
       .select(select, { count: 'exact' });
     // Join-szűrő csak teljes módban: core/minimal join nélkül is fusson.
     if (!core) query = query.neq('listing.status', 'deleted').eq('listing.listing_type', 'auction');
-    query = core ? query.eq('status', forTab === 'active' ? 'active' : 'ended') : tabFilter(query, forTab, nowIso);
+    if (!minimal) query = core ? query.eq('status', forTab === 'active' ? 'active' : 'ended') : tabFilter(query, forTab, nowIso);
     const searchFilter = core ? null : ilikeOrFilter(['title', 'location', 'description'], term);
     if (searchFilter) query = query.or(searchFilter, { referencedTable: 'listing' });
+    if (minimal) return query.order('id', { ascending: false });
     switch (sort) {
       case 'ending_soon':
         query = core ? query.order('ends_at', { ascending: true })
@@ -343,32 +344,49 @@ export default function AuctionsPage() {
   // és limit(2), nem a teljes halmaz.
   const fetchCountsAndFeatured = useCallback(async () => {
     const nowIso = new Date().toISOString();
-    const countQuery = (forTab: 'active' | 'ended') => tabFilter(
-      supabase.from('auctions')
-        .select('id, listing:listings!inner(id)', { count: 'exact', head: true })
-        .eq('listing.listing_type', 'auction')
-        .neq('listing.status', 'deleted'),
-      forTab, nowIso,
-    );
-    const [activeSettled, endedSettled, featuredSettled] = await Promise.allSettled([
-      countQuery('active'),
-      countQuery('ended'),
-      tabFilter(
-        supabase.from('auctions')
-          .select(`${PUBLIC_AUCTION_COLUMNS}, listing:listings!inner(${PUBLIC_LISTING_COLUMNS}, seller:profiles(${PUBLIC_PROFILE_COLUMNS}))`)
-          .eq('listing.listing_type', 'auction')
-          .neq('listing.status', 'deleted')
-          .gt('bid_count', 0),
-        'active', nowIso,
-      ).order('bid_count', { ascending: false }).order('id', { ascending: true }).limit(2),
+    // Számláló sosem ragadhat '…' állapotban: joinos pontos számlálás
+    // hibájánál egyszerű status-számlálásra esünk vissza, végső esetben
+    // 0-val zárunk (a lista hibája külön látszik).
+    const countFor = async (forTab: 'active' | 'ended'): Promise<number> => {
+      try {
+        const joined = await tabFilter(
+          supabase.from('auctions')
+            .select('id, listing:listings!inner(id)', { count: 'exact', head: true })
+            .eq('listing.listing_type', 'auction')
+            .neq('listing.status', 'deleted'),
+          forTab, nowIso,
+        );
+        if (!joined.error) return joined.count ?? 0;
+      } catch { /* egyszerű számlálás következik */ }
+      try {
+        const simple = await supabase.from('auctions')
+          .select('id', { count: 'exact', head: true })
+          .eq('status', forTab === 'active' ? 'active' : 'ended');
+        if (!simple.error) return simple.count ?? 0;
+      } catch { /* 0-val zárunk */ }
+      return 0;
+    };
+    const [active, ended, featuredSettled] = await Promise.allSettled([
+      countFor('active'),
+      countFor('ended'),
+      runResilient((s, core, minimal) => {
+        let q = supabase.from('auctions').select(s);
+        if (!core) q = q.eq('listing.listing_type', 'auction').neq('listing.status', 'deleted').gt('bid_count', 0);
+        if (!minimal) q = q.eq('status', 'active');
+        return q.order(minimal ? 'id' : 'created_at', { ascending: false }).limit(2);
+      }, `${PUBLIC_AUCTION_COLUMNS}, listing:listings!inner(${PUBLIC_LISTING_COLUMNS}, seller:profiles(${PUBLIC_PROFILE_COLUMNS}))`,
+        `${CORE_AUCTION_COLUMNS}, listing:listings!inner(${CORE_LISTING_COLUMNS}, seller:profiles(${CORE_PROFILE_COLUMNS}))`,
+        MINIMAL_AUCTION_COLUMNS),
     ]);
-    const activeRes = activeSettled.status === 'fulfilled' ? activeSettled.value : null;
-    const endedRes = endedSettled.status === 'fulfilled' ? endedSettled.value : null;
+    setActiveCount(active.status === 'fulfilled' ? active.value : 0);
+    setEndedCount(ended.status === 'fulfilled' ? ended.value : 0);
+    setCountsLoaded(true);
     const featuredRes = featuredSettled.status === 'fulfilled' ? featuredSettled.value : null;
-    if (activeRes && !activeRes.error) setActiveCount(activeRes.count ?? 0);
-    if (endedRes && !endedRes.error) setEndedCount(endedRes.count ?? 0);
-    if (activeRes && endedRes && !activeRes.error && !endedRes.error) setCountsLoaded(true);
-    if (featuredRes && !featuredRes.error) setFeatured(((featuredRes.data || []) as unknown as (Record<string, unknown> & { listing: Listing })[]).map(toListing));
+    if (featuredRes && !featuredRes.error) {
+      const rows = ((featuredRes.data || []) as unknown as (Record<string, unknown> & { listing?: Listing })[])
+        .filter((r) => r.listing);
+      setFeatured((rows as (Record<string, unknown> & { listing: Listing })[]).map(toListing));
+    } else setFeatured([]);
   }, []);
 
   const refresh = useCallback(() => {

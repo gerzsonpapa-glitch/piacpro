@@ -16,7 +16,7 @@ import { useSEO, SEO_PAGES } from '../../lib/seo';
 import PiacLogo from '../../components/PiacLogo';
 import MapSearch from '../../components/MapSearch';
 import { COMMUNITY_TYPES } from '../../lib/community';
-import { runResilient, CORE_LISTING_COLUMNS, CORE_PROFILE_COLUMNS, CORE_AUCTION_COLUMNS, CORE_JOB_COLUMNS, CORE_PRODUCER_COLUMNS, MINIMAL_LISTING_COLUMNS, MINIMAL_JOB_COLUMNS } from '../../lib/resilientQuery';
+import { runResilient, CORE_LISTING_COLUMNS, CORE_PROFILE_COLUMNS, CORE_AUCTION_COLUMNS, CORE_JOB_COLUMNS, CORE_PRODUCER_COLUMNS, MINIMAL_LISTING_COLUMNS, MINIMAL_JOB_COLUMNS, MINIMAL_PRODUCER_COLUMNS } from '../../lib/resilientQuery';
 
 /*
   PiacPro nyitóoldal — a jóváhagyott referenciakép szerint:
@@ -99,7 +99,10 @@ export default function HomePageClean() {
      // Minden blokk külön fut: egy hálózati/jogosultsági hiba nem
      // jelölheti hibásnak a többi, sikeresen betöltött szekciót.
      const listingQuery = (select: string, core: boolean, type: 'fresh' | 'auction' | 'map', minimal = false) => {
-        let q = supabase.from('listings').select(select).eq('status', 'active');
+        // Minimal módban szűrő nélkül: az RLS vendégnek amúgy is csak
+        // aktív/lezárt sort ad, egy hiányzó szűrőoszlop nem döntheti el.
+        let q = supabase.from('listings').select(select);
+        if (!minimal) q = q.eq('status', 'active');
         if (!core) q = type === 'auction'
           ? q.eq('listing_type', 'auction')
           : q.in('listing_type', ['regular', ...COMMUNITY_TYPES.map((t) => t.type)]);
@@ -112,16 +115,17 @@ export default function HomePageClean() {
         runResilient((s, core, minimal) => listingQuery(s, core, 'auction', minimal),
           `${PUBLIC_LISTING_COLUMNS}, seller:profiles(${PUBLIC_PROFILE_COLUMNS}), auction:auctions(${PUBLIC_AUCTION_COLUMNS})`,
           `${CORE_LISTING_COLUMNS}, seller:profiles(${CORE_PROFILE_COLUMNS}), auction:auctions(${CORE_AUCTION_COLUMNS})`, MINIMAL_LISTING_COLUMNS),
-        runResilient((s, core) => {
-          let q = supabase.from('jobs').select(s).eq('status', 'active');
+        runResilient((s, core, minimal) => {
+          let q = supabase.from('jobs').select(s);
+          if (!minimal) q = q.eq('status', 'active');
           if (!core) q = q.eq('moderation_status', 'active').gt('expires_at', new Date().toISOString());
-          return q.order('created_at', { ascending: false }).limit(3);
+          return q.order(minimal ? 'id' : 'created_at', { ascending: false }).limit(3);
         }, HOME_JOB_COLUMNS, CORE_JOB_COLUMNS, MINIMAL_JOB_COLUMNS),
-        runResilient((s, core) => {
+        runResilient((s, core, minimal) => {
           let q = supabase.from('producers').select(s);
           if (!core) q = q.order('is_verified', { ascending: false }).order('avg_rating', { ascending: false });
-          return q.limit(1);
-        }, HOME_PRODUCER_COLUMNS, CORE_PRODUCER_COLUMNS),
+          return q.order(minimal ? 'id' : 'created_at', { ascending: false }).limit(1);
+        }, HOME_PRODUCER_COLUMNS, CORE_PRODUCER_COLUMNS, MINIMAL_PRODUCER_COLUMNS),
         runResilient((s, core, minimal) => listingQuery(s, core, 'map', minimal), PUBLIC_LISTING_COLUMNS, CORE_LISTING_COLUMNS, MINIMAL_LISTING_COLUMNS),
       ]);
       if (!alive) return;
