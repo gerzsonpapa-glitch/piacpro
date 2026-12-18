@@ -1,11 +1,11 @@
 import { HERO_IMAGE } from '../../lib/heroImage';
 import { useEffect, useState } from 'react';
 import {
-  ArrowRight, BadgeCheck, Briefcase, Gavel, Leaf, Mail, MapPin,
+  ArrowRight, BadgeCheck, Briefcase, Gavel, Leaf, MapPin,
   MessageCircle, Search, Store, Tag,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
-import { PUBLIC_LISTING_COLUMNS } from '../../lib/listingColumns';
+import { PUBLIC_AUCTION_COLUMNS, PUBLIC_LISTING_COLUMNS } from '../../lib/listingColumns';
 import type { Job, Listing, Producer } from '../../lib/types';
 import { formatPrice, normalizeListingAuction } from '../../lib/utils';
 import ListingCard from '../../components/ListingCard';
@@ -34,7 +34,6 @@ const NAV = [
   { label: 'Állások', path: '/jobs', Icon: Briefcase },
   { label: 'Helyi vállalkozások', path: '/helyi-vallalkozasok', Icon: Store },
   { label: 'Termelők', path: '/producers', Icon: Leaf },
-  { label: 'Üzenetek', path: '/messages', Icon: Mail },
   { label: 'Ötletfal', path: '/otletfal', Icon: MessageCircle },
 ];
 
@@ -86,7 +85,9 @@ export default function HomePageClean() {
   const [producer, setProducer] = useState<Producer | null>(null);
   const [heroOk, setHeroOk] = useState(true);
   const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState(false);
+  const [listingsError, setListingsError] = useState(false);
+  const [auctionError, setAuctionError] = useState(false);
+  const [jobsError, setJobsError] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -96,7 +97,7 @@ export default function HomePageClean() {
         supabase.from('listings').select(`${PUBLIC_LISTING_COLUMNS}, seller:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at)`)
           .eq('status', 'active').in('listing_type', ['regular', ...COMMUNITY_TYPES.map((t) => t.type)])
           .order('created_at', { ascending: false }).limit(4),
-        supabase.from('listings').select(`${PUBLIC_LISTING_COLUMNS}, seller:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at), auction:auctions(*)`)
+        supabase.from('listings').select(`${PUBLIC_LISTING_COLUMNS}, seller:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at), auction:auctions(${PUBLIC_AUCTION_COLUMNS})`)
           .eq('status', 'active').eq('listing_type', 'auction')
           .order('created_at', { ascending: false }).limit(10),
         supabase.from('jobs').select('*')
@@ -115,7 +116,9 @@ export default function HomePageClean() {
         .order('created_at', { ascending: false }).limit(200);
       if (!alive) return;
       setMapListings((mapRows.data as unknown as Listing[]) || []);
-      setLoadError(Boolean(fresh.error || auctions.error || jobRows.error || producers.error));
+      setListingsError(Boolean(fresh.error));
+      setAuctionError(Boolean(auctions.error));
+      setJobsError(Boolean(jobRows.error));
       setListings((fresh.data as unknown as Listing[]) || []);
       const liveAuction = ((auctions.data as unknown as Listing[] | null) || [])
         .map(normalizeListingAuction)
@@ -127,7 +130,7 @@ export default function HomePageClean() {
       setLoading(false);
      } catch {
       if (!alive) return;
-      setLoadError(true);
+      setListingsError(true); setAuctionError(true); setJobsError(true);
       setLoading(false);
      }
     })();
@@ -171,7 +174,7 @@ export default function HomePageClean() {
         </span>
       </nav>
 
-      <section className="grid w-full items-center gap-10 px-4 pb-14 pt-10 xl:gap-14 sm:px-6 lg:grid-cols-[0.92fr_1.08fr] lg:px-10 lg:pt-10 xl:px-14"
+      <section className="grid w-full items-center gap-10 px-4 pb-14 pt-10 xl:gap-14 sm:px-6 lg:grid-cols-[0.92fr_1.08fr] lg:px-10 lg:pt-10 xl:px-14 2xl:px-20"
        >
         <div>
           <p className="flex items-center gap-3 text-[11px] font-bold uppercase sm:text-[13px]" style={{ color: BURGUNDY, letterSpacing: '0.18em' }}>
@@ -198,14 +201,14 @@ export default function HomePageClean() {
               <Search className="h-5 w-5 shrink-0" style={{ color: BURGUNDY }} />
               <input value={query} onChange={(e) => setQuery(e.target.value)}
                 placeholder="Mit keresel?" aria-label="Mit keresel?" type="search"
-                className="min-w-0 flex-1 bg-transparent py-2.5 text-[15px] outline-none"
+                className="min-h-[44px] min-w-0 flex-1 bg-transparent py-2.5 text-[15px] outline-none"
                 style={{ border: 'none', background: 'transparent' }} />
             </label>
             <label className="flex items-center gap-2 px-3 sm:border-l" style={{ borderColor: LINE }}>
               <MapPin className="h-5 w-5 shrink-0" style={{ color: BURGUNDY }} />
               <input value={near} onChange={(e) => setNear(e.target.value)}
                 placeholder="Település" aria-label="Közelben keresek település szerint"
-                className="w-full min-w-0 bg-transparent py-2.5 text-[15px] outline-none sm:w-32"
+                className="min-h-[44px] w-full min-w-0 bg-transparent py-2.5 text-[15px] outline-none sm:w-32"
                 style={{ border: 'none', background: 'transparent' }} />
             </label>
             <button type="submit" className="min-h-[44px] shrink-0 rounded-full px-6 py-3 font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2"
@@ -215,13 +218,13 @@ export default function HomePageClean() {
           </form>
 
           <div className="mt-6 flex flex-wrap gap-3">
-            <button onClick={() => navigate('/search')}
-              className="inline-flex items-center gap-2 rounded-full px-6 py-3.5 font-bold text-white"
+            <button type="button" onClick={() => navigate('/search')}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-full px-6 py-3.5 font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2"
               style={{ background: BURGUNDY }}>
               Hirdetések felfedezése <ArrowRight className="h-4 w-4" />
             </button>
-            <button onClick={() => navigate(near.trim() ? `/search?near=${encodeURIComponent(near.trim())}` : '/search')}
-              className="inline-flex items-center gap-2 rounded-full px-6 py-3.5 font-bold"
+            <button type="button" onClick={() => navigate(near.trim() ? `/search?near=${encodeURIComponent(near.trim())}` : '/search')}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-full px-6 py-3.5 font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2"
               style={{ color: BURGUNDY, border: `1.5px solid ${BURGUNDY}`, background: 'transparent' }}>
               <MapPin className="h-4 w-4" /> Közelben keresek
             </button>
@@ -233,7 +236,7 @@ export default function HomePageClean() {
               ['Reklámmentes', 'magyar közösség'],
               ['Helyi', 'termelők és szakemberek'],
             ].map(([big, small], i) => (
-              <div key={big} className="pr-4" style={{ borderLeft: i ? `1px solid ${LINE}` : 'none', paddingLeft: i ? 18 : 0 }}>
+              <div key={big} className={i ? 'pr-4 min-[430px]:border-l min-[430px]:pl-[18px]' : 'pr-4'} style={i ? { borderColor: LINE } : undefined}>
                 <dt style={{ fontFamily: SERIF, fontSize: 'clamp(1rem,2.6vw,1.55rem)', fontWeight: 600, whiteSpace: 'nowrap' }}>{big}</dt>
                 <dd className="text-sm" style={{ color: '#6b5f52' }}>{small}</dd>
               </div>
@@ -295,8 +298,8 @@ export default function HomePageClean() {
         ) : (
           <div className="rounded-3xl px-6 py-12 text-center" style={{ background: '#fffdf8', border: `1px dashed ${LINE}` }}>
             <div className="flex justify-center"><PiacLogo variant="icon" alt="" className="h-14 w-14 rounded-2xl object-cover" /></div>
-            <p className="mt-3 text-xl font-bold" style={{ fontFamily: SERIF }}>{loadError ? 'A hirdetések most nem tölthetők be.' : 'Te lehetsz az első hirdető.'}</p>
-            <p className="mt-1 text-[15px]" style={{ color: '#6b5f52' }}>{loadError ? 'Próbáld újra később.' : 'Add fel ingyen, pár perc alatt — reklám nélkül.'}</p>
+            <p className="mt-3 text-xl font-bold" style={{ fontFamily: SERIF }}>{listingsError ? 'A hirdetések most nem tölthetők be.' : 'Te lehetsz az első hirdető.'}</p>
+            <p className="mt-1 text-[15px]" style={{ color: '#6b5f52' }}>{listingsError ? 'Próbáld újra később.' : 'Add fel ingyen, pár perc alatt — reklám nélkül.'}</p>
             <button onClick={() => navigate('/create')} className="mt-5 rounded-full px-6 py-3 font-bold text-white" style={{ background: BURGUNDY }}>
               Hirdetés feladása
             </button>
@@ -340,9 +343,9 @@ export default function HomePageClean() {
           ) : (
             <div className="py-6 text-center">
               <div className="mb-3 flex justify-center"><PiacLogo variant="icon" alt="" className="h-12 w-12 rounded-2xl object-cover" /></div>
-              <p className="font-bold" style={{ fontFamily: SERIF, fontSize: '1.15rem' }}>{loading ? 'Aukciók betöltése…' : loadError ? 'Az aukciók most nem tölthetők be.' : 'Még nincs élő aukció.'}</p>
-              {!loading && !loadError && <p className="mt-1 text-sm" style={{ color: '#6b5f52' }}>Indítsd el az elsőt a hirdetésedből.</p>}
-              {!loading && !loadError && (
+              <p className="font-bold" style={{ fontFamily: SERIF, fontSize: '1.15rem' }}>{loading ? 'Aukciók betöltése…' : auctionError ? 'Az aukciók most nem tölthetők be.' : 'Még nincs élő aukció.'}</p>
+              {!loading && !auctionError && <p className="mt-1 text-sm" style={{ color: '#6b5f52' }}>Indítsd el az elsőt a hirdetésedből.</p>}
+              {!loading && !auctionError && (
               <button type="button" onClick={() => navigate('/create-auction')} className="mt-4 min-h-[44px] rounded-full px-5 py-2.5 font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2" style={{ background: BURGUNDY }}>
                 Aukció indítása
               </button>)}
@@ -387,9 +390,9 @@ export default function HomePageClean() {
           ) : (
             <div className="py-6 text-center">
               <div className="mb-3 flex justify-center"><PiacLogo variant="icon" alt="" className="h-12 w-12 rounded-2xl object-cover" /></div>
-              <p className="font-bold" style={{ fontFamily: SERIF, fontSize: '1.15rem' }}>{loading ? 'Állások betöltése…' : loadError ? 'Az állások most nem tölthetők be.' : 'Még nincs friss állás.'}</p>
-              {!loading && !loadError && <p className="mt-1 text-sm" style={{ color: '#6b5f52' }}>Munkaadóként ingyen feladhatod az elsőt.</p>}
-              {!loading && !loadError && (
+              <p className="font-bold" style={{ fontFamily: SERIF, fontSize: '1.15rem' }}>{loading ? 'Állások betöltése…' : jobsError ? 'Az állások most nem tölthetők be.' : 'Még nincs friss állás.'}</p>
+              {!loading && !jobsError && <p className="mt-1 text-sm" style={{ color: '#6b5f52' }}>Munkaadóként ingyen feladhatod az elsőt.</p>}
+              {!loading && !jobsError && (
               <button type="button" onClick={() => navigate('/create-job')} className="mt-4 min-h-[44px] rounded-full px-5 py-2.5 font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2" style={{ background: BURGUNDY }}>
                 Állás feladása
               </button>)}

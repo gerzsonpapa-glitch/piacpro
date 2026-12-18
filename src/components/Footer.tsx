@@ -370,7 +370,7 @@ export default function Footer() {
                     <a href="https://www.facebook.com/groups/175432696584567" target="_blank" rel="noopener noreferrer"
                       className="flex min-h-[44px] items-center gap-1.5 rounded-lg text-[#5c5145] hover:text-[#7a1f2b] text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]">
                       <Users className="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true" />
-                      <span>Állás hírdetés (Komárom-Esztergom)<span className="sr-only"> (új lapon nyílik)</span></span>
+                      <span>Állás hirdetés (Komárom-Esztergom)<span className="sr-only"> (új lapon nyílik)</span></span>
                     </a>
                   </li>
                 </ul>
@@ -380,9 +380,9 @@ export default function Footer() {
         </div>
 
         <div className="border-t border-[#e3d5bd] pt-6 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <p className="text-[#5c5145] text-xs">© {new Date().getFullYear()} PiacPro. Minden jog fenntartva.</p>
+          <p className="text-[#5c5145] text-xs">{`© ${new Date().getFullYear()} PiacPro. Minden jog fenntartva.`}</p>
           <p className="text-[#5c5145] text-xs flex items-center gap-1">
-            Készült <Heart className="w-3 h-3 text-[#7a1f2b]" aria-hidden="true" /> Magyarországon
+            Készült{' '}<Heart className="w-3 h-3 text-[#7a1f2b]" aria-hidden="true" />{' '}Magyarországon
           </p>
         </div>
       </div>

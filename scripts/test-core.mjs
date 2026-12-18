@@ -5,7 +5,7 @@
  * ideiglenes fájlba, így régebbi Node-on is fut.
  */
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -684,6 +684,30 @@ check('robots/sitemap/jogi oldal konzisztencia (fájlszinten)', () => {
   assert.ok(rules.includes('[KITÖLTENDŐ'));
   assert.ok(rules.includes('Vörös Gergely'));
   assert.ok(rules.includes('2517 Kesztölc, Széchenyi István 30'));
+  // A hiányzó jogi adatok egyenként, jól láthatóan kitöltendők maradnak;
+  // kitalált adószám/telefon/hatálybalépés/support cím nem kerülhet be.
+  for (const label of ['Adószám', 'Ügyfélszolgálat', 'Telefon', 'Hatálybalépés']) {
+    assert.ok(rules.includes(`label: '${label}'`), `jogi sor hiányzik: ${label}`);
+  }
+  assert.ok((rules.match(/\[KITÖLTENDŐ/g) ?? []).length >= 4, 'legalább 4 kitöltendő jogi mező');
+  assert.ok(rules.includes("label: 'Levelezési cím'"), 'cím csak levelezési címként szerepeljen');
+  const indexHtml = readFileSync(join(root, 'index.html'), 'utf8');
+  assert.ok(!indexHtml.includes('"email": "support@piacpro.hu"'), 'strukturált adatban sincs nem valós support cím');
+});
+
+check('értesítés-küldő: env nélkül/helykitöltővel no-op, support cím elutasítva', () => {
+  const sender = readFileSync(join(root, 'supabase/functions/notification-sender/index.ts'), 'utf8');
+  const notifDocs = readFileSync(join(root, 'docs/notifications.md'), 'utf8');
+  // Konfiguráció-ellenőrzés sorfoglalás előtt, értékek visszaadása nélkül.
+  assert.ok(sender.includes('isPlaceholderValue'));
+  assert.ok(sender.includes('NON_REAL_SUPPORT_EMAIL'));
+  assert.ok(sender.includes('invalid'));
+  assert.ok(sender.indexOf('emailConfigured') < sender.indexOf('rpc/claim_notification_outbox'),
+    'konfiguráció-ellenőrzés a claim előtt fusson');
+  assert.ok(!/RESEND_API_KEY\s*=\s*["'][^"']+["']/.test(sender), 'nincs beégetett Resend kulcs');
+  assert.ok(!/VAPID_PRIVATE_KEY\s*=\s*["'][^"']+["']/.test(sender), 'nincs beégetett VAPID privát kulcs');
+  assert.ok(notifDocs.includes('sorfoglalás előtt'));
+  assert.ok(notifDocs.includes('[KITÖLTENDŐ: ellenőrzött küldő cím]'));
 });
 
 check('feedback séma-változatok: category/type és page_url/page_path is megy', () => {
@@ -1406,6 +1430,59 @@ check('weboldal-szerkesztő: nincs particle/scan/neon/parallax vezérlő, mentet
   assert.ok(site.includes("root.dataset.piacScanlines = '0'"));
   assert.ok(wow.includes('enabled: false'));
   assert.ok(!effects.includes('14,107,79'), 'zöld orb maradt a WorldEffectsben');
+});
+
+// ── Scope C záró kör: teljes szélesség + mobil gyorsnav + hero ──
+check('scope C: aloldal PC-n teljes szélesség, hero 2xl margó, gyorsnav 44px felirattal', () => {
+  const css = readFileSync(join(root, 'src/index.css'), 'utf8');
+  const home = readFileSync(join(root, 'src/pages/home/HomePageClean.tsx'), 'utf8');
+  const quick = readFileSync(join(root, 'src/components/world/HomeHeaderQuickNav.tsx'), 'utf8');
+  const layout = readFileSync(join(root, 'src/components/Layout.tsx'), 'utf8');
+  assert.ok(css.includes('.piac-page-content{max-width:none'), 'aloldal 1440px korlát feloldva PC-n');
+  assert.ok(css.includes('rgba(122,31,43,0.05)'), 'aloldal-fátyol bordó, nem zöld');
+  assert.ok(home.includes('xl:px-14 2xl:px-20'), 'hero 2xl margó a többi szekcióval egyezik');
+  assert.ok((home.match(/min-h-\[44px\]/g) || []).length >= 8, 'hero kereső/CTA 44px érintőfelület');
+  assert.ok(quick.includes('min-h-[44px]') && quick.includes('<span>{item.label}</span>'), 'mobil gyorsnav 44px, látható felirat');
+  assert.ok(!quick.includes('sr-only'), 'mobil gyorsnav felirat nem csak képernyőolvasónak szól');
+  // Regresszió-őrök: Üzenetek/Hirdetés marad, főoldalon nincs dupla kereső.
+  assert.ok(layout.includes('Üzenetek') && layout.includes('Hirdetés feladása'));
+  assert.ok(layout.includes("path !== '/search' && !isHome"));
+});
+
+
+// ── 2026-12-17 élő hiba: listings/auctions select('*') tilos ──
+// A 20261217220000 migráció elvette a táblaszintű SELECT-et a listings-ről;
+// select('*') vendégként jogosultsági hibát ad és az egész lista elhasal.
+check('listings/auctions: nincs select(*), PUBLIC oszlopokban nincs kapcsolati mező', () => {
+  function walk(dir) {
+    return readdirSync(join(root, dir), { withFileTypes: true }).flatMap((e) =>
+      e.isDirectory() ? walk(join(dir, e.name)) : (e.name.endsWith('.tsx') || e.name.endsWith('.ts')) ? [join(dir, e.name)] : []);
+  }
+  for (const file of walk('src')) {
+    if (file.endsWith('lib/listingColumns.ts')) continue; // RPC-fallback, dokumentált
+    const src = readFileSync(join(root, file), 'utf8');
+    assert.ok(!/from\('(?:listings|auctions)'\)\s*\.select\('\*'\)/.test(src), `${file}: listings/auctions select('*')`);
+    assert.ok(!/(?:listings|auctions)\(\*\)/.test(src), `${file}: beágyazott listings/auctions(*)`);
+    assert.ok(!/select\(`\*, listing:listings/.test(src), `${file}: auctions select('*, listing:...)`);
+  }
+  const cols = readFileSync(join(root, 'src/lib/listingColumns.ts'), 'utf8');
+  const pub = cols.match(/PUBLIC_LISTING_COLUMNS = '([^']+)'/)[1];
+  assert.ok(!/(^|,)(phone|contact_phone|contact_email)(,|$)/.test(pub), 'PUBLIC_LISTING_COLUMNS kapcsolati oszlopot tartalmaz');
+  assert.ok(cols.includes('PUBLIC_AUCTION_COLUMNS'));
+});
+
+check('főoldal: nincs dupla Üzenetek, szekciónkénti hiba, lábléc elgépelés nélkül', () => {
+  const home = readFileSync(join(root, 'src/pages/home/HomePageClean.tsx'), 'utf8');
+  const layout = readFileSync(join(root, 'src/components/Layout.tsx'), 'utf8');
+  const footer = readFileSync(join(root, 'src/components/Footer.tsx'), 'utf8');
+  assert.ok(!home.includes("{ label: 'Üzenetek'"), 'főoldali NAV duplikálja a fejléc Üzenetek gombját');
+  assert.ok(layout.includes('Üzenetek') && layout.includes('Hirdetés feladása'));
+  assert.ok(home.includes('listingsError') && home.includes('auctionError') && home.includes('jobsError'));
+  assert.ok(!home.includes('setLoadError(Boolean(fresh.error ||'), 'egy hiba nem jelölheti az összes blokkot hibásnak');
+  assert.ok(!footer.includes('hírdetés'), 'lábléc: hírdetés elgépelés');
+  assert.ok(footer.includes('Állás hirdetés (Komárom-Esztergom)'));
+  assert.ok(footer.includes('PiacPro. Minden jog fenntartva.'));
+  assert.ok(footer.includes("Készült{' '}") && footer.includes("{' '}Magyarországon"));
 });
 
 console.log(`\n${passed} teszt rendben.`);

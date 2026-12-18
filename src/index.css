@@ -4280,3 +4280,19 @@ body.piac-chat-open #piac-chat-mount{z-index:260!important}
   html{scrollbar-gutter:stable}
   .piac-header-inner{width:100%;max-width:none}
 }
+
+/* ── Scope C záró vizuális kör (2026-12-17): aloldalak is teljes
+   szélességűek PC-n, a főoldal/fejléc margóival egy vonalban.
+   A belső űrlapok saját max-w korlátai változatlanok. Mobil érintetlen. */
+@media(min-width:1024px){
+  .piac-page-content{max-width:none;margin-left:0;margin-right:0;padding-left:2.5rem;padding-right:2.5rem}
+}
+@media(min-width:1280px){
+  .piac-page-content{padding-left:3.5rem;padding-right:3.5rem}
+}
+@media(min-width:1536px){
+  .piac-page-content{padding-left:5rem;padding-right:5rem}
+}
+/* Aloldal-fejléc zöld fátyla bordóra (elefántcsont/grafit/bordó arculat). */
+.piac-page-content::before{
+  background:radial-gradient(ellipse 80% 100% at 50% 0%, rgba(122,31,43,0.05) 0%, transparent 70%)}

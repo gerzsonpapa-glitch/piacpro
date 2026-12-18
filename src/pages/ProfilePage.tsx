@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from 'react';
 import { supabase } from '../lib/supabase';
-import { PUBLIC_LISTING_COLUMNS, fetchMyListingContacts } from '../lib/listingColumns';
+import { PUBLIC_AUCTION_COLUMNS, PUBLIC_LISTING_COLUMNS, fetchMyListingContacts } from '../lib/listingColumns';
 import { useAuth } from '../contexts/AuthContext';
 import { useNotification } from '../contexts/NotificationContext';
 import { useRouter } from '../lib/router';
@@ -531,7 +531,7 @@ export default function ProfilePage() {
       vallalkozas: supabase.from('local_businesses').select('*').eq('owner_id', uid),
       visszajelzesek: supabase.from('feedback').select('id,user_id,category,type,title,message,status,votes,page_url,page_path,rating,admin_notes,created_at,updated_at').eq('user_id', uid),
       bejelentesek: supabase.from('reports').select('*').eq('reporter_id', uid),
-      aukciok: supabase.from('auctions').select('*').eq('seller_id', uid),
+      aukciok: supabase.from('auctions').select(PUBLIC_AUCTION_COLUMNS).eq('seller_id', uid),
       ertekelesek_adott: supabase.from('listing_reviews').select('*').eq('reviewer_id', uid),
       ertekelesek_kapott: supabase.from('listing_reviews').select('*').eq('reviewed_id', uid),
       mentett_keresesek: supabase.from('saved_searches').select('*').eq('user_id', uid),

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
-import { EMPTY_LISTING_CONTACT, PUBLIC_LISTING_COLUMNS, fetchAdminListingContacts, mergeListingContact } from '../lib/listingColumns';
+import { EMPTY_LISTING_CONTACT, PUBLIC_AUCTION_COLUMNS, PUBLIC_LISTING_COLUMNS, fetchAdminListingContacts, mergeListingContact } from '../lib/listingColumns';
 import { translateStatus } from '../lib/hu';
 import { useAuth } from '../contexts/AuthContext';
 import { useNotification } from '../contexts/NotificationContext';
@@ -388,10 +388,10 @@ export default function AdminPage() {
   }
   async function loadAuctions() {
     const { data, error } = await supabase.from('auctions')
-      .select('*, listing:listings(id, title, seller:profiles(id, username, full_name))')
+      .select(`${PUBLIC_AUCTION_COLUMNS}, listing:listings(id, title, seller:profiles(id, username, full_name))`)
       .neq('status', 'cancelled')
       .order('created_at', { ascending: false }).limit(200);
-    setAuctions((data || []) as AuctionAdmin[]);
+    setAuctions((data || []) as unknown as AuctionAdmin[]);
     return Boolean(error);
   }
   async function loadJobs() {

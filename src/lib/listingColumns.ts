@@ -13,6 +13,8 @@
  * - tulajdonosnak és adminnak lezárt hirdetésnél is az értéket.
  */
 
+export const PUBLIC_AUCTION_COLUMNS = 'id,listing_id,seller_id,starting_price,current_price,min_bid_increment,duration_hours,ends_at,timer_started,timer_started_at,extension_count,status,winner_id,bid_count,created_at,updated_at';
+
 export const PUBLIC_LISTING_COLUMNS = 'id,seller_id,category_id,title,description,price,currency,condition,location,settlement,lat,lng,images,video_url,negotiable,bumped_at,is_featured,views,status,listing_type,moderation_status,trust_required,delivery_options,sold_at,ended_at,created_at,updated_at';
 
 export interface ListingContact {

@@ -224,7 +224,8 @@ const privacySections = [
 // szerepelnek — kitalált adat nem kerülhet ide.
 const OPERATOR_PLACEHOLDERS: { label: string; value: string }[] = [
   { label: 'Üzemeltető neve', value: 'Vörös Gergely' },
-  { label: 'Székhely / levelezési cím', value: '2517 Kesztölc, Széchenyi István 30' },
+  // Csak levelezési címként írjuk ki: székhelyként nincs megerősítve.
+  { label: 'Levelezési cím', value: '2517 Kesztölc, Széchenyi István 30' },
   { label: 'Adószám', value: '[KITÖLTENDŐ; cég esetén a cégjegyzékszám is]' },
   {
     label: 'Ügyfélszolgálat',

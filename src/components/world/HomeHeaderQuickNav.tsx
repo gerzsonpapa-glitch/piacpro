@@ -44,17 +44,18 @@ export default function HomeHeaderQuickNav({ compact = false }: { compact?: bool
             type="button"
             onClick={() => navigate(item.path)}
             title={item.label}
-            className={`home-header-quick-nav__btn flex shrink-0 items-center gap-1.5 px-2 py-1.5 xl:min-h-[44px] xl:px-3 xl:text-xs rounded-xl text-[10px] font-semibold whitespace-nowrap transition-colors ${
+            aria-label={'badge' in item && item.badge ? `${item.label}, ${item.badge} olvasatlan` : item.label}
+            aria-current={item.match ? 'page' : undefined}
+            className={`home-header-quick-nav__btn flex min-h-[44px] shrink-0 items-center gap-1.5 px-2.5 py-1.5 xl:px-3 xl:text-xs rounded-xl text-[11px] font-semibold whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] ${
               item.match
                 ? 'bg-[#7a1f2b]/15 text-[#7a1f2b] border border-[#7a1f2b]/30'
                 : 'text-[#4a4239] hover:text-[#7a1f2b] hover:bg-[#f7f1e7] border border-transparent'
             }`}
           >
             <Icon className="w-3.5 h-3.5 flex-shrink-0" />
-            {!compact && <span>{item.label}</span>}
-            {compact && <span className="sr-only">{item.label}</span>}
+            <span>{item.label}</span>
             {'badge' in item && item.badge ? (
-              <span className="min-w-[1rem] h-4 px-0.5 bg-red-500 text-white text-[9px] font-black rounded-full flex items-center justify-center">
+              <span aria-hidden="true" className="min-w-[1rem] h-4 px-0.5 bg-red-500 text-white text-[9px] font-black rounded-full flex items-center justify-center">
                 {item.badge > 9 ? '9+' : item.badge}
               </span>
             ) : null}

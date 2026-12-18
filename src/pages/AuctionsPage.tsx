@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { supabase } from '../lib/supabase';
-import { PUBLIC_LISTING_COLUMNS } from '../lib/listingColumns';
+import { PUBLIC_AUCTION_COLUMNS, PUBLIC_LISTING_COLUMNS } from '../lib/listingColumns';
 import { useRouter } from '../lib/router';
 import { useAuth } from '../contexts/AuthContext';
 import type { Listing } from '../lib/types';
@@ -257,7 +257,7 @@ export default function AuctionsPage() {
   function buildQuery(forTab: 'active' | 'ended', term: string, sort: SortKey, nowIso: string) {
     let query = supabase
       .from('auctions')
-      .select(`*, listing:listings!inner(${PUBLIC_LISTING_COLUMNS}, seller:profiles(${SELLER_COLUMNS}))`, { count: 'exact' })
+      .select(`${PUBLIC_AUCTION_COLUMNS}, listing:listings!inner(${PUBLIC_LISTING_COLUMNS}, seller:profiles(${SELLER_COLUMNS}))`, { count: 'exact' })
       .eq('listing.listing_type', 'auction')
       .neq('listing.status', 'deleted');
     query = tabFilter(query, forTab, nowIso);
@@ -312,7 +312,7 @@ export default function AuctionsPage() {
       setLoading(false); setLoadingMore(false);
       return;
     }
-    const rows = (data || []).map(toListing);
+    const rows = ((data || []) as unknown as (Record<string, unknown> & { listing: Listing })[]).map(toListing);
     setLoadError(false);
     setTotalCount(count ?? (append ? offset + rows.length : rows.length));
     setFetchedCount(offset + rows.length);
@@ -338,7 +338,7 @@ export default function AuctionsPage() {
       countQuery('ended'),
       tabFilter(
         supabase.from('auctions')
-          .select(`*, listing:listings!inner(${PUBLIC_LISTING_COLUMNS}, seller:profiles(${SELLER_COLUMNS}))`)
+          .select(`${PUBLIC_AUCTION_COLUMNS}, listing:listings!inner(${PUBLIC_LISTING_COLUMNS}, seller:profiles(${SELLER_COLUMNS}))`)
           .eq('listing.listing_type', 'auction')
           .neq('listing.status', 'deleted')
           .gt('bid_count', 0),
@@ -351,7 +351,7 @@ export default function AuctionsPage() {
     if (!activeRes.error) setActiveCount(activeRes.count ?? 0);
     if (!endedRes.error) setEndedCount(endedRes.count ?? 0);
     if (!activeRes.error && !endedRes.error) setCountsLoaded(true);
-    if (!featuredRes.error) setFeatured(((featuredRes.data || []) as (Record<string, unknown> & { listing: Listing })[]).map(toListing));
+    if (!featuredRes.error) setFeatured(((featuredRes.data || []) as unknown as (Record<string, unknown> & { listing: Listing })[]).map(toListing));
   }, []);
 
   const refresh = useCallback(() => {
