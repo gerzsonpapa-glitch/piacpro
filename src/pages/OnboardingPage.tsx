@@ -9,6 +9,7 @@ import { profileCompleteness } from '../lib/profileCompleteness';
 import { findSettlement, searchSettlements } from '../lib/settlements';
 import { validateImageFile, IMAGE_ACCEPT } from '../lib/uploadValidation';
 import { prepareImageForUpload } from '../lib/imageUpload';
+import { reportClientError } from '../lib/errorReport';
 import {
   setUserIntent,
   completeOnboarding,
@@ -103,7 +104,13 @@ export default function OnboardingPage() {
     });
     setSaving(false);
     if (rpcError) {
-      setError('Az elfogadás mentése most nem sikerült. Próbáld újra pár perc múlva; addig e-mailes belépéssel is használhatod a PiacPrót.');
+      // Pontos backend hibakód az admin oldalhibák naplójába, hogy ne
+      // általános üzenetből kelljen találgatni (pl. PGRST202 = hiányzó RPC).
+      reportClientError(
+        `record_registration_acceptance hiba [${rpcError.code || 'ismeretlen'}]: ${rpcError.message || ''}`,
+        'manual',
+      );
+      setError(`Az elfogadás mentése most nem sikerült (hibakód: ${rpcError.code || 'ismeretlen'}). Próbáld újra pár perc múlva; addig e-mailes belépéssel is használhatod a PiacPrót.`);
       return;
     }
     setStep('profile');
