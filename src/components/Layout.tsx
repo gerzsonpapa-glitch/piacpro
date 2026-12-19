@@ -1,6 +1,6 @@
 import { useAuth } from '../contexts/AuthContext';
 import { useRouter } from '../lib/router';
-import { Search, Menu, X, Mail, Plus } from 'lucide-react';
+import { Search, Menu, X, Mail, Plus, Tag, Gavel, Briefcase, Store, Leaf, MessageCircle } from 'lucide-react';
 import PiacLogo from './PiacLogo';
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
@@ -79,11 +79,12 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const wideNavCenter = isHome || showInlineQuickNav;
 
   const mainSections = [
-    { label: 'Hirdetések', path: '/search', match: path === '/search' || path.startsWith('/listing/') },
-    { label: 'Aukciók', path: '/auctions', match: path === '/auctions' || path.startsWith('/auctions/') },
-    { label: 'Állások', path: '/jobs', match: path === '/jobs' || path.startsWith('/jobs/') },
-    { label: 'Helyi vállalkozások', path: '/helyi-vallalkozasok', match: path === '/helyi-vallalkozasok' || path.startsWith('/helyi-vallalkozasok/') },
-    { label: 'Termelők', path: '/producers', match: path === '/producers' || path.startsWith('/producers/') || path.startsWith('/producer/') },
+    { label: 'Hirdetések', path: '/search', Icon: Tag, match: path === '/search' || path.startsWith('/listing/') },
+    { label: 'Aukciók', path: '/auctions', Icon: Gavel, match: path === '/auctions' || path.startsWith('/auctions/') },
+    { label: 'Állások', path: '/jobs', Icon: Briefcase, match: path === '/jobs' || path.startsWith('/jobs/') },
+    { label: 'Helyi vállalkozások', path: '/helyi-vallalkozasok', Icon: Store, match: path === '/helyi-vallalkozasok' || path.startsWith('/helyi-vallalkozasok/') },
+    { label: 'Termelők', path: '/producers', Icon: Leaf, match: path === '/producers' || path.startsWith('/producers/') || path.startsWith('/producer/') },
+    { label: 'Ötletfal', path: '/otletfal', Icon: MessageCircle, match: path === '/otletfal' },
   ];
 
   function handleSearch(e: React.FormEvent) {
@@ -183,7 +184,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 <button type="button" onClick={() => navigate(user ? '/messages' : '/login')}
                   aria-label={unreadCount > 0 ? `Üzenetek, ${unreadCount} olvasatlan` : 'Üzenetek'}
                   className="relative hidden min-h-[44px] shrink-0 whitespace-nowrap md:inline-flex items-center gap-2 rounded-[14px] text-sm font-semibold px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]"
-                  style={{ color: '#211d1a', background: '#fffaf0', boxShadow: 'inset 0 0 0 1px rgba(227,213,189,0.55)' }}>
+                  style={{ color: '#211d1a', background: '#fffaf0', border: 'none', boxShadow: 'none' }}>
                   <Mail aria-hidden="true" className="w-5 h-5" style={{ color: '#7a1f2b' }} /> Üzenetek
                   {unreadCount > 0 && (
                     <span aria-hidden="true" className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-black text-white">
@@ -240,28 +241,34 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           </div>
         )}
 
-        {/* Fő szekciók — minden oldalon fent marad */}
+        {/* Ikonos fő navigáció — minden oldalon, a fejléc alsó sora */}
         {!hideChrome && (
-          <nav aria-label="Fő szekciók" className="px-3 sm:px-4 lg:px-10 xl:px-14 2xl:px-20 pb-2">
-            <div className="flex gap-1.5 overflow-x-auto scrollbar-none max-w-full py-0.5" role="list">
-              {mainSections.map((item) => (
-                <button
-                  key={item.path}
-                  type="button"
-                  role="listitem"
-                  onClick={() => navigate(item.path)}
-                  aria-current={item.match ? 'page' : undefined}
-                  className="flex min-h-[44px] shrink-0 items-center whitespace-nowrap rounded-[14px] px-4 py-2 text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]"
-                  style={{
-                    background: item.match ? '#7a1f2b' : '#fffaf0',
-                    color: item.match ? '#ffffff' : '#211d1a',
-                    boxShadow: item.match ? 'inset 0 0 0 1px #7a1f2b' : 'inset 0 0 0 1px rgba(227,213,189,0.55)',
-                  }}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
+          <nav aria-label="Fő területek" className="flex w-full flex-wrap items-center gap-x-1 gap-y-1 px-4 sm:px-6 lg:px-10 xl:px-14 2xl:px-20">
+            {mainSections.map((item, i) => (
+              <button
+                key={item.path}
+                type="button"
+                onClick={() => navigate(item.path)}
+                aria-current={item.match ? 'page' : undefined}
+                className="inline-flex min-h-[44px] items-center gap-2 text-[15px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]"
+                style={{
+                  color: item.match ? '#7a1f2b' : '#211d1a',
+                  fontWeight: item.match ? 700 : 500,
+                  background: 'transparent',
+                  padding: '0.65rem 0.8rem',
+                  border: 'none',
+                  borderRight: i < mainSections.length - 1 ? '1px solid #e3d5bd' : 'none',
+                  borderRadius: 0,
+                  boxShadow: 'none',
+                }}
+              >
+                <item.Icon aria-hidden="true" className="h-[18px] w-[18px]" style={{ color: '#7a1f2b' }} />
+                {item.label}
+              </button>
+            ))}
+            <span className="ml-auto hidden items-center gap-3 text-sm lg:inline-flex" style={{ color: '#6b5f52' }}>
+              Magyar piac. Minőség. Közösség.
+            </span>
           </nav>
         )}
 

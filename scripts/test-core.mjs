@@ -2240,6 +2240,14 @@ check('fejléc gyorsgombok: Üzenetek-stílus, aktív bordó fehér szöveggel',
   assert.ok(nav.includes('px-3 py-2') && nav.includes('text-sm font-semibold') && nav.includes('h-5 w-5'), 'Üzenetek gomb mérete és ikonmérete');
   assert.ok(!nav.includes('bg-[#7a1f2b]/10'), 'nincs halvány aktív háttér');
   assert.ok(css.includes('header .home-header-quick-nav__btn[aria-current="page"]{background:#7a1f2b!important;color:#fff!important'), 'globális szabály sem halványítja az aktív gombot');
+  const layout = readFileSync(join(root, 'src/components/Layout.tsx'), 'utf8');
+  assert.ok(!nav.includes('inset 0 0 0 1px') && nav.includes("boxShadow: 'none'"), 'gyorsgombokon nincs halvány keret-árnyék');
+  assert.ok(!layout.includes('inset 0 0 0 1px'), 'Üzenetek és szekciógombokon sincs keret-árnyék');
+  assert.ok(css.includes('box-shadow:none!important') && !css.includes('box-shadow:inset 0 0 0 1px rgba(227,213,189'), 'CSS sem rajzol keretet a fejlécgombokra');
+  const home = readFileSync(join(root, 'src/pages/home/HomePageClean.tsx'), 'utf8');
+  assert.ok(layout.includes('aria-label="Fő területek"') && layout.includes("label: 'Ötletfal'") && layout.includes('Icon: Tag'), 'ikonos fő navigáció a Layoutban, minden oldalon');
+  assert.ok(!home.includes('aria-label="Fő területek"') && !home.includes('const NAV'), 'főoldalon nincs duplikált navigációs sor');
+  assert.ok(!layout.includes('aria-label="Fő szekciók"'), 'felső duplikált szöveges sor törölve');
 });
 
 check('PiacPro logó: erős prémium kontraszt, nem halvány', () => {

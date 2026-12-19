@@ -2,7 +2,6 @@ import { HERO_IMAGE } from '../../lib/heroImage';
 import { useEffect, useState } from 'react';
 import {
   ArrowRight, BadgeCheck, Briefcase, Gavel, Leaf, MapPin,
-  MessageCircle, Store, Tag,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { PUBLIC_AUCTION_COLUMNS, PUBLIC_LISTING_COLUMNS } from '../../lib/listingColumns';
@@ -33,15 +32,6 @@ const INK = '#211d1a';
 const CREAM = '#f7f1e7';
 const LINE = '#e3d5bd';
 const SERIF = "Georgia, 'Times New Roman', serif";
-
-const NAV = [
-  { label: 'Hirdetések', path: '/search', Icon: Tag },
-  { label: 'Aukciók', path: '/auctions', Icon: Gavel },
-  { label: 'Állások', path: '/jobs', Icon: Briefcase },
-  { label: 'Helyi vállalkozások', path: '/helyi-vallalkozasok', Icon: Store },
-  { label: 'Termelők', path: '/producers', Icon: Leaf },
-  { label: 'Ötletfal', path: '/otletfal', Icon: MessageCircle },
-];
 
 function FolkMark({ size = 22 }: { size?: number }) {
   return (
@@ -198,26 +188,6 @@ export default function HomePageClean() {
 
   return (
     <div style={{ background: CREAM, color: INK }}>
-      <nav aria-label="Fő területek" className="flex w-full flex-wrap items-center gap-x-1 gap-y-1 px-4 pt-3 sm:px-6 lg:px-10 xl:px-14 2xl:px-20"
-        style={{ borderBottom: `1px solid ${LINE}` }}>
-        {NAV.map(({ label, path, Icon }, i) => (
-          <button key={path} onClick={() => navigate(path)}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-lg text-[15px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]"
-            style={{
-              color: i === 0 ? BURGUNDY : INK, fontWeight: i === 0 ? 700 : 500,
-              background: 'transparent', padding: '0.65rem 0.8rem',
-              borderRight: i < NAV.length - 1 ? `1px solid ${LINE}` : 'none',
-              borderRadius: 0,
-            }}>
-            <Icon className="h-[18px] w-[18px]" style={{ color: BURGUNDY }} />
-            {label}
-          </button>
-        ))}
-        <span className="ml-auto hidden items-center gap-3 pb-2 text-sm lg:inline-flex" style={{ color: '#6b5f52' }}>
-          <FolkMark size={15} /> Magyar piac. Minőség. Közösség. <FolkMark size={15} />
-        </span>
-      </nav>
-
       <section className="grid w-full items-center gap-10 px-4 pb-14 pt-10 xl:gap-14 sm:px-6 lg:grid-cols-[0.92fr_1.08fr] lg:px-10 lg:pt-10 xl:px-14 2xl:px-20"
        >
         <div>

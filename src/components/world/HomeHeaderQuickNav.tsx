@@ -52,9 +52,7 @@ export default function HomeHeaderQuickNav({ compact = false }: { compact?: bool
               borderRadius: '14px',
               background: item.match ? '#7a1f2b' : '#fffaf0',
               color: item.match ? '#ffffff' : '#211d1a',
-              boxShadow: item.match
-                ? 'inset 0 0 0 1px #7a1f2b'
-                : 'inset 0 0 0 1px rgba(227,213,189,0.55)',
+              boxShadow: 'none',
               outline: 'none',
               backdropFilter: 'none',
               WebkitBackdropFilter: 'none',
