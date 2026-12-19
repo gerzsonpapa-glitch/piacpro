@@ -2286,6 +2286,9 @@ check('eladott/lezárt poszt 24 óráig látszik listákban', () => {
   const profile = readFileSync(join(root, 'src/pages/ProfilePage.tsx'), 'utf8');
   assert.ok(profile.includes('draftListings') && profile.includes('Piszkozatok') && profile.includes('Újra közzéteszem'), 'piszkozat a tulajdonos profilján újraközzététellel');
   assert.ok(profile.includes('isOwnProfile ? listings : listings.filter'), 'más profilján 24 óra után nem látszik');
+  const overview = readFileSync(join(root, 'src/components/profile/ProfileOverview.tsx'), 'utf8');
+  assert.ok(overview.includes('settingsOpen, setSettingsOpen] = useState(false)'), 'beállítások alapból összecsukva');
+  assert.ok(overview.includes('aria-expanded={settingsOpen}') && overview.includes('hidden={!settingsOpen}'), 'kattintásra nyílik, tartalom megmarad');
   const card = readFileSync(join(root, 'src/components/ListingCard.tsx'), 'utf8');
   assert.ok(card.includes("sold: { text: 'Elkelt'") && card.includes("ended: { text: 'Lezárult'"), 'Elkelt/Lezárult jelölés');
 });

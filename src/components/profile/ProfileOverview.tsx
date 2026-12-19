@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   Activity, Award, Bell, BellOff, Bookmark, CheckCircle, ChevronRight,
-  Eye, EyeOff, FileText, Gavel, Heart, Lightbulb, MapPin, MessageCircle,
+  ChevronDown, Eye, EyeOff, FileText, Gavel, Heart, Lightbulb, MapPin, MessageCircle,
   Package, Pause, Play, PlusCircle, Search, Settings, Shield, Star, Trash2,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
@@ -15,7 +15,7 @@ import { savedSearchUrl } from '../../lib/savedSearch';
 import type { ProfileActivityItem, ProfileActivityKind } from '../../lib/profileActivity';
 import { formatPrice, formatRelativeTime } from '../../lib/utils';
 
-export type ProfileListingTab = 'active' | 'sold' | 'auctions' | 'all' | 'favorites';
+export type ProfileListingTab = 'active' | 'sold' | 'auctions' | 'drafts' | 'all' | 'favorites';
 
 interface ProfileOverviewProps {
   isOwnProfile: boolean;
@@ -93,6 +93,9 @@ export default function ProfileOverview(props: ProfileOverviewProps) {
   const [showAllAlerts, setShowAllAlerts] = useState(false);
   const [prefs, setPrefs] = useState<NotificationPrefs>(() => loadNotificationPrefs());
   const [prefsMessage, setPrefsMessage] = useState('');
+  // Beállítások és gyorslinkek alapból összecsukva, hogy ne foglaljon
+  // sok helyet mobilon és PC-n; kattintásra nyílik, tartalom megmarad.
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   useEffect(() => {
     const onPrefs = () => setPrefs(loadNotificationPrefs());
@@ -511,11 +514,25 @@ export default function ProfileOverview(props: ProfileOverviewProps) {
           {/* ── Beállítások (saját profil) ────────────────────────── */}
           {isOwnProfile && (
             <section id="profile-settings" aria-labelledby="profile-settings-title" className={`${CARD} scroll-mt-24`}>
-              <h2 id="profile-settings-title" className="flex items-center gap-2 text-xl font-bold text-[#211d1a]" style={SERIF}>
-                <Settings className="h-5 w-5 text-[#7a1f2b]" aria-hidden="true" />
-                Beállítások és gyorslinkek
+              <h2 id="profile-settings-title" style={SERIF}>
+                <button
+                  type="button"
+                  aria-expanded={settingsOpen}
+                  aria-controls="profile-settings-body"
+                  onClick={() => setSettingsOpen((v) => !v)}
+                  className={`flex min-h-[44px] w-full items-center gap-2 rounded-2xl text-left text-xl font-bold text-[#211d1a] ${FOCUS}`}
+                >
+                  <Settings className="h-5 w-5 shrink-0 text-[#7a1f2b]" aria-hidden="true" />
+                  <span className="flex-1">Beállítások és gyorslinkek</span>
+                  <span className={`text-xs font-semibold ${MUTED}`}>{settingsOpen ? 'Összecsukás' : 'Megnyitás'}</span>
+                  <ChevronDown
+                    className={`h-5 w-5 shrink-0 text-[#7a1f2b] transition-transform duration-300 ${settingsOpen ? 'rotate-180' : ''}`}
+                    aria-hidden="true"
+                  />
+                </button>
               </h2>
 
+              <div id="profile-settings-body" hidden={!settingsOpen}>
               <div className="mt-4 grid gap-2">
                 {[
                   { label: 'Profil szerkesztése', detail: 'Név, bemutatkozás, település és láthatóság', Icon: Settings, action: onEditProfile },
@@ -593,6 +610,7 @@ export default function ProfileOverview(props: ProfileOverviewProps) {
                     {prefsMessage}
                   </p>
                 )}
+              </div>
               </div>
             </section>
           )}
