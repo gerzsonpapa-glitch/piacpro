@@ -84,6 +84,8 @@ export interface Producer {
   is_verified: boolean;
   is_local_favorite: boolean;
   is_available_today: boolean;
+  is_active?: boolean;
+  rights_revoked_at?: string | null;
   categories: string[];
   contact_phone: string | null;
   contact_email: string | null;
@@ -120,7 +122,8 @@ export type ProducerOrderStatus = 'sent' | 'accepted' | 'delivered' | 'rejected'
 export interface ProducerOrder {
   id: string;
   conversation_id: string;
-  producer_id: string;
+  producer_id: string | null;
+  producer_display_name?: string | null;
   buyer_id: string;
   producer_user_id: string;
   items: Array<{ product_id?: string | null; product_name?: string; name?: string; quantity: number; unit: string; price?: number | null }>;

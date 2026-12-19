@@ -14,10 +14,10 @@ import { formatRelativeTime, formatPrice } from '../lib/utils';
 import {
   Shield, Users, LayoutGrid, Flag,
   Ban, CheckCircle, Trash2, Eye, XCircle, Search,
-  RefreshCw, BarChart3, X,
+  RefreshCw, BarChart3, ChevronDown, X,
   AlertTriangle, ShieldAlert, Plus, ShieldCheck, ShieldOff,
   Gavel, Briefcase, UserSearch, MapPin, Wifi, Building2, Leaf,
-  MessageCircle, Bug, Code2, ScrollText
+  MessageCircle, Bug, ChevronUp, Code2, ScrollText
 } from 'lucide-react';
 import { useSEO, SEO_PAGES } from '../lib/seo';
 import { isSiteDeveloper } from '../lib/developer';
@@ -28,7 +28,7 @@ import { assessListingRisk } from '../lib/listingRisk';
 import { AUTH_FAILURE_ACTION_LABELS, AUTH_FAILURE_REASON_LABELS, type AuthFailureAction, type AuthFailureReason } from '../lib/authFailureLog';
 import { SITE_ERROR_REASON_LABELS, SITE_ERROR_SOURCE_LABELS, type SiteErrorReason, type SiteErrorSource } from '../lib/siteErrorLog';
 import { AUDIT_ACTION_LABELS, deltaLabel, growthSeries, todayYesterdayBounds, toggleSelection } from '../lib/adminOverview';
-import { adminFeedbackFirstName, canonicalAdminFeedbackStatus, groupAdminFeedback, isBugFeedback, pendingAdminFeedbackGroupCount, type AdminFeedbackGroup, type AdminFeedbackItem } from '../lib/adminFeedback';
+import { describeProducerAdminError, producerDeleteSummary, producerImagePaths, type ProducerDeleteResult } from '../lib/producerAdmin';
 
 type Tab = 'stats' | 'auditlog' | 'authfailures' | 'siteerrors' | 'users' | 'listings' | 'auctions' | 'jobs' | 'seekers' | 'reports' | 'scam' | 'producers' | 'businesses' | 'moderation' | 'bugreports' | 'feedback' | 'developer';
 
@@ -356,23 +356,14 @@ type JobAdmin = Job & { poster?: Pick<Profile, 'id' | 'username' | 'full_name'> 
 type SeekerAdmin = JobSeekerAd & { user?: Pick<Profile, 'id' | 'username' | 'full_name'> };
 type ProducerAdmin = {
   id: string; name: string; location: string | null; is_verified: boolean;
+  is_active?: boolean | null; rights_revoked_at?: string | null;
   created_at: string; user_id: string;
   profile: Pick<Profile, 'id' | 'username' | 'full_name'> | null;
 };
 type FeedbackAdmin = {
-  id: string; user_id?: string | null; category: string | null; type: string | null;
-  title?: string | null; message: string; sender_name?: string;
+  id: string; category: string | null; type: string | null; message: string;
   status: string; page_url: string | null; page_path: string | null; created_at: string;
   votes?: number | null; merged_into_id?: string | null;
-};
-type AdminBadgeCounts = {
-  reports: number; pendingListings: number; pendingJobs: number; pendingSeekers: number;
-  pendingUrgency: number; producerApps: number; businessApps: number; bugs: number;
-  feedback: number; authToday: number; siteToday: number; bannedUsers: number;
-};
-const EMPTY_BADGES: AdminBadgeCounts = {
-  reports: 0, pendingListings: 0, pendingJobs: 0, pendingSeekers: 0, pendingUrgency: 0,
-  producerApps: 0, businessApps: 0, bugs: 0, feedback: 0, authToday: 0, siteToday: 0, bannedUsers: 0,
 };
 
 // ── Main ──────────────────────────────────────────────────────────────────────
@@ -424,9 +415,6 @@ export default function AdminPage() {
   const [feedbackItems, setFeedbackItems] = useState<FeedbackAdmin[]>([]);
   const [feedbackError, setFeedbackError] = useState('');
   const [ideaMergeTargets, setIdeaMergeTargets] = useState<Record<string, string>>({});
-  const [badgeCounts, setBadgeCounts] = useState<AdminBadgeCounts>(EMPTY_BADGES);
-  const [loadedTabs, setLoadedTabs] = useState<Set<Tab>>(new Set());
-  const [visibleFeedbackGroups, setVisibleFeedbackGroups] = useState(25);
   const [authFailures, setAuthFailures] = useState<{ id: string; created_at: string; action: AuthFailureAction; reason: AuthFailureReason; error_code: string | null; email_masked: string; email_full?: string | null; attempted_username?: string | null; attempted_full_name?: string | null; detail?: string | null; device?: string | null; repeat_count?: number }[]>([]);
   const [authLogMissing, setAuthLogMissing] = useState(false);
   const [siteErrors, setSiteErrors] = useState<{ id: string; created_at: string; source: SiteErrorSource; reason: SiteErrorReason; error_code: string | null; message: string; path: string; is_authenticated: boolean; device: string | null; user_display?: string | null; operation?: string | null; detail?: string | null }[]>([]);
@@ -474,122 +462,11 @@ export default function AdminPage() {
     return false;
   };
 
-  const loadedTabsRef = useRef<Set<Tab>>(new Set());
-  const initialLoadForRef = useRef<string | null>(null);
-  function tabSections(forTab: Tab): [string, () => Promise<boolean>][] {
-    switch (forTab) {
-      case 'stats': return isAdmin ? [['statisztika', loadStats], ['napi összefoglaló', loadDailyOverview]] : [];
-      case 'users': return [['felhasználók', loadUsers]];
-      case 'listings': return [['hirdetések', loadListings]];
-      case 'auctions': return [['aukciók', loadAuctions]];
-      case 'jobs': return [['állások', loadJobs]];
-      case 'seekers': return [['munkakeresők', loadSeekers]];
-      case 'reports': return [['bejelentések', loadReports]];
-      case 'scam':
-      case 'moderation': return [['moderálás', loadPendingModeration]];
-      case 'producers': return [['termelői kérelmek', loadProducerApps], ['termelők', loadProducers]];
-      case 'businesses': return [['vállalkozói kérelmek', loadBusinessApps], ['vállalkozások', loadBusinesses]];
-      case 'bugreports': return [['hibajelentések', loadBugReports], ['visszajelzések', loadFeedback]];
-      case 'feedback': return [['visszajelzések', loadFeedback]];
-      case 'authfailures': return [['regisztrációs hibák', loadAuthFailures]];
-      case 'siteerrors': return [['oldalhibák', loadSiteErrors]];
-      case 'auditlog': return [['moderátor napló', loadAuditLog]];
-      default: return [];
-    }
-  }
-
-  async function loadBadgeCounts(): Promise<boolean> {
-    const rpc = await supabase.rpc('admin_badge_counts');
-    if (!rpc.error && rpc.data && typeof rpc.data === 'object') {
-      const d = rpc.data as Record<string, number>;
-      setBadgeCounts({
-        reports: d.reports ?? 0, pendingListings: d.pending_listings ?? 0,
-        pendingJobs: d.pending_jobs ?? 0, pendingSeekers: d.pending_seekers ?? 0,
-        pendingUrgency: d.pending_urgency ?? 0, producerApps: d.producer_apps ?? 0,
-        businessApps: d.business_apps ?? 0, bugs: d.bugs ?? 0, feedback: d.feedback ?? 0,
-        authToday: d.auth_today ?? 0, siteToday: d.site_today ?? 0,
-        bannedUsers: d.banned_users ?? 0,
-      });
-      return false;
-    }
-    // SQL előtt könnyű head-count lekérdezések, listák nélkül.
-    const today = new Date(); today.setHours(0, 0, 0, 0);
-    type CountQuery = PromiseLike<{ count: number | null; error: unknown }> & {
-      eq: (column: string, value: unknown) => CountQuery;
-      neq: (column: string, value: unknown) => CountQuery;
-      in: (column: string, values: unknown[]) => CountQuery;
-      gte: (column: string, value: unknown) => CountQuery;
-    };
-    const count = async (table: string, build: (q: CountQuery) => CountQuery) => {
-      try {
-        const query = supabase.from(table).select('id', { count: 'exact', head: true });
-        const { count: value, error } = await build(
-          query as unknown as CountQuery,
-        );
-        return error ? 0 : value ?? 0;
-      } catch { return 0; }
-    };
-    const [reports, pendingListings, pendingJobs, pendingSeekers, producerApps,
-      businessApps, bugRows, feedbackBugs, feedback, authToday, siteToday, bannedUsers] =
-      await Promise.all([
-        count('reports', (q) => q.eq('status', 'pending')),
-        count('listings', (q) => q.eq('moderation_status', 'pending').neq('status', 'deleted')),
-        count('jobs', (q) => q.eq('moderation_status', 'pending')),
-        count('job_seeker_ads', (q) => q.eq('moderation_status', 'pending')),
-        count('producer_applications', (q) => q.eq('status', 'pending')),
-        count('local_business_applications', (q) => q.eq('status', 'pending')),
-        count('bug_reports', (q) => q.in('status', ['open', 'in_progress'])),
-        count('feedback', (q) => q.eq('category', 'bug').eq('status', 'new')),
-        count('feedback', (q) => q.neq('category', 'bug').eq('status', 'new')),
-        count('auth_failure_log', (q) => q.gte('created_at', today.toISOString())),
-        count('site_error_log', (q) => q.gte('created_at', today.toISOString())),
-        count('profiles', (q) => q.eq('is_banned', true)),
-      ]);
-    setBadgeCounts((prev) => ({
-      reports, pendingListings, pendingJobs, pendingSeekers,
-      pendingUrgency: prev.pendingUrgency, producerApps, businessApps,
-      bugs: bugRows + feedbackBugs, feedback, authToday, siteToday, bannedUsers,
-    }));
-    return false;
-  }
-
-  async function loadTab(forTab: Tab, force = false) {
-    if (!isModerator || (!force && loadedTabsRef.current.has(forTab))) return;
-    const sections = tabSections(forTab);
-    if (!sections.length) {
-      loadedTabsRef.current.add(forTab);
-      setLoadedTabs(new Set(loadedTabsRef.current));
-      return;
-    }
-    setLoading(true);
-    const results = await Promise.all(sections.map(async ([name, fn]) => {
-      try { return (await fn()) ? name : null; } catch { return name; }
-    }));
-    loadedTabsRef.current.add(forTab);
-    setLoadedTabs(new Set(loadedTabsRef.current));
-    const failed = results.filter(Boolean) as string[];
-    setLoadError(failed.length
-      ? `Egyes admin adatok nem tölthetők be: ${failed.join(', ')}. A többi adat látszik; ellenőrizd a Supabase jogosultságokat, majd próbáld újra.`
-      : '');
-    setLoading(false);
-  }
-
-  async function loadAll() {
-    if (!isModerator) { setLoading(false); return; }
-    // Frissítéskor csak jelvények és az aktuális fül töltődik újra,
-    // nem az összes admin lista egyszerre.
-    loadedTabsRef.current.delete(tab);
-    setLoadedTabs(new Set(loadedTabsRef.current));
-    await Promise.all([loadBadgeCounts(), loadTab(tab, true)]);
-  }
-
   useEffect(() => {
-    if (authLoading || !user || !ownProfile || !isModerator) return;
-    if (initialLoadForRef.current === user.id) return;
-    initialLoadForRef.current = user.id;
-    void loadBadgeCounts();
-    void loadTab(tab);
-  }, [authLoading, user?.id, ownProfile?.id, isModerator]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (authLoading || !user || !ownProfile) return;
+    if (!isModerator) return;
+    loadAll();
+  }, [authLoading, user, ownProfile, isAdmin, isModerator]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (ownProfile && isModerator && !isAdmin && !['reports', 'scam', 'moderation', 'bugreports', 'authfailures', 'siteerrors'].includes(tab)) {
@@ -597,11 +474,60 @@ export default function AdminPage() {
     }
   }, [ownProfile, isModerator, isAdmin, tab]);
 
+  const loadedTabsRef = useRef<Set<Tab>>(new Set());
+  function tabSections(forTab: Tab): [string, () => Promise<boolean>][] {
+    switch (forTab) {
+      case 'users': return [['felhasználók', loadUsers]];
+      case 'listings': return [['hirdetések', loadListings]];
+      case 'auctions': return [['aukciók', loadAuctions]];
+      case 'jobs': return [['állások', loadJobs]];
+      case 'seekers': return [['munkakeresők', loadSeekers]];
+      case 'producers': return [['termelők', loadProducers]];
+      case 'businesses': return [['vállalkozások', loadBusinesses]];
+      case 'auditlog': return [['moderátor napló', loadAuditLog]];
+      default: return [];
+    }
+  }
   useEffect(() => {
-    if (authLoading || !user || !ownProfile || !isModerator) return;
-    setVisibleFeedbackGroups(25);
-    void loadTab(tab);
-  }, [tab, authLoading, user?.id, ownProfile?.id, isModerator]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!isAdmin || authLoading || !user || !ownProfile) return;
+    const sections = tabSections(tab);
+    if (!sections.length || loadedTabsRef.current.has(tab)) return;
+    loadedTabsRef.current.add(tab);
+    void Promise.all(sections.map(async ([, fn]) => { try { await fn(); } catch { /* hiba a listában látszik */ } }));
+  }, [tab, isAdmin, authLoading, user, ownProfile]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function loadAll() {
+    // Moderátor (nem admin) csak a moderációs részeket tölti; korábban
+    // requireAdmin() miatt a panel örök töltésben maradt nála.
+    if (!isModerator) { setLoading(false); return; }
+    setLoading(true);
+    setLoadError('');
+    try {
+      // Teljesítmény: nyitáskor csak az áttekintéshez és jelvényekhez kellő
+      // részek töltődnek. A nehéz listák (felhasználók, hirdetések, aukciók,
+      // állások, munkakeresők, termelők, vállalkozások, napló) fülre
+      // kattintáskor töltődnek, egyszer (lásd tabLoaders lentebb).
+      const sections: [string, () => Promise<boolean>][] = isAdmin ? [
+        ['statisztika', loadStats],
+        ['bejelentések', loadReports], ['termelői kérelmek', loadProducerApps],
+        ['vállalkozói kérelmek', loadBusinessApps],
+        ['moderálás', loadPendingModeration], ['hibajelentések', loadBugReports], ['visszajelzések', loadFeedback], ['regisztrációs hibák', loadAuthFailures], ['oldalhibák', loadSiteErrors], ['napi összefoglaló', loadDailyOverview],
+        ...tabSections(tab),
+      ] : [
+        ['bejelentések', loadReports], ['moderálás', loadPendingModeration], ['hibajelentések', loadBugReports],
+        ['regisztrációs hibák', loadAuthFailures], ['oldalhibák', loadSiteErrors],
+      ];
+      const results = await Promise.all(sections.map(async ([name, fn]) => {
+        try { return (await fn()) ? name : null; } catch { return name; }
+      }));
+      const failed = results.filter(Boolean) as string[];
+      if (failed.length) setLoadError(`Egyes admin adatok nem tölthetők be: ${failed.join(', ')}. A többi adat látszik; ellenőrizd a Supabase jogosultságokat, majd próbáld újra.`);
+    } catch {
+      setLoadError('Az admin adatok betöltése sikertelen. Ellenőrizd a kapcsolatot, majd próbáld újra.');
+    } finally {
+      setLoading(false);
+    }
+  }
 
   async function loadStats() {
     const rpc = await supabase.rpc('admin_stats');
@@ -737,40 +663,67 @@ export default function AdminPage() {
   }
 
   async function loadProducers() {
-    const { data, error } = await supabase
-      .from('producers')
-      .select('id, name, location, is_verified, created_at, user_id')
-      .order('created_at', { ascending: false });
-    if (!data || data.length === 0) { setProducers([]); return Boolean(error); }
-    const userIds = [...new Set(data.map((p) => p.user_id))];
+    const { data, error } = await runResilient(
+      (select) => supabase.from('producers').select(select).order('created_at', { ascending: false }),
+      'id, name, location, is_verified, is_active, rights_revoked_at, created_at, user_id',
+      'id, name, location, is_verified, created_at, user_id',
+      'id, name, user_id',
+    );
+    const rows = (data || []) as unknown as ProducerAdmin[];
+    if (rows.length === 0) { setProducers([]); return Boolean(error); }
+    const userIds = [...new Set(rows.map((p) => p.user_id))];
     const { data: profiles, error: profilesError } = await supabase.from('profiles').select('id, username, full_name').in('id', userIds);
     const profileMap = Object.fromEntries((profiles || []).map((p) => [p.id, p]));
-    setStats((prev) => ({ ...prev, producers: Math.max(prev.producers, data.length) }));
-    setProducers(data.map((p) => ({ ...p, profile: profileMap[p.user_id] ?? null })));
+    setStats((prev) => ({ ...prev, producers: Math.max(prev.producers, rows.filter((p) => p.is_active !== false).length) }));
+    setProducers(rows.map((p) => ({ ...p, profile: profileMap[p.user_id] ?? null })));
     return Boolean(profilesError);
   }
 
   function deleteProducer(producerId: string, _userId: string) {
     if (!requireAdmin()) return;
-    setPendingConfirm({ title: 'Megerősítés', description: 'Biztosan törlöd a termelői profilt és a termelői jogot?', confirmLabel: 'Igen, folytatom', danger: true, onConfirm: () => performDeleteProducer(producerId, _userId) });
+    setPendingConfirm({
+      title: 'Termelői profil törlése',
+      description: 'Biztosan törlöd a termelői profilt, a termékeket és a képeket, valamint visszavonod a termelői jogot? A rendelési előzmény anonimizálva megmarad. Ez nem vonható vissza.',
+      confirmLabel: 'Igen, törlöm',
+      danger: true,
+      onConfirm: () => performDeleteProducer(producerId, _userId),
+    });
   }
   async function performDeleteProducer(producerId: string, _userId: string) {
     if (!requireAdmin()) return;
     setActionLoading(producerId);
-    const { error } = await supabase.rpc('admin_delete_producer', { p_producer_id: producerId });
-    if (error) { showToast('error', 'Hiba', 'A művelet sikertelen. Ellenőrizd a jogosultságot, és próbáld újra.'); setActionLoading(null); return; }
+    const { data, error } = await supabase.rpc('admin_delete_producer', { p_producer_id: producerId });
+    if (error) {
+      showToast('error', 'Termelő törlése sikertelen', describeProducerAdminError(error, 'törlés'));
+      setActionLoading(null);
+      return;
+    }
+    const result = (data || null) as ProducerDeleteResult | null;
+    const imagePaths = producerImagePaths(result?.image_urls || []);
+    let imageError: { message?: string } | null = null;
+    if (imagePaths.length > 0) {
+      const removed = await supabase.storage.from('producer-images').remove(imagePaths);
+      imageError = removed.error;
+    }
     const { data: remaining, error: checkError } = await supabase
       .from('producers')
       .select('id')
       .eq('id', producerId)
       .maybeSingle();
     setActionLoading(null);
-    await loadProducers();
+    await Promise.all([loadProducers(), loadProducerApps()]);
     if (checkError || remaining) {
-      showToast('error', 'Törlés nem igazolható', 'A termelői profil a művelet után is megtalálható. Frissítsd a listát.');
+      showToast('error', 'Törlés nem igazolható', checkError
+        ? describeProducerAdminError(checkError, 'törlés')
+        : 'A termelői profil a művelet után is megtalálható. Frissítsd a listát.');
       return;
     }
-    showToast('success', 'Termelő törölve');
+    if (imageError) {
+      showToast('error', 'Profil törölve, képtakarítás sikertelen',
+        `${producerDeleteSummary(result)} ${imagePaths.length} képfájl maradt a producer-images tárolóban: ${imageError.message || 'ismeretlen tárolási hiba'}`);
+      return;
+    }
+    showToast('success', 'Termelő törölve', producerDeleteSummary(result));
   }
 
   async function loadBusinesses() {
@@ -897,7 +850,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
   }
 
   async function loadBugReports() {
-    const { data, error } = await runResilient((select) => supabase.from('bug_reports').select(select).order('created_at', { ascending: false }).limit(100),
+    const { data, error } = await runResilient((select) => supabase.from('bug_reports').select(select).order('created_at', { ascending: false }).limit(200),
       'id,reporter_id,type,title,description,steps_to_reproduce,status,priority,admin_note,created_at,updated_at, reporter:profiles(id, username, full_name, avatar_url)',
       'id,reporter_id,type,title,description,status,priority,created_at,updated_at',
       'id,title,status,created_at');
@@ -939,120 +892,30 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
   }
 
   async function loadFeedback() {
-    let { data, error }: { data: FeedbackAdmin[] | null; error: AdminErrorLike } = await supabase.from('feedback').select('id,user_id,category,type,title,message,status,votes,page_url,page_path,rating,admin_notes,created_at,updated_at,merged_into_id').order('created_at', { ascending: false }).limit(100);
+    let { data, error } = await supabase.from('feedback').select('id,user_id,category,type,title,message,status,votes,page_url,page_path,rating,admin_notes,created_at,updated_at,merged_into_id').order('created_at', { ascending: false }).limit(200);
     if (error) {
       // Ötletfal SQL előtt: összevonás nélkül, de a lista működik.
-      ({ data, error } = await supabase.from('feedback').select('id,user_id,category,type,title,message,status,votes,page_url,page_path,rating,admin_notes,created_at,updated_at').order('created_at', { ascending: false }).limit(100) as typeof data extends never ? never : { data: FeedbackAdmin[] | null; error: AdminErrorLike });
+      ({ data, error } = await supabase.from('feedback').select('id,user_id,category,type,title,message,status,votes,page_url,page_path,rating,admin_notes,created_at,updated_at').order('created_at', { ascending: false }).limit(200));
     }
     if (error) { setFeedbackError('A visszajelzések nem tölthetők be — a feedback tábla vagy az admin jogosultság még nincs beállítva a Supabase-ben.'); setFeedbackItems([]); return true; }
-    const rows = (data ?? []) as FeedbackAdmin[];
-    const userIds = [...new Set(rows.map((row) => row.user_id).filter(Boolean))] as string[];
-    if (userIds.length) {
-      const { data: profiles } = await supabase.from('profiles')
-        .select('id,username,full_name').in('id', userIds);
-      const names = new Map((profiles ?? []).map((profile) => [
-        profile.id, adminFeedbackFirstName(profile.full_name, profile.username),
-      ]));
-      for (const row of rows) row.sender_name = row.user_id ? names.get(row.user_id) : undefined;
-    }
-    setFeedbackError(''); setFeedbackItems(rows);
+    setFeedbackError(''); setFeedbackItems((data ?? []) as FeedbackAdmin[]);
     return false;
   }
-
-  function feedbackGroupIds(group: AdminFeedbackGroup) {
-    return {
-      feedbackIds: group.items.filter((item) => item.source === 'feedback').map((item) => item.id),
-      bugIds: group.items.filter((item) => item.source === 'bug_report').map((item) => item.id),
-    };
-  }
-
-  async function setFeedbackGroupStatus(group: AdminFeedbackGroup, status: string) {
-    const { feedbackIds, bugIds } = feedbackGroupIds(group);
-    if (feedbackIds.length && !requireAdmin()) return;
-    if (!feedbackIds.length && !requireModerator()) return;
-    setActionLoading(group.key);
-    const rpc = await supabase.rpc('admin_set_feedback_group_status', {
-      p_feedback_ids: feedbackIds, p_bug_report_ids: bugIds, p_status: status,
-    });
-    let error: AdminErrorLike = rpc.error;
-    if (rpc.error && isMissingRpc(rpc.error)) {
-      const feedbackStatus = { pending: 'new', progress: 'reviewed', done: 'done', closed: 'rejected' }[status] ?? status;
-      const bugStatus = { pending: 'open', progress: 'in_progress', done: 'resolved', closed: 'closed' }[status] ?? status;
-      const [feedbackResult, bugResult] = await Promise.all([
-        feedbackIds.length
-          ? supabase.from('feedback').update({ status: feedbackStatus }).in('id', feedbackIds).select('id')
-          : Promise.resolve({ data: [], error: null }),
-        bugIds.length
-          ? supabase.from('bug_reports').update({ status: bugStatus }).in('id', bugIds).select('id')
-          : Promise.resolve({ data: [], error: null }),
-      ]);
-      error = feedbackResult.error ?? bugResult.error
-        ?? ((feedbackResult.data?.length ?? 0) === feedbackIds.length
-          && (bugResult.data?.length ?? 0) === bugIds.length
-          ? null : { message: 'Az állapot nem minden eredeti bejegyzésre módosult.' });
-      if (!error) {
-        setFeedbackItems((prev) => prev.map((f) => feedbackIds.includes(f.id) ? { ...f, status: feedbackStatus } : f));
-        setBugReports((prev) => prev.map((r) => bugIds.includes(r.id) ? { ...r, status: bugStatus as BugReport['status'] } : r));
-      }
-    } else if (!rpc.error) {
-      const feedbackStatus = { pending: 'new', progress: 'reviewed', done: 'done', closed: 'rejected' }[status] ?? status;
-      const bugStatus = { pending: 'open', progress: 'in_progress', done: 'resolved', closed: 'closed' }[status] ?? status;
-      setFeedbackItems((prev) => prev.map((f) => feedbackIds.includes(f.id) ? { ...f, status: feedbackStatus } : f));
-      setBugReports((prev) => prev.map((r) => bugIds.includes(r.id) ? { ...r, status: bugStatus as BugReport['status'] } : r));
-    }
-    setActionLoading(null);
-    if (error) {
-      showToast('error', 'Állapot módosítása sikertelen', describeAdminError(error, 'A bejegyzés állapota nem változott.'));
-      return;
-    }
-    showToast('success', group.count > 1 ? `${group.count} bejegyzés állapota frissítve` : 'Állapot frissítve');
-    void loadBadgeCounts();
-  }
-
-  function deleteFeedbackGroup(group: AdminFeedbackGroup) {
+  async function setFeedbackStatus(id: string, status: string) {
     if (!requireAdmin()) return;
-    setPendingConfirm({
-      title: 'Bejegyzés törlése',
-      description: group.count > 1
-        ? `Biztosan törlöd mind a ${group.count} azonos eredeti bejegyzést? Ez nem vonható vissza.`
-        : 'Biztosan törlöd ezt a bejegyzést? Ez nem vonható vissza.',
-      confirmLabel: 'Igen, törlöm', danger: true,
-      onConfirm: () => performDeleteFeedbackGroup(group),
-    });
-  }
-
-  async function performDeleteFeedbackGroup(group: AdminFeedbackGroup) {
-    if (!requireAdmin()) return;
-    const { feedbackIds, bugIds } = feedbackGroupIds(group);
-    setActionLoading(group.key);
-    const rpc = await supabase.rpc('admin_delete_feedback_items', {
-      p_feedback_ids: feedbackIds, p_bug_report_ids: bugIds,
-    });
-    let error: AdminErrorLike = rpc.error;
+    // Közvetlen update RLS/oszlopjog miatt csendben 0 sort érinthet.
+    // Elsődleges út admin RPC, csak hiányzó RPC esetén régi közvetlen út.
+    let error: AdminErrorLike = null;
+    const rpc = await supabase.rpc('admin_set_feedback_status', { p_feedback_id: id, p_status: status });
     if (rpc.error && isMissingRpc(rpc.error)) {
-      // SQL előtt is működjön, ha a meglévő admin RLS policy engedi.
-      const [feedbackResult, bugResult] = await Promise.all([
-        feedbackIds.length
-          ? supabase.from('feedback').delete().in('id', feedbackIds).select('id')
-          : Promise.resolve({ data: [], error: null }),
-        bugIds.length
-          ? supabase.from('bug_reports').delete().in('id', bugIds).select('id')
-          : Promise.resolve({ data: [], error: null }),
-      ]);
-      error = feedbackResult.error ?? bugResult.error
-        ?? ((feedbackResult.data?.length ?? 0) === feedbackIds.length
-          && (bugResult.data?.length ?? 0) === bugIds.length
-          ? null : { message: 'A törlés nem minden eredeti bejegyzésre sikerült.' });
+      const direct = await supabase.from('feedback').update({ status }).eq('id', id).select('id');
+      error = direct.error ?? (direct.data?.length ? null : { message: 'A frissítés egyetlen sort sem érintett.' });
+    } else {
+      error = rpc.error;
     }
-    setActionLoading(null);
-    if (error) {
-      showToast('error', 'Törlés sikertelen', describeAdminError(error, 'A bejegyzés nem törlődött.'));
-      return;
-    }
-    setFeedbackItems((prev) => prev.filter((f) => !feedbackIds.includes(f.id)));
-    setBugReports((prev) => prev.filter((r) => !bugIds.includes(r.id)));
-    showToast('success', group.count > 1 ? `${group.count} bejegyzés törölve` : 'Bejegyzés törölve');
-    void loadBadgeCounts();
+    if (error) { showToast('error', 'Állapot módosítása sikertelen', describeAdminError(error, 'A visszajelzés állapota nem változott.')); return; }
+    setFeedbackItems((prev) => prev.map((f) => f.id === id ? { ...f, status } : f));
+    showToast('success', 'Visszajelzés állapota frissítve');
   }
 
   function mergeIdea(source: FeedbackAdmin) {
@@ -1069,9 +932,31 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
         if (error) { showToast('error', 'Összevonás sikertelen', describeAdminError(error, 'Az ötletek nem vonódtak össze.')); return; }
         showToast('success', 'Ötletek összevonva, szavazatok megőrizve');
         await loadFeedback();
-        void loadBadgeCounts();
       },
     });
+  }
+
+  async function updateBugReport(reportId: string, updates: Partial<BugReport>) {
+    if (!requireModerator()) return;
+    setActionLoading(reportId);
+    const { data: updated, error } = await supabase.from('bug_reports').update(updates).eq('id', reportId).select('id');
+    if (error || !updated?.length) { showToast('error', 'Hiba', 'A hibajelentés frissítése nem történt meg.'); setActionLoading(null); return; }
+    setBugReports((prev) => prev.map((r) => r.id === reportId ? { ...r, ...updates } : r));
+    setActionLoading(null);
+  }
+
+  function deleteBugReport(reportId: string) {
+    if (!requireAdmin()) return;
+    setPendingConfirm({ title: 'Megerősítés', description: 'Biztosan törlöd ezt a hibajelentést?', confirmLabel: 'Igen, folytatom', danger: true, onConfirm: () => performDeleteBugReport(reportId) });
+  }
+  async function performDeleteBugReport(reportId: string) {
+    if (!requireAdmin()) return;
+    setActionLoading(reportId);
+    const { data: deleted, error } = await supabase.from('bug_reports').delete().eq('id', reportId).select('id');
+    if (error || !deleted?.length) { showToast('error', 'Hiba', 'A bejegyzés törlése nem történt meg.'); setActionLoading(null); return; }
+    setBugReports((prev) => prev.filter((r) => r.id !== reportId));
+    showToast('success', 'Bejegyzés törölve');
+    setActionLoading(null);
   }
 
   async function loadPendingModeration() {
@@ -1268,61 +1153,59 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
 
   function revokeProducerRights(producerId: string, userId: string) {
     if (!requireAdmin()) return;
-    setPendingConfirm({ title: 'Megerősítés', description: 'Visszavonod a termelői jogot? A meglévő termelői profil megmarad, de új profil létrehozására nem lesz jogosultság.', confirmLabel: 'Igen, folytatom', danger: true, onConfirm: () => performRevokeProducerRights(producerId, userId) });
+    setPendingConfirm({
+      title: 'Termelői jog visszavonása',
+      description: 'Visszavonod a termelői jogot? A profil és minden terméke azonnal eltűnik nyilvánosan, de az adatok megmaradnak, és új jóváhagyással visszaállítható.',
+      confirmLabel: 'Igen, visszavonom',
+      danger: true,
+      onConfirm: () => performRevokeProducerRights(producerId, userId),
+    });
   }
   async function performRevokeProducerRights(producerId: string, userId: string) {
     if (!requireAdmin()) return;
     setActionLoading(`revoke-${producerId}`);
-    // A termelői oldal a jóváhagyott kérelmet is jogosultságnak tekinti,
-    // ezért csak a profiljelző levétele hatástalan lenne.
-    const { error: appError } = await supabase
-      .from('producer_applications')
-      .update({ status: 'rejected', reviewed_by: user!.id, reviewed_at: new Date().toISOString() })
-      .eq('user_id', userId)
-      .eq('status', 'approved')
-      .select('id');
-    const { data: updatedProfiles, error: profileError } = await supabase
-      .from('profiles')
-      .update({ is_producer_approved: false })
-      .eq('id', userId)
-      .select('id');
+    const { data, error } = await supabase.rpc('admin_set_producer_rights', {
+      p_user_id: userId,
+      p_approved: false,
+      p_producer_id: producerId,
+      p_application_id: null,
+    });
     setActionLoading(null);
     await Promise.all([loadProducers(), loadProducerApps()]);
-    if (appError || profileError || !updatedProfiles?.length) {
-      showToast('error', 'Hiba', 'A termelői jog visszavonása nem történt meg teljesen. Ellenőrizd a jogosultságot, és próbáld újra.');
+    if (error) {
+      showToast('error', 'Jogvisszavonás sikertelen', describeProducerAdminError(error, 'jogvisszavonás'));
       return;
     }
-    showToast('success', 'Termelői jog visszavonva', 'A meglévő termelői profil továbbra is látható; teljes eltávolításhoz töröld a profilt.');
+    const products = (data as { products_affected?: number } | null)?.products_affected ?? 0;
+    showToast('success', 'Termelői jog visszavonva',
+      `A profil és ${products} terméke azonnal rejtett nyilvánosan. Az adatok megmaradtak, új jóváhagyással visszaállítható.`);
   }
 
   async function approveProducerApp(appId: string, userId: string, approve: boolean) {
     if (!requireAdmin()) return;
     setActionLoading(appId);
-    const { data: updatedApps, error: appError } = await supabase.from('producer_applications').update({
-      status: approve ? 'approved' : 'rejected',
-      reviewed_by: user!.id,
-      reviewed_at: new Date().toISOString(),
-    }).eq('id', appId).select('id');
-    if (appError || !updatedApps?.length) {
-      showToast('error', 'Hiba', 'A kérelem elbírálása nem történt meg.');
-      setActionLoading(null);
-      return;
-    }
-    const { data: updatedProfiles, error: profileError } = await supabase
-      .from('profiles')
-      .update({ is_producer_approved: approve })
-      .eq('id', userId)
-      .select('id');
+    const { data, error } = await supabase.rpc('admin_set_producer_rights', {
+      p_user_id: userId,
+      p_approved: approve,
+      p_producer_id: null,
+      p_application_id: appId,
+    });
     setActionLoading(null);
-    await loadProducerApps();
-    if (profileError || !updatedProfiles?.length) {
-      showToast('error', 'Kérelem elbírálva, jog nem módosult', 'A profil termelői jelzőjét nem sikerült módosítani. Próbáld újra.');
+    await Promise.all([loadProducerApps(), loadProducers()]);
+    if (error) {
+      showToast('error', approve ? 'Jogadás sikertelen' : 'Kérelem elutasítása sikertelen',
+        describeProducerAdminError(error, approve ? 'jogadás' : 'jogvisszavonás'));
       return;
     }
+    const hasProfile = Boolean((data as { producer_id?: string | null } | null)?.producer_id);
     showToast(
       'success',
       approve ? 'Termelői jog megadva' : 'Kérelem elutasítva',
-      approve ? 'A felhasználó a /producers/apply oldalon hozhatja létre a termelői profilját; addig nem számít aktív termelőnek.' : undefined,
+      approve
+        ? (hasProfile
+          ? 'A meglévő termelői profil és termékei újra láthatóak nyilvánosan.'
+          : 'A felhasználó a /producers/apply oldalon hozhatja létre a termelői profilját; addig nem számít aktív termelőnek.')
+        : 'Ha volt termelői profil, az és minden terméke azonnal rejtett nyilvánosan.',
     );
   }
 
@@ -1551,65 +1434,28 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
     (a) => a.status === 'approved' && !producerProfileUserIds.has(a.user_id),
   );
 
-  const feedbackAdminItems: AdminFeedbackItem[] = feedbackItems.map((f) => ({
-    source: 'feedback', id: f.id, category: f.category || f.type || 'idea',
-    title: f.title || '', message: f.message, status: f.status,
-    createdAt: f.created_at, senderId: f.user_id ?? null,
-    senderName: f.sender_name || 'Vendég', page: f.page_path || f.page_url,
-    votes: f.votes, mergedIntoId: f.merged_into_id,
-  }));
-  const bugAdminItems: AdminFeedbackItem[] = bugReports.map((r) => ({
-    source: 'bug_report', id: r.id, category: 'bug', title: r.title,
-    message: r.description || r.title, status: r.status, createdAt: r.created_at,
-    senderId: r.reporter_id ?? null,
-    senderName: adminFeedbackFirstName(r.reporter?.full_name, r.reporter?.username),
-    page: null,
-  }));
-  const bugGroupsAll = groupAdminFeedback([
-    ...bugAdminItems,
-    ...feedbackAdminItems.filter((item) => isBugFeedback(item.category)),
-  ]);
-  const feedbackGroupsAll = groupAdminFeedback(
-    feedbackAdminItems.filter((item) => !isBugFeedback(item.category) && !item.mergedIntoId),
-  );
-  const matchesFeedbackSearch = (group: AdminFeedbackGroup) => !search
-    || `${group.item.title} ${group.item.message} ${group.item.senderName} ${group.item.page ?? ''}`
-      .toLowerCase().includes(search.toLowerCase());
-  const bugGroups = bugGroupsAll.filter(matchesFeedbackSearch);
-  const feedbackGroups = feedbackGroupsAll.filter(matchesFeedbackSearch);
-  const bugBadge = loadedTabs.has('bugreports')
-    ? pendingAdminFeedbackGroupCount(bugGroupsAll) : badgeCounts.bugs;
-  const feedbackBadge = loadedTabs.has('feedback') || loadedTabs.has('bugreports')
-    ? pendingAdminFeedbackGroupCount(feedbackGroupsAll) : badgeCounts.feedback;
-
-  const authFailuresToday = Math.max(badgeCounts.authToday, authFailures.filter((f) => new Date(f.created_at).toDateString() === new Date().toDateString()).length);
+  const authFailuresToday = authFailures.filter((f) => new Date(f.created_at).toDateString() === new Date().toDateString()).length;
   const authFailuresWeek = authFailures.filter((f) => Date.now() - new Date(f.created_at).getTime() < 7 * 24 * 3600 * 1000).length;
-  const siteErrorsToday = Math.max(badgeCounts.siteToday, siteErrors.filter((f) => new Date(f.created_at).toDateString() === new Date().toDateString()).length);
+  const siteErrorsToday = siteErrors.filter((f) => new Date(f.created_at).toDateString() === new Date().toDateString()).length;
   const siteErrorsWeek = siteErrors.filter((f) => Date.now() - new Date(f.created_at).getTime() < 7 * 24 * 3600 * 1000).length;
 
-  const quickReports = Math.max(badgeCounts.reports, pendingReports.length);
-  const quickListings = Math.max(badgeCounts.pendingListings, pendingListings.length);
-  const quickProducerApps = Math.max(badgeCounts.producerApps, pendingProducerApps.length);
-  const quickBusinessApps = Math.max(badgeCounts.businessApps, pendingBusinessApps.length);
-  const quickJobs = Math.max(badgeCounts.pendingJobs, pendingJobs.length)
-    + Math.max(badgeCounts.pendingSeekers, pendingSeekers.length);
   const tabs: { id: Tab; label: string; icon: React.ElementType; badge?: number }[] = [
     { id: 'stats', label: 'Áttekintés', icon: BarChart3 },
     { id: 'auditlog', label: 'Moderátor napló', icon: ScrollText },
     { id: 'authfailures', label: 'Regisztrációs hibák', icon: AlertTriangle, badge: authFailuresToday || undefined },
     { id: 'siteerrors', label: 'Oldalhibák', icon: Bug, badge: siteErrorsToday || undefined },
-    { id: 'users', label: 'Felhasználók', icon: Users, badge: badgeCounts.bannedUsers || undefined },
+    { id: 'users', label: 'Felhasználók', icon: Users, badge: users.filter((u) => u.is_banned).length || undefined },
     { id: 'listings', label: 'Hirdetések', icon: LayoutGrid },
     { id: 'auctions', label: 'Aukciók', icon: Gavel },
     { id: 'jobs', label: 'Állások', icon: Briefcase },
     { id: 'seekers', label: 'Munkakeresők', icon: UserSearch },
-    { id: 'reports', label: 'Bejelentések', icon: Flag, badge: Math.max(badgeCounts.reports, pendingReports.length) || undefined },
-    { id: 'scam', label: 'Csalásfigyelő', icon: ShieldAlert, badge: Math.max(badgeCounts.pendingListings, pendingListings.length) || undefined },
-    { id: 'producers', label: 'Termelők', icon: Leaf, badge: Math.max(badgeCounts.producerApps, pendingProducerApps.length) || undefined },
-    { id: 'businesses', label: 'Helyi vállalkozások', icon: Building2, badge: Math.max(badgeCounts.businessApps, pendingBusinessApps.length) || undefined },
-    { id: 'moderation', label: 'Moderáció', icon: ShieldCheck, badge: (Math.max(badgeCounts.pendingListings, pendingListings.length) + Math.max(badgeCounts.pendingJobs, pendingJobs.length) + Math.max(badgeCounts.pendingSeekers, pendingSeekers.length) + Math.max(badgeCounts.pendingUrgency, pendingUrgency.length)) || undefined },
-    { id: 'bugreports', label: 'Hibajelentések', icon: Bug, badge: bugBadge || undefined },
-    { id: 'feedback', label: 'Visszajelzések / Ötletfal', icon: MessageCircle, badge: feedbackBadge || undefined },
+    { id: 'reports', label: 'Bejelentések', icon: Flag, badge: pendingReports.length || undefined },
+    { id: 'scam', label: 'Csalásfigyelő', icon: ShieldAlert, badge: pendingListings.length || undefined },
+    { id: 'producers', label: 'Termelők', icon: Leaf, badge: pendingProducerApps.length || undefined },
+    { id: 'businesses', label: 'Helyi vállalkozások', icon: Building2, badge: pendingBusinessApps.length || undefined },
+    { id: 'moderation', label: 'Moderáció', icon: ShieldCheck, badge: (pendingListings.length + pendingJobs.length + pendingSeekers.length + pendingUrgency.length) || undefined },
+    { id: 'bugreports', label: 'Hibajelentések', icon: Bug, badge: bugReports.length + feedbackItems.filter((f) => (f.category || f.type) === 'bug').length || undefined },
+    { id: 'feedback', label: 'Visszajelzések / Ötletfal', icon: MessageCircle, badge: feedbackItems.length || undefined },
     ...(isDeveloper ? [{ id: 'developer' as const, label: 'Weboldal szerkesztő', icon: Code2 }] : []),
   ];
 
@@ -1657,31 +1503,31 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
           </div>
         </div>
         <div className="flex items-center gap-2">
-          {quickReports > 0 && (
-            <button aria-label={`Függő bejelentések: ${quickReports}`} onClick={() => { setTab('reports'); setSearch(''); }}
+          {pendingReports.length > 0 && (
+            <button aria-label={`Függő bejelentések: ${pendingReports.length}`} onClick={() => { setTab('reports'); setSearch(''); }}
               className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/15 transition-colors">
-              <Flag className="w-3.5 h-3.5" />{quickReports}
+              <Flag className="w-3.5 h-3.5" />{pendingReports.length}
             </button>
           )}
-          {quickListings > 0 && (
-            <button aria-label={`Ellenőrzésre váró hirdetések: ${quickListings}`} onClick={() => { setTab('moderation'); setSearch(''); }}
+          {pendingListings.length > 0 && (
+            <button aria-label={`Ellenőrzésre váró hirdetések: ${pendingListings.length}`} onClick={() => { setTab('moderation'); setSearch(''); }}
               className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/15 transition-colors">
-              <ShieldAlert className="w-3.5 h-3.5" />{quickListings} ellenőrzésre vár
+              <ShieldAlert className="w-3.5 h-3.5" />{pendingListings.length} ellenőrzésre vár
             </button>
           )}
-          {quickProducerApps > 0 && (
-            <button aria-label={`Függő termelői kérelmek: ${quickProducerApps}`} onClick={() => { setTab('producers'); setSearch(''); }}
+          {pendingProducerApps.length > 0 && (
+            <button aria-label={`Függő termelői kérelmek: ${pendingProducerApps.length}`} onClick={() => { setTab('producers'); setSearch(''); }}
               className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/15 transition-colors">
-              <Leaf className="w-3.5 h-3.5" />{quickProducerApps}
+              <Leaf className="w-3.5 h-3.5" />{pendingProducerApps.length}
             </button>
           )}
-          {quickBusinessApps > 0 && (
-            <button aria-label={`Függő vállalkozói kérelmek: ${quickBusinessApps}`} onClick={() => { setTab('businesses'); setSearch(''); }}
+          {pendingBusinessApps.length > 0 && (
+            <button aria-label={`Függő vállalkozói kérelmek: ${pendingBusinessApps.length}`} onClick={() => { setTab('businesses'); setSearch(''); }}
               className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/15 transition-colors">
-              <Building2 className="w-3.5 h-3.5" />{quickBusinessApps} vállalkozói kérelem
+              <Building2 className="w-3.5 h-3.5" />{pendingBusinessApps.length} vállalkozói kérelem
             </button>
           )}
-          {quickJobs > 0 && (
+          {(pendingJobs.length + pendingSeekers.length) > 0 && (
             <button aria-label={`Függő állás és munkakereső: ${pendingJobs.length + pendingSeekers.length}`} onClick={() => { setTab('moderation'); setSearch(''); }}
               className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/15 transition-colors">
               <Briefcase className="w-3.5 h-3.5" />{pendingJobs.length + pendingSeekers.length} állás ellenőrzésre vár
@@ -1699,19 +1545,13 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
               <Bug className="w-3.5 h-3.5" />{siteErrorsToday} oldalhiba ma
             </button>
           )}
-          {bugBadge > 0 && (
-            <button aria-label={`Hibajelentések: ${bugBadge}`} onClick={() => { setTab('bugreports'); setSearch(''); }}
+          {bugReports.length > 0 && (
+            <button aria-label={`Hibajelentések: ${bugReports.length}`} onClick={() => { setTab('bugreports'); setSearch(''); }}
               className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/15 transition-colors">
-              <Bug className="w-3.5 h-3.5" />{bugBadge} hiba
+              <Bug className="w-3.5 h-3.5" />{bugReports.length} hiba
             </button>
           )}
-          {feedbackBadge > 0 && (
-            <button aria-label={`Új visszajelzések: ${feedbackBadge}`} onClick={() => { setTab('feedback'); setSearch(''); }}
-              className="flex min-h-[44px] items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/15 transition-colors">
-              <MessageCircle className="w-3.5 h-3.5" />{feedbackBadge} új visszajelzés
-            </button>
-          )}
-          {quickReports === 0 && quickListings === 0 && quickProducerApps === 0 && quickBusinessApps === 0 && quickJobs === 0 && bugBadge === 0 && feedbackBadge === 0 && authFailuresToday === 0 && siteErrorsToday === 0 && (
+          {pendingReports.length === 0 && pendingListings.length === 0 && pendingProducerApps.length === 0 && pendingBusinessApps.length === 0 && pendingJobs.length === 0 && pendingSeekers.length === 0 && bugReports.length === 0 && authFailuresToday === 0 && siteErrorsToday === 0 && (
             <span className="text-xs font-semibold text-[#6b5f52]">Minden rendben, nincs függő teendő.</span>
           )}
         </div>
@@ -1737,7 +1577,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
               {t.label}
               {t.badge ? (
                 <span className="ml-0.5 bg-[#7a1f2b] text-white text-[9px] min-w-[16px] h-4 px-1 rounded-full font-bold flex items-center justify-center flex-shrink-0">
-                  {t.badge}
+                  {t.badge > 9 ? '9+' : t.badge}
                 </span>
               ) : null}
             </button>
@@ -1759,14 +1599,14 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
           <div className="ml-auto h-px flex-1 bg-[#f7f1e7]" />
         </div>
         {['users', 'listings', 'auctions', 'jobs', 'seekers', 'businesses', 'bugreports', 'feedback'].includes(tab) && (
-          <p className="mb-3 text-[11px] text-[#6b5f52]">A lista a legfrissebb 100 tételt mutatja; a keresés csak ezek között keres.</p>
+          <p className="mb-3 text-[11px] text-[#6b5f52]">A lista a legfrissebb 200 tételt mutatja; a keresés csak ezek között keres.</p>
         )}
         {tab === 'reports' && (
           <p className="mb-3 text-[11px] text-[#6b5f52]">A lista a legfrissebb 100 bejelentést mutatja.</p>
         )}
 
       {loadError && !loading && (<div role="alert" className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-[#7a1f2b]/40 bg-[#fffdf8] p-4 text-sm text-[#7a1f2b]"><span className="flex-1">{loadError}</span><button type="button" onClick={loadAll} className="rounded-full bg-[#7a1f2b] px-4 py-2 font-bold text-white">Újrapróbálom</button></div>)}
-      {loading && !loadedTabs.has(tab) ? (
+      {loading ? (
         <div role="status" aria-live="polite" aria-label="Admin adatok betöltése" className="grid grid-cols-2 gap-3 animate-pulse">
           {Array.from({ length: 4 }).map((_, i) => <div key={i} className="glass-bubble rounded-2xl h-24" />)}
         </div>
@@ -2582,10 +2422,10 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                 )}
               </div>
 
-              {/* Aktív termelők */}
+              {/* Termelői profilok */}
               <div className="space-y-3">
                 <h2 className="font-bold text-[#211d1a] flex items-center gap-2">
-                  <Leaf className="w-5 h-5 text-[#7a1f2b]" /> Aktív termelők
+                  <Leaf className="w-5 h-5 text-[#7a1f2b]" /> Termelői profilok
                   <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#e3d5bd] text-[#6b5f52] font-semibold">{producers.length} db</span>
                 </h2>
                 {producers.length === 0 ? (
@@ -2612,9 +2452,11 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                             <td className="px-4 py-3 text-[#6b5f52] text-xs">{p.profile?.full_name || p.profile?.username || '—'}</td>
                             <td className="px-4 py-3 text-[#6b5f52] text-xs truncate max-w-[120px]">{p.location || '—'}</td>
                             <td className="px-4 py-3">
-                              {p.is_verified
-                                ? <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#7a1f2b]/20 text-[#7a1f2b] font-semibold">Admin által jóváhagyott</span>
-                                : <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#e3d5bd] text-[#6b5f52] font-semibold">Normál</span>
+                              {p.is_active === false
+                                ? <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#211d1a] text-white font-semibold">Jog visszavonva · nyilvánosan rejtett</span>
+                                : p.is_verified
+                                  ? <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#7a1f2b]/20 text-[#7a1f2b] font-semibold">Aktív · admin által jóváhagyott</span>
+                                  : <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#e3d5bd] text-[#6b5f52] font-semibold">Aktív</span>
                               }
                             </td>
                             <td className="px-4 py-3 text-[#6b5f52] text-xs">{formatRelativeTime(p.created_at)}</td>
@@ -2624,7 +2466,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                                   onClick={() => revokeProducerRights(p.id, p.user_id)}
                                   disabled={!!actionLoading}
                                   className="p-1.5 glass-pill rounded-lg text-[#7a1f2b] hover:text-[#5f1620] transition-colors disabled:opacity-50"
-                                  title="Jog visszavonása (profil megmarad)"
+                                  title="Jog visszavonása (profil és termékek azonnal rejtve)"
                                 >
                                   <ShieldOff className="w-3.5 h-3.5" />
                                 </button>
@@ -2632,7 +2474,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                                   onClick={() => deleteProducer(p.id, p.user_id)}
                                   disabled={!!actionLoading}
                                   className="p-1.5 glass-pill rounded-lg text-[#7a1f2b] hover:text-[#5f1620] transition-colors disabled:opacity-50"
-                                  title="Termelő törlése (profil + jog törlése)"
+                                  title="Termelő törlése (profil, termékek és képek törlése; rendelés anonimizálva marad)"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
                                 </button>
@@ -2840,26 +2682,54 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
           {/* ── BUG REPORTS TAB ───────────────────────────────────────────── */}
           {tab === 'bugreports' && (
             <div className="space-y-4">
+              {/* Filter bar */}
               <div className="glass rounded-2xl px-4 py-3 flex items-center gap-3">
                 <Search className="w-4 h-4 text-[#6b5f52] flex-shrink-0" />
-                <input type="text" value={search} onChange={(e) => { setSearch(e.target.value); setVisibleFeedbackGroups(25); }}
-                  placeholder="Keresés cím, szöveg, küldő vagy oldal alapján…"
-                  className="flex-1 min-w-0 bg-transparent text-[#211d1a] placeholder-[#6b5f52] focus:outline-none text-sm" />
-                <span className="text-xs text-[#6b5f52] flex-shrink-0">{bugGroups.length} csoport · {bugBadge} új</span>
+                <input type="text" value={search} onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Keresés cím alapján…"
+                  className="flex-1 bg-transparent text-[#211d1a] placeholder-[#6b5f52] focus:outline-none text-sm" />
+                <span className="text-xs text-[#6b5f52] flex-shrink-0">{bugReports.length} db</span>
               </div>
-              {feedbackError && <div role="alert" className="rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-4 text-sm text-[#7a1f2b]">{feedbackError}</div>}
-              {bugGroups.slice(0, visibleFeedbackGroups).map((group) => (
-                <AdminFeedbackGroupCard key={group.key} group={group} isAdmin={isAdmin}
-                  actionLoading={actionLoading} onStatus={setFeedbackGroupStatus}
-                  onDelete={deleteFeedbackGroup} />
-              ))}
-              {bugGroups.length > visibleFeedbackGroups && (
-                <button type="button" onClick={() => setVisibleFeedbackGroups((value) => value + 25)}
-                  className="min-h-[44px] w-full rounded-full border border-[#7a1f2b]/40 px-4 py-2 text-sm font-bold text-[#7a1f2b]">
-                  További hibajelentések mutatása ({bugGroups.length - visibleFeedbackGroups})
-                </button>
-              )}
-              {bugGroups.length === 0 && (
+
+              {/* Open reports */}
+              {['open', 'in_progress', 'resolved', 'closed', 'duplicate'].map((status) => {
+                const items = bugReports.filter((r) =>
+                  r.status === status &&
+                  (!search || r.title.toLowerCase().includes(search.toLowerCase()) || r.description?.toLowerCase().includes(search.toLowerCase()))
+                );
+                if (items.length === 0) return null;
+
+                const statusMeta: Record<string, { label: string; color: string; dot: string }> = {
+                  open:        { label: 'Nyitott',      color: 'text-[#7a1f2b]', dot: 'bg-[#7a1f2b]' },
+                  in_progress: { label: 'Folyamatban',  color: 'text-[#7a1f2b]',   dot: 'bg-[#7a1f2b]' },
+                  resolved:    { label: 'Megoldva',     color: 'text-[#7a1f2b]', dot: 'bg-[#7a1f2b]' },
+                  closed:      { label: 'Lezárva',      color: 'text-[#6b5f52]',  dot: 'bg-[#6b5f52]' },
+                  duplicate:   { label: 'Duplikált',    color: 'text-[#6b5f52]',  dot: 'bg-[#6b5f52]' },
+                };
+                const sm = statusMeta[status];
+
+                return (
+                  <div key={status}>
+                    <div className="flex items-center gap-2 mb-2">
+                      <span className={`w-2 h-2 rounded-full ${sm.dot}`} />
+                      <h3 className={`text-xs font-semibold uppercase tracking-wider ${sm.color}`}>{sm.label} ({items.length})</h3>
+                    </div>
+                    <div className="space-y-2">
+                      {items.map((r) => (
+                        <BugReportAdminCard
+                          key={r.id}
+                          report={r}
+                          actionLoading={actionLoading}
+                          onUpdate={updateBugReport}
+                          onDelete={deleteBugReport}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+
+              {bugReports.filter((r) => !search || r.title.toLowerCase().includes(search.toLowerCase())).length === 0 && (
                 <div className="glass rounded-2xl p-12 text-center">
                   <Bug className="w-10 h-10 text-[#6b5f52] mx-auto mb-3" />
                   <p className="text-[#6b5f52]">Nincs hibajelentés</p>
@@ -2870,44 +2740,35 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
 
           {tab === 'feedback' && (
             <div className="space-y-3">
-              <div className="glass rounded-2xl px-4 py-3 flex items-center gap-3">
-                <Search className="w-4 h-4 text-[#6b5f52] flex-shrink-0" />
-                <input type="text" value={search} onChange={(e) => { setSearch(e.target.value); setVisibleFeedbackGroups(25); }}
-                  placeholder="Keresés szöveg, küldő vagy oldal alapján…"
-                  className="flex-1 min-w-0 bg-transparent text-[#211d1a] placeholder-[#6b5f52] focus:outline-none text-sm" />
-                <span className="text-xs text-[#6b5f52] flex-shrink-0">{feedbackGroups.length} csoport · {feedbackBadge} új</span>
-              </div>
-              {feedbackError && <div role="alert" className="flex flex-wrap items-center gap-3 rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-4 text-sm text-[#7a1f2b]"><span className="flex-1">{feedbackError}</span><button type="button" onClick={loadFeedback} className="min-h-[44px] rounded-full bg-[#7a1f2b] px-4 py-2 font-bold text-white">Újrapróbálom</button></div>}
-              {!feedbackError && feedbackGroups.length === 0 && <div className="glass rounded-2xl p-12 text-center"><p className="text-[#6b5f52]">Még nincs visszajelzés vagy ötlet</p></div>}
-              {feedbackGroups.slice(0, visibleFeedbackGroups).map((group) => {
-                const original = feedbackItems.find((f) => f.id === group.item.id);
-                return (
-                  <div key={group.key} className="space-y-2">
-                    <AdminFeedbackGroupCard group={group} isAdmin={isAdmin}
-                      actionLoading={actionLoading} onStatus={setFeedbackGroupStatus}
-                      onDelete={deleteFeedbackGroup} />
-                    {original && (original.category || original.type) === 'idea' && !original.merged_into_id && (
-                      <div className="glass flex flex-wrap items-center gap-2 rounded-2xl p-3">
-                        <label className="text-xs font-bold text-[#6b5f52]" htmlFor={`merge-${original.id}`}>Duplikátum összevonása ebbe:</label>
-                        <select id={`merge-${original.id}`} value={ideaMergeTargets[original.id] ?? ''}
-                          onChange={(e) => setIdeaMergeTargets((prev) => ({ ...prev, [original.id]: e.target.value }))}
-                          className="min-h-[44px] max-w-full rounded-full border border-[#e3d5bd] bg-[#fffdf8] px-3 py-2 text-xs text-[#211d1a]">
-                          <option value="">Válassz célötletet…</option>
-                          {feedbackItems.filter((other) => other.id !== original.id && (other.category || other.type) === 'idea' && !other.merged_into_id)
-                            .map((other) => <option key={other.id} value={other.id}>{other.message.slice(0, 80)} ({other.votes ?? 0} szavazat)</option>)}
-                        </select>
-                        <button type="button" onClick={() => mergeIdea(original)} className="min-h-[44px] rounded-full border border-[#7a1f2b]/40 px-4 py-2 text-xs font-bold text-[#7a1f2b]">Összevonás szavazatokkal</button>
-                      </div>
-                    )}
+              {feedbackError && <div role="alert" className="flex flex-wrap items-center gap-3 rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-4 text-sm text-[#7a1f2b]"><span className="flex-1">{feedbackError}</span><button type="button" onClick={loadFeedback} className="rounded-full bg-[#7a1f2b] px-4 py-2 font-bold text-white">Újrapróbálom</button></div>}
+              {!feedbackError && feedbackItems.length === 0 && <div className="glass rounded-2xl p-12 text-center"><p className="text-[#6b5f52]">Még nincs visszajelzés</p></div>}
+              {feedbackItems.map((f) => (
+                <div key={f.id} className="glass rounded-2xl p-4 space-y-2">
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <span className="rounded-full bg-[#7a1f2b]/10 px-2 py-1 font-bold text-[#7a1f2b]">{{ bug: 'Hiba', idea: 'Ötlet', question: 'Kérdés' }[(f.category || f.type) as string] || f.category || f.type}</span>
+                    <span className="text-[#6b5f52]">{formatRelativeTime(f.created_at)}{(f.page_url || f.page_path) ? ` • ${f.page_url || f.page_path}` : ''}{(f.category || f.type) === 'idea' ? ` • ${f.votes ?? 0} szavazat` : ''}{f.merged_into_id ? ' • összevonva' : ''}</span>
                   </div>
-                );
-              })}
-              {feedbackGroups.length > visibleFeedbackGroups && (
-                <button type="button" onClick={() => setVisibleFeedbackGroups((value) => value + 25)}
-                  className="min-h-[44px] w-full rounded-full border border-[#7a1f2b]/40 px-4 py-2 text-sm font-bold text-[#7a1f2b]">
-                  További visszajelzések mutatása ({feedbackGroups.length - visibleFeedbackGroups})
-                </button>
-              )}
+                  <p className="text-sm text-[#211d1a]">{f.message}</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {[['new','Új'],['reviewed','Vizsgáljuk'],['planned','Tervezve'],['done','Megvalósult'],['rejected','Elutasítva']].map(([value,label]) => (
+                      <button key={value} type="button" aria-pressed={f.status === value} onClick={() => setFeedbackStatus(f.id, value)} className={f.status === value ? 'rounded-full bg-[#7a1f2b] px-3 py-1.5 text-xs font-bold text-white' : 'glass-pill rounded-full px-3 py-1.5 text-xs text-[#6b5f52]'}>{label}</button>
+                    ))}
+                  </div>
+                  {(f.category || f.type) === 'idea' && !f.merged_into_id && (
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      <label className="text-xs font-bold text-[#6b5f52]" htmlFor={`merge-${f.id}`}>Duplikátum összevonása ebbe:</label>
+                      <select id={`merge-${f.id}`} value={ideaMergeTargets[f.id] ?? ''}
+                        onChange={(e) => setIdeaMergeTargets((prev) => ({ ...prev, [f.id]: e.target.value }))}
+                        className="min-h-[44px] max-w-full rounded-full border border-[#e3d5bd] bg-[#fffdf8] px-3 py-2 text-xs text-[#211d1a]">
+                        <option value="">Válassz célötletet…</option>
+                        {feedbackItems.filter((other) => other.id !== f.id && (other.category || other.type) === 'idea' && !other.merged_into_id)
+                          .map((other) => <option key={other.id} value={other.id}>{other.message.slice(0, 80)} ({other.votes ?? 0} szavazat)</option>)}
+                      </select>
+                      <button type="button" onClick={() => mergeIdea(f)} className="min-h-[44px] rounded-full border border-[#7a1f2b]/40 px-4 py-2 text-xs font-bold text-[#7a1f2b]">Összevonás szavazatokkal</button>
+                    </div>
+                  )}
+                </div>
+              ))}
             </div>
           )}
 
@@ -3140,49 +3001,35 @@ function UserRow({ u, currentUserId, isSuperAdmin, actionLoading, onBan, onVerif
   );
 }
 
-function AdminFeedbackGroupCard({ group, isAdmin, actionLoading, onStatus, onDelete }: {
-  group: AdminFeedbackGroup;
-  isAdmin: boolean;
-  actionLoading: string | null;
-  onStatus: (group: AdminFeedbackGroup, status: string) => void;
-  onDelete: (group: AdminFeedbackGroup) => void;
+function BugReportAdminCard({ report, actionLoading, onUpdate, onDelete }: {
+  report: BugReport; actionLoading: string | null;
+  onUpdate: (id: string, updates: Partial<BugReport>) => void;
+  onDelete: (id: string) => void;
 }) {
-  const item = group.item;
-  const current = canonicalAdminFeedbackStatus(item.status);
-  const busy = actionLoading === group.key;
-  const category = { bug: 'Hiba', idea: 'Ötlet', question: 'Kérdés' }[item.category] || item.category;
+  const [expanded, setExpanded] = useState(false);
+  const [adminNote, setAdminNote] = useState(report.admin_note || '');
   return (
-    <article className="glass rounded-2xl p-4 space-y-3">
-      <div className="flex flex-wrap items-center gap-2 text-xs">
-        <span className="rounded-full bg-[#7a1f2b]/10 px-2 py-1 font-bold text-[#7a1f2b]">{category}</span>
-        {group.count > 1 && <span className="rounded-full bg-[#f7f1e7] px-2 py-1 font-bold text-[#6b5f52]">{group.count} azonos bejegyzés</span>}
-        <span className="text-[#6b5f52]">
-          {item.senderName} · {new Date(item.createdAt).toLocaleString('hu-HU')}
-          {item.page ? ` · ${item.page}` : ''}
-          {item.category === 'idea' ? ` · ${item.votes ?? 0} szavazat` : ''}
-          {item.mergedIntoId ? ' · összevonva' : ''}
-        </span>
+    <div className="glass rounded-2xl p-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="flex-1 min-w-[160px] text-sm font-semibold text-[#211d1a]">{report.title}</p>
+        <select aria-label="Prioritás" value={report.priority || 'medium'} onChange={(e) => onUpdate(report.id, { priority: e.target.value as BugReport['priority'] })} disabled={actionLoading === report.id} className="text-[10px] glass-input rounded-lg px-2 py-1 text-[#211d1a]">
+          <option value="low">Alacsony</option><option value="medium">Közepes</option><option value="high">Magas</option><option value="critical">Kritikus</option>
+        </select>
+        <select aria-label="Állapot" value={report.status} onChange={(e) => onUpdate(report.id, { status: e.target.value as BugReport['status'] })} disabled={actionLoading === report.id} className="text-[10px] glass-input rounded-lg px-2 py-1 text-[#211d1a]">
+          <option value="open">Nyitott</option><option value="in_progress">Folyamatban</option><option value="resolved">Megoldva</option><option value="closed">Lezárva</option><option value="duplicate">Duplikált</option>
+        </select>
+        <button aria-label="Részletek" onClick={() => setExpanded(!expanded)} className="p-1.5 glass-pill rounded-lg text-[#6b5f52]">{expanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}</button>
+        <button aria-label="Törlés" onClick={() => onDelete(report.id)} disabled={actionLoading === report.id} className="p-1.5 glass-pill rounded-lg text-[#7a1f2b] disabled:opacity-50"><Trash2 className="w-3.5 h-3.5" /></button>
       </div>
-      {item.title && item.title !== item.message && (
-        <h3 className="text-sm font-bold text-[#211d1a]">{item.title}</h3>
+      {expanded && (
+        <div className="mt-3 space-y-3 border-t border-[#e3d5bd] pt-3">
+          <p className="text-xs text-[#6b5f52] whitespace-pre-wrap">{report.description}</p>
+          {report.steps_to_reproduce && <p className="text-xs text-[#6b5f52] whitespace-pre-wrap">{report.steps_to_reproduce}</p>}
+          <textarea value={adminNote} onChange={(e) => setAdminNote(e.target.value)} rows={2} placeholder="Admin megjegyzés" className="w-full px-3 py-2 glass-input rounded-xl text-[#211d1a] text-xs resize-none" />
+          <button onClick={() => onUpdate(report.id, { admin_note: adminNote })} className="px-3 py-1.5 glass-pill-active text-[#7a1f2b] rounded-xl text-xs font-medium">Megjegyzés mentése</button>
+        </div>
       )}
-      <p className="whitespace-pre-wrap text-sm text-[#211d1a]">{item.message}</p>
-      <div className="flex flex-wrap items-center gap-1.5">
-        {[['pending', 'Új'], ['progress', 'Vizsgáljuk'], ['done', 'Megvalósult'], ['closed', 'Elutasítva']].map(([value, label]) => (
-          <button key={value} type="button" aria-pressed={current === value} disabled={busy}
-            onClick={() => onStatus(group, value)}
-            className={`min-h-[44px] rounded-full px-3 py-1.5 text-xs disabled:opacity-50 ${current === value ? 'bg-[#7a1f2b] font-bold text-white' : 'glass-pill text-[#6b5f52]'}`}>
-            {label}
-          </button>
-        ))}
-        {isAdmin && (
-          <button type="button" disabled={busy} onClick={() => onDelete(group)}
-            className="ml-auto flex min-h-[44px] items-center gap-1.5 rounded-full border border-[#7a1f2b]/50 bg-[#fffdf8] px-4 py-2 text-xs font-bold text-[#7a1f2b] disabled:opacity-50">
-            <Trash2 className="h-4 w-4" /> Törlés{group.count > 1 ? ` (${group.count})` : ''}
-          </button>
-        )}
-      </div>
-    </article>
+    </div>
   );
 }
 

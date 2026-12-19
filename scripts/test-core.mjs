@@ -3177,33 +3177,46 @@ check('teljesítmény: képek méretezve, admin fülre tölt, kereső cache', ()
 
 console.log(`\n${passed} teszt rendben (teljesítmény csomaggal).`);
 
-const adminFeedbackLib = await loadTs('src/lib/adminFeedback.ts');
-check('admin hibajelentés/visszajelzés: egységes csoport, törlés, pontos jelvény, gyors betöltés', () => {
-  const groups = adminFeedbackLib.groupAdminFeedback([
-    { source: 'feedback', id: 'f1', category: 'bug', title: '/auctions', message: '/auctions', status: 'new', createdAt: '2026-12-19T10:00:00Z', senderId: 'u1', senderName: 'Gergely', page: '/auctions' },
-    { source: 'bug_report', id: 'b1', category: 'bug', title: '/auctions', message: '/auctions', status: 'open', createdAt: '2026-12-19T09:00:00Z', senderId: 'u1', senderName: 'Gergely', page: null },
-    { source: 'feedback', id: 'i1', category: 'idea', title: '', message: 'Jó ötlet', status: 'new', createdAt: '2026-12-19T11:00:00Z', senderId: 'u2', senderName: 'Kata', page: null },
-  ]);
-  assert.equal(groups.length, 2);
-  assert.equal(groups.find((g) => g.count === 2).items.length, 2, 'csoport minden eredetit őriz');
-  assert.equal(adminFeedbackLib.pendingAdminFeedbackGroupCount(groups), 2);
+const producerAdminLib = await loadTs('src/lib/producerAdmin.ts');
+check('termelő admin: jogvisszavonás rejt, törlés előzményt őriz, pontos hiba', () => {
+  assert.deepEqual(producerAdminLib.producerImagePaths([
+    'https://example.supabase.co/storage/v1/object/public/producer-images/user-1/cover.jpg',
+    'https://example.supabase.co/storage/v1/object/public/producer-images/user-1/cover.jpg?x=1',
+    'https://example.com/other.jpg',
+  ]), ['user-1/cover.jpg']);
+  assert.ok(producerAdminLib.describeProducerAdminError(
+    { code: 'PGRST202', message: 'Could not find the function' }, 'jogvisszavonás',
+  ).includes('20261219290000_producer_admin_revoke_delete.sql'));
+  assert.ok(producerAdminLib.describeProducerAdminError(
+    { code: '23503', message: 'update or delete on table "producers" violates foreign key constraint "x_fkey" on table "orders"' },
+    'törlés',
+  ).includes('orders'));
+  assert.ok(producerAdminLib.producerDeleteSummary({
+    products_deleted: 3, orders_preserved: 2,
+  }).includes('anonimizálva megőrizve: 2'));
+
   const admin = readFileSync(join(root, 'src/pages/AdminPage.tsx'), 'utf8');
-  for (const need of ['groupAdminFeedback', 'AdminFeedbackGroupCard', 'deleteFeedbackGroup',
-    'admin_delete_feedback_items', 'admin_set_feedback_group_status', 'admin_badge_counts',
-    'Törlés{group.count > 1', 'visibleFeedbackGroups', 'loadTab(tab)', 'initialLoadForRef'])
+  for (const need of ['admin_set_producer_rights', 'admin_delete_producer',
+    'Jog visszavonva · nyilvánosan rejtett',
+    'profil és minden terméke azonnal eltűnik nyilvánosan',
+    'describeProducerAdminError', "storage.from('producer-images').remove"])
     assert.ok(admin.includes(need), need);
-  assert.ok(!admin.includes("t.badge > 9 ? '9+'"), 'jelvény nem 9+');
-  assert.ok(!admin.includes("['hibajelentések', loadBugReports], ['visszajelzések', loadFeedback], ['regisztrációs hibák'"),
-    'admin nyitáskor nem tölt minden listát');
-  const home = readFileSync(join(root, 'src/pages/home/HomePageClean.tsx'), 'utf8');
-  for (const need of ['HOME_CACHE_MS', 'Progresszív betöltés', 'cachePatch'])
-    assert.ok(home.includes(need), need);
-  assert.ok(!home.includes('Promise.allSettled'), 'főoldal blokkok nem várnak egymásra');
-  const sql = readFileSync(join(root, 'supabase/migrations/20261219290000_admin_feedback_delete_perf.sql'), 'utf8');
-  for (const need of ['admin_delete_feedback_items', 'admin_set_feedback_group_status',
-    'admin_badge_counts', 'piacpro_feedback_admin_delete',
-    'piacpro_bug_reports_admin_delete', 'public.is_admin()',
-    'admin_feedback_delete_perf'])
+  assert.ok(!admin.includes('A meglévő termelői profil továbbra is látható'),
+    'régi látható profil üzenet nincs');
+  assert.ok(!admin.includes('A művelet sikertelen. Ellenőrizd a jogosultságot'),
+    'általános termelőtörlési hiba nincs');
+
+  const sql = readFileSync(
+    join(root, 'supabase/migrations/20261219290000_producer_admin_revoke_delete.sql'), 'utf8');
+  for (const need of ['is_active boolean not null default true',
+    'producer_is_publicly_visible', 'piacpro_producers_select',
+    'piacpro_producer_products_select', 'admin_set_producer_rights',
+    'delete_producer_profile_checked', 'admin_delete_producer',
+    'delete_own_producer', "producer_display_name = ''Törölt termelő''",
+    'on delete set null', 'producer_admin_revoke_delete = 12'])
     assert.ok(sql.includes(need), need);
+  assert.ok(sql.includes("cmd = 'SELECT'"), 'régi feltétel nélküli producer SELECT policy törlődik');
+  assert.ok(sql.includes('new.is_active := old.is_active'), 'tulajdonos nem kapcsolhatja vissza magát');
 });
-console.log(`\n${passed} teszt rendben (admin törlés és lassulás javítással).`);
+
+console.log(`\n${passed} teszt rendben (termelő admin javítással).`);

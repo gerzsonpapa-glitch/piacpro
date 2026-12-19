@@ -7,6 +7,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useNotification } from '../contexts/NotificationContext';
 import type { ProducerApplication } from '../lib/types';
 import PiacLogo from '../components/PiacLogo';
+import { describeProducerAdminError, producerDeleteSummary, producerImagePaths, type ProducerDeleteResult } from '../lib/producerAdmin';
 import { Leaf, CheckCircle2, Clock, XCircle, ChevronLeft, Sprout, Sun, Apple, Egg, Beef, Milk, FlaskConical, UtensilsCrossed, Save, ToggleLeft, ToggleRight, Trash2 } from 'lucide-react';
 
 
@@ -149,30 +150,29 @@ export default function ProducerSetupPage() {
 
   async function deleteProducer() {
     if (!producerId || !user || deleting) return;
-    askConfirm({ title: 'Megerősítés', description: 'Biztosan törlöd a termelői profilodat? Ez visszavonhatatlan, és az összes terméked törlődik.', confirmLabel: 'Igen, folytatom', danger: true, onConfirm: () => performDeleteProducer() });
+    askConfirm({ title: 'Termelői profil törlése', description: 'Biztosan törlöd a termelői profilodat, termékeidet és képeidet? Ez visszavonhatatlan. A rendelési előzmény anonimizálva megmarad.', confirmLabel: 'Igen, törlöm', danger: true, onConfirm: () => performDeleteProducer() });
   }
   async function performDeleteProducer() {
     if (!producerId || !user || deleting) return;
     setDeleting(true);
-    let error: { message?: string } | null = null;
-    try {
-      ({ error } = await supabase.rpc('delete_own_producer', { p_producer_id: producerId }));
-    } catch {
-      error = { message: 'network' };
-    }
-    if (error) {
-      // Live DB may not have the RPC deployed; owner RLS delete is the fallback.
-      const fallback = await supabase.from('producers').delete().eq('id', producerId).eq('user_id', user.id).select('id');
-      error = fallback.error || (!fallback.data?.length ? ({ message: 'A termelői profil nem található vagy nem a tiéd.' } as unknown as typeof fallback.error) : null);
-      if (!error) await supabase.from('profiles').update({ is_producer_approved: false }).eq('id', user.id);
-    }
+    const { data, error } = await supabase.rpc('delete_own_producer', { p_producer_id: producerId });
     if (error) {
       setDeleting(false);
-      showToast('error', 'Hiba', error.message && /[áéíóöőüű]/i.test(error.message) ? error.message : 'A törlés nem történt meg. Kérjük, próbáld újra pár perc múlva.');
+      showToast('error', 'Termelői profil törlése sikertelen', describeProducerAdminError(error, 'törlés'));
       return;
     }
+    const result = (data || null) as ProducerDeleteResult | null;
+    const imagePaths = producerImagePaths(result?.image_urls || []);
+    const imageError = imagePaths.length > 0
+      ? (await supabase.storage.from('producer-images').remove(imagePaths)).error
+      : null;
     await refreshProfile();
-    showToast('success', 'Termelői profil törölve');
+    if (imageError) {
+      showToast('error', 'Profil törölve, képtakarítás sikertelen',
+        `${producerDeleteSummary(result)} ${imagePaths.length} képfájl maradt: ${imageError.message || 'ismeretlen tárolási hiba'}`);
+    } else {
+      showToast('success', 'Termelői profil törölve', producerDeleteSummary(result));
+    }
     navigate('/producers');
   }
 
