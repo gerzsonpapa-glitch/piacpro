@@ -1785,31 +1785,32 @@ check('mobil + szélesség kör: nincs dupla oldalmargó, kompakt lebegő gombok
   assert.ok(css.includes('opacity:.9'));
 });
 
-check('PWA ikonok: szöveges SVG asset, nincs PNG 404', () => {
-  // 2026-12-18: a bináris icon-192/512.png nem ment fel szöveges
-  // pushsal, élőben 404-et adott. Az ikonhivatkozások ezért a
-  // jóváhagyott logót tartalmazó SVG fájlokra mutatnak, a régi
-  // PNG URL-ek pedig átirányítanak rájuk.
+check('PWA/Google ikonok: build időben generált PNG/ICO, vektor SVG', () => {
+  // 2026-12-19: a Google keresés csak raszteres favicont fogad el
+  // (ICO/PNG), SVG/WebP mellett általános zöld ikon jelent meg.
+  // A PNG/ICO fájlokat scripts/generate-icons.mjs készíti build időben
+  // (bináris fájl szöveges pushsal nem tölthető fel). Részletes
+  // ellenőrzés: scripts/test-icons.mjs.
   const manifest = JSON.parse(readFileSync(join(root, 'public/manifest.webmanifest'), 'utf8'));
   assert.ok(Array.isArray(manifest.icons) && manifest.icons.length >= 3);
   for (const icon of manifest.icons) {
-    assert.ok(icon.src.endsWith('.svg'), `manifest ikon SVG: ${icon.src}`);
-    assert.equal(icon.type, 'image/svg+xml');
-    const body = readFileSync(join(root, 'public', icon.src.replace(/^\//, '')), 'utf8');
-    assert.ok(body.includes('<svg') && body.includes('data:image/'), `ikon fájl létezik és logót tartalmaz: ${icon.src}`);
+    assert.ok(icon.src.includes('.png'), `manifest ikon PNG: ${icon.src}`);
+    assert.equal(icon.type, 'image/png');
   }
   assert.ok(manifest.icons.some((i) => i.sizes === '192x192'));
   assert.ok(manifest.icons.some((i) => i.sizes === '512x512' && i.purpose === 'any'));
   assert.ok(manifest.icons.some((i) => i.sizes === '512x512' && i.purpose === 'maskable'));
   const index = readFileSync(join(root, 'index.html'), 'utf8');
-  assert.ok(index.includes('href="/apple-touch-icon.svg"'));
-  assert.ok(!index.includes('apple-touch-icon.png'));
-  assert.ok(readFileSync(join(root, 'public/apple-touch-icon.svg'), 'utf8').includes('data:image/'));
+  assert.ok(index.includes('href="/favicon.ico?v=2"'));
+  assert.ok(index.includes('href="/favicon-96x96.png?v=2"'));
+  assert.ok(index.includes('href="/apple-touch-icon.png?v=2"'));
+  assert.ok(!readFileSync(join(root, 'public/favicon.svg'), 'utf8').includes('data:image/'));
   const vercel = JSON.parse(readFileSync(join(root, 'vercel.json'), 'utf8'));
   for (const png of ['/icon-192.png', '/icon-512.png', '/icon-maskable-512.png', '/apple-touch-icon.png']) {
-    const r = (vercel.redirects || []).find((x) => x.source === png);
-    assert.ok(r && r.destination.endsWith('.svg'), `régi PNG URL átirányít: ${png}`);
+    assert.ok(!(vercel.redirects || []).some((x) => x.source === png), `nincs PNG->SVG átirányítás: ${png}`);
   }
+  const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+  assert.ok(pkg.scripts.build.includes('generate-icons.mjs'), 'build generálja az ikonokat');
 });
 
 check('kategória + admin kör: resilient kategória, explicit admin oszlopok', () => {

@@ -2,9 +2,17 @@
 <html lang="hu">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="apple-touch-icon" type="image/svg+xml" sizes="180x180" href="/apple-touch-icon.svg" />
-    <link rel="manifest" type="application/manifest+json" href="/manifest.webmanifest" />
+    <!-- Favicon: a Google keresés csak raszteres ikont fogad el (ICO/PNG),
+         SVG/WebP nem jelenik meg mellette. A PNG/ICO fájlokat build időben
+         generálja scripts/generate-icons.mjs. ?v=2 cache-bust az új ikonhoz. -->
+    <link rel="icon" href="/favicon.ico?v=2" sizes="16x16 32x32 48x48" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png?v=2" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=2" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png?v=2" />
+    <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png?v=2" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
+    <link rel="apple-touch-icon" type="image/png" sizes="180x180" href="/apple-touch-icon.png?v=2" />
+    <link rel="manifest" type="application/manifest+json" href="/manifest.webmanifest?v=2" />
     <meta name="apple-mobile-web-app-title" content="PiacPro" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -26,7 +34,7 @@
          aloldalakon a useSEO írja felül őket. -->
     <title>PiacPro – magyar közösségi piactér</title>
     <meta name="description" content="PiacPro – reklámmentes magyar közösségi piactér. Adj el, vegyél, licitálj, keress munkát, találj helyi termelőt a közeledben. Ingyenes hirdetésfeladás." />
-    <meta name="theme-color" content="#f7f1e7" />
+    <meta name="theme-color" content="#5e1220" />
     <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1" />
     <meta name="author" content="PiacPro" />
     <link rel="canonical" href="https://piacpro.hu/" />
@@ -76,7 +84,7 @@
       "@type": "Organization",
       "name": "PiacPro",
       "url": "https://piacpro.hu",
-      "logo": "https://piacpro.hu/favicon.svg",
+      "logo": "https://piacpro.hu/icon-512.png",
       "description": "Reklámmentes magyar közösségi piactér. Hirdetések, aukciók, állások, helyi termelők.",
       "contactPoint": {
         "@type": "ContactPoint",

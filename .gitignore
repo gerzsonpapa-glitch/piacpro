@@ -26,3 +26,14 @@ dist-ssr
 
 # Letölthető archívum ne kerüljön a publikus gyökérbe (forráskód-szivárgás)
 public/*.zip
+
+# Build időben generált ikonok (scripts/generate-icons.mjs)
+public/favicon.ico
+public/favicon-16x16.png
+public/favicon-32x32.png
+public/favicon-48x48.png
+public/favicon-96x96.png
+public/apple-touch-icon.png
+public/icon-192.png
+public/icon-512.png
+public/icon-maskable-512.png
