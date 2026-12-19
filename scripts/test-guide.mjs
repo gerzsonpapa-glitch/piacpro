@@ -1,0 +1,41 @@
+// Képes útmutató regressziós ellenőrzés (2026-12-19 élő hiba alapján):
+// fejléc cím olvashatatlan volt (sötét szöveg sötét alapon), üres keret,
+// mobil fülsor túlcsordult, minden témánál azonos ikonok voltak.
+import assert from 'node:assert';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const page = readFileSync(join(root, 'src/pages/HowItWorksPage.tsx'), 'utf8');
+
+// Kontraszt: saját explicit színek, nincs globális glass/text-zinc réteg
+assert.ok(!/className="[^"]*\bglass\b/.test(page), 'útmutató nem használhat globális glass osztályt');
+assert.ok(!/className="[^"]*text-zinc/.test(page), 'útmutató nem használhat text-zinc színt');
+assert.ok(page.includes("color: '#f7f1e7'"), 'fejléc cím elefántcsont');
+assert.ok(page.includes('rgba(61,17,25,.94)'), 'fejléc sötét bordó fátyol a fotón');
+assert.ok(page.includes('HERO_IMAGE'), 'fejléc valódi fotóval, nem üres keret');
+
+// Mobil fülek: három egyenlő oszlop, rövid felirat, nincs vízszintes túlcsordulás
+assert.ok(page.includes('grid w-full grid-cols-3'), 'fülsor három egyenlő oszlop');
+assert.ok(!page.includes('overflow-x-auto'), 'fülsor nem csordulhat túl mobilon');
+assert.ok(page.includes('TOPIC_SHORT'), 'rövid fülfeliratok mobilra');
+
+// Lépésjelenetek: 15 lépés, mind különböző ikonnal és felirattal
+const sceneIcons = [...page.matchAll(/\{ icon: (\w+), chip:/g)].map((m) => m[1]);
+assert.equal(sceneIcons.length, 15, 'három téma × öt lépés jelenet');
+assert.equal(new Set(sceneIcons).size, 15, 'minden lépés ikonja különböző');
+for (const topic of ['hirdetes', 'allas', 'termelo']) {
+  assert.ok(page.includes(`${topic}: [`), `${topic} jelenetsor megvan`);
+}
+assert.ok(page.includes('StepIllustration'), 'lépésenkénti illusztráció komponens');
+
+// Lebegő gombok ne takarjanak tartalmat
+assert.ok(page.includes('pb-32'), 'alsó térköz a lebegő gomboknak');
+assert.ok(page.includes('max-[767px]:pr-16'), 'mobil jobb térköz a lebegő gomboknak');
+
+// Tartalom változatlanul elérhető: GYIK keresés + kategóriák + linkek
+assert.ok(page.includes('filterFaq'), 'GYIK keresés megmaradt');
+assert.ok(page.includes('/biztonsag') && page.includes('/otletfal'), 'információs linkek megvannak');
+
+console.log('Képes útmutató regresszió: PASS');
