@@ -1,8 +1,13 @@
-import { useState } from 'react';
-import { ShoppingCart, Package, Briefcase, Store, CheckCircle, ArrowRight } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { ShoppingCart, Package, Briefcase, Store, CheckCircle, ArrowRight, Camera } from 'lucide-react';
 import { useRouter } from '../lib/router';
 import { useSEO } from '../lib/seo';
+import { useAuth } from '../contexts/AuthContext';
+import { supabase } from '../lib/supabase';
 import PiacLogo from '../components/PiacLogo';
+import { profileCompleteness } from '../lib/profileCompleteness';
+import { findSettlement, searchSettlements } from '../lib/settlements';
+import { validateImageFile, imageExtension, MB } from '../lib/uploadValidation';
 import {
   setUserIntent,
   completeOnboarding,
@@ -17,11 +22,133 @@ const OPTIONS: { id: UserIntent; label: string; desc: string; icon: typeof Shopp
   { id: 'business', label: 'Vállalkozó vagyok', desc: 'Termelő vagy helyi szolgáltató vagyok', icon: Store },
 ];
 
+type Step = 'loading' | 'acceptance' | 'profile' | 'intent' | 'done';
+
+function isGoogleUser(user: { app_metadata?: Record<string, unknown>; identities?: { provider?: string }[] } | null): boolean {
+  if (!user) return false;
+  const provider = user.app_metadata?.provider;
+  const providers = user.app_metadata?.providers;
+  return provider === 'google'
+    || (Array.isArray(providers) && providers.includes('google'))
+    || (user.identities || []).some((identity) => identity.provider === 'google');
+}
+
 export default function OnboardingPage() {
   const { navigate } = useRouter();
+  const { user, profile, loading: authLoading, refreshProfile } = useAuth();
   useSEO({ title: 'Üdvözöl a PiacPro!', path: '/onboarding' });
+  const [step, setStep] = useState<Step>('loading');
   const [selected, setSelected] = useState<UserIntent | null>(null);
-  const [step, setStep] = useState<'intent' | 'checklist'>('intent');
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [ageConfirmed, setAgeConfirmed] = useState(false);
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const [fullName, setFullName] = useState('');
+  const [username, setUsername] = useState('');
+  const [settlement, setSettlement] = useState('');
+  const [bio, setBio] = useState('');
+  const [avatarUrl, setAvatarUrl] = useState('');
+
+  useEffect(() => {
+    if (authLoading) return;
+    if (!user) { setStep('intent'); return; }
+    let cancelled = false;
+    (async () => {
+      // Elfogadás állapota; SQL előtt a lekérdezés hibázhat, ilyenkor
+      // Google-felhasználónál az elfogadó lépést mutatjuk, mentésnél
+      // pedig érthető hibát adunk, a felület nem törik el.
+      const { data, error: stateError } = await supabase.rpc('get_registration_state');
+      if (cancelled) return;
+      const row = Array.isArray(data) ? data[0] : data;
+      const accepted = !stateError && row?.terms_accepted_at && row?.age_confirmed_at;
+      if (isGoogleUser(user) && !accepted) setStep('acceptance');
+      else setStep('profile');
+    })();
+    return () => { cancelled = true; };
+  }, [authLoading, user]);
+
+  useEffect(() => {
+    if (!profile) return;
+    setFullName(profile.full_name || '');
+    setUsername(profile.username || '');
+    setSettlement(profile.settlement || '');
+    setBio(profile.bio || '');
+    setAvatarUrl(profile.avatar_url || '');
+  }, [profile?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const completeness = useMemo(() => profileCompleteness({
+    full_name: fullName,
+    username,
+    avatar_url: avatarUrl,
+    bio,
+    settlement,
+    location: findSettlement(settlement)?.county || profile?.location || '',
+    phone: profile?.phone,
+    contact_email: profile?.contact_email,
+  }), [fullName, username, avatarUrl, bio, settlement, profile?.location, profile?.phone, profile?.contact_email]);
+
+  const settlementOptions = useMemo(() => searchSettlements(settlement, 8), [settlement]);
+
+  async function saveAcceptance() {
+    setError('');
+    if (!acceptedTerms) { setError('A folytatáshoz el kell fogadnod a Felhasználási szabályzatot, és tudomásul kell venned az Adatvédelmi tájékoztatót.'); return; }
+    if (!ageConfirmed) { setError('A folytatáshoz külön ki kell jelentened, hogy elmúltál 18 éves.'); return; }
+    setSaving(true);
+    const { error: rpcError } = await supabase.rpc('record_registration_acceptance', {
+      p_terms: true,
+      p_privacy: true,
+      p_age_18: true,
+    });
+    setSaving(false);
+    if (rpcError) {
+      setError('Az elfogadás mentése most nem sikerült. Próbáld újra pár perc múlva; addig e-mailes belépéssel is használhatod a PiacPrót.');
+      return;
+    }
+    setStep('profile');
+  }
+
+  async function handleAvatar(file: File | undefined) {
+    if (!file || !user) return;
+    const validationError = validateImageFile(file, { maxSizeBytes: 2 * MB });
+    if (validationError) { setError(validationError); return; }
+    setSaving(true);
+    setError('');
+    const path = `${user.id}/avatar.${imageExtension(file)}`;
+    const { error: uploadError } = await supabase.storage.from('avatars').upload(path, file, { upsert: true });
+    setSaving(false);
+    if (uploadError) { setError('A kép feltöltése nem sikerült, kihagyhatod ezt a lépést.'); return; }
+    const { data } = supabase.storage.from('avatars').getPublicUrl(path);
+    setAvatarUrl(data.publicUrl);
+  }
+
+  async function saveProfileWizard(skip = false) {
+    if (skip || !user) { setStep('intent'); return; }
+    setError('');
+    if (username.trim() && !/^[a-zA-Z0-9_.-]{3,30}$/.test(username.trim())) {
+      setError('A felhasználónév 3–30 karakter lehet: betű, szám, pont, kötőjel vagy aláhúzás.');
+      return;
+    }
+    setSaving(true);
+    const found = findSettlement(settlement);
+    const { error: updateError } = await supabase.from('profiles').update({
+      full_name: fullName.trim() || null,
+      username: username.trim() || null,
+      settlement: settlement.trim() || null,
+      settlement_visible: false,
+      location: found?.county || profile?.location || null,
+      bio: bio.trim() || null,
+      avatar_url: avatarUrl || null,
+      updated_at: new Date().toISOString(),
+    }).eq('id', user.id);
+    setSaving(false);
+    if (updateError) {
+      setError('A profil mentése nem sikerült. Ellenőrizd a felhasználónevet, vagy hagyd ki ezt a lépést.');
+      return;
+    }
+    await refreshProfile();
+    setStep('intent');
+  }
 
   function finish(intent: UserIntent) {
     setUserIntent(intent);
@@ -29,79 +156,180 @@ export default function OnboardingPage() {
     navigate(getIntentPath(intent));
   }
 
-  if (step === 'checklist') {
-    return (
-      <div className="min-h-[70vh] flex items-center justify-center px-4">
-        <div className="w-full max-w-md glass rounded-3xl p-8 space-y-6 text-center">
-          <div className="flex justify-center"><PiacLogo variant="icon" alt="" className="h-14 w-14 rounded-2xl object-cover" /></div>
-          <CheckCircle className="w-12 h-12 text-[#7a1f2b] mx-auto" />
-          <div>
-            <h1 className="text-xl font-bold text-[#211d1a]">Első lépések</h1>
-            <p className="text-sm text-zinc-400 mt-2 leading-relaxed">
-              Nézz körül a hirdetések között, ments el egy kedvencet, vagy adj fel hirdetést.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => selected && finish(selected)}
-            className="w-full py-3 rounded-xl glass-pill-active text-white font-semibold flex items-center justify-center gap-2"
-          >
-            Kezdjük! <ArrowRight className="w-4 h-4" />
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  return (
+  const shell = (children: React.ReactNode) => (
     <div className="min-h-[70vh] flex items-center justify-center px-4 py-10">
       <div className="w-full max-w-lg space-y-6">
         <div className="text-center space-y-2">
           <div className="flex justify-center pb-2"><PiacLogo variant="lockup" className="h-14 w-auto" /></div>
-          <h1 className="text-2xl font-bold text-[#211d1a]">Mi hozott ide?</h1>
-          <p className="text-sm text-zinc-400">Segítünk eligazodni az első lépésekben.</p>
         </div>
-        <div className="grid gap-3">
-          {OPTIONS.map((opt) => {
-            const Icon = opt.icon;
-            const active = selected === opt.id;
-            return (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => setSelected(opt.id)}
-                aria-pressed={active}
-                className={`flex items-start gap-4 p-4 rounded-2xl text-left border transition-all ${
-                  active ? 'border-[#7a1f2b]/40 bg-[#7a1f2b]/10' : 'border-white/8 bg-white/[0.03] hover:border-white/15'
-                }`}
-              >
-                <span className={`w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 ${active ? 'bg-[#7a1f2b]/20' : 'bg-white/5'}`}>
-                  <Icon className={`w-5 h-5 ${active ? 'text-[#7a1f2b]' : 'text-zinc-400'}`} />
-                </span>
-                <span>
-                  <span className="block font-semibold text-zinc-100">{opt.label}</span>
-                  <span className="block text-xs text-zinc-500 mt-0.5">{opt.desc}</span>
-                </span>
-              </button>
-            );
-          })}
-        </div>
-        <button
-          type="button"
-          disabled={!selected}
-          onClick={() => setStep('checklist')}
-          className="w-full py-3.5 rounded-xl font-semibold text-sm glass-pill-active text-white disabled:opacity-40"
-        >
-          Tovább
-        </button>
-        <button
-          type="button"
-          onClick={() => { completeOnboarding(); navigate('/'); }}
-          className="w-full text-center text-xs text-zinc-600 hover:text-zinc-400"
-        >
-          Kihagyom, a főoldalra megyek
-        </button>
+        {children}
       </div>
     </div>
+  );
+
+  if (step === 'loading') {
+    return shell(<p className="text-center text-sm text-[#6b5f52]">Betöltés…</p>);
+  }
+
+  if (step === 'acceptance') {
+    return shell(
+      <div className="space-y-5 rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-6">
+        <div>
+          <h1 className="text-2xl font-bold text-[#211d1a]">Még egy lépés</h1>
+          <p className="mt-1 text-sm text-[#6b5f52]">
+            Google-fiókkal léptél be. A PiacPro használatához fogadd el a szabályzatot,
+            és jelentsd ki, hogy elmúltál 18 éves. Az elfogadás időpontját elmentjük.
+          </p>
+        </div>
+        <label className="flex items-start gap-2.5 text-sm text-[#6b5f52]">
+          <input type="checkbox" checked={acceptedTerms} onChange={(e) => setAcceptedTerms(e.target.checked)}
+            className="mt-0.5 h-5 w-5 shrink-0 accent-[#7a1f2b]" />
+          <span>
+            Elfogadom a{' '}
+            <button type="button" onClick={() => navigate('/rules')} className="font-medium text-[#7a1f2b] hover:underline">Felhasználási szabályzatot</button>
+            {', és tudomásul veszem az '}
+            <button type="button" onClick={() => navigate('/adatvedelem')} className="font-medium text-[#7a1f2b] hover:underline">Adatvédelmi tájékoztatót</button>
+            {'.'}
+          </span>
+        </label>
+        <label className="flex items-start gap-2.5 text-sm text-[#6b5f52]">
+          <input type="checkbox" checked={ageConfirmed} onChange={(e) => setAgeConfirmed(e.target.checked)}
+            className="mt-0.5 h-5 w-5 shrink-0 accent-[#7a1f2b]" />
+          <span>Kijelentem, hogy elmúltam 18 éves. Tudom, hogy 18 év alatt a PiacPro szülői hozzájárulással sem használható.</span>
+        </label>
+        {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+        <button type="button" disabled={saving} onClick={saveAcceptance}
+          className="w-full rounded-xl bg-[#7a1f2b] py-3.5 text-sm font-semibold text-white disabled:opacity-50">
+          {saving ? 'Mentés…' : 'Elfogadom, tovább'}
+        </button>
+      </div>,
+    );
+  }
+
+  if (step === 'profile' && user) {
+    return shell(
+      <div className="space-y-5 rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-6">
+        <div>
+          <h1 className="text-2xl font-bold text-[#211d1a]">Tedd teljessé a profilod</h1>
+          <p className="mt-1 text-sm text-[#6b5f52]">Minden lépés kihagyható, később a profilodban is kitöltheted.</p>
+        </div>
+        <div>
+          <div className="flex items-center justify-between text-sm">
+            <span className="font-medium text-[#4a4239]">Profil teljessége</span>
+            <span className="font-bold text-[#7a1f2b]">{completeness.percent}%</span>
+          </div>
+          <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#efe4cf]" role="progressbar" aria-valuenow={completeness.percent} aria-valuemin={0} aria-valuemax={100}>
+            <div className="h-full rounded-full bg-[#7a1f2b] transition-all" style={{ width: `${completeness.percent}%` }} />
+          </div>
+          {completeness.missing.length > 0 && (
+            <p className="mt-2 text-xs text-[#8a7a68]">Hiányzik még: {completeness.missing.map((item) => item.label.toLowerCase()).join(', ')}.</p>
+          )}
+        </div>
+
+        <label className="flex cursor-pointer items-center gap-4 rounded-2xl border border-[#e3d5bd] p-4">
+          {avatarUrl
+            ? <img src={avatarUrl} alt="" className="h-14 w-14 rounded-2xl object-cover" />
+            : <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#7a1f2b]/10 text-[#7a1f2b]"><Camera className="h-6 w-6" /></span>}
+          <span>
+            <span className="block font-semibold text-[#211d1a]">Profilkép</span>
+            <span className="block text-xs text-[#8a7a68]">Koppints a feltöltéshez, legfeljebb 2 MB.</span>
+          </span>
+          <input type="file" accept="image/*" className="sr-only" onChange={(e) => void handleAvatar(e.target.files?.[0])} />
+        </label>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="block text-sm font-medium text-[#4a4239]">
+            Teljes név
+            <input value={fullName} onChange={(e) => setFullName(e.target.value)} autoComplete="name"
+              className="mt-1.5 w-full rounded-xl border border-[#e3d5bd] bg-white px-4 py-3 text-[#211d1a]" placeholder="Kovács János" />
+          </label>
+          <label className="block text-sm font-medium text-[#4a4239]">
+            Felhasználónév
+            <input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username"
+              className="mt-1.5 w-full rounded-xl border border-[#e3d5bd] bg-white px-4 py-3 text-[#211d1a]" placeholder="janos123" />
+          </label>
+        </div>
+
+        <label className="block text-sm font-medium text-[#4a4239]">
+          Település
+          <input value={settlement} onChange={(e) => setSettlement(e.target.value)} list="onboarding-settlements"
+            className="mt-1.5 w-full rounded-xl border border-[#e3d5bd] bg-white px-4 py-3 text-[#211d1a]" placeholder="Például Kesztölc" />
+          <datalist id="onboarding-settlements">
+            {settlementOptions.map((item) => <option key={item.name} value={item.name} />)}
+          </datalist>
+          <span className="mt-1 block text-xs font-normal text-[#8a7a68]">Csak a település neve kell, pontos cím soha. Alapból nem nyilvános.</span>
+        </label>
+
+        <label className="block text-sm font-medium text-[#4a4239]">
+          Bemutatkozás
+          <textarea value={bio} onChange={(e) => setBio(e.target.value)} rows={3} maxLength={500}
+            className="mt-1.5 w-full rounded-xl border border-[#e3d5bd] bg-white px-4 py-3 text-[#211d1a]"
+            placeholder="Írj egy mondatot arról, mit árulsz vagy keresel." />
+        </label>
+
+        {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+        <button type="button" disabled={saving} onClick={() => void saveProfileWizard(false)}
+          className="w-full rounded-xl bg-[#7a1f2b] py-3.5 text-sm font-semibold text-white disabled:opacity-50">
+          {saving ? 'Mentés…' : 'Mentem és tovább'}
+        </button>
+        <button type="button" onClick={() => void saveProfileWizard(true)}
+          className="w-full text-center text-xs text-[#8a7a68] hover:text-[#7a1f2b]">
+          Kihagyom ezt a lépést
+        </button>
+      </div>,
+    );
+  }
+
+  if (step === 'done') {
+    return shell(
+      <div className="space-y-6 rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-8 text-center">
+        <CheckCircle className="mx-auto h-12 w-12 text-[#7a1f2b]" />
+        <div>
+          <h1 className="text-xl font-bold text-[#211d1a]">Első lépések</h1>
+          <p className="mt-2 text-sm leading-relaxed text-[#6b5f52]">
+            Nézz körül a hirdetések között, ments el egy kedvencet, vagy adj fel hirdetést.
+          </p>
+        </div>
+        <button type="button" onClick={() => selected && finish(selected)}
+          className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#7a1f2b] py-3 font-semibold text-white">
+          Kezdjük! <ArrowRight className="h-4 w-4" />
+        </button>
+      </div>,
+    );
+  }
+
+  return shell(
+    <>
+      <div className="text-center">
+        <h1 className="text-2xl font-bold text-[#211d1a]">Mi hozott ide?</h1>
+        <p className="mt-1 text-sm text-[#6b5f52]">Segítünk eligazodni az első lépésekben.</p>
+      </div>
+      <div className="grid gap-3">
+        {OPTIONS.map((opt) => {
+          const Icon = opt.icon;
+          const active = selected === opt.id;
+          return (
+            <button key={opt.id} type="button" onClick={() => setSelected(opt.id)} aria-pressed={active}
+              className={`flex items-start gap-4 rounded-2xl border p-4 text-left transition ${active ? 'border-[#7a1f2b]/50 bg-[#7a1f2b]/10' : 'border-[#e3d5bd] bg-[#fffdf8] hover:border-[#7a1f2b]/30'}`}>
+              <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${active ? 'bg-[#7a1f2b]/15' : 'bg-[#efe4cf]'}`}>
+                <Icon className={`h-5 w-5 ${active ? 'text-[#7a1f2b]' : 'text-[#8a7a68]'}`} />
+              </span>
+              <span>
+                <span className="block font-semibold text-[#211d1a]">{opt.label}</span>
+                <span className="mt-0.5 block text-xs text-[#8a7a68]">{opt.desc}</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <button type="button" disabled={!selected} onClick={() => setStep('done')}
+        className="w-full rounded-xl bg-[#7a1f2b] py-3.5 text-sm font-semibold text-white disabled:opacity-40">
+        Tovább
+      </button>
+      <button type="button" onClick={() => { completeOnboarding(); navigate('/'); }}
+        className="w-full text-center text-xs text-[#8a7a68] hover:text-[#7a1f2b]">
+        Kihagyom, a főoldalra megyek
+      </button>
+    </>,
   );
 }

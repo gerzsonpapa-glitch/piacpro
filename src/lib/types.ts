@@ -61,6 +61,10 @@ export interface Profile {
   is_producer_approved: boolean;
   ai_access: boolean;
   trust_level: TrustLevel;
+  terms_accepted_at?: string | null;
+  privacy_acknowledged_at?: string | null;
+  age_confirmed_at?: string | null;
+  welcome_email_queued_at?: string | null;
   created_at: string;
   updated_at: string;
 }

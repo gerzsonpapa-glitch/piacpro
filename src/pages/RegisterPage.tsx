@@ -4,6 +4,8 @@ import { useRouter } from '../lib/router';
 import { Mail, Lock, User, Eye, EyeOff, CheckCircle } from 'lucide-react';
 import PiacLogo from '../components/PiacLogo';
 import { logAuthFailure, type AuthFailureReason } from '../lib/authFailureLog';
+import GoogleSignInButton from '../components/GoogleSignInButton';
+import { emailSuggestion, passwordStrength } from '../lib/registration';
 
 export default function RegisterPage() {
   const { signUp, user, loading: authLoading } = useAuth();
@@ -19,6 +21,8 @@ export default function RegisterPage() {
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [ageConfirmed, setAgeConfirmed] = useState(false);
   const [cooldown, setCooldown] = useState(0);
+  const suggestedEmail = emailSuggestion(email);
+  const strength = passwordStrength(password);
   useEffect(() => { if (!cooldown) return; const t = setInterval(() => setCooldown((c) => Math.max(0, c - 1)), 1000); return () => clearInterval(t); }, [cooldown > 0]);
   useEffect(() => { if (!authLoading && user) navigate('/profile'); }, [authLoading, user]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -102,6 +106,10 @@ export default function RegisterPage() {
           <p className="text-[#6b5f52] mt-1">Hozd létre a fiókod</p>
         </div>
 
+        <div className="mb-4 rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-6 pb-2">
+          <GoogleSignInButton label="Regisztráció Google-fiókkal" />
+        </div>
+
         <form onSubmit={handleSubmit} className="space-y-4 rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-6">
           <div>
             <label htmlFor="register-name" className="block text-sm font-medium text-[#4a4239] mb-1.5">Teljes név</label>
@@ -149,6 +157,14 @@ export default function RegisterPage() {
                 placeholder="te@email.hu"
               />
             </div>
+            {suggestedEmail && (
+              <p className="mt-2 text-xs text-[#6b5f52]">
+                Nem erre gondoltál?{' '}
+                <button type="button" onClick={() => setEmail(suggestedEmail)} className="font-semibold text-[#7a1f2b] hover:underline">
+                  {suggestedEmail}
+                </button>
+              </p>
+            )}
           </div>
 
           <div>
@@ -180,9 +196,16 @@ export default function RegisterPage() {
             </div>
           </div>
 
-          <p id="password-hint" className="text-xs text-zinc-500 -mt-2">
-            A jelszó legalább 10 karakter legyen.{password.length > 0 && (password.length >= 10 ? ' ✓ Megfelelő hosszúságú.' : ` Még ${10 - password.length} karakter kell.`)}
-          </p>
+          <div id="password-hint" className="-mt-2 space-y-1.5">
+            <div className="flex gap-1" aria-hidden="true">
+              {[1, 2, 3, 4].map((level) => (
+                <span key={level} className={`h-1.5 flex-1 rounded-full ${strength.score >= level ? 'bg-[#7a1f2b]' : 'bg-[#efe4cf]'}`} />
+              ))}
+            </div>
+            <p className="text-xs text-zinc-500">
+              Jelszó erőssége: <strong>{strength.label}</strong>. {strength.hint}
+            </p>
+          </div>
 
           <div className="flex items-start gap-2.5 text-sm text-[#6b5f52]">
             <input id="register-accept-terms" type="checkbox" required checked={acceptedTerms}

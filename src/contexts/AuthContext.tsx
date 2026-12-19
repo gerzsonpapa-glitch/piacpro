@@ -264,7 +264,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       email: email.trim().toLowerCase(),
       password,
       options: {
-        data: { username, full_name: fullName },
+        data: {
+          username,
+          full_name: fullName,
+          terms_accepted_at: new Date().toISOString(),
+          privacy_acknowledged_at: new Date().toISOString(),
+          age_confirmed_at: new Date().toISOString(),
+        },
         emailRedirectTo: `${window.location.origin}/login`,
       },
     });

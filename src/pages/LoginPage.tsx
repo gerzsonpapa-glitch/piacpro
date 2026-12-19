@@ -6,6 +6,8 @@ import { Mail, Lock, Eye, EyeOff, ArrowLeft, CheckCircle } from 'lucide-react';
 import PiacLogo from '../components/PiacLogo';
 import { translateMessage } from '../lib/hu';
 import { logAuthFailure } from '../lib/authFailureLog';
+import GoogleSignInButton from '../components/GoogleSignInButton';
+import { emailSuggestion } from '../lib/registration';
 
 type View = 'login' | 'forgot' | 'forgot-sent';
 
@@ -20,6 +22,7 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [cooldown, setCooldown] = useState(0);
+  const suggestedEmail = emailSuggestion(email);
   useEffect(() => { if (cooldown <= 0) return; const t = setInterval(() => setCooldown((c) => Math.max(0, c - 1)), 1000); return () => clearInterval(t); }, [cooldown > 0]);
 
   async function handleSubmit(e: React.FormEvent) {
@@ -173,6 +176,10 @@ export default function LoginPage() {
           <p className="text-[#6b5f52] mt-1">Jelentkezz be a fiókodba</p>
         </div>
 
+        <div className="mb-4 rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-6 pb-2">
+          <GoogleSignInButton label="Bejelentkezés Google-fiókkal" />
+        </div>
+
         <form onSubmit={handleSubmit} className="space-y-4 rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-6">
           <div>
             <label htmlFor="login-email" className="block text-sm font-medium text-[#4a4239] mb-1.5">E-mail</label>
@@ -188,6 +195,14 @@ export default function LoginPage() {
                 placeholder="te@email.hu"
               />
             </div>
+            {suggestedEmail && (
+              <p className="mt-2 text-xs text-[#6b5f52]">
+                Nem erre gondoltál?{' '}
+                <button type="button" onClick={() => setEmail(suggestedEmail)} className="font-semibold text-[#7a1f2b] hover:underline">
+                  {suggestedEmail}
+                </button>
+              </p>
+            )}
           </div>
 
           <div>

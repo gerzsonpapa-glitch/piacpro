@@ -44,10 +44,12 @@ export const OPERATOR_FIELDS: LegalField[] = [
 export const LEGAL_CONFIRMATIONS = {
   aiProvider:
     'OpenAI (AI hirdetéssegítő) — csak akkor használjuk, ha te indítod el: a feltöltött kép és a rövid leírás kerül át hozzá javaslatkészítésre (cím, leírás, kategória, ár). Közzététel előtt mindent átnézhetsz és javíthatsz; enélkül az AI nem kapja meg a hirdetésed adatait.',
+  googleProvider:
+    'Google (Google-fiókos belépés) — csak akkor használjuk, ha te választod a Google belépést. A jelszavadat sosem látjuk; a Google a nevedet, e-mail-címedet és profilképedet adja át, ha engedélyezed. Első Google belépéskor nálunk is el kell fogadnod a szabályzatot és a 18 éves korhatárt.',
   systemEmailSender:
-    'Supabase Auth (rendszer-e-mailek) — a regisztráció megerősítéséhez és a jelszó-visszaállításhoz szükséges leveleket a bejelentkezési rendszer küldi. Külön ügyfélszolgálati postafiókunk jelenleg nincs, ezért ezekre a levelekre válaszolva nem tudunk ügyet intézni.',
+    'Resend (rendszer-e-mailek) — a regisztráció megerősítéséhez és a jelszó-visszaállításhoz szükséges leveleket a Resend küldi ertesites@piacpro.hu feladóval, a Supabase Auth rendszerén keresztül. Külön ügyfélszolgálati postafiókunk jelenleg nincs, ezért ezekre a levelekre válaszolva nem tudunk ügyet intézni.',
   notificationSender:
-    'E-mail összefoglaló és push értesítés előkészítés alatt, jelenleg nem aktív: nem küldünk ilyen értesítést, és küldő szolgáltatót sem veszünk igénybe. A tervezett e-mail küldő a Resend, a push értesítés a böngésződ szolgáltatóján (például Apple, Google vagy Mozilla) keresztül érkezne. Bekapcsolás előtt ezt a tájékoztatót frissítjük, és csak külön hozzájárulásoddal küldünk.',
+    'Értesítési e-mail és push előkészítés alatt, a küldő jelenleg nem aktív: az értesítések sorba állhatnak a rendszerben, de e-mailben vagy pushban még nem küldjük ki őket. Bekapcsoláskor a tervezett e-mail küldő a Resend, a push a böngésződ szolgáltatóján (például Apple, Google vagy Mozilla) keresztül érkezne, csak külön hozzájárulásoddal.',
 } as const;
 
 /** Hány jogi pont vár még kitöltésre/megerősítésre (üzemeltető + szolgáltatók). */
@@ -64,6 +66,7 @@ export const DATA_PROCESSORS: string[] = [
   'Rackhost — a piacpro.hu domain és a DNS szolgáltatója; felhasználói tartalmat nem tárol.',
   LEGAL_CONFIRMATIONS.aiProvider,
   'Google Fonts — a betűtípust a Google Fonts szolgáltatásból töltjük be, ezért a böngésződ közvetlenül a Google-től kéri le; az IP-címed technikailag látható számára.',
+  LEGAL_CONFIRMATIONS.googleProvider,
   LEGAL_CONFIRMATIONS.systemEmailSender,
   LEGAL_CONFIRMATIONS.notificationSender,
 ];
