@@ -3284,7 +3284,7 @@ check('mobil regresszió: egysoros nav, render thumbnail, képfallback és töm�
   assert.ok(utils.includes("/storage/v1/render/image/public/"), 'thumbnail render végpont');
   assert.ok(utils.includes("/storage/v1/render/image/sign/"));
   const card = readFileSync(join(root, 'src/components/ListingCard.tsx'), 'utf8');
-  assert.ok(card.includes('useOriginal') && card.includes('100vw'));
+  assert.ok(card.includes('advanceImageStage') && card.includes('100vw'));
   for (const f of ['src/pages/CreateListingPage.tsx','src/pages/EditListingPage.tsx','src/pages/CreateAuctionPage.tsx']) {
     assert.ok(readFileSync(join(root, f), 'utf8').includes('compressListingImage'), f);
   }
@@ -3306,3 +3306,23 @@ check('üres oldal védelem: boot watchdog, placeholder, assets nem kap HTML-t',
   assert.ok(vercel.includes('"/boot.js"'));
 });
 console.log(`\n${passed} teszt rendben (üres oldal védelemmel).`);
+
+check('kártyakép időszakos placeholder: időkorlátos fallback, complete-ellenőrzés, preconnect', () => {
+  const card = readFileSync(join(root, 'src/components/ListingCard.tsx'), 'utf8');
+  // Hideg render-transform nem ragaszthatja be a placeholdert:
+  // hiba és időkorlát is lépcsőt vált (thumbnail -> kisebb render -> eredeti).
+  assert.ok(card.includes('imageStage') && card.includes('advanceImageStage'));
+  assert.ok(card.includes('setTimeout(advanceImageStage, priority ? 4000 : 6000)'), 'időkorlátos fallback');
+  assert.ok(card.includes('onError={advanceImageStage}'), 'hiba esetén is lépcsőváltás');
+  assert.ok(card.includes('getOptimizedImageUrl(imageUrl, 400)'), 'kisebb render köztes lépcső');
+  // Cache-elt kép elmaradt load eseménye sem hagyhat placeholdert.
+  assert.ok(card.includes('node.complete') && card.includes('node.naturalWidth > 0'), 'complete/naturalWidth ellenőrzés');
+  // Lazy kártyánál az időkorlát csak láthatóságtól indul.
+  assert.ok(card.includes('IntersectionObserver') && card.includes('imageVisible'));
+  // Kártyára elég 480/720 srcSet, 1200-as hideg transform nem kell.
+  assert.ok(card.includes('getImageSrcSet(imageUrl,[480,720])'));
+  assert.ok(!card.includes('[480,800,1200]'));
+  const index = readFileSync(join(root, 'index.html'), 'utf8');
+  assert.ok(index.includes('rel="preconnect" href="https://yvlaygufbdtvxvpqchon.supabase.co"'), 'Supabase preconnect');
+});
+console.log(`\n${passed} teszt rendben (kártyakép fallbackkal).`);

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Heart, MapPin, Gavel, Eye } from 'lucide-react';
 import { useRouter } from '../lib/router';
 import { formatPrice, formatRelativeTime, getImageSrcSet, getOptimizedImageUrl } from '../lib/utils';
@@ -17,7 +17,7 @@ const statusLabel: Record<string, { text: string; cls: string }> = {
 export default function ListingCard({ listing, priority = false, distanceKm }: { listing: Listing; priority?: boolean; distanceKm?: number }) {
   const { navigate } = useRouter();
   const imageUrl = listing.images?.[0] || '';
-  const optimizedUrl = getOptimizedImageUrl(imageUrl, 800);
+  const optimizedUrl = getOptimizedImageUrl(imageUrl, 720);
   const resolution = communityResolutionLabel(listing);
   const status = listing.status !== 'active'
     ? (resolution ? { text: resolution, cls: 'bg-[#7a1f2b] text-white border-[#7a1f2b]' } : statusLabel[listing.status])
@@ -31,8 +31,51 @@ export default function ListingCard({ listing, priority = false, distanceKm }: {
   const priceText = isAuction ? formatPrice(displayPrice) : communityPriceLabel(listing.listing_type, displayPrice, formatPrice);
   const [imageLoaded, setImageLoaded] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
-  const [useOriginal, setUseOriginal] = useState(false);
-  useEffect(() => { setImageLoaded(false); setImageFailed(false); setUseOriginal(false); }, [optimizedUrl]);
+  // Képbetöltési lépcsők: 0 = render thumbnail (srcSet), 1 = kisebb render,
+  // 2 = eredeti fájl. Hideg Supabase render-transform első kérésre lassú
+  // lehet (>20 mp placeholder volt reload után, második reloadra cache-ből
+  // azonnal jött), ezért hiba VAGY időkorlát esetén lépcsőt váltunk, a
+  // placeholder nem ragadhat be.
+  const [imageStage, setImageStage] = useState(0);
+  const [imageVisible, setImageVisible] = useState(priority);
+  const imageBoxRef = useRef<HTMLDivElement | null>(null);
+  const imageStageRef = useRef(0);
+  useEffect(() => { setImageLoaded(false); setImageFailed(false); imageStageRef.current = 0; setImageStage(0); }, [imageUrl]);
+  const advanceImageStage = useCallback(() => {
+    if (imageStageRef.current >= 2) { setImageFailed(true); return; }
+    imageStageRef.current += 1;
+    setImageLoaded(false);
+    setImageStage(imageStageRef.current);
+  }, []);
+  // Lazy képeknél az időkorlát csak akkor induljon, amikor a kártya
+  // tényleg látszik, különben a képernyő alatti kártyák feleslegesen
+  // eredetire váltanának, mielőtt a böngésző elkezdené tölteni őket.
+  useEffect(() => {
+    if (priority || imageVisible) return;
+    const node = imageBoxRef.current;
+    if (!node || typeof IntersectionObserver === 'undefined') { setImageVisible(true); return; }
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) { setImageVisible(true); observer.disconnect(); }
+    }, { rootMargin: '200px' });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [priority, imageVisible]);
+  useEffect(() => {
+    // Eredeti fájlnál nincs időkorlát: az progresszíven látszik töltés
+    // közben is, nem szabad placeholderre visszaváltani miatta.
+    if (!imageUrl || imageLoaded || imageFailed || !imageVisible || imageStage >= 2) return;
+    const timer = window.setTimeout(advanceImageStage, priority ? 4000 : 6000);
+    return () => window.clearTimeout(timer);
+  }, [imageUrl, imageLoaded, imageFailed, imageVisible, imageStage, priority, advanceImageStage]);
+  // Cache-elt képnél a load esemény elmaradhat, mielőtt a React handler
+  // rákerülne; a complete/naturalWidth ellenőrzés ilyenkor is feloldja
+  // a placeholdert.
+  const imageRef = useCallback((node: HTMLImageElement | null) => {
+    if (!node || !node.complete) return;
+    if (node.naturalWidth > 0) setImageLoaded(true);
+    else if (node.src) advanceImageStage();
+  }, [advanceImageStage]);
+  const imageSrc = imageStage >= 2 ? imageUrl : imageStage === 1 ? getOptimizedImageUrl(imageUrl, 400) : optimizedUrl;
 
   return (
     <button
@@ -48,7 +91,7 @@ export default function ListingCard({ listing, priority = false, distanceKm }: {
         transition: 'border-color 0.15s ease, box-shadow 0.15s ease',
       }}
     >
-      <div className="relative aspect-[16/10] overflow-hidden" style={{ background: '#f3e7cf' }}>
+      <div ref={imageBoxRef} className="relative aspect-[16/10] overflow-hidden" style={{ background: '#f3e7cf' }}>
         {imageUrl && !imageFailed ? (
           <>
             {!imageLoaded && (
@@ -58,14 +101,14 @@ export default function ListingCard({ listing, priority = false, distanceKm }: {
                 </svg>
               </div>
             )}
-            <img src={useOriginal ? imageUrl : optimizedUrl} srcSet={useOriginal ? undefined : getImageSrcSet(imageUrl,[480,800,1200])} alt="" aria-hidden="true" width={640} height={400}
+            <img key={`${imageStage}-${imageSrc}`} ref={imageRef} src={imageSrc} srcSet={imageStage === 0 ? getImageSrcSet(imageUrl,[480,720]) : undefined} alt="" aria-hidden="true" width={640} height={400}
               loading={priority ? 'eager' : 'lazy'}
               decoding="async"
               fetchPriority={priority ? 'high' : 'low'}
               sizes="(max-width: 640px) 100vw, (max-width: 1024px) 33vw, 25vw"
               onLoad={() => setImageLoaded(true)}
-              onError={() => { if (!useOriginal && optimizedUrl !== imageUrl) setUseOriginal(true); else setImageFailed(true); }}
-              className={`absolute inset-0 block h-full w-full object-cover transition-opacity duration-150 ${imageLoaded ? (status ? 'opacity-55 grayscale-[50%]' : 'opacity-100') : 'opacity-0'}`} />
+              onError={advanceImageStage}
+              className={`absolute inset-0 block h-full w-full object-cover transition-opacity duration-150 ${imageLoaded || imageStage >= 2 ? (status ? 'opacity-55 grayscale-[50%]' : 'opacity-100') : 'opacity-0'}`} />
           </>
         ) : (
           <div className="w-full h-full flex items-center justify-center">
