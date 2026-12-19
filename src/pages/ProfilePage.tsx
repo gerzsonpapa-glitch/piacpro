@@ -1281,7 +1281,7 @@ export default function ProfilePage() {
                         ? 'korlátlan (admin/tulajdonos)'
                         : aiQuotaForProfile(profile).eligible
                           ? `heti ${aiQuotaForProfile(profile).quota} alkalom a rangoddal`
-                          : 'Újonc ranggal még nem érhető el, Megbízható eladó rangtól heti 1 alkalom jár'}.
+                          : 'Újoncként egy ingyen AI próba jár az első hirdetésre, utána Megbízható eladó rangtól heti 1 alkalom'}.
                       {' '}{aiQuotaTableText()}
                     </p>
                   )}

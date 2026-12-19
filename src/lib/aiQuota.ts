@@ -3,7 +3,8 @@ import { RANK_LEVELS, resolveRank, type RankInfo, type RankProfileLike } from '.
 /**
  * AI hirdetéskitöltés heti kerete rang szerint (Vörös döntése, 2026-12-19).
  * A régi 90 napos fiókkor-szabály megszűnt.
- *   Újonc: nincs · Megbízható: heti 1 · Profi: heti 10
+ *   Újonc: egy ingyen próba az első hirdetésre, utána rangkeret
+ *   Megbízható: heti 1 · Profi: heti 10
  *   Kiemelt / PiacPro Partner: heti 30 · Admin/tulajdonos: korlátlan
  * A számlálás gördülő 7 napos ablakban történik, szerveroldalon
  * (ai-listing-assistant Edge Function + ai_usage tábla).
@@ -37,6 +38,6 @@ export function aiQuotaForProfile(profile: AiQuotaProfileLike | null | undefined
 export function aiQuotaTableText(): string {
   return RANK_LEVELS.map((r) => {
     const q = AI_WEEKLY_QUOTA[r.level];
-    return `${r.title}: ${q === 0 ? 'nincs AI kitöltés' : `heti ${q}`}`;
+    return `${r.title}: ${q === 0 ? 'egy ingyen AI próba, utána rangkeret' : `heti ${q}`}`;
   }).join(' · ') + ' · Admin/tulajdonos: korlátlan';
 }

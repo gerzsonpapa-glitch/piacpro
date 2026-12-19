@@ -32,7 +32,7 @@ function originAllowed(req: Request) {
   return !origin || ALLOWED_ORIGINS.has(origin);
 }
 const hits = new Map<string, number[]>();
-// AI heti keret rang szerint (2026-12-19): Újonc 0, Megbízható 1, Profi 10,
+// AI heti keret rang szerint (2026-12-19): Újonc egy ingyen próba, Megbízható 1, Profi 10,
 // Kiemelt/Partner 30, admin/tulajdonos korlátlan. 90 napos szabály megszűnt.
 const AI_WEEKLY_QUOTA: Record<number, number> = { 1: 0, 2: 1, 3: 10, 4: 30, 5: 30 };
 const RANK_TITLES: Record<number, string> = { 1: "Újonc", 2: "Megbízható eladó", 3: "Profi eladó", 4: "Kiemelt eladó", 5: "PiacPro Partner" };
@@ -46,7 +46,7 @@ function deriveRankLevel(p: { total_sales?: number; total_reviews?: number; posi
   if (sales >= 5 && reviews >= 5) return 2;
   return 1;
 }
-interface AiGate { ok: boolean; status: number; error?: string; userId?: string; usageId?: string; quota?: number | null; used?: number; rankTitle?: string }
+interface AiGate { ok: boolean; status: number; error?: string; userId?: string; usageId?: string; quota?: number | null; used?: number; rankTitle?: string; trial?: boolean }
 async function requireUser(req: Request): Promise<AiGate> {
   const auth = req.headers.get("Authorization") ?? "";
   if (!auth.startsWith("Bearer ") || auth.length < 40) return { ok: false, status: 401, error: "Bejelentkezés szükséges az AI használatához." };
@@ -73,10 +73,24 @@ async function requireUser(req: Request): Promise<AiGate> {
   if (unlimited) return { ok: true, status: 200, userId: user.id, quota: null, used: 0, rankTitle };
   const quota = AI_WEEKLY_QUOTA[rankLevel] ?? 0;
   if (quota <= 0) {
-    return { ok: false, status: 403, quota, used: 0, rankTitle, error: `Az AI kitöltés ${rankTitle} ranggal még nem érhető el. Megbízható eladó rangtól (5 sikeres eladás és 5 értékelés) heti 1, Profi eladótól heti 10 alkalommal használható.` };
+    // Újonc egy ingyen AI próba az első hirdetésre, fiókonként egyszer.
+    // A részleges egyedi index (ai_usage_one_trial_idx) szerveroldalon
+    // zárja ki a második próbát párhuzamos kérésnél is.
+    const trialRes = await fetch(`${url}/rest/v1/ai_usage`, {
+      method: "POST",
+      headers: { ...svc, "Content-Type": "application/json", Prefer: "return=representation" },
+      body: JSON.stringify({ user_id: user.id, kind: "trial" }),
+    });
+    if (!trialRes.ok) {
+      return { ok: false, status: 403, quota, used: 0, rankTitle, error: `Az ingyen AI próbádat már felhasználtad. ${rankTitle} rang után Megbízható eladó rangtól (5 sikeres eladás és 5 értékelés) heti 1, Profi eladótól heti 10 alkalommal használható az AI kitöltés.` };
+    }
+    const trialRows = await trialRes.json().catch(() => []);
+    const trialId = Array.isArray(trialRows) ? trialRows[0]?.id : undefined;
+    if (!trialId) return { ok: false, status: 503, error: "Az AI próba rögzítése most nem sikerült. Próbáld újra később." };
+    return { ok: true, status: 200, userId: user.id, usageId: trialId, quota: 0, used: 1, rankTitle, trial: true };
   }
   const since = new Date(now - 7 * 86_400_000).toISOString();
-  const countRes = await fetch(`${url}/rest/v1/ai_usage?user_id=eq.${encodeURIComponent(user.id)}&created_at=gte.${encodeURIComponent(since)}&select=id`, { headers: { ...svc, Prefer: "count=exact" } });
+  const countRes = await fetch(`${url}/rest/v1/ai_usage?user_id=eq.${encodeURIComponent(user.id)}&kind=eq.quota&created_at=gte.${encodeURIComponent(since)}&select=id`, { headers: { ...svc, Prefer: "count=exact" } });
   if (!countRes.ok) return { ok: false, status: 503, error: "Az AI keret ellenőrzése most nem sikerült. Próbáld újra később." };
   const usedRows = await countRes.json().catch(() => []);
   const used = Array.isArray(usedRows) ? usedRows.length : 0;
@@ -86,7 +100,7 @@ async function requireUser(req: Request): Promise<AiGate> {
   const insRes = await fetch(`${url}/rest/v1/ai_usage`, {
     method: "POST",
     headers: { ...svc, "Content-Type": "application/json", Prefer: "return=representation" },
-    body: JSON.stringify({ user_id: user.id }),
+    body: JSON.stringify({ user_id: user.id, kind: "quota" }),
   });
   if (!insRes.ok) return { ok: false, status: 503, error: "Az AI keret rögzítése most nem sikerült. Próbáld újra később." };
   const insRows = await insRes.json().catch(() => []);
@@ -120,6 +134,7 @@ Deno.serve(async (req: Request) => {
     }
     const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
     if (!OPENAI_API_KEY) {
+      await refundUsage(authCheck.usageId);
       return new Response(
         JSON.stringify({ error: "Az AI szolgáltatás jelenleg nem elérhető." }),
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -128,6 +143,7 @@ Deno.serve(async (req: Request) => {
 
     const body = (await req.json().catch(() => null)) as RequestBody | null;
     if (!body || typeof body !== "object") {
+      await refundUsage(authCheck.usageId);
       return new Response(JSON.stringify({ error: "Érvénytelen kérés." }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
     const userText = typeof body.userText === "string" ? body.userText.trim().slice(0, 2000) : "";
@@ -261,7 +277,7 @@ Válaszolj KIZÁRÓLAG valid JSON-ban, így:
       scamRisk: ["low", "medium", "high"].includes(result.scamRisk ?? "") ? result.scamRisk : undefined,
       scamReasons: Array.isArray(result.scamReasons) ? result.scamReasons.filter((x) => typeof x === "string").slice(0, 8).map((x) => x.slice(0, 200)) : undefined,
     };
-    return new Response(JSON.stringify({ data: clean, aiQuota: { rankTitle: authCheck.rankTitle, quota: authCheck.quota ?? null, used: authCheck.used ?? 0, remaining: authCheck.quota == null ? null : Math.max(0, authCheck.quota - (authCheck.used ?? 0)) } }), {
+    return new Response(JSON.stringify({ data: clean, aiQuota: { rankTitle: authCheck.rankTitle, quota: authCheck.quota ?? null, used: authCheck.used ?? 0, trial: authCheck.trial === true, remaining: authCheck.trial ? 0 : authCheck.quota == null ? null : Math.max(0, authCheck.quota - (authCheck.used ?? 0)) } }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
 

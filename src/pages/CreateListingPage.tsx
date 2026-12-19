@@ -10,7 +10,7 @@ import { HUNGARIAN_COUNTIES } from '../lib/utils';
 import {
   Upload, X, MapPin, Tag, FileText, ImagePlus, Phone, Mail,
   Truck, Package, Handshake, Video, Play, Shield,
-  Image as Gift, Sparkles, Lock
+  Image as Gift, Sparkles, Lock, ChevronLeft, ChevronRight, Star
 } from 'lucide-react';
 import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
 import { markChecklistItem } from '../lib/userOnboarding';
@@ -26,6 +26,11 @@ import { canModerate } from '../lib/roles';
 import { logFailedOperation } from '../lib/siteErrorLog';
 import { aiQuotaForProfile, aiQuotaTableText } from '../lib/aiQuota';
 import { nextRankHint } from '../lib/rank';
+import {
+  clearLocalDraft, draftFromPayload, draftHasContent, draftPayload,
+  loadLocalDraft, saveLocalDraft, type ListingDraft,
+} from '../lib/listingDraft';
+import { formatHuf, priceBand, priceTip, titleTips } from '../lib/listingHints';
 
 const DELIVERY_OPTIONS = [
   {
@@ -80,15 +85,20 @@ export default function CreateListingPage() {
   }, [search]);
 
   const aiQuota = aiQuotaForProfile(profile);
-  const aiEligible = aiQuota.eligible;
   const [aiUsedWeek, setAiUsedWeek] = useState<number | null>(null);
+  // Újonc egy ingyen AI próba: null = még ellenőrizzük, szerver dönt végleg.
+  const [aiTrialAvailable, setAiTrialAvailable] = useState<boolean | null>(null);
+  const aiEligible = aiQuota.eligible || aiTrialAvailable !== false;
   useEffect(() => {
     if (!user || aiQuota.unlimited) { setAiUsedWeek(null); return; }
     let cancelled = false;
     const since = new Date(Date.now() - 7 * 86400000).toISOString();
     supabase.from('ai_usage').select('id', { count: 'exact', head: true })
-      .eq('user_id', user.id).gte('created_at', since)
+      .eq('user_id', user.id).eq('kind', 'quota').gte('created_at', since)
       .then(({ count, error }) => { if (!cancelled) setAiUsedWeek(error ? null : (count ?? 0)); });
+    supabase.from('ai_usage').select('id', { count: 'exact', head: true })
+      .eq('user_id', user.id).eq('kind', 'trial')
+      .then(({ count, error }) => { if (!cancelled) setAiTrialAvailable(error ? null : (count ?? 0) === 0); });
     return () => { cancelled = true; };
   }, [user, aiQuota.unlimited]);
 
@@ -123,6 +133,11 @@ export default function CreateListingPage() {
   const [submitError, setSubmitError] = useState('');
   // Ugyanaz az azonosító újraküldésnél is: nem keletkezik duplikátum.
   const publishIdRef = useRef(newListingId());
+  const [draftOffer, setDraftOffer] = useState<ListingDraft | null>(null);
+  const [draftReady, setDraftReady] = useState(false);
+  const [draftSavedAt, setDraftSavedAt] = useState<string | null>(null);
+  const [similarPrices, setSimilarPrices] = useState<number[]>([]);
+  const dragImageRef = useRef<number | null>(null);
 
   useEffect(() => { void fetchCategories(); }, []);
   useEffect(() => {
@@ -133,6 +148,77 @@ export default function CreateListingPage() {
   // A gyanús tartalom megerősítése csak az ellenőrzött szövegre érvényes.
   useEffect(() => { if (listingType !== 'regular') setMode('manual'); }, [listingType]);
   useEffect(() => { setScamConfirmed(false); setRisk(null); setScamWarning([]); }, [title, description, price, listingType, imageUrls.length]);
+
+  // Automatikus piszkozat: helyben és bejelentkezve szerveren is.
+  // Elérhetőség és kép-base64 nem kerül bele.
+  useEffect(() => {
+    if (!user || draftReady) return;
+    let cancelled = false;
+    (async () => {
+      const local = loadLocalDraft(user.id);
+      let server: ListingDraft | null = null;
+      const { data } = await supabase.from('listing_drafts')
+        .select('payload,updated_at').eq('user_id', user.id).maybeSingle();
+      if (data) server = draftFromPayload(data.payload, data.updated_at);
+      if (cancelled) return;
+      const newest = [local, server].filter(Boolean)
+        .sort((a, b) => String(b!.savedAt).localeCompare(String(a!.savedAt)))[0] ?? null;
+      if (newest && draftHasContent(newest)) setDraftOffer(newest);
+      else setDraftReady(true);
+    })();
+    return () => { cancelled = true; };
+  }, [user, draftReady]);
+
+  useEffect(() => {
+    if (!user || !draftReady) return;
+    const draft: ListingDraft = {
+      savedAt: new Date().toISOString(), listingType, title, description, price,
+      categoryId, condition, locationCounty, locationCity, imageUrls, videoUrl,
+      negotiable, selectedDelivery, aiShortText,
+    };
+    if (!draftHasContent(draft)) return;
+    const timer = setTimeout(() => {
+      saveLocalDraft(user.id, draft);
+      setDraftSavedAt(draft.savedAt);
+      void supabase.from('listing_drafts')
+        .upsert({ user_id: user.id, payload: draftPayload(draft), updated_at: draft.savedAt })
+        .then(() => undefined, () => undefined);
+    }, 800);
+    return () => clearTimeout(timer);
+  }, [user, draftReady, listingType, title, description, price, categoryId, condition,
+    locationCounty, locationCity, imageUrls, videoUrl, negotiable, selectedDelivery, aiShortText]);
+
+  function applyDraft(draft: ListingDraft) {
+    setListingType(draft.listingType); setTitle(draft.title);
+    setDescription(draft.description); setPrice(draft.price);
+    setCategoryId(draft.categoryId); setCondition(draft.condition);
+    setLocationCounty(draft.locationCounty); setLocationCity(draft.locationCity);
+    setImageUrls(draft.imageUrls); setVideoUrl(draft.videoUrl);
+    setNegotiable(draft.negotiable); setSelectedDelivery(draft.selectedDelivery.length ? draft.selectedDelivery : ['personal']);
+    setAiShortText(draft.aiShortText);
+    setDraftOffer(null); setDraftReady(true);
+    showToast('success', 'Piszkozat betöltve', 'Folytathatod, ahol abbahagytad. Az elérhetőséget biztonságból nem mentettük.');
+  }
+
+  async function discardDraft() {
+    if (user) {
+      clearLocalDraft(user.id);
+      await supabase.from('listing_drafts').delete().eq('user_id', user.id);
+    }
+    setDraftOffer(null); setDraftReady(true);
+  }
+
+  // Hasonló hirdetések ársávja valós adatból, ugyanabból a kategóriából.
+  useEffect(() => {
+    if (!categoryId) { setSimilarPrices([]); return; }
+    let cancelled = false;
+    supabase.from('listings').select('price')
+      .eq('category_id', categoryId).eq('status', 'active').gt('price', 0).limit(100)
+      .then(({ data, error }) => {
+        if (!cancelled) setSimilarPrices(error || !data ? [] : data.map((r) => Number(r.price)));
+      });
+    return () => { cancelled = true; };
+  }, [categoryId]);
 
 
   async function fetchCategories() {
@@ -188,6 +274,18 @@ export default function CreateListingPage() {
   function removeImage(index: number) {
     setImageUrls((prev) => prev.filter((_, i) => i !== index));
     setAiImageBase64((prev) => prev.filter((_, i) => i !== index));
+  }
+
+  function moveImage(from: number, to: number) {
+    if (to < 0 || to >= imageUrls.length || from === to) return;
+    const reorder = <T,>(arr: T[]): T[] => {
+      const next = [...arr];
+      const [item] = next.splice(from, 1);
+      next.splice(to, 0, item);
+      return next;
+    };
+    setImageUrls((prev) => reorder(prev));
+    setAiImageBase64((prev) => (prev.length === imageUrls.length ? reorder(prev) : prev));
   }
 
   async function handleVideoUpload(e: React.ChangeEvent<HTMLInputElement>) {
@@ -303,7 +401,8 @@ export default function CreateListingPage() {
       const settlementHint = ['Kesztölc','Esztergom','Dorog','Budapest'].find((n) => hint.includes(n.toLowerCase()));
       if (settlementHint && !locationCity.trim()) { setLocationCity(settlementHint); if (!locationCounty) setLocationCounty(settlementHint === 'Budapest' ? 'Budapest' : 'Komárom-Esztergom'); }
       setAiDone(true);
-      setAiUsedWeek((v) => (v == null ? v : v + 1));
+      if (json.aiQuota?.trial) setAiTrialAvailable(false);
+      else setAiUsedWeek((v) => (v == null ? v : v + 1));
       showToast('success', 'Kész, kitöltöttem a hirdetést', 'Nézd át a címet, leírást és árat, javítsd, ha kell, utána közzéteheted.');
     } catch {
       setAiError('Hálózati hiba történt a generálás közben. Ellenőrizd a netet, és próbáld újra.');
@@ -407,6 +506,8 @@ export default function CreateListingPage() {
         setSubmitError(text);
         showToast('error', 'Nem sikerült közzétenni', text);
       } else {
+        clearLocalDraft(user.id);
+        void supabase.from('listing_drafts').delete().eq('user_id', user.id);
         markChecklistItem('createdListing');
         if (assessed?.holdForReview) {
           showToast('success', 'Hirdetés ellenőrzésre küldve', 'A rendszer gyanús jeleket talált, ezért a hirdetés csak jóváhagyás után jelenik meg nyilvánosan. A profilodban látod az állapotát.');
@@ -431,6 +532,23 @@ export default function CreateListingPage() {
   return (
     <div className="max-w-2xl mx-auto space-y-5">
       <WorldZonePageHeader zoneId="marketplace" title="Új hirdetés" subtitle="Add fel a hirdetésedet a PiacPróra" showLiveCount={false} compact />
+
+      {draftOffer && (
+        <div className="rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3" style={{ background: '#f7f1e7', border: '1px solid #e3d5bd' }}>
+          <p className="text-sm text-[#211d1a]">
+            <strong>Félbehagytál egy hirdetést</strong>
+            {draftOffer.title ? <>: „{draftOffer.title}”</> : null}
+            <span className="block text-xs text-[#6b5f52]">Automatikusan mentettük {new Date(draftOffer.savedAt).toLocaleString('hu-HU')} időpontban. Folytatod?</span>
+          </p>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => applyDraft(draftOffer)} className="min-h-[44px] px-4 rounded-xl bg-[#7a1f2b] text-white text-sm font-semibold">Folytatom</button>
+            <button type="button" onClick={() => void discardDraft()} className="min-h-[44px] px-4 rounded-xl glass-pill text-sm font-semibold">Eldobom</button>
+          </div>
+        </div>
+      )}
+      {!draftOffer && draftSavedAt && (
+        <p className="text-xs text-[#6b5f52]" role="status">Piszkozat automatikusan mentve {new Date(draftSavedAt).toLocaleTimeString('hu-HU')}. Közzététel után törlődik.</p>
+      )}
 
       {/* Mode toggle: AI kitöltés csak eladó termékhirdetéshez */}
       {listingType === 'regular' && (<div className="glass rounded-2xl p-1.5 flex gap-1.5 mb-6">
@@ -461,16 +579,16 @@ export default function CreateListingPage() {
       </div>)}
 
       {/* AI locked panel */}
-      {listingType === 'regular' && mode === 'ai' && !aiEligible && (
+      {listingType === 'regular' && mode === 'ai' && !aiQuota.eligible && aiTrialAvailable === false && (
         <div className="glass rounded-2xl p-6 mb-6 text-center space-y-4">
           <div className="w-12 h-12 bg-amber-500/10 border border-[#e3d5bd] rounded-2xl flex items-center justify-center mx-auto">
             <Lock className="w-6 h-6 text-[#7a1f2b]" />
           </div>
           <div>
-            <p className="text-zinc-100 font-semibold text-sm">Az AI kitöltés a rangoddal még nem érhető el</p>
+            <p className="text-zinc-100 font-semibold text-sm">Az ingyen AI próbádat már felhasználtad</p>
             <p className="text-zinc-500 text-xs mt-1">
-              Jelenlegi rangod: <strong>{aiQuota.rank.title}</strong>. Az AI kitöltés Megbízható eladó
-              rangtól jár (5 sikeres eladás és 5 értékelés), heti 1 alkalommal.
+              Jelenlegi rangod: <strong>{aiQuota.rank.title}</strong>. Újoncként egy ingyen AI próba jár az első
+              hirdetésre, utána Megbízható eladó rangtól (5 sikeres eladás és 5 értékelés) heti 1 alkalom.
             </p>
           </div>
           <div className="px-4 py-3 bg-[#f7f1e7] border border-[#e3d5bd] rounded-xl text-sm" style={{ color: '#5c554d' }}>
@@ -482,7 +600,7 @@ export default function CreateListingPage() {
 
 
       {/* AI-generálás: egy kép + rövid leírás, a többit kitölti */}
-      {listingType === 'regular' && mode === 'ai' && aiEligible && (
+      {listingType === 'regular' && mode === 'ai' && (aiQuota.eligible || aiTrialAvailable !== false) && (
         <div className="rounded-3xl p-6 mb-6 space-y-4" style={{ background: '#fffaf0', border: '1px solid #e3d5bd' }}>
           <div>
             <p className="font-semibold text-base" style={{ color: '#211d1a', fontFamily: "Georgia, 'Times New Roman', serif" }}>
@@ -496,7 +614,9 @@ export default function CreateListingPage() {
             <p className="text-sm px-4 py-3 rounded-xl" style={{ background: '#f7f1e7', border: '1px solid #e3d5bd', color: '#5c554d' }}>
               {aiQuota.unlimited
                 ? <>Rangod: <strong>{aiQuota.rank.title}</strong> · AI kereted: <strong>korlátlan</strong> (admin/tulajdonos).</>
-                : <>Rangod: <strong>{aiQuota.rank.title}</strong> · Heti AI kereted: <strong>{aiQuota.quota}</strong>
+                : !aiQuota.eligible
+                  ? <>Rangod: <strong>{aiQuota.rank.title}</strong> · <strong>Egy ingyen AI próbád van</strong> az első hirdetésedre. Utána rangkeret jár: Megbízható eladótól heti 1.</>
+                  : <>Rangod: <strong>{aiQuota.rank.title}</strong> · Heti AI kereted: <strong>{aiQuota.quota}</strong>
                     {aiUsedWeek != null && <> · Felhasználva az elmúlt 7 napban: <strong>{aiUsedWeek}</strong> · Maradék: <strong>{Math.max(0, (aiQuota.quota ?? 0) - aiUsedWeek)}</strong></>}
                   </>}
               <span className="block text-xs mt-1">{aiQuotaTableText()}</span>
@@ -573,18 +693,37 @@ export default function CreateListingPage() {
           </label>
           <div className="grid grid-cols-4 gap-3">
             {imageUrls.map((url, i) => (
-              <div key={i} className="relative aspect-square rounded-2xl overflow-hidden glass-bubble">
-                <img src={url} alt="" className="w-full h-full object-cover" />
+              <div key={`${url}-${i}`} draggable
+                onDragStart={() => { dragImageRef.current = i; }}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={() => { if (dragImageRef.current != null) moveImage(dragImageRef.current, i); dragImageRef.current = null; }}
+                className="relative aspect-square rounded-2xl overflow-hidden glass-bubble">
+                <img src={url} alt={`${i + 1}. kép${i === 0 ? ' (borítókép)' : ''}`} className="w-full h-full object-cover" />
                 <button type="button" aria-label={`${i + 1}. kép törlése`} onClick={() => removeImage(i)}
-                  className="absolute top-1 right-1 w-6 h-6 bg-red-500/80 rounded-full flex items-center justify-center hover:bg-red-500 transition-colors"
+                  className="absolute top-1 right-1 w-8 h-8 bg-red-500/80 rounded-full flex items-center justify-center hover:bg-red-500 transition-colors"
                 >
-                  <X className="w-3 h-3 text-white" />
+                  <X className="w-3.5 h-3.5 text-white" />
                 </button>
-                {i === 0 && (
-                  <span className="absolute bottom-1 left-1 text-[10px] glass-pill-active text-white px-1.5 py-0.5 rounded-lg font-medium">
-                    Borító
+                {i === 0 ? (
+                  <span className="absolute top-1 left-1 text-[10px] glass-pill-active text-white px-1.5 py-0.5 rounded-lg font-medium">
+                    Borítókép
                   </span>
+                ) : (
+                  <button type="button" aria-label={`${i + 1}. kép legyen a borítókép`} onClick={() => moveImage(i, 0)}
+                    className="absolute top-1 left-1 min-h-[32px] px-1.5 rounded-lg bg-black/55 text-white text-[10px] font-medium flex items-center gap-0.5">
+                    <Star className="w-3 h-3" />Borító
+                  </button>
                 )}
+                <div className="absolute bottom-1 inset-x-1 flex justify-between">
+                  <button type="button" aria-label={`${i + 1}. kép balra mozgatása`} disabled={i === 0} onClick={() => moveImage(i, i - 1)}
+                    className="w-9 h-9 rounded-full bg-black/55 text-white flex items-center justify-center disabled:opacity-30">
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <button type="button" aria-label={`${i + 1}. kép jobbra mozgatása`} disabled={i === imageUrls.length - 1} onClick={() => moveImage(i, i + 1)}
+                    className="w-9 h-9 rounded-full bg-black/55 text-white flex items-center justify-center disabled:opacity-30">
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
             ))}
             {imageUrls.length < 8 && (
@@ -595,6 +734,7 @@ export default function CreateListingPage() {
               </label>
             )}
           </div>
+          {imageUrls.length > 1 && <p className="text-xs text-zinc-500 mt-2">Az első kép a borítókép. Nyilakkal vagy húzással rendezheted, csillaggal borítót választhatsz. A sorrend közzétételkor így mentődik.</p>}
         </div>
 
         {/* Video Upload */}
@@ -647,6 +787,9 @@ export default function CreateListingPage() {
             className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none transition-all"
             placeholder={communityMeta?.titlePlaceholder ?? 'pl. iPhone 15 Pro Max 256GB'}
           />
+          <ul className="mt-1.5 space-y-0.5">
+            {titleTips(title).map((tip) => <li key={tip} className="text-xs text-[#6b5f52]">{tip}</li>)}
+          </ul>
         </div>
 
         {/* Description */}
@@ -689,6 +832,15 @@ export default function CreateListingPage() {
             </div>
           )}
         </div>)}
+
+        {fields.showPrice && listingType === 'regular' && price.trim() !== '' && Number(price) > 0 && (
+          <p className="text-xs text-[#6b5f52] -mt-4">Megadott ár: <strong>{formatHuf(Number(price))}</strong>{negotiable ? ' (alkuképes)' : ''}</p>
+        )}
+        {fields.showPrice && listingType === 'regular' && priceTip(price, priceBand(similarPrices)) && (
+          <p className="text-xs px-3.5 py-2.5 rounded-xl -mt-4" style={{ background: '#f7f1e7', border: '1px solid #e3d5bd', color: '#5c554d' }}>
+            {priceTip(price, priceBand(similarPrices))}
+          </p>
+        )}
 
         {/* Negotiable toggle: csak eladó hirdetésnél */}
         {fields.showNegotiable && (<div>

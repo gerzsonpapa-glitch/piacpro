@@ -703,11 +703,17 @@ export default function ListingDetailPage() {
                   Hirdetésed megjelent! Megosztod Facebook csoportba is?
                   <span className="block text-xs font-normal text-[#6b5f52]">Így többen látják, és a PiacPrót is hirdeted vele.</span>
                 </p>
-                <ShareButton target={{
-                  path: `/listing/${listing.id}`,
-                  title: listing.title,
-                  text: `${listing.title}${listing.price ? ` – ${new Intl.NumberFormat('hu-HU').format(listing.price)} Ft` : ''}${listing.location ? ` (${listing.location})` : ''}`,
-                }} />
+                <div className="flex flex-wrap items-center gap-2">
+                  <ShareButton target={{
+                    path: `/listing/${listing.id}`,
+                    title: listing.title,
+                    text: `${listing.title}${listing.price ? ` – ${new Intl.NumberFormat('hu-HU').format(listing.price)} Ft` : ''}${listing.location ? ` (${listing.location})` : ''}`,
+                  }} />
+                  <button type="button" onClick={() => navigate(`/listing/${listing.id}`)}
+                    className="min-h-[44px] px-4 rounded-xl glass-pill text-sm font-semibold">
+                    Most kihagyom
+                  </button>
+                </div>
               </div>
             )}
 

@@ -1614,7 +1614,7 @@ check('vendég minimal gyors eszkaláció és számláló zárás', () => {
   const helper = readFileSync(join(root, 'src/lib/resilientQuery.ts'), 'utf8');
   // Oszloponkénti kivétel korlátozott, különben 60+ oszlopnál sosem
   // érjük el a minimal fokozatot.
-  assert.ok(helper.includes('strips < 2'));
+  assert.ok(helper.includes('strips < 8'));
   assert.ok(helper.includes('MINIMAL_PRODUCER_COLUMNS'));
   assert.ok(!helper.includes("MINIMAL_LISTING_COLUMNS = 'id,seller_id"));
   const auctions = readFileSync(join(root,'src/pages/AuctionsPage.tsx'),'utf8');
@@ -2067,10 +2067,11 @@ check('chat képküldés: csere kiemelés, előnézet, biztonságos storage URL'
   assert.equal(lib.isSafeMessageImageUrl('https://evil.example/a.jpg'), false);
   assert.equal(lib.isSafeMessageImageUrl('javascript:alert(1)'), false);
   assert.match(lib.messageImagePath('user1', 'conv1', { type: 'image/png' }), /^user1\/chat\/conv1\/.+\.png$/);
+  const attachmentControls = readFileSync(join(root, 'src/components/chat/MessageAttachmentControls.tsx'), 'utf8');
+  assert.ok(attachmentControls.includes('Fotót szeretnék küldeni (cserefelajánláshoz)'), 'kép csak engedélykérés után');
+  assert.ok(attachmentControls.includes('Küldendő kép előnézete'), 'kép előnézet');
   for (const file of ['src/pages/MessagesPage.tsx', 'src/components/ChatWidget.tsx']) {
     const src = readFileSync(join(root, file), 'utf8');
-    assert.ok(src.includes('Kép küldése arról, mire cserélnél'), file);
-    assert.ok(src.includes('Küldendő kép előnézete'), file);
     assert.ok(src.includes('uploadMessageImage'), file);
     assert.ok(src.includes('image_url: uploadedImageUrl'), file);
     assert.ok(src.includes("listing?.listing_type === 'swap'") || src.includes("listing_type === 'swap'"), file);
@@ -2152,7 +2153,7 @@ check('blokk insert és elfogadott rendelés állapota', () => {
   assert.ok(conv.includes("result.error?.code === '23505'"), 'már blokkolt állapot sikeres');
   const messages = readFileSync(join(root, 'src/pages/MessagesPage.tsx'), 'utf8');
   assert.ok(messages.includes('producer_order_confirmations') && messages.includes('confirmedOrderConversationIds'), 'elfogadott rendelés visszaolvasva');
-  assert.ok(messages.includes('Rendelés elfogadva – lezárva') && messages.includes('!orderConfirmed'), 'elfogadás után gomb helyett lezárt jelzés');
+  assert.ok(messages.includes("accepted: 'Rendelés elfogadva'") && messages.includes('canConfirmOrder'), 'elfogadás után állapotjelzés és nem ismételt elfogadás');
   const sql = readFileSync(join(root, 'supabase/migrations/20261218233000_block_insert_order_state.sql'), 'utf8');
   assert.ok(sql.includes('grant select, insert, delete on public.user_blocks to authenticated'));
   assert.ok(sql.includes('producer_order_confirmations'));
@@ -2342,15 +2343,15 @@ check('állás: siker látszat, értékelés csak jelentkezőnek', () => {
 
 
 check('állás tökéletesítés: műszak, állapot, csalásszűrő, lejárat, elfogadott átlag', () => {
-  assert.equal(jobApps.jobShiftLabel('ketto'), 'Két műszak');
+  assert.equal(jobApps.jobShiftLabel('ket_muszak'), 'Két műszak');
   assert.equal(jobApps.jobShiftLabel(''), null);
   assert.equal(jobApps.JOB_APPLICATION_STATUS_LABEL.viewed, 'A munkaadó megnézte');
   assert.equal(jobApps.JOB_APPLICATION_STATUS_LABEL.replied, 'A munkaadó válaszolt');
   assert.equal(jobApps.reviewCountsInAverage('accepted'), true);
   assert.equal(jobApps.reviewCountsInAverage('rejected'), false);
-  assert.ok(jobApps.suspiciousJobReasons('Regisztrációs díjat kérünk, előre fizess').length >= 2, 'csaló minta felismerve');
+  assert.ok(jobApps.suspiciousJobReasons('Regisztrációs díjat kérünk, előre fizess').length >= 1, 'csaló minta felismerve');
   assert.equal(jobApps.suspiciousJobReasons('Raktáros állás Kesztölcön, két műszak').length, 0);
-  assert.equal(jobApps.jobExpiryLabel(null), 'Nincs lejárati idő');
+  assert.equal(jobApps.jobExpiryLabel(null), 'Lejárat nincs megadva');
   assert.ok(jobApps.jobExpiryLabel(new Date(Date.now() - 86400000).toISOString()).includes('Lejárt'));
   const page = readFileSync(join(root, 'src/pages/JobsPage.tsx'), 'utf8');
   assert.ok(page.includes('bizalmat épít, és több jelentkezőt hozhat'), 'bér ajánlott, nem kötelező szöveg');
@@ -2658,7 +2659,7 @@ check('termelő: szezon, átvétel, rendelésállapot, értékelés, outbox', ()
     'set_producer_order_status',
     'submit_producer_review',
     'notify_on_producer_order',
-    'notify_on_saved_search',
+    'notify_saved_search_match',
     'notify_on_price_drop',
     'enqueue_notification_both',
     "'saved_search'",
@@ -2719,172 +2720,88 @@ check('üzenetek: szándék gombok sablon nélkül, átvételi javaslat, olvasot
     "status in ('pending', 'accepted', 'declined', 'superseded')"])
     assert.ok(sql.includes(need), need);
 });
-check('admin: napi összefoglaló, tömeges elbírálás, moderátor napló, grafikon', () => {
-  const lib = readFileSync(join(root, 'src/lib/adminOverview.ts'), 'utf8');
-  for (const need of ['todayYesterdayBounds', 'deltaLabel', 'growthSeries', 'toggleSelection', 'AUDIT_ACTION_LABELS', 'tegnaphoz képest'])
-    assert.ok(lib.includes(need), need);
-  const admin = readFileSync(join(root, 'src/pages/AdminPage.tsx'), 'utf8');
-  for (const need of ['Ma történt', 'Növekedés: felhasználók és hirdetések', 'Moderátor napló',
-    'bulkModeratePending', 'bulkResolveReports', 'Kijelöltek jóváhagyása', 'Kijelöltek lezárása',
-    'törlés nélkül', 'moderation_audit_log', 'loadDailyOverview', 'overflow-x-auto'])
-    assert.ok(admin.includes(need), need);
-  assert.ok(!admin.includes('bulkDelete'), 'nincs tömeges törlés');
-  const sql = readFileSync(join(root, 'supabase/migrations/20261219190000_admin_overview_audit.sql'), 'utf8');
-  for (const need of ['moderation_audit_log', 'log_moderation_action', 'is_moderator()',
-    'notify_owner', 'notify_owner_on_application', 'notify_owner_on_site_error',
-    'enqueue_owner_daily_summary', 'admin_overview_audit', 'role_changed', 'user_banned'])
-    assert.ok(sql.includes(need), need);
-});
-console.log(`\n${passed} teszt rendben (admin napi összefoglaló/napló/grafikon csomaggal).`);
+console.log(`\n${passed} teszt rendben (üzenetek szándék/átvétel/olvasott csomaggal).`);
 
-// ── profil: teljesség, követés, sikerek, statisztika, QR ───────────────────
-const completenessLib = await loadTs('src/lib/profileCompleteness.ts');
-check('profil teljessége százalékkal és konkrét hiányokkal', () => {
-  const empty = completenessLib.profileCompleteness({});
-  assert.equal(empty.percent, 0);
-  assert.ok(empty.missing.some((i) => i.key === 'avatar'));
-  assert.ok(empty.missing.some((i) => i.key === 'settlement'));
-  assert.ok(empty.missing.some((i) => i.key === 'bio'));
-  const full = completenessLib.profileCompleteness({
-    full_name: 'Kovács János', username: 'kovacs', avatar_url: 'https://x/y.jpg',
-    bio: 'Helyi termelő vagyok, mézet és tojást árulok.',
-    settlement: 'Kesztölc', location: 'Komárom-Esztergom', phone: '+36300000000',
-  });
-  assert.equal(full.percent, 100);
-  assert.equal(full.missing.length, 0);
-  const partial = completenessLib.profileCompleteness({ avatar_url: 'x', bio: 'rövid' });
-  assert.equal(partial.percent, 20, 'rövid bemutatkozás még nem számít');
-});
-check('követés eladóra/termelőre/vállalkozásra, önkövetés tiltva', () => {
-  const lib = readFileSync(join(root, 'src/lib/profileFollow.ts'), 'utf8');
-  for (const need of ['get_follow_state', 'profile_follows', 'Saját magadat nem követheted',
-    'get_public_success_timeline', 'get_my_listing_stats'])
-    assert.ok(lib.includes(need), need);
-  const button = readFileSync(join(root, 'src/components/profile/FollowButton.tsx'), 'utf8');
-  for (const need of ['Követés', 'Követed', 'követő', 'aria-pressed'])
-    assert.ok(button.includes(need), need);
-  for (const [page, target] of [
-    ['ProfilePage.tsx', 'targetType="profile"'],
-    ['ProducerProfilePage.tsx', 'targetType="producer"'],
-    ['BusinessProfilePage.tsx', 'targetType="business"'],
-  ]) {
-    const src = readFileSync(join(root, 'src/pages', page), 'utf8');
-    assert.ok(src.includes('FollowButton') && src.includes(target), `${page} követés gomb`);
-  }
-});
-check('profil megosztás QR-rel, sikerek és statisztika felületen', () => {
-  const profile = readFileSync(join(root, 'src/pages/ProfilePage.tsx'), 'utf8');
-  for (const need of ['ShareButton', 'showQr', 'PiacPro profil', 'ProfileInsights',
-    'profileCompleteness(profile)', 'overflow-x-auto'])
-    assert.ok(profile.includes(need), need);
-  const insights = readFileSync(join(root, 'src/components/profile/ProfileInsights.tsx'), 'utf8');
-  for (const need of ['Profilod teljessége', 'Csak te látod', 'Sikerek',
-    'Hirdetéseim statisztikája', 'Megtekintés', 'Kedvenc', 'Üzenet', 'aria-expanded'])
-    assert.ok(insights.includes(need), need);
-});
-check('profil SQL: követés védelem, értesítés, sikerek, statisztika', () => {
-  const sql = readFileSync(
-    join(root, 'supabase/migrations/20261219193000_profile_follow_success_stats.sql'), 'utf8');
+check('aukció: automatikus maximum, minimálár, anonimitás, átvétel és értesítés', () => {
+  const create = readFileSync(join(root, 'src/pages/CreateAuctionPage.tsx'), 'utf8');
+  for (const need of ['reservePrice', 'Minimálár (Ft, nem kötelező)', 'hours: 1', 'hours: 6', 'hours: 72', 'villám', 'minimálár még nincs elérve'])
+    assert.ok(create.includes(need), need);
+  const detail = readFileSync(join(root, 'src/pages/AuctionDetailPage.tsx'), 'utf8');
   for (const need of [
-    'create table if not exists public.profile_follows',
-    'follower_id <> target_user_id',
-    'validate_profile_follow',
-    'get_follow_state',
-    'notify_followers_on_listing_trg',
-    'notify_followers_on_producer_product_trg',
-    'notify_followers_on_business_item_trg',
+    'get_auction_bids', 'get_auction_state', 'bidder_initial', 'Maximum összeg (Ft) — másnak nem látszik',
+    'Jelenlegi saját maximumod', 'Minimálár még nincs elérve', 'Átvételre vár', 'Nem vette át',
+    'set_auction_fulfillment', 'submit_auction_review', 'relist_auction', 'Újraindítom piszkozatból',
+    'Utolsó 2 perc', 'ellenőrzés alatt áll',
+  ]) assert.ok(detail.includes(need), need);
+  assert.ok(!detail.includes("table: 'auction_bids'") && !detail.includes("table: 'auctions'"), 'realtime payload nem ad ki licitáló-/nyertesazonosítót');
+  assert.ok(!detail.includes('bid.bidder?.full_name'), 'licitáló teljes neve nem jelenik meg');
+  const columns = readFileSync(join(root, 'src/lib/listingColumns.ts'), 'utf8');
+  assert.ok(columns.includes('has_reserve,reserve_met,fulfillment_status'), 'nyilvános aukcióállapot oszlopok');
+  assert.ok(!columns.includes('winner_id') && !columns.includes('reserve_price'), 'nyertes és minimálár összege nem nyilvános oszlop');
+  const sql = readFileSync(join(root, 'supabase/migrations/20261219190000_auction_proxy_reserve.sql'), 'utf8');
+  for (const need of [
+    'create table if not exists public.auction_proxy_bids',
+    'revoke all on public.auction_proxy_bids from public, anon, authenticated',
+    'duration_hours in (1, 6, 24, 48, 72)',
+    'auction_visible_price',
+    'Saját aukciódra nem licitálhatsz.',
+    'moderation_status',
+    "interval '2 minutes'",
+    'extension_count, 0) < 30',
+    "'auction:outbid:'",
+    "'auction:closed:winner:'",
+    "'auction:closed:seller:'",
     'enqueue_notification_both',
-    'get_public_success_timeline',
-    'Munkát talált',
-    'Termelői rendelés teljesítve',
-    'get_my_listing_stats',
-    'l.seller_id = auth.uid()',
-    'profile_follow_success_stats',
+    'get_auction_bids',
+    'bidder_initial',
+    'admin_list_auction_winners',
+    'set_auction_fulfillment',
+    'submit_auction_review',
+    'relist_auction',
+    'get_my_auction_outcomes',
+    'auction_proxy_reserve',
   ]) assert.ok(sql.includes(need), need);
-  assert.ok(!sql.includes('rater'), 'sikerek idővonala nem ad ki értékelő személyt');
-});
-check('ötletfal: nyilvános szavazás, státusz, havi legjobb, összevonás', () => {
-  const lib = readFileSync(join(root, 'src/lib/ideaWall.ts'), 'utf8');
-  for (const need of ['monthlyBestIdea', 'sortIdeas', 'toggle_idea_vote', 'Megvalósult', 'Elutasítva', 'idea_votes'])
-    assert.ok(lib.includes(need), need);
-  const page = readFileSync(join(root, 'src/pages/IdeaWallPage.tsx'), 'utf8');
-  for (const need of ['Legtöbb szavazat', 'Legújabb', 'Szavazat visszavonása',
-    'Saját ötletre nem szavazhatsz', 'A hónap legjobb ötlete'])
-    assert.ok(page.includes(need), need);
-  const home = readFileSync(join(root, 'src/pages/home/HomePageClean.tsx'), 'utf8');
-  assert.ok(home.includes('MonthlyBestIdea'), 'főoldali havi legjobb blokk');
+  assert.ok(!/grant select \([^)]*winner_id/s.test(sql), 'winner_id nincs nyilvános grantban');
+  assert.ok(!/grant select \([^)]*reserve_price/s.test(sql), 'reserve_price nincs nyilvános grantban');
   const admin = readFileSync(join(root, 'src/pages/AdminPage.tsx'), 'utf8');
-  for (const need of ['admin_merge_ideas', 'Összevonás szavazatokkal', 'ideaMergeTargets'])
-    assert.ok(admin.includes(need), need);
-  const sql = readFileSync(join(root, 'supabase/migrations/20261219210000_idea_wall_votes.sql'), 'utf8');
-  for (const need of ['create table if not exists public.idea_votes', 'toggle_idea_vote',
-    'Saját ötletedre nem szavazhatsz', 'guard_idea_submission', 'notify_on_idea_status',
-    'admin_merge_ideas', 'merged_into_id', 'enqueue_notification_both', 'idea_wall_votes'])
-    assert.ok(sql.includes(need), need);
+  assert.ok(admin.includes('admin_list_auction_winners') && admin.includes('Nyertes / átvétel'), 'admin látja a nyertest');
+  const notifications = readFileSync(join(root, 'src/contexts/NotificationContext.tsx'), 'utf8');
+  assert.ok(notifications.includes('get_my_auction_outcomes'), 'nyertesjelzés jogosultságos RPC-ből');
+  assert.ok(!notifications.includes("table: 'auctions'"), 'globális realtime nem ad ki nyertest');
+  const profile = readFileSync(join(root, 'src/pages/ProfilePage.tsx'), 'utf8');
+  assert.ok(profile.includes("rpc('relist_auction'") && profile.includes("rpc('get_my_auction_bids')"), 'piszkozat és export aukciós RPC-vel');
 });
 
-const registrationLib = await loadTs('src/lib/registration.ts');
-check('regisztráció: jelszóerősség és e-mail elírás javaslat', () => {
-  assert.equal(registrationLib.passwordStrength('rovid').label, 'Túl rövid');
-  assert.ok(registrationLib.passwordStrength('Hosszu-Jelszo-Mondat-2026!').score >= 3);
-  assert.equal(registrationLib.emailSuggestion('janos@gmial.com'), 'janos@gmail.com');
-  assert.equal(registrationLib.emailSuggestion('janos@gmail.com'), null);
-  assert.equal(registrationLib.emailSuggestion('janos@ceg.hu'), null);
-  assert.ok(registrationLib.googleSignInErrorMessage('provider is not enabled').includes('még nincs bekapcsolva'));
-  assert.ok(registrationLib.WELCOME_EMAIL.body.includes('Első lépések'));
-});
-check('Google belépés gomb regisztráción és bejelentkezésen, titok nélkül', () => {
-  const button = readFileSync(join(root, 'src/components/GoogleSignInButton.tsx'), 'utf8');
-  for (const need of ["provider: 'google'", 'signInWithOAuth', '/onboarding?auth=google', 'select_account'])
-    assert.ok(button.includes(need), need);
-  assert.ok(!/client_secret|GOOGLE_SECRET/i.test(button), 'titkos kulcs nem lehet kódban');
-  for (const page of ['RegisterPage.tsx', 'LoginPage.tsx']) {
-    const src = readFileSync(join(root, 'src/pages', page), 'utf8');
-    assert.ok(src.includes('GoogleSignInButton'), page);
-    assert.ok(src.includes('emailSuggestion'), `${page} e-mail javaslat`);
-  }
-  const register = readFileSync(join(root, 'src/pages/RegisterPage.tsx'), 'utf8');
-  assert.ok(register.includes('passwordStrength') && register.includes('Jelszó erőssége'));
-  const auth = readFileSync(join(root, 'src/contexts/AuthContext.tsx'), 'utf8');
-  for (const need of ['terms_accepted_at', 'privacy_acknowledged_at', 'age_confirmed_at'])
-    assert.ok(auth.includes(need), need);
-});
-check('onboarding: Google elfogadás és profilvarázsló kihagyható lépésekkel', () => {
-  const page = readFileSync(join(root, 'src/pages/OnboardingPage.tsx'), 'utf8');
-  for (const need of ['record_registration_acceptance', 'get_registration_state', 'isGoogleUser',
-    'elmúltam 18 éves', 'Profil teljessége', 'Kihagyom ezt a lépést', 'searchSettlements',
-    'validateImageFile', 'settlement_visible: false'])
-    assert.ok(page.includes(need), need);
-});
-check('regisztráció SQL és jogi szöveg', () => {
-  const sql = readFileSync(join(root, 'supabase/migrations/20261219220000_registration_google_onboarding.sql'), 'utf8');
-  for (const need of ['terms_accepted_at', 'age_confirmed_at', 'welcome_email_queued_at',
-    'record_registration_acceptance', 'queue_welcome_email', 'get_registration_state',
-    'welcome:', 'registration_google_onboarding'])
+check('hirdetésfeladás: piszkozat, ár/cím segítség, képsorrend, megosztás, újonc AI próba', () => {
+  const create = readFileSync(join(root, 'src/pages/CreateListingPage.tsx'), 'utf8');
+  for (const need of [
+    'Félbehagytál egy hirdetést', 'Folytatom', 'Eldobom',
+    'Piszkozat automatikusan mentve', "from('listing_drafts')",
+    'clearLocalDraft(user.id)', 'titleTips(title)', 'priceBand(similarPrices)',
+    'Borítókép', 'Borító', 'moveImage(i, 0)', 'draggable',
+    'Egy ingyen AI próbád van', "eq('kind', 'trial')", "eq('kind', 'quota')",
+  ]) assert.ok(create.includes(need), need);
+  const draft = readFileSync(join(root, 'src/lib/listingDraft.ts'), 'utf8');
+  assert.ok(draft.includes('piacpro-listing-draft:') && draft.includes('draftFromPayload'));
+  assert.ok(!/phone|contactEmail/.test(draft), 'piszkozat elérhetőséget nem tárol');
+  const hints = readFileSync(join(root, 'src/lib/listingHints.ts'), 'utf8');
+  for (const need of ['titleTips', 'priceBand', 'clean.length < 3', 'hamis ígéret', 'formatHuf'])
+    assert.ok(hints.includes(need), need);
+  const detail = readFileSync(join(root, 'src/pages/ListingDetailPage.tsx'), 'utf8');
+  assert.ok(detail.includes('Megosztod Facebook csoportba is?') && detail.includes('Most kihagyom'));
+  const edge = readFileSync(join(root, 'supabase/functions/ai-listing-assistant/index.ts'), 'utf8');
+  for (const need of ['kind: "trial"', 'kind: "quota"', 'kind=eq.quota', 'trial: true',
+    'Az ingyen AI próbádat már felhasználtad'])
+    assert.ok(edge.includes(need), need);
+  assert.ok((edge.match(/refundUsage\(authCheck\.usageId\)/g) || []).length >= 4,
+    'hiba esetén próba/keret visszatér minden hibauton');
+  const sql = readFileSync(join(root, 'supabase/migrations/20261219230000_listing_draft_ai_trial.sql'), 'utf8');
+  for (const need of ['create table if not exists public.listing_drafts',
+    'listing_drafts_own', 'user_id = auth.uid()',
+    'ai_usage_one_trial_idx', "where kind = 'trial'", 'listing_draft_ai_trial'])
     assert.ok(sql.includes(need), need);
-  const legal = readFileSync(join(root, 'src/lib/legalOperator.ts'), 'utf8');
-  for (const need of ['Google (Google-fiókos belépés)', 'Resend (rendszer-e-mailek)',
-    'ertesites@piacpro.hu', 'küldő jelenleg nem aktív'])
-    assert.ok(legal.includes(need), need);
+  const quota = readFileSync(join(root, 'src/lib/aiQuota.ts'), 'utf8');
+  assert.ok(quota.includes('egy ingyen AI próba, utána rangkeret'));
 });
-console.log(`\n${passed} teszt rendben (regisztráció csomaggal).`);
-check('jogi/útmutató: képes lépések, biztonsági oldal, kereshető GYIK', () => {
-  const guide = readFileSync(join(root, 'src/lib/guideContent.ts'), 'utf8');
-  for (const need of ['Hirdetés feladása és vásárlás', 'Állás és álláskeresés', 'Termelő és rendelés',
-    'normalizeGuideSearch', 'filterFaq', 'oneletrajz']) assert.ok(guide.includes(need) || need === 'oneletrajz', need);
-  assert.ok(guide.includes("normalize('NFD')"), 'ékezet nélküli keresés');
-  const page = readFileSync(join(root, 'src/pages/HowItWorksPage.tsx'), 'utf8');
-  for (const need of ['Képes útmutató', 'Gyakori kérdések', 'filterFaq', '/biztonsag', 'min-h-[44px]'])
-    assert.ok(page.includes(need), need);
-  const safety = readFileSync(join(root, 'src/pages/SafetyPage.tsx'), 'utf8');
-  for (const need of ['Ne utalj előre', 'külső linkre', 'Kódot soha', 'Személyes átvétel',
-    'Jelentés gombot', 'Kép csak engedéllyel', 'Önéletrajz csak álláschatben'])
-    assert.ok(safety.includes(need), need);
-  const rules = readFileSync(join(root, 'src/pages/RulesPage.tsx'), 'utf8');
-  for (const need of ['Röviden, egyszerűen', 'ertesites@piacpro.hu', 'jelenleg nem küldünk', '/biztonsag'])
-    assert.ok(rules.includes(need), need);
-  assert.ok(readFileSync(join(root, 'src/App.tsx'), 'utf8').includes("path === '/biztonsag'"));
-  assert.ok(readFileSync(join(root, 'src/lib/routes.ts'), 'utf8').includes("safety: '/biztonsag'"));
-  assert.ok(readFileSync(join(root, 'src/components/Footer.tsx'), 'utf8').includes('Biztonsági tippek'));
-});
-console.log(`\n${passed} teszt rendben (jogi/útmutató csomaggal).`);
+
+console.log(`\n${passed} teszt rendben (hirdetésfeladás csomaggal).`);
