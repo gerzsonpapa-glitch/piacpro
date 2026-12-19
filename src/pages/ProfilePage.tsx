@@ -24,6 +24,14 @@ import {
 } from '../lib/savedSearch';
 import { buildProfileActivity } from '../lib/profileActivity';
 import ProfileOverview from '../components/profile/ProfileOverview';
+import ProfileInsights from '../components/profile/ProfileInsights';
+import FollowButton from '../components/profile/FollowButton';
+import ShareButton from '../components/ShareButton';
+import { profileCompleteness } from '../lib/profileCompleteness';
+import {
+  loadMyListingStats, loadSuccessTimeline,
+  type ListingStat, type SuccessTimelineItem,
+} from '../lib/profileFollow';
 import { User, MapPin, Calendar, Save, X, Phone, Mail, Star, ShieldCheck, Award, MessageCircle, Package, Camera, FileText, Settings, ThumbsUp, Heart, Eye, EyeOff } from 'lucide-react';
 import OnboardingChecklist from '../components/onboarding/OnboardingChecklist';
 import PiacLogo from '../components/PiacLogo';
@@ -111,6 +119,8 @@ export default function ProfilePage() {
   // a nem ismert mezőket nem írjuk felül üres értékkel.
   const [profilePartial, setProfilePartial] = useState(false);
   const [openingChat, setOpeningChat] = useState(false);
+  const [successes, setSuccesses] = useState<SuccessTimelineItem[]>([]);
+  const [listingStats, setListingStats] = useState<ListingStat[] | null>(null);
   const fetchSeqRef = useRef(0);
 
   // edit state
@@ -299,6 +309,34 @@ export default function ProfilePage() {
       (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
     );
     setRatings(merged as ListingRating[]);
+
+    // Sikerek idővonala és saját statisztika best-effort: SQL előtt
+    // a sikerek a már betöltött eladásokból/értékelésekből állnak össze
+    // személyes adat nélkül, a statisztika jelzi, hogy hamarosan jön.
+    const [timeline, stats] = await Promise.all([
+      loadSuccessTimeline(profileId),
+      user && user.id === profileId ? loadMyListingStats() : Promise.resolve(null),
+    ]);
+    if (seq !== fetchSeqRef.current) return;
+    if (timeline) {
+      setSuccesses([...timeline].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 20));
+    } else {
+      const fallback: SuccessTimelineItem[] = [
+        ...((listingsRes.data || []) as unknown as Listing[])
+          .filter((l) => l.status === 'sold')
+          .map((l) => ({
+            id: `sold-${l.id}`, kind: 'sold' as const, title: 'Sikeres eladás',
+            detail: l.title, at: l.sold_at || l.updated_at || l.created_at,
+            path: `/listing/${l.id}`,
+          })),
+        ...merged.map((r) => ({
+          id: `rating-${r.id}`, kind: 'rating' as const, title: 'Új értékelés',
+          detail: `${Number(r.score).toFixed(0)} csillag`, at: r.created_at, path: null,
+        })),
+      ];
+      setSuccesses(fallback.sort((a, b) => b.at.localeCompare(a.at)).slice(0, 20));
+    }
+    setListingStats(stats);
   }
 
   // Piszkozat újraközzététele: másolat készül, az eredeti eladott/
@@ -903,6 +941,21 @@ export default function ProfilePage() {
 
             {/* Actions */}
             <div className="flex flex-wrap gap-2 pb-1">
+              <ShareButton
+                showQr
+                qrTitle={`${displayName} – PiacPro profil`}
+                target={{
+                  path: `/profile/${profile.id}`,
+                  title: `${displayName} – PiacPro profil`,
+                  text: `${displayName} profilja a PiacPrón${locationLabel ? ` (${locationLabel})` : ''}`,
+                }}
+              />
+              <FollowButton
+                targetType="profile"
+                targetId={profile.id}
+                targetUserId={profile.id}
+                targetName={displayName}
+              />
               {isOwnProfile ? (
                 editing ? (
                   <>
@@ -1244,6 +1297,18 @@ export default function ProfilePage() {
         activity={activity}
       />
 
+      <ProfileInsights
+        isOwnProfile={isOwnProfile}
+        completeness={isOwnProfile ? profileCompleteness(profile) : null}
+        successes={successes}
+        stats={isOwnProfile ? listingStats : null}
+        onEditProfile={() => {
+          if (editing) window.scrollTo({ top: 0, behavior: 'smooth' });
+          else startEditing();
+        }}
+        navigate={navigate}
+      />
+
       {/* ── LISTINGS ───────────────────────────────────────────────── */}
       <section id="profile-listings" aria-labelledby="profile-listings-title" className="scroll-mt-24">
         <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
@@ -1256,7 +1321,7 @@ export default function ProfilePage() {
               {isOwnProfile ? ` · ${draftListings.length} piszkozat · ${favorites.length} kedvenc` : ''}
             </p>
           </div>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex max-w-full gap-1.5 overflow-x-auto pb-1 [-webkit-overflow-scrolling:touch]">
             {([
               { key: 'active',   label: 'Aktív',      count: activeListings.length },
               { key: 'auctions', label: 'Aukciók',    count: auctionListings.length },
@@ -1266,7 +1331,7 @@ export default function ProfilePage() {
               ...(isOwnProfile ? [{ key: 'favorites', label: 'Kedvencek', count: favorites.length }] : []),
             ] as { key: ListingTab; label: string; count: number }[]).map(({ key, label, count }) => (
               <button key={key} type="button" aria-pressed={listingTab === key} onClick={() => setListingTab(key)}
-                className={`flex min-h-[44px] items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2 ${
+                className={`flex min-h-[44px] shrink-0 items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2 ${
                   listingTab === key ? 'glass-pill-active text-white' : 'glass-pill text-[#4a4239] hover:text-[#7a1f2b]'
                 }`}>
                 {key === 'favorites' && <Heart className="w-3 h-3" />}

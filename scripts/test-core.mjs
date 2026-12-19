@@ -2736,3 +2736,71 @@ check('admin: napi összefoglaló, tömeges elbírálás, moderátor napló, gra
     assert.ok(sql.includes(need), need);
 });
 console.log(`\n${passed} teszt rendben (admin napi összefoglaló/napló/grafikon csomaggal).`);
+
+// ── profil: teljesség, követés, sikerek, statisztika, QR ───────────────────
+const completenessLib = await loadTs('src/lib/profileCompleteness.ts');
+check('profil teljessége százalékkal és konkrét hiányokkal', () => {
+  const empty = completenessLib.profileCompleteness({});
+  assert.equal(empty.percent, 0);
+  assert.ok(empty.missing.some((i) => i.key === 'avatar'));
+  assert.ok(empty.missing.some((i) => i.key === 'settlement'));
+  assert.ok(empty.missing.some((i) => i.key === 'bio'));
+  const full = completenessLib.profileCompleteness({
+    full_name: 'Kovács János', username: 'kovacs', avatar_url: 'https://x/y.jpg',
+    bio: 'Helyi termelő vagyok, mézet és tojást árulok.',
+    settlement: 'Kesztölc', location: 'Komárom-Esztergom', phone: '+36300000000',
+  });
+  assert.equal(full.percent, 100);
+  assert.equal(full.missing.length, 0);
+  const partial = completenessLib.profileCompleteness({ avatar_url: 'x', bio: 'rövid' });
+  assert.equal(partial.percent, 20, 'rövid bemutatkozás még nem számít');
+});
+check('követés eladóra/termelőre/vállalkozásra, önkövetés tiltva', () => {
+  const lib = readFileSync(join(root, 'src/lib/profileFollow.ts'), 'utf8');
+  for (const need of ['get_follow_state', 'profile_follows', 'Saját magadat nem követheted',
+    'get_public_success_timeline', 'get_my_listing_stats'])
+    assert.ok(lib.includes(need), need);
+  const button = readFileSync(join(root, 'src/components/profile/FollowButton.tsx'), 'utf8');
+  for (const need of ['Követés', 'Követed', 'követő', 'aria-pressed'])
+    assert.ok(button.includes(need), need);
+  for (const [page, target] of [
+    ['ProfilePage.tsx', 'targetType="profile"'],
+    ['ProducerProfilePage.tsx', 'targetType="producer"'],
+    ['BusinessProfilePage.tsx', 'targetType="business"'],
+  ]) {
+    const src = readFileSync(join(root, 'src/pages', page), 'utf8');
+    assert.ok(src.includes('FollowButton') && src.includes(target), `${page} követés gomb`);
+  }
+});
+check('profil megosztás QR-rel, sikerek és statisztika felületen', () => {
+  const profile = readFileSync(join(root, 'src/pages/ProfilePage.tsx'), 'utf8');
+  for (const need of ['ShareButton', 'showQr', 'PiacPro profil', 'ProfileInsights',
+    'profileCompleteness(profile)', 'overflow-x-auto'])
+    assert.ok(profile.includes(need), need);
+  const insights = readFileSync(join(root, 'src/components/profile/ProfileInsights.tsx'), 'utf8');
+  for (const need of ['Profilod teljessége', 'Csak te látod', 'Sikerek',
+    'Hirdetéseim statisztikája', 'Megtekintés', 'Kedvenc', 'Üzenet', 'aria-expanded'])
+    assert.ok(insights.includes(need), need);
+});
+check('profil SQL: követés védelem, értesítés, sikerek, statisztika', () => {
+  const sql = readFileSync(
+    join(root, 'supabase/migrations/20261219193000_profile_follow_success_stats.sql'), 'utf8');
+  for (const need of [
+    'create table if not exists public.profile_follows',
+    'follower_id <> target_user_id',
+    'validate_profile_follow',
+    'get_follow_state',
+    'notify_followers_on_listing_trg',
+    'notify_followers_on_producer_product_trg',
+    'notify_followers_on_business_item_trg',
+    'enqueue_notification_both',
+    'get_public_success_timeline',
+    'Munkát talált',
+    'Termelői rendelés teljesítve',
+    'get_my_listing_stats',
+    'l.seller_id = auth.uid()',
+    'profile_follow_success_stats',
+  ]) assert.ok(sql.includes(need), need);
+  assert.ok(!sql.includes('rater'), 'sikerek idővonala nem ad ki értékelő személyt');
+});
+console.log(`\n${passed} teszt rendben (profil teljesség/követés/sikerek/statisztika csomaggal).`);

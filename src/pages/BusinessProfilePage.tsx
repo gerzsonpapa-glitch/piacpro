@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useSEO } from '../lib/seo';
 import ShareButton from '../components/ShareButton';
+import FollowButton from '../components/profile/FollowButton';
 import { IMAGE_ACCEPT, imageExtension, validateImageFiles } from '../lib/uploadValidation';
 import { openConversationWithMessage } from '../lib/conversations';
 
@@ -684,6 +685,12 @@ export default function BusinessProfilePage({ id }: { id: string }) {
                 title: business.name,
                 text: `${business.name}${business.tagline ? ` – ${business.tagline}` : ''}${business.location ? ` (${business.location})` : ''}`,
               }}
+            />
+            <FollowButton
+              targetType="business"
+              targetId={business.id}
+              targetUserId={business.owner_id}
+              targetName={business.name}
             />
             {!isOwner && !user && (
               <button

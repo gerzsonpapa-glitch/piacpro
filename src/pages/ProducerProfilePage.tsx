@@ -16,6 +16,7 @@ import { producerColumns, PRODUCER_PRODUCT_COLUMNS } from '../lib/publicColumns'
 import { PUBLIC_PROFILE_COLUMNS } from '../lib/profileColumns';
 import { runResilient, badColumnFromError, CORE_PRODUCER_COLUMNS, CORE_PROFILE_COLUMNS } from '../lib/resilientQuery';
 import ShareButton from '../components/ShareButton';
+import FollowButton from '../components/profile/FollowButton';
 
 // ── Hungarian counties ─────────────────────────────────────────────────────────
 const HU_COUNTIES = [
@@ -1374,6 +1375,12 @@ export default function ProducerProfilePage() {
                   title: `${producer.name} – helyi termelő`,
                   text: `${producer.name} helyi termelő${producer.location ? ` (${producer.location})` : ''}${producer.availability_note ? ` – ${producer.availability_note}` : ''}`,
                 }}
+              />
+              <FollowButton
+                targetType="producer"
+                targetId={producer.id}
+                targetUserId={producer.user_id}
+                targetName={producer.name}
               />
               {isOwner ? (
                 <button
