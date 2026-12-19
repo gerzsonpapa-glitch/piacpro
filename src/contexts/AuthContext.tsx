@@ -120,6 +120,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     refreshUnread();
     updateLastSeen();
 
+    let unreadTimer: ReturnType<typeof setTimeout> | null = null;
+    const scheduleUnread = () => {
+      if (unreadTimer) return;
+      unreadTimer = setTimeout(() => { unreadTimer = null; void refreshUnread(); }, 800);
+    };
     const channel = supabase
       .channel(`unread-messages-${user.id}`)
       .on('postgres_changes', {
@@ -127,17 +132,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         schema: 'public',
         table: 'messages',
         filter: `sender_id=neq.${user.id}`,
-      }, () => {
-        refreshUnread();
-      })
+      }, scheduleUnread)
       .on('postgres_changes', {
         event: 'UPDATE',
         schema: 'public',
         table: 'messages',
         filter: `sender_id=neq.${user.id}`,
-      }, () => {
-        refreshUnread();
-      })
+      }, scheduleUnread)
       .subscribe();
 
     // Fallback poll every 30s for last_seen + count sync
@@ -147,6 +148,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }, 60000);
 
     return () => {
+      if (unreadTimer) clearTimeout(unreadTimer);
       supabase.removeChannel(channel);
       clearInterval(iv);
     };

@@ -33,6 +33,11 @@ const INK = '#211d1a';
 const CREAM = '#f7f1e7';
 const LINE = '#e3d5bd';
 const SERIF = "Georgia, 'Times New Roman', serif";
+const HOME_CACHE_MS = 60_000;
+let homeCache: {
+  at: number; listings: Listing[]; communityListings: Listing[];
+  listingsTotal: number | null; auction: Listing | null; jobs: Job[]; producer: Producer | null;
+} | null = null;
 
 function FolkMark({ size = 22 }: { size?: number }) {
   return (
@@ -93,108 +98,121 @@ export default function HomePageClean() {
 
   useEffect(() => {
     let alive = true;
-    (async () => {
-     // Minden blokk külön fut: egy hálózati/jogosultsági hiba nem
-     // jelölheti hibásnak a többi, sikeresen betöltött szekciót.
-     const listingQuery = (select: string, core: boolean, type: 'fresh' | 'auction' | 'map', minimal = false) => {
-        // Minimal módban is státuszszűrővel: az RLS lezárt (sold/ended)
-        // sort is kiad vendégnek, szűretlenül hamis kártya jelenne meg,
-        // miközben a számláló aktívat számol. Ha a status oszlop hiányzik,
-        // a lekérdezés hibázik és hibaállapotot mutatunk, nem hamis üreset.
-        let q = type === 'fresh'
-          ? supabase.from('listings').select(select, { count: 'exact' })
-          : supabase.from('listings').select(select);
-        // Aktív + 24 órán belül elkelt/lezárult (jelöléssel); minimal
-        // módban nincs dátumoszlop, ott csak aktív kérhető biztonságosan.
-        q = minimal ? q.eq('status', 'active') : q.or(publicListingOrFilter());
-        if (!core) q = type === 'auction'
-          ? q.eq('listing_type', 'auction')
-          : q.in('listing_type', ['regular', ...COMMUNITY_TYPES.map((t) => t.type)]);
-        const lim = type === 'map' ? 60 : type === 'auction' ? 10 : 4;
-        return minimal ? q.limit(type === 'fresh' ? 50 : lim) : q.order('created_at', { ascending: false }).limit(lim);
-      };
-     const [fresh, auctions, jobRows, producers, communityRows] = await Promise.allSettled([
-        runResilient((s, core, minimal) => listingQuery(s, core, 'fresh', minimal),
-          `${PUBLIC_LISTING_COLUMNS}, seller:profiles(${PUBLIC_PROFILE_COLUMNS})`,
-          `${CORE_LISTING_COLUMNS}, seller:profiles(${CORE_PROFILE_COLUMNS})`, MINIMAL_LISTING_COLUMNS),
-        runResilient((s, core, minimal) => listingQuery(s, core, 'auction', minimal),
-          `${PUBLIC_LISTING_COLUMNS}, seller:profiles(${PUBLIC_PROFILE_COLUMNS}), auction:auctions(${PUBLIC_AUCTION_COLUMNS})`,
-          `${CORE_LISTING_COLUMNS}, seller:profiles(${CORE_PROFILE_COLUMNS}), auction:auctions(${CORE_AUCTION_COLUMNS})`, MINIMAL_LISTING_COLUMNS),
-        runResilient((s, core, minimal) => {
-          let q = supabase.from('jobs').select(s);
-          q = q.eq('status', 'active');
-          if (!core) q = q.eq('moderation_status', 'active').gt('expires_at', new Date().toISOString());
-          return minimal ? q.limit(3) : q.order('created_at', { ascending: false }).limit(3);
-        }, HOME_JOB_COLUMNS, CORE_JOB_COLUMNS, MINIMAL_JOB_COLUMNS),
-        runResilient((s, core, minimal) => {
-          let q = supabase.from('producers').select(s);
-          if (!core) q = q.order('is_verified', { ascending: false }).order('avg_rating', { ascending: false });
-          return minimal ? q.limit(1) : q.order('created_at', { ascending: false }).limit(1);
-        }, HOME_PRODUCER_COLUMNS, CORE_PRODUCER_COLUMNS, MINIMAL_PRODUCER_COLUMNS),
-        runResilient((s, core, minimal) => {
-          let q = supabase.from('listings').select(s);
-          q = minimal ? q.eq('status', 'active') : q.or(publicListingOrFilter());
-          if (!core) q = q.in('listing_type', COMMUNITY_TYPES.map((t) => t.type)).eq('moderation_status', 'active');
-          return minimal ? q.limit(24) : q.order('created_at', { ascending: false }).limit(24);
-        },
-          `${PUBLIC_LISTING_COLUMNS_WITH_COMMUNITY}, seller:profiles(${PUBLIC_PROFILE_COLUMNS})`,
-          `${PUBLIC_LISTING_COLUMNS}, seller:profiles(${PUBLIC_PROFILE_COLUMNS})`,
-          MINIMAL_LISTING_COLUMNS),
-      ]);
-      // A térkép lent van az oldalon: lekérdezése nem versenyez az első
-      // festéssel, üresjáratban töltődik (korábban 200 sor azonnal).
-      const loadMap = () => {
-        void runResilient((s, core, minimal) => listingQuery(s, core, 'map', minimal), PUBLIC_LISTING_COLUMNS, CORE_LISTING_COLUMNS, MINIMAL_LISTING_COLUMNS)
-          .then((mapValue) => {
-            if (alive) setMapListings(((mapValue?.data as unknown as Listing[] | null) || []).filter((l) => isPubliclyVisibleListing(l)));
-          })
-          .catch(() => { /* térkép üres állapotot mutat */ });
-      };
-      if ('requestIdleCallback' in window) window.requestIdleCallback(loadMap, { timeout: 2500 });
-      else setTimeout(loadMap, 1200);
-      if (!alive) return;
-      const value = <T,>(result: PromiseSettledResult<T>): T | null =>
-        result.status === 'fulfilled' ? result.value : null;
-      const freshValue = value(fresh);
-      const auctionsValue = value(auctions);
-      const jobsValue = value(jobRows);
-      const producersValue = value(producers);
-      const communityValue = value(communityRows);
-      const isActiveListing = (l: Listing) => isPubliclyVisibleListing(l);
-      const freshTypes = new Set(['regular', ...COMMUNITY_TYPES.map((t) => t.type)]);
-      const freshRows = ((freshValue?.data as unknown as Listing[] | null) || [])
-        .filter((l) => isActiveListing(l) && (!l.listing_type || freshTypes.has(l.listing_type)));
-      setListingsError(!freshValue || Boolean(freshValue.error) || !freshValue.data);
-      // Számláló és lista ugyanabból a lekérdezésből: hiba esetén null
-      // (ismeretlen), nem hamis 0.
-      const degraded = Boolean(freshValue?.minimal)
-        || ((freshValue?.data as unknown as Listing[] | null) || [])
-          .some((l) => l.listing_type && !freshTypes.has(l.listing_type));
-      setListingsTotal(!freshValue || freshValue.error || !freshValue.data
-        ? null
-        : degraded ? freshRows.length : (freshValue.count ?? freshRows.length));
-      setAuctionError(!auctionsValue || Boolean(auctionsValue.error));
-      setJobsError(!jobsValue || Boolean(jobsValue.error));
-      setProducerError(!producersValue || Boolean(producersValue.error));
-      setListings(freshRows.slice(0, 4));
-      const communityTypes = new Set<string>(COMMUNITY_TYPES.map((t) => t.type));
-      const communityData = ((communityValue?.data as unknown as Listing[] | null) || [])
-        .filter((l) => isActiveListing(l) && communityTypes.has(l.listing_type)
-          && (!l.moderation_status || l.moderation_status === 'active'));
-      setCommunityListings(sortCommunityHome(communityData).slice(0, 4));
-      setCommunityError(!communityValue || Boolean(communityValue.error));
-      const auctionRows = ((auctionsValue?.data as unknown as Listing[] | null) || [])
-        .filter((l) => isActiveListing(l) && (!l.listing_type || l.listing_type === 'auction'))
-        .map(normalizeListingAuction);
-      const liveAuction = auctionRows.find((l) => l.auction?.status === 'active'
-          && !(l.auction.timer_started && new Date(l.auction.ends_at).getTime() <= Date.now()))
-        // Élő aukció híján a 24 órán belül lezárult még látszik.
-        ?? auctionRows.find((l) => l.auction && isRecentlyClosedAuction(l.auction));
-      setAuction(liveAuction ?? null);
-      setJobs((jobsValue?.data as unknown as Job[]) || []);
-      setProducer(((producersValue?.data as unknown as Producer[] | null)?.[0]) ?? null);
+    if (homeCache && Date.now() - homeCache.at < HOME_CACHE_MS && reloadKey === 0) {
+      setListings(homeCache.listings);
+      setCommunityListings(homeCache.communityListings);
+      setListingsTotal(homeCache.listingsTotal);
+      setAuction(homeCache.auction);
+      setJobs(homeCache.jobs);
+      setProducer(homeCache.producer);
       setLoading(false);
-    })();
+    }
+    const cachePatch = (patch: Partial<NonNullable<typeof homeCache>>) => {
+      homeCache = {
+        at: Date.now(), listings: [], communityListings: [], listingsTotal: null,
+        auction: null, jobs: [], producer: null, ...(homeCache ?? {}), ...patch,
+      };
+    };
+    const listingQuery = (select: string, core: boolean, type: 'fresh' | 'auction' | 'map', minimal = false) => {
+      let q = type === 'fresh'
+        ? supabase.from('listings').select(select, { count: 'exact' })
+        : supabase.from('listings').select(select);
+      q = minimal ? q.eq('status', 'active') : q.or(publicListingOrFilter());
+      if (!core) q = type === 'auction'
+        ? q.eq('listing_type', 'auction')
+        : q.in('listing_type', ['regular', ...COMMUNITY_TYPES.map((t) => t.type)]);
+      const lim = type === 'map' ? 60 : type === 'auction' ? 10 : 24;
+      return minimal ? q.limit(type === 'fresh' ? 50 : lim) : q.order('created_at', { ascending: false }).limit(lim);
+    };
+
+    // Progresszív betöltés: minden blokk akkor jelenik meg, amikor kész.
+    // Korábban Promise.allSettled miatt a leglassabb lekérdezés tartotta
+    // skeletonban az összes főoldali blokkot.
+    void runResilient((s, core, minimal) => listingQuery(s, core, 'fresh', minimal),
+      `${PUBLIC_LISTING_COLUMNS_WITH_COMMUNITY}, seller:profiles(${PUBLIC_PROFILE_COLUMNS})`,
+      `${PUBLIC_LISTING_COLUMNS}, seller:profiles(${PUBLIC_PROFILE_COLUMNS})`,
+      MINIMAL_LISTING_COLUMNS)
+      .then((freshValue) => {
+        if (!alive) return;
+        const freshTypes = new Set(['regular', ...COMMUNITY_TYPES.map((t) => t.type)]);
+        const rows = ((freshValue?.data as unknown as Listing[] | null) || [])
+          .filter((l) => isPubliclyVisibleListing(l) && (!l.listing_type || freshTypes.has(l.listing_type)));
+        const communityTypes = new Set<string>(COMMUNITY_TYPES.map((t) => t.type));
+        const community = sortCommunityHome(rows.filter((l) =>
+          communityTypes.has(l.listing_type)
+          && (!l.moderation_status || l.moderation_status === 'active'))).slice(0, 4);
+        const degraded = Boolean(freshValue?.minimal)
+          || ((freshValue?.data as unknown as Listing[] | null) || [])
+            .some((l) => l.listing_type && !freshTypes.has(l.listing_type));
+        const total = !freshValue || freshValue.error || !freshValue.data
+          ? null : degraded ? rows.length : (freshValue.count ?? rows.length);
+        setListingsError(!freshValue || Boolean(freshValue.error) || !freshValue.data);
+        setCommunityError(!freshValue || Boolean(freshValue.error));
+        setListings(rows.slice(0, 4));
+        setCommunityListings(community);
+        setListingsTotal(total);
+        setLoading(false);
+        if (!freshValue?.error) cachePatch({ listings: rows.slice(0, 4), communityListings: community, listingsTotal: total });
+      })
+      .catch(() => { if (alive) { setListingsError(true); setCommunityError(true); setLoading(false); } });
+
+    void runResilient((s, core, minimal) => listingQuery(s, core, 'auction', minimal),
+      `${PUBLIC_LISTING_COLUMNS}, seller:profiles(${PUBLIC_PROFILE_COLUMNS}), auction:auctions(${PUBLIC_AUCTION_COLUMNS})`,
+      `${CORE_LISTING_COLUMNS}, seller:profiles(${CORE_PROFILE_COLUMNS}), auction:auctions(${CORE_AUCTION_COLUMNS})`,
+      MINIMAL_LISTING_COLUMNS)
+      .then((auctionsValue) => {
+        if (!alive) return;
+        const auctionRows = ((auctionsValue?.data as unknown as Listing[] | null) || [])
+          .filter((l) => isPubliclyVisibleListing(l) && (!l.listing_type || l.listing_type === 'auction'))
+          .map(normalizeListingAuction);
+        const liveAuction = auctionRows.find((l) => l.auction?.status === 'active'
+            && !(l.auction.timer_started && new Date(l.auction.ends_at).getTime() <= Date.now()))
+          ?? auctionRows.find((l) => l.auction && isRecentlyClosedAuction(l.auction));
+        setAuctionError(!auctionsValue || Boolean(auctionsValue.error));
+        setAuction(liveAuction ?? null);
+        if (!auctionsValue?.error) cachePatch({ auction: liveAuction ?? null });
+      })
+      .catch(() => { if (alive) setAuctionError(true); });
+
+    void runResilient((s, core, minimal) => {
+      let q = supabase.from('jobs').select(s).eq('status', 'active');
+      if (!core) q = q.eq('moderation_status', 'active').gt('expires_at', new Date().toISOString());
+      return minimal ? q.limit(3) : q.order('created_at', { ascending: false }).limit(3);
+    }, HOME_JOB_COLUMNS, CORE_JOB_COLUMNS, MINIMAL_JOB_COLUMNS)
+      .then((jobRows) => {
+        if (!alive) return;
+        const rows = (jobRows?.data as unknown as Job[]) || [];
+        setJobsError(!jobRows || Boolean(jobRows.error));
+        setJobs(rows);
+        if (!jobRows?.error) cachePatch({ jobs: rows });
+      })
+      .catch(() => { if (alive) setJobsError(true); });
+
+    void runResilient((s, core, minimal) => {
+      let q = supabase.from('producers').select(s);
+      if (!core) q = q.order('is_verified', { ascending: false }).order('avg_rating', { ascending: false });
+      return minimal ? q.limit(1) : q.order('created_at', { ascending: false }).limit(1);
+    }, HOME_PRODUCER_COLUMNS, CORE_PRODUCER_COLUMNS, MINIMAL_PRODUCER_COLUMNS)
+      .then((producers) => {
+        if (!alive) return;
+        const row = ((producers?.data as unknown as Producer[] | null)?.[0]) ?? null;
+        setProducerError(!producers || Boolean(producers.error));
+        setProducer(row);
+        if (!producers?.error) cachePatch({ producer: row });
+      })
+      .catch(() => { if (alive) setProducerError(true); });
+
+    const loadMap = () => {
+      void runResilient((s, core, minimal) => listingQuery(s, core, 'map', minimal),
+        PUBLIC_LISTING_COLUMNS, CORE_LISTING_COLUMNS, MINIMAL_LISTING_COLUMNS)
+        .then((mapValue) => {
+          if (alive) setMapListings(((mapValue?.data as unknown as Listing[] | null) || [])
+            .filter((l) => isPubliclyVisibleListing(l)));
+        })
+        .catch(() => { /* térkép üres állapotot mutat */ });
+    };
+    if ('requestIdleCallback' in window) window.requestIdleCallback(loadMap, { timeout: 2500 });
+    else setTimeout(loadMap, 1200);
     return () => { alive = false; };
   }, [reloadKey]);
 

@@ -3176,3 +3176,34 @@ check('teljesítmény: képek méretezve, admin fülre tölt, kereső cache', ()
 });
 
 console.log(`\n${passed} teszt rendben (teljesítmény csomaggal).`);
+
+const adminFeedbackLib = await loadTs('src/lib/adminFeedback.ts');
+check('admin hibajelentés/visszajelzés: egységes csoport, törlés, pontos jelvény, gyors betöltés', () => {
+  const groups = adminFeedbackLib.groupAdminFeedback([
+    { source: 'feedback', id: 'f1', category: 'bug', title: '/auctions', message: '/auctions', status: 'new', createdAt: '2026-12-19T10:00:00Z', senderId: 'u1', senderName: 'Gergely', page: '/auctions' },
+    { source: 'bug_report', id: 'b1', category: 'bug', title: '/auctions', message: '/auctions', status: 'open', createdAt: '2026-12-19T09:00:00Z', senderId: 'u1', senderName: 'Gergely', page: null },
+    { source: 'feedback', id: 'i1', category: 'idea', title: '', message: 'Jó ötlet', status: 'new', createdAt: '2026-12-19T11:00:00Z', senderId: 'u2', senderName: 'Kata', page: null },
+  ]);
+  assert.equal(groups.length, 2);
+  assert.equal(groups.find((g) => g.count === 2).items.length, 2, 'csoport minden eredetit őriz');
+  assert.equal(adminFeedbackLib.pendingAdminFeedbackGroupCount(groups), 2);
+  const admin = readFileSync(join(root, 'src/pages/AdminPage.tsx'), 'utf8');
+  for (const need of ['groupAdminFeedback', 'AdminFeedbackGroupCard', 'deleteFeedbackGroup',
+    'admin_delete_feedback_items', 'admin_set_feedback_group_status', 'admin_badge_counts',
+    'Törlés{group.count > 1', 'visibleFeedbackGroups', 'loadTab(tab)', 'initialLoadForRef'])
+    assert.ok(admin.includes(need), need);
+  assert.ok(!admin.includes("t.badge > 9 ? '9+'"), 'jelvény nem 9+');
+  assert.ok(!admin.includes("['hibajelentések', loadBugReports], ['visszajelzések', loadFeedback], ['regisztrációs hibák'"),
+    'admin nyitáskor nem tölt minden listát');
+  const home = readFileSync(join(root, 'src/pages/home/HomePageClean.tsx'), 'utf8');
+  for (const need of ['HOME_CACHE_MS', 'Progresszív betöltés', 'cachePatch'])
+    assert.ok(home.includes(need), need);
+  assert.ok(!home.includes('Promise.allSettled'), 'főoldal blokkok nem várnak egymásra');
+  const sql = readFileSync(join(root, 'supabase/migrations/20261219290000_admin_feedback_delete_perf.sql'), 'utf8');
+  for (const need of ['admin_delete_feedback_items', 'admin_set_feedback_group_status',
+    'admin_badge_counts', 'piacpro_feedback_admin_delete',
+    'piacpro_bug_reports_admin_delete', 'public.is_admin()',
+    'admin_feedback_delete_perf'])
+    assert.ok(sql.includes(need), need);
+});
+console.log(`\n${passed} teszt rendben (admin törlés és lassulás javítással).`);

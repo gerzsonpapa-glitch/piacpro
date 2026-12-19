@@ -63,10 +63,18 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!user || profile?.id !== user.id || (!profile?.is_admin && !profile?.is_super_admin)) return;
     fetchPending();
+    let pendingTimer: ReturnType<typeof setTimeout> | null = null;
+    const schedulePending = () => {
+      if (pendingTimer) return;
+      pendingTimer = setTimeout(() => { pendingTimer = null; void fetchPending(); }, 800);
+    };
     const ch = supabase.channel('layout-apps')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'producer_applications' }, fetchPending)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'producer_applications' }, schedulePending)
       .subscribe();
-    return () => { supabase.removeChannel(ch); };
+    return () => {
+      if (pendingTimer) clearTimeout(pendingTimer);
+      supabase.removeChannel(ch);
+    };
   }, [user?.id, profile?.id, profile?.is_admin, profile?.is_super_admin]);
 
   async function fetchPending() {
