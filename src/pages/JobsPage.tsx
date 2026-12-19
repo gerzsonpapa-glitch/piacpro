@@ -20,7 +20,8 @@ import Breadcrumb from '../components/navigation/Breadcrumb';
 import FlowInfoBar from '../components/navigation/FlowInfoBar';
 import ReportModal from '../components/ReportModal';
 import PiacLogo from '../components/PiacLogo';
-import { IMAGE_ACCEPT, MB, imageExtension, validateImageFile } from '../lib/uploadValidation';
+import { IMAGE_ACCEPT, validateImageFile } from '../lib/uploadValidation';
+import { prepareImageForUpload } from '../lib/imageUpload';
 import { appendUniqueById, hasMorePages, ilikeOrFilter, pageRange, remainingCount } from '../lib/pagination';
 import { JOB_POSTER_COLUMNS, SEEKER_USER_COLUMNS, jobColumns, seekerColumns } from '../lib/publicColumns';
 import { runResilient, CORE_JOB_COLUMNS, CORE_PROFILE_COLUMNS, MINIMAL_JOB_COLUMNS } from '../lib/resilientQuery';
@@ -227,7 +228,7 @@ function OptionalImageField({ label, help, preview, fallbackLabel, maxMb, wide =
   function handleChange(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (!file) return;
-    const validationError = validateImageFile(file, { maxSizeBytes: maxMb * MB });
+    const validationError = validateImageFile(file);
     if (validationError) {
       setError(validationError);
       onFile(null, validationError);
@@ -250,7 +251,7 @@ function OptionalImageField({ label, help, preview, fallbackLabel, maxMb, wide =
           {preview ? 'Kép cseréje' : fallbackLabel}
         </span>
       </button>
-      <p className="text-xs text-zinc-600">{help} JPG, PNG, WebP — max {maxMb} MB.</p>
+      <p className="text-xs text-zinc-600">{help} JPG, PNG, WebP — feltöltés előtt automatikusan tömörítjük.</p>
       {error && <p role="alert" className="text-xs text-red-700">{error}</p>}
       <input ref={inputRef} type="file" accept={IMAGE_ACCEPT} className="hidden"
         aria-label={label} onChange={handleChange} />
@@ -739,7 +740,7 @@ function JobOfferForm({ initial, onSave, onCancel }: {
   function handleLogoChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
-    const logoValidationError = validateImageFile(file, { maxSizeBytes: 2 * MB });
+    const logoValidationError = validateImageFile(file);
     if (logoValidationError) {
       setLogoError(logoValidationError);
       e.target.value = '';
@@ -777,7 +778,7 @@ function JobOfferForm({ initial, onSave, onCancel }: {
               className="text-sm text-[#7a1f2b] hover:text-[#7a1f2b] transition-colors font-medium flex items-center gap-1.5">
               <Camera className="w-4 h-4" />Logó feltöltése
             </button>
-            <p className="text-xs text-zinc-600 mt-0.5">JPG, PNG, WebP — max 2 MB</p>{logoError && <p role="alert" className="text-xs text-red-700 mt-1">{logoError}</p>}
+            <p className="text-xs text-zinc-600 mt-0.5">JPG, PNG, WebP — feltöltés előtt automatikusan tömörítjük</p>{logoError && <p role="alert" className="text-xs text-red-700 mt-1">{logoError}</p>}
           </div>
           <input ref={logoRef} type="file" accept={IMAGE_ACCEPT} className="hidden" onChange={handleLogoChange} />
         </div>
@@ -1757,13 +1758,17 @@ export default function JobsPage() {
   // ── Job offer CRUD ─────────────────────────────────────────────────────────
 
   async function uploadJobImage(file: File, adId: string, kind: 'logo' | 'cover' | 'photo' | 'seeker-cover'): Promise<string | null> {
-    const maxMb = kind === 'logo' ? 2 : 5;
-    if (!user || validateImageFile(file, { maxSizeBytes: maxMb * MB })) return null;
-    const ext = imageExtension(file);
+    if (!user || validateImageFile(file)) return null;
+    let prepared;
+    try {
+      prepared = await prepareImageForUpload(file, kind === 'logo' ? 'logo' : kind === 'photo' ? 'profile' : 'cover');
+    } catch {
+      return null;
+    }
     const path = kind === 'logo'
-      ? `${user.id}/${adId}.${ext}`
-      : `${user.id}/${adId}-${kind}.${ext}`;
-    const { error } = await supabase.storage.from('job-images').upload(path, file, { upsert: true });
+      ? `${user.id}/${adId}.${prepared.ext}`
+      : `${user.id}/${adId}-${kind}.${prepared.ext}`;
+    const { error } = await supabase.storage.from('job-images').upload(path, prepared.blob, { upsert: true, contentType: prepared.contentType });
     if (error) return null;
     const { data } = supabase.storage.from('job-images').getPublicUrl(path);
     return data.publicUrl + `?t=${Date.now()}`;

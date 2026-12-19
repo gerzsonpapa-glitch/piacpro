@@ -1,14 +1,14 @@
 import { supabase } from './supabase';
-import { imageExtension, validateImageFile } from './uploadValidation';
+import { prepareImageForUpload } from './imageUpload';
 
 export const MESSAGE_IMAGE_BUCKET = 'listing-images';
-export const MESSAGE_IMAGE_MAX_BYTES = 8 * 1024 * 1024;
+export const MESSAGE_IMAGE_MAX_BYTES = 400 * 1024;
 
-export function messageImagePath(userId: string, conversationId: string, file: File): string {
+export function messageImagePath(userId: string, conversationId: string, file: File, ext?: string): string {
   const random = typeof crypto !== 'undefined' && 'randomUUID' in crypto
     ? crypto.randomUUID()
     : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-  return `${userId}/chat/${conversationId}/${random}.${imageExtension(file)}`;
+  return `${userId}/chat/${conversationId}/${random}.${ext || (file.type === 'image/webp' ? 'webp' : 'jpg')}`;
 }
 
 export function isSafeMessageImageUrl(value: unknown): value is string {
@@ -23,12 +23,11 @@ export function isSafeMessageImageUrl(value: unknown): value is string {
 }
 
 export async function uploadMessageImage(userId: string, conversationId: string, file: File): Promise<string> {
-  const error = validateImageFile(file, { maxSizeBytes: MESSAGE_IMAGE_MAX_BYTES });
-  if (error) throw new Error(error);
-  const path = messageImagePath(userId, conversationId, file);
+  const prepared = await prepareImageForUpload(file, 'message');
+  const path = messageImagePath(userId, conversationId, file, prepared.ext);
   const { error: uploadError } = await supabase.storage
     .from(MESSAGE_IMAGE_BUCKET)
-    .upload(path, file, { contentType: file.type, upsert: false });
+    .upload(path, prepared.blob, { contentType: prepared.contentType, upsert: false });
   if (uploadError) throw new Error('A kép feltöltése nem sikerült. Próbáld újra.');
   const { data } = supabase.storage.from(MESSAGE_IMAGE_BUCKET).getPublicUrl(path);
   if (!isSafeMessageImageUrl(data.publicUrl)) throw new Error('A kép hivatkozása nem biztonságos.');

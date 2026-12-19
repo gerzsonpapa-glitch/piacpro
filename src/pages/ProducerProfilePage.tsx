@@ -11,7 +11,8 @@ import { useSEO } from '../lib/seo';
 import { findOrCreateConversation, openConversationWithMessage } from '../lib/conversations';
 import Breadcrumb from '../components/navigation/Breadcrumb';
 import FlowInfoBar from '../components/navigation/FlowInfoBar';
-import { IMAGE_ACCEPT, imageExtension, validateImageFile, validateImageFiles } from '../lib/uploadValidation';
+import { IMAGE_ACCEPT, validateImageFile, validateImageFiles } from '../lib/uploadValidation';
+import { prepareImageForUpload, type ImageUploadProfile } from '../lib/imageUpload';
 import { producerColumns, PRODUCER_PRODUCT_COLUMNS } from '../lib/publicColumns';
 import { PUBLIC_PROFILE_COLUMNS } from '../lib/profileColumns';
 import { runResilient, badColumnFromError, CORE_PRODUCER_COLUMNS, CORE_PROFILE_COLUMNS } from '../lib/resilientQuery';
@@ -287,16 +288,19 @@ const CATEGORIES = Object.entries(CAT_LABELS).map(([key, label]) => ({ key, labe
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string;
 
-async function uploadImage(file: File, path: string): Promise<string | null> {
+async function uploadImage(file: File, path: string, profile: ImageUploadProfile): Promise<string | null> {
   if (validateImageFile(file)) return null;
   let error: { message?: string } | null = null;
+  let fullPath = '';
   try {
-    ({ error } = await supabase.storage.from('producer-images').upload(path, file, { upsert: true }));
+    const prepared = await prepareImageForUpload(file, profile);
+    fullPath = `${path}.${prepared.ext}`;
+    ({ error } = await supabase.storage.from('producer-images').upload(fullPath, prepared.blob, { upsert: true, contentType: prepared.contentType }));
   } catch {
     return null;
   }
   if (error) return null;
-  return `${SUPABASE_URL}/storage/v1/object/public/producer-images/${path}`;
+  return `${SUPABASE_URL}/storage/v1/object/public/producer-images/${fullPath}`;
 }
 
 function StarRow({ rating, count }: { rating: number; count: number }) {
@@ -673,9 +677,8 @@ function ProductModal({
     const uploadedUrls: string[] = [];
     for (let i = 0; i < form.newImageFiles.length; i++) {
       const file = form.newImageFiles[i];
-      const ext = imageExtension(file);
-      const path = `${user!.id}/${Date.now()}-${i}.${ext}`;
-      const url = await uploadImage(file, path);
+      const path = `${user!.id}/${Date.now()}-${i}`;
+      const url = await uploadImage(file, path, 'standard');
       if (url) uploadedUrls.push(url);
     }
     if (uploadedUrls.length < form.newImageFiles.length) {
@@ -896,16 +899,14 @@ function ProfileEditModal({ producer, onClose, onSaved }: {
     let cover_url = producer.cover_url;
 
     if (avatarFile) {
-      const ext = avatarFile.name.split('.').pop();
-      const path = `${user!.id}/avatar.${ext}`;
-      const url = await uploadImage(avatarFile, path);
+      const path = `${user!.id}/avatar`;
+      const url = await uploadImage(avatarFile, path, 'profile');
       if (url) avatar_url = url;
       else showToast('error', 'A profilkép nem töltődött fel', 'A többi adat mentődik; a képet próbáld újra.');
     }
     if (coverFile) {
-      const ext = coverFile.name.split('.').pop();
-      const path = `${user!.id}/cover.${ext}`;
-      const url = await uploadImage(coverFile, path);
+      const path = `${user!.id}/cover`;
+      const url = await uploadImage(coverFile, path, 'cover');
       if (url) cover_url = url;
       else showToast('error', 'A borítókép nem töltődött fel', 'A többi adat mentődik; a képet próbáld újra.');
     }

@@ -8,7 +8,7 @@ import { useNotification } from '../contexts/NotificationContext';
 import type { Category } from '../lib/types';
 import { HUNGARIAN_COUNTIES } from '../lib/utils';
 import { hungarianCategoryLabel } from '../lib/categoryLabels';
-import { IMAGE_ACCEPT, imageExtension, validateImageFiles } from '../lib/uploadValidation';
+import { IMAGE_ACCEPT, validateImageFiles } from '../lib/uploadValidation';
 import { missingListingRequirements } from '../lib/listingRequirements';
 import { Upload, X, MapPin, Gavel, Tag, FileText, ImagePlus, Clock, TrendingUp } from 'lucide-react';
 
@@ -61,10 +61,11 @@ export default function CreateAuctionPage() {
     let failed = 0;
     try {
     for (const file of accepted) {
-      const prepared = await compressListingImage(file);
-      const ext = prepared.ext || imageExtension(file);
-      const path = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
-      const { error } = await supabase.storage.from('listing-images').upload(path, prepared.blob, { contentType: prepared.blob.type || file.type, cacheControl: '31536000' });
+      let prepared;
+      try { prepared = await compressListingImage(file); }
+      catch { failed++; continue; }
+      const path = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2)}.${prepared.ext}`;
+      const { error } = await supabase.storage.from('listing-images').upload(path, prepared.blob, { contentType: prepared.contentType, cacheControl: '31536000' });
       if (!error) {
         const { data: u } = supabase.storage.from('listing-images').getPublicUrl(path);
         newUrls.push(u.publicUrl);

@@ -1,107 +1,45 @@
 import { supabase } from './supabase';
+import { prepareImageForUpload } from './imageUpload';
 import { validateImageFile } from './uploadValidation';
-
-const MAX_BASE64_BYTES = 1_800_000;
-
-function compressImage(file: File, maxWidth = 1600, quality = 0.82): Promise<Blob> {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    const url = URL.createObjectURL(file);
-    img.onload = () => {
-      URL.revokeObjectURL(url);
-      let { width, height } = img;
-      if (width > maxWidth) {
-        height = Math.round((height * maxWidth) / width);
-        width = maxWidth;
-      }
-      const canvas = document.createElement('canvas');
-      canvas.width = width;
-      canvas.height = height;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) {
-        reject(new Error('Canvas nem elérhető'));
-        return;
-      }
-      ctx.drawImage(img, 0, 0, width, height);
-      canvas.toBlob(
-        (blob) => (blob ? resolve(blob) : reject(new Error('Tömörítés sikertelen'))),
-        'image/jpeg',
-        quality,
-      );
-    };
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      reject(new Error('Kép betöltése sikertelen'));
-    };
-    img.src = url;
-  });
-}
-
-async function blobToDataUrl(blob: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result as string);
-    reader.onerror = () => reject(new Error('Olvasás sikertelen'));
-    reader.readAsDataURL(blob);
-  });
-}
 
 async function uploadToBucket(
   bucket: string,
   path: string,
-  file: File | Blob,
+  blob: Blob,
+  contentType: string,
 ): Promise<{ url: string | null; error: string | null }> {
-  const { error } = await supabase.storage.from(bucket).upload(path, file, {
+  const { error } = await supabase.storage.from(bucket).upload(path, blob, {
     cacheControl: '3600',
     upsert: true,
-    contentType: file.type || 'image/jpeg',
+    contentType,
   });
   if (error) return { url: null, error: 'A kép feltöltése sikertelen.' };
   const { data } = supabase.storage.from(bucket).getPublicUrl(path);
   return { url: data.publicUrl, error: null };
 }
 
-/** Kép feltöltés: Supabase storage → ha nem megy, tömörített base64 (mindig működik). */
+/** Fejlesztői/oldal kép: mindig közös standard tömörítés, base64 fallback nélkül. */
 export async function uploadSiteAsset(file: File): Promise<{ url: string | null; error: string | null }> {
   const validationError = validateImageFile(file);
   if (validationError) return { url: null, error: validationError };
 
-  const { data: { user } } = await supabase.auth.getUser();
-  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_') || 'kep.jpg';
-  const fileName = `${Date.now()}-${safeName}`;
-
-  if (user) {
-    const uid = user.id;
-    const attempts: { bucket: string; path: string }[] = [
-      { bucket: 'site-assets', path: `editor/${fileName}` },
-      { bucket: 'listing-images', path: `${uid}/${fileName}` },
-      { bucket: 'listing-images', path: `${uid}/site/${fileName}` },
-      { bucket: 'avatars', path: `${uid}/${fileName}` },
-      { bucket: 'avatars', path: `${uid}/site/${fileName}` },
-    ];
-
-    for (const { bucket, path } of attempts) {
-      const res = await uploadToBucket(bucket, path, file);
-      if (res.url) return res;
-    }
-  }
-
+  let prepared;
   try {
-    const compressed = await compressImage(file);
-    if (compressed.size <= MAX_BASE64_BYTES) {
-      const dataUrl = await blobToDataUrl(compressed);
-      return { url: dataUrl, error: null };
-    }
-    const moreCompressed = await compressImage(file, 1000, 0.7);
-    if (moreCompressed.size <= MAX_BASE64_BYTES) {
-      const dataUrl = await blobToDataUrl(moreCompressed);
-      return { url: dataUrl, error: null };
-    }
-    return {
-      url: null,
-      error: 'A kép túl nagy tömörítés után is. Használj kisebb képet vagy külső URL-t (pl. imgur, közvetlen link).',
-    };
+    prepared = await prepareImageForUpload(file, 'standard');
   } catch (e) {
-    return { url: null, error: e instanceof Error ? e.message : 'Feltöltés sikertelen' };
+    return { url: null, error: e instanceof Error ? e.message : 'A kép tömörítése sikertelen.' };
   }
+
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { url: null, error: 'A kép feltöltéséhez be kell jelentkezni.' };
+  const fileName = `${Date.now()}-${Math.random().toString(36).slice(2)}.${prepared.ext}`;
+  const attempts: { bucket: string; path: string }[] = [
+    { bucket: 'site-assets', path: `editor/${fileName}` },
+    { bucket: 'listing-images', path: `${user.id}/site/${fileName}` },
+  ];
+  for (const { bucket, path } of attempts) {
+    const res = await uploadToBucket(bucket, path, prepared.blob, prepared.contentType);
+    if (res.url) return res;
+  }
+  return { url: null, error: 'A kép feltöltése sikertelen. Próbáld újra.' };
 }

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { IMAGE_ACCEPT } from '../../lib/uploadValidation';
 import { Upload, Loader2, Image as ImageIcon } from 'lucide-react';
 import { uploadSiteAsset } from '../../lib/uploadSiteAsset';
 
@@ -49,7 +50,7 @@ export function ImageUrlField({
           ) : (
             <Upload className="w-4 h-4 text-[#6b5f52]" />
           )}
-          <input type="file" accept="image/*" className="hidden" disabled={uploading} onChange={onFile} />
+          <input type="file" accept={IMAGE_ACCEPT} className="hidden" disabled={uploading} onChange={onFile} />
         </label>
       </div>
       {hint && <p className="text-[10px] text-[#6b5f52]">{hint}</p>}

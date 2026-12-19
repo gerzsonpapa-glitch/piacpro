@@ -5,7 +5,8 @@ import { useRouter } from '../lib/router';
 import { useNotification } from '../contexts/NotificationContext';
 import { Heart, Upload, X, Baby, PawPrint, Users, Lightbulb, Package, ArrowLeft, ShieldCheck, Clock, Activity, Zap, GraduationCap, Trophy, Church, Leaf } from 'lucide-react';
 import { HUNGARIAN_COUNTIES } from '../lib/utils';
-import { IMAGE_ACCEPT, imageExtension, validateImageFiles } from '../lib/uploadValidation';
+import { IMAGE_ACCEPT, validateImageFiles } from '../lib/uploadValidation';
+import { prepareImageForUpload } from '../lib/imageUpload';
 
 const CATEGORIES = [
   { value: 'gyerek', label: 'Gyerekek', icon: Baby },
@@ -122,9 +123,9 @@ export default function CreateDonationPage() {
     let failed = 0;
     try {
     for (const file of accepted) {
-      const ext = imageExtension(file);
-      const path = `${user!.id}/donations/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
-      const { error } = await supabase.storage.from('listing-images').upload(path, file);
+      const prepared = await prepareImageForUpload(file, 'standard');
+      const path = `${user!.id}/donations/${Date.now()}-${Math.random().toString(36).slice(2)}.${prepared.ext}`;
+      const { error } = await supabase.storage.from('listing-images').upload(path, prepared.blob, { contentType: prepared.contentType });
       if (!error) {
         const { data } = supabase.storage.from('listing-images').getPublicUrl(path);
         uploaded.push(data.publicUrl);

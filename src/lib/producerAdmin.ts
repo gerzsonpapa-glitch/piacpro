@@ -54,7 +54,7 @@ export function describeProducerAdminError(
   }
   if (code === '23503' || /foreign key constraint/i.test(all)) {
     const constraint = /constraint "([^"]+)"/i.exec(message)?.[1];
-    const table = /on table "([^"]+)"/i.exec(message)?.[1]
+    const table = (() => { const matches = [...message.matchAll(/on table "([^"]+)"/gi)]; return matches[matches.length - 1]?.[1]; })()
       ?? /from table "([^"]+)"/i.exec(detail)?.[1];
     return `A termelői profil törlését kapcsolódó rekord akadályozza${table ? ` a(z) ${table} táblában` : ''}${constraint ? ` (${constraint})` : ''}. A profil nem törlődött; ezt a kapcsolatot kell előbb biztonságosan leválasztani.`;
   }

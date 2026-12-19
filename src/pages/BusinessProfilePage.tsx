@@ -18,7 +18,8 @@ import {
 import { useSEO } from '../lib/seo';
 import ShareButton from '../components/ShareButton';
 import FollowButton from '../components/profile/FollowButton';
-import { IMAGE_ACCEPT, imageExtension, validateImageFiles } from '../lib/uploadValidation';
+import { IMAGE_ACCEPT, validateImageFiles } from '../lib/uploadValidation';
+import { prepareImageForUpload } from '../lib/imageUpload';
 import { openConversationWithMessage } from '../lib/conversations';
 import { BusinessQuoteList, BusinessQuoteModal } from '../components/business/BusinessQuotePanel';
 
@@ -449,11 +450,12 @@ export default function BusinessProfilePage({ id }: { id: string }) {
     const { accepted } = validateImageFiles(files, { maxCount: 5 });
     const urls: string[] = [];
     for (let i = 0; i < accepted.length; i++) {
-      const ext = imageExtension(accepted[i]);
-      const path = `${user.id}/${business.id}/${itemId}-${i}.${ext}`;
       let error: { message?: string } | null = null;
+      let path = '';
       try {
-        ({ error } = await supabase.storage.from('business-images').upload(path, accepted[i], { upsert: true }));
+        const prepared = await prepareImageForUpload(accepted[i], 'standard');
+        path = `${user.id}/${business.id}/${itemId}-${i}.${prepared.ext}`;
+        ({ error } = await supabase.storage.from('business-images').upload(path, prepared.blob, { upsert: true, contentType: prepared.contentType }));
       } catch {
         error = { message: 'network' };
       }

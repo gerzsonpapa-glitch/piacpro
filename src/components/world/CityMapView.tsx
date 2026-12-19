@@ -1,4 +1,5 @@
 import { useMemo, useState, useCallback, useRef } from 'react';
+import { IMAGE_ACCEPT } from '../../lib/uploadValidation';
 import { createPortal } from 'react-dom';
 import { Plus, Pencil, ImageUp, Loader2 } from 'lucide-react';
 import { useRouter } from '../../lib/router';
@@ -259,7 +260,7 @@ export default function CityMapView({
           >
             Alap háttér
           </button>
-          <input ref={mapFileRef} type="file" accept="image/*" className="hidden" onChange={replaceMapImage} />
+          <input ref={mapFileRef} type="file" accept={IMAGE_ACCEPT} className="hidden" onChange={replaceMapImage} />
           <span className="flex items-center gap-1 px-2 py-1 rounded-xl bg-black/50 border border-amber-500/30 text-[10px] text-amber-300 backdrop-blur-md">
             <Pencil className="w-3 h-3" /> Fogantyú = húzás
           </span>

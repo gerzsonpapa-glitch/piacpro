@@ -1,6 +1,7 @@
 import PiacLogo from '../components/PiacLogo';
 import { useConfirm } from '../components/ConfirmModal';
-import { IMAGE_ACCEPT, MB, imageExtension, validateImageFile } from '../lib/uploadValidation';
+import { IMAGE_ACCEPT, validateImageFile } from '../lib/uploadValidation';
+import { prepareImageForUpload, type ImageUploadProfile } from '../lib/imageUpload';
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
@@ -53,7 +54,7 @@ function ImageUploader({ label, value, onFile, onClear, accept = IMAGE_ACCEPT }:
   function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0];
     if (!f) return;
-    const error = validateImageFile(f, { maxSizeBytes: 5 * MB });
+    const error = validateImageFile(f);
     if (error) { setFileError(error); e.target.value = ''; return; }
     setFileError('');
     setPreview(URL.createObjectURL(f));
@@ -209,13 +210,14 @@ export default function BusinessSetupPage() {
     if (uid === user?.id) setLoading(false);
   }
 
-  async function uploadImage(file: File, path: string): Promise<string | null> {
-    if (!user || validateImageFile(file, { maxSizeBytes: 5 * MB })) return null;
-    const ext = imageExtension(file);
-    const fullPath = `${user!.id}/${path}.${ext}`;
+  async function uploadImage(file: File, path: string, profile: ImageUploadProfile): Promise<string | null> {
+    if (!user || validateImageFile(file)) return null;
+    let fullPath = '';
     let error: { message?: string } | null = null;
     try {
-      ({ error } = await supabase.storage.from('business-images').upload(fullPath, file, { upsert: true }));
+      const prepared = await prepareImageForUpload(file, profile);
+      fullPath = `${user!.id}/${path}.${prepared.ext}`;
+      ({ error } = await supabase.storage.from('business-images').upload(fullPath, prepared.blob, { upsert: true, contentType: prepared.contentType }));
     } catch {
       return null;
     }
@@ -297,18 +299,18 @@ export default function BusinessSetupPage() {
       if (coverCleared && !coverFile) updates.cover_url = null;
       let imageFailed = false;
       if (logoFile) {
-        const url = await uploadImage(logoFile, `${bizId}/logo`);
+        const url = await uploadImage(logoFile, `${bizId}/logo`, 'logo');
         if (url) updates.logo_url = url; else imageFailed = true;
       }
       if (coverFile) {
-        const url = await uploadImage(coverFile, `${bizId}/cover`);
+        const url = await uploadImage(coverFile, `${bizId}/cover`, 'cover');
         if (url) updates.cover_url = url; else imageFailed = true;
       }
       const refEntries = Object.entries(refFiles);
       if (refEntries.length) {
         const refs = [...form.references];
         for (const [idx, file] of refEntries) {
-          const url = await uploadImage(file, `${bizId}/reference-${idx}-${Date.now()}`);
+          const url = await uploadImage(file, `${bizId}/reference-${idx}-${Date.now()}`, 'standard');
           if (url && refs[Number(idx)]) refs[Number(idx)] = { ...refs[Number(idx)], image_url: url };
           else imageFailed = true;
         }

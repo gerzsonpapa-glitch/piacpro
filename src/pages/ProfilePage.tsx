@@ -35,7 +35,8 @@ import {
 import { User, MapPin, Calendar, Save, X, Phone, Mail, Star, ShieldCheck, Award, MessageCircle, Package, Camera, FileText, Settings, ThumbsUp, Heart, Eye, EyeOff } from 'lucide-react';
 import OnboardingChecklist from '../components/onboarding/OnboardingChecklist';
 import PiacLogo from '../components/PiacLogo';
-import { IMAGE_ACCEPT, MB, imageExtension, validateImageFile } from '../lib/uploadValidation';
+import { IMAGE_ACCEPT, validateImageFile } from '../lib/uploadValidation';
+import { prepareImageForUpload } from '../lib/imageUpload';
 import { findOrCreateConversation } from '../lib/conversations';
 
 // ─── helpers ────────────────────────────────────────────────────────────────
@@ -541,7 +542,7 @@ export default function ProfilePage() {
     const file = e.target.files?.[0];
     if (!file || !user || !isOwnProfile) return;
 
-    const validationError = validateImageFile(file, { maxSizeBytes: 2 * MB });
+    const validationError = validateImageFile(file);
     if (validationError) {
       showToast('error', validationError);
       e.target.value = '';
@@ -550,10 +551,10 @@ export default function ProfilePage() {
 
     setUploadingAvatar(true);
     try {
-    const ext = imageExtension(file);
-    const path = `${user.id}/avatar.${ext}`;
+    const prepared = await prepareImageForUpload(file, 'profile');
+    const path = `${user.id}/avatar.${prepared.ext}`;
 
-    const { error } = await supabase.storage.from('avatars').upload(path, file, { upsert: true });
+    const { error } = await supabase.storage.from('avatars').upload(path, prepared.blob, { upsert: true, contentType: prepared.contentType });
     if (error) {
       showToast('error', 'Kép feltöltése sikertelen.', 'Próbáld újra pár perc múlva.');
       setUploadingAvatar(false);

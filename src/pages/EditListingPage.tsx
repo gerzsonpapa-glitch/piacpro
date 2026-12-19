@@ -11,7 +11,7 @@ import { hungarianCategoryLabel } from '../lib/categoryLabels';
 import { findSettlement } from '../lib/settlements';
 import { validateCommunityListing } from '../lib/community';
 import { listingRequirements, missingListingRequirements } from '../lib/listingRequirements';
-import { IMAGE_ACCEPT, VIDEO_ACCEPT, imageExtension, validateImageFiles, validateVideoFile, videoExtension } from '../lib/uploadValidation';
+import { IMAGE_ACCEPT, VIDEO_ACCEPT, validateImageFiles, validateVideoDuration, validateVideoFile, videoExtension } from '../lib/uploadValidation';
 import { Upload, X, MapPin, Tag, FileText, Phone, Mail, Save, Truck, Package, Handshake, Video, Play } from 'lucide-react';
 import PiacLogo from '../components/PiacLogo';
 import { assessListingRisk } from '../lib/listingRisk';
@@ -125,7 +125,7 @@ export default function EditListingPage() {
   async function handleVideoUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file || !user) return;
-    const videoError = validateVideoFile(file);
+    const videoError = validateVideoFile(file) || await validateVideoDuration(file);
     if (videoError) { setError(videoError); e.target.value = ''; return; }
     setUploadingVideo(true);
     try {
@@ -162,10 +162,11 @@ export default function EditListingPage() {
     let failed = 0;
     try {
     for (const file of accepted) {
-      const prepared = await compressListingImage(file);
-      const ext = prepared.ext || imageExtension(file);
-      const path = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
-      const { error } = await supabase.storage.from('listing-images').upload(path, prepared.blob, { contentType: prepared.blob.type || file.type, cacheControl: '31536000' });
+      let prepared;
+      try { prepared = await compressListingImage(file); }
+      catch { failed++; continue; }
+      const path = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2)}.${prepared.ext}`;
+      const { error } = await supabase.storage.from('listing-images').upload(path, prepared.blob, { contentType: prepared.contentType, cacheControl: '31536000' });
       if (!error) {
         const { data: u } = supabase.storage.from('listing-images').getPublicUrl(path);
         newUrls.push(`${u.publicUrl}?t=${Date.now()}`);

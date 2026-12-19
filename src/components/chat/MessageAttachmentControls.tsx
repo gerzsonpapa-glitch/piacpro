@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { FileText, ImagePlus, X } from 'lucide-react';
-import { IMAGE_ACCEPT, validateImageFile } from '../../lib/uploadValidation';
-import { MESSAGE_IMAGE_MAX_BYTES } from '../../lib/messageImages';
+import { IMAGE_ACCEPT, IMAGE_INPUT_MAX_BYTES, validateImageFile } from '../../lib/uploadValidation';
 import {
   CV_ACCEPT, canAttachCv, canSendImageNow, cvDownloadUrl, decideImageRequest,
   fetchImageRequests, formatFileSize, latestRequest, requestImagePermission,
@@ -82,7 +81,7 @@ export default function MessageAttachmentControls({
       showToast('error', 'Kép csak engedély után küldhető', 'Előbb küldj fotóküldési kérést, és várd meg a partnered engedélyét.');
       return;
     }
-    const error = validateImageFile(file, { maxSizeBytes: MESSAGE_IMAGE_MAX_BYTES });
+    const error = validateImageFile(file, { maxSizeBytes: IMAGE_INPUT_MAX_BYTES });
     if (error) { showToast('error', 'Kép nem küldhető', error); return; }
     onPendingImage(file, URL.createObjectURL(file));
   }

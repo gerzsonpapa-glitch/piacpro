@@ -28,7 +28,8 @@ export interface ImageUploadResult<T extends UploadFileLike> {
 }
 
 export const MB = 1024 * 1024;
-export const DEFAULT_IMAGE_MAX_BYTES = 10 * MB;
+export const IMAGE_INPUT_MAX_BYTES = 15 * MB;
+export const DEFAULT_IMAGE_MAX_BYTES = IMAGE_INPUT_MAX_BYTES;
 export const DEFAULT_IMAGE_TYPES: readonly string[] = [
   'image/jpeg',
   'image/png',
@@ -141,7 +142,7 @@ export const VIDEO_ACCEPT = DEFAULT_VIDEO_TYPES.join(',');
 /** Videó ellenőrzése (hirdetésvideó). Hibaüzenet vagy null. */
 export function validateVideoFile(
   file: UploadFileLike,
-  maxSizeBytes = 100 * MB,
+  maxSizeBytes = 20 * MB,
 ): string | null {
   const label = file.name?.trim() ? `„${file.name.trim()}”` : 'A fájl';
   if (!file.size || file.size <= 0) return `${label} üres fájl, nem tölthető fel.`;
@@ -162,4 +163,33 @@ export function videoExtension(file: UploadFileLike): string {
     'video/ogg': 'ogv',
   };
   return map[file.type.toLowerCase()] ?? 'mp4';
+}
+
+
+export const VIDEO_MAX_BYTES = 20 * MB;
+export const VIDEO_MAX_DURATION_SECONDS = 30;
+
+/** Videóhossz metadata alapján; ha nem mérhető, világos hibával megáll. */
+export async function validateVideoDuration(file: File): Promise<string | null> {
+  const url = URL.createObjectURL(file);
+  try {
+    const duration = await new Promise<number>((resolve, reject) => {
+      const video = document.createElement('video');
+      video.preload = 'metadata';
+      video.onloadedmetadata = () => resolve(video.duration);
+      video.onerror = () => reject(new Error('metadata'));
+      video.src = url;
+    });
+    if (!Number.isFinite(duration) || duration <= 0) {
+      return 'A videó hossza nem mérhető ebben a böngészőben. Csak legfeljebb 30 másodperces MP4, MOV, WebM vagy OGG videó tölthető fel.';
+    }
+    if (duration > VIDEO_MAX_DURATION_SECONDS + 0.5) {
+      return `A videó ${Math.ceil(duration)} másodperces. Legfeljebb 30 másodperces videó tölthető fel.`;
+    }
+    return null;
+  } catch {
+    return 'A videó hossza nem mérhető ebben a böngészőben. Csak legfeljebb 30 másodperces MP4, MOV, WebM vagy OGG videó tölthető fel.';
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 }

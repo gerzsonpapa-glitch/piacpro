@@ -7,7 +7,8 @@ import { supabase } from '../lib/supabase';
 import PiacLogo from '../components/PiacLogo';
 import { profileCompleteness } from '../lib/profileCompleteness';
 import { findSettlement, searchSettlements } from '../lib/settlements';
-import { validateImageFile, imageExtension, MB } from '../lib/uploadValidation';
+import { validateImageFile, IMAGE_ACCEPT } from '../lib/uploadValidation';
+import { prepareImageForUpload } from '../lib/imageUpload';
 import {
   setUserIntent,
   completeOnboarding,
@@ -110,12 +111,15 @@ export default function OnboardingPage() {
 
   async function handleAvatar(file: File | undefined) {
     if (!file || !user) return;
-    const validationError = validateImageFile(file, { maxSizeBytes: 2 * MB });
+    const validationError = validateImageFile(file);
     if (validationError) { setError(validationError); return; }
     setSaving(true);
     setError('');
-    const path = `${user.id}/avatar.${imageExtension(file)}`;
-    const { error: uploadError } = await supabase.storage.from('avatars').upload(path, file, { upsert: true });
+    let prepared;
+    try { prepared = await prepareImageForUpload(file, 'profile'); }
+    catch (e) { setSaving(false); setError(e instanceof Error ? e.message : 'A kép tömörítése nem sikerült.'); return; }
+    const path = `${user.id}/avatar.${prepared.ext}`;
+    const { error: uploadError } = await supabase.storage.from('avatars').upload(path, prepared.blob, { upsert: true, contentType: prepared.contentType });
     setSaving(false);
     if (uploadError) { setError('A kép feltöltése nem sikerült, kihagyhatod ezt a lépést.'); return; }
     const { data } = supabase.storage.from('avatars').getPublicUrl(path);
@@ -232,9 +236,9 @@ export default function OnboardingPage() {
             : <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#7a1f2b]/10 text-[#7a1f2b]"><Camera className="h-6 w-6" /></span>}
           <span>
             <span className="block font-semibold text-[#211d1a]">Profilkép</span>
-            <span className="block text-xs text-[#8a7a68]">Koppints a feltöltéshez, legfeljebb 2 MB.</span>
+            <span className="block text-xs text-[#8a7a68]">Koppints a feltöltéshez; automatikusan tömörítjük.</span>
           </span>
-          <input type="file" accept="image/*" className="sr-only" onChange={(e) => void handleAvatar(e.target.files?.[0])} />
+          <input type="file" accept={IMAGE_ACCEPT} className="sr-only" onChange={(e) => void handleAvatar(e.target.files?.[0])} />
         </label>
 
         <div className="grid gap-4 sm:grid-cols-2">

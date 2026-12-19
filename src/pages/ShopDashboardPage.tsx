@@ -8,7 +8,8 @@ import type { Shop, ShopProduct, ShopPromotion } from '../lib/types';
 import { formatPrice } from '../lib/utils';
 import { Store, Plus, CreditCard as Edit2, Trash2, X, Upload, Package, Percent, Clock, Check, Tag, Image as ImageIcon, Globe, MapPin, Mail, Phone, Eye, EyeOff, Star, Sparkles, ChevronDown, ShieldCheck, Save } from 'lucide-react';
 import { HUNGARIAN_COUNTIES } from '../lib/utils';
-import { IMAGE_ACCEPT, MB, imageExtension, validateImageFile } from '../lib/uploadValidation';
+import { IMAGE_ACCEPT, validateImageFile } from '../lib/uploadValidation';
+import { prepareImageForUpload } from '../lib/imageUpload';
 
 const SHOP_CATEGORIES = [
   { value: 'electronics', label: 'Elektronika' },
@@ -55,13 +56,15 @@ function ProductForm({
   async function uploadImage(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file || !user || uploading) return;
-    const validationError = validateImageFile(file, { maxSizeBytes: 5 * MB });
+    const validationError = validateImageFile(file);
     if (validationError) { showToast('error', validationError); e.target.value = ''; return; }
     if (images.length >= 8) { showToast('error', 'Legfeljebb 8 kép tölthető fel.'); e.target.value = ''; return; }
     setUploading(true);
-    const ext = imageExtension(file);
-    const path = `${user.id}/shop-product-${Date.now()}.${ext}`;
-    const { error } = await supabase.storage.from('listing-images').upload(path, file);
+    let prepared;
+    try { prepared = await prepareImageForUpload(file, 'standard'); }
+    catch (err) { showToast('error', err instanceof Error ? err.message : 'A kép tömörítése nem sikerült.'); setUploading(false); e.target.value = ''; return; }
+    const path = `${user.id}/shop-product-${Date.now()}.${prepared.ext}`;
+    const { error } = await supabase.storage.from('listing-images').upload(path, prepared.blob, { contentType: prepared.contentType });
     if (!error) {
       const { data } = supabase.storage.from('listing-images').getPublicUrl(path);
       setImages((prev) => [...prev, `${data.publicUrl}?t=${Date.now()}`]);
@@ -371,12 +374,14 @@ export default function ShopDashboardPage() {
   async function uploadShopImage(e: React.ChangeEvent<HTMLInputElement>, type: 'logo' | 'banner') {
     const file = e.target.files?.[0];
     if (!file || !user) return;
-    const validationError = validateImageFile(file, { maxSizeBytes: 5 * MB });
+    const validationError = validateImageFile(file);
     if (validationError) { showToast('error', validationError); e.target.value = ''; return; }
     type === 'logo' ? setUploadingLogo(true) : setUploadingBanner(true);
-    const ext = imageExtension(file);
-    const path = `${user.id}/shop-${type}-${Date.now()}.${ext}`;
-    const { error } = await supabase.storage.from('listing-images').upload(path, file);
+    let prepared;
+    try { prepared = await prepareImageForUpload(file, type === 'logo' ? 'logo' : 'cover'); }
+    catch (err) { showToast('error', err instanceof Error ? err.message : 'A kép tömörítése nem sikerült.'); type === 'logo' ? setUploadingLogo(false) : setUploadingBanner(false); e.target.value = ''; return; }
+    const path = `${user.id}/shop-${type}-${Date.now()}.${prepared.ext}`;
+    const { error } = await supabase.storage.from('listing-images').upload(path, prepared.blob, { contentType: prepared.contentType });
     if (error) {
       showToast('error', 'A kép feltöltése sikertelen. Próbáld újra.');
     } else {

@@ -20,7 +20,7 @@ import { COMMUNITY_TYPES, communityTypeMeta, isCommunityType, validateCommunityL
 import { SafeMeetingCard } from '../components/VerifiedBadge';
 import { hungarianCategoryLabel } from '../lib/categoryLabels';
 import { describeListingPublishError, newListingId, parseExplicitHufPrice, publishListing } from '../lib/listingPublish';
-import { IMAGE_ACCEPT, imageExtension, validateImageFiles, validateVideoFile, videoExtension } from '../lib/uploadValidation';
+import { IMAGE_ACCEPT, VIDEO_ACCEPT, validateImageFiles, validateVideoDuration, validateVideoFile, videoExtension } from '../lib/uploadValidation';
 import { listingRequirements, missingListingRequirements } from '../lib/listingRequirements';
 import { assessListingRisk, type ListingRisk } from '../lib/listingRisk';
 import { canModerate } from '../lib/roles';
@@ -248,19 +248,23 @@ export default function CreateListingPage() {
     setUploading(true);
     const newUrls: string[] = [];
     for (const file of accepted) {
-      if (file.size <= 4 * 1024 * 1024) {
-        const b64 = await new Promise<string>((resolve) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(String(reader.result).split(',')[1] || '');
-          reader.onerror = () => resolve('');
-          reader.readAsDataURL(file);
-        });
-        if (b64) setAiImageBase64((prev) => [...prev, b64].slice(0, 4));
-      }
-      const prepared = await compressListingImage(file);
-      const fileName = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2)}.${prepared.ext || imageExtension(file)}`;
+      let prepared;
       try {
-        const { error } = await supabase.storage.from('listing-images').upload(fileName, prepared.blob, { contentType: prepared.blob.type || file.type, cacheControl: '31536000' });
+        prepared = await compressListingImage(file);
+      } catch (e) {
+        uploadErrors.push(e instanceof Error ? e.message : `„${file.name}” tömörítése nem sikerült.`);
+        continue;
+      }
+      const b64 = await new Promise<string>((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result).split(',')[1] || '');
+        reader.onerror = () => resolve('');
+        reader.readAsDataURL(prepared.blob);
+      });
+      if (b64) setAiImageBase64((prev) => [...prev, b64].slice(0, 4));
+      const fileName = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2)}.${prepared.ext}`;
+      try {
+        const { error } = await supabase.storage.from('listing-images').upload(fileName, prepared.blob, { contentType: prepared.contentType, cacheControl: '31536000' });
         if (!error) {
           const { data: urlData } = supabase.storage.from('listing-images').getPublicUrl(fileName);
           newUrls.push(urlData.publicUrl);
@@ -297,7 +301,7 @@ export default function CreateListingPage() {
   async function handleVideoUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file || !user) return;
-    const videoError = validateVideoFile(file);
+    const videoError = validateVideoFile(file) || await validateVideoDuration(file);
     if (videoError) {
       showToast('error', 'A videó nem tölthető fel', videoError);
       e.target.value = '';
@@ -788,7 +792,7 @@ export default function CreateListingPage() {
                 <p className="text-sm text-zinc-300 font-medium">{uploadingVideo ? 'Feltöltés…' : 'Videó hozzáadása'}</p>
                 <p className="text-xs text-zinc-600 mt-0.5">MP4, MOV, AVI, WebM — max 100 MB</p>
               </div>
-              <input type="file" accept="video/mp4,video/quicktime,video/x-msvideo,video/webm,video/ogg" onChange={handleVideoUpload} className="hidden" disabled={uploadingVideo} />
+              <input type="file" accept={VIDEO_ACCEPT} onChange={handleVideoUpload} className="hidden" disabled={uploadingVideo} />
             </label>
           )}
         </div>

@@ -1,5 +1,7 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
+import { prepareImageForUpload } from '../lib/imageUpload';
+import { IMAGE_ACCEPT, validateImageFile } from '../lib/uploadValidation';
 import { useAuth } from '../contexts/AuthContext';
 import { useRouter } from '../lib/router';
 import { useNotification } from '../contexts/NotificationContext';
@@ -25,9 +27,8 @@ interface ImagePreview {
 }
 
 const MAX_IMAGES = 4;
-const MAX_SIZE_MB = 5;
 
-function fileToBase64(file: File): Promise<string> {
+function fileToBase64(file: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {
@@ -133,14 +134,16 @@ export default function AIAssistantPage() {
     const toAdd = arr.slice(0, remaining);
     const previews: ImagePreview[] = [];
     for (const file of toAdd) {
-      if (!file.type.startsWith('image/')) continue;
-      if (file.size > MAX_SIZE_MB * 1024 * 1024) {
-        showToast('error', `${file.name} túl nagy (max ${MAX_SIZE_MB}MB)`);
-        continue;
+      const validationError = validateImageFile(file);
+      if (validationError) { showToast('error', validationError); continue; }
+      try {
+        const prepared = await prepareImageForUpload(file, 'standard');
+        const url = URL.createObjectURL(prepared.blob);
+        const base64 = await fileToBase64(prepared.blob);
+        previews.push({ file, url, base64 });
+      } catch (e) {
+        showToast('error', e instanceof Error ? e.message : `${file.name} tömörítése nem sikerült.`);
       }
-      const url = URL.createObjectURL(file);
-      const base64 = await fileToBase64(file);
-      previews.push({ file, url, base64 });
     }
     setImages((prev) => [...prev, ...previews]);
   }, [images.length, showToast]);
@@ -316,7 +319,7 @@ export default function AIAssistantPage() {
               <input
                 ref={fileInputRef}
                 type="file"
-                accept="image/*"
+                accept={IMAGE_ACCEPT}
                 multiple
                 onChange={handleFileInput}
                 className="hidden"
@@ -325,7 +328,7 @@ export default function AIAssistantPage() {
               <p className="text-sm text-zinc-400">
                 {isDragging ? 'Engedd el a képeket…' : 'Húzd ide a képeket, vagy kattints'}
               </p>
-              <p className="text-xs text-zinc-600 mt-1">Max {MAX_IMAGES} kép · {MAX_SIZE_MB}MB/db · JPG, PNG, WebP</p>
+              <p className="text-xs text-zinc-600 mt-1">Max {MAX_IMAGES} kép · automatikus tömörítés · JPG, PNG, WebP</p>
             </div>
 
             {/* Previews */}

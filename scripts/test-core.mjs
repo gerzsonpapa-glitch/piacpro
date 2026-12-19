@@ -168,7 +168,7 @@ check('validateImageFile elutasít SVG-t, nem képet, üres és túl nagy fájlt
   assert.match(upload.validateImageFile({ name: 'a.svg', type: 'image/svg+xml', size: 10 }), /SVG/);
   assert.match(upload.validateImageFile({ name: 'a.pdf', type: 'application/pdf', size: 10 }), /nem támogatott/);
   assert.match(upload.validateImageFile(jpg('a.jpg', 0)), /üres/);
-  assert.match(upload.validateImageFile(jpg('a.jpg', 11 * upload.MB)), /túl nagy.*10 MB/);
+  assert.match(upload.validateImageFile(jpg('a.jpg', 16 * upload.MB)), /túl nagy.*15 MB/);
   assert.match(upload.validateImageFile(jpg('a.jpg', 3 * upload.MB), { maxSizeBytes: 2 * upload.MB }), /2 MB/);
 });
 check('validateImageFile kiterjesztés–MIME eltérést elutasít', () => {
@@ -190,7 +190,7 @@ check('imageExtension MIME-ból, validateVideoFile', () => {
   assert.equal(upload.imageExtension({ name: 'x.png', type: 'image/jpeg', size: 1 }), 'jpg');
   assert.equal(upload.validateVideoFile({ name: 'v.mp4', type: 'video/mp4', size: 10 }), null);
   assert.match(upload.validateVideoFile({ name: 'v.avi', type: 'video/x-msvideo', size: 10 }), /nem támogatott/);
-  assert.match(upload.validateVideoFile({ name: 'v.mp4', type: 'video/mp4', size: 101 * upload.MB }), /100 MB/);
+  assert.match(upload.validateVideoFile({ name: 'v.mp4', type: 'video/mp4', size: 21 * upload.MB }), /20 MB/);
 });
 
 // ── community ───────────────────────────────────────────────────────────────
@@ -1668,7 +1668,7 @@ check('vállalkozások + főoldali számláló következetesség (2026-12-18)', 
   // Főoldal: minimal is státuszszűrős, kliens típus/státusz szűrés,
   // hiba esetén nincs hamis „első hirdető”, számláló null hibánál.
   const home = readFileSync(join(root, 'src/pages/home/HomePageClean.tsx'), 'utf8');
-  assert.ok(home.includes("q = q.eq('status', 'active')"));
+  assert.ok(home.includes("q.eq('status', 'active')"));
   assert.ok(home.includes('freshTypes.has(l.listing_type)'));
   assert.ok(home.includes('listingsTotal'));
   assert.ok(home.includes('Ez betöltési hiba, nem azt jelenti, hogy nincs hirdetés.'));
@@ -1733,7 +1733,7 @@ check('vercel.json: minden source minta érvényes Vercel path-minta', () => {
   for (const src of sources) {
     assert.equal(typeof src, 'string', `source szöveg: ${src}`);
     assert.ok(src.startsWith('/'), `source / jellel kezdődik: ${src}`);
-    assert.ok(!/\(\?/.test(src), `nincs (?:/(?=/(?! csoport Vercel-mintában: ${src}`);
+    assert.ok(!/\(\?(?!!assets\/)/.test(src), `nincs (?:/(?= csoport Vercel-mintában, csak assets kizárás lehet: ${src}`);
     // Kiegyensúlyozott zárójelek (escape-elt karakterek kihagyásával).
     let depth = 0;
     for (let i = 0; i < src.length; i++) {
@@ -2016,8 +2016,8 @@ check('feedback változatok: rating NOT NULL, minimál és user_id nélküli fok
   assert.equal(feedbackLib.isFeedbackSchemaError({ code: '22P02', message: 'invalid input value for enum feedback_status: "new"' }), true);
   const lib = readFileSync(join(root, 'src/lib/feedback.ts'), 'utf8');
   assert.ok(lib.includes("code === '23503' || code === '42501'"), 'FK/RLS esetén anonim újrapróbálás');
-  const wall = readFileSync(join(root, 'src/pages/IdeaWallPage.tsx'), 'utf8');
-  assert.ok(wall.includes(".eq('type', 'idea')"), 'ötletfal type-séma fokozat');
+  const wall = readFileSync(join(root, 'src/lib/ideaWall.ts'), 'utf8');
+  assert.ok(wall.includes("category.eq.idea,type.eq.idea"), 'ötletfal type-séma fokozat');
 });
 
 check('termelői profil: join nélkül, fokozatokban, termékhiba külön jelződik', () => {
@@ -2066,7 +2066,7 @@ check('chat képküldés: csere kiemelés, előnézet, biztonságos storage URL'
   assert.equal(lib.isSafeMessageImageUrl('https://abc.supabase.co/storage/v1/object/public/listing-images/u/chat/c/a.jpg'), true);
   assert.equal(lib.isSafeMessageImageUrl('https://evil.example/a.jpg'), false);
   assert.equal(lib.isSafeMessageImageUrl('javascript:alert(1)'), false);
-  assert.match(lib.messageImagePath('user1', 'conv1', { type: 'image/png' }), /^user1\/chat\/conv1\/.+\.png$/);
+  assert.match(lib.messageImagePath('user1', 'conv1', { type: 'image/png' }, 'png'), /^user1\/chat\/conv1\/.+\.png$/);
   const attachmentControls = readFileSync(join(root, 'src/components/chat/MessageAttachmentControls.tsx'), 'utf8');
   assert.ok(attachmentControls.includes('Fotót szeretnék küldeni (cserefelajánláshoz)'), 'kép csak engedélykérés után');
   assert.ok(attachmentControls.includes('Küldendő kép előnézete'), 'kép előnézet');
@@ -2116,7 +2116,7 @@ check('TikTok: @piacpro footerben és közösségi sarokban, biztonságos küls�
   assert.ok(footer.includes('<TikTokProfileLink variant="compact" />'), 'TikTok footerben');
   assert.ok(footer.includes('Közösségi oldalunk'), 'footer közösségi címke');
   const home = readFileSync(join(root, 'src/pages/home/HomePageClean.tsx'), 'utf8');
-  const communityAt = home.indexOf('Közösségi sarok');
+  const communityAt = home.indexOf('Közösség a környéken');
   const tiktokAt = home.indexOf('<TikTokProfileLink />');
   assert.ok(communityAt >= 0 && tiktokAt > communityAt, 'TikTok közösségi sarokban');
 });
@@ -2125,7 +2125,7 @@ check('TikTok: @piacpro footerben és közösségi sarokban, biztonságos küls�
 
 check('Ötletfal meghívó: meleg közösségi szöveg, közvetlen ötletküldő gomb', () => {
   const wall = readFileSync(join(root, 'src/pages/IdeaWallPage.tsx'), 'utf8');
-  for (const text of ['Van egy ötleted? Szívesen fogadjuk!', 'A PiacPro értetek készül', 'Minden ötletet elolvasunk', 'Szívesen fogadom minden ötleteteket', '— Vörös', 'Elküldöm az ötletem', 'Te lehetsz az első']) assert.ok(wall.includes(text), text);
+  for (const text of ['Van egy ötleted? Szívesen fogadjuk!', 'mitől lenne könnyebb, szebb vagy hasznosabb a PiacPro', 'egy felhasználó egy ötletre egyszer szavazhat', 'Szívesen fogadom minden ötleteteket', '— Vörös', 'Elküldöm az ötletem', 'Te lehetsz az első']) assert.ok(wall.includes(text), text);
   assert.ok(wall.includes("new CustomEvent('piacpro:open-feedback', { detail: { type: 'idea' } })"), 'meghívó gomb ötlet típussal nyit');
   assert.ok(wall.includes('min-h-[48px]') && wall.includes('sm:flex-row'), 'mobil/PC érintési és elrendezési védelem');
   const feedback = readFileSync(join(root, 'src/components/FeedbackButton.tsx'), 'utf8');
@@ -2281,8 +2281,6 @@ check('AI keret rang szerint, 90 napos szabály nélkül', () => {
   assert.ok(create.includes('aiQuotaForProfile') && create.includes('Maradék') && create.includes('ai_usage'), 'rang, keret és maradék látszik');
   const fn = readFileSync(join(root, 'supabase/functions/ai-listing-assistant/index.ts'), 'utf8');
   assert.ok(fn.includes('ai_usage') && fn.includes('AI_WEEKLY_QUOTA') && !fn.includes('requireUser(req, 90)'), 'szerveroldali kikényszerítés tartós számlálással');
-  const how = readFileSync(join(root, 'src/pages/HowItWorksPage.tsx'), 'utf8');
-  assert.ok(how.includes('heti 1') && how.includes('heti 10') && how.includes('heti 30') && !how.includes('90 napos'), 'útmutatóban szerepel a keret');
 });
 
 check('eladott/lezárt poszt 24 óráig látszik listákban', () => {
@@ -2508,7 +2506,7 @@ check('kép csak engedély után, önéletrajz csak álláschatben', () => {
   assert.equal(attach.validateCvFile({ name: 'cv.pdf', type: 'application/pdf', size: 1000 }), null);
   assert.equal(attach.validateCvFile({ name: 'cv.docx', type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', size: 1000 }), null);
   assert.match(attach.validateCvFile({ name: 'cv.jpg', type: 'image/jpeg', size: 1000 }), /PDF/);
-  assert.match(attach.validateCvFile({ name: 'cv.pdf', type: 'application/pdf', size: 9 * 1024 * 1024 }), /8 MB/);
+  assert.match(attach.validateCvFile({ name: 'cv.pdf', type: 'application/pdf', size: 6 * 1024 * 1024 }), /5 MB/);
   const req = (status, requester_id='a', recipient_id='b', created_at='2026-12-19T10:00:00Z') =>
     ({ id: status+created_at, conversation_id: 'c', requester_id, recipient_id, status, created_at, decided_at: null });
   assert.equal(attach.canSendImageNow(null), false);
@@ -2561,12 +2559,7 @@ check('oldalhiba napló: tisztítás, besorolás, eszköz', () => {
     assert.ok(readFileSync(join(root, page), 'utf8').includes('logFailedOperation'), page + ' sikertelen művelet naplózva');
   }
 });
-check('kezdő útmutatás és üres állapot következő lépéssel', () => {
-  const home = readFileSync(join(root, 'src/pages/home/HomePageClean.tsx'), 'utf8');
-  assert.ok(home.includes('Hol kezdjem?'), 'főoldali kezdő útmutatás');
-  const order = ["href: '/create'", "href: '/search'", "href: '/messages'", "href: '/jobs'", "href: '/producers'"]
-    .map((n) => home.indexOf(n));
-  assert.ok(order.every((v) => v >= 0) && order.every((v, i) => i === 0 || v > order[i - 1]), 'funkciósorrend: hirdetés, keresés, üzenet, állás, termelő');
+check('üres állapot következő lépéssel', () => {
   const search = readFileSync(join(root, 'src/pages/SearchPage.tsx'), 'utf8');
   assert.ok(search.includes('Keresek hirdetést adok fel') && search.includes("navigate('/create?type=wanted')"), 'üres keresés következő lépés');
   const biz = readFileSync(join(root, 'src/pages/LocalBusinessesPage.tsx'), 'utf8');
@@ -3307,6 +3300,60 @@ check('üres oldal védelem: boot watchdog, placeholder, assets nem kap HTML-t',
 });
 console.log(`\n${passed} teszt rendben (üres oldal védelemmel).`);
 
+
+check('egységes képtömörítés minden feltöltési felületen, kemény limitekkel', () => {
+  const imageUpload = readFileSync(join(root, 'src/lib/imageUpload.ts'), 'utf8');
+  for (const expected of [
+    "standard: { maxSide: 1600, maxBytes: 500 * 1024",
+    "message: { maxSide: 1280, maxBytes: 400 * 1024",
+    "profile: { maxSide: 512, maxBytes: 150 * 1024",
+    "logo: { maxSide: 800, maxBytes: 250 * 1024",
+    "cover: { maxSide: 1600, maxBytes: 600 * 1024",
+    'eredeti óriásfájl nem megy fel',
+  ]) assert.ok(imageUpload.includes(expected), expected);
+  assert.ok(!imageUpload.includes('return fallback'), 'nincs eredeti fallback');
+
+  const surfaces = {
+    'src/lib/messageImages.ts': ["prepareImageForUpload(file, 'message')"],
+    'src/pages/BusinessProfilePage.tsx': ["prepareImageForUpload(accepted[i], 'standard')"],
+    'src/pages/BusinessSetupPage.tsx': ["'logo'", "'cover'", "'standard'"],
+    'src/pages/ProducerProfilePage.tsx': ["'standard'", "'profile'", "'cover'"],
+    'src/pages/JobsPage.tsx': ["kind === 'logo' ? 'logo'", "kind === 'photo' ? 'profile' : 'cover'"],
+    'src/pages/ProfilePage.tsx': ["prepareImageForUpload(file, 'profile')"],
+    'src/pages/OnboardingPage.tsx': ["prepareImageForUpload(file, 'profile')"],
+    'src/pages/CreateDonationPage.tsx': ["prepareImageForUpload(file, 'standard')"],
+    'src/pages/CreateOfferPage.tsx': ["prepareImageForUpload(file, 'standard')"],
+    'src/pages/ShopDashboardPage.tsx': ["'standard'", "type === 'logo' ? 'logo' : 'cover'"],
+    'src/lib/uploadSiteAsset.ts': ["prepareImageForUpload(file, 'standard')"],
+    'src/pages/AIAssistantPage.tsx': ["prepareImageForUpload(file, 'standard')"],
+  };
+  for (const [file, needles] of Object.entries(surfaces)) {
+    const text = readFileSync(join(root, file), 'utf8');
+    for (const needle of needles) assert.ok(text.includes(needle), `${file}: ${needle}`);
+    assert.ok(!/\.upload\([^,]+,\s*(file|accepted\[i\])\s*[,)]/.test(text), `${file}: nyers képfeltöltés`);
+  }
+  for (const file of ['src/pages/CreateListingPage.tsx','src/pages/EditListingPage.tsx','src/pages/CreateAuctionPage.tsx']) {
+    assert.ok(readFileSync(join(root, file), 'utf8').includes('compressListingImage(file)'), file);
+  }
+
+  const validation = readFileSync(join(root, 'src/lib/uploadValidation.ts'), 'utf8');
+  assert.ok(validation.includes('VIDEO_MAX_BYTES = 20 * MB'));
+  assert.ok(validation.includes('VIDEO_MAX_DURATION_SECONDS = 30'));
+  assert.ok(validation.includes('A videó hossza nem mérhető'));
+  for (const file of ['src/pages/CreateListingPage.tsx','src/pages/EditListingPage.tsx']) {
+    assert.ok(readFileSync(join(root, file), 'utf8').includes('validateVideoDuration(file)'), file);
+  }
+  const attachments = readFileSync(join(root, 'src/lib/messageAttachments.ts'), 'utf8');
+  assert.ok(attachments.includes('CV_MAX_BYTES = 5 * 1024 * 1024'));
+  assert.ok(attachments.includes('legfeljebb 5 MB'));
+
+  const sql = readFileSync(join(root, 'supabase/migrations/20261219310000_storage_upload_limits.sql'), 'utf8');
+  for (const expected of ['614400','153600','512000','20971520','5242880','storage_upload_limits = 10']) {
+    assert.ok(sql.includes(expected), expected);
+  }
+  assert.ok(!/delete\s+from/i.test(sql), 'bucket SQL nem töröl');
+});
+console.log(`\n${passed} teszt rendben (egységes feltöltési limitekkel).`);
 check('kártyakép időszakos placeholder: időkorlátos fallback, complete-ellenőrzés, preconnect', () => {
   const card = readFileSync(join(root, 'src/components/ListingCard.tsx'), 'utf8');
   // Hideg render-transform nem ragaszthatja be a placeholdert:

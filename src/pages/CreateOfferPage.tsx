@@ -5,7 +5,8 @@ import { useRouter } from '../lib/router';
 import { useNotification } from '../contexts/NotificationContext';
 import type { OfferCategory, OfferType, Donation } from '../lib/types';
 import { HUNGARIAN_COUNTIES } from '../lib/utils';
-import { IMAGE_ACCEPT, imageExtension, validateImageFiles } from '../lib/uploadValidation';
+import { IMAGE_ACCEPT, validateImageFiles } from '../lib/uploadValidation';
+import { prepareImageForUpload } from '../lib/imageUpload';
 import {
   HandHeart, Upload, X, ArrowLeft, Package, Wrench,
   Baby, PawPrint, Users, Lightbulb, Activity, Zap,
@@ -133,9 +134,9 @@ export default function CreateOfferPage() {
     let failed = 0;
     try {
     for (const file of accepted) {
-      const ext = imageExtension(file);
-      const path = `${user!.id}/offers/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
-      const { error } = await supabase.storage.from('listing-images').upload(path, file);
+      const prepared = await prepareImageForUpload(file, 'standard');
+      const path = `${user!.id}/offers/${Date.now()}-${Math.random().toString(36).slice(2)}.${prepared.ext}`;
+      const { error } = await supabase.storage.from('listing-images').upload(path, prepared.blob, { contentType: prepared.contentType });
       if (!error) {
         const { data: { publicUrl } } = supabase.storage.from('listing-images').getPublicUrl(path);
         setImages((prev) => [...prev, publicUrl].slice(0, 3));

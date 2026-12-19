@@ -25,7 +25,7 @@ export interface ImageSendRequest {
 }
 
 export const CV_BUCKET = 'message-cvs';
-export const CV_MAX_BYTES = 8 * 1024 * 1024;
+export const CV_MAX_BYTES = 5 * 1024 * 1024;
 export const CV_ACCEPT =
   'application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.pdf,.doc,.docx';
 
@@ -61,7 +61,7 @@ export function cvExtension(file: { name: string; type: string }): string | null
 export function validateCvFile(file: { name: string; type: string; size: number }): string | null {
   if (!file || file.size <= 0) return 'A fájl üres.';
   if (!cvExtension(file)) return 'Önéletrajznak csak PDF, DOC vagy DOCX fájl csatolható.';
-  if (file.size > CV_MAX_BYTES) return 'Az önéletrajz legfeljebb 8 MB lehet.';
+  if (file.size > CV_MAX_BYTES) return 'Az önéletrajz legfeljebb 5 MB lehet.';
   return null;
 }
 
