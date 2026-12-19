@@ -43,7 +43,13 @@ grant execute on function public.current_role(), public.is_owner(), public.is_ad
   public.is_moderator(), public.is_super_admin() to anon, authenticated;
 
 -- Csak tulajdonos adhat szerepkört; tulajdonos nem módosítható/törölhető/tiltható.
-create or replace function public.set_user_role(target_user_id uuid, new_role text)
+-- Élő DB-ben set_user_role visszatérési típusa eltér a repo-előzménytől
+-- (42P13 cannot change return type), ezért RPC-ket create előtt eldobjuk.
+-- CASCADE szándékosan nincs: függőség esetén tranzakció hibával visszaáll.
+-- Segéd- (is_*/current_role) és triggerfüggvényt nem dobunk el: policy/trigger
+-- függ tőlük, visszatérési típusuk (boolean/text/trigger) változatlan.
+drop function if exists public.set_user_role(uuid, text);
+create function public.set_user_role(target_user_id uuid, new_role text)
 returns void language plpgsql security definer set search_path=public as $$
 begin
   if not public.is_owner() then raise exception 'Csak a PiacPro Tulajdonos adhat szerepkört.'; end if;
@@ -59,7 +65,8 @@ end $$;
 revoke all on function public.set_user_role(uuid,text) from public, anon;
 grant execute on function public.set_user_role(uuid,text) to authenticated;
 
-create or replace function public.admin_set_banned(target_user_id uuid, p_banned boolean)
+drop function if exists public.admin_set_banned(uuid, boolean);
+create function public.admin_set_banned(target_user_id uuid, p_banned boolean)
 returns boolean language plpgsql security definer set search_path=public as $$
 declare v_role text;
 begin
@@ -73,7 +80,8 @@ end $$;
 revoke all on function public.admin_set_banned(uuid,boolean) from public, anon;
 grant execute on function public.admin_set_banned(uuid,boolean) to authenticated;
 
-create or replace function public.admin_list_profiles()
+drop function if exists public.admin_list_profiles();
+create function public.admin_list_profiles()
 returns setof public.profiles language plpgsql stable security definer set search_path=public as $$
 begin
   if not public.is_admin() then raise exception 'Csak tulajdonos vagy admin listázhat felhasználókat.'; end if;
@@ -82,7 +90,8 @@ end $$;
 revoke all on function public.admin_list_profiles() from public, anon;
 grant execute on function public.admin_list_profiles() to authenticated;
 
-create or replace function public.admin_stats()
+drop function if exists public.admin_stats();
+create function public.admin_stats()
 returns table(users bigint, listings bigint, auctions bigint, jobs bigint,
               seekers bigint, reports bigint, businesses bigint, producers bigint)
 language plpgsql stable security definer set search_path=public as $$
@@ -273,7 +282,8 @@ drop trigger if exists trg_protect_seeker_moderation on public.job_seeker_ads;
 create trigger trg_protect_seeker_moderation before insert or update on public.job_seeker_ads
   for each row execute function public.protect_job_moderation();
 
-create or replace function public.admin_moderate_job(job_id uuid, new_status text)
+drop function if exists public.admin_moderate_job(uuid, text);
+create function public.admin_moderate_job(job_id uuid, new_status text)
 returns void language plpgsql security definer set search_path=public as $$
 begin
   if not public.is_moderator() then raise exception 'Nincs moderátor jogosultságod.'; end if;
@@ -285,7 +295,8 @@ begin
     updated_at=now() where id=job_id;
   if not found then raise exception 'Az álláshirdetés nem található.'; end if;
 end $$;
-create or replace function public.admin_moderate_seeker_ad(seeker_ad_id uuid, new_status text)
+drop function if exists public.admin_moderate_seeker_ad(uuid, text);
+create function public.admin_moderate_seeker_ad(seeker_ad_id uuid, new_status text)
 returns void language plpgsql security definer set search_path=public as $$
 begin
   if not public.is_moderator() then raise exception 'Nincs moderátor jogosultságod.'; end if;
