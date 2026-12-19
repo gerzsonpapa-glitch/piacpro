@@ -33,6 +33,7 @@ import {
 } from '../lib/listingVisibility';
 import { countListingView } from '../lib/listingViews';
 import ShareButton from '../components/ShareButton';
+import { swipeDirection, clampZoom, summarizePriceHistory, responseTimeLabel, safePickup, type PriceHistorySummary } from '../lib/listingDetail';
 
 const RECENTLY_VIEWED_KEY = 'recently_viewed_listings';
 const MAX_RECENTLY_VIEWED = 10;
@@ -165,7 +166,7 @@ function BadgeDisplay({ badge }: { badge: SellerBadge }) {
 }
 
 export default function ListingDetailPage() {
-  const { user, loading: authLoading } = useAuth();
+  const { user, profile, loading: authLoading } = useAuth();
   const { params, navigate, search } = useRouter();
   const { showToast } = useNotification();
   const [listing, setListing] = useState<Listing | null>(null);
@@ -173,7 +174,7 @@ export default function ListingDetailPage() {
   useSEO({
     title: listing ? listing.title : 'Hirdetés',
     description: listing
-      ? `${listing.title} – ${listing.price ? new Intl.NumberFormat('hu-HU').format(listing.price) + ' Ft' : 'Ár egyeztetés'} | ${listing.location ?? ''} | PiacPro`
+      ? `${listing.title} – ${listing.price ? new Intl.NumberFormat('hu-HU').format(listing.price) + ' Ft' : 'Ár egyeztetés'} | ${listing.settlement ?? ''} | PiacPro`
       : undefined,
     image: listing?.images?.[0] ?? undefined,
     path: `/listing/${params.id}`,
@@ -199,6 +200,11 @@ export default function ListingDetailPage() {
   const [targetPriceInput, setTargetPriceInput] = useState('');
   const [priceAlertMessage, setPriceAlertMessage] = useState('');
   const [priceAlertBusy, setPriceAlertBusy] = useState(false);
+  const [priceHistory, setPriceHistory] = useState<PriceHistorySummary | null>(null);
+  const [sellerStats, setSellerStats] = useState<{ median_minutes: number | null; answered_count: number; successful_sales: number } | null>(null);
+  const [zoom, setZoom] = useState(1);
+  const touchRef = useRef<{ x: number; y: number } | null>(null);
+  const pinchRef = useRef<number | null>(null);
 
   // Árfigyelés állapota ezen az eszközön (a harang panelből is módosítható).
   useEffect(() => {
@@ -263,6 +269,17 @@ export default function ListingDetailPage() {
         .eq('seller_id', data.seller_id)
         .maybeSingle();
       setSellerBadge(badge);
+      // Ártörténet és válaszidő: SQL előtt csendben kimarad, felület nem törik.
+      try {
+        const { data: history } = await supabase.from('listing_price_history')
+          .select('price,created_at').eq('listing_id', data.id).order('created_at');
+        setPriceHistory(summarizePriceHistory(history, Number(data.price)));
+      } catch { setPriceHistory(null); }
+      try {
+        const { data: stats } = await supabase.rpc('get_seller_response_stats', { p_seller_id: data.seller_id });
+        const row = Array.isArray(stats) ? stats[0] : stats;
+        if (row) setSellerStats(row as { median_minutes: number | null; answered_count: number; successful_sales: number });
+      } catch { setSellerStats(null); }
 
       if (user) {
         const [favRes, ratingRes] = await Promise.all([
@@ -417,6 +434,34 @@ export default function ListingDetailPage() {
     setLightboxOpen(true);
   }
 
+  const pickup = safePickup(listing, profile?.settlement);
+  function galleryTouchStart(e: React.TouchEvent) {
+    if (e.touches.length === 2) {
+      const [a, b] = [e.touches[0], e.touches[1]];
+      pinchRef.current = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+    } else {
+      touchRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    }
+  }
+  function galleryTouchMove(e: React.TouchEvent) {
+    if (e.touches.length === 2 && pinchRef.current) {
+      const [a, b] = [e.touches[0], e.touches[1]];
+      const dist = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+      setZoom((z) => clampZoom(z * (dist / (pinchRef.current || dist))));
+      pinchRef.current = dist;
+    }
+  }
+  function galleryTouchEnd(e: React.TouchEvent, lightbox: boolean) {
+    pinchRef.current = null;
+    if (!touchRef.current || zoom > 1) { touchRef.current = null; return; }
+    const t = e.changedTouches[0];
+    const dir = swipeDirection(t.clientX - touchRef.current.x, t.clientY - touchRef.current.y);
+    touchRef.current = null;
+    if (!dir || images.length < 2) return;
+    const step = dir === 'next' ? 1 : -1;
+    if (lightbox) setLightboxIndex((prev) => (prev + step + images.length) % images.length);
+    else setCurrentImage((prev) => (prev + step + images.length) % images.length);
+  }
   const sellerName = listing.seller?.full_name || listing.seller?.username || 'Eladó';
 
   // Árfigyelés csak valós áras, aktív, nem saját hirdetésnél értelmes
@@ -520,7 +565,7 @@ export default function ListingDetailPage() {
       {/* Lightbox */}
       {lightboxOpen && images.length > 0 && (
         <div className="fixed inset-0 z-[100] bg-black/95 flex items-center justify-center"
-          onClick={() => setLightboxOpen(false)}>
+          onClick={() => { setLightboxOpen(false); setZoom(1); }}>
           <button type="button" aria-label="Képnézegető bezárása" className="absolute top-4 right-4 w-11 h-11 bg-white/10 backdrop-blur rounded-full flex items-center justify-center text-zinc-200 hover:text-white hover:bg-white/20 active:scale-95 touch-manipulation transition z-20"
             onClick={() => setLightboxOpen(false)}>
             <X className="w-5 h-5" />
@@ -537,10 +582,10 @@ export default function ListingDetailPage() {
               </button>
             </>
           )}
-          <div className="relative max-w-[90vw] max-h-[90vh]" onClick={(e) => e.stopPropagation()}>
+          <div className="relative max-w-[90vw] max-h-[90vh] touch-none" onClick={(e) => e.stopPropagation()} onTouchStart={galleryTouchStart} onTouchMove={galleryTouchMove} onTouchEnd={(e) => galleryTouchEnd(e, true)} onDoubleClick={() => setZoom((z) => z > 1 ? 1 : 2)}>
             {images.map((src, i) => (
               <img key={src} src={getOptimizedImageUrl(src,1920)} srcSet={getImageSrcSet(src,[960,1440,1920])} sizes="95vw" alt={listing?.title}
-                className={`max-w-[90vw] max-h-[90vh] object-contain rounded-2xl transition-opacity duration-300 ${i === lightboxIndex ? 'opacity-100 relative' : 'opacity-0 absolute inset-0'}`} />
+                className={`max-w-[90vw] max-h-[90vh] object-contain rounded-2xl transition-opacity duration-300 ${i === lightboxIndex ? 'opacity-100 relative' : 'opacity-0 absolute inset-0'}`} style={i === lightboxIndex ? { transform: `scale(${zoom})` } : undefined} />
             ))}
           </div>
           {images.length > 1 && (
@@ -579,7 +624,7 @@ export default function ListingDetailPage() {
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
         {/* Images */}
         <div className="lg:col-span-3">
-          <div className="relative aspect-[4/3] glass-bubble rounded-3xl overflow-hidden group/img">
+          <div className="relative aspect-[4/3] glass-bubble rounded-3xl overflow-hidden group/img touch-pan-y" onTouchStart={galleryTouchStart} onTouchEnd={(e) => galleryTouchEnd(e, false)}>
             {images.length > 0 ? (
               <>
                 {images.map((src, i) => (
@@ -678,15 +723,24 @@ export default function ListingDetailPage() {
               )}
             </div>
 
+            {priceHistory?.isDrop && (
+              <div className="mt-2 text-sm">
+                <span className="font-bold text-[#7a1f2b]">Árcsökkenés: {formatPrice(priceHistory.dropAmount)} ({priceHistory.dropPercent}%)</span>
+                <span className="text-zinc-500"> · korábban {formatPrice(priceHistory.originalPrice)}</span>
+                <span className="block text-xs text-zinc-500 mt-0.5">
+                  Ártörténet: {priceHistory.points.map((pt) => `${new Date(pt.created_at).toLocaleDateString('hu-HU')} ${formatPrice(pt.price)}`).join(' → ')}
+                </span>
+              </div>
+            )}
             <div className="flex flex-wrap gap-2 mt-4 text-sm">
               {listing.condition && (
                 <span className="flex items-center gap-1.5 glass-pill px-3 py-1.5 rounded-xl text-zinc-300">
                   <Tag className="w-3.5 h-3.5" />{conditionLabels[listing.condition] || listing.condition}
                 </span>
               )}
-              {listing.location && (
+              {pickup && (
                 <span className="flex items-center gap-1.5 glass-pill px-3 py-1.5 rounded-xl text-zinc-300">
-                  <MapPin className="w-3.5 h-3.5" />{listing.location}
+                  <MapPin className="w-3.5 h-3.5" />{pickup.settlement}{pickup.distanceLabel ? ` · ${pickup.distanceLabel}` : ''}
                 </span>
               )}
               <span className="flex items-center gap-1.5 glass-pill px-3 py-1.5 rounded-xl text-zinc-300">
@@ -707,7 +761,7 @@ export default function ListingDetailPage() {
                   <ShareButton target={{
                     path: `/listing/${listing.id}`,
                     title: listing.title,
-                    text: `${listing.title}${listing.price ? ` – ${new Intl.NumberFormat('hu-HU').format(listing.price)} Ft` : ''}${listing.location ? ` (${listing.location})` : ''}`,
+                    text: `${listing.title}${listing.price ? ` – ${new Intl.NumberFormat('hu-HU').format(listing.price)} Ft` : ''}${pickup ? ` (${pickup.settlement})` : ''}`,
                   }} />
                   <button type="button" onClick={() => navigate(`/listing/${listing.id}`)}
                     className="min-h-[44px] px-4 rounded-xl glass-pill text-sm font-semibold">
@@ -747,7 +801,7 @@ export default function ListingDetailPage() {
               <ShareButton target={{
                 path: `/listing/${listing.id}`,
                 title: listing.title,
-                text: `${listing.title}${listing.price ? ` – ${new Intl.NumberFormat('hu-HU').format(listing.price)} Ft` : ''}${listing.location ? ` (${listing.location})` : ''}`,
+                text: `${listing.title}${listing.price ? ` – ${new Intl.NumberFormat('hu-HU').format(listing.price)} Ft` : ''}${pickup ? ` (${pickup.settlement})` : ''}`,
               }} />
               {!isOwner && (
                 <button
@@ -834,8 +888,18 @@ export default function ListingDetailPage() {
             )}
 
             <div className="mt-4 rounded-2xl border border-[#7a1f2b]/25 bg-[#7a1f2b]/5 p-4 text-sm text-zinc-300">
-              <p className="font-bold text-[#7a1f2b]">Biztonságos vásárlás</p>
-              <p className="mt-1">Találkozz nyilvános helyen, nézd meg a terméket fizetés előtt, és ne utalj előre ismeretlennek.</p>
+              <p className="font-bold text-[#7a1f2b]">Biztonságos átvétel{pickup ? ` · ${pickup.settlement}` : ''}</p>
+              {pickup && (
+                <div aria-hidden="true" className="relative mt-3 h-24 overflow-hidden rounded-2xl" style={{ background: 'linear-gradient(135deg,#f7f1e7,#efe3cf)' }}>
+                  <span className="absolute left-1/2 top-1/2 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-dashed border-[#7a1f2b]/50 bg-[#7a1f2b]/10">
+                    <MapPin className="h-6 w-6 text-[#7a1f2b]" />
+                  </span>
+                  <span className="absolute bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#fffdf8] px-2.5 py-0.5 text-xs font-bold text-[#211d1a]">
+                    {pickup.settlement}{pickup.distanceLabel ? ` · ${pickup.distanceLabel}` : ''}
+                  </span>
+                </div>
+              )}
+              <p className="mt-2">Pontos címet sosem mutatunk, csak települést{pickup?.distanceLabel ? ' és távolságot' : ''}. Találkozz nyilvános helyen, nézd meg a terméket fizetés előtt, és ne utalj előre ismeretlennek.</p>
             </div>
             {/* Owner controls */}
             {isOwner && (
@@ -972,6 +1036,16 @@ export default function ListingDetailPage() {
                 </div>
               </button>
               {sellerBadge && <BadgeDisplay badge={sellerBadge} />}
+              <div className="mt-3 grid grid-cols-2 gap-2 text-center">
+                <div className="glass-pill rounded-xl px-3 py-2.5">
+                  <p className="text-base font-bold text-zinc-100">{sellerStats?.successful_sales ?? listing.seller.total_sales ?? 0}</p>
+                  <p className="text-xs text-zinc-500">sikeres eladás</p>
+                </div>
+                <div className="glass-pill rounded-xl px-3 py-2.5">
+                  <p className="text-sm font-bold text-zinc-100">{responseTimeLabel(sellerStats?.median_minutes, listing.seller.response_speed)}</p>
+                  <p className="text-xs text-zinc-500">válaszidő{sellerStats?.answered_count ? ` · ${sellerStats.answered_count} válasz alapján` : ''}</p>
+                </div>
+              </div>
             </div>
           )}
 

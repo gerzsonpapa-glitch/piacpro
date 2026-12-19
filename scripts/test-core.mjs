@@ -3008,3 +3008,39 @@ check('admin hibarészlet: ki, pontos ok, teljes/maszkolt e-mail, chunk frissít
 });
 
 console.log(`\n${passed} teszt rendben (admin hibarészlet csomaggal).`);
+
+const detailLib = await loadTs('src/lib/listingDetail.ts');
+check('részletező: lapozás, nagyítás, ártörténet, válaszidő, településszintű átvétel', () => {
+  assert.equal(detailLib.swipeDirection(-80, 5), 'next');
+  assert.equal(detailLib.swipeDirection(80, 5), 'prev');
+  assert.equal(detailLib.swipeDirection(-20, 5), null);
+  assert.equal(detailLib.swipeDirection(-50, 80), null);
+  assert.equal(detailLib.clampZoom(5), 3);
+  assert.equal(detailLib.clampZoom(0.5), 1);
+  const hist = detailLib.summarizePriceHistory([
+    { price: 60000, created_at: '2026-12-01T00:00:00Z' },
+    { price: 50000, created_at: '2026-12-10T00:00:00Z' },
+  ], 50000);
+  assert.equal(hist.isDrop, true);
+  assert.equal(hist.dropAmount, 10000);
+  assert.equal(hist.dropPercent, 17);
+  assert.equal(detailLib.summarizePriceHistory([{ price: 50000, created_at: '2026-12-01' }], 50000), null);
+  assert.ok(detailLib.responseTimeLabel(30).includes('30 percen'));
+  assert.ok(detailLib.responseTimeLabel(null, 'fast').includes('Gyorsan'));
+  const pickup = detailLib.safePickup({ settlement: null, location: 'Kesztölc, Széchenyi István utca 30' }, 'Dorog');
+  assert.equal(pickup.settlement, 'Kesztölc');
+  assert.ok(!JSON.stringify(pickup).includes('Széchenyi'), 'pontos cím nem megy ki');
+  assert.ok(pickup.distanceLabel.includes('km'));
+  assert.equal(detailLib.safePickup({ settlement: null, location: 'Széchenyi István utca 30' }), null);
+  const page = readFileSync(join(root, 'src/pages/ListingDetailPage.tsx'), 'utf8');
+  for (const need of ['galleryTouchStart', 'galleryTouchEnd', 'clampZoom', 'Árcsökkenés',
+    'Ártörténet:', 'sikeres eladás', 'válaszidő', 'Biztonságos átvétel',
+    'Pontos címet sosem mutatunk', 'listing_price_history', 'get_seller_response_stats'])
+    assert.ok(page.includes(need), need);
+  assert.ok(!page.includes('{listing.location}'), 'nyers location nem jelenik meg');
+  const sql = readFileSync(join(root, 'supabase/migrations/20261219250000_listing_detail_price_response.sql'), 'utf8');
+  for (const need of ['listing_price_history', 'listings_price_history_trg',
+    'get_seller_response_stats', 'percentile_cont(0.5)', 'listing_detail_price_response'])
+    assert.ok(sql.includes(need), need);
+});
+console.log(`\n${passed} teszt rendben (részletező csomaggal).`);
