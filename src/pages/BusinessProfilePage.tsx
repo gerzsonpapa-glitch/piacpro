@@ -23,6 +23,7 @@ import { IMAGE_ACCEPT, validateImageFiles } from '../lib/uploadValidation';
 import { prepareImageForUpload } from '../lib/imageUpload';
 import { openConversationWithMessage } from '../lib/conversations';
 import { BusinessQuoteList, BusinessQuoteModal } from '../components/business/BusinessQuotePanel';
+import ModalPortal from '../components/ModalPortal';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -177,7 +178,7 @@ function ItemModal({ initial, onSave, onClose }: {
   }
 
   return (
-    <div className="piac-modal-overlay fixed inset-0 z-50 flex overflow-y-auto overscroll-contain p-0 sm:p-4 bg-black/70 backdrop-blur-sm">
+    <ModalPortal><div className="piac-modal-overlay fixed inset-0 z-50 flex overflow-y-auto overscroll-contain p-0 sm:p-4 bg-black/70 backdrop-blur-sm">
       <div className="m-auto glass rounded-t-3xl sm:rounded-3xl w-full sm:max-w-lg">
         <div className="sticky top-0 glass rounded-t-3xl sm:rounded-t-3xl px-6 py-4 flex items-center justify-between border-b border-white/5">
           <h3 className="font-semibold text-zinc-100">Termék / Szolgáltatás</h3>
@@ -209,7 +210,7 @@ function ItemModal({ initial, onSave, onClose }: {
             <div>
               <label className="block text-xs text-zinc-500 mb-1.5">Egység</label>
               <select value={d.unit} onChange={(e) => setD({ ...d, unit: e.target.value })}
-                className="w-full px-3 py-3 glass-input rounded-xl text-zinc-100 focus:outline-none text-sm appearance-none">
+                className="w-full min-w-0 px-3 py-3 glass-input rounded-xl text-zinc-100 focus:outline-none text-sm appearance-none">
                 {UNIT_OPTIONS.map((u) => <option key={u} value={u}>{u}</option>)}
               </select>
             </div>
@@ -264,7 +265,7 @@ function ItemModal({ initial, onSave, onClose }: {
               </label>
             ))}
           </div>
-          <div className="flex gap-2 pt-2">
+          <div className="sticky bottom-0 z-20 -mx-6 -mb-6 flex gap-2 border-t border-[#e3d5bd] bg-[#fffdf8] px-6 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))]">
             <button type="submit" disabled={!canSave || saving}
               className="flex-1 py-3 glass-pill-active text-white rounded-xl font-medium text-sm disabled:opacity-40 disabled:cursor-not-allowed">
               {saving ? 'Mentés…' : 'Mentés'}
@@ -276,7 +277,7 @@ function ItemModal({ initial, onSave, onClose }: {
           </div>
         </form>
       </div>
-    </div>
+    </div></ModalPortal>
   );
 }
 
@@ -314,7 +315,7 @@ function ContactModal({ business, onClose }: { business: LocalBusiness; onClose:
   }
 
   return (
-    <div className="piac-modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+    <ModalPortal><div className="piac-modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
       <div className="glass rounded-3xl p-6 w-full max-w-md space-y-4">
         <div className="flex items-center justify-between">
           <h3 className="font-bold text-zinc-100 flex items-center gap-2">
@@ -338,7 +339,7 @@ function ContactModal({ business, onClose }: { business: LocalBusiness; onClose:
         </div>
         {!user && <p className="text-xs text-zinc-500 text-center">Bejelentkezés szükséges az üzenethez.</p>}
       </div>
-    </div>
+    </div></ModalPortal>
   );
 }
 
@@ -896,7 +897,7 @@ export default function BusinessProfilePage({ id }: { id: string }) {
       )}
 
       {deletingItemId && (
-        <div className="piac-modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+        <ModalPortal><div className="piac-modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
           <div className="glass rounded-3xl p-6 w-full max-w-sm space-y-4">
             <div className="w-12 h-12 bg-red-500/15 rounded-2xl flex items-center justify-center mx-auto">
               <AlertCircle className="w-6 h-6 text-[#b42318]" />
@@ -916,7 +917,7 @@ export default function BusinessProfilePage({ id }: { id: string }) {
               </button>
             </div>
           </div>
-        </div>
+        </div></ModalPortal>
       )}
     </div>
   );

@@ -13,11 +13,11 @@ const jobs = readFileSync('src/pages/JobsPage.tsx', 'utf8');
 // A gomb burkolója nem kaphat modalok (z-50) fölé emelő réteget:
 // termelő profil szerkesztésekor a Megosztás gomb a leírás mező fölött maradt.
 check('share wrapper has no z-index', !/relative z-\[\d+\] inline-block/.test(share));
-check('share menu is portal above floating controls', share.includes('createPortal') && share.includes('fixed z-[130]'));
+check('share menu is portal above floating controls', share.includes('createPortal') && share.includes('fixed z-[260]'));
 check('share menu closes on outside mousedown', share.includes("addEventListener('mousedown'"));
 check('share menu closes on outside focus (modal open)', share.includes("addEventListener('focusin'"));
 check('share menu closes on Escape', share.includes("event.key === 'Escape'"));
-check('qr modal above share menu', share.includes('z-[140]'));
+check('qr modal in portal', share.includes('<ModalPortal>'));
 
 // Minden megosztás felület ugyanazt a komponenst használja.
 for (const file of [

@@ -19,8 +19,7 @@ export default function PiacLogo({
       className={`piac-logo ${className}`}
       style={{
         backgroundColor: 'transparent',
-        border: 'none',
-        borderRadius: 0,
+        ...(variant === 'lockup' ? { border: 'none', borderRadius: 0 } : {}),
         boxShadow: 'none',
         outline: 'none',
         filter: 'contrast(1.22) saturate(1.16) brightness(0.97)',

@@ -8,6 +8,7 @@ import {
   IDEA_STATUS_LABEL, canDeleteIdea, deleteIdea, loadIdeas, monthlyBestIdea, sortIdeas, toggleIdeaVote,
   type Idea, type IdeaSort,
 } from '../lib/ideaWall';
+import ModalPortal from '../components/ModalPortal';
 
 export default function IdeaWallPage() {
   const { user, profile } = useAuth();
@@ -90,7 +91,7 @@ export default function IdeaWallPage() {
     <div className="mx-auto max-w-3xl space-y-4">
       <header className="relative overflow-hidden rounded-3xl border border-[#e3d5bd] bg-gradient-to-br from-[#fffdf8] via-[#faf3e6] to-[#f3e7d3] p-5 shadow-sm sm:p-7">
         <div className="relative">
-          <h1 className="flex items-center gap-3 font-serif text-2xl font-bold text-[#211d1a] sm:text-3xl"><PiacLogo variant="icon" alt="" className="h-11 w-11 shrink-0 rounded-xl border border-[#e3d5bd] bg-[#fffdf8] object-contain p-0.5" /> Ötletfal</h1>
+          <h1 className="flex items-center gap-3 font-serif text-2xl font-bold text-[#211d1a] sm:text-3xl"><PiacLogo variant="icon" alt="" className="h-11 w-11 shrink-0 rounded-xl object-cover shadow-sm" /> Ötletfal</h1>
           <p className="mt-4 flex items-start gap-2 font-serif text-xl font-bold leading-snug text-[#7a1f2b] sm:text-2xl">
             <Sparkles aria-hidden="true" className="mt-1 h-5 w-5 shrink-0" /> Van egy ötleted? Szívesen fogadjuk!
           </p>
@@ -183,7 +184,7 @@ export default function IdeaWallPage() {
         );
       })}
       {confirmDelete && (
-        <div className="piac-modal-overlay fixed inset-0 z-[130] flex items-end justify-center bg-black/50 p-4 sm:items-center" role="dialog" aria-modal="true" aria-label="Ötlet törlésének megerősítése">
+        <ModalPortal><div className="piac-modal-overlay fixed inset-0 z-[130] flex items-end justify-center bg-black/50 p-4 sm:items-center" role="dialog" aria-modal="true" aria-label="Ötlet törlésének megerősítése">
           <div className="w-full max-w-md rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-5 shadow-xl">
             <h2 className="font-serif text-lg font-bold text-[#211d1a]">Biztosan törlöd ezt az ötletet?</h2>
             <p className="mt-2 break-words text-sm text-[#5c5145]">„{confirmDelete.message}”</p>
@@ -199,7 +200,7 @@ export default function IdeaWallPage() {
               </button>
             </div>
           </div>
-        </div>
+        </div></ModalPortal>
       )}
     </div>
   );

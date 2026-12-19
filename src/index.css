@@ -3777,7 +3777,8 @@ html[data-piac-home-variant='fantasy'] .home-header-quick-nav {
 
 /* Modálok és overlayek egységes rétegezése */
 .piac-modal-overlay {
-  z-index: 100;
+  /* Portálban (body) nyílik, fejléc (z-40) és dock (z-45) fölött */
+  z-index: 160;
 }
 
 /* PiacPro egységes minőségi alap */
@@ -3976,7 +3977,7 @@ header button.piac-btn-burgundy * {
 .piac-chat-page .text-zinc-400,.piac-chat-page .text-zinc-500,.piac-chat-page .text-zinc-600{color:#6b5f52!important}
 .piac-chat-page .bg-black\/20,.piac-chat-page .bg-black\/15{background:#f7f1e7!important}
 header input::placeholder{text-overflow:ellipsis}
-.piac-listing-card>div:first-child{background:#f3e7cf!important}
+.piac-listing-card>div:first-child{background:#e8dcc4!important}
 .piac-listing-card img{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important}
 @media(max-width:640px){#piac-chat-mount{right:max(.75rem,env(safe-area-inset-right,0px))!important}}
 
@@ -4512,17 +4513,60 @@ html{scroll-padding-top:calc(var(--piac-sticky-header-h,6rem) + .75rem)}
   box-shadow:0 0 0 3px rgba(122,31,43,.14)!important;
 }
 
-/* Modal: ablak fixen középen, belül görgethető tartalom, teteje/alja elérhető */
+/* Modal: portálban, fejléc fölött, fixen középen, belül görgethető
+   tartalom, teteje/alja elérhető. Biztonságos margó minden oldalon,
+   hogy telefonon se a notch, se a home-indikátor ne takarjon. */
 .piac-modal-overlay {
   align-items: center;
   justify-content: center;
+  /* Ablak fix középen: overlay nem görög, háttér nem mozdul,
+     csak panel belső tartalma görög. */
+  overflow: hidden !important;
+  overscroll-behavior: none;
+  touch-action: none;
+  padding-top: max(0.5rem, env(safe-area-inset-top, 0px)) !important;
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0px)) !important;
+  padding-left: max(0.5rem, env(safe-area-inset-left, 0px)) !important;
+  padding-right: max(0.5rem, env(safe-area-inset-right, 0px)) !important;
 }
 .piac-modal-overlay > * {
   margin: auto;
-  max-height: calc(100dvh - 2rem);
+  max-width: calc(100vw - 1rem);
+  max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 1rem);
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+}
+.piac-modal-overlay > .absolute{
+  margin:0;max-height:none;overflow:visible;touch-action:none;
+}
+/* Ragadós modal-fejléc és alsó mentés/mégse sáv: görgetés közben is
+   elérhető a bezárás és a mentés telefonon. */
+.piac-modal-header{
+  position:sticky;top:-1.5rem;z-index:20;
+  margin:-1.5rem -1.5rem 0;padding:1rem 1.5rem 0.75rem;
+  background:#fffdf8;border-bottom:1px solid #e3d5bd;
+  border-radius:1.5rem 1.5rem 0 0;
+}
+.piac-modal-footer{
+  position:sticky;bottom:-1.5rem;z-index:20;
+  margin:0 -1.5rem -1.5rem;padding:0.75rem 1.5rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  background:#fffdf8;border-top:1px solid #e3d5bd;
+  border-radius:0 0 1.5rem 1.5rem;
+}
+.piac-modal-field label{
+  display:block;margin-bottom:0.375rem;
+  font-size:0.8125rem;font-weight:600;color:#5c5145;
+}
+.piac-modal-field input,.piac-modal-field select,.piac-modal-field textarea{
+  width:100%;min-width:0;
+}
+@media(max-width:639px){
+  /* 16px: iOS nem nagyít rá fókuszban, mező nem csúszik ki */
+  .piac-modal-overlay input,.piac-modal-overlay select,.piac-modal-overlay textarea{
+    font-size:16px!important;
+  }
 }
 
 

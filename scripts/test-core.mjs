@@ -3150,7 +3150,7 @@ check('közösség: zárás, esemény, sürgősség és főoldali sorrend', () =
 console.log(`\n${passed} teszt rendben (közösség csomaggal).`);
 check('megosztás gomb: portálos menü nem vágódik le és nem takarja lebegő gomb', () => {
   const share = readFileSync(join(root, 'src/components/ShareButton.tsx'), 'utf8');
-  for (const need of ['createPortal', 'document.body', 'z-[130]', 'placeMenu',
+  for (const need of ['createPortal', 'document.body', 'z-[260]', 'placeMenu',
     'window.innerWidth - width - 8', 'rect.top - height - 8',
     "window.addEventListener('scroll', onMove, true)",
     'min-h-[44px] min-w-[44px] touch-manipulation', 'event.stopPropagation()',

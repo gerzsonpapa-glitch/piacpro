@@ -25,6 +25,7 @@ import { isSafeMessageImageUrl, removeMessageImage, uploadMessageImage } from '.
 import { canAttachCv, removeCv, uploadCv, type UploadedCv } from '../lib/messageAttachments';
 import MessageAttachmentControls, { CvAttachment } from '../components/chat/MessageAttachmentControls';
 import MessageIntentBar from '../components/chat/MessageIntentBar';
+import ModalPortal from '../components/ModalPortal';
 
 // ── Parsed order item ─────────────────────────────────────────────────────────
 interface OrderItem {
@@ -160,7 +161,7 @@ function ConfirmOrderModal({
   }
 
   return (
-    <div className="piac-modal-overlay fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-sm" onClick={onClose}>
+    <ModalPortal><div className="piac-modal-overlay fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-sm" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label="Rendelés elfogadása" className="relative w-full sm:max-w-md glass rounded-t-3xl sm:rounded-3xl p-6 space-y-4 max-h-[92dvh] overflow-y-auto" style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom, 0px))' }} onClick={(e) => e.stopPropagation()}>
         <button type="button" aria-label="Bezárás" onClick={onClose} className="absolute top-3 right-3 min-h-[44px] min-w-[44px] glass-bubble rounded-full flex items-center justify-center text-[#4a4239] hover:text-[#7a1f2b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
           <X aria-hidden="true" className="w-4 h-4" />
@@ -244,7 +245,7 @@ function ConfirmOrderModal({
           {confirming ? 'Feldolgozás…' : 'Rendelés jóváhagyása'}
         </button>
       </div>
-    </div>
+    </div></ModalPortal>
   );
 }
 
@@ -320,7 +321,7 @@ function ReviewModal({
   }
 
   return (
-    <div className="piac-modal-overlay fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-sm">
+    <ModalPortal><div className="piac-modal-overlay fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-sm">
       <div role="dialog" aria-modal="true" aria-label="Értékeld az eladót" className="glass rounded-t-3xl sm:rounded-3xl p-6 w-full max-w-md space-y-5 max-h-[92dvh] overflow-y-auto" style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom, 0px))' }}>
         <div className="flex items-start justify-between">
           <div>
@@ -383,7 +384,7 @@ function ReviewModal({
           </div>
         </form>
       </div>
-    </div>
+    </div></ModalPortal>
   );
 }
 
@@ -403,7 +404,7 @@ function CloseSaleModal({
 }) {
   useEscapeClose(onCancel);
   return (
-    <div className="piac-modal-overlay fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-sm">
+    <ModalPortal><div className="piac-modal-overlay fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-sm">
       <div role="dialog" aria-modal="true" aria-label="Eladás lezárása" className="glass rounded-t-3xl sm:rounded-3xl p-6 w-full max-w-sm space-y-5 max-h-[92dvh] overflow-y-auto" style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom, 0px))' }}>
         <div className="w-14 h-14 rounded-2xl bg-[#7a1f2b]/15 flex items-center justify-center mx-auto">
           <CheckCircle2 className="w-7 h-7 text-[#7a1f2b]" />
@@ -429,7 +430,7 @@ function CloseSaleModal({
           </button>
         </div>
       </div>
-    </div>
+    </div></ModalPortal>
   );
 }
 

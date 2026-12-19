@@ -10,7 +10,7 @@ const css = readFileSync('src/index.css', 'utf8');
 check('modal fixed centered', /\.piac-modal-overlay\s*\{[^}]*align-items:\s*center/.test(css));
 check('overlay overscroll contained', css.includes('overscroll-behavior: contain'));
 check('modal centered with margin auto (top reachable)', /\.piac-modal-overlay > \*\s*\{[^}]*margin:\s*auto/.test(css));
-check('inner scrolls within viewport', css.includes('max-height: calc(100dvh - 2rem)') && /\.piac-modal-overlay > \*\s*\{[^}]*overflow-y:\s*auto/.test(css));
+check('inner scrolls within viewport', css.includes('max-height: calc(100dvh - env(safe-area-inset-top') && /\.piac-modal-overlay > \*\s*\{[^}]*overflow-y:\s*auto/.test(css));
 
 function walk(dir) {
   return readdirSync(dir).flatMap((f) => {
@@ -40,5 +40,5 @@ for (const f of ['src/pages/ProducerProfilePage.tsx','src/pages/BusinessProfileP
   check(`escape wired in ${f}`, readFileSync(f, 'utf8').includes('useEscapeClose('));
 }
 const producer = readFileSync('src/pages/ProducerProfilePage.tsx', 'utf8');
-check('producer close sticky', producer.includes('sticky top-4 float-right'));
+check('producer close sticky', producer.includes('piac-modal-header'));
 console.log(`test-modal-scroll: ${pass} PASS`);

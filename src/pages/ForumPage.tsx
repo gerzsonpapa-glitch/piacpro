@@ -20,6 +20,7 @@ import Avatar from '../components/Avatar';
 import { useSEO, SEO_PAGES } from '../lib/seo';
 import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
 import { logFailedOperation } from '../lib/siteErrorLog';
+import ModalPortal from '../components/ModalPortal';
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
@@ -135,7 +136,7 @@ function ReactionBar({ reactions, onReact, myReactions, threadId, replyId }: {
 function DeleteConfirm({ onConfirm, onCancel }: { onConfirm: () => void; onCancel: () => void }) {
   useEscapeClose(onCancel);
   return (
-    <div className="piac-modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+    <ModalPortal><div className="piac-modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
       <div className="glass rounded-3xl p-6 w-full max-w-sm space-y-4">
         <div className="w-12 h-12 bg-red-500/15 rounded-2xl flex items-center justify-center mx-auto">
           <AlertCircle className="w-6 h-6 text-red-400" />
@@ -149,7 +150,7 @@ function DeleteConfirm({ onConfirm, onCancel }: { onConfirm: () => void; onCance
           <button onClick={onCancel} className="flex-1 py-3 glass-pill text-zinc-400 rounded-xl font-medium text-sm hover:text-zinc-200 transition-colors">Mégse</button>
         </div>
       </div>
-    </div>
+    </div></ModalPortal>
   );
 }
 

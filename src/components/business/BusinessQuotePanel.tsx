@@ -12,6 +12,7 @@ import {
   type BusinessQuoteRequest,
   type BusinessQuoteStatus,
 } from '../../lib/businessQuotes';
+import ModalPortal from '../ModalPortal';
 
 const WHEN_OPTIONS = ['Minél előbb', 'Ezen a héten', '1–2 héten belül', 'Egy hónapon belül', 'Rugalmas vagyok'];
 
@@ -72,7 +73,7 @@ export function BusinessQuoteModal({ business, userId, onClose, onSent, showToas
 
   const fieldClass = 'w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm';
   return (
-    <div className="piac-modal-overlay fixed inset-0 z-50 flex overflow-y-auto overscroll-contain p-0 sm:p-4 bg-black/70 backdrop-blur-sm">
+    <ModalPortal><div className="piac-modal-overlay fixed inset-0 z-50 flex overflow-y-auto overscroll-contain p-0 sm:p-4 bg-black/70 backdrop-blur-sm">
       <div className="m-auto glass rounded-t-3xl sm:rounded-3xl w-full sm:max-w-lg">
         <div className="sticky top-0 glass px-6 py-4 flex items-center justify-between border-b border-white/5">
           <h3 className="font-bold text-zinc-100">Árajánlatot kérek</h3>
@@ -147,7 +148,7 @@ export function BusinessQuoteModal({ business, userId, onClose, onSent, showToas
           </div>
         </form>
       </div>
-    </div>
+    </div></ModalPortal>
   );
 }
 

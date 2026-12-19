@@ -29,6 +29,7 @@ import { runResilient, badColumnFromError, CORE_JOB_COLUMNS, CORE_PROFILE_COLUMN
 import ShareButton from '../components/ShareButton';
 import { initialUrlParams, useUrlFilterSync } from '../lib/urlFilters';
 import { SEEKER_SKILL_OPTIONS, parseTagList, seekerAvailabilityLabel, seekerExpiryReminderDue, seekerFirstName, seekerSettlement, seekerSkillBadges } from '../lib/jobSeeker';
+import ModalPortal from '../components/ModalPortal';
 
 const DEFAULT_JOB_CATEGORY = 'Egyéb';
 
@@ -308,7 +309,7 @@ function OptionalImageField({ label, help, preview, fallbackLabel, maxMb, wide =
 function DeleteModal({ title, onConfirm, onCancel }: { title: string; onConfirm: () => void; onCancel: () => void }) {
   useEscapeClose(onCancel);
   return (
-    <div className="piac-modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+    <ModalPortal><div className="piac-modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
       <div role="dialog" aria-modal="true" aria-label="Hirdetés törlésének megerősítése" className="glass rounded-3xl p-6 w-full max-w-sm space-y-4">
         <div className="w-12 h-12 bg-red-500/15 rounded-2xl flex items-center justify-center mx-auto">
           <AlertCircle className="w-6 h-6 text-red-400" />
@@ -328,7 +329,7 @@ function DeleteModal({ title, onConfirm, onCancel }: { title: string; onConfirm:
           </button>
         </div>
       </div>
-    </div>
+    </div></ModalPortal>
   );
 }
 
@@ -372,7 +373,7 @@ function ContactSeekerModal({ seekerAd, onClose }: { seekerAd: JobSeekerAd; onCl
   }
 
   return (
-    <div className="piac-modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+    <ModalPortal><div className="piac-modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
       <div className="glass rounded-3xl p-6 w-full max-w-md space-y-4">
         <div className="flex items-center justify-between">
           <h3 className="font-bold text-zinc-100 flex items-center gap-2">
@@ -413,7 +414,7 @@ function ContactSeekerModal({ seekerAd, onClose }: { seekerAd: JobSeekerAd; onCl
         </div>
         {!user && <p className="text-xs text-zinc-500 text-center">Be kell jelentkezni az üzenet küldéséhez.</p>}
       </div>
-    </div>
+    </div></ModalPortal>
   );
 }
 
@@ -476,7 +477,7 @@ function ApplyJobModal({ job, onClose }: { job: Job; onClose: () => void }) {
   }
 
   return (
-    <div className="piac-modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+    <ModalPortal><div className="piac-modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
       <div className="glass rounded-3xl p-6 w-full max-w-md space-y-4">
         <div className="flex items-center justify-between">
           <h3 className="font-bold text-zinc-100 flex items-center gap-2">
@@ -515,7 +516,7 @@ function ApplyJobModal({ job, onClose }: { job: Job; onClose: () => void }) {
           </button>
         </div>
       </div>
-    </div>
+    </div></ModalPortal>
   );
 }
 
@@ -2274,9 +2275,9 @@ export default function JobsPage() {
         <div className="piac-dark-hero mb-6"><h1 className="text-2xl font-bold flex items-center gap-2.5"><Briefcase className="w-6 h-6 text-[#7a1f2b]" />Álláshirdetés feladása</h1></div>
         <JobOfferForm initial={emptyJob} onSave={handleJobCreate} onCancel={() => setView('list')} />
         {uploadingLogo && (
-          <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center">
+          <ModalPortal><div className="piac-modal-overlay fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
             <div className="glass rounded-2xl px-6 py-4 text-[#7a1f2b] text-sm font-medium">Képfeltöltés...</div>
-          </div>
+          </div></ModalPortal>
         )}
       </div>
     );
@@ -2302,9 +2303,9 @@ export default function JobsPage() {
         <div className="piac-dark-hero mb-6"><h1 className="text-2xl font-bold flex items-center gap-2.5"><Pencil className="w-6 h-6 text-[#7a1f2b]" />Hirdetés szerkesztése</h1></div>
         <JobOfferForm initial={initial} onSave={handleJobEdit} onCancel={() => { setView('list'); setEditingJob(null); }} />
         {uploadingLogo && (
-          <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center">
+          <ModalPortal><div className="piac-modal-overlay fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
             <div className="glass rounded-2xl px-6 py-4 text-[#7a1f2b] text-sm font-medium">Képfeltöltés...</div>
-          </div>
+          </div></ModalPortal>
         )}
       </div>
     );

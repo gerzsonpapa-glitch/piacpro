@@ -16,6 +16,7 @@ import {
   ArrowLeft, ExternalLink, Star, Sparkles, Settings, X, ChevronLeft, ChevronRight, Save, Trash2,
   MessageCircle, Percent as PercentIcon, Plus, Minus, Send, ShoppingCart,
 } from 'lucide-react';
+import ModalPortal from '../components/ModalPortal';
 
 const CAT_LABELS: Record<string, string> = {
   electronics: 'Elektronika', fashion: 'Ruha / Divat', food: 'Élelmiszer',
@@ -108,7 +109,7 @@ function ShopOrderModal({
   }
 
   return (
-    <div className="piac-modal-overlay fixed inset-0 z-50 flex overflow-y-auto overscroll-contain p-0 sm:p-4 bg-black/70 backdrop-blur-sm" onClick={onClose}>
+    <ModalPortal><div className="piac-modal-overlay fixed inset-0 z-50 flex overflow-y-auto overscroll-contain p-0 sm:p-4 bg-black/70 backdrop-blur-sm" onClick={onClose}>
       <div className="relative m-auto w-full sm:max-w-md glass rounded-t-3xl sm:rounded-3xl p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
         <button aria-label="Bezárás" onClick={onClose} className="absolute top-4 right-4 w-8 h-8 glass-bubble rounded-full flex items-center justify-center text-zinc-400 hover:text-zinc-100">
           <X className="w-4 h-4" />
@@ -152,7 +153,7 @@ function ShopOrderModal({
           {sending ? 'Küldés...' : 'Megrendelés elküldése'}
         </button>
       </div>
-    </div>
+    </div></ModalPortal>
   );
 }
 
@@ -222,7 +223,7 @@ function ProductModal({
 
 
   return (
-    <div
+    <ModalPortal><div
       className="piac-modal-overlay fixed inset-0 z-50 flex overflow-y-auto overscroll-contain p-0 sm:p-4 bg-black/70 backdrop-blur-sm"
       onClick={onClose}
     >
@@ -411,7 +412,7 @@ function ProductModal({
           )}
         </div>
       </div>
-    </div>
+    </div></ModalPortal>
   );
 }
 

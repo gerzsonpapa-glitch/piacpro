@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import { useRouter } from '../lib/router';
 import { Flag, X, AlertCircle, CheckCircle } from 'lucide-react';
+import ModalPortal from './ModalPortal';
 
 interface ReportModalProps {
   listingId?: string;
@@ -71,7 +72,7 @@ export default function ReportModal({ listingId, userId, onClose }: ReportModalP
   }
 
   return (
-    <div className="piac-modal-overlay fixed inset-0 z-[100] flex items-center justify-center p-4 pb-[max(1rem,env(safe-area-inset-bottom,0px))] pt-[max(1rem,env(safe-area-inset-top,0px))]">
+    <ModalPortal><div className="piac-modal-overlay fixed inset-0 z-[100] flex items-center justify-center p-4 pb-[max(1rem,env(safe-area-inset-bottom,0px))] pt-[max(1rem,env(safe-area-inset-top,0px))]">
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
       <div role="dialog" aria-modal="true" aria-labelledby="report-title" className="relative max-h-full w-full max-w-md overflow-y-auto overscroll-contain rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-6 text-[#211d1a] shadow-2xl">
         <div className="flex items-center justify-between mb-5">
@@ -137,6 +138,6 @@ export default function ReportModal({ listingId, userId, onClose }: ReportModalP
           </form>
         )}
       </div>
-    </div>
+    </div></ModalPortal>
   );
 }

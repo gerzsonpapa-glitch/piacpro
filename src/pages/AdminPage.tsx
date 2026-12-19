@@ -32,6 +32,7 @@ import { AUDIT_ACTION_LABELS, deltaLabel, growthSeries, todayYesterdayBounds, to
 import { describeProducerAdminError, producerDeleteSummary, producerImagePaths, type ProducerDeleteResult } from '../lib/producerAdmin';
 import { isBugFeedback, isPendingAdminFeedback } from '../lib/adminFeedback';
 import { countPublicAuctions, countPublicBusinesses, countPublicJobs, countPublicProducers } from '../lib/publicCounts';
+import ModalPortal from '../components/ModalPortal';
 
 type Tab = 'stats' | 'auditlog' | 'authfailures' | 'siteerrors' | 'users' | 'listings' | 'auctions' | 'jobs' | 'seekers' | 'reports' | 'scam' | 'producers' | 'businesses' | 'moderation' | 'bugreports' | 'feedback' | 'developer';
 
@@ -157,7 +158,7 @@ function AdminConfirmModal({ request, busy, onCancel, onConfirm }: {
 }) {
   useEscapeClose(() => { if (!busy) onCancel(); });
   return (
-    <div
+    <ModalPortal><div
       className="piac-modal-overlay fixed inset-0 z-[80] flex items-end justify-center bg-[#211d1a]/60 p-4 backdrop-blur-sm sm:items-center"
       onClick={() => { if (!busy) onCancel(); }}
     >
@@ -197,7 +198,7 @@ function AdminConfirmModal({ request, busy, onCancel, onConfirm }: {
           </button>
         </div>
       </div>
-    </div>
+    </div></ModalPortal>
   );
 }
 

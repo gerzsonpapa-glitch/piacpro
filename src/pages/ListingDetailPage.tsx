@@ -38,6 +38,7 @@ import {
 } from '../lib/listingVisibility';
 import { countListingView } from '../lib/listingViews';
 import ShareButton from '../components/ShareButton';
+import ModalPortal from '../components/ModalPortal';
 import { runResilient, CORE_LISTING_DETAIL_COLUMNS, MINIMAL_LISTING_DETAIL_COLUMNS, CORE_PROFILE_COLUMNS } from '../lib/resilientQuery';
 import { swipeDirection, clampZoom, summarizePriceHistory, responseTimeLabel, safePickup, type PriceHistorySummary } from '../lib/listingDetail';
 
@@ -88,7 +89,7 @@ function RatingModal({ listingId, sellerId, sellerName, onClose, onSubmitted }: 
   }
 
   return (
-    <div className="piac-modal-overlay fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm" onClick={onClose}>
+    <ModalPortal><div className="piac-modal-overlay fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label="Eladó értékelése" className="glass rounded-3xl p-6 w-full max-w-sm space-y-5" onClick={(e) => e.stopPropagation()}>
         {done ? (
           <div className="text-center py-4">
@@ -138,7 +139,7 @@ function RatingModal({ listingId, sellerId, sellerName, onClose, onSubmitted }: 
           </>
         )}
       </div>
-    </div>
+    </div></ModalPortal>
   );
 }
 
@@ -682,7 +683,7 @@ export default function ListingDetailPage() {
       {/* Lightbox: portálban, középen nyíló ablak (nem teljes képernyő),
           hogy az oldal filter-e ne tolja el és vezérlők mindig látszódjanak. */}
       {lightboxOpen && images.length > 0 && createPortal(
-        <div className="fixed inset-0 z-[130] bg-black/80 flex items-center justify-center p-3 sm:p-6"
+        <div className="fixed inset-0 z-[240] bg-black/80 flex items-center justify-center p-3 sm:p-6"
           role="dialog" aria-modal="true" aria-label="Képnézegető"
           onClick={() => { setLightboxOpen(false); setZoom(1); }}>
           <div className="relative flex w-full max-w-4xl max-h-[94dvh] flex-col overflow-hidden rounded-3xl bg-[#211d1a] shadow-2xl"

@@ -6,6 +6,7 @@ import {
   nativeShare, shareUrl, whatsappShareUrl, type ShareTarget,
 } from '../lib/share';
 import { qrMatrix } from '../lib/qrCode';
+import ModalPortal from './ModalPortal';
 
 /**
  * Egységes Megosztás gomb minden tartalomra. Mobilon natív megosztás,
@@ -97,7 +98,7 @@ export default function ShareButton({
           ref={menuRef}
           role="menu"
           aria-label="Megosztás lehetőségei"
-          className="fixed z-[130] max-h-[calc(100dvh-16px)] overflow-y-auto rounded-2xl shadow-2xl"
+          className="fixed z-[260] max-h-[calc(100dvh-16px)] overflow-y-auto rounded-2xl shadow-2xl"
           style={{ top: menuPos.top, left: menuPos.left, width: menuPos.width, background: 'rgba(255,253,248,0.98)', border: '1px solid #e3d5bd' }}
         >
           <p className="border-b px-4 py-2 text-xs font-semibold text-[#6b5f52]" style={{ borderColor: '#f0e6d2' }}>
@@ -193,7 +194,7 @@ export function QrModal({ url, title, onClose }: { url: string; title: string; o
   }
 
   return (
-    <div className="piac-modal-overlay fixed inset-0 z-[140] flex items-end justify-center bg-black/60 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+    <ModalPortal><div className="piac-modal-overlay fixed inset-0 z-[140] flex items-end justify-center bg-black/60 p-0 backdrop-blur-sm sm:items-center sm:p-4"
       role="dialog" aria-modal="true" aria-label="QR kód" onClick={onClose}>
       <div className="w-full max-w-sm rounded-t-3xl p-6 text-center sm:rounded-3xl"
         style={{ background: '#fffdf8', border: '1px solid #e3d5bd' }}
@@ -228,6 +229,6 @@ export function QrModal({ url, title, onClose }: { url: string; title: string; o
           QR kód letöltése (PNG)
         </button>
       </div>
-    </div>
+    </div></ModalPortal>
   );
 }

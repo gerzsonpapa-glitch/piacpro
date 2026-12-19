@@ -19,6 +19,7 @@ import { PUBLIC_PROFILE_COLUMNS } from '../lib/profileColumns';
 import { runResilient, badColumnFromError, CORE_PRODUCER_COLUMNS, CORE_PROFILE_COLUMNS } from '../lib/resilientQuery';
 import ShareButton from '../components/ShareButton';
 import FollowButton from '../components/profile/FollowButton';
+import ModalPortal from '../components/ModalPortal';
 
 // ── Hungarian counties ─────────────────────────────────────────────────────────
 const HU_COUNTIES = [
@@ -548,7 +549,7 @@ function OrderModal({ cart, producer, onClose, onSent }: {
   }
 
   return (
-    <div className="piac-modal-overlay fixed inset-0 z-50 flex overflow-y-auto overscroll-contain p-0 sm:p-4 bg-black/70 backdrop-blur-sm" onClick={onClose}>
+    <ModalPortal><div className="piac-modal-overlay fixed inset-0 z-50 flex overflow-y-auto overscroll-contain p-0 sm:p-4 bg-black/70 backdrop-blur-sm" onClick={onClose}>
       <div className="relative m-auto w-full sm:max-w-md glass rounded-t-3xl sm:rounded-3xl p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
         <button aria-label="Bezárás" onClick={onClose} className="sticky top-4 float-right z-10 flex h-11 w-11 glass-bubble rounded-full items-center justify-center text-zinc-400 hover:text-zinc-100">
           <X className="w-4 h-4" />
@@ -609,7 +610,7 @@ function OrderModal({ cart, producer, onClose, onSent }: {
           {sending ? 'Küldés…' : 'Megrendelés elküldése'}
         </button>
       </div>
-    </div>
+    </div></ModalPortal>
   );
 }
 
@@ -757,12 +758,14 @@ function ProductModal({
   ];
 
   return (
-    <div className="piac-modal-overlay fixed inset-0 z-50 flex overflow-y-auto overscroll-contain p-4 bg-black/70 backdrop-blur-sm" onClick={onClose}>
-      <div className="relative m-auto w-full max-w-lg glass rounded-3xl p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
-        <button aria-label="Bezárás" onClick={onClose} className="sticky top-4 float-right z-10 flex h-11 w-11 glass-bubble rounded-full items-center justify-center text-zinc-400 hover:text-zinc-100">
-          <X className="w-4 h-4" />
-        </button>
-        <h3 className="font-bold text-zinc-100 text-lg">{product ? 'Termék szerkesztése' : 'Új termék'}</h3>
+    <ModalPortal><div className="piac-modal-overlay fixed inset-0 z-50 flex overflow-y-auto overscroll-contain p-4 bg-black/70 backdrop-blur-sm" onClick={onClose}>
+      <div className="relative m-auto w-full max-w-lg glass rounded-3xl p-6 space-y-4" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={product ? 'Termék szerkesztése' : 'Új termék'}>
+        <div className="piac-modal-header flex items-center justify-between gap-3">
+          <h3 className="font-bold text-zinc-100 text-lg">{product ? 'Termék szerkesztése' : 'Új termék'}</h3>
+          <button aria-label="Bezárás" onClick={onClose} className="flex h-11 w-11 shrink-0 glass-bubble rounded-full items-center justify-center text-zinc-400 hover:text-zinc-100">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
 
         {/* Image upload area */}
         <div className="space-y-2">
@@ -790,17 +793,28 @@ function ProductModal({
           <input ref={fileRef} type="file" accept={IMAGE_ACCEPT} multiple className="hidden" onChange={(e) => addImages(e.target.files)} />
         </div>
 
-        <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })}
-          placeholder="Termék neve (pl. Akácméz)" aria-label="Termék neve" className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none" />
-        <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })}
-          placeholder="Leírás — méret, szín, íz, felhasználás, termelési mód…" rows={3}
-          className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none resize-none" />
-        <div className="grid grid-cols-2 gap-3">
-          <input value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })}
-            placeholder="Ár (Ft)" aria-label="Ár forintban" type="number" min="0" step="1" inputMode="numeric"
-            className="px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none" />
-          <select value={form.unit} onChange={(e) => setForm({ ...form, unit: e.target.value })}
-            className="px-4 py-3 glass-input rounded-xl text-zinc-100 text-sm focus:outline-none bg-transparent">
+        <div className="piac-modal-field">
+          <label htmlFor="producer-product-name">Termék neve</label>
+          <input id="producer-product-name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })}
+            placeholder="Pl. Akácméz" className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none" />
+        </div>
+        <div className="piac-modal-field">
+          <label htmlFor="producer-product-description">Leírás</label>
+          <textarea id="producer-product-description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })}
+            placeholder="Méret, szín, íz, felhasználás, termelési mód…" rows={3}
+            className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none resize-none" />
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="piac-modal-field">
+            <label htmlFor="producer-product-price">Ár (Ft)</label>
+            <input id="producer-product-price" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })}
+              placeholder="Pl. 3500" type="number" min="0" step="1" inputMode="numeric"
+              className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none" />
+          </div>
+          <div className="piac-modal-field">
+            <label htmlFor="producer-product-unit">Mértékegység</label>
+            <select id="producer-product-unit" value={form.unit} onChange={(e) => setForm({ ...form, unit: e.target.value })}
+              className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 text-sm focus:outline-none bg-transparent">
             {[
               { label: 'Súly', options: ['kg', 'dkg', 'g', 'tonna'] },
               { label: 'Folyadék', options: ['liter', 'dl', 'ml'] },
@@ -811,30 +825,43 @@ function ProductModal({
                 {options.map((u) => <option key={u} value={u}>{u}</option>)}
               </optgroup>
             ))}
+            </select>
+          </div>
+        </div>
+        <div className="piac-modal-field">
+          <label htmlFor="producer-product-category">Kategória</label>
+          <select id="producer-product-category" value={form.category_tag} onChange={(e) => setForm({ ...form, category_tag: e.target.value })}
+            className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 text-sm focus:outline-none bg-transparent">
+            <option value="">Kategória kiválasztása</option>
+            {Object.entries(CAT_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
         </div>
-        <select value={form.category_tag} onChange={(e) => setForm({ ...form, category_tag: e.target.value })}
-          className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 text-sm focus:outline-none bg-transparent">
-          <option value="">Kategória kiválasztása</option>
-          {Object.entries(CAT_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-        </select>
-        <div className="grid grid-cols-2 gap-3">
-          <div className="relative">
-            <input value={form.stock_quantity} onChange={(e) => setForm({ ...form, stock_quantity: e.target.value })}
-              placeholder="Készlet mennyisége" aria-label="Készlet mennyisége" type="number" min="0" step="0.1" inputMode="decimal"
-              className="w-full pl-4 pr-14 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none" />
-            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-[#7a1f2b] pointer-events-none">
-              {form.unit || 'kg'}
-            </span>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="piac-modal-field">
+            <label htmlFor="producer-product-stock">Készlet mennyisége</label>
+            <div className="relative">
+              <input id="producer-product-stock" value={form.stock_quantity} onChange={(e) => setForm({ ...form, stock_quantity: e.target.value })}
+                placeholder="Pl. 20" type="number" min="0" step="0.1" inputMode="decimal"
+                className="w-full pl-4 pr-14 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none" />
+              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-[#7a1f2b] pointer-events-none">
+                {form.unit || 'kg'}
+              </span>
+            </div>
           </div>
-          <input value={form.stock_note} onChange={(e) => setForm({ ...form, stock_note: e.target.value })}
-            placeholder="Megjegyzés (pl. heti szüret)"
-            className="px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none" />
+          <div className="piac-modal-field">
+            <label htmlFor="producer-product-stock-note">Megjegyzés</label>
+            <input id="producer-product-stock-note" value={form.stock_note} onChange={(e) => setForm({ ...form, stock_note: e.target.value })}
+              placeholder="Pl. heti szüret"
+              className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none" />
+          </div>
         </div>
 
-        <input value={form.availability_note} onChange={(e) => setForm({ ...form, availability_note: e.target.value })}
-          placeholder="Szezon / elérhetőség (pl. Most van méz, tojás pénteken)" aria-label="Szezon és elérhetőség" maxLength={300}
-          className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none" />
+        <div className="piac-modal-field">
+          <label htmlFor="producer-product-availability">Szezon / elérhetőség</label>
+          <input id="producer-product-availability" value={form.availability_note} onChange={(e) => setForm({ ...form, availability_note: e.target.value })}
+            placeholder="Pl. Most van méz, tojás pénteken" maxLength={300}
+            className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none" />
+        </div>
         <div className="flex flex-wrap gap-4">
           {[
             { key: 'is_seasonal', label: 'Szezonális' },
@@ -854,13 +881,19 @@ function ProductModal({
           ))}
         </div>
 
-        <button onClick={save} disabled={saving}
-          className="w-full py-3 glass-pill-active text-white rounded-xl font-medium text-sm hover:scale-[1.02] transition-all disabled:opacity-50 flex items-center justify-center gap-2">
-          <Save className="w-4 h-4" />
-          {saving ? 'Mentés…' : product ? 'Változtatások mentése' : 'Termék hozzáadása'}
-        </button>
+        <div className="piac-modal-footer flex gap-3">
+          <button type="button" onClick={onClose} disabled={saving}
+            className="min-h-[48px] flex-1 rounded-xl border border-[#e3d5bd] bg-white px-4 py-3 font-medium text-sm text-[#5c5145] disabled:opacity-50">
+            Mégse
+          </button>
+          <button type="button" onClick={save} disabled={saving}
+            className="min-h-[48px] flex-[2] py-3 glass-pill-active text-white rounded-xl font-medium text-sm disabled:opacity-50 flex items-center justify-center gap-2">
+            <Save className="w-4 h-4" />
+            {saving ? 'Mentés…' : product ? 'Változtatások mentése' : 'Termék hozzáadása'}
+          </button>
+        </div>
       </div>
-    </div>
+    </div></ModalPortal>
   );
 }
 
@@ -960,12 +993,14 @@ function ProfileEditModal({ producer, onClose, onSaved }: {
   }
 
   return (
-    <div className="piac-modal-overlay fixed inset-0 z-50 flex overflow-y-auto overscroll-contain p-4 bg-black/70 backdrop-blur-sm" onClick={onClose}>
+    <ModalPortal><div className="piac-modal-overlay fixed inset-0 z-50 flex overflow-y-auto overscroll-contain p-4 bg-black/70 backdrop-blur-sm" onClick={onClose}>
       <div className="relative m-auto w-full max-w-lg glass rounded-3xl p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
-        <button aria-label="Bezárás" onClick={onClose} className="sticky top-4 float-right z-10 flex h-11 w-11 glass-bubble rounded-full items-center justify-center text-zinc-400 hover:text-zinc-100">
-          <X className="w-4 h-4" />
-        </button>
-        <h3 className="font-bold text-zinc-100 text-lg">Profil szerkesztése</h3>
+        <div className="piac-modal-header flex items-center justify-between gap-3">
+          <h3 className="font-bold text-zinc-100 text-lg">Profil szerkesztése</h3>
+          <button aria-label="Bezárás" onClick={onClose} className="flex h-11 w-11 shrink-0 glass-bubble rounded-full items-center justify-center text-zinc-400 hover:text-zinc-100">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
 
         {/* Cover + avatar upload */}
         <div className="relative">
@@ -1014,11 +1049,11 @@ function ProfileEditModal({ producer, onClose, onSaved }: {
             placeholder="Bemutatkozás — gazdaságod, termelési módszerek, specialitások…" rows={4}
             className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none resize-none" />
           <LocationPicker value={locationVal} onChange={setLocationVal} />
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <input value={form.contact_phone} onChange={(e) => setForm({ ...form, contact_phone: e.target.value })}
-              placeholder="Telefon" className="px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none" />
+              placeholder="Telefon" className="w-full min-w-0 px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none" />
             <input value={form.contact_email} onChange={(e) => setForm({ ...form, contact_email: e.target.value })}
-              placeholder="E-mail" className="px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none" />
+              placeholder="E-mail" className="w-full min-w-0 px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none" />
           </div>
         </div>
 
@@ -1056,13 +1091,17 @@ function ProfileEditModal({ producer, onClose, onSaved }: {
           </div>
         </label>
 
-        <button onClick={save} disabled={saving}
-          className="w-full py-3 glass-pill-active text-white rounded-xl font-medium text-sm hover:scale-[1.02] transition-all disabled:opacity-50 flex items-center justify-center gap-2">
-          <Save className="w-4 h-4" />
-          {saving ? 'Mentés…' : 'Profil mentése'}
-        </button>
+        <div className="piac-modal-footer flex gap-3">
+          <button type="button" onClick={onClose} disabled={saving}
+            className="min-h-[48px] flex-1 rounded-xl border border-[#e3d5bd] bg-white px-4 py-3 font-medium text-sm text-[#5c5145] disabled:opacity-50">Mégse</button>
+          <button type="button" onClick={save} disabled={saving}
+            className="min-h-[48px] flex-[2] py-3 glass-pill-active text-white rounded-xl font-medium text-sm disabled:opacity-50 flex items-center justify-center gap-2">
+            <Save className="w-4 h-4" />
+            {saving ? 'Mentés…' : 'Profil mentése'}
+          </button>
+        </div>
       </div>
-    </div>
+    </div></ModalPortal>
   );
 }
 
