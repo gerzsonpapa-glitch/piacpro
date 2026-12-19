@@ -1,21 +1,23 @@
 import { useEffect, useState } from 'react';
 import { Download, Share, X } from 'lucide-react';
 import PiacLogo from './PiacLogo';
+import { useRouter } from '../lib/router';
 
 /**
- * PWA telepítési felhívás. Csak akkor jelenik meg, ha a böngésző valóban
- * felajánlja a telepítést (beforeinstallprompt), vagy iOS-en kézi
- * útmutatóként. Elutasítás után 14 napig nem zavar újra; telepített
- * (standalone) módban sosem jelenik meg.
+ * Kicsi PWA telepítési lehetőség mobilon, az alsó navigáció fölött.
+ * Androidon a böngésző valódi telepítési ablakát nyitja
+ * (beforeinstallprompt), iOS-en rövid Megosztás-útmutatót mutat.
+ * Bezárás után 30 napig nem zavar újra; telepített (standalone)
+ * módban, chatben és nyitott billentyűzetnél nem jelenik meg.
  */
 
 const BURGUNDY = '#7a1f2b';
 const INK = '#211d1a';
 const LINE = '#e3d5bd';
 const CREAM = '#f7f1e7';
-const SERIF = "Georgia, 'Times New Roman', serif";
 const DISMISS_KEY = 'piacpro:pwa-install-dismissed-at';
-const DISMISS_DAYS = 14;
+const INSTALLED_KEY = 'piacpro:pwa-installed';
+const DISMISS_DAYS = 30;
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -25,12 +27,24 @@ interface BeforeInstallPromptEvent extends Event {
 function isStandalone(): boolean {
   return (
     window.matchMedia('(display-mode: standalone)').matches ||
+    window.matchMedia('(display-mode: fullscreen)').matches ||
+    window.matchMedia('(display-mode: minimal-ui)').matches ||
     (window.navigator as Navigator & { standalone?: boolean }).standalone === true
+  );
+}
+
+function isIosDevice(): boolean {
+  const ua = window.navigator.userAgent;
+  // iPad asztali módban Macintosh-nak látszik, de érintős.
+  return (
+    /iphone|ipad|ipod/i.test(ua) ||
+    (/macintosh/i.test(ua) && window.navigator.maxTouchPoints > 1)
   );
 }
 
 function recentlyDismissed(): boolean {
   try {
+    if (localStorage.getItem(INSTALLED_KEY) === '1') return true;
     const at = Number(localStorage.getItem(DISMISS_KEY) || 0);
     return at > 0 && Date.now() - at < DISMISS_DAYS * 24 * 60 * 60 * 1000;
   } catch {
@@ -39,9 +53,16 @@ function recentlyDismissed(): boolean {
 }
 
 export default function PwaInstallPrompt() {
+  const { path } = useRouter();
   const [installEvent, setInstallEvent] = useState<BeforeInstallPromptEvent | null>(null);
   const [showIosHint, setShowIosHint] = useState(false);
+  const [iosOpen, setIosOpen] = useState(false);
   const [hidden, setHidden] = useState(true);
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
+
+  // Chatben és üzenetlistában sosem takarhatja a beszélgetést vagy a mezőt.
+  const onChatRoute =
+    path === '/messages' || path === '/chat' || path.startsWith('/chat/');
 
   useEffect(() => {
     if (isStandalone() || recentlyDismissed()) return;
@@ -51,16 +72,24 @@ export default function PwaInstallPrompt() {
       setHidden(false);
     };
     window.addEventListener('beforeinstallprompt', onPrompt);
-    const onInstalled = () => setHidden(true);
+    const onInstalled = () => {
+      setHidden(true);
+      try {
+        localStorage.setItem(INSTALLED_KEY, '1');
+      } catch {
+        // Tároló nélkül a standalone mód úgyis elrejti.
+      }
+    };
     window.addEventListener('appinstalled', onInstalled);
 
-    // iOS Safari nem küld beforeinstallprompt eseményt: kézi útmutató.
-    const ua = window.navigator.userAgent;
-    const isIos = /iphone|ipad|ipod/i.test(ua);
-    const isSafari = /safari/i.test(ua) && !/crios|fxios|edgios/i.test(ua);
+    // iOS (Safari, Brave, Chrome) nem küld beforeinstallprompt eseményt:
+    // rövid kézi útmutató, kis késleltetéssel, hogy ne zavarjon azonnal.
     let timer: number | undefined;
-    if (isIos && isSafari) {
-      timer = window.setTimeout(() => { setShowIosHint(true); setHidden(false); }, 4000);
+    if (isIosDevice()) {
+      timer = window.setTimeout(() => {
+        setShowIosHint(true);
+        setHidden(false);
+      }, 4000);
     }
     return () => {
       window.removeEventListener('beforeinstallprompt', onPrompt);
@@ -69,8 +98,34 @@ export default function PwaInstallPrompt() {
     };
   }, []);
 
+  // Nyitott billentyűzetnél eltűnik, hogy ne takarja a beírómezőt.
+  useEffect(() => {
+    const vv = window.visualViewport;
+    const check = () => {
+      const shrunk = vv ? vv.height < window.innerHeight * 0.75 : false;
+      const active = document.activeElement;
+      const typing =
+        !!active &&
+        (active.tagName === 'INPUT' ||
+          active.tagName === 'TEXTAREA' ||
+          active.tagName === 'SELECT' ||
+          (active as HTMLElement).isContentEditable);
+      setKeyboardOpen(shrunk || typing);
+    };
+    check();
+    vv?.addEventListener('resize', check);
+    document.addEventListener('focusin', check);
+    document.addEventListener('focusout', check);
+    return () => {
+      vv?.removeEventListener('resize', check);
+      document.removeEventListener('focusin', check);
+      document.removeEventListener('focusout', check);
+    };
+  }, []);
+
   function dismiss() {
     setHidden(true);
+    setIosOpen(false);
     try {
       localStorage.setItem(DISMISS_KEY, String(Date.now()));
     } catch {
@@ -83,55 +138,91 @@ export default function PwaInstallPrompt() {
     await installEvent.prompt();
     const choice = await installEvent.userChoice.catch(() => ({ outcome: 'dismissed' as const }));
     setInstallEvent(null);
-    if (choice.outcome === 'accepted') setHidden(true);
-    else dismiss();
+    if (choice.outcome === 'accepted') {
+      setHidden(true);
+      try {
+        localStorage.setItem(INSTALLED_KEY, '1');
+      } catch {
+        // Nem baj, az appinstalled/standalone is elrejti.
+      }
+    } else {
+      dismiss();
+    }
   }
 
-  if (hidden || (!installEvent && !showIosHint)) return null;
+  if (hidden || onChatRoute || keyboardOpen || (!installEvent && !showIosHint)) return null;
 
   return (
     <div
       role="complementary"
-      aria-label="PiacPro telepítése"
-      className="piac-floating-pwa fixed bottom-[calc(9.75rem+env(safe-area-inset-bottom,0px))] right-[max(0.75rem,env(safe-area-inset-right,0px))] z-40 w-[min(calc(100vw-5.5rem),340px)] rounded-3xl p-5 shadow-2xl md:bottom-[calc(6rem+env(safe-area-inset-bottom,0px))] md:right-5"
-      style={{ background: '#fffdf8', border: `1px solid ${LINE}`, color: INK }}
+      aria-label="PiacPro kezdőképernyőre tétele"
+      className="piac-floating-pwa fixed bottom-[calc(4.25rem+env(safe-area-inset-bottom,0px))] left-1/2 z-40 w-max max-w-[min(calc(100vw-5.5rem),340px)] -translate-x-1/2 md:hidden"
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <PiacLogo variant="icon" alt="" loading="lazy" className="h-10 w-10 shrink-0 rounded-xl border object-cover" />
-          <h2 className="text-lg leading-snug" style={{ fontFamily: SERIF }}>PiacPro a kezdőképernyőre</h2>
+      {iosOpen && !installEvent && (
+        <div
+          className="mb-2 rounded-2xl px-4 py-3 text-sm shadow-xl"
+          style={{ background: '#fffdf8', border: `1px solid ${LINE}`, color: INK }}
+        >
+          <p className="flex items-start gap-2">
+            <Share className="mt-0.5 h-4 w-4 shrink-0" style={{ color: BURGUNDY }} aria-hidden="true" />
+            <span>
+              Koppints a <strong>Megosztás</strong> gombra, majd válaszd a{' '}
+              <strong>„Főképernyőhöz adás”</strong> lehetőséget.
+            </span>
+          </p>
         </div>
+      )}
+      <div
+        className="flex items-center gap-2 rounded-full py-1.5 pl-1.5 pr-1 shadow-xl"
+        style={{ background: '#fffdf8', border: `1px solid ${LINE}`, color: INK }}
+      >
+        <PiacLogo
+          variant="icon"
+          alt=""
+          loading="lazy"
+          className="h-9 w-9 shrink-0 rounded-full border object-cover"
+        />
+        <button
+          type="button"
+          onClick={installEvent ? install : () => setIosOpen((open) => !open)}
+          aria-expanded={installEvent ? undefined : iosOpen}
+          className="flex min-h-[44px] min-w-0 items-center gap-2 rounded-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]"
+        >
+          <span className="min-w-0">
+            <span className="block truncate text-[13px] font-bold leading-tight">
+              PiacPro kezdőképernyőre
+            </span>
+            <span className="block truncate text-[11px] leading-tight" style={{ color: '#6b5f52' }}>
+              {installEvent ? 'Egy érintéssel telepíthető' : 'Megosztás → Főképernyőhöz adás'}
+            </span>
+          </span>
+          <span
+            className="inline-flex h-9 shrink-0 items-center gap-1 rounded-full px-3 text-[13px] font-bold text-white"
+            style={{ background: BURGUNDY }}
+          >
+            {installEvent ? (
+              <>
+                <Download className="h-4 w-4" aria-hidden="true" />
+                Telepítés
+              </>
+            ) : (
+              <>
+                <Share className="h-4 w-4" aria-hidden="true" />
+                Így
+              </>
+            )}
+          </span>
+        </button>
         <button
           type="button"
           onClick={dismiss}
-          aria-label="Telepítési felhívás bezárása"
-          className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]"
+          aria-label="Kezdőképernyőre tétel bezárása"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]"
           style={{ background: CREAM, color: '#5f1620' }}
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
-      <p className="mt-1 text-sm" style={{ color: '#6b5f52' }}>
-        Telepítsd alkalmazásként: gyorsabban nyílik, és egy érintéssel elérsz mindent — reklám nélkül.
-      </p>
-      {installEvent ? (
-        <button
-          type="button"
-          onClick={install}
-          className="mt-4 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full px-5 py-3 font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2"
-          style={{ background: BURGUNDY }}
-        >
-          <Download className="h-4 w-4" aria-hidden="true" />
-          Telepítés
-        </button>
-      ) : (
-        <p className="mt-3 flex items-start gap-2 rounded-2xl px-4 py-3 text-sm" style={{ background: CREAM, color: '#5f1620' }}>
-          <Share className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>
-            Koppints a megosztás gombra, majd válaszd a „Főképernyőhöz adás” lehetőséget.
-          </span>
-        </p>
-      )}
     </div>
   );
 }
