@@ -884,14 +884,14 @@ export default function SearchPage() {
           ))}
         </CompactSelect>
 
-        <label className="flex max-w-full items-center gap-2 rounded-xl glass-pill px-3 py-2 text-sm text-zinc-300">
+        <label className="piac-inline-select-shell flex min-h-[44px] max-w-full items-center gap-2 rounded-xl glass-pill px-3 py-2 text-sm text-zinc-300">
           <Navigation className="w-3.5 h-3.5 shrink-0 text-[#7a1f2b]" aria-hidden="true" />
-          <select value={nearSettlement} onChange={(e) => setNearSettlement(e.target.value)} className="min-w-0 max-w-[10rem] bg-transparent focus:outline-none" aria-label="Település">
+          <select value={nearSettlement} onChange={(e) => setNearSettlement(e.target.value)} className="piac-inline-select min-w-0 max-w-[10rem] bg-transparent focus:outline-none" aria-label="Település">
             <option value="">Közelben</option>
             {SETTLEMENTS.map((s) => <option key={s.name} value={s.name}>{s.name}</option>)}
           </select>
           {nearSettlement && (
-            <select value={radiusKm} onChange={(e) => setRadiusKm(Number(e.target.value))} className="bg-transparent focus:outline-none" aria-label="Távolság">
+            <select value={radiusKm} onChange={(e) => setRadiusKm(Number(e.target.value))} className="piac-inline-select bg-transparent focus:outline-none" aria-label="Távolság">
               {[5, 10, 25, 50].map((km) => <option key={km} value={km}>{km} km</option>)}
             </select>
           )}

@@ -112,6 +112,11 @@ export default function ListingCard({ listing, priority = false, distanceKm }: {
                 </svg>
               </div>
             )}
+            {/* Elmosott háttér tölti ki a képterületet, fő kép vágás nélkül
+                látszik: álló képnél sincs nagy üres bézs felület. */}
+            <img key={`bg-${imageStage}-${imageSrc}`} src={imageSrc} alt="" aria-hidden="true"
+              loading={priority ? 'eager' : 'lazy'} decoding="async"
+              className={`piac-card-img-bg absolute inset-0 block h-full w-full scale-110 object-cover blur-xl transition-opacity duration-150 ${imageLoaded || imageStage >= 2 ? 'opacity-60' : 'opacity-0'}`} />
             <img key={`${imageStage}-${imageSrc}`} ref={imageRef} src={imageSrc} srcSet={imageStage === 0 ? getImageSrcSet(imageUrl,[480,720]) : undefined} alt="" aria-hidden="true" width={640} height={400}
               loading={priority ? 'eager' : 'lazy'}
               decoding="async"
@@ -119,7 +124,7 @@ export default function ListingCard({ listing, priority = false, distanceKm }: {
               sizes="(max-width: 640px) 100vw, (max-width: 1024px) 33vw, 25vw"
               onLoad={() => setImageLoaded(true)}
               onError={advanceImageStage}
-              className={`absolute inset-0 block h-full w-full object-cover transition-opacity duration-150 ${imageLoaded || imageStage >= 2 ? (status ? 'opacity-55 grayscale-[50%]' : 'opacity-100') : 'opacity-0'}`} />
+              className={`piac-card-img-main absolute inset-0 block h-full w-full object-contain transition-opacity duration-150 ${imageLoaded || imageStage >= 2 ? (status ? 'opacity-55 grayscale-[50%]' : 'opacity-100') : 'opacity-0'}`} />
           </>
         ) : (
           <div className="w-full h-full flex items-center justify-center">

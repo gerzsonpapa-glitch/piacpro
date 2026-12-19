@@ -89,9 +89,8 @@ export default function IdeaWallPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <header className="relative overflow-hidden rounded-3xl border border-[#e3d5bd] bg-gradient-to-br from-[#fffdf8] via-[#faf3e6] to-[#f3e7d3] p-5 shadow-sm sm:p-7">
-        <div aria-hidden="true" className="pointer-events-none absolute -right-8 -top-8 h-32 w-32 rotate-45 rounded-[1.75rem] border border-[#7a1f2b]/15 bg-[#7a1f2b]/5" />
         <div className="relative">
-          <h1 className="flex items-center gap-3 font-serif text-2xl font-bold text-[#211d1a] sm:text-3xl"><PiacLogo variant="icon" alt="" className="h-11 w-11 shrink-0 rounded-xl border border-[#e3d5bd] object-cover" /> Ötletfal</h1>
+          <h1 className="flex items-center gap-3 font-serif text-2xl font-bold text-[#211d1a] sm:text-3xl"><PiacLogo variant="icon" alt="" className="h-11 w-11 shrink-0 rounded-xl border border-[#e3d5bd] bg-[#fffdf8] object-contain p-0.5" /> Ötletfal</h1>
           <p className="mt-4 flex items-start gap-2 font-serif text-xl font-bold leading-snug text-[#7a1f2b] sm:text-2xl">
             <Sparkles aria-hidden="true" className="mt-1 h-5 w-5 shrink-0" /> Van egy ötleted? Szívesen fogadjuk!
           </p>

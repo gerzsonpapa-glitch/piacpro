@@ -4525,3 +4525,29 @@ html{scroll-padding-top:calc(var(--piac-sticky-header-h,6rem) + .75rem)}
   -webkit-overflow-scrolling: touch;
 }
 
+
+/* Élő teszt javítások (2026-12-19 este):
+   1) /search Település/Közelben: globális select-szabály belső keretet
+      rajzolt a külső pillbe (dupla keret). Belső select keret/háttér
+      nélküli, fókuszt külső pill mutatja.
+   2) Kártyakép: elmosott háttér tölti ki képterületet, fő kép
+      object-contain, vágás nélkül, üres bézs felület nélkül. */
+.piac-inline-select{
+  border:none!important;background:transparent!important;
+  box-shadow:none!important;border-radius:0!important;
+  padding-top:0!important;padding-bottom:0!important;
+}
+.piac-inline-select:focus,.piac-inline-select:focus-visible{
+  border:none!important;background:transparent!important;
+  box-shadow:none!important;outline:none!important;
+}
+.piac-inline-select-shell:focus-within{
+  border-color:#7a1f2b!important;
+  box-shadow:0 0 0 3px rgba(122,31,43,.14)!important;
+}
+.piac-listing-card img.piac-card-img-bg{
+  object-fit:cover!important;background:transparent!important;
+}
+.piac-listing-card img.piac-card-img-main{
+  object-fit:contain!important;background:transparent!important;
+}

@@ -405,9 +405,11 @@ export default function HomePageClean() {
             <button onClick={() => navigate(`/auction/${auction.id}`)} className="block w-full text-left"
               style={{ background: 'transparent', padding: 0, borderRadius: 16 }}>
               {auction.images?.[0] && (
-                <span className="mb-4 block aspect-[16/10] overflow-hidden" style={{ borderRadius: 16, background: '#f3e7cf' }}>
+                <span className="relative mb-4 block aspect-[16/10] overflow-hidden" style={{ borderRadius: 16, background: '#f3e7cf' }}>
+                  <img src={getOptimizedImageUrl(auction.images[0], 400)} alt="" aria-hidden="true" loading="lazy" decoding="async"
+                    className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-xl" />
                   <img src={getOptimizedImageUrl(auction.images[0], 800)} srcSet={getImageSrcSet(auction.images[0], [480, 800])} sizes="(max-width:1024px) 100vw, 33vw" alt={auction.title} width={640} height={400} loading="lazy" decoding="async"
-                    className="h-full w-full object-cover" />
+                    className="absolute inset-0 h-full w-full object-contain" />
                 </span>
               )}
               <span className="block text-lg font-bold [overflow-wrap:anywhere]" style={{ fontFamily: SERIF }}>{auction.title}</span>
