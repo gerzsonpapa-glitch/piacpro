@@ -3220,3 +3220,29 @@ check('termelő admin: jogvisszavonás rejt, törlés előzményt őriz, pontos 
 });
 
 console.log(`\n${passed} teszt rendben (termelő admin javítással).`);
+
+
+check('nyugodt betöltés: nincs pulzálás, oldalváltó fade és hover-nagyítás', () => {
+  const css = readFileSync(join(root, 'src/index.css'), 'utf8');
+  for (const need of ['.animate-pulse,.animate-bounce,.animate-ping{animation:none!important}',
+    '.skeleton{', 'background:#f3e7cf!important',
+    '[class*="hover:scale"]:hover', '.group:hover [class*="group-hover:scale"]',
+    '@media (prefers-reduced-motion:reduce)', 'animation:none!important'])
+    assert.ok(css.includes(need), need);
+  const homeTransition = readFileSync(join(root, 'src/components/home/HomeVariantTransition.tsx'), 'utf8');
+  const pageTransition = readFileSync(join(root, 'src/components/world/WorldPageTransition.tsx'), 'utf8');
+  assert.ok(!homeTransition.includes('framer-motion') && !homeTransition.includes('blur('));
+  assert.ok(!pageTransition.includes('framer-motion') && !pageTransition.includes('opacity: 0'));
+  const card = readFileSync(join(root, 'src/components/ListingCard.tsx'), 'utf8');
+  assert.ok(card.includes('imageLoaded') && card.includes('aspect-[16/10]'));
+  assert.ok(!card.includes('group-hover:scale') && !card.includes('translateY(-5px)'));
+  const home = readFileSync(join(root, 'src/pages/home/HomePageClean.tsx'), 'utf8');
+  assert.ok(home.includes('ListingSkeleton') && home.includes('priority={i < 4}'));
+  assert.ok(home.includes('useState(() => !homeCache)'));
+  assert.ok(!home.includes('animate-pulse'));
+  const search = readFileSync(join(root, 'src/pages/SearchPage.tsx'), 'utf8');
+  assert.ok(search.includes('aspect-[16/10] bg-[#f3e7cf]'));
+  assert.ok(search.includes('priority={i < 4}'));
+});
+
+console.log(`\n${passed} teszt rendben (nyugodt betöltéssel).`);

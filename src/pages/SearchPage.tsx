@@ -1035,21 +1035,21 @@ export default function SearchPage() {
         ) : loading ? (
           <div role="status" aria-label="Hirdetések betöltése" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-4">
             {Array.from({ length: 8 }).map((_, i) => (
-              <div key={i} className="glass-bubble rounded-3xl overflow-hidden animate-pulse">
-                <div className="aspect-[4/3] bg-white/5" />
+              <div key={i} className="overflow-hidden rounded-[18px] border border-[#e3d5bd] bg-[#fffdf8]">
+                <div className="aspect-[16/10] bg-[#f3e7cf]" />
                 <div className="p-4 space-y-3">
-                  <div className="h-4 bg-white/5 rounded w-3/4" />
-                  <div className="h-6 bg-white/5 rounded w-1/2" />
+                  <div className="h-4 rounded bg-[#f3e7cf] w-3/4" />
+                  <div className="h-6 rounded bg-[#e9dcc3] w-1/2" />
                 </div>
               </div>
             ))}
           </div>
         ) : listings.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-4">
-            {listings.slice(0, visibleCount).map((listing) => (
+            {listings.slice(0, visibleCount).map((listing, i) => (
               // A kártya egésze navigál; a kattintás egyben megtekintés.
               <div key={listing.id} className="min-w-0">
-                <ListingCard listing={listing} distanceKm={listingDistance(listing)} />
+                <ListingCard listing={listing} distanceKm={listingDistance(listing)} priority={i < 4} />
               </div>
             ))}
           </div>

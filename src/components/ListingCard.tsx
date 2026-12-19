@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Heart, MapPin, Gavel, Eye } from 'lucide-react';
 import { useRouter } from '../lib/router';
 import { formatPrice, formatRelativeTime, getImageSrcSet, getOptimizedImageUrl } from '../lib/utils';
@@ -28,6 +29,9 @@ export default function ListingCard({ listing, priority = false, distanceKm }: {
   const href = isAuction ? `/auction/${listing.id}` : `/listing/${listing.id}`;
   const displayPrice = isAuction && listing.auction ? listing.auction.current_price : listing.price;
   const priceText = isAuction ? formatPrice(displayPrice) : communityPriceLabel(listing.listing_type, displayPrice, formatPrice);
+  const [imageLoaded, setImageLoaded] = useState(false);
+  const [imageFailed, setImageFailed] = useState(false);
+  useEffect(() => { setImageLoaded(false); setImageFailed(false); }, [optimizedUrl]);
 
   return (
     <button
@@ -40,29 +44,28 @@ export default function ListingCard({ listing, priority = false, distanceKm }: {
         background: '#fffdf8',
         border: '1px solid #e3d5bd',
         boxShadow: '0 10px 30px rgba(90,60,30,.08)',
-        transition: 'all 0.3s cubic-bezier(0.22,1,0.36,1)',
-      }}
-      onMouseEnter={(e) => {
-        const el = e.currentTarget;
-        el.style.transform = 'translateY(-5px) scale(1.012)';
-        el.style.boxShadow = '0 22px 48px rgba(90,60,30,.16)';
-        el.style.borderColor = '#c9a86a';
-      }}
-      onMouseLeave={(e) => {
-        const el = e.currentTarget;
-        el.style.transform = '';
-        el.style.boxShadow = '0 10px 30px rgba(90,60,30,.08)';
-        el.style.borderColor = '#e3d5bd';
+        transition: 'border-color 0.15s ease, box-shadow 0.15s ease',
       }}
     >
       <div className="relative aspect-[16/10] overflow-hidden" style={{ background: '#f3e7cf' }}>
-        {imageUrl ? (
-          <img src={optimizedUrl} srcSet={getImageSrcSet(imageUrl,[480,800,1200])} alt="" aria-hidden="true" width={640} height={400}
-            loading={priority ? 'eager' : 'lazy'}
-            decoding={priority ? 'sync' : 'async'}
-            fetchPriority={priority ? 'high' : 'low'}
-            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-            className={`absolute inset-0 block h-full w-full object-cover group-hover:scale-[1.07] transition-transform duration-500 ease-out ${status ? 'opacity-55 grayscale-[50%]' : ''}`} />
+        {imageUrl && !imageFailed ? (
+          <>
+            {!imageLoaded && (
+              <div aria-hidden="true" className="absolute inset-0 flex items-center justify-center" style={{ background: '#f3e7cf' }}>
+                <svg className="w-10 h-10 text-[#c9b48c]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+              </div>
+            )}
+            <img src={optimizedUrl} srcSet={getImageSrcSet(imageUrl,[480,800,1200])} alt="" aria-hidden="true" width={640} height={400}
+              loading={priority ? 'eager' : 'lazy'}
+              decoding="async"
+              fetchPriority={priority ? 'high' : 'low'}
+              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+              onLoad={() => setImageLoaded(true)}
+              onError={() => setImageFailed(true)}
+              className={`absolute inset-0 block h-full w-full object-cover transition-opacity duration-150 ${imageLoaded ? (status ? 'opacity-55 grayscale-[50%]' : 'opacity-100') : 'opacity-0'}`} />
+          </>
         ) : (
           <div className="w-full h-full flex items-center justify-center">
             <svg aria-hidden="true" className="w-12 h-12 text-[#c9b48c]" fill="none" viewBox="0 0 24 24" stroke="currentColor">

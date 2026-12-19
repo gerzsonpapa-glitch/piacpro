@@ -4362,3 +4362,54 @@ header .home-header-quick-nav__btn{border:0!important;border-radius:14px!importa
 header .home-header-quick-nav__btn svg{width:1.25rem!important;height:1.25rem!important;color:#7a1f2b!important}
 header .home-header-quick-nav__btn[aria-current="page"]{background:#7a1f2b!important;color:#fff!important;box-shadow:none!important}
 header .home-header-quick-nav__btn[aria-current="page"] svg,header .home-header-quick-nav__btn[aria-current="page"] span{color:#fff!important}
+
+/* Nyugodt betöltés (2026-12-19): nincs fehér/pulzáló skeleton, nincs
+   dekoratív villogás, lebegés vagy hover-nagyítás. Csak finom szín-,
+   keret- és árnyékátmenet marad; a betöltő spinner működik. */
+html{scroll-behavior:auto!important}
+.animate-pulse,.animate-bounce,.animate-ping{animation:none!important}
+.skeleton{
+  animation:none!important;
+  background:#f3e7cf!important;
+  background-size:auto!important;
+}
+.scan-line,.glow-pulse-red,.neon-flicker,.float-anim,.pulse-dot,
+.breathe-green,.animate-fade-in-up,.animate-fade-in-scale,
+.animate-slide-in-right,.home-scroll-hint{
+  animation:none!important;
+}
+[class*="piac-particle"],[class*="piac-kenburns"],[class*="piac-neon"],
+[class*="piac-card-float"],[class*="city-fountain"],[class*="zone-kenburns"],
+[class*="zone-ambient"],[class*="piac-fountain"],[class*="piac-blimp"],
+[class*="world-fog"],[class*="world-particles"],[class*="world-sweep"],
+[class*="world-pulse"],[class*="city-card-neon"],[class*="city-portal"],
+[class*="city-hologram"],[class*="piac-chat-float"],[class*="fantasy-art"],
+[class*="fantasy-home"],[class*="fantasy-rail"],[class*="fantasy-orb"],
+[class*="fantasy-blip"],[class*="home-hero-reveal"],[class*="home-cloud"],
+[class*="home-fountain"],[class*="home-window"],[class*="home-blimp"],
+[class*="home-live"],[class*="pin-live"],[class*="pin-ignite"]{
+  animation:none!important;
+}
+button:hover,button:active,.glass:hover,.card-hover:hover,
+.piac-listing-card:hover{
+  transform:none!important;
+}
+[class*="hover:scale"]:hover,[class*="active:scale"]:active{
+  transform:none!important;
+}
+.group:hover [class*="group-hover:scale"]{
+  transform:none!important;
+}
+.transition-all{
+  transition-property:background-color,border-color,color,box-shadow,opacity!important;
+  transition-duration:150ms!important;
+}
+.card-hover{transition:border-color .15s ease,box-shadow .15s ease!important}
+img{background-color:#f3e7cf}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto!important}
+  *,*::before,*::after{
+    animation:none!important;
+    transition:none!important;
+  }
+}

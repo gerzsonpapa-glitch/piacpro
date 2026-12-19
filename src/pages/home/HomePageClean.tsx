@@ -8,7 +8,7 @@ import { PUBLIC_AUCTION_COLUMNS, PUBLIC_LISTING_COLUMNS, PUBLIC_LISTING_COLUMNS_
 import { HOME_JOB_COLUMNS, HOME_PRODUCER_COLUMNS } from '../../lib/publicColumns';
 import { PUBLIC_PROFILE_COLUMNS } from '../../lib/profileColumns';
 import type { Job, Listing, Producer } from '../../lib/types';
-import { formatPrice, normalizeListingAuction } from '../../lib/utils';
+import { formatPrice, getImageSrcSet, getOptimizedImageUrl, normalizeListingAuction } from '../../lib/utils';
 import ListingCard from '../../components/ListingCard';
 import { useRouter } from '../../lib/router';
 import { useSEO, SEO_PAGES } from '../../lib/seo';
@@ -74,26 +74,40 @@ function SectionTitle({ children, action, onAction }: {
   );
 }
 
+function ListingSkeleton() {
+  return (
+    <div aria-hidden="true" className="overflow-hidden" style={{ borderRadius: 18, background: '#fffdf8', border: '1px solid #e3d5bd' }}>
+      <div className="aspect-[16/10]" style={{ background: '#f3e7cf' }} />
+      <div className="space-y-3 p-4">
+        <div className="h-4 rounded" style={{ background: '#f3e7cf', width: '82%' }} />
+        <div className="h-4 rounded" style={{ background: '#f3e7cf', width: '58%' }} />
+        <div className="h-6 rounded" style={{ background: '#e9dcc3', width: '42%' }} />
+        <div className="h-3 rounded" style={{ background: '#f3e7cf', width: '68%' }} />
+      </div>
+    </div>
+  );
+}
+
 export default function HomePageClean() {
   useSEO(SEO_PAGES.home);
   const { navigate } = useRouter();
   const [query, setQuery] = useState('');
   const [near, setNear] = useState('');
-  const [listings, setListings] = useState<Listing[]>([]);
-  const [communityListings, setCommunityListings] = useState<Listing[]>([]);
+  const [listings, setListings] = useState<Listing[]>(() => homeCache?.listings ?? []);
+  const [communityListings, setCommunityListings] = useState<Listing[]>(() => homeCache?.communityListings ?? []);
   const [communityError, setCommunityError] = useState(false);
   const [mapListings, setMapListings] = useState<Listing[]>([]);
   const [mapRadius, setMapRadius] = useState(25);
-  const [auction, setAuction] = useState<Listing | null>(null);
-  const [jobs, setJobs] = useState<Job[]>([]);
-  const [producer, setProducer] = useState<Producer | null>(null);
+  const [auction, setAuction] = useState<Listing | null>(() => homeCache?.auction ?? null);
+  const [jobs, setJobs] = useState<Job[]>(() => homeCache?.jobs ?? []);
+  const [producer, setProducer] = useState<Producer | null>(() => homeCache?.producer ?? null);
   const [heroOk, setHeroOk] = useState(true);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !homeCache);
   const [listingsError, setListingsError] = useState(false);
   const [auctionError, setAuctionError] = useState(false);
   const [jobsError, setJobsError] = useState(false);
   const [producerError, setProducerError] = useState(false);
-  const [listingsTotal, setListingsTotal] = useState<number | null>(null);
+  const [listingsTotal, setListingsTotal] = useState<number | null>(() => homeCache?.listingsTotal ?? null);
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
@@ -345,11 +359,11 @@ export default function HomePageClean() {
         )}
         {loading ? (
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6" role="status" aria-label="Hirdetések betöltése">
-            {[0,1,2,3].map((i) => <div key={i} className="animate-pulse" style={{ height: 280, borderRadius: 18, background: '#fffdf8', border: '1px solid #e3d5bd' }} />)}
+            {[0,1,2,3].map((i) => <ListingSkeleton key={i} />)}
           </div>
         ) : listings.length ? (
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
-            {listings.map((listing) => <ListingCard key={listing.id} listing={listing} />)}
+            {listings.map((listing, i) => <ListingCard key={listing.id} listing={listing} priority={i < 4} />)}
           </div>
         ) : (
           <div className="rounded-3xl px-6 py-12 text-center" style={{ background: '#fffdf8', border: `1px dashed ${LINE}` }}>
@@ -387,8 +401,10 @@ export default function HomePageClean() {
             <button onClick={() => navigate(`/auction/${auction.id}`)} className="block w-full text-left"
               style={{ background: 'transparent', padding: 0, borderRadius: 16 }}>
               {auction.images?.[0] && (
-                <img src={auction.images[0]} alt={auction.title} width={640} height={400} loading="lazy" decoding="async"
-                  className="mb-4 h-44 w-full object-cover" style={{ borderRadius: 16 }} />
+                <span className="mb-4 block aspect-[16/10] overflow-hidden" style={{ borderRadius: 16, background: '#f3e7cf' }}>
+                  <img src={getOptimizedImageUrl(auction.images[0], 800)} srcSet={getImageSrcSet(auction.images[0], [480, 800])} sizes="(max-width:1024px) 100vw, 33vw" alt={auction.title} width={640} height={400} loading="lazy" decoding="async"
+                    className="h-full w-full object-cover" />
+                </span>
               )}
               <span className="block text-lg font-bold [overflow-wrap:anywhere]" style={{ fontFamily: SERIF }}>{auction.title}</span>
               <span className="mt-1 block text-sm" style={{ color: '#6b5f52' }}>
@@ -504,7 +520,7 @@ export default function HomePageClean() {
         </p>
         {loading ? (
           <div className="mb-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4" role="status" aria-label="Közösségi hirdetések betöltése">
-            {[0,1,2,3].map((i) => <div key={i} className="animate-pulse" style={{ height: 280, borderRadius: 18, background: '#fffdf8', border: '1px solid #e3d5bd' }} />)}
+            {[0,1,2,3].map((i) => <ListingSkeleton key={i} />)}
           </div>
         ) : communityListings.length ? (
           <div className="mb-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
