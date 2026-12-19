@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Check, Copy, Facebook, MessageCircle, QrCode, Share2, X } from 'lucide-react';
 import {
   canNativeShare, copyShareLink, facebookShareUrl, messengerShareUrl,
@@ -29,12 +30,30 @@ export default function ShareButton({
   const [copied, setCopied] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [menuPos, setMenuPos] = useState<{ top: number; left: number; width: number } | null>(null);
+  const placeMenu = useCallback(() => {
+    const rect = buttonRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const width = Math.min(260, window.innerWidth - 16);
+    const height = showQr ? 340 : 300;
+    const left = Math.min(Math.max(8, rect.right - width), window.innerWidth - width - 8);
+    const below = rect.bottom + 8;
+    const top = below + height <= window.innerHeight - 8 ? below : Math.max(8, rect.top - height - 8);
+    setMenuPos({ top, left, width });
+  }, [showQr]);
 
   useEffect(() => {
     if (!open) return;
+    placeMenu();
     const onClick = (event: MouseEvent) => {
-      if (wrapRef.current && !wrapRef.current.contains(event.target as Node)) setOpen(false);
+      const node = event.target as Node;
+      if (!wrapRef.current?.contains(node) && !menuRef.current?.contains(node)) setOpen(false);
     };
+    const onMove = () => placeMenu();
+    window.addEventListener('resize', onMove);
+    window.addEventListener('scroll', onMove, true);
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setOpen(false);
     };
@@ -43,31 +62,35 @@ export default function ShareButton({
     return () => {
       document.removeEventListener('mousedown', onClick);
       document.removeEventListener('keydown', onKey);
+      window.removeEventListener('resize', onMove);
+      window.removeEventListener('scroll', onMove, true);
     };
-  }, [open]);
+  }, [open, placeMenu]);
 
   const itemClass = 'flex w-full min-h-[44px] items-center gap-3 px-4 py-2.5 text-left text-sm text-[#211d1a] transition-colors hover:bg-[#f7f1e7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#7a1f2b]';
 
   return (
-    <div className="relative inline-block" ref={wrapRef}>
+    <div className="relative z-[60] inline-block scroll-mb-36" ref={wrapRef}>
       <button
+        ref={buttonRef}
         type="button"
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={`${label}: ${target.title}`}
-        onClick={() => setOpen((value) => !value)}
-        className={className ?? 'flex min-h-[44px] items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-[#7a1f2b] transition-colors hover:bg-[#7a1f2b]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]'}
+        onClick={(event) => { event.stopPropagation(); placeMenu(); setOpen((value) => !value); }}
+        className={`${className ?? 'flex min-h-[44px] items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-[#7a1f2b] transition-colors hover:bg-[#7a1f2b]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]'} min-h-[44px] min-w-[44px] touch-manipulation`}
         style={className ? undefined : { border: '1px solid rgba(122,31,43,0.35)', background: '#fffdf8' }}
       >
         <Share2 className="h-4 w-4" aria-hidden="true" />
         {label}
       </button>
-      {open && (
+      {open && menuPos && createPortal(
         <div
+          ref={menuRef}
           role="menu"
           aria-label="Megosztás lehetőségei"
-          className="absolute right-0 z-50 mt-2 w-60 overflow-hidden rounded-2xl shadow-2xl"
-          style={{ background: 'rgba(255,253,248,0.98)', border: '1px solid #e3d5bd' }}
+          className="fixed z-[130] max-h-[calc(100dvh-16px)] overflow-y-auto rounded-2xl shadow-2xl"
+          style={{ top: menuPos.top, left: menuPos.left, width: menuPos.width, background: 'rgba(255,253,248,0.98)', border: '1px solid #e3d5bd' }}
         >
           <p className="border-b px-4 py-2 text-xs font-semibold text-[#6b5f52]" style={{ borderColor: '#f0e6d2' }}>
             Megosztás – ezzel a PiacPrót is hirdeted
@@ -112,8 +135,7 @@ export default function ShareButton({
               QR kód nyomtatáshoz
             </button>
           )}
-        </div>
-      )}
+        </div>, document.body)}
       {qrOpen && (
         <QrModal
           url={shareUrl(target.path)}
@@ -163,7 +185,7 @@ export function QrModal({ url, title, onClose }: { url: string; title: string; o
   }
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/60 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+    <div className="fixed inset-0 z-[140] flex items-end justify-center bg-black/60 p-0 backdrop-blur-sm sm:items-center sm:p-4"
       role="dialog" aria-modal="true" aria-label="QR kód" onClick={onClose}>
       <div className="w-full max-w-sm rounded-t-3xl p-6 text-center sm:rounded-3xl"
         style={{ background: '#fffdf8', border: '1px solid #e3d5bd' }}

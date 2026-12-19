@@ -3147,3 +3147,14 @@ check('közösség: zárás, esemény, sürgősség és főoldali sorrend', () =
   assert.ok(sql.includes('<= 25'), 'elveszett-talált 25 km');
 });
 console.log(`\n${passed} teszt rendben (közösség csomaggal).`);
+check('megosztás gomb: portálos menü nem vágódik le és nem takarja lebegő gomb', () => {
+  const share = readFileSync(join(root, 'src/components/ShareButton.tsx'), 'utf8');
+  for (const need of ['createPortal', 'document.body', 'z-[130]', 'placeMenu',
+    'window.innerWidth - width - 8', 'rect.top - height - 8',
+    "window.addEventListener('scroll', onMove, true)",
+    'min-h-[44px] min-w-[44px] touch-manipulation', 'event.stopPropagation()',
+    'scroll-mb-36', 'max-h-[calc(100dvh-16px)]'])
+    assert.ok(share.includes(need), need);
+  assert.ok(!share.includes('absolute right-0 z-50'), 'régi levágható menü nincs');
+});
+console.log(`\n${passed} teszt rendben (megosztás gomb javítással).`);
