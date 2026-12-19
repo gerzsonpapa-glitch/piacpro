@@ -282,6 +282,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         reason: alreadyRegistered ? 'email_exists' : undefined,
         errorCode: (error as { code?: string } | null)?.code || null,
         errorMessage: error?.message || null,
+        username, fullName,
+        detail: alreadyRegistered ? 'Ezzel az e-mail-címmel már van fiók.' : error?.message || null,
       });
     }
     const needsConfirmation = !error && !data.session && !alreadyRegistered;

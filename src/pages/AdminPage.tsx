@@ -412,9 +412,9 @@ export default function AdminPage() {
   const [feedbackItems, setFeedbackItems] = useState<FeedbackAdmin[]>([]);
   const [feedbackError, setFeedbackError] = useState('');
   const [ideaMergeTargets, setIdeaMergeTargets] = useState<Record<string, string>>({});
-  const [authFailures, setAuthFailures] = useState<{ id: string; created_at: string; action: AuthFailureAction; reason: AuthFailureReason; error_code: string | null; email_masked: string }[]>([]);
+  const [authFailures, setAuthFailures] = useState<{ id: string; created_at: string; action: AuthFailureAction; reason: AuthFailureReason; error_code: string | null; email_masked: string; email_full?: string | null; attempted_username?: string | null; attempted_full_name?: string | null; detail?: string | null; device?: string | null; repeat_count?: number }[]>([]);
   const [authLogMissing, setAuthLogMissing] = useState(false);
-  const [siteErrors, setSiteErrors] = useState<{ id: string; created_at: string; source: SiteErrorSource; reason: SiteErrorReason; error_code: string | null; message: string; path: string; is_authenticated: boolean; device: string | null }[]>([]);
+  const [siteErrors, setSiteErrors] = useState<{ id: string; created_at: string; source: SiteErrorSource; reason: SiteErrorReason; error_code: string | null; message: string; path: string; is_authenticated: boolean; device: string | null; user_display?: string | null; operation?: string | null; detail?: string | null }[]>([]);
   const [siteLogMissing, setSiteLogMissing] = useState(false);
   const [daily, setDaily] = useState<Record<string, { today: number | null; yesterday: number | null }>>({});
   const [growthDates, setGrowthDates] = useState<{ users: string[]; listings: string[] }>({ users: [], listings: [] });
@@ -466,7 +466,7 @@ export default function AdminPage() {
   }, [authLoading, user, ownProfile, isAdmin, isModerator]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    if (ownProfile && isModerator && !isAdmin && !['reports', 'scam', 'moderation', 'bugreports'].includes(tab)) {
+    if (ownProfile && isModerator && !isAdmin && !['reports', 'scam', 'moderation', 'bugreports', 'authfailures', 'siteerrors'].includes(tab)) {
       setTab('reports');
     }
   }, [ownProfile, isModerator, isAdmin, tab]);
@@ -486,6 +486,7 @@ export default function AdminPage() {
         ['moderálás', loadPendingModeration], ['hibajelentések', loadBugReports], ['visszajelzések', loadFeedback], ['regisztrációs hibák', loadAuthFailures], ['oldalhibák', loadSiteErrors], ['napi összefoglaló', loadDailyOverview], ['moderátor napló', loadAuditLog],
       ] : [
         ['bejelentések', loadReports], ['moderálás', loadPendingModeration], ['hibajelentések', loadBugReports],
+        ['regisztrációs hibák', loadAuthFailures], ['oldalhibák', loadSiteErrors],
       ];
       const results = await Promise.all(sections.map(async ([name, fn]) => {
         try { return (await fn()) ? name : null; } catch { return name; }
@@ -783,26 +784,33 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
   }
 
   async function loadAuthFailures() {
+    const rpc = await supabase.rpc('get_auth_failures', { p_limit: 200 });
+    if (!rpc.error) {
+      setAuthLogMissing(false);
+      setAuthFailures((rpc.data ?? []) as typeof authFailures);
+      return false;
+    }
+    // Részlet-SQL előtt régi, maszkolt lista működik.
     const { data, error } = await supabase.from('auth_failure_log')
       .select('id,created_at,action,reason,error_code,email_masked')
       .order('created_at', { ascending: false }).limit(200);
-    if (error) {
-      // SQL még nincs élesítve: ne törje az admint, a fülön jelezzük.
-      setAuthLogMissing(true); setAuthFailures([]); return false;
-    }
+    if (error) { setAuthLogMissing(true); setAuthFailures([]); return false; }
     setAuthLogMissing(false);
     setAuthFailures((data ?? []) as typeof authFailures);
     return false;
   }
 
   async function loadSiteErrors() {
+    const rpc = await supabase.rpc('get_site_errors', { p_limit: 200 });
+    if (!rpc.error) {
+      setSiteLogMissing(false);
+      setSiteErrors((rpc.data ?? []) as typeof siteErrors);
+      return false;
+    }
     const { data, error } = await supabase.from('site_error_log')
       .select('id,created_at,source,reason,error_code,message,path,is_authenticated,device')
       .order('created_at', { ascending: false }).limit(200);
-    if (error) {
-      // SQL még nincs élesítve: ne törje az admint, a fülön jelezzük.
-      setSiteLogMissing(true); setSiteErrors([]); return false;
-    }
+    if (error) { setSiteLogMissing(true); setSiteErrors([]); return false; }
     setSiteLogMissing(false);
     setSiteErrors((data ?? []) as typeof siteErrors);
     return false;
@@ -1359,7 +1367,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
     ...(isDeveloper ? [{ id: 'developer' as const, label: 'Weboldal szerkesztő', icon: Code2 }] : []),
   ];
 
-  const visibleTabs = isAdmin ? tabs : tabs.filter((t) => ['reports', 'scam', 'moderation', 'bugreports'].includes(t.id));
+  const visibleTabs = isAdmin ? tabs : tabs.filter((t) => ['reports', 'scam', 'moderation', 'bugreports', 'authfailures', 'siteerrors'].includes(t.id));
   const activeTab = visibleTabs.find((t) => t.id === tab);
 
   return (
@@ -1516,7 +1524,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
             <div className="space-y-5">
               <div>
                 <SectionTitle>Sikertelen regisztráció és jelszó-visszaállítás</SectionTitle>
-                <p className="text-xs text-[#6b5f52]">Jelszó soha nem kerül naplóba, e-mail csak maszkolva látszik. A lista a legfrissebb 200 próbálkozást mutatja.</p>
+                <p className="text-xs text-[#6b5f52]">Jelszó soha nem kerül naplóba. Moderátor maszkolt, tulajdonos/admin teljes e-mailt lát. Sorra kattintva nyílik a részlet: ki, pontos ok, eszköz és ismétlődés.</p>
               </div>
               {authLogMissing ? (
                 <div role="alert" className="rounded-2xl border border-[#7a1f2b]/40 bg-[#fffdf8] p-4 text-sm text-[#7a1f2b]">
@@ -1547,9 +1555,19 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                     {authFailures.length === 0 ? <p className="text-sm text-[#6b5f52]">Még nincs naplózott sikertelen próbálkozás.</p> : (
                       <ul className="divide-y divide-[#e3d5bd]">
                         {authFailures.map((f) => (
-                          <li key={f.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm">
-                            <span><strong>{AUTH_FAILURE_ACTION_LABELS[f.action] ?? f.action}</strong> · {AUTH_FAILURE_REASON_LABELS[f.reason] ?? f.reason}{f.error_code ? ` (${f.error_code})` : ''}</span>
-                            <span className="text-xs text-[#6b5f52]">{f.email_masked} · {new Date(f.created_at).toLocaleString('hu-HU')}</span>
+                          <li key={f.id} className="py-2.5 text-sm">
+                            <details>
+                              <summary className="flex min-h-[44px] cursor-pointer flex-wrap items-center justify-between gap-2">
+                                <span><strong>{AUTH_FAILURE_ACTION_LABELS[f.action] ?? f.action}</strong> · {AUTH_FAILURE_REASON_LABELS[f.reason] ?? f.reason}</span>
+                                <span className="text-xs text-[#6b5f52]">{f.attempted_username ? `@${f.attempted_username} · ` : ''}{f.email_full || f.email_masked} · {new Date(f.created_at).toLocaleString('hu-HU')}</span>
+                              </summary>
+                              <dl className="mt-2 grid gap-2 rounded-xl bg-[#f7f1e7] p-3 text-xs sm:grid-cols-2">
+                                <div><dt className="font-bold">Ki próbálkozott</dt><dd>{f.attempted_full_name || 'Név nincs naplózva'}{f.attempted_username ? ` (@${f.attempted_username})` : ''}</dd></div>
+                                <div><dt className="font-bold">E-mail</dt><dd className="break-all">{f.email_full || `${f.email_masked} (moderátornak maszkolva)`}</dd></div>
+                                <div><dt className="font-bold">Pontos ok</dt><dd>{f.detail || AUTH_FAILURE_REASON_LABELS[f.reason] || f.reason}{f.error_code ? ` · Hibakód: ${f.error_code}` : ''}</dd></div>
+                                <div><dt className="font-bold">Idő, eszköz, ismétlődés</dt><dd>{new Date(f.created_at).toLocaleString('hu-HU')} · {f.device || 'eszköz nincs naplózva'} · {f.repeat_count ?? 1} próbálkozás ezzel az e-maillel</dd></div>
+                              </dl>
+                            </details>
                           </li>
                         ))}
                       </ul>
@@ -1564,7 +1582,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
             <div className="space-y-5">
               <div>
                 <SectionTitle>Oldalhibák és sikertelen műveletek</SectionTitle>
-                <p className="text-xs text-[#6b5f52]">Automatikus napló: oldal/útvonal, ok, időpont, bejelentkezett-e, eszköz alapszinten. Jelszó, token, e-mail és telefon nem kerül naplóba. A regisztrációs hibák külön fülön vannak. A lista a legfrissebb 200 bejegyzést mutatja.</p>
+                <p className="text-xs text-[#6b5f52]">Sorra kattintva nyílik a teljes üzenet, felhasználó vagy vendég, művelet, útvonal, eszköz és idő. Jelszó, token, e-mail és telefon nem kerül naplóba.</p>
               </div>
               {siteLogMissing ? (
                 <div role="alert" className="rounded-2xl border border-[#7a1f2b]/40 bg-[#fffdf8] p-4 text-sm text-[#7a1f2b]">
@@ -1596,11 +1614,19 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                       <ul className="divide-y divide-[#e3d5bd]">
                         {siteErrors.map((f) => (
                           <li key={f.id} className="py-2.5 text-sm">
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span><strong>{SITE_ERROR_SOURCE_LABELS[f.source] ?? f.source}</strong> · {SITE_ERROR_REASON_LABELS[f.reason] ?? f.reason}{f.error_code ? ` (${f.error_code})` : ''}</span>
-                              <span className="text-xs text-[#6b5f52]">{f.path} · {f.is_authenticated ? 'bejelentkezve' : 'vendég'}{f.device ? ` · ${f.device}` : ''} · {new Date(f.created_at).toLocaleString('hu-HU')}</span>
-                            </div>
-                            <p className="mt-0.5 break-words text-[#4a4239]">{f.message}</p>
+                            <details>
+                              <summary className="flex min-h-[44px] cursor-pointer flex-wrap items-center justify-between gap-2">
+                                <span><strong>{SITE_ERROR_SOURCE_LABELS[f.source] ?? f.source}</strong> · {SITE_ERROR_REASON_LABELS[f.reason] ?? f.reason}</span>
+                                <span className="text-xs text-[#6b5f52]">{f.path} · {f.user_display || (f.is_authenticated ? 'bejelentkezett felhasználó' : 'vendég')} · {new Date(f.created_at).toLocaleString('hu-HU')}</span>
+                              </summary>
+                              <dl className="mt-2 grid gap-2 rounded-xl bg-[#f7f1e7] p-3 text-xs sm:grid-cols-2">
+                                <div><dt className="font-bold">Ki</dt><dd>{f.user_display || (f.is_authenticated ? 'Bejelentkezett felhasználó (régi bejegyzés, név nélkül)' : 'Vendég')}</dd></div>
+                                <div><dt className="font-bold">Művelet és útvonal</dt><dd>{f.operation || SITE_ERROR_SOURCE_LABELS[f.source] || f.source} · {f.path}</dd></div>
+                                <div><dt className="font-bold">Eszköz és idő</dt><dd>{f.device || 'eszköz nincs naplózva'} · {new Date(f.created_at).toLocaleString('hu-HU')}</dd></div>
+                                <div><dt className="font-bold">Hibakód</dt><dd>{f.error_code || 'nincs'}</dd></div>
+                                <div className="sm:col-span-2"><dt className="font-bold">Teljes üzenet</dt><dd><pre className="mt-1 whitespace-pre-wrap break-words font-sans">{f.detail || f.message}</pre></dd></div>
+                              </dl>
+                            </details>
                           </li>
                         ))}
                       </ul>

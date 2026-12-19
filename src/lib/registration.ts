@@ -77,3 +77,27 @@ export const WELCOME_EMAIL = {
     'Állást, termelőt és helyi vállalkozást is találsz egy helyen.',
   urlPath: '/onboarding',
 } as const;
+
+
+export interface UsernameProblem { code: 'empty'|'too_short'|'too_long'|'space'|'accent'|'invalid_char'|'taken'; message: string; suggestion: string | null; }
+
+export function suggestUsername(value: string): string | null {
+  const cleaned = value.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, '_').replace(/[^a-zA-Z0-9_.-]/g, '').replace(/^[._-]+|[._-]+$/g, '').slice(0, 30);
+  if (cleaned.length >= 3) return cleaned;
+  return cleaned ? `${cleaned}${'123'.slice(0, 3 - cleaned.length)}` : null;
+}
+
+/** Pontos, magyar felhasználónév-hiba és javítási javaslat. */
+export function usernameProblem(value: string): UsernameProblem | null {
+  const username = value.trim();
+  const suggestion = suggestUsername(username);
+  if (!username) return { code: 'empty', message: 'Adj meg felhasználónevet.', suggestion };
+  if (username.length < 3) return { code: 'too_short', message: `Túl rövid: legalább 3 karakter kell, most ${username.length} van.`, suggestion };
+  if (username.length > 30) return { code: 'too_long', message: `Túl hosszú: legfeljebb 30 karakter lehet, most ${username.length} van.`, suggestion };
+  if (/\s/.test(username)) return { code: 'space', message: 'Szóköz nem lehet benne; használj aláhúzást vagy pontot.', suggestion };
+  if (/[áéíóöőúüűÁÉÍÓÖŐÚÜŰ]/.test(username)) return { code: 'accent', message: 'Ékezetes betű nem lehet benne; ékezet nélkül írd.', suggestion };
+  const invalid = [...new Set([...username].filter((c) => !/[a-zA-Z0-9_.-]/.test(c)))];
+  if (invalid.length) return { code: 'invalid_char', message: `Tiltott karakter: ${invalid.join(' ')}. Csak betű, szám, pont, kötőjel és aláhúzás lehet.`, suggestion };
+  return null;
+}

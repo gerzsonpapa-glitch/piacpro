@@ -37,8 +37,8 @@ export const SITE_ERROR_REASON_LABELS: Record<SiteErrorReason, string> = {
 
 export function classifySiteError(codeOrMessage: string | null | undefined): SiteErrorReason {
   const text = (codeOrMessage || '').toLowerCase();
-  if (/failed to fetch|network|load failed|timeout|err_internet|err_connection/.test(text)) return 'network';
   if (/chunkloaderror|loading chunk|dynamically imported module|importing a module script failed/.test(text)) return 'chunk_load';
+  if (/failed to fetch|network|load failed|timeout|err_internet|err_connection/.test(text)) return 'network';
   if (/42501|permission denied|row-level security|rls|not authorized|unauthorized|forbidden|403/.test(text)) return 'permission';
   if (/pgrst202|42p01|42883|does not exist|could not find|not found|404/.test(text)) return 'not_found';
   if (/rate limit|too many requests|429|over_.*_rate/.test(text)) return 'rate_limit';
@@ -50,15 +50,15 @@ export function classifySiteError(codeOrMessage: string | null | undefined): Sit
  * Személyes adat kiszűrése a hibaüzenetből: e-mail, telefonszerű szám,
  * JWT/hosszú hex token, URL query része nem mehet naplóba.
  */
-export function sanitizeErrorMessage(message: string | null | undefined): string {
-  let text = (message || 'Ismeretlen hiba').slice(0, 1000);
+export function sanitizeErrorMessage(message: string | null | undefined, max = 500): string {
+  let text = (message || 'Ismeretlen hiba').slice(0, Math.max(1000, max));
   text = text.replace(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi, '[e-mail]');
   text = text.replace(/eyJ[a-zA-Z0-9_-]{10,}(\.[a-zA-Z0-9_-]+){1,2}/g, '[token]');
   text = text.replace(/\b[0-9a-f]{32,}\b/gi, '[token]');
   text = text.replace(/(https?:\/\/[^\s?#]+)[?#][^\s]*/g, '$1');
   text = text.replace(/(\+36|06)[\s-]?\d{1,2}[\s-]?\d{3}[\s-]?\d{3,4}/g, '[telefon]');
-  text = text.replace(/\s+/g, ' ').trim();
-  return (text || 'Ismeretlen hiba').slice(0, 500);
+  text = text.replace(/[^\S\n]+/g, ' ').trim();
+  return (text || 'Ismeretlen hiba').slice(0, max);
 }
 
 /** Csak útvonal, query/hash és azonosító-szerű szegmens nélkül. */
@@ -100,6 +100,8 @@ export async function logSiteError(input: {
   message: string;
   errorCode?: string | null;
   path?: string | null;
+  detail?: string | null;
+  operation?: string | null;
 }): Promise<boolean> {
   try {
     if (typeof window === 'undefined') return false;
@@ -119,15 +121,20 @@ export async function logSiteError(input: {
       isAuthenticated = false;
     }
 
-    const { error } = await supabase.rpc('log_site_error', {
+    const payload = {
       p_source: input.source,
       p_reason: classifySiteError(`${input.errorCode || ''} ${message}`),
       p_error_code: (input.errorCode || '').slice(0, 80) || null,
-      p_message: message,
-      p_path: path,
+      p_message: message, p_path: path,
       p_is_authenticated: isAuthenticated,
       p_device: basicDeviceInfo(window.navigator?.userAgent),
+    };
+    let { error } = await supabase.rpc('log_site_error_v2', {
+      ...payload,
+      p_detail: sanitizeErrorMessage(input.detail || input.message, 3000),
+      p_operation: (input.operation || '').trim().slice(0, 120) || null,
     });
+    if (error) ({ error } = await supabase.rpc('log_site_error', payload));
     if (error) return false;
     lastSentAt.set(fingerprint, now);
     sendsThisSession += 1;
@@ -152,8 +159,9 @@ export function logFailedOperation(
       ? error.message
       : error?.message || 'Ismeretlen hiba';
   void logSiteError({
-    source: 'operation',
+    source: 'operation', operation,
     message: `${operation}: ${message}`,
+    detail: error instanceof Error ? `${error.message}\n${error.stack ?? ''}` : message,
     errorCode: code,
   });
 }

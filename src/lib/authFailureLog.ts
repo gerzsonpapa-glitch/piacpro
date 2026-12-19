@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { basicDeviceInfo } from './siteErrorLog';
 
 /**
  * Sikertelen regisztráció / jelszó-visszaállítás naplózása adminnak.
@@ -21,6 +22,7 @@ export type AuthFailureReason =
   | 'validation_age'
   | 'validation_name'
   | 'validation_username'
+  | 'validation_username_taken'
   | 'validation_password'
   | 'unknown';
 
@@ -37,6 +39,7 @@ export const AUTH_FAILURE_REASON_LABELS: Record<AuthFailureReason, string> = {
   validation_age: '18+ nyilatkozat hiányzik',
   validation_name: 'Teljes név hiányzik / túl rövid',
   validation_username: 'Érvénytelen felhasználónév',
+  validation_username_taken: 'Foglalt felhasználónév',
   validation_password: 'Jelszó rövidebb 10 karakternél',
   unknown: 'Ismeretlen hiba',
 };
@@ -94,18 +97,34 @@ export async function logAuthFailure(input: {
   reason?: AuthFailureReason;
   errorCode?: string | null;
   errorMessage?: string | null;
+  username?: string | null;
+  fullName?: string | null;
+  detail?: string | null;
 }): Promise<void> {
   try {
     const email = (input.email || '').trim().toLowerCase();
     const reason = input.reason ?? classifyAuthError(`${input.errorCode || ''} ${input.errorMessage || ''}`);
     const emailHash = email ? await sha256Hex(email) : null;
-    await supabase.rpc('log_auth_failure', {
-      p_action: input.action,
-      p_reason: reason,
+    const detail = (input.detail || input.errorMessage || '').replace(/\s+/g, ' ').trim().slice(0, 500) || null;
+    const { error } = await supabase.rpc('log_auth_failure_v2', {
+      p_action: input.action, p_reason: reason,
       p_error_code: (input.errorCode || '').slice(0, 80) || null,
-      p_email_masked: maskEmail(email),
-      p_email_hash: emailHash,
+      p_email_masked: maskEmail(email), p_email_hash: emailHash,
+      p_email_full: email || null,
+      p_attempted_username: (input.username || '').trim().slice(0, 80) || null,
+      p_attempted_full_name: (input.fullName || '').trim().slice(0, 120) || null,
+      p_detail: detail,
+      p_device: typeof window === 'undefined' ? null : basicDeviceInfo(window.navigator?.userAgent),
     });
+    if (error) {
+      // SQL előtt régi napló működik; foglalt név oka ott általános.
+      await supabase.rpc('log_auth_failure', {
+        p_action: input.action,
+        p_reason: reason === 'validation_username_taken' ? 'validation_username' : reason,
+        p_error_code: (input.errorCode || '').slice(0, 80) || null,
+        p_email_masked: maskEmail(email), p_email_hash: emailHash,
+      });
+    }
   } catch {
     /* naplózás hibája nem törheti meg a regisztrációt */
   }

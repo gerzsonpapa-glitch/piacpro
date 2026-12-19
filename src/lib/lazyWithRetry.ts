@@ -3,7 +3,7 @@ import { importWithRetry } from './chunkError';
 export { isChunkLoadError } from './chunkError';
 
 const RELOAD_KEY = 'piacpro-chunk-reload-at';
-const RELOAD_WINDOW_MS = 60_000;
+const RELOAD_WINDOW_MS = 5 * 60_000;
 
 export function reloadOnceForChunkError(now = Date.now()): boolean {
   try {
@@ -16,8 +16,16 @@ export function reloadOnceForChunkError(now = Date.now()): boolean {
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- bármilyen propsú oldal lazy betöltése
+export function clearChunkReloadMark(): void {
+  try { window.sessionStorage.removeItem(RELOAD_KEY); } catch { /* nincs tároló */ }
+}
+
 export function lazyWithRetry<T extends ComponentType<any>>(
   load: () => Promise<{ default: T }>,
 ) {
-  return lazy(() => importWithRetry(load, 3, reloadOnceForChunkError));
+  return lazy(async () => {
+    const loaded = await importWithRetry(load, 3, reloadOnceForChunkError);
+    clearChunkReloadMark();
+    return loaded;
+  });
 }

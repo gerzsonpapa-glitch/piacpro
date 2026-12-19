@@ -2203,7 +2203,7 @@ check('automatikus figyelő: ismétlés, ütem, új fiók korlát, megbízható 
 });
 check('admin szerepkör szerint: moderátor lát/jóváhagy, admin töröl/tilt, tulajdonos szerepkör', () => {
   const admin = readFileSync(join(root, 'src/pages/AdminPage.tsx'), 'utf8');
-  assert.ok(admin.includes("['reports', 'scam', 'moderation', 'bugreports']"), 'moderátor látja jelentés/figyelő/moderáció');
+  assert.ok(admin.includes("['reports', 'scam', 'moderation', 'bugreports', 'authfailures', 'siteerrors']"), 'moderátor látja jelentés/figyelő/moderáció');
   assert.ok(admin.includes('Automatikus csalásfigyelő') && admin.includes('Kockázat:'), 'figyelő okokkal és pontszámmal');
   assert.ok(admin.includes('Ellenőrzésre váró hirdetések') && admin.includes('moderateListing'), 'pending hirdetés jóváhagyás/elutasítás');
   assert.ok(admin.includes('Hirdetés törlése') && admin.includes('Felhasználó tiltása'), 'jelentésből törlés/tiltás');
@@ -2804,4 +2804,37 @@ check('hirdetésfeladás: piszkozat, ár/cím segítség, képsorrend, megosztá
   assert.ok(quota.includes('egy ingyen AI próba, utána rangkeret'));
 });
 
-console.log(`\n${passed} teszt rendben (hirdetésfeladás csomaggal).`);
+
+const registrationLib = await loadTs('src/lib/registration.ts');
+check('admin hibarészlet: ki, pontos ok, teljes/maszkolt e-mail, chunk frissítés', () => {
+  assert.equal(registrationLib.usernameProblem('ab').code, 'too_short');
+  assert.equal(registrationLib.usernameProblem('a'.repeat(31)).code, 'too_long');
+  assert.equal(registrationLib.usernameProblem('kovacs janos').code, 'space');
+  assert.equal(registrationLib.usernameProblem('kovács').suggestion, 'kovacs');
+  assert.equal(registrationLib.usernameProblem('janos!').code, 'invalid_char');
+  const admin = readFileSync(join(root, 'src/pages/AdminPage.tsx'), 'utf8');
+  for (const need of ['get_auth_failures', 'get_site_errors', 'Ki próbálkozott', 'Pontos ok',
+    'moderátornak maszkolva', 'próbálkozás ezzel az e-maillel', 'Teljes üzenet', 'Művelet és útvonal'])
+    assert.ok(admin.includes(need), need);
+  const register = readFileSync(join(root, 'src/pages/RegisterPage.tsx'), 'utf8');
+  for (const need of ['usernameProblem(username)', 'checkUsernameTaken', 'validation_username_taken',
+    'szabadnak tűnik', 'Javaslat:']) assert.ok(register.includes(need), need);
+  const authLog = readFileSync(join(root, 'src/lib/authFailureLog.ts'), 'utf8');
+  assert.ok(authLog.includes('log_auth_failure_v2') && authLog.includes('attempted_username') === false || authLog.includes('p_attempted_username'));
+  assert.ok(!authLog.includes('password,'), 'jelszó nem megy naplóba');
+  const siteLog = readFileSync(join(root, 'src/lib/siteErrorLog.ts'), 'utf8');
+  assert.ok(siteLog.indexOf("return 'chunk_load'") < siteLog.indexOf("return 'network'"), 'chunk nem hálózati hibának minősül');
+  assert.ok(siteLog.includes('log_site_error_v2') && siteLog.includes('p_operation'));
+  const boundary = readFileSync(join(root, 'src/components/ErrorBoundary.tsx'), 'utf8');
+  assert.ok(boundary.includes('Frissült a PiacPro') && boundary.includes('isChunkError'));
+  const report = readFileSync(join(root, 'src/lib/errorReport.ts'), 'utf8');
+  assert.ok(report.includes('vite:preloadError') && report.includes('isChunkLoadError(err)'));
+  const sql = readFileSync(join(root, 'supabase/migrations/20261219240000_admin_error_details.sql'), 'utf8');
+  for (const need of ['email_full', 'attempted_username', 'repeat_count',
+    'case when public.is_admin() then f.email_full else null end',
+    'where public.is_moderator()', 'user_display', 'admin_error_details = 12'])
+    assert.ok(sql.includes(need), need);
+  assert.ok(!/grant select \([^)]*email_full/s.test(sql), 'teljes e-mail közvetlenül nem olvasható');
+});
+
+console.log(`\n${passed} teszt rendben (admin hibarészlet csomaggal).`);

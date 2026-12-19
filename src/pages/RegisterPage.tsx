@@ -5,7 +5,8 @@ import { Mail, Lock, User, Eye, EyeOff, CheckCircle } from 'lucide-react';
 import PiacLogo from '../components/PiacLogo';
 import { logAuthFailure, type AuthFailureReason } from '../lib/authFailureLog';
 import GoogleSignInButton from '../components/GoogleSignInButton';
-import { emailSuggestion, passwordStrength } from '../lib/registration';
+import { emailSuggestion, passwordStrength, suggestUsername, usernameProblem } from '../lib/registration';
+import { supabase } from '../lib/supabase';
 
 export default function RegisterPage() {
   const { signUp, user, loading: authLoading } = useAuth();
@@ -21,8 +22,26 @@ export default function RegisterPage() {
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [ageConfirmed, setAgeConfirmed] = useState(false);
   const [cooldown, setCooldown] = useState(0);
+  const [usernameTaken, setUsernameTaken] = useState<boolean | null>(null);
+  const [usernameChecking, setUsernameChecking] = useState(false);
   const suggestedEmail = emailSuggestion(email);
   const strength = passwordStrength(password);
+  const usernameIssue = username ? usernameProblem(username) : null;
+  const usernameSuggestion = usernameIssue?.suggestion || (usernameTaken ? suggestUsername(`${username.trim()}1`) : null);
+
+  async function checkUsernameTaken(value: string): Promise<boolean | null> {
+    const candidate = value.trim();
+    if (usernameProblem(candidate)) { setUsernameTaken(null); return null; }
+    setUsernameChecking(true);
+    try {
+      const { data, error } = await supabase.from('profiles').select('id').ilike('username', candidate).limit(1);
+      if (error) { setUsernameTaken(null); return null; }
+      const taken = Boolean(data?.length);
+      setUsernameTaken(taken);
+      return taken;
+    } catch { setUsernameTaken(null); return null; }
+    finally { setUsernameChecking(false); }
+  }
   useEffect(() => { if (!cooldown) return; const t = setInterval(() => setCooldown((c) => Math.max(0, c - 1)), 1000); return () => clearInterval(t); }, [cooldown > 0]);
   useEffect(() => { if (!authLoading && user) navigate('/profile'); }, [authLoading, user]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -31,13 +50,20 @@ export default function RegisterPage() {
     setError('');
     if (loading || cooldown > 0) return;
     const failValidation = (reason: AuthFailureReason, message: string) => {
-      void logAuthFailure({ action: 'register', email, reason });
+      void logAuthFailure({ action: 'register', email, reason, username, fullName, detail: message });
       setError(message);
     };
     if (!acceptedTerms) { failValidation('validation_terms', 'A regisztrációhoz el kell fogadnod a Felhasználási szabályzatot, és tudomásul kell venned az Adatvédelmi tájékoztatót.'); return; }
     if (!ageConfirmed) { failValidation('validation_age', 'A regisztrációhoz külön ki kell jelentened, hogy elmúltál 18 éves. 18 év alatt a PiacPro nem használható.'); return; }
     if (fullName.trim().length < 2) { failValidation('validation_name', 'Add meg a teljes neved.'); return; }
-    if (!/^[a-zA-Z0-9_.-]{3,30}$/.test(username.trim())) { failValidation('validation_username', 'A felhasználónév 3–30 karakter lehet: betű, szám, pont, kötőjel vagy aláhúzás.'); return; }
+    const issue = usernameProblem(username);
+    if (issue) { failValidation('validation_username', issue.suggestion ? `${issue.message} Javaslat: @${issue.suggestion}` : issue.message); return; }
+    const taken = await checkUsernameTaken(username);
+    if (taken) {
+      const suggestion = suggestUsername(`${username.trim()}1`);
+      failValidation('validation_username_taken', `A @${username.trim()} felhasználónév már foglalt.${suggestion ? ` Próbáld ezt: @${suggestion}` : ''}`);
+      return;
+    }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { failValidation('invalid_email', 'Adj meg érvényes e-mail-címet.'); return; }
     if (password.length < 10) {
       failValidation('validation_password', 'A jelszónak legalább 10 karakter hosszúnak kell lennie.');
@@ -48,7 +74,7 @@ export default function RegisterPage() {
     try {
       result = await signUp(email.trim().toLowerCase(), password, username.trim(), fullName.trim());
     } catch {
-      void logAuthFailure({ action: 'register', email, reason: 'network' });
+      void logAuthFailure({ action: 'register', email, reason: 'network', username, fullName, detail: 'Hálózati hiba regisztráció közben' });
       setError('A regisztráció most nem sikerült. Ellenőrizd a kapcsolatot, és próbáld újra.');
       setLoading(false);
       return;
@@ -135,12 +161,23 @@ export default function RegisterPage() {
                 id="register-username" autoComplete="username"
                 type="text"
                 value={username}
-                onChange={(e) => setUsername(e.target.value)}
+                onChange={(e) => { setUsername(e.target.value); setUsernameTaken(null); }}
+                onBlur={() => void checkUsernameTaken(username)}
                 required
                 className="w-full pl-10 pr-4 py-3 rounded-xl border border-[#e3d5bd] bg-[#fffdf8] text-[#211d1a] placeholder-[#8a7a68] focus:outline-none transition-all"
                 placeholder="janos123"
               />
             </div>
+            <p className={`mt-2 text-xs ${usernameIssue || usernameTaken ? 'text-red-700' : 'text-[#6b5f52]'}`} aria-live="polite">
+              {usernameIssue ? usernameIssue.message
+                : usernameChecking ? 'Felhasználónév ellenőrzése…'
+                : usernameTaken ? `A @${username.trim()} már foglalt.`
+                : username && usernameTaken === false ? `A @${username.trim()} szabadnak tűnik.`
+                : '3–30 karakter: ékezet nélküli betű, szám, pont, kötőjel vagy aláhúzás; szóköz nélkül.'}
+              {usernameSuggestion && usernameSuggestion !== username.trim() && (
+                <> Javaslat: <button type="button" onClick={() => { setUsername(usernameSuggestion); setUsernameTaken(null); void checkUsernameTaken(usernameSuggestion); }} className="font-semibold text-[#7a1f2b] hover:underline">@{usernameSuggestion}</button></>
+              )}
+            </p>
           </div>
 
           <div>

@@ -1,5 +1,6 @@
 import { submitFeedback } from './feedback';
 import { logSiteError } from './siteErrorLog';
+import { isChunkLoadError, reloadOnceForChunkError } from './lazyWithRetry';
 
 /**
  * Kliensoldali hibajelentés — szándékosan óvatos:
@@ -77,6 +78,8 @@ async function sendToFeedback(entry: ClientErrorEntry): Promise<void> {
   const logged = await logSiteError({
     source: entry.source === 'manual' ? 'operation' : entry.source,
     message: entry.message,
+    detail: entry.stack ? `${entry.message}\n${entry.stack}` : entry.message,
+    operation: entry.source === 'manual' ? 'Kézi hibajelentés' : null,
     path: entry.path,
   });
   if (logged) return;
@@ -100,6 +103,9 @@ export function reportClientError(
 ): void {
   try {
     const err = error instanceof Error ? error : new Error(String(error ?? 'Ismeretlen hiba'));
+    // Új deploy után a régi fül hiányzó oldalrésze nem összeomlás:
+    // egyszer csendben újratöltünk, adminnaplóba sem kerül.
+    if (isChunkLoadError(err)) { reloadOnceForChunkError(); return; }
     const entry: ClientErrorEntry = {
       at: new Date().toISOString(),
       message: truncate(err.message || 'Ismeretlen hiba', 500),
@@ -119,6 +125,10 @@ export function reportClientError(
 export function installClientErrorReporting(): void {
   if (installed || typeof window === 'undefined') return;
   installed = true;
+  window.addEventListener('vite:preloadError', (event) => {
+    event.preventDefault();
+    reloadOnceForChunkError();
+  });
   window.addEventListener('error', (event) => {
     // Kép-/erőforrás-betöltési hibák (nincs error objektum) nem JS-hibák.
     if (!event.error && !event.message) return;

@@ -11,6 +11,7 @@ interface ErrorBoundaryProps {
 
 interface ErrorBoundaryState {
   hasError: boolean;
+  isChunkError: boolean;
 }
 
 /**
@@ -20,14 +21,14 @@ interface ErrorBoundaryState {
  * a feedback táblába is bekerülhet.
  */
 export default class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
-  state: ErrorBoundaryState = { hasError: false };
+  state: ErrorBoundaryState = { hasError: false, isChunkError: false };
 
-  static getDerivedStateFromError(): ErrorBoundaryState {
-    return { hasError: true };
+  static getDerivedStateFromError(error: Error): ErrorBoundaryState {
+    return { hasError: true, isChunkError: isChunkLoadError(error) };
   }
 
   componentDidCatch(error: Error, info: ErrorInfo): void {
-    if (isChunkLoadError(error) && reloadOnceForChunkError()) return;
+    if (isChunkLoadError(error)) { reloadOnceForChunkError(); return; }
     reportClientError(
       new Error(`${error.message}\n${info.componentStack ?? ''}`.trim()),
       'boundary',
@@ -36,12 +37,21 @@ export default class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBo
 
   componentDidUpdate(prevProps: ErrorBoundaryProps): void {
     if (this.state.hasError && prevProps.resetKey !== this.props.resetKey) {
-      this.setState({ hasError: false });
+      this.setState({ hasError: false, isChunkError: false });
     }
   }
 
   render(): ReactNode {
     if (!this.state.hasError) return this.props.children;
+    if (this.state.isChunkError) {
+      return (
+        <div role="status" aria-live="polite" className="mx-auto flex min-h-[60vh] max-w-xl flex-col items-center justify-center px-4 py-16 text-center">
+          <h1 className="text-2xl font-bold text-[#211d1a]">Frissült a PiacPro</h1>
+          <p className="mt-3 text-sm leading-relaxed text-[#5c5145]">Az oldal új verzióját töltjük be. Ha nem indul magától, nyomd meg a gombot.</p>
+          <button type="button" onClick={() => window.location.reload()} className="mt-6 min-h-[44px] rounded-full bg-[#7a1f2b] px-6 py-3 text-sm font-bold text-white">Frissítés betöltése</button>
+        </div>
+      );
+    }
     if (this.props.fallback !== undefined) return this.props.fallback;
     return (
       <div
