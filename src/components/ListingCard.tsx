@@ -1,7 +1,10 @@
 import { Heart, MapPin, Gavel, Eye } from 'lucide-react';
 import { useRouter } from '../lib/router';
 import { formatPrice, formatRelativeTime, getImageSrcSet, getOptimizedImageUrl } from '../lib/utils';
-import { communityPriceLabel, distanceLabel, isCommunityType } from '../lib/community';
+import {
+  communityPriceLabel, communityResolutionLabel, distanceLabel, eventDateLabel,
+  helpUrgencyLabel, isApprovedUrgentHelp, isCommunityType,
+} from '../lib/community';
 import VerifiedBadge, { ListingTypeBadge } from './VerifiedBadge';
 import type { Listing } from '../lib/types';
 
@@ -14,7 +17,12 @@ export default function ListingCard({ listing, priority = false, distanceKm }: {
   const { navigate } = useRouter();
   const imageUrl = listing.images?.[0] || '';
   const optimizedUrl = getOptimizedImageUrl(imageUrl, 800);
-  const status = listing.status !== 'active' ? statusLabel[listing.status] : null;
+  const resolution = communityResolutionLabel(listing);
+  const status = listing.status !== 'active'
+    ? (resolution ? { text: resolution, cls: 'bg-[#7a1f2b] text-white border-[#7a1f2b]' } : statusLabel[listing.status])
+    : null;
+  const eventLabel = listing.listing_type === 'event' ? eventDateLabel(listing) : null;
+  const urgencyLabel = helpUrgencyLabel(listing);
   const isAuction = listing.listing_type === 'auction';
   const isCommunity = isCommunityType(listing.listing_type);
   const href = isAuction ? `/auction/${listing.id}` : `/listing/${listing.id}`;
@@ -150,6 +158,13 @@ export default function ListingCard({ listing, priority = false, distanceKm }: {
           )}
           <span className="flex-shrink-0 ml-auto text-[#6b5f52]">{formatRelativeTime(listing.created_at)}</span>
         </div>
+        {(eventLabel || listing.event_place || urgencyLabel) && (
+          <p className="mt-2 text-[11px] font-semibold leading-snug" style={{ color: isApprovedUrgentHelp(listing) ? '#7a1f2b' : '#5c554d' }}>
+            {urgencyLabel}
+            {eventLabel ? `${urgencyLabel ? ' · ' : ''}${eventLabel}` : ''}
+            {listing.event_place ? ` · ${listing.event_place}` : ''}
+          </p>
+        )}
         {listing.seller && (
           <div className="mt-2 flex min-w-0 items-center gap-2">
             <span className="min-w-0 truncate text-[11px] font-semibold text-[#4a4239]">

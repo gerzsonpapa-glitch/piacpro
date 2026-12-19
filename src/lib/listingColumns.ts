@@ -17,6 +17,10 @@ export const PUBLIC_AUCTION_COLUMNS = 'id,listing_id,seller_id,starting_price,cu
 
 export const PUBLIC_LISTING_COLUMNS = 'id,seller_id,category_id,title,description,price,currency,condition,location,settlement,lat,lng,images,video_url,negotiable,bumped_at,is_featured,views,status,listing_type,moderation_status,trust_required,delivery_options,sold_at,ended_at,created_at,updated_at';
 
+/** Közösségi csomag oszlopai; SQL előtt csak ellenálló/fallback lekérdezésben. */
+export const COMMUNITY_LISTING_COLUMNS = 'community_resolution,community_resolved_at,event_starts_at,event_ends_at,event_place,help_urgency_requested,help_urgency_status';
+export const PUBLIC_LISTING_COLUMNS_WITH_COMMUNITY = `${PUBLIC_LISTING_COLUMNS},${COMMUNITY_LISTING_COLUMNS}`;
+
 export interface ListingContact {
   phone: string;
   contact_email: string;

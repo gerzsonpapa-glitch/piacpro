@@ -15,7 +15,7 @@ import {
 import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
 import { markChecklistItem } from '../lib/userOnboarding';
 import { SETTLEMENTS, findSettlement } from '../lib/settlements';
-import { COMMUNITY_TYPES, communityTypeMeta, isCommunityType, validateCommunityListing } from '../lib/community';
+import { COMMUNITY_TYPES, communityTypeMeta, isCommunityType, validateCommunityListing, validateEventFields } from '../lib/community';
 import { SafeMeetingCard } from '../components/VerifiedBadge';
 import { hungarianCategoryLabel } from '../lib/categoryLabels';
 import { describeListingPublishError, newListingId, parseExplicitHufPrice, publishListing } from '../lib/listingPublish';
@@ -118,6 +118,10 @@ export default function CreateListingPage() {
   const [videoUrl, setVideoUrl] = useState('');
   const [negotiable, setNegotiable] = useState(false);
   const [selectedDelivery, setSelectedDelivery] = useState<string[]>(['personal']);
+  const [eventStartsAt, setEventStartsAt] = useState('');
+  const [eventEndsAt, setEventEndsAt] = useState('');
+  const [eventPlace, setEventPlace] = useState('');
+  const [helpUrgencyRequested, setHelpUrgencyRequested] = useState(false);
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadingVideo, setUploadingVideo] = useState(false);
@@ -471,6 +475,13 @@ export default function CreateListingPage() {
       showToast('error', 'Érvénytelen e-mail-cím', 'Adj meg érvényes kapcsolattartási e-mail-címet, vagy hagyd üresen.');
       return;
     }
+    const eventError = listingType === 'event'
+      ? validateEventFields(eventStartsAt, eventEndsAt, eventPlace) : null;
+    if (eventError) {
+      setSubmitError(eventError);
+      showToast('error', 'Esemény adatai hiányosak', eventError);
+      return;
+    }
     const typeError = validateCommunityListing(listingType, finalPrice);
     if (typeError || !Number.isFinite(finalPrice) || finalPrice < 0 || !Number.isInteger(finalPrice)) {
       showToast('error', 'Érvénytelen ár', typeError ?? 'Adj meg egész forintösszeget.');
@@ -479,7 +490,7 @@ export default function CreateListingPage() {
     setLoading(true);
     try {
       const settlement = findSettlement(locationCity.trim());
-      const { id, error } = await publishListing({
+      const { id, error, droppedCommunityFields } = await publishListing({
         id: publishIdRef.current,
         sellerId: user.id,
         title,
@@ -498,6 +509,10 @@ export default function CreateListingPage() {
         negotiable: listingType === 'regular' ? negotiable : false,
         deliveryOptions: fields.showDelivery ? selectedDelivery : ['personal'],
         listingType,
+        eventStartsAt: listingType === 'event' && eventStartsAt ? new Date(eventStartsAt).toISOString() : null,
+        eventEndsAt: listingType === 'event' && eventEndsAt ? new Date(eventEndsAt).toISOString() : null,
+        eventPlace: listingType === 'event' ? eventPlace : null,
+        helpUrgencyRequested: listingType === 'help' && helpUrgencyRequested,
         moderationStatus: assessed?.holdForReview ? 'pending' : 'active',
       });
       if (error) {
@@ -508,6 +523,11 @@ export default function CreateListingPage() {
       } else {
         clearLocalDraft(user.id);
         void supabase.from('listing_drafts').delete().eq('user_id', user.id);
+        if (droppedCommunityFields) {
+          showToast('success', 'Hirdetés közzétéve', 'A közösségi külön mezők az adatbázis-frissítés után aktiválódnak; a leírásod megmaradt.');
+        } else if (listingType === 'help' && helpUrgencyRequested) {
+          showToast('success', 'Sürgősség ellenőrzésre küldve', 'A „Sürgős segítség” jelölés moderátori jóváhagyás után jelenik meg.');
+        }
         markChecklistItem('createdListing');
         if (assessed?.holdForReview) {
           showToast('success', 'Hirdetés ellenőrzésre küldve', 'A rendszer gyanús jeleket talált, ezért a hirdetés csak jóváhagyás után jelenik meg nyilvánosan. A profilodban látod az állapotát.');
@@ -807,6 +827,50 @@ export default function CreateListingPage() {
             placeholder={communityMeta?.descriptionPlaceholder ?? 'Írd le a termék állapotát, tartozékait…'}
           />
         </div>
+
+        {listingType === 'event' && (
+          <div className="rounded-2xl p-4 space-y-3" style={{ background: '#f7f1e7', border: '1px solid #e3d5bd' }}>
+            <p className="font-semibold text-sm text-[#211d1a]">Esemény időpontja és helye</p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label htmlFor="event-starts" className="block text-sm font-medium text-zinc-300 mb-1.5">Kezdés (kötelező)</label>
+                <input id="event-starts" type="datetime-local" required value={eventStartsAt}
+                  onChange={(e) => setEventStartsAt(e.target.value)}
+                  className="min-h-[44px] w-full px-4 py-3 glass-input rounded-xl text-zinc-100 focus:outline-none" />
+              </div>
+              <div>
+                <label htmlFor="event-ends" className="block text-sm font-medium text-zinc-300 mb-1.5">Vége (opcionális)</label>
+                <input id="event-ends" type="datetime-local" value={eventEndsAt}
+                  onChange={(e) => setEventEndsAt(e.target.value)}
+                  className="min-h-[44px] w-full px-4 py-3 glass-input rounded-xl text-zinc-100 focus:outline-none" />
+              </div>
+            </div>
+            <div>
+              <label htmlFor="event-place" className="block text-sm font-medium text-zinc-300 mb-1.5">Pontos helyszín neve</label>
+              <input id="event-place" type="text" maxLength={160} value={eventPlace}
+                onChange={(e) => setEventPlace(e.target.value)}
+                placeholder="pl. Művelődési ház, Fő tér"
+                className="min-h-[44px] w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none" />
+              <p className="mt-1 text-xs text-[#6b5f52]">Nyilvános eseményhelyet adj meg, ne magánlakcímet.</p>
+            </div>
+          </div>
+        )}
+
+        {listingType === 'help' && (
+          <button type="button" aria-pressed={helpUrgencyRequested}
+            onClick={() => setHelpUrgencyRequested((v) => !v)}
+            className={`flex min-h-[44px] w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left transition-all ${helpUrgencyRequested ? 'bg-[#7a1f2b]/10 border-[#7a1f2b]/30' : 'glass-pill border-transparent'}`}>
+            <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${helpUrgencyRequested ? 'bg-[#7a1f2b] border-[#7a1f2b]' : 'border-zinc-600'}`}>
+              {helpUrgencyRequested && <span className="block h-2 w-2 rounded-full bg-white" />}
+            </span>
+            <span>
+              <span className="block text-sm font-semibold text-[#211d1a]">Sürgős segítség jelölést kérek</span>
+              <span className="mt-0.5 block text-xs text-[#6b5f52]">
+                Csak valóban sürgős esetben használd. Moderátor hagyja jóvá, felhasználónként hetente legfeljebb egy kérhető.
+              </span>
+            </span>
+          </button>
+        )}
 
         {/* Price: ingyenesnél nincs ármező, máshol típus szerinti jelentés */}
         {fields.showPrice && (<div>

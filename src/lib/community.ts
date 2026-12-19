@@ -185,6 +185,116 @@ export function communityPriceLabel(
   }
 }
 
+// ── Közösségi zárás, esemény és sürgősség ───────────────────────────────────
+
+export type CommunityResolution = 'taken' | 'swapped' | 'found' | 'resolved' | 'completed';
+export type HelpUrgencyStatus = 'none' | 'pending' | 'approved' | 'rejected';
+
+export interface CommunityListingLike {
+  listing_type?: string | null;
+  status?: string | null;
+  community_resolution?: string | null;
+  community_resolved_at?: string | null;
+  ended_at?: string | null;
+  event_starts_at?: string | null;
+  event_ends_at?: string | null;
+  event_place?: string | null;
+  help_urgency_requested?: boolean | null;
+  help_urgency_status?: string | null;
+  created_at?: string | null;
+}
+
+const RESOLUTION_BY_TYPE: Record<CommunityListingType, { value: CommunityResolution; button: string; label: string }> = {
+  free: { value: 'taken', button: 'Elvitték', label: 'Elvitték' },
+  swap: { value: 'swapped', button: 'Elcseréltük', label: 'Elcserélték' },
+  wanted: { value: 'found', button: 'Megtaláltam', label: 'Megtalálta' },
+  help: { value: 'resolved', button: 'Megoldódott', label: 'Megoldódott' },
+  lost: { value: 'found', button: 'Megkerült', label: 'Megkerült' },
+  event: { value: 'completed', button: 'Lezajlott', label: 'Lezajlott' },
+};
+
+export function communityCloseAction(type: string | null | undefined) {
+  return isCommunityType(type) ? RESOLUTION_BY_TYPE[type] : null;
+}
+
+export function isCommunityResolved(listing: CommunityListingLike | null | undefined): boolean {
+  return !!listing && isCommunityType(listing.listing_type)
+    && (listing.status === 'ended' || listing.status === 'sold')
+    && Boolean(listing.community_resolution || listing.community_resolved_at);
+}
+
+export function communityResolutionLabel(listing: CommunityListingLike | null | undefined): string | null {
+  if (!listing || !isCommunityType(listing.listing_type)) return null;
+  if (listing.community_resolution) {
+    const known = Object.values(RESOLUTION_BY_TYPE).find((x) => x.value === listing.community_resolution);
+    if (known) return known.label;
+  }
+  return isCommunityResolved(listing) ? RESOLUTION_BY_TYPE[listing.listing_type].label : null;
+}
+
+export function isApprovedUrgentHelp(listing: CommunityListingLike | null | undefined): boolean {
+  return listing?.listing_type === 'help' && listing.help_urgency_status === 'approved';
+}
+
+export function helpUrgencyLabel(listing: CommunityListingLike | null | undefined): string | null {
+  if (listing?.listing_type !== 'help') return null;
+  if (listing.help_urgency_status === 'approved') return 'Sürgős segítség';
+  if (listing.help_urgency_status === 'pending') return 'Sürgősség ellenőrzésre vár';
+  return null;
+}
+
+export function validateEventFields(startsAt: string, endsAt: string, place: string): string | null {
+  if (!startsAt) return 'Add meg az esemény kezdési időpontját.';
+  const start = new Date(startsAt);
+  if (Number.isNaN(start.getTime())) return 'Az esemény kezdési időpontja érvénytelen.';
+  if (start.getTime() < Date.now() - 60 * 60 * 1000) return 'Az esemény kezdése nem lehet a múltban.';
+  if (endsAt) {
+    const end = new Date(endsAt);
+    if (Number.isNaN(end.getTime()) || end <= start) return 'Az esemény vége a kezdés után legyen.';
+    if (end.getTime() - start.getTime() > 31 * 24 * 60 * 60 * 1000) return 'Az esemény legfeljebb 31 napig tarthat.';
+  }
+  if (place.trim().length > 160) return 'Az esemény helye legfeljebb 160 karakter lehet.';
+  return null;
+}
+
+export function eventDateLabel(listing: CommunityListingLike | null | undefined): string | null {
+  if (!listing?.event_starts_at) return null;
+  const start = new Date(listing.event_starts_at);
+  if (Number.isNaN(start.getTime())) return null;
+  const date = new Intl.DateTimeFormat('hu-HU', {
+    year: 'numeric', month: 'long', day: 'numeric', weekday: 'long',
+    hour: '2-digit', minute: '2-digit',
+  }).format(start);
+  const end = listing.event_ends_at ? new Date(listing.event_ends_at) : null;
+  if (!end || Number.isNaN(end.getTime())) return date;
+  const sameDay = start.toDateString() === end.toDateString();
+  const endLabel = new Intl.DateTimeFormat('hu-HU', sameDay
+    ? { hour: '2-digit', minute: '2-digit' }
+    : { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' }).format(end);
+  return `${date} – ${endLabel}`;
+}
+
+/**
+ * Főoldali közösségi sorrend: jóváhagyott sürgős segítség és közeli
+ * esemény elöl, utána friss aktív, végül a 24 órás sikerek. A lezárt
+ * siker nem szorítja ki az aktív segítséget, de látható marad.
+ */
+export function sortCommunityHome<T extends CommunityListingLike>(rows: T[], now = Date.now()): T[] {
+  const score = (row: T) => {
+    if (isApprovedUrgentHelp(row) && row.status === 'active') return 0;
+    if (row.listing_type === 'event' && row.status === 'active' && row.event_starts_at) {
+      const start = new Date(row.event_starts_at).getTime();
+      if (Number.isFinite(start) && start >= now - 60 * 60 * 1000 && start <= now + 14 * 86400000) return 1;
+    }
+    if (row.listing_type === 'lost' && row.status === 'active') return 2;
+    if (row.status === 'active') return 3;
+    if (isCommunityResolved(row)) return 4;
+    return 5;
+  };
+  return [...rows].sort((a, b) => score(a) - score(b)
+    || new Date(b.created_at ?? 0).getTime() - new Date(a.created_at ?? 0).getTime());
+}
+
 // ── Ellenőrzött jelvény ──────────────────────────────────────────────────────
 
 export interface VerifiedProfileLike extends RankProfileLike {

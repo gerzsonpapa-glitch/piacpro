@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from 'react';
 import { supabase } from '../lib/supabase';
-import { PUBLIC_AUCTION_COLUMNS, PUBLIC_LISTING_COLUMNS, fetchMyListingContacts } from '../lib/listingColumns';
+import { PUBLIC_AUCTION_COLUMNS, PUBLIC_LISTING_COLUMNS, PUBLIC_LISTING_COLUMNS_WITH_COMMUNITY, fetchMyListingContacts } from '../lib/listingColumns';
 import { useAuth } from '../contexts/AuthContext';
 import { useNotification } from '../contexts/NotificationContext';
 import { useRouter } from '../lib/router';
@@ -11,7 +11,7 @@ import { resolveRank, nextRankHint } from '../lib/rank';
 import { aiQuotaForProfile, aiQuotaTableText } from '../lib/aiQuota';
 import { isPubliclyVisibleListing } from '../lib/closedVisibility';
 import { PUBLIC_PROFILE_COLUMNS } from '../lib/profileColumns';
-import { runResilient, withTimeout, QUERY_TIMEOUT_MS } from '../lib/resilientQuery';
+import { runResilient, withTimeout, QUERY_TIMEOUT_MS, CORE_LISTING_COLUMNS, CORE_PROFILE_COLUMNS, MINIMAL_LISTING_COLUMNS } from '../lib/resilientQuery';
 import {
   countyForSettlement, locationVisibilityPreview, normalizeSettlement,
   publicLocationLabel, validateSettlement,
@@ -234,8 +234,10 @@ export default function ProfilePage() {
       withTimeout(promise, QUERY_TIMEOUT_MS, fallback as T);
     const empty = { data: null, error: { message: 'timeout' } };
     const [listingsRes, badgeRes, ratingsRes, reviewsRes] = await Promise.all([
-      timed(supabase.from('listings').select(`${PUBLIC_LISTING_COLUMNS}, seller:profiles(${PUBLIC_PROFILE_COLUMNS})`)
-        .eq('seller_id', profileId).neq('status', 'deleted').order('created_at', { ascending: false }).limit(200), empty),
+      runResilient((select) => supabase.from('listings').select(select)
+        .eq('seller_id', profileId).neq('status', 'deleted').order('created_at', { ascending: false }).limit(200),
+        `${PUBLIC_LISTING_COLUMNS_WITH_COMMUNITY}, seller:profiles(${PUBLIC_PROFILE_COLUMNS})`,
+        `${CORE_LISTING_COLUMNS}, seller:profiles(${CORE_PROFILE_COLUMNS})`, MINIMAL_LISTING_COLUMNS),
       timed(supabase.from('seller_badges').select('*').eq('seller_id', profileId).maybeSingle(), empty),
       timed(supabase.from('listing_ratings').select('*, rater:profiles(id, username, full_name, avatar_url)')
         .eq('rated_id', profileId).order('created_at', { ascending: false }).limit(20), empty),
@@ -374,6 +376,11 @@ export default function ProfilePage() {
         currency: listing.currency || 'HUF',
         negotiable: listing.negotiable,
         delivery_options: listing.delivery_options,
+        ...(listing.listing_type === 'event' ? {
+          event_starts_at: listing.event_starts_at ?? null,
+          event_ends_at: listing.event_ends_at ?? null,
+          event_place: listing.event_place ?? null,
+        } : {}),
       };
       let { data: created, error } = await supabase.from('listings').insert(payload).select('id').single();
       if (error && /42703|pgrst204|column|schema cache/i.test(`${error.code ?? ''} ${error.message ?? ''}`)) {

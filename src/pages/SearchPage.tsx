@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, useRef } from 'react';
 import { supabase } from '../lib/supabase';
-import { PUBLIC_AUCTION_COLUMNS, PUBLIC_LISTING_COLUMNS } from '../lib/listingColumns';
+import { PUBLIC_AUCTION_COLUMNS, PUBLIC_LISTING_COLUMNS, PUBLIC_LISTING_COLUMNS_WITH_COMMUNITY } from '../lib/listingColumns';
 import { fetchCategoriesResilient } from '../lib/categories';
 import { PUBLIC_PROFILE_COLUMNS } from '../lib/profileColumns';
 import { isPubliclyVisibleListing, publicListingOrFilter } from '../lib/closedVisibility';
@@ -478,7 +478,7 @@ export default function SearchPage() {
       // Távolságra szűrni csak a teljes egyező halmazon lehet helyesen.
       const all: Listing[] = [];
       for (let from = 0; ; from += NEAR_FETCH_CHUNK) {
-        const { data, error: dbError, minimal: minimalMode } = await runResilient((s, core, minimal) => buildQuery(s, core, minimal).range(from, from + NEAR_FETCH_CHUNK - 1), `${PUBLIC_LISTING_COLUMNS}, seller:profiles(${PUBLIC_PROFILE_COLUMNS}), auction:auctions(${PUBLIC_AUCTION_COLUMNS})`, `${CORE_LISTING_COLUMNS}, seller:profiles(${CORE_PROFILE_COLUMNS}), auction:auctions(${CORE_AUCTION_COLUMNS})`, MINIMAL_LISTING_COLUMNS);
+        const { data, error: dbError, minimal: minimalMode } = await runResilient((s, core, minimal) => buildQuery(s, core, minimal).range(from, from + NEAR_FETCH_CHUNK - 1), `${PUBLIC_LISTING_COLUMNS_WITH_COMMUNITY}, seller:profiles(${PUBLIC_PROFILE_COLUMNS}), auction:auctions(${PUBLIC_AUCTION_COLUMNS})`, `${CORE_LISTING_COLUMNS}, seller:profiles(${CORE_PROFILE_COLUMNS}), auction:auctions(${CORE_AUCTION_COLUMNS})`, MINIMAL_LISTING_COLUMNS);
         if (seq !== requestSeq.current) return;
         if (dbError) {
           setError('A keresés most nem sikerült. Próbáld újra.');
@@ -509,7 +509,7 @@ export default function SearchPage() {
       return;
     }
 
-    const { data, error: dbError, count, minimal: minimalMode } = await runResilient((s, core, minimal) => buildQuery(s, core, minimal).range(offset, offset + PAGE_SIZE - 1), `${PUBLIC_LISTING_COLUMNS}, seller:profiles(${PUBLIC_PROFILE_COLUMNS}), auction:auctions(${PUBLIC_AUCTION_COLUMNS})`, `${CORE_LISTING_COLUMNS}, seller:profiles(${CORE_PROFILE_COLUMNS}), auction:auctions(${CORE_AUCTION_COLUMNS})`, MINIMAL_LISTING_COLUMNS);
+    const { data, error: dbError, count, minimal: minimalMode } = await runResilient((s, core, minimal) => buildQuery(s, core, minimal).range(offset, offset + PAGE_SIZE - 1), `${PUBLIC_LISTING_COLUMNS_WITH_COMMUNITY}, seller:profiles(${PUBLIC_PROFILE_COLUMNS}), auction:auctions(${PUBLIC_AUCTION_COLUMNS})`, `${CORE_LISTING_COLUMNS}, seller:profiles(${CORE_PROFILE_COLUMNS}), auction:auctions(${CORE_AUCTION_COLUMNS})`, MINIMAL_LISTING_COLUMNS);
     if (seq !== requestSeq.current) return; // elavult válasz, újabb keresés fut
     if (dbError) {
       if (append) {

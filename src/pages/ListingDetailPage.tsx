@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from 'react';
 import { supabase } from '../lib/supabase';
 import { SELLER_BADGE_COLUMNS } from '../lib/publicColumns';
-import { PUBLIC_LISTING_COLUMNS, fetchListingContact, mergeListingContact } from '../lib/listingColumns';
+import { PUBLIC_LISTING_COLUMNS, PUBLIC_LISTING_COLUMNS_WITH_COMMUNITY, fetchListingContact, mergeListingContact } from '../lib/listingColumns';
 import { useAuth } from '../contexts/AuthContext';
 import { useNotification } from '../contexts/NotificationContext';
 import { useRouter } from '../lib/router';
@@ -26,7 +26,10 @@ import Breadcrumb from '../components/navigation/Breadcrumb';
 import FlowInfoBar from '../components/navigation/FlowInfoBar';
 import { markChecklistItem } from '../lib/userOnboarding';
 import PiacLogo from '../components/PiacLogo';
-import { communityPriceLabel, isCommunityType } from '../lib/community';
+import {
+  communityCloseAction, communityPriceLabel, communityResolutionLabel, eventDateLabel,
+  helpUrgencyLabel, isCommunityType,
+} from '../lib/community';
 import {
   canInteractWithListing, canToggleFavorite, closedListingBanner,
   sanitizeListingContact, shouldShowListingContact,
@@ -205,6 +208,9 @@ export default function ListingDetailPage() {
   const [zoom, setZoom] = useState(1);
   const touchRef = useRef<{ x: number; y: number } | null>(null);
   const pinchRef = useRef<number | null>(null);
+  const [attendance, setAttendance] = useState<{ count: number; attending: boolean } | null>(null);
+  const [attendanceBusy, setAttendanceBusy] = useState(false);
+  const [communityCloseBusy, setCommunityCloseBusy] = useState(false);
 
   // Árfigyelés állapota ezen az eszközön (a harang panelből is módosítható).
   useEffect(() => {
@@ -239,14 +245,72 @@ export default function ListingDetailPage() {
     }
   }, [id, user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  useEffect(() => {
+    if (!listing || listing.listing_type !== 'event') { setAttendance(null); return; }
+    let cancelled = false;
+    supabase.rpc('get_event_attendance', { p_listing_id: listing.id })
+      .then(({ data, error }) => {
+        if (cancelled || error || !data) return;
+        const row = Array.isArray(data) ? data[0] : data;
+        if (row) setAttendance({ count: Number(row.attendee_count ?? 0), attending: row.attending === true });
+      }, () => undefined);
+    return () => { cancelled = true; };
+  }, [listing?.id, listing?.listing_type, user?.id]);
+
+  async function toggleAttendance() {
+    if (!listing) return;
+    if (!user) { navigate(`/login?next=${encodeURIComponent(`/listing/${listing.id}`)}`); return; }
+    if (attendanceBusy) return;
+    setAttendanceBusy(true);
+    const { data, error } = await supabase.rpc('toggle_event_attendance', { p_listing_id: listing.id });
+    setAttendanceBusy(false);
+    if (error || !data) {
+      showToast('error', 'Nem sikerült menteni', 'Az „Ott leszek” jelölés az adatbázis-frissítés után aktiválódik, vagy próbáld újra.');
+      return;
+    }
+    const row = Array.isArray(data) ? data[0] : data;
+    setAttendance({ count: Number(row.attendee_count ?? 0), attending: row.attending === true });
+    showToast('success', row.attending ? 'Ott leszel — jeleztük' : 'Jelölés visszavonva');
+  }
+
+  async function closeCommunityListing() {
+    if (!listing || communityCloseBusy) return;
+    const action = communityCloseAction(listing.listing_type);
+    if (!action) return;
+    setCommunityCloseBusy(true);
+    const { data, error } = await supabase.rpc('close_community_listing', {
+      p_listing_id: listing.id, p_resolution: action.value,
+    });
+    setCommunityCloseBusy(false);
+    if (error || !data) {
+      showToast('error', 'Lezárás nem sikerült', 'A közösségi zárás az adatbázis-frissítés után aktiválódik, vagy próbáld újra.');
+      return;
+    }
+    const now = new Date().toISOString();
+    setListing((prev) => prev ? {
+      ...prev, status: 'ended', ended_at: now,
+      community_resolution: action.value, community_resolved_at: now,
+    } : prev);
+    showToast('success', `${action.label}!`, 'A siker 24 óráig látszik a PiacPrón.');
+  }
+
   async function fetchListing() {
     setLoading(true); setLoadError(false);
     try {
-    const { data, error } = await supabase
+    const sellerColumns = 'seller:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at)';
+    let { data, error } = await supabase
       .from('listings')
-      .select(`${PUBLIC_LISTING_COLUMNS}, seller:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at)`)
+      .select(`${PUBLIC_LISTING_COLUMNS_WITH_COMMUNITY}, ${sellerColumns}`)
       .eq('id', id)
       .maybeSingle();
+    if (error) {
+      // Közösségi SQL előtt a régi oszlopokkal töltünk, a felület nem törik.
+      ({ data, error } = await supabase
+        .from('listings')
+        .select(`${PUBLIC_LISTING_COLUMNS}, ${sellerColumns}`)
+        .eq('id', id)
+        .maybeSingle());
+    }
 
     if (error) setLoadError(true);
     if (data) {
@@ -425,8 +489,14 @@ export default function ListingDetailPage() {
 
   const images = listing.images?.length ? listing.images : [];
   const isOwner = !!user && user.id === listing.seller_id;
-  const status = statusConfig[listing.status] || statusConfig.active;
+  const resolutionLabel = communityResolutionLabel(listing);
+  const baseStatus = statusConfig[listing.status] || statusConfig.active;
+  const status = resolutionLabel
+    ? { ...baseStatus, label: resolutionLabel, icon: CheckCircle }
+    : baseStatus;
   const StatusIcon = status.icon;
+  const eventLabel = listing.listing_type === 'event' ? eventDateLabel(listing) : null;
+  const urgencyLabel = helpUrgencyLabel(listing);
   const canBuy = !isOwner && listing.status === 'active' && user;
 
   function openLightbox(index: number) {
@@ -615,8 +685,10 @@ export default function ListingDetailPage() {
         <div role="status" className={`rounded-2xl px-5 py-3 mb-4 flex items-center gap-3 border ${status.className}`}>
           <StatusIcon className="w-5 h-5 flex-shrink-0" />
           <p className="text-sm font-medium">
-            {closedListingBanner(listing.status)
-              ?? (listing.status === 'deleted' ? 'Ez a hirdetés törölve lett.' : 'Ez a hirdetés már nem aktív.')}
+            {resolutionLabel
+              ? `${resolutionLabel} — köszönjük, hogy jelezted. A siker 24 óráig látszik.`
+              : closedListingBanner(listing.status)
+                ?? (listing.status === 'deleted' ? 'Ez a hirdetés törölve lett.' : 'Ez a hirdetés már nem aktív.')}
           </p>
         </div>
       )}
@@ -640,7 +712,7 @@ export default function ListingDetailPage() {
                 {(listing.status === 'sold' || listing.status === 'ended') && (
                   <div className="absolute inset-0 bg-black/50 flex items-center justify-center pointer-events-none">
                     <span className="text-[#7a1f2b] font-bold text-3xl border-4 border-[#7a1f2b] px-6 py-3 rounded-2xl rotate-[-15deg] uppercase tracking-wider bg-[#fffdf8]/85">
-                      {listing.status === 'sold' ? 'Elkelt' : 'Lezárult'}
+                      {resolutionLabel ?? (listing.status === 'sold' ? 'Elkelt' : 'Lezárult')}
                     </span>
                   </div>
                 )}
@@ -750,6 +822,31 @@ export default function ListingDetailPage() {
                 <Shield className="w-3.5 h-3.5" />{`${listing.views ?? 0} megtekintés`}
               </span>
             </div>
+
+
+            {(eventLabel || listing.event_place || urgencyLabel) && (
+              <div className="mt-4 rounded-2xl p-4" style={{ background: '#f7f1e7', border: '1px solid #e3d5bd' }}>
+                {urgencyLabel && <p className="font-bold text-[#7a1f2b]">{urgencyLabel}</p>}
+                {eventLabel && <p className="font-semibold text-[#211d1a]">{eventLabel}</p>}
+                {listing.event_place && <p className="mt-1 text-sm text-[#6b5f52]">Helyszín: {listing.event_place}</p>}
+                {listing.listing_type === 'event' && listing.status === 'active' && !isOwner && (
+                  <div className="mt-3 flex flex-wrap items-center gap-3">
+                    <button type="button" onClick={toggleAttendance} disabled={attendanceBusy}
+                      aria-pressed={attendance?.attending === true}
+                      className="min-h-[44px] rounded-xl px-4 py-2.5 text-sm font-bold text-white disabled:opacity-60"
+                      style={{ background: attendance?.attending ? '#5f1620' : '#7a1f2b' }}>
+                      {attendanceBusy ? 'Mentés…' : attendance?.attending ? 'Ott leszek ✓ (visszavonás)' : 'Ott leszek'}
+                    </button>
+                    <span className="text-sm font-semibold text-[#6b5f52]">
+                      {attendance ? `${attendance.count} ember jelezte, hogy ott lesz` : 'Résztvevők betöltése…'}
+                    </span>
+                  </div>
+                )}
+                {listing.listing_type === 'event' && isOwner && attendance && (
+                  <p className="mt-2 text-sm font-semibold text-[#6b5f52]">{attendance.count} ember jelezte, hogy ott lesz</p>
+                )}
+              </div>
+            )}
 
             {new URLSearchParams(search).get('share') === '1' && isOwner && (
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4" style={{ background: '#f7f1e7', border: '1px solid #e3d5bd' }}>
@@ -926,7 +1023,14 @@ export default function ListingDetailPage() {
                       </button>
                     </div>
                   )}
-                  {listing.status === 'active' && listing.listing_type !== 'auction' && (
+                  {listing.status === 'active' && isCommunityType(listing.listing_type) && (
+                    <button type="button" onClick={closeCommunityListing} disabled={communityCloseBusy}
+                      className="flex min-h-[44px] items-center justify-center gap-1.5 px-3 py-2.5 bg-[#7a1f2b] text-white rounded-xl text-sm font-bold disabled:opacity-60">
+                      <CheckCircle className="w-4 h-4" />
+                      {communityCloseBusy ? 'Lezárás…' : communityCloseAction(listing.listing_type)?.button}
+                    </button>
+                  )}
+                  {listing.status === 'active' && listing.listing_type !== 'auction' && !isCommunityType(listing.listing_type) && (
                     <button onClick={async () => {
                       let soldRows: { id: string }[] | null = null;
                       let error: { message?: string } | null = null;

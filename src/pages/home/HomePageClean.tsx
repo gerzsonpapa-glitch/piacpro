@@ -4,7 +4,7 @@ import {
   ArrowRight, BadgeCheck, Briefcase, Gavel, Leaf, MapPin,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
-import { PUBLIC_AUCTION_COLUMNS, PUBLIC_LISTING_COLUMNS } from '../../lib/listingColumns';
+import { PUBLIC_AUCTION_COLUMNS, PUBLIC_LISTING_COLUMNS, PUBLIC_LISTING_COLUMNS_WITH_COMMUNITY } from '../../lib/listingColumns';
 import { HOME_JOB_COLUMNS, HOME_PRODUCER_COLUMNS } from '../../lib/publicColumns';
 import { PUBLIC_PROFILE_COLUMNS } from '../../lib/profileColumns';
 import type { Job, Listing, Producer } from '../../lib/types';
@@ -17,7 +17,7 @@ import MapSearch from '../../components/MapSearch';
 import GlobalSearchBox from '../../components/GlobalSearchBox';
 import TikTokProfileLink from '../../components/TikTokProfileLink';
 import MonthlyBestIdea from '../../components/MonthlyBestIdea';
-import { COMMUNITY_TYPES } from '../../lib/community';
+import { COMMUNITY_TYPES, sortCommunityHome } from '../../lib/community';
 import { isPubliclyVisibleListing, publicListingOrFilter, isRecentlyClosedAuction } from '../../lib/closedVisibility';
 import { runResilient, CORE_LISTING_COLUMNS, CORE_PROFILE_COLUMNS, CORE_AUCTION_COLUMNS, CORE_JOB_COLUMNS, CORE_PRODUCER_COLUMNS, MINIMAL_LISTING_COLUMNS, MINIMAL_JOB_COLUMNS, MINIMAL_PRODUCER_COLUMNS } from '../../lib/resilientQuery';
 
@@ -75,6 +75,8 @@ export default function HomePageClean() {
   const [query, setQuery] = useState('');
   const [near, setNear] = useState('');
   const [listings, setListings] = useState<Listing[]>([]);
+  const [communityListings, setCommunityListings] = useState<Listing[]>([]);
+  const [communityError, setCommunityError] = useState(false);
   const [mapListings, setMapListings] = useState<Listing[]>([]);
   const [mapRadius, setMapRadius] = useState(25);
   const [auction, setAuction] = useState<Listing | null>(null);
@@ -111,7 +113,7 @@ export default function HomePageClean() {
         const lim = type === 'map' ? 200 : type === 'auction' ? 10 : 4;
         return minimal ? q.limit(type === 'fresh' ? 50 : lim) : q.order('created_at', { ascending: false }).limit(lim);
       };
-     const [fresh, auctions, jobRows, producers, mapRows] = await Promise.allSettled([
+     const [fresh, auctions, jobRows, producers, mapRows, communityRows] = await Promise.allSettled([
         runResilient((s, core, minimal) => listingQuery(s, core, 'fresh', minimal),
           `${PUBLIC_LISTING_COLUMNS}, seller:profiles(${PUBLIC_PROFILE_COLUMNS})`,
           `${CORE_LISTING_COLUMNS}, seller:profiles(${CORE_PROFILE_COLUMNS})`, MINIMAL_LISTING_COLUMNS),
@@ -130,6 +132,15 @@ export default function HomePageClean() {
           return minimal ? q.limit(1) : q.order('created_at', { ascending: false }).limit(1);
         }, HOME_PRODUCER_COLUMNS, CORE_PRODUCER_COLUMNS, MINIMAL_PRODUCER_COLUMNS),
         runResilient((s, core, minimal) => listingQuery(s, core, 'map', minimal), PUBLIC_LISTING_COLUMNS, CORE_LISTING_COLUMNS, MINIMAL_LISTING_COLUMNS),
+        runResilient((s, core, minimal) => {
+          let q = supabase.from('listings').select(s);
+          q = minimal ? q.eq('status', 'active') : q.or(publicListingOrFilter());
+          if (!core) q = q.in('listing_type', COMMUNITY_TYPES.map((t) => t.type)).eq('moderation_status', 'active');
+          return minimal ? q.limit(24) : q.order('created_at', { ascending: false }).limit(24);
+        },
+          `${PUBLIC_LISTING_COLUMNS_WITH_COMMUNITY}, seller:profiles(${PUBLIC_PROFILE_COLUMNS})`,
+          `${PUBLIC_LISTING_COLUMNS}, seller:profiles(${PUBLIC_PROFILE_COLUMNS})`,
+          MINIMAL_LISTING_COLUMNS),
       ]);
       if (!alive) return;
       const value = <T,>(result: PromiseSettledResult<T>): T | null =>
@@ -139,6 +150,7 @@ export default function HomePageClean() {
       const jobsValue = value(jobRows);
       const producersValue = value(producers);
       const mapValue = value(mapRows);
+      const communityValue = value(communityRows);
       const isActiveListing = (l: Listing) => isPubliclyVisibleListing(l);
       const freshTypes = new Set(['regular', ...COMMUNITY_TYPES.map((t) => t.type)]);
       const freshRows = ((freshValue?.data as unknown as Listing[] | null) || [])
@@ -157,6 +169,12 @@ export default function HomePageClean() {
       setJobsError(!jobsValue || Boolean(jobsValue.error));
       setProducerError(!producersValue || Boolean(producersValue.error));
       setListings(freshRows.slice(0, 4));
+      const communityTypes = new Set<string>(COMMUNITY_TYPES.map((t) => t.type));
+      const communityData = ((communityValue?.data as unknown as Listing[] | null) || [])
+        .filter((l) => isActiveListing(l) && communityTypes.has(l.listing_type)
+          && (!l.moderation_status || l.moderation_status === 'active'));
+      setCommunityListings(sortCommunityHome(communityData).slice(0, 4));
+      setCommunityError(!communityValue || Boolean(communityValue.error));
       const auctionRows = ((auctionsValue?.data as unknown as Listing[] | null) || [])
         .filter((l) => isActiveListing(l) && (!l.listing_type || l.listing_type === 'auction'))
         .map(normalizeListingAuction);
@@ -451,12 +469,35 @@ export default function HomePageClean() {
       </section>
       <section className="w-full px-4 pb-4 pt-10 sm:px-6 lg:px-10 xl:px-14 2xl:px-20" aria-label="Közösségi hirdetések">
         <SectionTitle action="Összes közösségi hirdetés" onAction={() => navigate('/search?type=community')}>
-          Közösségi sarok
+          Közösség a környéken
         </SectionTitle>
         <p className="-mt-2 mb-5 max-w-2xl text-[15px]" style={{ color: '#6b5f52' }}>
           Nem minden pénzről szól: adj oda ingyen, cserélj, kérj vagy ajánlj segítséget,
-          jelezd az elveszett kedvencet, vagy hirdess helyi eseményt.
+          jelezd az elveszett kedvencet, vagy hirdess helyi eseményt. A sikerek
+          — elvitték, megkerült, megoldódott — 24 óráig itt is látszanak.
         </p>
+        {loading ? (
+          <div className="mb-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4" role="status" aria-label="Közösségi hirdetések betöltése">
+            {[0,1,2,3].map((i) => <div key={i} className="animate-pulse" style={{ height: 280, borderRadius: 18, background: '#fffdf8', border: '1px solid #e3d5bd' }} />)}
+          </div>
+        ) : communityListings.length ? (
+          <div className="mb-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {communityListings.map((listing) => <ListingCard key={listing.id} listing={listing} />)}
+          </div>
+        ) : (
+          <div className="mb-5 rounded-3xl px-6 py-8 text-center" style={{ background: '#fffdf8', border: `1px dashed ${LINE}` }}>
+            <p className="text-lg font-bold" style={{ fontFamily: SERIF }}>
+              {communityError ? 'A közösségi hirdetések most nem tölthetők be.' : 'Még nincs közösségi hirdetés a környéken.'}
+            </p>
+            <p className="mt-1 text-sm" style={{ color: '#6b5f52' }}>
+              {communityError ? 'Ez betöltési hiba, nem azt jelenti, hogy nincs tartalom.' : 'Te lehetsz az első: adj oda valamit ingyen, vagy kérj segítséget.'}
+            </p>
+            <button type="button" onClick={() => navigate('/create?type=free')}
+              className="mt-4 min-h-[44px] rounded-full px-5 py-2.5 font-bold text-white" style={{ background: BURGUNDY }}>
+              Ingyen elvihető feladása
+            </button>
+          </div>
+        )}
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           {COMMUNITY_TYPES.map((meta) => (
             <div key={meta.type} className="flex flex-col rounded-3xl p-4" style={{ background: '#fffdf8', border: `1px solid ${LINE}` }}>

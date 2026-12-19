@@ -28,7 +28,6 @@ import { assessListingRisk } from '../lib/listingRisk';
 import { AUTH_FAILURE_ACTION_LABELS, AUTH_FAILURE_REASON_LABELS, type AuthFailureAction, type AuthFailureReason } from '../lib/authFailureLog';
 import { SITE_ERROR_REASON_LABELS, SITE_ERROR_SOURCE_LABELS, type SiteErrorReason, type SiteErrorSource } from '../lib/siteErrorLog';
 import { AUDIT_ACTION_LABELS, deltaLabel, growthSeries, todayYesterdayBounds, toggleSelection } from '../lib/adminOverview';
-import { adminFeedbackFirstName, groupAdminFeedback, isBugFeedback, pendingAdminFeedbackGroupCount, type AdminFeedbackGroup, type AdminFeedbackItem } from '../lib/adminFeedback';
 
 type Tab = 'stats' | 'auditlog' | 'authfailures' | 'siteerrors' | 'users' | 'listings' | 'auctions' | 'jobs' | 'seekers' | 'reports' | 'scam' | 'producers' | 'businesses' | 'moderation' | 'bugreports' | 'feedback' | 'developer';
 
@@ -360,8 +359,7 @@ type ProducerAdmin = {
   profile: Pick<Profile, 'id' | 'username' | 'full_name'> | null;
 };
 type FeedbackAdmin = {
-  id: string; user_id?: string | null; category: string | null; type: string | null;
-  title?: string | null; message: string;
+  id: string; category: string | null; type: string | null; message: string;
   status: string; page_url: string | null; page_path: string | null; created_at: string;
   votes?: number | null; merged_into_id?: string | null;
 };
@@ -408,6 +406,7 @@ export default function AdminPage() {
   const [businesses, setBusinesses] = useState<(LocalBusiness & { owner?: Pick<Profile, 'id' | 'username' | 'full_name'> | null })[]>([]);
   const [businessApps, setBusinessApps] = useState<(LocalBusinessApplication & { applicant?: Pick<Profile, 'id' | 'username' | 'full_name'> | null })[]>([]);
   const [pendingListings, setPendingListings] = useState<Listing[]>([]);
+  const [pendingUrgency, setPendingUrgency] = useState<Listing[]>([]);
   const [pendingJobs, setPendingJobs] = useState<JobAdmin[]>([]);
   const [pendingSeekers, setPendingSeekers] = useState<SeekerAdmin[]>([]);
   const [bugReports, setBugReports] = useState<BugReport[]>([]);
@@ -891,29 +890,6 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
     setActionLoading(null);
   }
 
-  async function setAdminFeedbackGroupStatus(group: AdminFeedbackGroup, canonical: string, exactFeedbackStatus?: string) {
-    if (!requireAdmin()) return;
-    const feedbackStatus = exactFeedbackStatus || { pending: 'new', progress: 'reviewed', done: 'done', closed: 'rejected' }[canonical];
-    const bugStatus = { pending: 'open', progress: 'in_progress', done: 'resolved', closed: 'closed' }[canonical] as BugReport['status'] | undefined;
-    for (const item of group.items) {
-      if (item.source === 'feedback' && feedbackStatus) {
-        const rpc = await supabase.rpc('admin_set_feedback_status', { p_feedback_id: item.id, p_status: feedbackStatus });
-        let error: AdminErrorLike = rpc.error;
-        if (rpc.error && isMissingRpc(rpc.error)) {
-          const direct = await supabase.from('feedback').update({ status: feedbackStatus }).eq('id', item.id).select('id');
-          error = direct.error ?? (direct.data?.length ? null : { message: 'A frissítés egyetlen sort sem érintett.' });
-        }
-        if (error) { showToast('error', 'Állapot módosítása sikertelen', describeAdminError(error, 'A bejegyzés állapota nem változott.')); return; }
-        setFeedbackItems((prev) => prev.map((f) => f.id === item.id ? { ...f, status: feedbackStatus } : f));
-      } else if (item.source === 'bug_report' && bugStatus) {
-        const { data: updated, error } = await supabase.from('bug_reports').update({ status: bugStatus }).eq('id', item.id).select('id');
-        if (error || !updated?.length) { showToast('error', 'Állapot módosítása sikertelen', 'A hibajelentés állapota nem változott.'); return; }
-        setBugReports((prev) => prev.map((r) => r.id === item.id ? { ...r, status: bugStatus } : r));
-      }
-    }
-    showToast('success', group.count > 1 ? `${group.count} azonos bejegyzés állapota frissítve` : 'Állapot frissítve');
-  }
-
   function deleteBugReport(reportId: string) {
     if (!requireAdmin()) return;
     setPendingConfirm({ title: 'Megerősítés', description: 'Biztosan törlöd ezt a hibajelentést?', confirmLabel: 'Igen, folytatom', danger: true, onConfirm: () => performDeleteBugReport(reportId) });
@@ -933,6 +909,11 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
       `${PUBLIC_LISTING_COLUMNS}, seller:profiles(id, username, full_name, created_at, verified, total_sales, total_reviews, is_banned)`,
       `${PUBLIC_LISTING_COLUMNS}, seller:profiles(id, username, full_name)`, PUBLIC_LISTING_COLUMNS);
     setPendingListings((listingRes.data || []) as unknown as Listing[]);
+    const urgencyRes = await supabase.from('listings')
+      .select(`${PUBLIC_LISTING_COLUMNS},help_urgency_requested,help_urgency_status, seller:profiles(id, username, full_name)`)
+      .eq('listing_type', 'help').eq('help_urgency_status', 'pending').eq('status', 'active')
+      .order('created_at', { ascending: false }).limit(200);
+    setPendingUrgency(urgencyRes.error ? [] : ((urgencyRes.data || []) as unknown as Listing[]));
     const [jobRes, seekerRes] = await Promise.all([
       runResilient((select) => supabase.from('jobs').select(select).eq('moderation_status', 'pending').order('created_at', { ascending: false }).limit(200),
         `${jobColumns(true)}, poster:profiles(id, username, full_name)`, jobColumns(false), MINIMAL_JOB_COLUMNS),
@@ -1054,6 +1035,20 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
     }
     showToast('success', status === 'active' ? 'Hirdetés jóváhagyva' : status === 'rejected' ? 'Hirdetés elutasítva' : 'Hirdetés elrejtve');
     await Promise.all([loadPendingModeration(), ...(isAdmin ? [loadListings()] : [])]);
+  }
+  async function moderateHelpUrgency(id: string, approve: boolean) {
+    if (!requireModerator()) return;
+    setActionLoading(id);
+    const { data, error } = await supabase.rpc('admin_set_help_urgency', {
+      p_listing_id: id, p_approve: approve,
+    });
+    setActionLoading(null);
+    if (error || !data) {
+      showToast('error', 'Sürgősség elbírálása sikertelen', describeAdminError(error, 'Az állapot nem módosult.'));
+      return;
+    }
+    showToast('success', approve ? 'Sürgős segítség jóváhagyva' : 'Sürgősségi kérelem elutasítva');
+    await loadPendingModeration();
   }
   async function moderateJob(id: string, status: 'active' | 'rejected') {
     if (!requireModerator()) return;
@@ -1391,49 +1386,6 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
   const siteErrorsToday = siteErrors.filter((f) => new Date(f.created_at).toDateString() === new Date().toDateString()).length;
   const siteErrorsWeek = siteErrors.filter((f) => Date.now() - new Date(f.created_at).getTime() < 7 * 24 * 3600 * 1000).length;
 
-  // Egy forrás, egy számolás: a feedback tábla „bug” bejegyzései a
-  // Hibajelentések fülön élnek, nem duplán a Visszajelzéseknél is.
-  const senderNameFor = (userId: string | null | undefined, fallbackName?: string | null, fallbackUsername?: string | null) => {
-    const sender = userId ? users.find((u) => u.id === userId) : undefined;
-    return adminFeedbackFirstName(sender?.full_name || fallbackName, sender?.username || fallbackUsername);
-  };
-  const feedbackBugItems: AdminFeedbackItem[] = feedbackItems
-    .filter((f) => isBugFeedback(f.category, f.type))
-    .map((f) => ({
-      source: 'feedback', id: f.id, category: 'bug', title: f.title || 'Hibajelentés',
-      message: f.message, status: f.status, createdAt: f.created_at,
-      senderId: f.user_id ?? null, senderName: senderNameFor(f.user_id),
-      page: f.page_path || f.page_url, votes: f.votes, mergedIntoId: f.merged_into_id,
-    }));
-  const bugReportItems: AdminFeedbackItem[] = bugReports.map((r) => ({
-    source: 'bug_report', id: r.id, category: 'bug', title: r.title,
-    message: r.description || r.steps_to_reproduce || '', status: r.status,
-    createdAt: r.created_at, senderId: r.reporter_id ?? null,
-    senderName: senderNameFor(r.reporter_id, r.reporter?.full_name, r.reporter?.username),
-    page: null,
-  }));
-  const unifiedBugItems = [...bugReportItems, ...feedbackBugItems];
-  const groupedBugReports = groupAdminFeedback(unifiedBugItems);
-  const pendingBugReportGroups = pendingAdminFeedbackGroupCount(groupedBugReports);
-  const feedbackOtherItems: AdminFeedbackItem[] = feedbackItems
-    .filter((f) => !isBugFeedback(f.category, f.type))
-    .map((f) => ({
-      source: 'feedback', id: f.id, category: f.category || f.type || 'idea',
-      title: f.title || '', message: f.message, status: f.status,
-      createdAt: f.created_at, senderId: f.user_id ?? null,
-      senderName: senderNameFor(f.user_id), page: f.page_path || f.page_url,
-      votes: f.votes, mergedIntoId: f.merged_into_id,
-    }));
-  const groupedFeedback = groupAdminFeedback(feedbackOtherItems);
-  const pendingFeedbackGroups = pendingAdminFeedbackGroupCount(
-    groupedFeedback.filter((g) => !g.item.mergedIntoId),
-  );
-  const matchesAdminFeedbackSearch = (group: AdminFeedbackGroup) => {
-    const q = search.trim().toLowerCase();
-    return !q || [group.item.title, group.item.message, group.item.senderName, group.item.page || '']
-      .some((value) => value.toLowerCase().includes(q));
-  };
-
   const tabs: { id: Tab; label: string; icon: React.ElementType; badge?: number }[] = [
     { id: 'stats', label: 'Áttekintés', icon: BarChart3 },
     { id: 'auditlog', label: 'Moderátor napló', icon: ScrollText },
@@ -1448,9 +1400,9 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
     { id: 'scam', label: 'Csalásfigyelő', icon: ShieldAlert, badge: pendingListings.length || undefined },
     { id: 'producers', label: 'Termelők', icon: Leaf, badge: pendingProducerApps.length || undefined },
     { id: 'businesses', label: 'Helyi vállalkozások', icon: Building2, badge: pendingBusinessApps.length || undefined },
-    { id: 'moderation', label: 'Moderáció', icon: ShieldCheck, badge: (pendingListings.length + pendingJobs.length + pendingSeekers.length) || undefined },
-    { id: 'bugreports', label: 'Hibajelentések', icon: Bug, badge: pendingBugReportGroups || undefined },
-    { id: 'feedback', label: 'Visszajelzések / Ötletfal', icon: MessageCircle, badge: pendingFeedbackGroups || undefined },
+    { id: 'moderation', label: 'Moderáció', icon: ShieldCheck, badge: (pendingListings.length + pendingJobs.length + pendingSeekers.length + pendingUrgency.length) || undefined },
+    { id: 'bugreports', label: 'Hibajelentések', icon: Bug, badge: bugReports.length + feedbackItems.filter((f) => (f.category || f.type) === 'bug').length || undefined },
+    { id: 'feedback', label: 'Visszajelzések / Ötletfal', icon: MessageCircle, badge: feedbackItems.length || undefined },
     ...(isDeveloper ? [{ id: 'developer' as const, label: 'Weboldal szerkesztő', icon: Code2 }] : []),
   ];
 
@@ -1540,19 +1492,13 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
               <Bug className="w-3.5 h-3.5" />{siteErrorsToday} oldalhiba ma
             </button>
           )}
-          {pendingBugReportGroups > 0 && (
-            <button aria-label={`Új hibajelentések: ${pendingBugReportGroups}`} onClick={() => { setTab('bugreports'); setSearch(''); }}
+          {bugReports.length > 0 && (
+            <button aria-label={`Hibajelentések: ${bugReports.length}`} onClick={() => { setTab('bugreports'); setSearch(''); }}
               className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/15 transition-colors">
-              <Bug className="w-3.5 h-3.5" />{pendingBugReportGroups} új hiba
+              <Bug className="w-3.5 h-3.5" />{bugReports.length} hiba
             </button>
           )}
-          {pendingFeedbackGroups > 0 && (
-            <button aria-label={`Új visszajelzések: ${pendingFeedbackGroups}`} onClick={() => { setTab('feedback'); setSearch(''); }}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/15 transition-colors">
-              <MessageCircle className="w-3.5 h-3.5" />{pendingFeedbackGroups} új visszajelzés
-            </button>
-          )}
-          {pendingReports.length === 0 && pendingListings.length === 0 && pendingProducerApps.length === 0 && pendingBusinessApps.length === 0 && pendingJobs.length === 0 && pendingSeekers.length === 0 && pendingBugReportGroups === 0 && pendingFeedbackGroups === 0 && authFailuresToday === 0 && siteErrorsToday === 0 && (
+          {pendingReports.length === 0 && pendingListings.length === 0 && pendingProducerApps.length === 0 && pendingBusinessApps.length === 0 && pendingJobs.length === 0 && pendingSeekers.length === 0 && bugReports.length === 0 && authFailuresToday === 0 && siteErrorsToday === 0 && (
             <span className="text-xs font-semibold text-[#6b5f52]">Minden rendben, nincs függő teendő.</span>
           )}
         </div>
@@ -1578,7 +1524,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
               {t.label}
               {t.badge ? (
                 <span className="ml-0.5 bg-[#7a1f2b] text-white text-[9px] min-w-[16px] h-4 px-1 rounded-full font-bold flex items-center justify-center flex-shrink-0">
-                  {t.badge}
+                  {t.badge > 9 ? '9+' : t.badge}
                 </span>
               ) : null}
             </button>
@@ -2541,6 +2487,36 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                   </div>
                 )}
               </div>
+              {/* Sürgős segítség kérelmek */ }
+              <div>
+                <h3 className="text-sm font-bold text-[#211d1a] mb-3 flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-[#7a1f2b]" />
+                  Sürgős segítség kérelmek
+                  {pendingUrgency.length > 0 && (
+                    <span className="px-2 py-0.5 rounded-full bg-[#7a1f2b]/15 text-[#7a1f2b] text-xs font-bold border border-[#7a1f2b]/20">{pendingUrgency.length}</span>
+                  )}
+                </h3>
+                {pendingUrgency.length === 0 ? (
+                  <div className="glass-bubble rounded-2xl p-8 text-center text-[#6b5f52] text-sm">Nincs elbírálásra váró sürgősségi kérelem</div>
+                ) : (
+                  <div className="space-y-3">
+                    {pendingUrgency.map((l) => (
+                      <div key={l.id} className="glass-bubble rounded-2xl p-4 flex flex-wrap items-start gap-4">
+                        <div className="flex-1 min-w-[220px]">
+                          <p className="font-semibold text-[#211d1a] text-sm">{l.title}</p>
+                          <p className="text-xs text-[#6b5f52] mt-0.5">{l.seller?.full_name || l.seller?.username || '—'} · {l.settlement || l.location} · {formatRelativeTime(l.created_at)}</p>
+                          <p className="text-xs text-[#6b5f52] mt-1 line-clamp-2">{l.description}</p>
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          <button onClick={() => navigate(`/listing/${l.id}`)} className="min-h-[44px] px-2.5 glass-pill rounded-lg text-xs text-[#6b5f52]">Megnyitás</button>
+                          <button disabled={actionLoading === l.id} onClick={() => moderateHelpUrgency(l.id, true)} className="min-h-[44px] px-2.5 rounded-lg bg-[#7a1f2b] text-white text-xs font-bold disabled:opacity-50">Sürgősnek jóváhagy</button>
+                          <button disabled={actionLoading === l.id} onClick={() => moderateHelpUrgency(l.id, false)} className="min-h-[44px] px-2.5 glass-pill rounded-lg text-xs text-[#7a1f2b] disabled:opacity-50">Elutasít</button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
               {/* Pending jobs */}
               <div>
                 <h3 className="text-sm font-bold text-[#211d1a] mb-3 flex items-center gap-2">
@@ -2651,36 +2627,54 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
           {/* ── BUG REPORTS TAB ───────────────────────────────────────────── */}
           {tab === 'bugreports' && (
             <div className="space-y-4">
+              {/* Filter bar */}
               <div className="glass rounded-2xl px-4 py-3 flex items-center gap-3">
                 <Search className="w-4 h-4 text-[#6b5f52] flex-shrink-0" />
                 <input type="text" value={search} onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Keresés szöveg, küldő vagy oldal alapján…"
+                  placeholder="Keresés cím alapján…"
                   className="flex-1 bg-transparent text-[#211d1a] placeholder-[#6b5f52] focus:outline-none text-sm" />
-                <span className="text-xs text-[#6b5f52] flex-shrink-0">{groupedBugReports.length} csoport · {unifiedBugItems.length} bejegyzés · {pendingBugReportGroups} új</span>
+                <span className="text-xs text-[#6b5f52] flex-shrink-0">{bugReports.length} db</span>
               </div>
-              {feedbackError && <div role="alert" className="rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-4 text-sm text-[#7a1f2b]">{feedbackError}</div>}
-              {groupedBugReports.filter(matchesAdminFeedbackSearch).map((group) => (
-                <div key={group.key} className="glass rounded-2xl p-4 space-y-2">
-                  <div className="flex flex-wrap items-center gap-2 text-xs">
-                    <span className="rounded-full bg-[#7a1f2b]/10 px-2 py-1 font-bold text-[#7a1f2b]">Hiba</span>
-                    <span className="font-bold text-[#211d1a]">{group.item.senderName}</span>
-                    <span className="text-[#6b5f52]">{new Date(group.lastAt).toLocaleString('hu-HU')} · {formatRelativeTime(group.lastAt)}{group.item.page ? ` • ${group.item.page}` : ''}</span>
-                    {group.count > 1 && <span className="rounded-full border border-[#e3d5bd] bg-[#f7f1e7] px-2 py-1 font-bold text-[#6b5f52]">{group.count} azonos bejegyzés csoportban · első: {new Date(group.firstAt).toLocaleString('hu-HU')}</span>}
+
+              {/* Open reports */}
+              {['open', 'in_progress', 'resolved', 'closed', 'duplicate'].map((status) => {
+                const items = bugReports.filter((r) =>
+                  r.status === status &&
+                  (!search || r.title.toLowerCase().includes(search.toLowerCase()) || r.description?.toLowerCase().includes(search.toLowerCase()))
+                );
+                if (items.length === 0) return null;
+
+                const statusMeta: Record<string, { label: string; color: string; dot: string }> = {
+                  open:        { label: 'Nyitott',      color: 'text-[#7a1f2b]', dot: 'bg-[#7a1f2b]' },
+                  in_progress: { label: 'Folyamatban',  color: 'text-[#7a1f2b]',   dot: 'bg-[#7a1f2b]' },
+                  resolved:    { label: 'Megoldva',     color: 'text-[#7a1f2b]', dot: 'bg-[#7a1f2b]' },
+                  closed:      { label: 'Lezárva',      color: 'text-[#6b5f52]',  dot: 'bg-[#6b5f52]' },
+                  duplicate:   { label: 'Duplikált',    color: 'text-[#6b5f52]',  dot: 'bg-[#6b5f52]' },
+                };
+                const sm = statusMeta[status];
+
+                return (
+                  <div key={status}>
+                    <div className="flex items-center gap-2 mb-2">
+                      <span className={`w-2 h-2 rounded-full ${sm.dot}`} />
+                      <h3 className={`text-xs font-semibold uppercase tracking-wider ${sm.color}`}>{sm.label} ({items.length})</h3>
+                    </div>
+                    <div className="space-y-2">
+                      {items.map((r) => (
+                        <BugReportAdminCard
+                          key={r.id}
+                          report={r}
+                          actionLoading={actionLoading}
+                          onUpdate={updateBugReport}
+                          onDelete={deleteBugReport}
+                        />
+                      ))}
+                    </div>
                   </div>
-                  {group.item.title && group.item.title !== 'Hibajelentés' && <p className="text-sm font-semibold text-[#211d1a]">{group.item.title}</p>}
-                  <p className="text-sm text-[#211d1a] whitespace-pre-wrap">{group.item.message}</p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {[['pending','Új'],['progress','Folyamatban'],['done','Megoldva'],['closed','Elutasítva / lezárva']].map(([value,label]) => {
-                      const active = (value === 'pending' && ['new','pending','open'].includes(group.item.status))
-                        || (value === 'progress' && ['reviewed','reviewing','in_progress','planned'].includes(group.item.status))
-                        || (value === 'done' && ['done','resolved'].includes(group.item.status))
-                        || (value === 'closed' && ['rejected','closed','duplicate'].includes(group.item.status));
-                      return <button key={value} type="button" aria-pressed={active} onClick={() => setAdminFeedbackGroupStatus(group, value)} className={active ? 'min-h-[36px] rounded-full bg-[#7a1f2b] px-3 py-1.5 text-xs font-bold text-white' : 'glass-pill min-h-[36px] rounded-full px-3 py-1.5 text-xs text-[#6b5f52]'}>{label}</button>;
-                    })}
-                  </div>
-                </div>
-              ))}
-              {groupedBugReports.filter(matchesAdminFeedbackSearch).length === 0 && (
+                );
+              })}
+
+              {bugReports.filter((r) => !search || r.title.toLowerCase().includes(search.toLowerCase())).length === 0 && (
                 <div className="glass rounded-2xl p-12 text-center">
                   <Bug className="w-10 h-10 text-[#6b5f52] mx-auto mb-3" />
                   <p className="text-[#6b5f52]">Nincs hibajelentés</p>
@@ -2691,32 +2685,21 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
 
           {tab === 'feedback' && (
             <div className="space-y-3">
-              <div className="glass rounded-2xl px-4 py-3 flex items-center gap-3">
-                <Search className="w-4 h-4 text-[#6b5f52] flex-shrink-0" />
-                <input type="text" value={search} onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Keresés szöveg, küldő vagy oldal alapján…"
-                  className="flex-1 bg-transparent text-[#211d1a] placeholder-[#6b5f52] focus:outline-none text-sm" />
-                <span className="text-xs text-[#6b5f52] flex-shrink-0">{groupedFeedback.length} csoport · {feedbackOtherItems.length} bejegyzés · {pendingFeedbackGroups} új</span>
-              </div>
               {feedbackError && <div role="alert" className="flex flex-wrap items-center gap-3 rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-4 text-sm text-[#7a1f2b]"><span className="flex-1">{feedbackError}</span><button type="button" onClick={loadFeedback} className="rounded-full bg-[#7a1f2b] px-4 py-2 font-bold text-white">Újrapróbálom</button></div>}
-              {!feedbackError && groupedFeedback.length === 0 && <div className="glass rounded-2xl p-12 text-center"><p className="text-[#6b5f52]">Még nincs visszajelzés</p></div>}
-              {groupedFeedback.filter(matchesAdminFeedbackSearch).map((group) => {
-                const f = feedbackItems.find((item) => item.id === group.item.id);
-                return (
-                <div key={group.key} className="glass rounded-2xl p-4 space-y-2">
+              {!feedbackError && feedbackItems.length === 0 && <div className="glass rounded-2xl p-12 text-center"><p className="text-[#6b5f52]">Még nincs visszajelzés</p></div>}
+              {feedbackItems.map((f) => (
+                <div key={f.id} className="glass rounded-2xl p-4 space-y-2">
                   <div className="flex flex-wrap items-center gap-2 text-xs">
-                    <span className="rounded-full bg-[#7a1f2b]/10 px-2 py-1 font-bold text-[#7a1f2b]">{{ idea: 'Ötlet', question: 'Kérdés' }[group.item.category] || group.item.category}</span>
-                    <span className="font-bold text-[#211d1a]">{group.item.senderName}</span>
-                    <span className="text-[#6b5f52]">{new Date(group.lastAt).toLocaleString('hu-HU')} · {formatRelativeTime(group.lastAt)}{group.item.page ? ` • ${group.item.page}` : ''}{group.item.category === 'idea' ? ` • ${group.item.votes ?? 0} szavazat` : ''}{group.item.mergedIntoId ? ' • összevonva' : ''}</span>
-                    {group.count > 1 && <span className="rounded-full border border-[#e3d5bd] bg-[#f7f1e7] px-2 py-1 font-bold text-[#6b5f52]">{group.count} azonos bejegyzés csoportban · első: {new Date(group.firstAt).toLocaleString('hu-HU')}</span>}
+                    <span className="rounded-full bg-[#7a1f2b]/10 px-2 py-1 font-bold text-[#7a1f2b]">{{ bug: 'Hiba', idea: 'Ötlet', question: 'Kérdés' }[(f.category || f.type) as string] || f.category || f.type}</span>
+                    <span className="text-[#6b5f52]">{formatRelativeTime(f.created_at)}{(f.page_url || f.page_path) ? ` • ${f.page_url || f.page_path}` : ''}{(f.category || f.type) === 'idea' ? ` • ${f.votes ?? 0} szavazat` : ''}{f.merged_into_id ? ' • összevonva' : ''}</span>
                   </div>
-                  <p className="text-sm text-[#211d1a] whitespace-pre-wrap">{group.item.message}</p>
+                  <p className="text-sm text-[#211d1a]">{f.message}</p>
                   <div className="flex flex-wrap gap-1.5">
                     {[['new','Új'],['reviewed','Vizsgáljuk'],['planned','Tervezve'],['done','Megvalósult'],['rejected','Elutasítva']].map(([value,label]) => (
-                      <button key={value} type="button" aria-pressed={group.item.status === value} onClick={() => setAdminFeedbackGroupStatus(group, value === 'new' ? 'pending' : value === 'done' ? 'done' : value === 'rejected' ? 'closed' : 'progress', value)} className={group.item.status === value ? 'min-h-[36px] rounded-full bg-[#7a1f2b] px-3 py-1.5 text-xs font-bold text-white' : 'glass-pill min-h-[36px] rounded-full px-3 py-1.5 text-xs text-[#6b5f52]'}>{label}</button>
+                      <button key={value} type="button" aria-pressed={f.status === value} onClick={() => setFeedbackStatus(f.id, value)} className={f.status === value ? 'rounded-full bg-[#7a1f2b] px-3 py-1.5 text-xs font-bold text-white' : 'glass-pill rounded-full px-3 py-1.5 text-xs text-[#6b5f52]'}>{label}</button>
                     ))}
                   </div>
-                  {f && group.item.category === 'idea' && !group.item.mergedIntoId && group.count === 1 && (
+                  {(f.category || f.type) === 'idea' && !f.merged_into_id && (
                     <div className="flex flex-wrap items-center gap-2 pt-1">
                       <label className="text-xs font-bold text-[#6b5f52]" htmlFor={`merge-${f.id}`}>Duplikátum összevonása ebbe:</label>
                       <select id={`merge-${f.id}`} value={ideaMergeTargets[f.id] ?? ''}
@@ -2730,8 +2713,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                     </div>
                   )}
                 </div>
-                );
-              })}
+              ))}
             </div>
           )}
 

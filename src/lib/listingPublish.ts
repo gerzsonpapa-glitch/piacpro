@@ -26,6 +26,10 @@ export interface ListingPublishInput {
   negotiable: boolean;
   deliveryOptions: string[];
   listingType: string;
+  eventStartsAt?: string | null;
+  eventEndsAt?: string | null;
+  eventPlace?: string | null;
+  helpUrgencyRequested?: boolean;
   /** Automatikus figyelő döntése: 'pending' = moderálásig nem nyilvános. */
   moderationStatus?: 'active' | 'pending';
 }
@@ -41,6 +45,7 @@ const OPTIONAL_COLUMNS = new Set([
   'settlement', 'lat', 'lng', 'latitude', 'longitude', 'status',
   'moderation_status', 'currency', 'condition', 'phone', 'contact_email',
   'video_url', 'negotiable', 'delivery_options', 'listing_type',
+  'event_starts_at', 'event_ends_at', 'event_place', 'help_urgency_requested',
 ]);
 
 const NOT_NULL_DEFAULTS: Record<string, unknown> = {
@@ -147,8 +152,18 @@ function basePayload(input: ListingPublishInput): Payload {
  */
 export function listingPayloadVariants(input: ListingPublishInput): Payload[] {
   const base = basePayload(input);
+  const communityFields: Payload = {};
+  if (input.listingType === 'event') {
+    communityFields.event_starts_at = input.eventStartsAt || null;
+    communityFields.event_ends_at = input.eventEndsAt || null;
+    communityFields.event_place = input.eventPlace?.trim() || null;
+  }
+  if (input.listingType === 'help') {
+    communityFields.help_urgency_requested = input.helpUrgencyRequested === true;
+  }
   const withCoords = {
     ...base,
+    ...communityFields,
     settlement: input.settlement,
     lat: input.lat,
     lng: input.lng,
@@ -242,8 +257,10 @@ export function describeListingPublishError(error: ListingPublishError): string 
 export async function publishListing(
   input: ListingPublishInput,
   client: InsertClient = supabase as unknown as InsertClient,
-): Promise<{ id: string; error: ListingPublishError | null }> {
+): Promise<{ id: string; error: ListingPublishError | null; droppedCommunityFields?: boolean }> {
   let lastError: ListingPublishError | null = null;
+  let droppedCommunityFields = false;
+  const communityColumns = new Set(['event_starts_at', 'event_ends_at', 'event_place', 'help_urgency_requested']);
   for (const variant of listingPayloadVariants(input)) {
     const payload: Payload = { ...variant };
     // Egy változaton belül séma-/NOT NULL hibánál mezőnként alkalmazkodunk.
@@ -256,13 +273,14 @@ export async function publishListing(
           message: thrown instanceof Error ? thrown.message : 'network error',
         };
       }
-      if (!error) return { id: input.id, error: null };
-      if (error.code === '23505') return { id: input.id, error: null };
+      if (!error) return { id: input.id, error: null, droppedCommunityFields };
+      if (error.code === '23505') return { id: input.id, error: null, droppedCommunityFields };
       lastError = error;
       const column = errorColumn(error);
       if (isSchemaError(error) && column && column in payload && OPTIONAL_COLUMNS.has(column)) {
         // Visszatartott hirdetést nem teszünk közzé moderációs mező nélkül.
         if (column === 'moderation_status' && input.moderationStatus === 'pending') return { id: input.id, error };
+        if (communityColumns.has(column)) droppedCommunityFields = true;
         delete payload[column];
         continue;
       }
@@ -283,6 +301,7 @@ export async function publishListing(
         }
         if (column && OPTIONAL_COLUMNS.has(column) && column in payload) {
           if (column === 'moderation_status' && input.moderationStatus === 'pending') return { id: input.id, error };
+          if (communityColumns.has(column)) droppedCommunityFields = true;
           delete payload[column];
           continue;
         }

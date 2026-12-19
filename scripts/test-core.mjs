@@ -3101,28 +3101,49 @@ check('álláskereső: készségek, kezdés, utazás, siker, csak keresztnév/te
 });
 console.log(`\n${passed} teszt rendben (álláskereső csomaggal).`);
 
-const adminFeedbackLib = await loadTs('src/lib/adminFeedback.ts');
-check('admin hibajelentés: egységes lista, pontos új jelvény, duplikátum csoport', () => {
-  const items = [
-    { source: 'feedback', id: '1', category: 'bug', title: 'Hibajelentés', message: 'Teszt hiba!', status: 'new', createdAt: '2026-12-19T10:00:00Z', senderId: 'u1', senderName: 'Gergely', page: '/admin' },
-    { source: 'feedback', id: '2', category: 'bug', title: 'Hibajelentés', message: 'teszt hiba', status: 'new', createdAt: '2026-12-19T11:00:00Z', senderId: 'u1', senderName: 'Gergely', page: '/admin' },
-    { source: 'bug_report', id: '3', category: 'bug', title: 'Másik', message: 'Másik hiba', status: 'resolved', createdAt: '2026-12-19T09:00:00Z', senderId: 'u2', senderName: 'Kata', page: null },
-  ];
-  const groups = adminFeedbackLib.groupAdminFeedback(items);
-  assert.equal(groups.length, 2);
-  assert.equal(groups[0].count, 2, 'azonos tesztbejegyzés csoportban, adat nem törlődik');
-  assert.equal(adminFeedbackLib.pendingAdminFeedbackGroupCount(groups), 1, 'jelvény csak új csoportot számol');
-  assert.equal(adminFeedbackLib.isBugFeedback('bug'), true);
-  assert.equal(adminFeedbackLib.isBugFeedback('idea'), false);
-  assert.equal(adminFeedbackLib.adminFeedbackFirstName('Vörös Gergely'), 'Gergely');
-  const page = readFileSync(join(root, 'src/pages/AdminPage.tsx'), 'utf8');
-  for (const need of ['unifiedBugItems', 'groupedBugReports', 'pendingBugReportGroups',
-    'pendingFeedbackGroups', 'azonos bejegyzés csoportban', 'group.item.senderName',
-    'setAdminFeedbackGroupStatus'])
-    assert.ok(page.includes(need), need);
-  assert.ok(!page.includes("t.badge > 9 ? '9+'"), 'jelvény pontos szám, nem 9+');
-  assert.ok(!page.includes('badge: feedbackItems.length'), 'visszajelzés jelvény nem össz darabszám');
-  assert.ok(!page.includes("feedbackItems.filter((f) => (f.category || f.type) === 'bug').length || undefined"),
-    'hibajelentés jelvény nem össz darabszám');
+const communityLib = await loadTs('src/lib/community.ts');
+check('közösség: zárás, esemény, sürgősség és főoldali sorrend', () => {
+  assert.equal(communityLib.communityCloseAction('free').button, 'Elvitték');
+  assert.equal(communityLib.communityCloseAction('lost').button, 'Megkerült');
+  assert.equal(communityLib.communityResolutionLabel({
+    listing_type: 'help', status: 'ended', community_resolution: 'resolved',
+  }), 'Megoldódott');
+  assert.equal(communityLib.isApprovedUrgentHelp({
+    listing_type: 'help', help_urgency_status: 'pending',
+  }), false);
+  assert.equal(communityLib.isApprovedUrgentHelp({
+    listing_type: 'help', help_urgency_status: 'approved',
+  }), true);
+  const future = new Date(Date.now() + 86400000).toISOString().slice(0, 16);
+  assert.equal(communityLib.validateEventFields(future, '', 'Művelődési ház'), null);
+  assert.ok(communityLib.validateEventFields('', '', '').includes('kezdési'));
+  const sorted = communityLib.sortCommunityHome([
+    { listing_type: 'free', status: 'active', created_at: '2026-12-19T10:00:00Z' },
+    { listing_type: 'help', status: 'active', help_urgency_status: 'approved', created_at: '2026-12-19T09:00:00Z' },
+    { listing_type: 'lost', status: 'ended', community_resolution: 'found', created_at: '2026-12-19T11:00:00Z' },
+  ]);
+  assert.equal(sorted[0].listing_type, 'help');
+  assert.equal(sorted[2].listing_type, 'lost');
+  const home = readFileSync(join(root, 'src/pages/home/HomePageClean.tsx'), 'utf8');
+  for (const need of ['Közösség a környéken', 'communityListings', 'sortCommunityHome'])
+    assert.ok(home.includes(need), need);
+  const detail = readFileSync(join(root, 'src/pages/ListingDetailPage.tsx'), 'utf8');
+  for (const need of ['close_community_listing', 'toggle_event_attendance',
+    'get_event_attendance', 'Ott leszek', 'communityCloseAction', 'priceHistory'])
+    assert.ok(detail.includes(need), need);
+  const create = readFileSync(join(root, 'src/pages/CreateListingPage.tsx'), 'utf8');
+  for (const need of ['eventStartsAt', 'eventPlace', 'helpUrgencyRequested',
+    'Sürgős segítség jelölést kérek', 'validateEventFields'])
+    assert.ok(create.includes(need), need);
+  const admin = readFileSync(join(root, 'src/pages/AdminPage.tsx'), 'utf8');
+  for (const need of ['pendingUrgency', 'admin_set_help_urgency', 'Sürgős segítség kérelmek'])
+    assert.ok(admin.includes(need), need);
+  const sql = readFileSync(join(root, 'supabase/migrations/20261219280000_community_package.sql'), 'utf8');
+  for (const need of ['community_resolution', 'event_attendees', 'close_community_listing',
+    'toggle_event_attendance', 'admin_set_help_urgency', 'notify_nearby_lost_listing',
+    'lost-nearby:', 'piacpro_settlement_coords', 'community_package'])
+    assert.ok(sql.includes(need), need);
+  assert.ok(sql.includes("interval '7 days'"), 'sürgősség heti korlát');
+  assert.ok(sql.includes('<= 25'), 'elveszett-talált 25 km');
 });
-console.log(`\n${passed} teszt rendben (admin hibajelentés csomaggal).`);
+console.log(`\n${passed} teszt rendben (közösség csomaggal).`);

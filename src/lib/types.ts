@@ -240,6 +240,13 @@ export interface Listing {
   delivery_options: string[];
   sold_at: string | null;
   ended_at: string | null;
+  community_resolution?: 'taken' | 'swapped' | 'found' | 'resolved' | 'completed' | null;
+  community_resolved_at?: string | null;
+  event_starts_at?: string | null;
+  event_ends_at?: string | null;
+  event_place?: string | null;
+  help_urgency_requested?: boolean | null;
+  help_urgency_status?: 'none' | 'pending' | 'approved' | 'rejected' | null;
   created_at: string;
   updated_at: string;
   seller?: Profile;
