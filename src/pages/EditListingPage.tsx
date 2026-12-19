@@ -16,6 +16,7 @@ import { Upload, X, MapPin, Tag, FileText, Phone, Mail, Save, Truck, Package, Ha
 import PiacLogo from '../components/PiacLogo';
 import { assessListingRisk } from '../lib/listingRisk';
 import { canModerate } from '../lib/roles';
+import { runResilient, CORE_LISTING_DETAIL_COLUMNS, MINIMAL_LISTING_DETAIL_COLUMNS } from '../lib/resilientQuery';
 
 const DELIVERY_OPTIONS = [
   {
@@ -85,7 +86,10 @@ export default function EditListingPage() {
     if (!id) { setNotFound(true); setPageLoading(false); return; }
 
     Promise.all([
-      supabase.from('listings').select(PUBLIC_LISTING_COLUMNS).eq('id', id).maybeSingle(),
+      runResilient(
+        (select) => supabase.from('listings').select(select).eq('id', id).maybeSingle(),
+        PUBLIC_LISTING_COLUMNS, CORE_LISTING_DETAIL_COLUMNS, MINIMAL_LISTING_DETAIL_COLUMNS,
+      ) as Promise<{ data: Listing | null; error: { message?: string; code?: string } | null }>,
       fetchCategoriesResilient(),
       fetchListingContact(supabase, id),
     ]).then(([{ data: listingData, error: listingError }, { categories: catData, error: catError }, { contact, error: contactError }]) => {

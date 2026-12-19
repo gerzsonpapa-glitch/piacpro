@@ -9,6 +9,7 @@ import { useSEO } from '../lib/seo';
 import { openConversationWithMessage } from '../lib/conversations';
 import FlowInfoBar from '../components/navigation/FlowInfoBar';
 import Breadcrumb from '../components/navigation/Breadcrumb';
+import { runResilient, CORE_SHOP_COLUMNS, MINIMAL_SHOP_COLUMNS, CORE_SHOP_PRODUCT_COLUMNS } from '../lib/resilientQuery';
 import {
   Store, Search, MapPin, ShieldCheck, Mail, Phone, Globe, Tag, Package, Percent, Clock,
   ArrowLeft, ExternalLink, Star, Sparkles, Settings, X, ChevronLeft, ChevronRight, Save, Trash2,
@@ -586,22 +587,35 @@ export default function ShopDetailPage() {
 
   async function loadShop() {
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(slug);
-    let shopQuery = supabase.from('shops').select('*');
-    shopQuery = isUuid ? shopQuery.eq('id', slug) : shopQuery.eq('slug', slug);
-    const { data: shopData } = await shopQuery.maybeSingle();
+    const { data: shopRaw } = await runResilient((select) => {
+      let q = supabase.from('shops').select(select);
+      q = isUuid ? q.eq('id', slug) : q.eq('slug', slug);
+      return q.maybeSingle();
+    }, `${CORE_SHOP_COLUMNS},contact_email,contact_phone`, CORE_SHOP_COLUMNS, MINIMAL_SHOP_COLUMNS);
+    const shopData = shopRaw as unknown as Shop | null;
 
     if (!shopData) { setLoading(false); return; }
     setShop(shopData);
 
     const [pr, pm] = await Promise.all([
-      supabase.from('shop_products').select('*').eq('shop_id', shopData.id).eq('is_active', true)
-        .order('is_featured', { ascending: false }).order('created_at', { ascending: false }).limit(500),
-      supabase.from('shop_promotions').select('*').eq('shop_id', shopData.id).eq('is_active', true)
-        .order('created_at', { ascending: false }).limit(100),
+      runResilient((select, core, minimal) => {
+        let q = supabase.from('shop_products').select(select).eq('shop_id', shopData.id);
+        if (!minimal) q = q.eq('is_active', true);
+        if (!core && !minimal) q = q.order('is_featured', { ascending: false });
+        return q.order('created_at', { ascending: false }).limit(500);
+      }, CORE_SHOP_PRODUCT_COLUMNS, CORE_SHOP_PRODUCT_COLUMNS,
+      'id,shop_id,name,description,price,images,is_active,created_at'),
+      runResilient((select, _core, minimal) => {
+        let q = supabase.from('shop_promotions').select(select).eq('shop_id', shopData.id);
+        if (!minimal) q = q.eq('is_active', true);
+        return q.order('created_at', { ascending: false }).limit(100);
+      }, 'id,shop_id,title,description,discount_percent,valid_until,is_active,created_at',
+      'id,shop_id,title,description,discount_percent,valid_until,is_active,created_at',
+      'id,shop_id,title,created_at'),
     ]);
 
-    setProducts(pr.data ?? []);
-    setPromotions((pm.data ?? []).filter((p) =>
+    setProducts((pr.data ?? []) as unknown as ShopProduct[]);
+    setPromotions(((pm.data ?? []) as unknown as ShopPromotion[]).filter((p) =>
       !p.valid_until || new Date(p.valid_until).getTime() > Date.now()
     ));
     setLoading(false);

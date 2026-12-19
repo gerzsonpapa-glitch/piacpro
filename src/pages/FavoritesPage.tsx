@@ -9,6 +9,7 @@ import { useRouter } from '../lib/router';
 import { useSEO, SEO_PAGES } from '../lib/seo';
 import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
 import PiacLogo from '../components/PiacLogo';
+import { runResilient, CORE_LISTING_COLUMNS, CORE_PROFILE_COLUMNS, MINIMAL_LISTING_COLUMNS } from '../lib/resilientQuery';
 
 // Szerveroldali lapozás a favorites táblán: oldalanként PAGE_SIZE
 // mentés töltődik range()-dzsel, a hozzájuk tartozó hirdetésekkel.
@@ -134,7 +135,12 @@ export default function FavoritesPage() {
         setLoading(false); setLoadingMore(false);
         return;
       }
-      const { data: rows, error: listingError } = await supabase.from('listings').select(`${PUBLIC_LISTING_COLUMNS}, seller:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at)`).in('id', ids).neq('status','deleted');
+      const { data: rows, error: listingError } = await runResilient(
+        (select) => supabase.from('listings').select(select).in('id', ids).neq('status', 'deleted'),
+        `${PUBLIC_LISTING_COLUMNS}, seller:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at)`,
+        `${CORE_LISTING_COLUMNS}, seller:profiles(${CORE_PROFILE_COLUMNS})`,
+        MINIMAL_LISTING_COLUMNS,
+      );
       if (requestId !== requestRef.current) return;
       if (listingError) { setFailedOffset(offset); setError('A mentett hirdetések betöltése nem sikerült.'); setLoading(false); setLoadingMore(false); return; }
       const byId = new Map(((rows || []) as unknown as Listing[]).map((l) => [l.id, l]));

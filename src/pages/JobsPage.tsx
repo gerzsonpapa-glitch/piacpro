@@ -24,7 +24,7 @@ import { IMAGE_ACCEPT, validateImageFile } from '../lib/uploadValidation';
 import { prepareImageForUpload } from '../lib/imageUpload';
 import { appendUniqueById, hasMorePages, ilikeOrFilter, pageRange, remainingCount } from '../lib/pagination';
 import { JOB_POSTER_COLUMNS, SEEKER_USER_COLUMNS, jobColumns, seekerColumns } from '../lib/publicColumns';
-import { runResilient, badColumnFromError, CORE_JOB_COLUMNS, CORE_PROFILE_COLUMNS, MINIMAL_JOB_COLUMNS } from '../lib/resilientQuery';
+import { runResilient, badColumnFromError, CORE_JOB_COLUMNS, CORE_PROFILE_COLUMNS, MINIMAL_JOB_COLUMNS, CORE_SEEKER_COLUMNS, MINIMAL_SEEKER_COLUMNS } from '../lib/resilientQuery';
 import ShareButton from '../components/ShareButton';
 import { initialUrlParams, useUrlFilterSync } from '../lib/urlFilters';
 import { SEEKER_SKILL_OPTIONS, parseTagList, seekerAvailabilityLabel, seekerExpiryReminderDue, seekerFirstName, seekerSettlement, seekerSkillBadges } from '../lib/jobSeeker';
@@ -1408,15 +1408,16 @@ export default function JobsPage() {
 
     let cancelled = false;
     (async () => {
-      const { data, error } = await runWithModeration((withModeration) => {
-        let query = supabase
-          .from('jobs')
-          .select(`${jobColumns(Boolean(user), withModeration)}, poster:profiles(${JOB_POSTER_COLUMNS})`)
-          .eq('id', jobId)
-          .eq('status', 'active');
-        if (withModeration) query = query.eq('moderation_status', 'active');
-        return query.or(`expires_at.gt.${new Date().toISOString()},status.eq.found_job`).maybeSingle();
-      });
+      const { data, error } = await runResilient((select, core, minimal) => {
+        let query = supabase.from('jobs').select(select).eq('id', jobId);
+        if (!minimal) query = query.eq('status', 'active');
+        if (!core && !minimal) {
+          query = query.eq('moderation_status', 'active')
+            .or(`expires_at.gt.${new Date().toISOString()},status.eq.found_job`);
+        }
+        return query.maybeSingle();
+      }, `${jobColumns(Boolean(user), true)}, poster:profiles(${JOB_POSTER_COLUMNS})`,
+      `${CORE_JOB_COLUMNS}, poster:profiles(${CORE_PROFILE_COLUMNS})`, MINIMAL_JOB_COLUMNS);
       if (cancelled) return;
       if (data) {
         setDetailMissing(false);
@@ -1451,15 +1452,16 @@ export default function JobsPage() {
 
     let cancelled = false;
     (async () => {
-      const { data, error } = await runWithModeration((withModeration) => {
-        let query = supabase
-          .from('job_seeker_ads')
-          .select(`${seekerColumns(Boolean(user), withModeration)}, user:profiles(${SEEKER_USER_COLUMNS})`)
-          .eq('id', seekerId)
-          .in('status', ['active', 'found_job']);
-        if (withModeration) query = query.eq('moderation_status', 'active');
-        return query.gt('expires_at', new Date().toISOString()).maybeSingle();
-      });
+      const { data, error } = await runResilient((select, core, minimal) => {
+        let query = supabase.from('job_seeker_ads').select(select).eq('id', seekerId);
+        if (!minimal) query = query.in('status', ['active', 'found_job']);
+        if (!core && !minimal) {
+          query = query.eq('moderation_status', 'active')
+            .gt('expires_at', new Date().toISOString());
+        }
+        return query.maybeSingle();
+      }, `${seekerColumns(Boolean(user), true)}, user:profiles(${SEEKER_USER_COLUMNS})`,
+      `${CORE_SEEKER_COLUMNS}, user:profiles(${CORE_PROFILE_COLUMNS})`, MINIMAL_SEEKER_COLUMNS);
       if (cancelled) return;
       if (data) {
         setDetailMissing(false);
@@ -1643,15 +1645,20 @@ export default function JobsPage() {
     const { from, to } = pageRange(offset, PAGE_SIZE);
     let data, error, count;
     try {
-      ({ data, error, count } = await runWithModeration((withModeration) => {
-        let query = seekersBaseQuery(withModeration, `${seekerColumns(Boolean(user), withModeration)}, user:profiles(${SEEKER_USER_COLUMNS})`, true);
+      ({ data, error, count } = await runResilient((select, core, minimal) => {
+        let query = minimal
+          ? supabase.from('job_seeker_ads').select(select).eq('status', 'active')
+          : core
+            ? supabase.from('job_seeker_ads').select(select, { count: 'exact' }).eq('status', 'active')
+            : seekersBaseQuery(true, select, true);
+        const withModeration = !core && !minimal;
       const searchFilter = ilikeOrFilter(['title', 'description', 'location', 'category'], seekerSearch);
       if (searchFilter) query = query.or(searchFilter);
       if (seekerCategory !== 'Összes') query = query.eq('category', seekerCategory);
       if (seekerRemoteOnly) query = query.eq('remote', true);
       if (seekerTypeFilter) query = query.eq('type', seekerTypeFilter);
       const seekerSalaryFloor = seekerSalaryMinFilter ? Number(seekerSalaryMinFilter) : NaN;
-      if (Number.isFinite(seekerSalaryFloor) && seekerSalaryFloor > 0) {
+      if (!minimal && Number.isFinite(seekerSalaryFloor) && seekerSalaryFloor > 0) {
         query = query.or(`expected_salary_max.gte.${seekerSalaryFloor},expected_salary_min.gte.${seekerSalaryFloor}`);
       }
       if (withModeration) {
@@ -1663,7 +1670,8 @@ export default function JobsPage() {
         if (seekerImmediateOnly) query = query.eq('available_immediately', true);
       }
         return query.order('created_at', { ascending: false }).order('id', { ascending: true }).range(from, to);
-      }));
+      }, `${seekerColumns(Boolean(user), true)}, user:profiles(${SEEKER_USER_COLUMNS})`,
+      `${CORE_SEEKER_COLUMNS}, user:profiles(${CORE_PROFILE_COLUMNS})`, MINIMAL_SEEKER_COLUMNS));
     } catch {
       if (seq !== seekersSeq.current) return;
       if (append) setLoadMoreSeekersError(true);
@@ -1678,7 +1686,7 @@ export default function JobsPage() {
       setSeekersLoading(false); setLoadingMoreSeekers(false);
       return;
     }
-    const rows = (data || []) as JobSeekerAd[];
+    const rows = (data || []) as unknown as JobSeekerAd[];
     setSeekersError(false);
     setSeekersTotal(count ?? offset + rows.length);
     setFetchedSeekers(offset + rows.length);
@@ -1692,8 +1700,16 @@ export default function JobsPage() {
       runWithModeration((withModeration) => jobsBaseQuery(withModeration, 'id', true, true)),
       runWithModeration((withModeration) => seekersBaseQuery(withModeration, 'id', true, true)),
     ]);
-    const jobsRes = jobsSettled.status === 'fulfilled' ? jobsSettled.value : null;
-    const seekersRes = seekersSettled.status === 'fulfilled' ? seekersSettled.value : null;
+    let jobsRes = jobsSettled.status === 'fulfilled' ? jobsSettled.value : null;
+    let seekersRes = seekersSettled.status === 'fulfilled' ? seekersSettled.value : null;
+    // Számlálóhiba nem mutathat hamis 0-t: moderáció/lejárat szűrő nélkül
+    // is megpróbáljuk, csak státusz alapján.
+    if (!jobsRes || jobsRes.error) {
+      jobsRes = await supabase.from('jobs').select('id', { count: 'exact', head: true }).eq('status', 'active');
+    }
+    if (!seekersRes || seekersRes.error) {
+      seekersRes = await supabase.from('job_seeker_ads').select('id', { count: 'exact', head: true }).eq('status', 'active');
+    }
     if (jobsRes && !jobsRes.error) setJobsAllTotal(jobsRes.count ?? 0);
     if (seekersRes && !seekersRes.error) setSeekersAllTotal(seekersRes.count ?? 0);
   }

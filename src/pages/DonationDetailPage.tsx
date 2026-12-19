@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { formatRelativeTime } from '../lib/utils';
 import { useSEO } from '../lib/seo';
+import { runResilient, CORE_DONATION_COLUMNS, MINIMAL_DONATION_COLUMNS, CORE_OFFER_COLUMNS, MINIMAL_OFFER_COLUMNS, CORE_PROFILE_COLUMNS } from '../lib/resilientQuery';
 
 const CATEGORY_LABELS: Record<string, { label: string; icon: React.ElementType }> = {
   gyerek:       { label: 'Gyerekek',           icon: Baby },
@@ -204,21 +205,26 @@ export default function DonationDetailPage() {
 
   async function fetchAll(id: string) {
     const [{ data: don }, { data: contribs }, { data: offerData }] = await Promise.all([
-      supabase.from('donations').select('*, creator:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at)').eq('id', id).maybeSingle(),
-      supabase.from('donation_contributions')
-        .select('*, donor:profiles(username, avatar_url)')
+      runResilient((select) => supabase.from('donations').select(select).eq('id', id).maybeSingle(),
+        `${CORE_DONATION_COLUMNS},escrow_amount,moderation_status, creator:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at)`,
+        `${CORE_DONATION_COLUMNS}, creator:profiles(${CORE_PROFILE_COLUMNS})`, MINIMAL_DONATION_COLUMNS),
+      runResilient((select) => supabase.from('donation_contributions').select(select)
         .eq('donation_id', id).order('created_at', { ascending: false }).limit(50),
-      supabase.from('support_offers')
-        .select('*, claimer:profiles!support_offers_claimed_by_fkey(username, full_name, avatar_url)')
-        .eq('donation_id', id)
-        .in('status', ['active', 'claimed', 'fulfilled'])
-        .order('created_at', { ascending: false }),
+        'id,donation_id,donor_id,amount,message,is_anonymous,created_at, donor:profiles(username, avatar_url)',
+        'id,donation_id,donor_id,amount,message,is_anonymous,created_at',
+        'id,donation_id,amount,created_at'),
+      runResilient((select, _core, minimal) => {
+        let q = supabase.from('support_offers').select(select).eq('donation_id', id);
+        if (!minimal) q = q.in('status', ['active', 'claimed', 'fulfilled']);
+        return q.order('created_at', { ascending: false });
+      }, `${CORE_OFFER_COLUMNS},claimed_by,claimed_at, claimer:profiles!support_offers_claimed_by_fkey(username, full_name, avatar_url)`,
+      CORE_OFFER_COLUMNS, MINIMAL_OFFER_COLUMNS),
     ]);
-    setDonation(don as Donation);
-    setContributions((contribs || []) as DonationContribution[]);
+    setDonation(don as unknown as Donation);
+    setContributions((contribs || []) as unknown as DonationContribution[]);
 
     // Enrich offers with user profiles (user_id FK points to auth.users, not profiles)
-    const rawOffers = offerData || [];
+    const rawOffers = (offerData || []) as unknown as Array<Record<string, unknown> & { user_id: string }>;
     if (rawOffers.length > 0) {
       const userIds = [...new Set(rawOffers.map((o: any) => o.user_id).filter(Boolean))];
       const { data: userProfiles } = await supabase

@@ -156,3 +156,22 @@ export const MINIMAL_AUCTION_COLUMNS = 'id,listing_id,current_price';
 export const MINIMAL_JOB_COLUMNS = 'id,title';
 export const MINIMAL_PRODUCER_COLUMNS = 'id,name';
 export const MINIMAL_BUSINESS_COLUMNS = 'id,name,business_type,is_active,location';
+export const CORE_SEEKER_COLUMNS =
+  'id,user_id,title,description,category,type,location,remote,expected_salary_min,expected_salary_max,salary_currency,experience,status,expires_at,created_at,updated_at';
+export const MINIMAL_SEEKER_COLUMNS = 'id,user_id,title,description,category,type,location,remote,status,created_at,updated_at';
+/** Részletoldal: core/minimal fokozaton is kell seller_id, kép, leírás, dátum. */
+export const CORE_LISTING_DETAIL_COLUMNS =
+  'id,seller_id,category_id,title,description,price,currency,condition,location,settlement,images,video_url,negotiable,views,status,listing_type,created_at,updated_at';
+export const MINIMAL_LISTING_DETAIL_COLUMNS =
+  'id,seller_id,title,description,price,images,location,status,listing_type,created_at,updated_at';
+export const CORE_DONATION_COLUMNS =
+  'id,creator_id,title,description,category,goal_amount,current_amount,images,location,is_verified,status,ends_at,created_at,updated_at';
+export const MINIMAL_DONATION_COLUMNS = 'id,creator_id,title,description,goal_amount,current_amount,images,location,status,created_at';
+export const CORE_OFFER_COLUMNS =
+  'id,donation_id,user_id,type,title,description,category,location,images,status,created_at,updated_at';
+export const MINIMAL_OFFER_COLUMNS = 'id,user_id,title,description,location,status,created_at';
+export const CORE_SHOP_COLUMNS =
+  'id,owner_id,name,slug,description,logo_url,banner_url,category,location,website,is_active,is_verified,created_at,updated_at';
+export const MINIMAL_SHOP_COLUMNS = 'id,owner_id,name,slug,description,logo_url,location,is_active,created_at';
+export const CORE_SHOP_PRODUCT_COLUMNS =
+  'id,shop_id,name,description,price,compare_at_price,category_tag,images,stock,is_active,is_featured,created_at,updated_at';

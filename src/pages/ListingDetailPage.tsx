@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from 'react';
 import { supabase } from '../lib/supabase';
 import { SELLER_BADGE_COLUMNS } from '../lib/publicColumns';
-import { PUBLIC_LISTING_COLUMNS, PUBLIC_LISTING_COLUMNS_WITH_COMMUNITY, fetchListingContact, mergeListingContact } from '../lib/listingColumns';
+import { PUBLIC_LISTING_COLUMNS_WITH_COMMUNITY, fetchListingContact, mergeListingContact } from '../lib/listingColumns';
 import { useAuth } from '../contexts/AuthContext';
 import { useNotification } from '../contexts/NotificationContext';
 import { useRouter } from '../lib/router';
@@ -36,6 +36,7 @@ import {
 } from '../lib/listingVisibility';
 import { countListingView } from '../lib/listingViews';
 import ShareButton from '../components/ShareButton';
+import { runResilient, CORE_LISTING_DETAIL_COLUMNS, MINIMAL_LISTING_DETAIL_COLUMNS, CORE_PROFILE_COLUMNS } from '../lib/resilientQuery';
 import { swipeDirection, clampZoom, summarizePriceHistory, responseTimeLabel, safePickup, type PriceHistorySummary } from '../lib/listingDetail';
 
 const RECENTLY_VIEWED_KEY = 'recently_viewed_listings';
@@ -303,19 +304,16 @@ export default function ListingDetailPage() {
     setLoading(true); setLoadError(false);
     try {
     const sellerColumns = 'seller:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at)';
-    let { data, error } = await supabase
-      .from('listings')
-      .select(`${PUBLIC_LISTING_COLUMNS_WITH_COMMUNITY}, ${sellerColumns}`)
-      .eq('id', id)
-      .maybeSingle();
-    if (error) {
-      // Közösségi SQL előtt a régi oszlopokkal töltünk, a felület nem törik.
-      ({ data, error } = await supabase
-        .from('listings')
-        .select(`${PUBLIC_LISTING_COLUMNS}, ${sellerColumns}`)
-        .eq('id', id)
-        .maybeSingle());
-    }
+    // Teljes -> core (egyszerű eladó-join) -> minimális (join nélkül):
+    // SQL-sor közben hiányzó/visszavont oszlop vagy join-hiba nem adhat
+    // betöltési hibát meglévő hirdetésre. Üres eredmény hibajelzés nélkül
+    // továbbra is „nem található” állapot.
+    const { data, error } = await runResilient(
+      (select) => supabase.from('listings').select(select).eq('id', id).maybeSingle(),
+      `${PUBLIC_LISTING_COLUMNS_WITH_COMMUNITY}, ${sellerColumns}`,
+      `${CORE_LISTING_DETAIL_COLUMNS}, seller:profiles(${CORE_PROFILE_COLUMNS})`,
+      MINIMAL_LISTING_DETAIL_COLUMNS,
+    ) as { data: Record<string, unknown> & { id: string; seller_id: string; status: string; price: number } | null; error: { message?: string; code?: string } | null };
 
     if (error) setLoadError(true);
     if (data) {

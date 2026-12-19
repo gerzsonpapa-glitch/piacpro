@@ -181,12 +181,20 @@ export default function DiscoverPage() {
     // 2. Jobs
     if (want('job')) {
       promises.push(
-        supabase.from('jobs')
-          .select('id, title, company, description, location, salary_min, created_at')
-          .eq('status', 'active')
-          .eq('moderation_status', 'active')
-          .or(q ? `title.ilike.%${q}%,description.ilike.%${q}%,company.ilike.%${q}%` : 'id.neq.00000000-0000-0000-0000-000000000000')
-          .limit(15)
+        (async () => {
+          const build = (withModeration: boolean) => {
+            let query = supabase.from('jobs')
+              .select('id, title, company, description, location, salary_min, created_at')
+              .eq('status', 'active');
+            if (withModeration) query = query.eq('moderation_status', 'active');
+            return query
+              .or(q ? `title.ilike.%${q}%,description.ilike.%${q}%,company.ilike.%${q}%` : 'id.neq.00000000-0000-0000-0000-000000000000')
+              .limit(15);
+          };
+          let result = await build(true);
+          if (result.error) result = await build(false);
+          return result;
+        })()
           .then(({ data }) => {
             for (const r of data || []) {
               if (loc && !r.location?.toLowerCase().includes(loc.toLowerCase())) continue;
@@ -204,12 +212,20 @@ export default function DiscoverPage() {
     // 3. Donations
     if (want('donation')) {
       promises.push(
-        supabase.from('donations')
-          .select('id, title, description, goal_amount, images, location, created_at, is_verified')
-          .eq('status', 'active')
-          .eq('moderation_status', 'active')
-          .or(q ? `title.ilike.%${q}%,description.ilike.%${q}%` : 'id.neq.00000000-0000-0000-0000-000000000000')
-          .limit(10)
+        (async () => {
+          const build = (withModeration: boolean) => {
+            let query = supabase.from('donations')
+              .select('id, title, description, goal_amount, images, location, created_at, is_verified')
+              .eq('status', 'active');
+            if (withModeration) query = query.eq('moderation_status', 'active');
+            return query
+              .or(q ? `title.ilike.%${q}%,description.ilike.%${q}%` : 'id.neq.00000000-0000-0000-0000-000000000000')
+              .limit(10);
+          };
+          let result = await build(true);
+          if (result.error) result = await build(false);
+          return result;
+        })()
           .then(({ data }) => {
             for (const r of data || []) {
               if (loc && !r.location?.toLowerCase().includes(loc.toLowerCase())) continue;

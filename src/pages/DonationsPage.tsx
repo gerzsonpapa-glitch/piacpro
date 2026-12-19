@@ -13,6 +13,7 @@ import {
 import { formatRelativeTime } from '../lib/utils';
 import { useSEO, SEO_PAGES } from '../lib/seo';
 import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
+import { runResilient, CORE_DONATION_COLUMNS, MINIMAL_DONATION_COLUMNS, CORE_OFFER_COLUMNS, MINIMAL_OFFER_COLUMNS, CORE_PROFILE_COLUMNS } from '../lib/resilientQuery';
 
 const CATEGORIES: { value: string; label: string; icon: React.ElementType }[] = [
   { value: '', label: 'Összes', icon: Heart },
@@ -121,6 +122,7 @@ export default function DonationsPage() {
   const { showToast } = useNotification();
   const [donations, setDonations] = useState<Donation[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('');
   const [totalRaised, setTotalRaised] = useState(0);
@@ -153,33 +155,39 @@ export default function DonationsPage() {
 
   async function fetchRecentOffers() {
     const [{ data }, { count }] = await Promise.all([
-      supabase.from('support_offers')
-        .select('*, user:profiles(username, full_name)')
-        .eq('status', 'active')
-        .order('created_at', { ascending: false })
-        .limit(6),
-      supabase.from('support_offers').select('*', { count: 'exact', head: true }).eq('status', 'active'),
+      runResilient(
+        (select) => supabase.from('support_offers').select(select).eq('status', 'active')
+          .order('created_at', { ascending: false }).limit(6),
+        `${CORE_OFFER_COLUMNS}, user:profiles(${CORE_PROFILE_COLUMNS})`,
+        CORE_OFFER_COLUMNS, MINIMAL_OFFER_COLUMNS,
+      ),
+      supabase.from('support_offers').select('id', { count: 'exact', head: true }).eq('status', 'active'),
     ]);
-    setRecentOffers(data || []);
+    setRecentOffers((data || []) as never[]);
     setOffersCount(count ?? 0);
   }
 
   async function fetchDonations() {
     setLoading(true);
-    let q = supabase
-      .from('donations')
-      .select('*, creator:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at)')
-      .eq('status', 'active')
-      .eq('moderation_status', 'active')
-      .order('is_verified', { ascending: false })
-      .order('current_amount', { ascending: false });
-
-    if (query) q = q.or(`title.ilike.%${query}%,description.ilike.%${query}%`);
-    if (category) q = q.eq('category', category);
-
-    const { data } = await q.limit(40);
-    const list = (data || []) as Donation[];
-    setDonations(list);
+    // Teljes -> core -> minimális: moderációs/oszlophiba nem mutathat
+    // hamis „Nincsenek kampányok” üres állapotot.
+    const { data, error } = await runResilient((select, core, minimal) => {
+      let q = supabase.from('donations').select(select).eq('status', 'active');
+      if (!core && !minimal) {
+        q = q.eq('moderation_status', 'active')
+          .order('is_verified', { ascending: false })
+          .order('current_amount', { ascending: false });
+      } else {
+        q = q.order('created_at', { ascending: false });
+      }
+      if (query) q = q.or(`title.ilike.%${query}%,description.ilike.%${query}%`);
+      if (category && !minimal) q = q.eq('category', category);
+      return q.limit(40);
+    }, `${CORE_DONATION_COLUMNS},escrow_amount,moderation_status, creator:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at)`,
+    `${CORE_DONATION_COLUMNS}, creator:profiles(${CORE_PROFILE_COLUMNS})`, MINIMAL_DONATION_COLUMNS);
+    const list = (data || []) as unknown as Donation[];
+    setLoadError(Boolean(error));
+    setDonations(error ? [] : list);
     setTotalRaised(list.reduce((acc, d) => acc + (d.current_amount || 0), 0));
     setLoading(false);
   }
@@ -377,8 +385,11 @@ export default function DonationsPage() {
       ) : donations.length === 0 ? (
         <div className="glass rounded-3xl p-16 text-center">
           <Heart className="w-12 h-12 text-zinc-700 mx-auto mb-4" />
-          <p className="text-zinc-400 text-lg font-medium">Nincsenek kampányok</p>
-          <p className="text-zinc-600 text-sm mt-1 mb-6">Légy az első, aki elindít egy adománygyűjtést!</p>
+          <p className="text-zinc-400 text-lg font-medium">{loadError ? 'A kampányok betöltése nem sikerült' : 'Nincsenek kampányok'}</p>
+          <p className="text-zinc-600 text-sm mt-1 mb-6">{loadError ? 'Ez betöltési hiba, nem azt jelenti, hogy nincs kampány.' : 'Légy az első, aki elindít egy adománygyűjtést!'}</p>
+          {loadError && (
+            <button type="button" onClick={fetchDonations} className="mx-auto mb-6 block rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Újrapróbálom</button>
+          )}
           {user && (
             <button
               onClick={() => navigate('/donations/create')}

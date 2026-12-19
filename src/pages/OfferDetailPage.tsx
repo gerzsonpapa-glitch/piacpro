@@ -7,6 +7,7 @@ import { useNotification } from '../contexts/NotificationContext';
 import type { SupportOffer, Donation } from '../lib/types';
 import { formatRelativeTime } from '../lib/utils';
 import Avatar from '../components/Avatar';
+import { runResilient, CORE_OFFER_COLUMNS, MINIMAL_OFFER_COLUMNS, CORE_PROFILE_COLUMNS } from '../lib/resilientQuery';
 import {
   ArrowLeft, Package, Wrench, MapPin, Clock, Users, CheckCircle2,
   MessageCircle, Trash2, ChevronLeft, ChevronRight, HandHeart,
@@ -34,13 +35,15 @@ export default function OfferDetailPage() {
 
   async function fetchOffer(id: string) {
     setLoading(true);
-    const { data } = await supabase
-      .from('support_offers')
-      .select('*, user:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at), claimer:profiles!support_offers_claimed_by_fkey(*)')
-      .eq('id', id)
-      .maybeSingle();
+    const { data: raw } = await runResilient(
+      (select) => supabase.from('support_offers').select(select).eq('id', id).maybeSingle(),
+      `${CORE_OFFER_COLUMNS},item_type,service_type,quantity,lat,lng,claimed_by,claimed_at, user:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at), claimer:profiles!support_offers_claimed_by_fkey(${CORE_PROFILE_COLUMNS})`,
+      `${CORE_OFFER_COLUMNS}, user:profiles(${CORE_PROFILE_COLUMNS})`,
+      MINIMAL_OFFER_COLUMNS,
+    );
+    const data = raw as unknown as SupportOffer | null;
     if (data) {
-      setOffer(data as SupportOffer);
+      setOffer(data);
       if (data.donation_id) {
         const { data: don } = await supabase
           .from('donations')

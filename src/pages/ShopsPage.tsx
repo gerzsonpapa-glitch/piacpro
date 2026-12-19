@@ -8,6 +8,7 @@ import { Store, Search, MapPin, ShieldCheck, Package, Tag, Plus } from 'lucide-r
 import { formatRelativeTime } from '../lib/utils';
 import { useSEO, SEO_PAGES } from '../lib/seo';
 import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
+import { runResilient, CORE_SHOP_COLUMNS, MINIMAL_SHOP_COLUMNS } from '../lib/resilientQuery';
 
 const CAT_LABELS: Record<string, string> = {
   electronics: 'Elektronika', fashion: 'Ruha / Divat', food: 'Élelmiszer',
@@ -134,18 +135,17 @@ export default function ShopsPage() {
     const append = offset > 0;
     if (append) { setLoadingMore(true); setLoadMoreError(false); }
     else setLoading(true);
-    let query = supabase
-      .from('shops')
-      .select('*', { count: 'exact' })
-      .eq('is_active', true);
-    const searchFilter = ilikeOrFilter(['name', 'description'], search);
-    if (searchFilter) query = query.or(searchFilter);
-    if (category) query = query.eq('category', category);
     const { from, to } = pageRange(offset, PAGE_SIZE);
-    const { data, error, count } = await query
-      .order('created_at', { ascending: false })
-      .order('id', { ascending: true })
-      .range(from, to);
+    const { data, error, count } = await runResilient((select, _core, minimal) => {
+      let query = supabase.from('shops')
+        .select(select, minimal ? undefined : { count: 'exact' })
+        .eq('is_active', true);
+      const searchFilter = ilikeOrFilter(['name', 'description'], search);
+      if (searchFilter) query = query.or(searchFilter);
+      if (category && !minimal) query = query.eq('category', category);
+      return query.order('created_at', { ascending: false })
+        .order('id', { ascending: true }).range(from, to);
+    }, `${CORE_SHOP_COLUMNS},contact_email,contact_phone`, CORE_SHOP_COLUMNS, MINIMAL_SHOP_COLUMNS);
     if (seq !== requestSeq.current) return; // elavult válasz
     if (error || !data) {
       if (append) setLoadMoreError(true);
@@ -155,7 +155,7 @@ export default function ShopsPage() {
     }
 
     // Termékszám csak ehhez az oldalhoz, korlátozott sorral.
-    const ids = data.map((shop) => shop.id);
+    const ids = (data as unknown as Shop[]).map((shop) => shop.id);
     const countMap: Record<string, number> = {};
     if (ids.length) {
       const { data: counts } = await supabase
@@ -167,7 +167,7 @@ export default function ShopsPage() {
       (counts ?? []).forEach((r) => { countMap[r.shop_id] = (countMap[r.shop_id] ?? 0) + 1; });
     }
     if (seq !== requestSeq.current) return;
-    const rows = data.map((shop) => ({ ...shop, product_count: countMap[shop.id] ?? 0 })) as Shop[];
+    const rows = (data as unknown as Shop[]).map((shop) => ({ ...shop, product_count: countMap[shop.id] ?? 0 }));
     setLoadError(false);
     setTotalCount(count ?? offset + rows.length);
     setFetchedCount(offset + rows.length);
