@@ -9,6 +9,7 @@ import {
   type MouseEvent,
   type ReactNode,
 } from 'react';
+import { prefetchRoute } from './routePrefetch';
 
 export interface NavigateOptions {
   /** Igaz esetén nem kerül új bejegyzés a böngésző előzményeibe
@@ -225,7 +226,7 @@ interface LinkProps extends Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'
   children: ReactNode;
 }
 
-export function Link({ to, children, onClick, target, ...rest }: LinkProps) {
+export function Link({ to, children, onClick, target, onMouseEnter, onFocus, onTouchStart, ...rest }: LinkProps) {
   const { navigate, path } = useRouter();
   const targetPath = normalizePathname(to.split(/[?#]/)[0] || '/');
   const isCurrent = targetPath === path;
@@ -246,6 +247,9 @@ export function Link({ to, children, onClick, target, ...rest }: LinkProps) {
       target={target}
       aria-current={isCurrent ? 'page' : undefined}
       onClick={handleClick}
+      onMouseEnter={(e) => { prefetchRoute(to); onMouseEnter?.(e); }}
+      onFocus={(e) => { prefetchRoute(to); onFocus?.(e); }}
+      onTouchStart={(e) => { prefetchRoute(to); onTouchStart?.(e); }}
       {...rest}
     >
       {children}

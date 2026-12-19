@@ -9,40 +9,92 @@ import Layout from './components/Layout';
 import { supabase } from './lib/supabase';
 import ErrorBoundary from './components/ErrorBoundary';
 import { lazyWithRetry } from './lib/lazyWithRetry';
+import { registerRouteLoader, prefetchMainRoutesIdle } from './lib/routePrefetch';
 import PiacLogo from './components/PiacLogo';
 import { LiveWorldStatsProvider } from './contexts/LiveWorldStatsContext';
 
 // A chat-lebegőgomb nem kell az első festéshez: külön chunk, üres fallbackkel.
-const ChatWidget = lazyWithRetry(() => import('./components/ChatWidget'));
-const IdeaWallPage = lazyWithRetry(() => import('./pages/IdeaWallPage'));
-const HomePage = lazyWithRetry(() => import('./pages/HomePage'));
-const LoginPage = lazyWithRetry(() => import('./pages/LoginPage'));
-const RegisterPage = lazyWithRetry(() => import('./pages/RegisterPage'));
-const CreateListingPage = lazyWithRetry(() => import('./pages/CreateListingPage'));
-const ListingDetailPage = lazyWithRetry(() => import('./pages/ListingDetailPage'));
-const SearchPage = lazyWithRetry(() => import('./pages/SearchPage'));
-const ProfilePage = lazyWithRetry(() => import('./pages/ProfilePage'));
-const FavoritesPage = lazyWithRetry(() => import('./pages/FavoritesPage'));
-const MessagesPage = lazyWithRetry(() => import('./pages/MessagesPage'));
-const AuctionsPage = lazyWithRetry(() => import('./pages/AuctionsPage'));
-const AuctionDetailPage = lazyWithRetry(() => import('./pages/AuctionDetailPage'));
-const CreateAuctionPage = lazyWithRetry(() => import('./pages/CreateAuctionPage'));
-const EditListingPage = lazyWithRetry(() => import('./pages/EditListingPage'));
-const CheckoutPage = lazyWithRetry(() => import('./pages/CheckoutPage'));
-const AdminPage = lazyWithRetry(() => import('./pages/AdminPage'));
-const RulesPage = lazyWithRetry(() => import('./pages/RulesPage'));
-const JobsPage = lazyWithRetry(() => import('./pages/JobsPage'));
-const ProducersPage = lazyWithRetry(() => import('./pages/ProducersPage'));
-const ProducerProfilePage = lazyWithRetry(() => import('./pages/ProducerProfilePage'));
-const ProducerSetupPage = lazyWithRetry(() => import('./pages/ProducerSetupPage'));
-const LocalBusinessesPage = lazyWithRetry(() => import('./pages/LocalBusinessesPage'));
-const BusinessProfilePage = lazyWithRetry(() => import('./pages/BusinessProfilePage'));
-const BusinessSetupPage = lazyWithRetry(() => import('./pages/BusinessSetupPage'));
-const BusinessHubPage = lazyWithRetry(() => import('./pages/BusinessHubPage'));
-const HowItWorksPage = lazyWithRetry(() => import('./pages/HowItWorksPage'));
-const SafetyPage = lazyWithRetry(() => import('./pages/SafetyPage'));
-const OnboardingPage = lazyWithRetry(() => import('./pages/OnboardingPage'));
-const ResetPasswordPage = lazyWithRetry(() => import('./pages/ResetPasswordPage'));
+const loadChatWidget = () => import('./components/ChatWidget');
+const ChatWidget = lazyWithRetry(loadChatWidget);
+const loadIdeaWallPage = () => import('./pages/IdeaWallPage');
+const IdeaWallPage = lazyWithRetry(loadIdeaWallPage);
+const loadHomePage = () => import('./pages/HomePage');
+const HomePage = lazyWithRetry(loadHomePage);
+const loadLoginPage = () => import('./pages/LoginPage');
+const LoginPage = lazyWithRetry(loadLoginPage);
+const loadRegisterPage = () => import('./pages/RegisterPage');
+const RegisterPage = lazyWithRetry(loadRegisterPage);
+const loadCreateListingPage = () => import('./pages/CreateListingPage');
+const CreateListingPage = lazyWithRetry(loadCreateListingPage);
+const loadListingDetailPage = () => import('./pages/ListingDetailPage');
+const ListingDetailPage = lazyWithRetry(loadListingDetailPage);
+const loadSearchPage = () => import('./pages/SearchPage');
+const SearchPage = lazyWithRetry(loadSearchPage);
+const loadProfilePage = () => import('./pages/ProfilePage');
+const ProfilePage = lazyWithRetry(loadProfilePage);
+const loadFavoritesPage = () => import('./pages/FavoritesPage');
+const FavoritesPage = lazyWithRetry(loadFavoritesPage);
+const loadMessagesPage = () => import('./pages/MessagesPage');
+const MessagesPage = lazyWithRetry(loadMessagesPage);
+const loadAuctionsPage = () => import('./pages/AuctionsPage');
+const AuctionsPage = lazyWithRetry(loadAuctionsPage);
+const loadAuctionDetailPage = () => import('./pages/AuctionDetailPage');
+const AuctionDetailPage = lazyWithRetry(loadAuctionDetailPage);
+const loadCreateAuctionPage = () => import('./pages/CreateAuctionPage');
+const CreateAuctionPage = lazyWithRetry(loadCreateAuctionPage);
+const loadEditListingPage = () => import('./pages/EditListingPage');
+const EditListingPage = lazyWithRetry(loadEditListingPage);
+const loadCheckoutPage = () => import('./pages/CheckoutPage');
+const CheckoutPage = lazyWithRetry(loadCheckoutPage);
+const loadAdminPage = () => import('./pages/AdminPage');
+const AdminPage = lazyWithRetry(loadAdminPage);
+const loadRulesPage = () => import('./pages/RulesPage');
+const RulesPage = lazyWithRetry(loadRulesPage);
+const loadJobsPage = () => import('./pages/JobsPage');
+const JobsPage = lazyWithRetry(loadJobsPage);
+const loadProducersPage = () => import('./pages/ProducersPage');
+const ProducersPage = lazyWithRetry(loadProducersPage);
+const loadProducerProfilePage = () => import('./pages/ProducerProfilePage');
+const ProducerProfilePage = lazyWithRetry(loadProducerProfilePage);
+const loadProducerSetupPage = () => import('./pages/ProducerSetupPage');
+const ProducerSetupPage = lazyWithRetry(loadProducerSetupPage);
+const loadLocalBusinessesPage = () => import('./pages/LocalBusinessesPage');
+const LocalBusinessesPage = lazyWithRetry(loadLocalBusinessesPage);
+const loadBusinessProfilePage = () => import('./pages/BusinessProfilePage');
+const BusinessProfilePage = lazyWithRetry(loadBusinessProfilePage);
+const loadBusinessSetupPage = () => import('./pages/BusinessSetupPage');
+const BusinessSetupPage = lazyWithRetry(loadBusinessSetupPage);
+const loadBusinessHubPage = () => import('./pages/BusinessHubPage');
+const BusinessHubPage = lazyWithRetry(loadBusinessHubPage);
+const loadHowItWorksPage = () => import('./pages/HowItWorksPage');
+const HowItWorksPage = lazyWithRetry(loadHowItWorksPage);
+const loadSafetyPage = () => import('./pages/SafetyPage');
+const SafetyPage = lazyWithRetry(loadSafetyPage);
+const loadOnboardingPage = () => import('./pages/OnboardingPage');
+const OnboardingPage = lazyWithRetry(loadOnboardingPage);
+const loadResetPasswordPage = () => import('./pages/ResetPasswordPage');
+const ResetPasswordPage = lazyWithRetry(loadResetPasswordPage);
+
+// Útvonal-előtöltés: linkre mutatva/érintésre és üresjáratban a chunk
+// már kattintás előtt betöltődik (routePrefetch.ts).
+registerRouteLoader('/', loadHomePage);
+registerRouteLoader('/search', loadSearchPage);
+registerRouteLoader('/listing', loadListingDetailPage);
+registerRouteLoader('/auctions', loadAuctionsPage);
+registerRouteLoader('/auction', loadAuctionDetailPage);
+registerRouteLoader('/jobs', loadJobsPage);
+registerRouteLoader('/producers', loadProducersPage);
+registerRouteLoader('/helyi-vallalkozasok', loadLocalBusinessesPage);
+registerRouteLoader('/otletfal', loadIdeaWallPage);
+registerRouteLoader('/messages', loadMessagesPage);
+registerRouteLoader('/chat', loadMessagesPage);
+registerRouteLoader('/profile', loadProfilePage);
+registerRouteLoader('/favorites', loadFavoritesPage);
+registerRouteLoader('/create', loadCreateListingPage);
+registerRouteLoader('/login', loadLoginPage);
+registerRouteLoader('/register', loadRegisterPage);
+registerRouteLoader('/hogyan-mukodik', loadHowItWorksPage);
+registerRouteLoader('/admin', loadAdminPage);
 
 function RedirectTo({ to }: { to: string }) {
   const { navigate } = useRouter();
@@ -68,16 +120,24 @@ function ShopSlugRedirect() {
 }
 
 function PageLoader() {
+  // Azonnali váz spinner helyett: lapozáskor rögtön látszik az oldal
+  // szerkezete, nem üres képernyő pörög (dizájn színei változatlanok).
   return (
-    <div className="min-h-[50vh] flex items-center justify-center px-4" role="status" aria-live="polite">
-      <div className="flex flex-col items-center gap-3">
-        <PiacLogo variant="icon" className="h-16 w-16 rounded-2xl object-cover" alt="" />
-        <div
-          className="w-9 h-9 rounded-full border-2 border-[#7a1f2b]/30 border-t-[#7a1f2b] animate-spin"
-          aria-hidden
-        />
-        <p className="text-sm text-[#6b5f52]">Betöltés…</p>
+    <div className="mx-auto w-full max-w-6xl px-4 py-6" role="status" aria-live="polite" aria-label="Betöltés…">
+      <div className="h-8 w-56 max-w-[70%] rounded-lg bg-[#e9dcc3]/70" aria-hidden />
+      <div className="mt-3 h-4 w-80 max-w-[85%] rounded bg-[#e9dcc3]/50" aria-hidden />
+      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-hidden>
+        {[0, 1, 2, 3, 4, 5].map((i) => (
+          <div key={i} className="overflow-hidden rounded-2xl border border-[#e3d5bd] bg-[#fffdf8]">
+            <div className="aspect-[16/10] bg-[#efe3cb]/80" />
+            <div className="space-y-2 p-4">
+              <div className="h-4 w-3/4 rounded bg-[#e9dcc3]/70" />
+              <div className="h-4 w-1/3 rounded bg-[#e9dcc3]/50" />
+            </div>
+          </div>
+        ))}
       </div>
+      <span className="sr-only">Betöltés…</span>
     </div>
   );
 }
@@ -168,6 +228,10 @@ function BannedBanner() {
 
 function App() {
   const router = useRouterProvider();
+
+  useEffect(() => {
+    prefetchMainRoutesIdle(['/search', '/auctions', '/jobs', '/producers', '/helyi-vallalkozasok', '/listing/x']);
+  }, []);
 
   function renderPage() {
     const { path } = router;

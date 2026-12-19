@@ -1269,7 +1269,7 @@ check('kliens: nincs listings select(*) vagy kapcsolati oszlop közvetlen listá
     assert.ok(!/listings!inner\(\*/.test(src), `${file}: beágyazott listings(*) maradt`);
   }
   const detail = readFileSync(join(root, 'src/pages/ListingDetailPage.tsx'), 'utf8');
-  assert.ok(detail.includes('fetchListingContact(supabase, data.id)'));
+  assert.ok(detail.includes('fetchListingContact(supabase, id)'));
   assert.ok(detail.includes('listing.has_phone'));
   const edit = readFileSync(join(root, 'src/pages/EditListingPage.tsx'), 'utf8');
   assert.ok(edit.includes('fetchListingContact(supabase, id)'));

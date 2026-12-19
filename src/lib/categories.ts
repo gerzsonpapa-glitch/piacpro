@@ -28,7 +28,30 @@ export interface CategoriesResult {
   errorCode: string | null;
 }
 
-export async function fetchCategoriesResilient(): Promise<CategoriesResult> {
+// Kategórialista ritkán változik: 5 perces memóriacache + párhuzamos
+// hívások összevonása, hogy lapozáskor ne kérjük újra minden oldalon.
+let categoriesCache: { at: number; result: CategoriesResult } | null = null;
+let categoriesInFlight: Promise<CategoriesResult> | null = null;
+const CATEGORIES_TTL_MS = 5 * 60_000;
+
+export function fetchCategoriesResilient(): Promise<CategoriesResult> {
+  if (categoriesCache && Date.now() - categoriesCache.at < CATEGORIES_TTL_MS) {
+    return Promise.resolve(categoriesCache.result);
+  }
+  if (!categoriesInFlight) {
+    categoriesInFlight = fetchCategoriesUncached()
+      .then((result) => {
+        if (!result.error && result.categories.length > 0) {
+          categoriesCache = { at: Date.now(), result };
+        }
+        return result;
+      })
+      .finally(() => { categoriesInFlight = null; });
+  }
+  return categoriesInFlight;
+}
+
+async function fetchCategoriesUncached(): Promise<CategoriesResult> {
   const result = await runResilient<Partial<Category>[]>( 
     (select, _core, minimal) => {
       const query = supabase.from('categories').select(select);

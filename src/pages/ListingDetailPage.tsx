@@ -304,6 +304,9 @@ export default function ListingDetailPage() {
     setLoading(true); setLoadError(false);
     try {
     const sellerColumns = 'seller:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at)';
+    // Kapcsolattartó adat csak az azonosítótól függ: a fő lekérdezéssel
+    // párhuzamosan fut, nem utána sorban.
+    const contactPromise = fetchListingContact(supabase, id);
     // Teljes -> core (egyszerű eladó-join) -> minimális (join nélkül):
     // SQL-sor közben hiányzó/visszavont oszlop vagy join-hiba nem adhat
     // betöltési hibát meglévő hirdetésre. Üres eredmény hibajelzés nélkül
@@ -317,45 +320,39 @@ export default function ListingDetailPage() {
 
     if (error) setLoadError(true);
     if (data) {
-      // Lezárt hirdetésnél a kapcsolattartási adat nem kerül a felületre
-      // (csak a tulajdonos látja a sajátját) — 20261217210000 migráció.
-      const { contact } = await fetchListingContact(supabase, data.id);
-      setListing(sanitizeListingContact(mergeListingContact(data, contact), user?.id) as unknown as Listing);
+      const listingData = data;
+      const { contact } = await contactPromise;
+      setListing(sanitizeListingContact(mergeListingContact(listingData, contact), user?.id) as unknown as Listing);
+      // Tartalom azonnal látszik; jelvény/ártörténet/válaszidő/kedvenc
+      // párhuzamosan, háttérben töltődik, nem tartja vissza az oldalt.
+      setLoading(false);
       markChecklistItem('browsedListings');
-      if (data.status === 'active' && data.seller_id !== user?.id && !viewCountedRef.current) {
+      if (listingData.status === 'active' && listingData.seller_id !== user?.id && !viewCountedRef.current) {
         viewCountedRef.current = true;
-        // Csak itt számolunk, listaoldalon nem; nézőnként/naponta egyszer
-        // (kliens session-dedupe + szerver rate-limit, listingViews.ts).
         void countListingView(id);
       }
-
-      // Fetch seller badge
-      const { data: badge } = await supabase
-        .from('seller_badges')
-        .select(SELLER_BADGE_COLUMNS)
-        .eq('seller_id', data.seller_id)
-        .maybeSingle();
-      setSellerBadge(badge);
-      // Ártörténet és válaszidő: SQL előtt csendben kimarad, felület nem törik.
-      try {
-        const { data: history } = await supabase.from('listing_price_history')
-          .select('price,created_at').eq('listing_id', data.id).order('created_at');
-        setPriceHistory(summarizePriceHistory(history, Number(data.price)));
-      } catch { setPriceHistory(null); }
-      try {
-        const { data: stats } = await supabase.rpc('get_seller_response_stats', { p_seller_id: data.seller_id });
-        const row = Array.isArray(stats) ? stats[0] : stats;
-        if (row) setSellerStats(row as { median_minutes: number | null; answered_count: number; successful_sales: number });
-      } catch { setSellerStats(null); }
-
-      if (user) {
-        const [favRes, ratingRes] = await Promise.all([
-          supabase.from('favorites').select('id').eq('user_id', user.id).eq('listing_id', id).maybeSingle(),
-          supabase.from('listing_ratings').select('id').eq('listing_id', id).eq('rater_id', user.id).maybeSingle(),
-        ]);
-        setIsFavorited(!!favRes.data);
-        setAlreadyRated(!!ratingRes.data);
-      }
+      void Promise.allSettled([
+        supabase.from('seller_badges').select(SELLER_BADGE_COLUMNS)
+          .eq('seller_id', listingData.seller_id).maybeSingle()
+          .then(({ data: badge }) => setSellerBadge(badge)),
+        supabase.from('listing_price_history')
+          .select('price,created_at').eq('listing_id', listingData.id).order('created_at')
+          .then(({ data: history }) => setPriceHistory(summarizePriceHistory(history, Number(listingData.price)))),
+        supabase.rpc('get_seller_response_stats', { p_seller_id: listingData.seller_id })
+          .then(({ data: stats }) => {
+            const row = Array.isArray(stats) ? stats[0] : stats;
+            if (row) setSellerStats(row as { median_minutes: number | null; answered_count: number; successful_sales: number });
+          }),
+        user
+          ? Promise.all([
+              supabase.from('favorites').select('id').eq('user_id', user.id).eq('listing_id', id).maybeSingle(),
+              supabase.from('listing_ratings').select('id').eq('listing_id', id).eq('rater_id', user.id).maybeSingle(),
+            ]).then(([favRes, ratingRes]) => {
+              setIsFavorited(!!favRes.data);
+              setAlreadyRated(!!ratingRes.data);
+            })
+          : Promise.resolve(),
+      ]);
     }
     } catch {
       setLoadError(true);
