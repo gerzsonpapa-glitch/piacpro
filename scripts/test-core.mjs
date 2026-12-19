@@ -3300,6 +3300,7 @@ check('üres oldal védelem: boot watchdog, placeholder, assets nem kap HTML-t',
   assert.ok(index.includes('data-piac-boot') && index.includes('/boot.js'));
   const boot = readFileSync(join(root, 'public/boot.js'), 'utf8');
   assert.ok(boot.includes('piacpro-boot-reload-at') && boot.includes('Újratöltés'));
+  assert.ok(boot.includes('cssLoaded') && boot.includes("target.tagName === 'LINK'"), 'CSS hiba is helyreáll');
   const vercel = readFileSync(join(root, 'vercel.json'), 'utf8');
   assert.ok(vercel.includes('((?!assets/).*)'), 'hiányzó asset nem index.html-t kap');
   assert.ok(vercel.includes('"/boot.js"'));

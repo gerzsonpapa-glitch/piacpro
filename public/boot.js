@@ -7,8 +7,14 @@
     var root = document.getElementById('root');
     return root && !root.querySelector('[data-piac-boot]');
   }
+  function cssLoaded() {
+    var link = document.querySelector('link[rel="stylesheet"][href*="/assets/"]');
+    if (!link) return true;
+    try { return !!(link.sheet && link.sheet.cssRules && link.sheet.cssRules.length); }
+    catch (e) { return false; }
+  }
   function recover() {
-    if (rootBooted()) return;
+    if (rootBooted() && cssLoaded()) return;
     var last = 0;
     try { last = Number(window.sessionStorage.getItem(KEY) || 0); } catch (e) { /* nincs tároló */ }
     if (Date.now() - last > 5 * 60 * 1000) {
@@ -28,7 +34,8 @@
   }
   window.addEventListener('error', function (event) {
     var target = event && event.target;
-    if (target && target.tagName === 'SCRIPT') setTimeout(recover, 300);
+    if (target && (target.tagName === 'SCRIPT' || target.tagName === 'LINK')) setTimeout(recover, 300);
   }, true);
+  setTimeout(recover, 4000);
   setTimeout(recover, 7000);
 })();
