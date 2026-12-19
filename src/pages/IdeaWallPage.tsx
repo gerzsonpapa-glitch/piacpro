@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { CheckCircle2, Heart, Lightbulb, Sparkles, ThumbsUp, Trophy } from 'lucide-react';
+import { CheckCircle2, Heart, Lightbulb, Sparkles, ThumbsUp, Trash2, Trophy } from 'lucide-react';
 import PiacLogo from '../components/PiacLogo';
 import { useAuth } from '../contexts/AuthContext';
 import { useRouter } from '../lib/router';
 import {
-  IDEA_STATUS_LABEL, loadIdeas, monthlyBestIdea, sortIdeas, toggleIdeaVote,
+  IDEA_STATUS_LABEL, canDeleteIdea, deleteIdea, loadIdeas, monthlyBestIdea, sortIdeas, toggleIdeaVote,
   type Idea, type IdeaSort,
 } from '../lib/ideaWall';
 
 export default function IdeaWallPage() {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const { navigate } = useRouter();
   const [ideas, setIdeas] = useState<Idea[]>([]);
   const [myVotes, setMyVotes] = useState<Set<string>>(new Set());
@@ -18,6 +18,8 @@ export default function IdeaWallPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [votingId, setVotingId] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<Idea | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -61,6 +63,24 @@ export default function IdeaWallPage() {
         : 'A szavazás most nem sikerült. Próbáld újra később.');
     } finally {
       setVotingId(null);
+    }
+  }
+
+  async function removeIdea(idea: Idea) {
+    setDeletingId(idea.id);
+    setError('');
+    try {
+      await deleteIdea(idea.id);
+      setIdeas((prev) => prev.filter((item) => item.id !== idea.id));
+      setConfirmDelete(null);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : '';
+      setError(/delete_idea|schema cache|PGRST202/i.test(message)
+        ? 'Az ötlettörlés még nincs élesítve az adatbázisban. Próbáld később.'
+        : message || 'Az ötlet törlése nem sikerült.');
+      setConfirmDelete(null);
+    } finally {
+      setDeletingId(null);
     }
   }
 
@@ -141,17 +161,45 @@ export default function IdeaWallPage() {
                 {IDEA_STATUS_LABEL[idea.status] || 'Ismeretlen státusz'}
               </span>
             </div>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
             <button type="button" disabled={!votingReady || own || votingId === idea.id}
               aria-pressed={voted} onClick={() => void vote(idea)}
               className={voted
-                ? 'mt-3 inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#7a1f2b] px-4 py-2 text-sm font-bold text-white disabled:opacity-60'
-                : 'mt-3 inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#7a1f2b]/40 px-4 py-2 text-sm font-bold text-[#7a1f2b] disabled:opacity-50'}>
+                ? 'inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#7a1f2b] px-4 py-2 text-sm font-bold text-white disabled:opacity-60'
+                : 'inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#7a1f2b]/40 px-4 py-2 text-sm font-bold text-[#7a1f2b] disabled:opacity-50'}>
               <ThumbsUp aria-hidden="true" className="h-4 w-4" />
               {own ? 'Saját ötletre nem szavazhatsz' : voted ? 'Szavazat visszavonása' : user ? 'Szavazok rá' : 'Belépek és szavazok'}
             </button>
+            {canDeleteIdea(idea, user?.id, profile?.role) && (
+              <button type="button" disabled={deletingId === idea.id} onClick={() => setConfirmDelete(idea)}
+                aria-label="Ötlet törlése"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#7a1f2b]/40 px-4 py-2 text-sm font-bold text-[#7a1f2b] disabled:opacity-50">
+                <Trash2 aria-hidden="true" className="h-4 w-4" /> Törlés
+              </button>
+            )}
+            </div>
           </article>
         );
       })}
+      {confirmDelete && (
+        <div className="fixed inset-0 z-[130] flex items-end justify-center bg-black/50 p-4 sm:items-center" role="dialog" aria-modal="true" aria-label="Ötlet törlésének megerősítése">
+          <div className="w-full max-w-md rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-5 shadow-xl">
+            <h2 className="font-serif text-lg font-bold text-[#211d1a]">Biztosan törlöd ezt az ötletet?</h2>
+            <p className="mt-2 break-words text-sm text-[#5c5145]">„{confirmDelete.message}”</p>
+            <p className="mt-2 text-sm text-[#6b5f52]">A törlés végleges, a szavazatok is törlődnek. A művelet auditnaplóba kerül.</p>
+            <div className="mt-5 flex flex-wrap gap-2">
+              <button type="button" disabled={deletingId === confirmDelete.id} onClick={() => void removeIdea(confirmDelete)}
+                className="min-h-[48px] flex-1 rounded-full bg-[#7a1f2b] px-5 py-3 font-bold text-white disabled:opacity-60">
+                {deletingId === confirmDelete.id ? 'Törlés…' : 'Igen, törlöm'}
+              </button>
+              <button type="button" disabled={deletingId === confirmDelete.id} onClick={() => setConfirmDelete(null)}
+                className="min-h-[48px] flex-1 rounded-full border border-[#e3d5bd] px-5 py-3 font-bold text-[#5c5145] disabled:opacity-60">
+                Mégsem
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

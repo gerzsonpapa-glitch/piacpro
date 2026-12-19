@@ -114,3 +114,19 @@ export async function toggleIdeaVote(ideaId: string): Promise<{ votes: number; v
   const row = Array.isArray(data) ? data[0] : data;
   return { votes: Number(row?.votes ?? 0), voted: Boolean(row?.voted) };
 }
+
+/** Törölhet-e: tulajdonos/admin bármely ötletet, szerző a sajátját. */
+export function canDeleteIdea(
+  idea: Pick<Idea, 'user_id'>,
+  userId: string | null | undefined,
+  role: string | null | undefined,
+): boolean {
+  if (!userId) return false;
+  return role === 'owner' || role === 'admin' || idea.user_id === userId;
+}
+
+export async function deleteIdea(ideaId: string): Promise<void> {
+  const { data, error } = await supabase.rpc('delete_idea', { p_feedback_id: ideaId });
+  if (error) throw error;
+  if (Number(data ?? 0) !== 1) throw new Error('Az ötlet törlése nem igazolható.');
+}

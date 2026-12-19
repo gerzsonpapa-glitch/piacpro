@@ -1012,6 +1012,27 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
     });
   }
 
+
+  function deleteIdeaAdmin(f: FeedbackAdmin) {
+    if (!requireAdmin()) return;
+    setPendingConfirm({
+      title: 'Ötlet törlése',
+      description: `Biztosan törlöd ezt az ötletet? „${f.message.slice(0, 120)}” A törlés végleges, a szavazatok is törlődnek, a művelet auditnaplóba kerül.`,
+      confirmLabel: 'Igen, törlöm', danger: true,
+      onConfirm: async () => {
+        setActionLoading(f.id);
+        const { data, error } = await supabase.rpc('delete_idea', { p_feedback_id: f.id });
+        setActionLoading(null);
+        if (error || Number(data ?? 0) !== 1) {
+          showToast('error', 'Ötlet törlése sikertelen', describeAdminError(error, 'Az ötlet nem törlődött.'));
+          return;
+        }
+        setFeedbackItems((prev) => prev.filter((item) => item.id !== f.id));
+        showToast('success', 'Ötlet törölve');
+      },
+    });
+  }
+
   async function updateBugReport(reportId: string, updates: Partial<BugReport>) {
     if (!requireModerator()) return;
     setActionLoading(reportId);
@@ -2872,6 +2893,14 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                       <button key={value} type="button" aria-pressed={f.status === value} onClick={() => setFeedbackStatus(f.id, value)} className={f.status === value ? 'rounded-full bg-[#7a1f2b] px-3 py-1.5 text-xs font-bold text-white' : 'glass-pill rounded-full px-3 py-1.5 text-xs text-[#6b5f52]'}>{label}</button>
                     ))}
                   </div>
+                  {isAdmin && f.category === 'idea' && f.type === 'idea' && (
+                    <div className="pt-1">
+                      <button type="button" disabled={actionLoading === f.id} onClick={() => deleteIdeaAdmin(f)}
+                        className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#7a1f2b]/40 px-4 py-2 text-xs font-bold text-[#7a1f2b] disabled:opacity-50">
+                        <Trash2 className="h-4 w-4" /> Ötlet törlése
+                      </button>
+                    </div>
+                  )}
                   {f.category === 'idea' && f.type === 'idea' && !f.merged_into_id && (
                     <div className="flex flex-wrap items-center gap-2 pt-1">
                       <label className="text-xs font-bold text-[#6b5f52]" htmlFor={`merge-${f.id}`}>Duplikátum összevonása ebbe:</label>
