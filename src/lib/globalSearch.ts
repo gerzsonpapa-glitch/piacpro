@@ -162,7 +162,16 @@ const str = (row: Row, key: string): string => (typeof row[key] === 'string' ? (
  * Élő globális keresés minden tartalomtípusra, csoportosítva.
  * Egy tábla hibája nem dönti el a többit.
  */
+// Rövid életű memória-cache: ugyanaz a keresés 60 mp-en belül nem fut
+// újra 6 Supabase-lekérdezéssel (gépelés közbeni oda-vissza törlésnél
+// ez volt a felesleges terhelés). Csak nyilvános találatok kerülnek bele.
+const searchCache = new Map<string, { at: number; items: GlobalSearchItem[] }>();
+const SEARCH_CACHE_MS = 60_000;
+
 export async function fetchGlobalSearch(query: string, perGroup = 6): Promise<GlobalSearchItem[]> {
+  const cacheKey = `${normalizeHu(query)}|${perGroup}`;
+  const cached = searchCache.get(cacheKey);
+  if (cached && Date.now() - cached.at < SEARCH_CACHE_MS) return cached.items;
   const terms = expandSearchTerms(query);
   if (terms.length === 0) return [];
   const communityTypes: string[] = COMMUNITY_TYPES.map((t) => t.type);
@@ -264,6 +273,7 @@ export async function fetchGlobalSearch(query: string, perGroup = 6): Promise<Gl
       href: `/jobs/seeker/${str(row, 'id')}`,
     });
   }
+  searchCache.set(cacheKey, { at: Date.now(), items });
   return items;
 }
 

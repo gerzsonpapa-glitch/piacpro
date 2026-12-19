@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { profileRole, ROLE_LABELS, isOwner, canAdmin, canModerate, type PiacRole } from '../lib/roles';
 import { suspiciousJobReasons } from '../lib/jobApplications';
 import { RANK_LEVELS, resolveRank } from '../lib/rank';
@@ -472,6 +472,28 @@ export default function AdminPage() {
     }
   }, [ownProfile, isModerator, isAdmin, tab]);
 
+  const loadedTabsRef = useRef<Set<Tab>>(new Set());
+  function tabSections(forTab: Tab): [string, () => Promise<boolean>][] {
+    switch (forTab) {
+      case 'users': return [['felhasználók', loadUsers]];
+      case 'listings': return [['hirdetések', loadListings]];
+      case 'auctions': return [['aukciók', loadAuctions]];
+      case 'jobs': return [['állások', loadJobs]];
+      case 'seekers': return [['munkakeresők', loadSeekers]];
+      case 'producers': return [['termelők', loadProducers]];
+      case 'businesses': return [['vállalkozások', loadBusinesses]];
+      case 'auditlog': return [['moderátor napló', loadAuditLog]];
+      default: return [];
+    }
+  }
+  useEffect(() => {
+    if (!isAdmin || authLoading || !user || !ownProfile) return;
+    const sections = tabSections(tab);
+    if (!sections.length || loadedTabsRef.current.has(tab)) return;
+    loadedTabsRef.current.add(tab);
+    void Promise.all(sections.map(async ([, fn]) => { try { await fn(); } catch { /* hiba a listában látszik */ } }));
+  }, [tab, isAdmin, authLoading, user, ownProfile]); // eslint-disable-line react-hooks/exhaustive-deps
+
   async function loadAll() {
     // Moderátor (nem admin) csak a moderációs részeket tölti; korábban
     // requireAdmin() miatt a panel örök töltésben maradt nála.
@@ -479,12 +501,16 @@ export default function AdminPage() {
     setLoading(true);
     setLoadError('');
     try {
+      // Teljesítmény: nyitáskor csak az áttekintéshez és jelvényekhez kellő
+      // részek töltődnek. A nehéz listák (felhasználók, hirdetések, aukciók,
+      // állások, munkakeresők, termelők, vállalkozások, napló) fülre
+      // kattintáskor töltődnek, egyszer (lásd tabLoaders lentebb).
       const sections: [string, () => Promise<boolean>][] = isAdmin ? [
-        ['statisztika', loadStats], ['felhasználók', loadUsers], ['hirdetések', loadListings],
-        ['aukciók', loadAuctions], ['állások', loadJobs], ['munkakeresők', loadSeekers],
-        ['bejelentések', loadReports], ['termelői kérelmek', loadProducerApps], ['termelők', loadProducers],
-        ['vállalkozások', loadBusinesses], ['vállalkozói kérelmek', loadBusinessApps],
-        ['moderálás', loadPendingModeration], ['hibajelentések', loadBugReports], ['visszajelzések', loadFeedback], ['regisztrációs hibák', loadAuthFailures], ['oldalhibák', loadSiteErrors], ['napi összefoglaló', loadDailyOverview], ['moderátor napló', loadAuditLog],
+        ['statisztika', loadStats],
+        ['bejelentések', loadReports], ['termelői kérelmek', loadProducerApps],
+        ['vállalkozói kérelmek', loadBusinessApps],
+        ['moderálás', loadPendingModeration], ['hibajelentések', loadBugReports], ['visszajelzések', loadFeedback], ['regisztrációs hibák', loadAuthFailures], ['oldalhibák', loadSiteErrors], ['napi összefoglaló', loadDailyOverview],
+        ...tabSections(tab),
       ] : [
         ['bejelentések', loadReports], ['moderálás', loadPendingModeration], ['hibajelentések', loadBugReports],
         ['regisztrációs hibák', loadAuthFailures], ['oldalhibák', loadSiteErrors],

@@ -2,13 +2,14 @@ import { useAuth } from '../contexts/AuthContext';
 import { useRouter } from '../lib/router';
 import { Search, Menu, X, Mail, Plus, Tag, Gavel, Briefcase, Store, Leaf, MessageCircle } from 'lucide-react';
 import PiacLogo from './PiacLogo';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Suspense } from 'react';
+import { lazyWithRetry } from '../lib/lazyWithRetry';
 import { supabase } from '../lib/supabase';
-import DeveloperModeBar from './DeveloperModeBar';
+const DeveloperModeBar = lazyWithRetry(() => import('./DeveloperModeBar'));
 import Footer from './Footer';
-import FeedbackButton from './FeedbackButton';
-import NotificationsPanel from './NotificationsPanel';
-import PwaInstallPrompt from './PwaInstallPrompt';
+const FeedbackButton = lazyWithRetry(() => import('./FeedbackButton'));
+const NotificationsPanel = lazyWithRetry(() => import('./NotificationsPanel'));
+const PwaInstallPrompt = lazyWithRetry(() => import('./PwaInstallPrompt'));
 import { useSiteCustomization } from '../contexts/SiteCustomizationContext';
 import { isSiteDeveloper } from '../lib/developer';
 import { canAdmin } from '../lib/roles';
@@ -16,13 +17,13 @@ import { isImmersiveHomeVariant, normalizeHomeVariant } from '../lib/homeVariant
 import ZoneScreenBackdrop from './world/ZoneScreenBackdrop';
 import { getZoneAssetForPath } from '../lib/zoneAssets';
 import WorldEffects from './WorldEffects';
-import InlineDevEditor from './InlineDevEditor';
+const InlineDevEditor = lazyWithRetry(() => import('./InlineDevEditor'));
 import PiacEditable from './PiacEditable';
 import PiacButton from './ui/PiacButton';
 import WorldPageTransition from './world/WorldPageTransition';
 import LiveActivityStrip from './world/LiveActivityStrip';
 import WorldZoneHub from './world/WorldZoneHub';
-import SecondaryWorldsSheet from './world/SecondaryWorldsSheet';
+const SecondaryWorldsSheet = lazyWithRetry(() => import('./world/SecondaryWorldsSheet'));
 import SystemIdentityMenu from './world/SystemIdentityMenu';
 import WorldMobileDock from './world/WorldMobileDock';
 import HomeHeaderQuickNav from './world/HomeHeaderQuickNav';
@@ -324,9 +325,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         )}
       </header>
 
-      {showDevStudio && !hideChrome && <DeveloperModeBar />}
+      {showDevStudio && !hideChrome && <Suspense fallback={null}><DeveloperModeBar /></Suspense>}
 
-      <SecondaryWorldsSheet open={secondaryOpen} onClose={() => setSecondaryOpen(false)} />
+      {secondaryOpen && <Suspense fallback={null}><SecondaryWorldsSheet open={secondaryOpen} onClose={() => setSecondaryOpen(false)} /></Suspense>}
 
       {!isHome && path !== '/login' && path !== '/register' && <LiveActivityStrip />}
 
@@ -375,10 +376,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
       {!hideChrome && !isHome && <WorldMobileDock onOpenSecondary={() => setSecondaryOpen(true)} />}
 
-      <InlineDevEditor />
-          <FeedbackButton />
-      {!hideChrome && <NotificationsPanel />}
-      {!hideChrome && <PwaInstallPrompt />}
+      {showDevStudio && <Suspense fallback={null}><InlineDevEditor /></Suspense>}
+          <Suspense fallback={null}><FeedbackButton /></Suspense>
+      {!hideChrome && <Suspense fallback={null}><NotificationsPanel /></Suspense>}
+      {!hideChrome && <Suspense fallback={null}><PwaInstallPrompt /></Suspense>}
     </div>
   );
 }

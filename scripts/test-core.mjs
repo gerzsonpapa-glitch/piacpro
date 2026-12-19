@@ -3158,3 +3158,21 @@ check('megosztás gomb: portálos menü nem vágódik le és nem takarja lebegő
   assert.ok(!share.includes('absolute right-0 z-50'), 'régi levágható menü nincs');
 });
 console.log(`\n${passed} teszt rendben (megosztás gomb javítással).`);
+
+check('teljesítmény: képek méretezve, admin fülre tölt, kereső cache', () => {
+  const logo = readFileSync(join(root, 'src/lib/logoImage.ts'), 'utf8');
+  const hero = readFileSync(join(root, 'src/lib/heroImage.ts'), 'utf8');
+  assert.ok(logo.length < 120_000, `logoImage túl nagy: ${logo.length}`);
+  assert.ok(hero.length < 170_000, `heroImage túl nagy: ${hero.length}`);
+  const admin = readFileSync(join(root, 'src/pages/AdminPage.tsx'), 'utf8');
+  assert.ok(admin.includes('tabSections(tab)'), 'admin nehéz listák fülre töltődnek');
+  assert.ok(!admin.includes("['felhasználók', loadUsers], ['hirdetések', loadListings]"), 'admin nyitáskor nem tölt minden listát');
+  const search = readFileSync(join(root, 'src/lib/globalSearch.ts'), 'utf8');
+  assert.ok(search.includes('SEARCH_CACHE_MS'), 'globális kereső cache');
+  const layout = readFileSync(join(root, 'src/components/Layout.tsx'), 'utf8');
+  assert.ok(layout.includes("lazyWithRetry(() => import('./DeveloperModeBar'))"), 'fejlesztői sáv lazy');
+  const home = readFileSync(join(root, 'src/pages/home/HomePageClean.tsx'), 'utf8');
+  assert.ok(home.includes('requestIdleCallback'), 'térkép üresjáratban töltődik');
+});
+
+console.log(`\n${passed} teszt rendben (teljesítmény csomaggal).`);

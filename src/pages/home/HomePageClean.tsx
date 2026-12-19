@@ -110,10 +110,10 @@ export default function HomePageClean() {
         if (!core) q = type === 'auction'
           ? q.eq('listing_type', 'auction')
           : q.in('listing_type', ['regular', ...COMMUNITY_TYPES.map((t) => t.type)]);
-        const lim = type === 'map' ? 200 : type === 'auction' ? 10 : 4;
+        const lim = type === 'map' ? 60 : type === 'auction' ? 10 : 4;
         return minimal ? q.limit(type === 'fresh' ? 50 : lim) : q.order('created_at', { ascending: false }).limit(lim);
       };
-     const [fresh, auctions, jobRows, producers, mapRows, communityRows] = await Promise.allSettled([
+     const [fresh, auctions, jobRows, producers, communityRows] = await Promise.allSettled([
         runResilient((s, core, minimal) => listingQuery(s, core, 'fresh', minimal),
           `${PUBLIC_LISTING_COLUMNS}, seller:profiles(${PUBLIC_PROFILE_COLUMNS})`,
           `${CORE_LISTING_COLUMNS}, seller:profiles(${CORE_PROFILE_COLUMNS})`, MINIMAL_LISTING_COLUMNS),
@@ -131,7 +131,6 @@ export default function HomePageClean() {
           if (!core) q = q.order('is_verified', { ascending: false }).order('avg_rating', { ascending: false });
           return minimal ? q.limit(1) : q.order('created_at', { ascending: false }).limit(1);
         }, HOME_PRODUCER_COLUMNS, CORE_PRODUCER_COLUMNS, MINIMAL_PRODUCER_COLUMNS),
-        runResilient((s, core, minimal) => listingQuery(s, core, 'map', minimal), PUBLIC_LISTING_COLUMNS, CORE_LISTING_COLUMNS, MINIMAL_LISTING_COLUMNS),
         runResilient((s, core, minimal) => {
           let q = supabase.from('listings').select(s);
           q = minimal ? q.eq('status', 'active') : q.or(publicListingOrFilter());
@@ -142,6 +141,17 @@ export default function HomePageClean() {
           `${PUBLIC_LISTING_COLUMNS}, seller:profiles(${PUBLIC_PROFILE_COLUMNS})`,
           MINIMAL_LISTING_COLUMNS),
       ]);
+      // A térkép lent van az oldalon: lekérdezése nem versenyez az első
+      // festéssel, üresjáratban töltődik (korábban 200 sor azonnal).
+      const loadMap = () => {
+        void runResilient((s, core, minimal) => listingQuery(s, core, 'map', minimal), PUBLIC_LISTING_COLUMNS, CORE_LISTING_COLUMNS, MINIMAL_LISTING_COLUMNS)
+          .then((mapValue) => {
+            if (alive) setMapListings(((mapValue?.data as unknown as Listing[] | null) || []).filter((l) => isPubliclyVisibleListing(l)));
+          })
+          .catch(() => { /* térkép üres állapotot mutat */ });
+      };
+      if ('requestIdleCallback' in window) window.requestIdleCallback(loadMap, { timeout: 2500 });
+      else setTimeout(loadMap, 1200);
       if (!alive) return;
       const value = <T,>(result: PromiseSettledResult<T>): T | null =>
         result.status === 'fulfilled' ? result.value : null;
@@ -149,13 +159,11 @@ export default function HomePageClean() {
       const auctionsValue = value(auctions);
       const jobsValue = value(jobRows);
       const producersValue = value(producers);
-      const mapValue = value(mapRows);
       const communityValue = value(communityRows);
       const isActiveListing = (l: Listing) => isPubliclyVisibleListing(l);
       const freshTypes = new Set(['regular', ...COMMUNITY_TYPES.map((t) => t.type)]);
       const freshRows = ((freshValue?.data as unknown as Listing[] | null) || [])
         .filter((l) => isActiveListing(l) && (!l.listing_type || freshTypes.has(l.listing_type)));
-      setMapListings(((mapValue?.data as unknown as Listing[] | null) || []).filter(isActiveListing));
       setListingsError(!freshValue || Boolean(freshValue.error) || !freshValue.data);
       // Számláló és lista ugyanabból a lekérdezésből: hiba esetén null
       // (ismeretlen), nem hamis 0.
@@ -274,7 +282,7 @@ export default function HomePageClean() {
         <div className="relative">
           <div className="aspect-[16/10] overflow-hidden lg:aspect-[4/3] xl:aspect-[16/11]" style={{ borderRadius: 22, boxShadow: '0 30px 70px rgba(90,60,30,.22)', background: '#e9dcc3' }}>
             {heroOk ? (
-              <img src={HERO_IMAGE} width={2048} height={896}
+              <img src={HERO_IMAGE} width={1600} height={700}
                 alt="Magyar kerámia kancsó, akácméz és friss paradicsom hímzett terítőn"
                 fetchPriority="high" loading="eager" decoding="async"
                 className="h-full w-full object-cover"
@@ -439,7 +447,7 @@ export default function HomePageClean() {
         <div className="overflow-hidden rounded-3xl" style={{ background: '#fffdf8', border: `1px solid ${LINE}` }}>
           <div className="relative">
             {heroOk ? (
-              <img src={HERO_IMAGE} width={2048} height={896} alt="Akácméz és magyar kerámia" loading="lazy" decoding="async"
+              <img src={HERO_IMAGE} width={1600} height={700} alt="Akácméz és magyar kerámia" loading="lazy" decoding="async"
                 className="h-48 w-full object-cover" style={{ objectPosition: '78% 50%' }}
                 onError={() => setHeroOk(false)} />
             ) : (
