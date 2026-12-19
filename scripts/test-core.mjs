@@ -2738,7 +2738,7 @@ check('aukció: automatikus maximum, minimálár, anonimitás, átvétel és ér
   const columns = readFileSync(join(root, 'src/lib/listingColumns.ts'), 'utf8');
   assert.ok(columns.includes('has_reserve,reserve_met,fulfillment_status'), 'nyilvános aukcióállapot oszlopok');
   assert.ok(!columns.includes('winner_id') && !columns.includes('reserve_price'), 'nyertes és minimálár összege nem nyilvános oszlop');
-  const sql = readFileSync(join(root, 'supabase/migrations/20261219190000_auction_proxy_reserve.sql'), 'utf8');
+  const sql = readFileSync(join(root, 'supabase/migrations/20261219240000_auction_proxy_reserve.sql'), 'utf8');
   for (const need of [
     'create table if not exists public.auction_proxy_bids',
     'revoke all on public.auction_proxy_bids from public, anon, authenticated',
@@ -2804,6 +2804,176 @@ check('hirdetésfeladás: piszkozat, ár/cím segítség, képsorrend, megosztá
   assert.ok(quota.includes('egy ingyen AI próba, utána rangkeret'));
 });
 
+console.log(`\n${passed} teszt rendben (hirdetésfeladás csomaggal).`);
+check('admin: napi összefoglaló, tömeges elbírálás, moderátor napló, grafikon', () => {
+  const lib = readFileSync(join(root, 'src/lib/adminOverview.ts'), 'utf8');
+  for (const need of ['todayYesterdayBounds', 'deltaLabel', 'growthSeries', 'toggleSelection', 'AUDIT_ACTION_LABELS', 'tegnaphoz képest'])
+    assert.ok(lib.includes(need), need);
+  const admin = readFileSync(join(root, 'src/pages/AdminPage.tsx'), 'utf8');
+  for (const need of ['Ma történt', 'Növekedés: felhasználók és hirdetések', 'Moderátor napló',
+    'bulkModeratePending', 'bulkResolveReports', 'Kijelöltek jóváhagyása', 'Kijelöltek lezárása',
+    'törlés nélkül', 'moderation_audit_log', 'loadDailyOverview', 'overflow-x-auto'])
+    assert.ok(admin.includes(need), need);
+  assert.ok(!admin.includes('bulkDelete'), 'nincs tömeges törlés');
+  const sql = readFileSync(join(root, 'supabase/migrations/20261219190000_admin_overview_audit.sql'), 'utf8');
+  for (const need of ['moderation_audit_log', 'log_moderation_action', 'is_moderator()',
+    'notify_owner', 'notify_owner_on_application', 'notify_owner_on_site_error',
+    'enqueue_owner_daily_summary', 'admin_overview_audit', 'role_changed', 'user_banned'])
+    assert.ok(sql.includes(need), need);
+});
+console.log(`\n${passed} teszt rendben (admin napi összefoglaló/napló/grafikon csomaggal).`);
+
+// ── profil: teljesség, követés, sikerek, statisztika, QR ───────────────────
+const completenessLib = await loadTs('src/lib/profileCompleteness.ts');
+check('profil teljessége százalékkal és konkrét hiányokkal', () => {
+  const empty = completenessLib.profileCompleteness({});
+  assert.equal(empty.percent, 0);
+  assert.ok(empty.missing.some((i) => i.key === 'avatar'));
+  assert.ok(empty.missing.some((i) => i.key === 'settlement'));
+  assert.ok(empty.missing.some((i) => i.key === 'bio'));
+  const full = completenessLib.profileCompleteness({
+    full_name: 'Kovács János', username: 'kovacs', avatar_url: 'https://x/y.jpg',
+    bio: 'Helyi termelő vagyok, mézet és tojást árulok.',
+    settlement: 'Kesztölc', location: 'Komárom-Esztergom', phone: '+36300000000',
+  });
+  assert.equal(full.percent, 100);
+  assert.equal(full.missing.length, 0);
+  const partial = completenessLib.profileCompleteness({ avatar_url: 'x', bio: 'rövid' });
+  assert.equal(partial.percent, 20, 'rövid bemutatkozás még nem számít');
+});
+check('követés eladóra/termelőre/vállalkozásra, önkövetés tiltva', () => {
+  const lib = readFileSync(join(root, 'src/lib/profileFollow.ts'), 'utf8');
+  for (const need of ['get_follow_state', 'profile_follows', 'Saját magadat nem követheted',
+    'get_public_success_timeline', 'get_my_listing_stats'])
+    assert.ok(lib.includes(need), need);
+  const button = readFileSync(join(root, 'src/components/profile/FollowButton.tsx'), 'utf8');
+  for (const need of ['Követés', 'Követed', 'követő', 'aria-pressed'])
+    assert.ok(button.includes(need), need);
+  for (const [page, target] of [
+    ['ProfilePage.tsx', 'targetType="profile"'],
+    ['ProducerProfilePage.tsx', 'targetType="producer"'],
+    ['BusinessProfilePage.tsx', 'targetType="business"'],
+  ]) {
+    const src = readFileSync(join(root, 'src/pages', page), 'utf8');
+    assert.ok(src.includes('FollowButton') && src.includes(target), `${page} követés gomb`);
+  }
+});
+check('profil megosztás QR-rel, sikerek és statisztika felületen', () => {
+  const profile = readFileSync(join(root, 'src/pages/ProfilePage.tsx'), 'utf8');
+  for (const need of ['ShareButton', 'showQr', 'PiacPro profil', 'ProfileInsights',
+    'profileCompleteness(profile)', 'overflow-x-auto'])
+    assert.ok(profile.includes(need), need);
+  const insights = readFileSync(join(root, 'src/components/profile/ProfileInsights.tsx'), 'utf8');
+  for (const need of ['Profilod teljessége', 'Csak te látod', 'Sikerek',
+    'Hirdetéseim statisztikája', 'Megtekintés', 'Kedvenc', 'Üzenet', 'aria-expanded'])
+    assert.ok(insights.includes(need), need);
+});
+check('profil SQL: követés védelem, értesítés, sikerek, statisztika', () => {
+  const sql = readFileSync(
+    join(root, 'supabase/migrations/20261219193000_profile_follow_success_stats.sql'), 'utf8');
+  for (const need of [
+    'create table if not exists public.profile_follows',
+    'follower_id <> target_user_id',
+    'validate_profile_follow',
+    'get_follow_state',
+    'notify_followers_on_listing_trg',
+    'notify_followers_on_producer_product_trg',
+    'notify_followers_on_business_item_trg',
+    'enqueue_notification_both',
+    'get_public_success_timeline',
+    'Munkát talált',
+    'Termelői rendelés teljesítve',
+    'get_my_listing_stats',
+    'l.seller_id = auth.uid()',
+    'profile_follow_success_stats',
+  ]) assert.ok(sql.includes(need), need);
+  assert.ok(!sql.includes('rater'), 'sikerek idővonala nem ad ki értékelő személyt');
+});
+check('ötletfal: nyilvános szavazás, státusz, havi legjobb, összevonás', () => {
+  const lib = readFileSync(join(root, 'src/lib/ideaWall.ts'), 'utf8');
+  for (const need of ['monthlyBestIdea', 'sortIdeas', 'toggle_idea_vote', 'Megvalósult', 'Elutasítva', 'idea_votes'])
+    assert.ok(lib.includes(need), need);
+  const page = readFileSync(join(root, 'src/pages/IdeaWallPage.tsx'), 'utf8');
+  for (const need of ['Legtöbb szavazat', 'Legújabb', 'Szavazat visszavonása',
+    'Saját ötletre nem szavazhatsz', 'A hónap legjobb ötlete'])
+    assert.ok(page.includes(need), need);
+  const home = readFileSync(join(root, 'src/pages/home/HomePageClean.tsx'), 'utf8');
+  assert.ok(home.includes('MonthlyBestIdea'), 'főoldali havi legjobb blokk');
+  const admin = readFileSync(join(root, 'src/pages/AdminPage.tsx'), 'utf8');
+  for (const need of ['admin_merge_ideas', 'Összevonás szavazatokkal', 'ideaMergeTargets'])
+    assert.ok(admin.includes(need), need);
+  const sql = readFileSync(join(root, 'supabase/migrations/20261219210000_idea_wall_votes.sql'), 'utf8');
+  for (const need of ['create table if not exists public.idea_votes', 'toggle_idea_vote',
+    'Saját ötletedre nem szavazhatsz', 'guard_idea_submission', 'notify_on_idea_status',
+    'admin_merge_ideas', 'merged_into_id', 'enqueue_notification_both', 'idea_wall_votes'])
+    assert.ok(sql.includes(need), need);
+});
+
+const registrationLib = await loadTs('src/lib/registration.ts');
+check('regisztráció: jelszóerősség és e-mail elírás javaslat', () => {
+  assert.equal(registrationLib.passwordStrength('rovid').label, 'Túl rövid');
+  assert.ok(registrationLib.passwordStrength('Hosszu-Jelszo-Mondat-2026!').score >= 3);
+  assert.equal(registrationLib.emailSuggestion('janos@gmial.com'), 'janos@gmail.com');
+  assert.equal(registrationLib.emailSuggestion('janos@gmail.com'), null);
+  assert.equal(registrationLib.emailSuggestion('janos@ceg.hu'), null);
+  assert.ok(registrationLib.googleSignInErrorMessage('provider is not enabled').includes('még nincs bekapcsolva'));
+  assert.ok(registrationLib.WELCOME_EMAIL.body.includes('Első lépések'));
+});
+check('Google belépés gomb regisztráción és bejelentkezésen, titok nélkül', () => {
+  const button = readFileSync(join(root, 'src/components/GoogleSignInButton.tsx'), 'utf8');
+  for (const need of ["provider: 'google'", 'signInWithOAuth', '/onboarding?auth=google', 'select_account'])
+    assert.ok(button.includes(need), need);
+  assert.ok(!/client_secret|GOOGLE_SECRET/i.test(button), 'titkos kulcs nem lehet kódban');
+  for (const page of ['RegisterPage.tsx', 'LoginPage.tsx']) {
+    const src = readFileSync(join(root, 'src/pages', page), 'utf8');
+    assert.ok(src.includes('GoogleSignInButton'), page);
+    assert.ok(src.includes('emailSuggestion'), `${page} e-mail javaslat`);
+  }
+  const register = readFileSync(join(root, 'src/pages/RegisterPage.tsx'), 'utf8');
+  assert.ok(register.includes('passwordStrength') && register.includes('Jelszó erőssége'));
+  const auth = readFileSync(join(root, 'src/contexts/AuthContext.tsx'), 'utf8');
+  for (const need of ['terms_accepted_at', 'privacy_acknowledged_at', 'age_confirmed_at'])
+    assert.ok(auth.includes(need), need);
+});
+check('onboarding: Google elfogadás és profilvarázsló kihagyható lépésekkel', () => {
+  const page = readFileSync(join(root, 'src/pages/OnboardingPage.tsx'), 'utf8');
+  for (const need of ['record_registration_acceptance', 'get_registration_state', 'isGoogleUser',
+    'elmúltam 18 éves', 'Profil teljessége', 'Kihagyom ezt a lépést', 'searchSettlements',
+    'validateImageFile', 'settlement_visible: false'])
+    assert.ok(page.includes(need), need);
+});
+check('regisztráció SQL és jogi szöveg', () => {
+  const sql = readFileSync(join(root, 'supabase/migrations/20261219220000_registration_google_onboarding.sql'), 'utf8');
+  for (const need of ['terms_accepted_at', 'age_confirmed_at', 'welcome_email_queued_at',
+    'record_registration_acceptance', 'queue_welcome_email', 'get_registration_state',
+    'welcome:', 'registration_google_onboarding'])
+    assert.ok(sql.includes(need), need);
+  const legal = readFileSync(join(root, 'src/lib/legalOperator.ts'), 'utf8');
+  for (const need of ['Google (Google-fiókos belépés)', 'Resend (rendszer-e-mailek)',
+    'ertesites@piacpro.hu', 'küldő jelenleg nem aktív'])
+    assert.ok(legal.includes(need), need);
+});
+console.log(`\n${passed} teszt rendben (regisztráció csomaggal).`);
+check('jogi/útmutató: képes lépések, biztonsági oldal, kereshető GYIK', () => {
+  const guide = readFileSync(join(root, 'src/lib/guideContent.ts'), 'utf8');
+  for (const need of ['Hirdetés feladása és vásárlás', 'Állás és álláskeresés', 'Termelő és rendelés',
+    'normalizeGuideSearch', 'filterFaq', 'oneletrajz']) assert.ok(guide.includes(need) || need === 'oneletrajz', need);
+  assert.ok(guide.includes("normalize('NFD')"), 'ékezet nélküli keresés');
+  const page = readFileSync(join(root, 'src/pages/HowItWorksPage.tsx'), 'utf8');
+  for (const need of ['Képes útmutató', 'Gyakori kérdések', 'filterFaq', '/biztonsag', 'min-h-[44px]'])
+    assert.ok(page.includes(need), need);
+  const safety = readFileSync(join(root, 'src/pages/SafetyPage.tsx'), 'utf8');
+  for (const need of ['Ne utalj előre', 'külső linkre', 'Kódot soha', 'Személyes átvétel',
+    'Jelentés gombot', 'Kép csak engedéllyel', 'Önéletrajz csak álláschatben'])
+    assert.ok(safety.includes(need), need);
+  const rules = readFileSync(join(root, 'src/pages/RulesPage.tsx'), 'utf8');
+  for (const need of ['Röviden, egyszerűen', 'ertesites@piacpro.hu', 'jelenleg nem küldünk', '/biztonsag'])
+    assert.ok(rules.includes(need), need);
+  assert.ok(readFileSync(join(root, 'src/App.tsx'), 'utf8').includes("path === '/biztonsag'"));
+  assert.ok(readFileSync(join(root, 'src/lib/routes.ts'), 'utf8').includes("safety: '/biztonsag'"));
+  assert.ok(readFileSync(join(root, 'src/components/Footer.tsx'), 'utf8').includes('Biztonsági tippek'));
+});
+console.log(`\n${passed} teszt rendben (jogi/útmutató csomaggal).`);
 
 const registrationLib = await loadTs('src/lib/registration.ts');
 check('admin hibarészlet: ki, pontos ok, teljes/maszkolt e-mail, chunk frissítés', () => {

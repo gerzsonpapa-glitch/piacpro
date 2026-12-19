@@ -115,13 +115,41 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let cancelled = false;
     let channel: ReturnType<typeof supabase.channel> | null = null;
+    let auctionTimer: ReturnType<typeof setInterval> | null = null;
     let watchedUserId: string | null = null;
     let isAdmin = false;
 
     const stop = () => {
       if (channel) { supabase.removeChannel(channel); channel = null; }
+      if (auctionTimer) { clearInterval(auctionTimer); auctionTimer = null; }
       watchedUserId = null;
       isAdmin = false;
+    };
+
+    const checkAuctionOutcomes = async (userId: string) => {
+      const { data, error } = await supabase.rpc('get_my_auction_outcomes');
+      if (error || !Array.isArray(data) || watchedUserId !== userId) return;
+      const storageKey = `piacpro-auction-outcomes-${userId}`;
+      let seen: string[] = [];
+      try { seen = JSON.parse(window.localStorage.getItem(storageKey) || '[]') as string[]; } catch { seen = []; }
+      const nextSeen = new Set(seen);
+      for (const row of data as Array<Record<string, unknown>>) {
+        const auctionId = String(row.auction_id || '');
+        if (!auctionId || nextSeen.has(auctionId)) continue;
+        nextSeen.add(auctionId);
+        const endedAt = row.ended_at ? new Date(String(row.ended_at)).getTime() : 0;
+        if (Date.now() - endedAt > 60 * 60 * 1000) continue;
+        if (row.is_winner === true) {
+          showToast('winner', 'Gratulálunk! Nyerted az aukciót!',
+            `${String(row.title || 'Aukció')} · záró ár: ${formatPrice(Number(row.current_price || 0))}`,
+            12000, `/auction/${String(row.listing_id)}`);
+        } else if (row.is_seller === true) {
+          showToast('auction_end', 'Az aukciód lezárult',
+            `${String(row.title || 'Aukció')} · záró ár: ${formatPrice(Number(row.current_price || 0))}`,
+            12000, `/auction/${String(row.listing_id)}`);
+        }
+      }
+      try { window.localStorage.setItem(storageKey, JSON.stringify([...nextSeen].slice(-50))); } catch { /* best effort */ }
     };
 
     const start = async (userId: string) => {
@@ -132,20 +160,10 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       if (cancelled || watchedUserId !== userId) return;
       isAdmin = !adminError && adminFlag === true;
 
+      void checkAuctionOutcomes(userId);
+      auctionTimer = setInterval(() => { void checkAuctionOutcomes(userId); }, 60000);
       channel = supabase
         .channel(`global-notifications-${userId}`)
-        .on('postgres_changes', {
-          event: 'UPDATE',
-          schema: 'public',
-          table: 'auctions',
-        }, (payload) => {
-          if (watchedUserId !== userId) return;
-          const updated = payload.new as { status: string; winner_id: string | null; current_price: number };
-          if (updated.status !== 'ended' && updated.status !== 'sold') return;
-          if (updated.winner_id === userId) {
-            showToast('winner', 'Gratulálunk! Nyerted az aukciót!', `Nyerő ajánlat: ${formatPrice(updated.current_price)}`, 12000);
-          }
-        })
         .on('postgres_changes', {
           event: 'INSERT',
           schema: 'public',

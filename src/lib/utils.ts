@@ -1,4 +1,4 @@
-import type { Listing } from './types';
+import type { Auction, Listing } from './types';
 
 // Supabase returns numeric columns as strings and reverse-FK joins as arrays.
 // This normalizes a listing's auction field to a proper single object with numbers.
@@ -16,6 +16,10 @@ export function normalizeListingAuction(listing: Listing): Listing {
       min_bid_increment: Number(auction.min_bid_increment),
       bid_count: Number(auction.bid_count ?? 0),
       extension_count: Number(auction.extension_count ?? 0),
+      duration_hours: ([1, 6, 24, 48, 72].includes(Number(auction.duration_hours)) ? Number(auction.duration_hours) : 24) as Auction['duration_hours'],
+      has_reserve: auction.has_reserve === true,
+      reserve_met: auction.reserve_met !== false,
+      fulfillment_status: auction.fulfillment_status ?? 'not_applicable',
     },
   };
 }
@@ -47,6 +51,9 @@ export function auctionFromListing(listing: Listing): Listing {
       status: listing.status === 'sold' ? 'sold' : listing.status === 'ended' ? 'ended' : 'active',
       winner_id: null,
       bid_count: 0,
+      has_reserve: false,
+      reserve_met: true,
+      fulfillment_status: 'not_applicable',
       created_at: listing.created_at,
       updated_at: listing.updated_at,
     },

@@ -255,14 +255,18 @@ export interface Auction {
   starting_price: number;
   current_price: number;
   min_bid_increment: number;
-  duration_hours: 24 | 48;
+  duration_hours: 1 | 6 | 24 | 48 | 72;
   ends_at: string;
   timer_started: boolean;
   timer_started_at: string | null;
   extension_count: number;
   status: 'active' | 'ended' | 'sold' | 'cancelled';
-  winner_id: string | null;
+  winner_id?: string | null;
   bid_count: number;
+  has_reserve?: boolean;
+  reserve_met?: boolean;
+  fulfillment_status?: 'not_applicable' | 'awaiting_pickup' | 'handed_over' | 'not_collected';
+  ended_at?: string | null;
   created_at: string;
   updated_at: string;
   winner?: Profile;
@@ -272,10 +276,29 @@ export interface Auction {
 export interface AuctionBid {
   id: string;
   auction_id: string;
-  bidder_id: string;
+  bidder_id?: string;
   amount: number;
   created_at: string;
+  bidder_initial?: string;
+  is_me?: boolean;
+  is_leading?: boolean;
+  is_auto?: boolean;
   bidder?: Profile;
+}
+
+export interface AuctionState {
+  auction_id: string;
+  my_max: number | null;
+  is_leading: boolean;
+  has_reserve: boolean;
+  reserve_met: boolean;
+  reserve_price: number | null;
+  fulfillment_status: 'not_applicable' | 'awaiting_pickup' | 'handed_over' | 'not_collected';
+  winner_id: string | null;
+  winner_name: string | null;
+  is_winner: boolean;
+  can_review: boolean;
+  my_review: { score: number; comment: string } | null;
 }
 
 export interface SellerBadge {

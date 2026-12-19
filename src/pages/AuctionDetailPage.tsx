@@ -4,7 +4,7 @@ import { PUBLIC_AUCTION_COLUMNS, PUBLIC_LISTING_COLUMNS } from '../lib/listingCo
 import { useAuth } from '../contexts/AuthContext';
 import { useNotification } from '../contexts/NotificationContext';
 import { useRouter } from '../lib/router';
-import type { Listing, AuctionBid } from '../lib/types';
+import type { Listing, AuctionBid, AuctionState } from '../lib/types';
 import { auctionFromListing, formatPrice, formatRelativeTime, getOnlineStatus, getOnlineLabel, normalizeListingAuction } from '../lib/utils';
 import { runResilient, CORE_AUCTION_COLUMNS, CORE_LISTING_COLUMNS, CORE_PROFILE_COLUMNS, MINIMAL_AUCTION_COLUMNS, MINIMAL_LISTING_COLUMNS } from '../lib/resilientQuery';
 import { PUBLIC_PROFILE_COLUMNS } from '../lib/profileColumns';
@@ -13,7 +13,7 @@ import { findOrCreateConversation } from '../lib/conversations';
 import {
   Gavel, Timer, TrendingUp, MapPin, ArrowLeft,
   ChevronLeft, ChevronRight, Crown, AlertCircle, Tag, Clock,
-  CheckCircle, XCircle, Zap, Flag, RefreshCw, Undo2, ShieldCheck, MessageCircle
+  CheckCircle, XCircle, Zap, Flag, RefreshCw, Undo2, ShieldCheck, MessageCircle, Star
 } from 'lucide-react';
 import Avatar from '../components/Avatar';
 import { useSEO } from '../lib/seo';
@@ -25,15 +25,15 @@ import { countListingView } from '../lib/listingViews';
 
 function Countdown({ endsAt, timerStarted, extensionCount }: { endsAt: string; timerStarted: boolean; extensionCount: number }) {
   const calc = useCallback(() => {
-    if (!timerStarted) return { h: 0, m: 0, s: 0, done: false, waiting: true, lastFive: false };
+    if (!timerStarted) return { h: 0, m: 0, s: 0, done: false, waiting: true, lastTwo: false };
     const diff = new Date(endsAt).getTime() - Date.now();
-    if (diff <= 0) return { h: 0, m: 0, s: 0, done: true, waiting: false, lastFive: false };
+    if (diff <= 0) return { h: 0, m: 0, s: 0, done: true, waiting: false, lastTwo: false };
     return {
       h: Math.floor(diff / 3600000),
       m: Math.floor((diff % 3600000) / 60000),
       s: Math.floor((diff % 60000) / 1000),
       done: false, waiting: false,
-      lastFive: diff < 5 * 60 * 1000,
+      lastTwo: diff <= 2 * 60 * 1000,
     };
   }, [endsAt, timerStarted]);
 
@@ -56,16 +56,16 @@ function Countdown({ endsAt, timerStarted, extensionCount }: { endsAt: string; t
   );
   return (
     <div>
-      <div className={`flex items-center gap-2 ${time.lastFive ? 'text-[#b42318]' : 'text-[#8a5a00]'}`}>
-        <Timer className={`w-4 h-4 ${time.lastFive ? 'animate-pulse' : ''}`} />
+      <div className={`flex items-center gap-2 ${time.lastTwo ? 'text-[#b42318]' : 'text-[#8a5a00]'}`}>
+        <Timer className={`w-4 h-4 ${time.lastTwo ? 'animate-pulse' : ''}`} />
         <span className="font-mono text-2xl font-bold tracking-tight">
           {String(time.h).padStart(2, '0')}:{String(time.m).padStart(2, '0')}:{String(time.s).padStart(2, '0')}
         </span>
       </div>
-      {time.lastFive && (
+      {time.lastTwo && (
         <p className="text-xs text-[#b42318]/80 mt-1 flex items-center gap-1">
           <Zap className="w-3 h-3" />
-          Utolsó 5 perc! Minden új licit +3 percet ad.
+          Utolsó 2 perc! Új licit esetén a határidő 2 perccel hosszabbodik.
           {extensionCount > 0 && ` (${extensionCount}× hosszabbítva)`}
         </p>
       )}
@@ -108,6 +108,11 @@ const statusConfig = {
 
 const UNDO_WINDOW_SECONDS = 60;
 
+function isMissingAuctionRpc(error: { code?: string; message?: string } | null | undefined): boolean {
+  const text = `${error?.code ?? ''} ${error?.message ?? ''}`;
+  return /PGRST202|42883|could not find the function|function .* does not exist/i.test(text);
+}
+
 export default function AuctionDetailPage() {
   const { user, loading: authLoading } = useAuth();
   const { showToast } = useNotification();
@@ -132,12 +137,20 @@ export default function AuctionDetailPage() {
   const [loadError, setLoadError] = useState(false);
   const [bidsError, setBidsError] = useState(false);
   const [showReport, setShowReport] = useState(false);
-  const [undoBid, setUndoBid] = useState<{ bidId: string; auctionId: string; prevPrice: number; placedAt: number } | null>(null);
+  const [undoBid, setUndoBid] = useState<{ auctionId: string; placedAt: number } | null>(null);
   const [undoLoading, setUndoLoading] = useState(false);
   const [chatBusy, setChatBusy] = useState(false);
+  const [auctionState, setAuctionState] = useState<AuctionState | null>(null);
+  const [auctionStateMissing, setAuctionStateMissing] = useState(false);
+  const [reviews, setReviews] = useState<Array<{ id: string; reviewer_id: string; reviewed_id: string; score: number; comment: string; created_at: string; reviewerName: string }>>([]);
+  const [reviewScore, setReviewScore] = useState(5);
+  const [reviewComment, setReviewComment] = useState('');
+  const [reviewBusy, setReviewBusy] = useState(false);
+  const [fulfillmentBusy, setFulfillmentBusy] = useState(false);
+  const [relistBusy, setRelistBusy] = useState(false);
 
-  // Ref to track top bidder without stale closure
-  const topBidderRef = useRef<string | null>(null);
+  const prevLeadingRef = useRef<boolean | null>(null);
+  const winnerToastRef = useRef<string | null>(null);
   const listingRef = useRef<Listing | null>(null);
   const viewCountedRef = useRef(false);
   listingRef.current = listing;
@@ -203,167 +216,149 @@ export default function AuctionDetailPage() {
 
   const fetchBids = useCallback(async (auctionId: string) => {
     try {
-    // Join nélkül: profil-grant hiba korábban az egész licitlistát
-    // eldobta, így a számláló/minimum licit sem frissült.
-    let { data, error }: { data: Array<Record<string, unknown>> | null; error: { message?: string } | null } = await supabase
-      .from('auction_bids')
-      .select('id,auction_id,bidder_id,amount,created_at')
-      .eq('auction_id', auctionId)
-      .order('amount', { ascending: false })
-      .limit(50);
-    if (error) {
-      ({ data, error } = await supabase
+      const { data, error } = await supabase.rpc('get_auction_bids', { p_auction_id: auctionId });
+      if (!error) {
+        setBidsError(false);
+        setBids(((data || []) as AuctionBid[]).map((bid) => ({
+          ...bid,
+          auction_id: auctionId,
+          amount: Number(bid.amount),
+        })));
+        return;
+      }
+      if (!isMissingAuctionRpc(error)) {
+        setBidsError(true);
+        return;
+      }
+      // SQL előtt is anonim marad a történet: azonosítót és nevet nem kérünk.
+      const fallback = await supabase
         .from('auction_bids')
-        .select('id,auction_id,bidder_id,amount')
+        .select('id,auction_id,amount,created_at')
         .eq('auction_id', auctionId)
         .order('amount', { ascending: false })
-        .limit(50));
-    }
-    setBidsError(Boolean(error));
-    const rawBids = (data || []) as unknown as AuctionBid[];
-    const bidderIds = [...new Set(rawBids.map((b) => b.bidder_id).filter(Boolean))];
-    let bidderMap = new Map<string, { id: string; username?: string; full_name?: string }>();
-    if (bidderIds.length) {
-      const { data: profiles } = await supabase.from('profiles').select('id,username,full_name').in('id', bidderIds);
-      bidderMap = new Map(((profiles || []) as Array<{ id: string; username?: string; full_name?: string }>).map((p) => [p.id, p]));
-    }
-    const newBids = rawBids.map((b) => ({ ...b, bidder: bidderMap.get(b.bidder_id) })) as unknown as AuctionBid[];
-    setBids(newBids);
-    // Update top bidder ref
-    topBidderRef.current = newBids.length > 0 ? newBids[0].bidder_id : null;
+        .limit(50);
+      setBidsError(Boolean(fallback.error));
+      setBids(((fallback.data || []) as AuctionBid[]).map((bid) => ({
+        ...bid,
+        amount: Number(bid.amount),
+        bidder_initial: '•',
+        is_me: false,
+        is_auto: false,
+      })));
     } catch {
       setBidsError(true);
     }
   }, []);
 
+  const fetchAuctionState = useCallback(async (auctionId: string) => {
+    try {
+      const { data, error } = await supabase.rpc('get_auction_state', { p_auction_id: auctionId });
+      if (error) {
+        if (isMissingAuctionRpc(error)) {
+          setAuctionStateMissing(true);
+          setAuctionState(null);
+        }
+        return;
+      }
+      setAuctionStateMissing(false);
+      if (!data) { setAuctionState(null); return; }
+      const state = data as AuctionState;
+      setAuctionState({
+        ...state,
+        my_max: state.my_max === null ? null : Number(state.my_max),
+        reserve_price: state.reserve_price === null ? null : Number(state.reserve_price),
+      });
+      if (state.my_review) {
+        setReviewScore(state.my_review.score);
+        setReviewComment(state.my_review.comment || '');
+      }
+    } catch {
+      // Állapot nélkül a nyilvános aukcióoldal továbbra is használható.
+    }
+  }, []);
+
+  const fetchReviews = useCallback(async (auctionId: string) => {
+    try {
+      const { data, error } = await supabase
+        .from('auction_reviews')
+        .select('id,reviewer_id,reviewed_id,score,comment,created_at')
+        .eq('auction_id', auctionId)
+        .order('created_at', { ascending: true });
+      if (error || !data?.length) { setReviews([]); return; }
+      const reviewerIds = [...new Set(data.map((r) => r.reviewer_id as string))];
+      const { data: profiles } = await supabase
+        .from('profiles').select('id,username,full_name').in('id', reviewerIds);
+      const names = new Map(((profiles || []) as Array<{ id: string; username?: string; full_name?: string }>)
+        .map((profile) => [profile.id, profile.full_name || profile.username || 'Felhasználó']));
+      setReviews(data.map((review) => ({
+        id: review.id as string,
+        reviewer_id: review.reviewer_id as string,
+        reviewed_id: review.reviewed_id as string,
+        score: Number(review.score),
+        comment: (review.comment as string) || '',
+        created_at: review.created_at as string,
+        reviewerName: names.get(review.reviewer_id as string) || 'Felhasználó',
+      })));
+    } catch {
+      setReviews([]);
+    }
+  }, []);
+
   useEffect(() => { if (id) fetchListing(); }, [id, fetchListing]);
   useEffect(() => {
-    if (listing?.auction?.id) fetchBids(listing.auction.id);
-  }, [listing?.auction?.id, fetchBids]);
-
-  // Realtime subscription for auction bids — instant updates
-  useEffect(() => {
     if (!listing?.auction?.id) return;
-    const auctionId = listing.auction.id;
+    void fetchBids(listing.auction.id);
+    void fetchAuctionState(listing.auction.id);
+    void fetchReviews(listing.auction.id);
+  }, [listing?.auction?.id, user?.id, fetchBids, fetchAuctionState, fetchReviews]);
 
-    const channel = supabase
-      .channel(`auction-bids-${auctionId}`)
-      .on('postgres_changes', {
-        event: 'INSERT',
-        schema: 'public',
-        table: 'auction_bids',
-        filter: `auction_id=eq.${auctionId}`,
-      }, async () => {
-        const prevTopBidder = topBidderRef.current;
-
-        // Refresh bids and listing price
-        await fetchBids(auctionId);
-        await fetchListing();
-
-        // Check if current user was outbid
-        if (user && prevTopBidder === user.id && topBidderRef.current !== user.id) {
-          showToast('outbid', 'Túllicitáltak!', 'Adj le magasabb ajánlatot, hogy visszaszerezd a vezetést.');
-        }
-
-        // If current user is now top bidder (just placed a bid via another tab etc.)
-        if (user && topBidderRef.current === user.id && prevTopBidder !== user.id) {
-          showToast('success', 'Te vezeted a licitet!');
-        }
-      })
-      .on('postgres_changes', {
-        event: 'DELETE',
-        schema: 'public',
-        table: 'auction_bids',
-        filter: `auction_id=eq.${auctionId}`,
-      }, async () => {
-        await fetchBids(auctionId);
-        await fetchListing();
-      })
-      .subscribe();
-
-    return () => { supabase.removeChannel(channel); };
-  }, [listing?.auction?.id, user, fetchBids, fetchListing, showToast]);
+  // Túllicitálás/nyerés jelzése jogosultságos állapotból. Realtime táblacsatornát
+  // szándékosan nem használunk, mert annak payloadja licitáló-/nyertesazonosítót
+  // adhatna ki; a 10 másodperces frissítés és az outbox értesítés ezt kiváltja.
+  useEffect(() => {
+    if (!auctionState || !user) return;
+    if (prevLeadingRef.current === true && !auctionState.is_leading
+      && listing?.auction?.status === 'active') {
+      showToast('outbid', 'Túllicitáltak!', 'Emeld a maximumodat, ha vissza szeretnéd szerezni a vezetést.');
+    }
+    prevLeadingRef.current = auctionState.is_leading;
+    if (auctionState.is_winner && listing?.auction?.status !== 'active'
+      && winnerToastRef.current !== auctionState.auction_id) {
+      winnerToastRef.current = auctionState.auction_id;
+      showToast('winner', 'Gratulálunk! Te nyerted az aukciót!', `Záró ár: ${formatPrice(listing?.auction?.current_price ?? 0)}`, 10000);
+    }
+  }, [auctionState, user, listing?.auction?.status, listing?.auction?.current_price, showToast]);
 
   // Azonnali lezárás, ha lejárt (cron mellett)
   useEffect(() => {
-    if (!listing?.auction) return;
+    if (!listing?.auction?.id) return;
     const a = listing.auction;
     if (a.status !== 'active' || !a.ends_at) return;
-
-    const expired =
-      (a.timer_started && new Date(a.ends_at) <= new Date()) ||
-      (!a.timer_started && (a.bid_count ?? 0) === 0 && new Date(a.ends_at) <= new Date());
-
-    if (!expired) return;
-
+    if (new Date(a.ends_at) > new Date()) return;
     void supabase.rpc('finalize_auction_if_expired', { p_auction_id: a.id }).then(() => {
       void fetchListing();
       void fetchBids(a.id);
+      void fetchAuctionState(a.id);
     });
   }, [
     listing?.auction?.id,
     listing?.auction?.status,
     listing?.auction?.ends_at,
-    listing?.auction?.timer_started,
-    listing?.auction?.bid_count,
     fetchListing,
     fetchBids,
+    fetchAuctionState,
   ]);
 
-  // Realtime subscription for auction status change (ended/sold → notify winner and seller)
-  useEffect(() => {
-    if (!listing?.auction?.id) return;
-    const auctionId = listing.auction.id;
-
-    const channel = supabase
-      .channel(`auction-status-${auctionId}`)
-      .on('postgres_changes', {
-        event: 'UPDATE',
-        schema: 'public',
-        table: 'auctions',
-        filter: `id=eq.${auctionId}`,
-      }, async (payload) => {
-        const updated = payload.new as { status: string; winner_id: string | null; current_price: number };
-        await fetchListing();
-        await fetchBids(auctionId);
-
-        if (!user) return;
-
-        const currentListing = listingRef.current;
-        if (!currentListing) return;
-
-        if (updated.status === 'ended' || updated.status === 'sold') {
-          if (updated.winner_id && updated.winner_id === user.id) {
-            // This user won
-            showToast('winner', 'Gratulálunk! Te nyerted az aukciót!', `Nyerő ajánlat: ${formatPrice(updated.current_price)}`, 10000);
-          } else if (currentListing.seller_id === user.id) {
-            // Seller notification
-            if (updated.winner_id) {
-              showToast('auction_end', 'Az aukció lezárult!', `Végső ár: ${formatPrice(updated.current_price)}`, 10000);
-            } else {
-              showToast('info', 'Az aukció lejárt — nem volt nyertes.');
-            }
-          } else if (updated.winner_id && updated.winner_id !== user.id) {
-            // Someone else won
-            showToast('info', 'Az aukció lezárult', 'Sajnos egy másik ajánlattevő nyert.');
-          }
-        }
-      })
-      .subscribe();
-
-    return () => { supabase.removeChannel(channel); };
-  }, [listing?.auction?.id, user, fetchListing, fetchBids, showToast]);
-
-  // Fallback: poll every 30s as safety net (not relying on it)
   useEffect(() => {
     if (!listing?.auction?.id) return;
     const auctionId = listing.auction.id;
     const iv = setInterval(async () => {
       await fetchListing();
       await fetchBids(auctionId);
-    }, 30000);
+      await fetchAuctionState(auctionId);
+    }, 10000);
     return () => clearInterval(iv);
-  }, [listing?.auction?.id, fetchListing, fetchBids]);
+  }, [listing?.auction?.id, fetchListing, fetchBids, fetchAuctionState]);
 
   // Auto-clear undo after window
   useEffect(() => {
@@ -380,45 +375,47 @@ export default function AuctionDetailPage() {
     setBidError('');
     if (listing.seller_id === user.id) { setBidError('Saját aukciódra nem licitálhatsz.'); return; }
     if (listing.auction.status !== 'active' || listing.status !== 'active') { setBidError('Az aukció már lezárult.'); return; }
-    if (listing.auction.timer_started && new Date(listing.auction.ends_at) <= new Date()) { setBidError('Az aukció lejárt.'); return; }
+    if (new Date(listing.auction.ends_at) <= new Date()) { setBidError('Az aukció lejárt.'); return; }
     if (!Number.isFinite(amount) || amount <= 0 || !Number.isInteger(amount)) { setBidError('Adj meg érvényes, egész forintösszeget.'); return; }
-    // Első licit lehet maga a kikiáltási ár; utána a licitlépés kötelező.
+
     const effectiveCount = Math.max(listing.auction.bid_count ?? 0, bids.length);
     const effectivePrice = Math.max(listing.auction.current_price, bids[0]?.amount ?? 0);
-    const hasBids = effectiveCount > 0;
-    const minRequired = hasBids
-      ? effectivePrice + listing.auction.min_bid_increment
-      : listing.auction.current_price;
-    if (amount < minRequired) { setBidError(`A legkisebb licit ${formatPrice(minRequired)}.`); return; }
-
-    setBidLoading(true);
-    try {
-    const prevPrice = listing.auction.current_price;
-    const auctionId = listing.auction.id;
-
-    const { data, error } = await supabase.rpc('place_bid', {
-      p_auction_id: auctionId,
-      p_amount: amount,
-    });
-
-    if (error || !data?.success) {
-      setBidError(typeof data?.error === 'string' && /[áéíóöőüű]/i.test(data.error) ? data.error : 'Hiba a licit leadásakor. Próbáld újra.');
-      setBidLoading(false);
+    const minRequired = auctionState?.is_leading && auctionState.my_max !== null
+      ? auctionState.my_max + 1
+      : effectiveCount > 0
+        ? effectivePrice + listing.auction.min_bid_increment
+        : listing.auction.starting_price;
+    if (amount < minRequired) {
+      setBidError(auctionState?.is_leading
+        ? 'A maximumod csak a jelenlegi maximumodnál magasabb lehet.'
+        : `A legkisebb megadható maximum ${formatPrice(minRequired)}.`);
       return;
     }
 
-    const { data: latestBid } = await supabase
-      .from('auction_bids').select('id')
-      .eq('auction_id', auctionId).eq('bidder_id', user.id)
-      .order('created_at', { ascending: false }).limit(1).maybeSingle();
-
-    if (latestBid) setUndoBid({ bidId: latestBid.id, auctionId, prevPrice, placedAt: Date.now() });
-
-    setBidAmount('');
-    // Azonnali visszajelzés akkor is, ha a visszaolvasás késik:
-    setListing((prev) => prev?.auction ? { ...prev, auction: { ...prev.auction, current_price: Math.max(prev.auction.current_price, amount), bid_count: Math.max(prev.auction.bid_count ?? 0, bids.length) + 1, timer_started: true } } : prev);
-    await fetchBids(auctionId);
-    await fetchListing();
+    setBidLoading(true);
+    try {
+      const auctionId = listing.auction.id;
+      const { data, error } = await supabase.rpc('place_bid', {
+        p_auction_id: auctionId,
+        p_amount: amount,
+      });
+      if (error || !data?.success) {
+        setBidError(typeof data?.error === 'string' && /[áéíóöőüű]/i.test(data.error) ? data.error : 'Hiba a licit leadásakor. Próbáld újra.');
+        setBidLoading(false);
+        return;
+      }
+      setBidAmount('');
+      if (data.undoable) setUndoBid({ auctionId, placedAt: Date.now() });
+      if (!auctionStateMissing) {
+        showToast(data.leading ? 'success' : 'outbid',
+          data.leading ? 'Te vezeted a licitet!' : 'A maximumod nem elég a vezetéshez',
+          data.leading
+            ? `Jelenlegi ár: ${formatPrice(Number(data.current_price ?? effectivePrice))}. A maximumod rejtve marad.`
+            : 'A másik licitáló automatikus maximuma magasabb volt.');
+      }
+      await fetchBids(auctionId);
+      await fetchListing();
+      await fetchAuctionState(auctionId);
     } catch {
       setBidError('A licit leadása most nem sikerült. Ellenőrizd a kapcsolatot, és próbáld újra.');
     }
@@ -427,10 +424,8 @@ export default function AuctionDetailPage() {
 
   async function handleUndo() {
     if (!undoBid || !listing?.auction || !user || undoLoading) return;
-    if (Date.now() - undoBid.placedAt > UNDO_WINDOW_SECONDS * 1000) { setBidError('A visszavonási idő (60 mp) lejárt.'); setUndoBid(null); return; }
-    const topBid = bids[0];
-    if (!topBid || topBid.id !== undoBid.bidId) {
-      setBidError('Nem vonható vissza: valaki már felülicitált.');
+    if (Date.now() - undoBid.placedAt > UNDO_WINDOW_SECONDS * 1000) {
+      setBidError('A visszavonási idő (60 mp) lejárt.');
       setUndoBid(null);
       return;
     }
@@ -447,26 +442,22 @@ export default function AuctionDetailPage() {
       setUndoLoading(false);
       return;
     }
+    const auctionId = undoBid.auctionId;
     setUndoBid(null);
-    try {
-      await fetchListing();
-      await fetchBids(undoBid.auctionId);
-    } catch {
-      // A visszavonás megtörtént; a frissítés hibája nem vonja vissza.
-    }
+    await fetchListing();
+    await fetchBids(auctionId);
+    await fetchAuctionState(auctionId);
     setUndoLoading(false);
   }
 
   async function openAuctionChat() {
     if (!user || !listing?.auction || chatBusy) return;
-    const winnerId = listing.auction.winner_id;
+    const winnerId = auctionState?.winner_id;
     const isAuctionOwner = user.id === listing.seller_id;
-    if (!winnerId) return;
-
+    if (!winnerId || (!isAuctionOwner && !auctionState?.is_winner)) return;
     const buyerId = isAuctionOwner ? winnerId : user.id;
     const sellerId = listing.seller_id;
     if (buyerId === sellerId) return;
-
     setChatBusy(true);
     let convId: string | null = null;
     let error: string | null = null;
@@ -487,6 +478,72 @@ export default function AuctionDetailPage() {
     navigate(`/chat/${convId}`);
   }
 
+  async function setFulfillment(status: 'handed_over' | 'not_collected') {
+    if (!listing?.auction?.id || fulfillmentBusy) return;
+    setFulfillmentBusy(true);
+    setBidError('');
+    try {
+      const { data, error } = await supabase.rpc('set_auction_fulfillment', {
+        p_auction_id: listing.auction.id,
+        p_status: status,
+      });
+      if (error || !data?.success) {
+        setBidError(typeof data?.error === 'string' ? data.error : 'Az átvételi állapot mentése sikertelen.');
+      } else {
+        showToast('success', status === 'handed_over' ? 'Átadás rögzítve' : 'Nem átvétel rögzítve',
+          'Most értékelhetitek egymást.');
+        await fetchListing();
+        await fetchAuctionState(listing.auction.id);
+      }
+    } catch {
+      setBidError('Az átvételi állapot mentése sikertelen. Ellenőrizd a kapcsolatot.');
+    }
+    setFulfillmentBusy(false);
+  }
+
+  async function submitReview() {
+    if (!listing?.auction?.id || reviewBusy) return;
+    setReviewBusy(true);
+    setBidError('');
+    try {
+      const { data, error } = await supabase.rpc('submit_auction_review', {
+        p_auction_id: listing.auction.id,
+        p_score: reviewScore,
+        p_comment: reviewComment.trim(),
+      });
+      if (error || !data?.success) {
+        setBidError(typeof data?.error === 'string' ? data.error : 'Az értékelés mentése sikertelen.');
+      } else {
+        showToast('success', 'Értékelés elmentve');
+        await fetchAuctionState(listing.auction.id);
+        await fetchReviews(listing.auction.id);
+      }
+    } catch {
+      setBidError('Az értékelés mentése sikertelen. Ellenőrizd a kapcsolatot.');
+    }
+    setReviewBusy(false);
+  }
+
+  async function relistAuction() {
+    if (!listing?.auction?.id || relistBusy) return;
+    setRelistBusy(true);
+    setBidError('');
+    try {
+      const { data, error } = await supabase.rpc('relist_auction', {
+        p_auction_id: listing.auction.id,
+      });
+      if (error || !data?.success || !data.listing_id) {
+        setBidError(typeof data?.error === 'string' ? data.error : 'Az újraindítás sikertelen.');
+      } else {
+        showToast('success', 'Aukció újraindítva', 'A beállítások megmaradtak, új licit indul.');
+        navigate(`/auction/${data.listing_id}?share=1`);
+      }
+    } catch {
+      setBidError('Az újraindítás sikertelen. Ellenőrizd a kapcsolatot.');
+    }
+    setRelistBusy(false);
+  }
+
   async function handleBidSubmit(e: React.FormEvent) {
     e.preventDefault();
     const val = Number(bidAmount);
@@ -501,7 +558,7 @@ export default function AuctionDetailPage() {
     return (
       <div className="animate-pulse space-y-4 max-w-5xl mx-auto">
         <div className="h-10 bg-white/5 rounded-xl w-32" />
-        <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
           <div className="lg:col-span-3 aspect-[4/3] glass-bubble rounded-3xl" />
           <div className="lg:col-span-2 space-y-4">
             <div className="h-48 glass-bubble rounded-3xl" />
@@ -530,25 +587,39 @@ export default function AuctionDetailPage() {
   const { auction } = listing;
   const images = listing.images?.length ? listing.images : [];
   const isOwner = !!user && user.id === listing.seller_id;
-  const timerExpired = auction.timer_started && new Date(auction.ends_at) <= new Date();
+  const timerExpired = new Date(auction.ends_at) <= new Date();
   // Üres auction.id = áthidaló megjelenítés (auctions nem olvasható):
   // licitálni ilyenkor nem lehet, kitalált azonosítóval nem próbálkozunk.
-  const canBid = auction.status === 'active' && listing.status === 'active' && !isOwner && !!user && !timerExpired && Boolean(auction.id);
+  const canBid = auction.status === 'active' && listing.status === 'active' && listing.moderation_status === 'active' && !isOwner && !!user && !timerExpired && Boolean(auction.id);
   const effectiveBidCount = Math.max(auction.bid_count ?? 0, bids.length);
   const effectiveCurrentPrice = Math.max(auction.current_price, bids[0]?.amount ?? 0);
   const hasBids = effectiveBidCount > 0;
-  const minNextBid = hasBids ? effectiveCurrentPrice + auction.min_bid_increment : auction.current_price;
+  const minNextBid = auctionState?.is_leading && auctionState.my_max !== null
+    ? auctionState.my_max + auction.min_bid_increment
+    : hasBids ? effectiveCurrentPrice + auction.min_bid_increment : auction.starting_price;
 
   const quickBids = [
-    { label: 'Min', amount: minNextBid },
+    { label: 'Minimum maximum', amount: minNextBid },
     { label: '+' + formatPrice(auction.min_bid_increment * 2), amount: minNextBid + auction.min_bid_increment * 2 },
     { label: '+' + formatPrice(auction.min_bid_increment * 5), amount: minNextBid + auction.min_bid_increment * 5 },
     { label: '+' + formatPrice(auction.min_bid_increment * 10), amount: minNextBid + auction.min_bid_increment * 10 },
   ];
+  const hasReserve = auctionState?.has_reserve ?? auction.has_reserve ?? false;
+  const reserveMet = auctionState?.reserve_met ?? auction.reserve_met ?? true;
+  const fulfillmentStatus = auctionState?.fulfillment_status ?? auction.fulfillment_status ?? 'not_applicable';
+  const fulfillmentLabel = {
+    not_applicable: 'Nincs nyertes',
+    awaiting_pickup: 'Átvételre vár',
+    handed_over: 'Átadva',
+    not_collected: 'Nem vette át',
+  }[fulfillmentStatus];
+  const isClosed = auction.status === 'ended' || auction.status === 'sold';
+  const canRelist = isOwner && isClosed && !auctionStateMissing
+    && (!auctionState?.winner_id || fulfillmentStatus === 'not_collected');
 
   const sc = statusConfig[auction.status] || statusConfig.active;
   const StatusIcon = sc.icon;
-  const userIsWinning = !!user && bids.length > 0 && bids[0].bidder_id === user.id;
+  const userIsWinning = !!user && (auctionState?.is_leading === true || bids[0]?.is_me === true);
   const undoSecondsLeft = undoBid
     ? Math.max(0, Math.round((UNDO_WINDOW_SECONDS * 1000 - (Date.now() - undoBid.placedAt)) / 1000))
     : 0;
@@ -575,6 +646,12 @@ export default function AuctionDetailPage() {
           <Flag className="w-3.5 h-3.5" />Jelentés
         </button>)}
       </div>
+
+      {listing.moderation_status !== 'active' && (
+        <div role="status" className="rounded-2xl px-5 py-3 border border-amber-500/30 bg-amber-500/10 text-[#8a5a00]">
+          <p className="text-sm font-medium">Ez az aukció ellenőrzés alatt áll. Licitálni jóváhagyás után lehet.</p>
+        </div>
+      )}
 
       {/* Lezárt aukció: egyértelmű Elkelt/Lezárult állapot felül is,
           licit már nem adható le (a nyertes–eladó üzenet megmarad). */}
@@ -658,9 +735,12 @@ export default function AuctionDetailPage() {
                       </div>
                       <div>
                         <p className={`text-sm font-medium ${i === 0 ? 'text-[#7a1f2b]' : 'text-zinc-300'}`}>
-                          {bid.bidder?.full_name || bid.bidder?.username || 'Névtelen'}
-                          {user && bid.bidder_id === user.id && (
+                          Licitáló: {bid.bidder_initial || '•'}
+                          {bid.is_me && (
                             <span className="ml-1.5 text-[10px] text-zinc-600 font-normal">(Te)</span>
+                          )}
+                          {bid.is_auto && (
+                            <span className="ml-1.5 text-[10px] text-zinc-600 font-normal">automatikus</span>
                           )}
                         </p>
                         <p className="text-xs text-zinc-600">{formatRelativeTime(bid.created_at)}</p>
@@ -717,7 +797,7 @@ export default function AuctionDetailPage() {
             )}
 
             {/* Winner banner — shown when auction ended and this user won */}
-            {(auction.status === 'ended' || auction.status === 'sold') && auction.winner_id && auction.winner_id === user?.id && (
+            {isClosed && auctionState?.is_winner && (
               <div className="bg-amber-500/15 border border-amber-500/30 text-amber-300 px-4 py-3 rounded-xl text-sm font-semibold flex items-center gap-2">
                 <Crown className="w-4 h-4" />Gratulálunk! Te nyerted az aukciót!
               </div>
@@ -727,12 +807,12 @@ export default function AuctionDetailPage() {
             {(auction.status === 'ended' || auction.status === 'sold') && isOwner && (
               <div className="bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b] px-4 py-3 rounded-xl text-sm flex items-center gap-2">
                 <CheckCircle className="w-4 h-4" />
-                {auction.winner_id ? 'Az aukció lezárult — vedd fel a kapcsolatot a nyertessel.' : 'Az aukció lejárt — nem volt nyertes.'}
+                {auctionState?.winner_id ? `Az aukció lezárult — nyertes: ${auctionState.winner_name || 'nyertes'}. Vedd fel vele a kapcsolatot.` : hasReserve && !reserveMet ? 'Az aukció lezárult — a minimálár nem teljesült, nem kelt el.' : 'Az aukció lejárt — nem volt nyertes.'}
               </div>
             )}
 
-            {(auction.status === 'ended' || auction.status === 'sold') && auction.winner_id && user && (
-              (isOwner || auction.winner_id === user.id) && (
+            {isClosed && auctionState?.winner_id && user && (
+              (isOwner || auctionState.is_winner) && (
                 <button
                   type="button"
                   onClick={openAuctionChat} disabled={chatBusy}
@@ -744,6 +824,77 @@ export default function AuctionDetailPage() {
               )
             )}
 
+            {isClosed && auctionState?.winner_id && (
+              <div className="space-y-3 rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-sm font-semibold text-[#211d1a]">Átvételi állapot</p>
+                  <span className="rounded-full bg-[#7a1f2b]/10 px-3 py-1 text-xs font-bold text-[#7a1f2b]">{fulfillmentLabel}</span>
+                </div>
+                <p className="text-xs text-zinc-500">
+                  A nyertes vállalja az átvételt és a személyes fizetést. Az állapotot az eladó vagy a nyertes rögzítheti; a nem átvételt az eladó jelöli.
+                </p>
+                {(isOwner || auctionState.is_winner) && fulfillmentStatus !== 'handed_over' && (
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" disabled={fulfillmentBusy} onClick={() => setFulfillment('handed_over')}
+                      className="min-h-[44px] rounded-full bg-[#7a1f2b] px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
+                      Átadva
+                    </button>
+                    {isOwner && fulfillmentStatus === 'awaiting_pickup' && (
+                      <button type="button" disabled={fulfillmentBusy} onClick={() => setFulfillment('not_collected')}
+                        className="min-h-[44px] rounded-full border border-red-300 bg-red-50 px-4 py-2 text-sm font-bold text-red-800 disabled:opacity-50">
+                        Nem vette át
+                      </button>
+                    )}
+                  </div>
+                )}
+                {auctionState.can_review && (
+                  <div className="space-y-2 border-t border-[#e3d5bd] pt-3">
+                    <p className="text-sm font-semibold text-[#211d1a]">
+                      {isOwner ? 'Értékeld a nyertest' : 'Értékeld az eladót'}
+                    </p>
+                    <div className="flex gap-1" role="radiogroup" aria-label="Értékelés csillaggal">
+                      {[1, 2, 3, 4, 5].map((score) => (
+                        <button key={score} type="button" role="radio" aria-checked={reviewScore === score}
+                          aria-label={`${score} csillag`} onClick={() => setReviewScore(score)}
+                          className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-[#f7f1e7]">
+                          <Star className={`h-6 w-6 ${score <= reviewScore ? 'fill-amber-400 text-amber-500' : 'text-zinc-400'}`} />
+                        </button>
+                      ))}
+                    </div>
+                    <label htmlFor="auction-review-comment" className="block text-xs text-zinc-500">Szöveges értékelés (nem kötelező)</label>
+                    <textarea id="auction-review-comment" value={reviewComment}
+                      onChange={(e) => setReviewComment(e.target.value)} rows={2} maxLength={1000}
+                      className="w-full rounded-xl border border-[#e3d5bd] bg-white px-3 py-2 text-sm text-[#211d1a]"
+                      placeholder="Milyen volt az átadás?" />
+                    <button type="button" disabled={reviewBusy} onClick={submitReview}
+                      className="min-h-[44px] rounded-full bg-[#7a1f2b] px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
+                      {auctionState.my_review ? 'Értékelés módosítása' : 'Értékelés elküldése'}
+                    </button>
+                  </div>
+                )}
+                {reviews.length > 0 && (
+                  <div className="space-y-2 border-t border-[#e3d5bd] pt-3">
+                    <p className="text-sm font-semibold text-[#211d1a]">Aukciós értékelések</p>
+                    {reviews.map((review) => (
+                      <div key={review.id} className="rounded-xl bg-[#f7f1e7] px-3 py-2 text-sm">
+                        <p className="font-semibold text-[#211d1a]">
+                          {review.reviewerName} · {'★'.repeat(review.score)}{'☆'.repeat(5 - review.score)}
+                        </p>
+                        {review.comment && <p className="mt-1 text-zinc-600">{review.comment}</p>}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {canRelist && (
+              <button type="button" disabled={relistBusy} onClick={relistAuction}
+                className="w-full min-h-[44px] rounded-xl bg-[#7a1f2b] px-4 py-3 text-sm font-bold text-white disabled:opacity-50">
+                {relistBusy ? 'Újraindítás…' : 'Újraindítom piszkozatból'}
+              </button>
+            )}
+
             {/* Current price */}
             <div className="glass-subtle rounded-2xl p-4">
               <p className="text-xs text-zinc-500 mb-1">{!hasBids ? 'Kikiáltási ár' : 'Jelenlegi legmagasabb ajánlat'}</p>
@@ -753,6 +904,13 @@ export default function AuctionDetailPage() {
                 <span>·</span>
                 <span>Min. lépés: {formatPrice(auction.min_bid_increment)}</span>
               </div>
+              {hasReserve && (
+                <p className={`mt-2 text-xs font-semibold ${reserveMet ? 'text-[#7a1f2b]' : 'text-[#8a5a00]'}`}>
+                  {reserveMet ? 'Minimálár elérve' : 'Minimálár még nincs elérve'}
+                  {isOwner && auctionState?.reserve_price !== null && auctionState?.reserve_price !== undefined
+                    ? ` · a te minimálárad: ${formatPrice(auctionState.reserve_price)}` : ''}
+                </p>
+              )}
               {!hasBids && (
                 <p className="text-xs text-[#8a5a00]/80 mt-2 flex items-center gap-1">
                   <Clock className="w-3 h-3" />Még nincs licit — az első indítja az órát
@@ -790,21 +948,29 @@ export default function AuctionDetailPage() {
               <div className="flex items-center justify-between">
                 <h2 className="font-semibold flex items-center gap-2">
                   <Gavel className="w-4 h-4 text-[#8a5a00]" />
-                  {!hasBids ? 'Első licit' : 'Licit leadása'}
+                  {auctionStateMissing ? 'Licit leadása' : userIsWinning ? 'Maximum emelése' : 'Automatikus licit'}
                 </h2>
-                <span className="text-xs text-zinc-500">Legalacsonyabb licit: <span className="text-[#7a1f2b] font-semibold">{formatPrice(minNextBid)}</span></span>
+                <span className="text-xs text-zinc-500">Legalacsonyabb maximum: <span className="text-[#7a1f2b] font-semibold">{formatPrice(minNextBid)}</span></span>
               </div>
 
+              {!auctionStateMissing && (
+                <p className="rounded-xl bg-[#f7f1e7] px-3 py-2.5 text-xs leading-relaxed text-[#6b5f52]">
+                  Add meg a legmagasabb összeget, amit még fizetnél. A PiacPro csak annyit léptet licitlépcsőnként, amennyi a vezetéshez kell; a maximumod másnak nem látszik.
+                  {auctionState?.my_max !== null && auctionState?.my_max !== undefined && (
+                    <> Jelenlegi saját maximumod: <strong>{formatPrice(auctionState.my_max)}</strong>.</>
+                  )}
+                </p>
+              )}
               {!hasBids && (
                 <div className="flex items-start gap-2 bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs px-3 py-2.5 rounded-xl">
                   <Clock className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
-                  Az első licit elindítja az aukciót. Ezután {auction.duration_hours} óra van lezárásig.
+                  Az első licit elindítja az aukciót. Ezután {auction.duration_hours} óra van lezárásig. Utolsó 2 percben új licit 2 perccel hosszabbít.
                 </div>
               )}
 
               {/* Quick bid buttons */}
               <div>
-                <p className="text-xs text-zinc-600 mb-2">Gyors licit (csak kitölti a mezőt)</p>
+                <p className="text-xs text-zinc-600 mb-2">Gyors maximum (csak kitölti a mezőt)</p>
                 <div className="grid grid-cols-2 gap-2">
                   {quickBids.map(({ label, amount }, i) => (
                     <button key={i} type="button"
@@ -824,7 +990,7 @@ export default function AuctionDetailPage() {
               {/* Manual input + submit */}
               <form onSubmit={handleBidSubmit} className="space-y-3">
                 <div>
-                  <label htmlFor="bid-amount" className="block text-xs text-zinc-500 mb-1.5">Vagy adj meg egyedi összeget (Ft)</label>
+                  <label htmlFor="bid-amount" className="block text-xs text-zinc-500 mb-1.5">{auctionStateMissing ? 'Licitösszeg (Ft)' : 'Maximum összeg (Ft) — másnak nem látszik'}</label>
                   <div className="flex gap-2">
                     <div className="relative flex-1">
                       <input
@@ -833,7 +999,7 @@ export default function AuctionDetailPage() {
                         onChange={(e) => setBidAmount(e.target.value)}
                         placeholder={String(minNextBid)}
                         min={minNextBid}
-                        step={auction.min_bid_increment}
+                        step={1}
                         className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-600 focus:outline-none transition-all font-semibold pr-10"
                       />
                       <span className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 text-sm pointer-events-none">Ft</span>
@@ -866,6 +1032,8 @@ export default function AuctionDetailPage() {
                     Bejelentkezés / Regisztráció
                   </button>
                 </>
+              ) : listing.moderation_status !== 'active' ? (
+                <p className="text-zinc-500 text-sm">Az aukció ellenőrzés alatt áll, licitálni jóváhagyás után lehet.</p>
               ) : isOwner ? (
                 <p className="text-zinc-500 text-sm">Ez a te aukciód — saját aukciódra nem licitálhatsz.</p>
               ) : !auction.id ? (
@@ -880,7 +1048,7 @@ export default function AuctionDetailPage() {
               <p className="text-zinc-400 text-sm font-medium">
                 {auction.status === 'sold' ? 'Ez az aukció lezárult és el is kelt.' : 'Ez az aukció véget ért.'}
               </p>
-              {auction.winner_id && auction.winner_id === user?.id && (
+              {auctionState?.is_winner && (
                 <p className="text-[#7a1f2b] text-sm mt-2 font-semibold">Gratulálunk — te nyerted!</p>
               )}
             </div>

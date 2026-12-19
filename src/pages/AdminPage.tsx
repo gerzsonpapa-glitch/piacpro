@@ -350,7 +350,7 @@ function ScamTab({ reports, isAdmin, actionLoading, onModerate, onDelete, onBan 
 }
 
 // ── Auction type with listing join ────────────────────────────────────────────
-type AuctionAdmin = Auction & { listing?: { id: string; title: string; seller?: Pick<Profile, 'id' | 'username' | 'full_name'> } };
+type AuctionAdmin = Auction & { listing?: { id: string; title: string; seller?: Pick<Profile, 'id' | 'username' | 'full_name'> }; winner_name?: string | null };
 type JobAdmin = Job & { poster?: Pick<Profile, 'id' | 'username' | 'full_name'> };
 type SeekerAdmin = JobSeekerAd & { user?: Pick<Profile, 'id' | 'username' | 'full_name'> };
 type ProducerAdmin = {
@@ -551,7 +551,26 @@ export default function AdminPage() {
     const { data, error } = await runResilient((select) => supabase.from('auctions').select(select)
       .neq('status', 'cancelled').order('created_at', { ascending: false }).limit(200),
       `${PUBLIC_AUCTION_COLUMNS}, listing:listings(id, title, seller:profiles(id, username, full_name))`, PUBLIC_AUCTION_COLUMNS, 'id,listing_id,current_price,status,ends_at,created_at');
-    setAuctions((data || []) as unknown as AuctionAdmin[]);
+    const rows = (data || []) as unknown as AuctionAdmin[];
+    if (rows.length) {
+      const winners = await supabase.rpc('admin_list_auction_winners', {
+        p_auction_ids: rows.map((row) => row.id),
+      });
+      if (!winners.error && Array.isArray(winners.data)) {
+        const byId = new Map((winners.data as Array<Record<string, unknown>>).map((row) => [row.auction_id as string, row]));
+        for (const row of rows) {
+          const winner = byId.get(row.id);
+          if (winner) {
+            row.winner_id = (winner.winner_id as string | null) ?? null;
+            row.winner_name = (winner.winner_name as string | null) ?? null;
+            row.fulfillment_status = winner.fulfillment_status as AuctionAdmin['fulfillment_status'];
+            row.has_reserve = winner.has_reserve === true;
+            row.reserve_met = winner.reserve_met !== false;
+          }
+        }
+      }
+    }
+    setAuctions(rows);
     return Boolean(error);
   }
   async function loadJobs() {
@@ -2064,6 +2083,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                         <th className="text-left px-4 py-3">Jelenlegi ár</th>
                         <th className="text-left px-4 py-3">Licitek száma</th>
                         <th className="text-left px-4 py-3">Állapot</th>
+                        <th className="text-left px-4 py-3">Nyertes / átvétel</th>
                         <th className="text-left px-4 py-3">Lejár</th>
                         <th className="text-right px-4 py-3">Műveletek</th>
                       </tr>
@@ -2087,6 +2107,14 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                               a.status === 'sold' ? 'bg-[#7a1f2b]/10 border-[#7a1f2b]/20 text-[#7a1f2b]' :
                               'bg-[#f7f1e7] border-[#e3d5bd] text-[#6b5f52]'
                             }`}>{{ active: 'Aktív', sold: 'Eladva', ended: 'Lezárult', cancelled: 'Törölve' }[a.status] ?? translateStatus(a.status)}</span>
+                          </td>
+                          <td className="px-4 py-3 text-[#6b5f52] text-xs">
+                            {a.winner_name ? (
+                              <>
+                                <p className="font-semibold text-[#211d1a]">{a.winner_name}</p>
+                                <p>{({ awaiting_pickup: 'Átvételre vár', handed_over: 'Átadva', not_collected: 'Nem vette át', not_applicable: '—' } as Record<string, string>)[a.fulfillment_status || 'not_applicable']}</p>
+                              </>
+                            ) : a.has_reserve && !a.reserve_met ? 'Minimálár nincs elérve' : '—'}
                           </td>
                           <td className="px-4 py-3 text-[#6b5f52] text-xs">{a.ends_at ? new Date(a.ends_at).toLocaleDateString('hu-HU') : '—'}</td>
                           <td className="px-4 py-3 text-right">

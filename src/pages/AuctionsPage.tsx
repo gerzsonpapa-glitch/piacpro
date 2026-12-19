@@ -103,6 +103,12 @@ function AuctionCard({ listing, featured }: { listing: Listing; featured?: boole
               <div>
                 <p className="text-[#f3e7cf] text-xs mb-0.5">{bidCount > 0 ? 'Jelenlegi ajánlat' : 'Kikiáltási ár'}</p>
                 <p className="text-white font-bold text-2xl">{formatPrice(auction?.current_price ?? listing.price)}</p>
+                {auction?.has_reserve && (
+                  <p className="text-[#f3e7cf] text-xs mt-1">{auction.reserve_met ? 'Minimálár elérve' : 'Minimálár még nincs elérve'}</p>
+                )}
+                {auction?.duration_hours && auction.duration_hours <= 6 && (
+                  <p className="text-[#f3e7cf] text-xs mt-1">Villámlicit · {auction.duration_hours} óra</p>
+                )}
               </div>
               <div className="text-right">
                 {countdown.waiting ? (
@@ -192,6 +198,14 @@ function AuctionCard({ listing, featured }: { listing: Listing; featured?: boole
             )}
           </div>
         </div>
+        {auction?.has_reserve && (
+          <p className={`text-[10px] mt-1.5 font-semibold ${auction.reserve_met ? 'text-[#7a1f2b]' : 'text-[#8a5a00]'}`}>
+            {auction.reserve_met ? 'Minimálár elérve' : 'Minimálár még nincs elérve'}
+          </p>
+        )}
+        {auction?.duration_hours && auction.duration_hours <= 6 && (
+          <p className="text-[10px] text-zinc-600 mt-1">Villámlicit · {auction.duration_hours} óra</p>
+        )}
         {listing.location && (
           <p className="text-[10px] text-zinc-600 mt-1.5 flex items-center gap-1">
             <MapPin className="w-3 h-3" /> {listing.location}

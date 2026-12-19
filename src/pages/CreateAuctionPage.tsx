@@ -29,7 +29,8 @@ export default function CreateAuctionPage() {
   const [description, setDescription] = useState('');
   const [startingPrice, setStartingPrice] = useState('');
   const [minIncrement, setMinIncrement] = useState(500);
-  const [durationHours, setDurationHours] = useState<24 | 48>(24);
+  const [durationHours, setDurationHours] = useState<1 | 6 | 24 | 48 | 72>(24);
+  const [reservePrice, setReservePrice] = useState('');
   const [categoryId, setCategoryId] = useState('');
   const [condition, setCondition] = useState('used');
   const [location, setLocation] = useState('');
@@ -80,11 +81,16 @@ export default function CreateAuctionPage() {
     e.preventDefault();
     if (loading || uploading) return;
     const priceValue = Number(startingPrice);
+    const reserveValue = reservePrice.trim() ? Number(reservePrice) : null;
     if (!user) { navigate('/login?next=/create-auction'); return; }
     // Aukciónál fotó, kikiáltási ár és kategória is kötelező (szabályzat).
     const missing = missingListingRequirements({
       type: 'auction', price: startingPrice, imageCount: imageUrls.length, categoryId,
     });
+    if (reserveValue !== null && (!Number.isInteger(reserveValue) || reserveValue < priceValue || reserveValue > Math.min(priceValue * 100, 100_000_000))) {
+      showToast('error', 'Érvénytelen minimálár', 'A minimálár egész forintösszeg legyen, és nem lehet a kikiáltási ár alatt.');
+      return;
+    }
     if (title.trim().length < 3 || !Number.isInteger(priceValue) || priceValue > 100_000_000 || missing.length > 0) {
       showToast('error', 'Hiányzó vagy hibás adat', `Add meg a termék nevét (legalább 3 karakter)${missing.length ? `, és töltsd ki ezt: ${missing.join(', ')}` : ' és egy egész forintösszegű kikiáltási árat'}.`);
       return;
@@ -132,24 +138,30 @@ export default function CreateAuctionPage() {
       return;
     }
 
-    // Create auction record
+    // Create auction record. A minimálár összege csak az eladónak/adminnak
+    // látszik később; nyilvánosan csak az jelenik meg, teljesült-e.
+    const auctionPayload: Record<string, unknown> = {
+      listing_id: listing.id,
+      seller_id: user.id,
+      starting_price: priceValue,
+      current_price: priceValue,
+      min_bid_increment: minIncrement,
+      duration_hours: durationHours,
+      ends_at: endsAt,
+      status: 'active',
+    };
+    if (reserveValue !== null) auctionPayload.reserve_price = reserveValue;
     const { error: auctionError } = await supabase
       .from('auctions')
-      .insert({
-        listing_id: listing.id,
-        seller_id: user.id,
-        starting_price: priceValue,
-        current_price: priceValue,
-        min_bid_increment: minIncrement,
-        duration_hours: durationHours,
-        ends_at: endsAt,
-        status: 'active',
-      });
+      .insert(auctionPayload);
 
     if (auctionError) {
       // Clean up orphan listing if auction creation failed
       await supabase.from('listings').update({ status: 'deleted' }).eq('id', listing.id).eq('seller_id', user.id);
-      showToast('error', 'Nem sikerült elindítani', 'Kérjük, próbáld újra pár perc múlva.');
+      const needsDbUpdate = reserveValue !== null || ![24, 48].includes(durationHours);
+      showToast('error', 'Nem sikerült elindítani', needsDbUpdate
+        ? 'A villámlicit és a minimálár az adatbázis-frissítés után lesz elérhető. Addig 24 vagy 48 órás, minimálár nélküli aukció indítható.'
+        : 'Kérjük, próbáld újra pár perc múlva.');
     } else {
       navigate(`/auction/${listing.id}?share=1`);
     }
@@ -228,6 +240,20 @@ export default function CreateAuctionPage() {
             placeholder="pl. 10000" />
         </div>
 
+        {/* Optional hidden reserve */}
+        <div>
+          <label htmlFor="auction-reserve" className="block text-sm font-medium text-zinc-300 mb-1.5">
+            Minimálár (Ft, nem kötelező)
+          </label>
+          <input id="auction-reserve" type="number" inputMode="numeric" value={reservePrice}
+            onChange={(e) => setReservePrice(e.target.value)} min={startingPrice || 1} step="1"
+            className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none transition-all"
+            placeholder="pl. 25000" />
+          <p className="text-xs text-zinc-500 mt-1.5">
+            Az összeg nem látszik nyilvánosan. Ha a legmagasabb maximum nem éri el, a termék nem kel el; a felületen csak a „minimálár még nincs elérve” jelzés jelenik meg.
+          </p>
+        </div>
+
         {/* Min increment */}
         <div>
           <label className="block text-sm font-medium text-zinc-300 mb-2">Minimum licitlépés</label>
@@ -247,17 +273,23 @@ export default function CreateAuctionPage() {
           <label className="block text-sm font-medium text-zinc-300 mb-2">
             <Clock className="w-4 h-4 inline mr-1" />Aukció időtartama
           </label>
-          <div className="grid grid-cols-2 gap-3">
-            {([24, 48] as const).map((h) => (
-              <button key={h} type="button" aria-pressed={durationHours === h} onClick={() => setDurationHours(h)}
-                className={`flex flex-col items-center py-4 rounded-2xl transition-all ${durationHours === h ? 'glass-pill-active text-white' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}>
-                <span className="text-2xl font-bold">{h}</span>
-                <span className="text-sm">óra</span>
+          <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+            {([
+              { hours: 1, label: '1 óra', note: 'villám' },
+              { hours: 6, label: '6 óra', note: 'villám' },
+              { hours: 24, label: '24 óra', note: '1 nap' },
+              { hours: 48, label: '48 óra', note: '2 nap' },
+              { hours: 72, label: '72 óra', note: '3 nap' },
+            ] as const).map(({ hours, label, note }) => (
+              <button key={hours} type="button" aria-pressed={durationHours === hours} onClick={() => setDurationHours(hours)}
+                className={`flex min-h-[64px] flex-col items-center justify-center rounded-2xl px-1 py-3 transition-all ${durationHours === hours ? 'glass-pill-active text-white' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}>
+                <span className="text-base font-bold">{label}</span>
+                <span className="text-xs">{note}</span>
               </button>
             ))}
           </div>
           <p className="text-xs text-zinc-500 mt-2 text-center">
-            Első licit határideje: {previewEndTime.toLocaleString('hu-HU', { dateStyle: 'short', timeStyle: 'short' })}. A lezárás az első licittől számított {durationHours} óra.
+            Első licit határideje: {previewEndTime.toLocaleString('hu-HU', { dateStyle: 'short', timeStyle: 'short' })}. A lezárás az első licittől számított {durationHours} óra. Utolsó 2 percben érkező licit 2 perccel hosszabbít.
           </p>
         </div>
 

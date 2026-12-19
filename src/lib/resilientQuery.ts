@@ -111,7 +111,7 @@ export async function runResilient<T>(
     if (!last.error) return { ...last, minimal: minimalMode };
     if (last.error.code === 'timeout') return last;
     const bad = badColumnFromError(last.error);
-    if (bad && strips < 2) {
+    if (bad && strips < 8) {
       const stripped = stripSelectColumn(select, bad);
       if (stripped && stripped !== select) { select = stripped; strips += 1; continue; }
     }
