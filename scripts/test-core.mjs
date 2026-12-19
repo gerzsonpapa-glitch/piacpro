@@ -1537,7 +1537,7 @@ check('vendég oldalak: nincs select(*), egy kereső, álláslista teljes széle
   assert.ok(publicColumns.businessColumns(true).includes('contact_phone'));
   const css = readFileSync(join(root, 'src/index.css'), 'utf8');
   assert.ok(css.includes('body.piac-chat-open .piac-floating-feedback'));
-  assert.equal((layout.match(/\{!hasOwnSearch && \(/g) || []).length, 2, 'desktop+mobil fejléc-kereső is kizárva saját keresős oldalon');
+  assert.equal((layout.match(/\{!hasOwnSearch && (?:mobileSearchOpen && )?\(/g) || []).length, 2, 'desktop+mobil fejléc-kereső is kizárva saját keresős oldalon');
   const producers = readFileSync(join(root, 'src/pages/ProducersPage.tsx'), 'utf8');
   const producerProfile = readFileSync(join(root, 'src/pages/ProducerProfilePage.tsx'), 'utf8');
   assert.ok(!producers.includes(".select('*')") && !producers.includes(".select('*,"));
@@ -3373,3 +3373,21 @@ check('kártyakép időszakos placeholder: időkorlátos fallback, complete-elle
   assert.ok(index.includes('rel="preconnect" href="https://yvlaygufbdtvxvpqchon.supabase.co"'), 'Supabase preconnect');
 });
 console.log(`\n${passed} teszt rendben (kártyakép fallbackkal).`);
+
+check('mobil fejléc kompakt és profil bemutatkozás billentyűzetbiztos', () => {
+  const layout = readFileSync(join(root, 'src/components/Layout.tsx'), 'utf8');
+  assert.ok(!layout.includes('<HomeHeaderQuickNav compact'), 'mobilon nincs külön Főoldal/Profilom/Üzenetek sor');
+  assert.ok(layout.includes('mobileSearchOpen') && layout.includes('Kereső megnyitása'), 'kereső ikonra nyílik mobilon');
+  assert.ok(layout.includes('piac-section-nav') && layout.includes('min-h-[38px]'), 'vékony egysoros szekciónavigáció');
+  assert.ok(layout.includes('<div className="hidden lg:block"><LiveActivityStrip /></div>'), 'ÉLŐ sáv mobilon nem foglal sort');
+  assert.ok(layout.includes('visualViewport') && layout.includes('data-keyboard-open') === false, 'visualViewport figyelés');
+  assert.ok(layout.includes("root.dataset.keyboardOpen"), 'billentyűzet állapot CSS-nek');
+  const profile = readFileSync(join(root, 'src/pages/ProfilePage.tsx'), 'utf8');
+  assert.ok(profile.includes('rows={7}') && profile.includes('maxLength={1000}'), 'nagyobb bemutatkozás mező');
+  assert.ok(profile.includes('keepBioVisible') && profile.includes("scrollIntoView({ block: 'center'"), 'fókuszkor látható helyre görget');
+  assert.ok(profile.includes('profile-edit-actions sticky'), 'mentés elérhető szerkesztés közben');
+  const css = readFileSync(join(root, 'src/index.css'), 'utf8');
+  assert.ok(css.includes('html[data-keyboard-open="true"] .world-mobile-dock'), 'billentyűzetnél alsó nav rejtve');
+  assert.ok(css.includes('html[data-keyboard-open="true"] .piac-chat-launcher'), 'billentyűzetnél lebegő chat rejtve');
+});
+console.log(`\n${passed} teszt rendben (mobil fejléc és billentyűzetbiztos profillal).`);

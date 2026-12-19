@@ -141,6 +141,16 @@ export default function ProfilePage() {
   const [settlementError, setSettlementError] = useState('');
 
   const avatarInputRef = useRef<HTMLInputElement>(null);
+  const bioRef = useRef<HTMLTextAreaElement>(null);
+
+  function keepBioVisible() {
+    // iOS/Brave billentyűzet nyitása után a visualViewport mérete változik;
+    // két késleltetett igazítás kell, hogy a mező ne a fejléc vagy a
+    // billentyűzet mögé kerüljön.
+    [120, 420].forEach((delay) => {
+      window.setTimeout(() => bioRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }), delay);
+    });
+  }
 
   useEffect(() => {
     if (authLoading) return;
@@ -585,7 +595,7 @@ export default function ProfilePage() {
     setUsernameError('');
     setSettlementError('');
     if (editName.trim().length < 2 || editName.trim().length > 80) { showToast('error', 'A teljes név 2–80 karakter legyen.'); return; }
-    if (editBio.trim().length > 300) { showToast('error', 'A bemutatkozás legfeljebb 300 karakter lehet.'); return; }
+    if (editBio.trim().length > 1000) { showToast('error', 'A bemutatkozás legfeljebb 1000 karakter lehet.'); return; }
     if (editEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(editEmail.trim())) { showToast('error', 'Adj meg érvényes kapcsolati e-mail-címet, vagy hagyd üresen.'); return; }
     if (editPhone.trim() && !/^[+0-9][0-9 \-/()]{6,24}$/.test(editPhone.trim())) { showToast('error', 'Adj meg érvényes telefonszámot, vagy hagyd üresen.'); return; }
     // Település: csak név menthető, pontos cím soha.
@@ -1028,7 +1038,7 @@ export default function ProfilePage() {
           <div className="mt-4">
             {editing ? (
               /* ── EDIT FORM ─────────────────────────────────────── */
-              <div className="space-y-4">
+              <div className="profile-edit-form space-y-4 pb-24 sm:pb-4">
                 <div>
                   <p className="text-xs text-zinc-500 mb-1 flex items-center gap-1.5">
                     <Camera className="w-3 h-3" />Profilkép módosításához kattints a képre
@@ -1040,7 +1050,7 @@ export default function ProfilePage() {
                     <label className="block text-xs text-zinc-500 mb-1">Teljes név</label>
                     <input type="text" value={editName} onChange={(e) => setEditName(e.target.value)}
                       placeholder="Pl. Kovács János" aria-label="Teljes név" maxLength={80}
-                      className="w-full px-3 min-h-[44px] py-2.5 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
+                      className="w-full px-3 min-h-[44px] py-2.5 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-base sm:text-sm" />
                   </div>
                   <div>
                     <label className="block text-xs text-zinc-500 mb-1">Felhasználónév</label>
@@ -1048,20 +1058,21 @@ export default function ProfilePage() {
                       <span className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500 text-sm">@</span>
                       <input type="text" value={editUsername} onChange={(e) => { setEditUsername(e.target.value); setUsernameError(''); }}
                         placeholder="felhasznalonev" aria-label="Felhasználónév" maxLength={30}
-                        className={`w-full pl-7 pr-3 min-h-[44px] py-2.5 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm ${usernameError ? 'ring-1 ring-red-500/50' : ''}`} />
+                        className={`w-full pl-7 pr-3 min-h-[44px] py-2.5 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-base sm:text-sm ${usernameError ? 'ring-1 ring-red-500/50' : ''}`} />
                     </div>
                     {usernameError && <p className="text-xs text-red-400 mt-1">{usernameError}</p>}
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs text-zinc-500 mb-1 flex items-center gap-1.5">
-                    <FileText className="w-3 h-3" />Bemutatkozás
+                  <label htmlFor="profile-bio" className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-[#211d1a]">
+                    <FileText className="h-4 w-4 text-[#7a1f2b]" aria-hidden="true" />Bemutatkozás
                   </label>
-                  <textarea value={editBio} onChange={(e) => setEditBio(e.target.value)}
-                    rows={3} maxLength={300} placeholder="Írj pár szót magadról, mit árulsz, hogyan kommunikálsz…" aria-label="Bemutatkozás"
-                    className="w-full px-3 min-h-[44px] py-2.5 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none resize-none text-sm leading-relaxed" />
-                  <p className="text-right text-[10px] text-zinc-600 mt-0.5">{editBio.length}/300</p>
+                  <textarea ref={bioRef} id="profile-bio" value={editBio} onChange={(e) => setEditBio(e.target.value)}
+                    onFocus={keepBioVisible}
+                    rows={7} maxLength={1000} placeholder="Írj pár szót magadról, mit árulsz, hogyan kommunikálsz…" aria-label="Bemutatkozás"
+                    className="profile-bio-textarea w-full scroll-mb-40 scroll-mt-32 px-4 py-3 glass-input rounded-2xl text-zinc-100 placeholder-zinc-500 focus:outline-none resize-y text-base leading-relaxed" />
+                  <p className="mt-1 text-right text-xs text-zinc-600">{editBio.length}/1000</p>
                 </div>
 
                 {/* Település + láthatóság — pontos cím sosem kérünk */}
@@ -1086,7 +1097,7 @@ export default function ProfilePage() {
                         list="piacpro-profile-settlements"
                         aria-invalid={Boolean(settlementError)}
                         aria-describedby="profile-settlement-help"
-                        className={`min-h-[44px] w-full rounded-xl px-3 py-2.5 text-sm glass-input focus:outline-none ${settlementError ? 'ring-1 ring-red-500/60' : ''}`}
+                        className={`min-h-[44px] w-full rounded-xl px-3 py-2.5 text-base sm:text-sm glass-input focus:outline-none ${settlementError ? 'ring-1 ring-red-500/60' : ''}`}
                       />
                       <datalist id="piacpro-profile-settlements">
                         {SETTLEMENTS.map((settlement) => (
@@ -1108,7 +1119,7 @@ export default function ProfilePage() {
                         id="profile-county"
                         value={editLocation}
                         onChange={(e) => setEditLocation(e.target.value)}
-                        className="min-h-[44px] w-full rounded-xl px-3 py-2.5 text-sm glass-input focus:outline-none"
+                        className="min-h-[44px] w-full rounded-xl px-3 py-2.5 text-base sm:text-sm glass-input focus:outline-none"
                       >
                         <option value="">Válassz megyét</option>
                         {editLocation && !(HUNGARIAN_COUNTIES as readonly string[]).includes(editLocation) && (
@@ -1172,7 +1183,7 @@ export default function ProfilePage() {
                     </label>
                     <input type="tel" value={editPhone} onChange={(e) => setEditPhone(e.target.value)}
                       placeholder="+36 30 000 0000" aria-label="Telefonszám"
-                      className="min-h-[44px] w-full rounded-xl px-3 py-2.5 text-sm glass-input placeholder-zinc-500 focus:outline-none" />
+                      className="min-h-[44px] w-full rounded-xl px-3 py-2.5 text-base sm:text-sm glass-input placeholder-zinc-500 focus:outline-none" />
                   </div>
                   <div>
                     <label className="mb-1 flex items-center gap-1.5 text-xs text-zinc-500">
@@ -1180,13 +1191,23 @@ export default function ProfilePage() {
                     </label>
                     <input type="email" value={editEmail} onChange={(e) => setEditEmail(e.target.value)}
                       placeholder="email@pelda.hu" aria-label="E-mail-cím"
-                      className="min-h-[44px] w-full rounded-xl px-3 py-2.5 text-sm glass-input placeholder-zinc-500 focus:outline-none" />
+                      className="min-h-[44px] w-full rounded-xl px-3 py-2.5 text-base sm:text-sm glass-input placeholder-zinc-500 focus:outline-none" />
                   </div>
                 </div>
 
                 <p className="text-xs leading-relaxed text-zinc-600">
                   A telefonszám és email csak akkor látható mások számára, ha azt a hirdetéseidben is megadod.
                 </p>
+                <div className="profile-edit-actions sticky bottom-3 z-30 flex gap-2 rounded-2xl border border-[#e3d5bd] bg-[#fffdf8]/95 p-2 shadow-xl backdrop-blur">
+                  <button type="button" onClick={saveProfile} disabled={saving}
+                    className="flex min-h-[48px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#7a1f2b] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-60">
+                    <Save className="h-4 w-4" aria-hidden="true" />{saving ? 'Mentés…' : 'Mentés'}
+                  </button>
+                  <button type="button" onClick={cancelEditing}
+                    className="flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl border border-[#e3d5bd] bg-white px-4 py-2.5 text-sm font-semibold text-[#211d1a]">
+                    <X className="h-4 w-4" aria-hidden="true" />Mégse
+                  </button>
+                </div>
               </div>
             ) : (
               /* ── VIEW MODE ─────────────────────────────────────── */
@@ -1226,7 +1247,7 @@ export default function ProfilePage() {
 
                 {/* Bio */}
                 {profile.bio && (
-                  <p className="mt-3 text-zinc-300 text-sm leading-relaxed max-w-xl">{profile.bio}</p>
+                  <p className="mt-3 max-w-xl whitespace-pre-line text-sm leading-relaxed text-zinc-300">{profile.bio}</p>
                 )}
 
                 {/* Meta chips */}

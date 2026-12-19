@@ -2,7 +2,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useRouter } from '../lib/router';
 import { Search, Menu, X, Mail, Plus, Tag, Gavel, Briefcase, Store, Leaf, MessageCircle } from 'lucide-react';
 import PiacLogo from './PiacLogo';
-import { useState, useEffect, Suspense } from 'react';
+import { useState, useEffect, useRef, Suspense } from 'react';
 import { lazyWithRetry } from '../lib/lazyWithRetry';
 import { supabase } from '../lib/supabase';
 const DeveloperModeBar = lazyWithRetry(() => import('./DeveloperModeBar'));
@@ -46,12 +46,15 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const [scrolled, setScrolled] = useState(false);
   const [searchQ, setSearchQ] = useState('');
   const [secondaryOpen, setSecondaryOpen] = useState(false);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  const mobileSearchRef = useRef<HTMLInputElement>(null);
 
   // Útvonalváltáskor a nyitott hamburger/„további világok” menü záruljon be,
   // különben az alsó navigációval lépve a menü eltakarja az új tartalmat.
   useEffect(() => {
     setMobileOpen(false);
     setSecondaryOpen(false);
+    setMobileSearchOpen(false);
   }, [path]);
 
   useEffect(() => {
@@ -59,6 +62,36 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     window.addEventListener('scroll', fn, { passive: true });
     return () => window.removeEventListener('scroll', fn);
   }, []);
+
+  // Mobil billentyűzet: visualViewport alapján jelezzük a CSS-nek, hogy
+  // fejléc-, alsó- és lebegő elemek ne takarják a szerkesztett mezőt.
+  useEffect(() => {
+    const root = document.documentElement;
+    const update = () => {
+      const vv = window.visualViewport;
+      const keyboardHeight = vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
+      const keyboardOpen = window.innerWidth < 1024 && keyboardHeight > 120;
+      root.dataset.keyboardOpen = keyboardOpen ? 'true' : 'false';
+      root.style.setProperty('--piac-keyboard-height', `${keyboardHeight}px`);
+      root.style.setProperty('--piac-visual-height', `${vv?.height ?? window.innerHeight}px`);
+    };
+    update();
+    window.visualViewport?.addEventListener('resize', update);
+    window.visualViewport?.addEventListener('scroll', update);
+    window.addEventListener('resize', update);
+    return () => {
+      window.visualViewport?.removeEventListener('resize', update);
+      window.visualViewport?.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+      delete root.dataset.keyboardOpen;
+      root.style.removeProperty('--piac-keyboard-height');
+      root.style.removeProperty('--piac-visual-height');
+    };
+  }, []);
+
+  useEffect(() => {
+    if (mobileSearchOpen) mobileSearchRef.current?.focus();
+  }, [mobileSearchOpen]);
 
   useEffect(() => {
     if (!user || profile?.id !== user.id || (!profile?.is_admin && !profile?.is_super_admin)) return;
@@ -129,7 +162,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       )}
 
       {/* ── NAVBAR ───────────────────────────────────────────────── */}
-      <header className="sticky top-0 z-50 pt-[env(safe-area-inset-top,0px)] transition-shadow duration-200"
+      <header className="piac-mobile-header sticky top-0 z-50 pt-[env(safe-area-inset-top,0px)] transition-shadow duration-200"
         style={navTransparent ? {
           background: 'rgba(247,241,231,0.97)',
           borderBottom: '1px solid #e3d5bd',
@@ -145,11 +178,11 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             style={{ background: 'linear-gradient(90deg, transparent 0%, rgba(122,31,43,0.45) 30%, rgba(122,31,43,0.8) 50%, rgba(122,31,43,0.45) 70%, transparent 100%)' }} />
         )}
         <div className="piac-header-inner w-full px-3 sm:px-4 lg:px-10 xl:px-14 2xl:px-20">
-        <div className="flex items-center gap-2 sm:gap-3 lg:gap-4 min-h-[52px] lg:h-[76px] h-auto py-1.5 lg:py-0 min-w-0 w-full">
+        <div className="flex items-center gap-2 sm:gap-3 lg:gap-4 min-h-[48px] lg:h-[76px] h-auto py-1 lg:py-0 min-w-0 w-full">
 
           {/* Logo */}
           <button type="button" onClick={() => navigate('/')} aria-label="PiacPro főoldal" className="flex min-h-[44px] items-center rounded-xl hover:opacity-90 transition-opacity flex-shrink-0 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
-            <PiacLogo className="h-11 w-auto max-w-[132px] sm:h-12 sm:max-w-[148px] lg:h-14 lg:max-w-[190px] object-contain" />
+            <PiacLogo className="h-10 w-auto max-w-[118px] sm:h-12 sm:max-w-[148px] lg:h-14 lg:max-w-[190px] object-contain" />
           </button>
 
           {/* Kereső + gyors linkek — egy sor, mint a főoldalon */}
@@ -210,6 +243,23 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 </button>
               </>
             )}
+            {!hideChrome && (
+              <>
+                <button type="button" onClick={() => hasOwnSearch ? navigate('/search') : setMobileSearchOpen((open) => !open)}
+                  aria-label={mobileSearchOpen ? 'Kereső bezárása' : 'Kereső megnyitása'} aria-expanded={!hasOwnSearch ? mobileSearchOpen : undefined}
+                  className="relative inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl text-[#7a1f2b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] lg:hidden">
+                  <Search aria-hidden="true" className="h-5 w-5" />
+                </button>
+                {user && (
+                  <button type="button" onClick={() => navigate('/messages')}
+                    aria-label={unreadCount > 0 ? `Üzenetek, ${unreadCount} olvasatlan` : 'Üzenetek'}
+                    className="relative inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl text-[#7a1f2b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] md:hidden">
+                    <Mail aria-hidden="true" className="h-5 w-5" />
+                    {unreadCount > 0 && <span aria-hidden="true" className="absolute right-0.5 top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-black text-white">{unreadCount > 9 ? '9+' : unreadCount}</span>}
+                  </button>
+                )}
+              </>
+            )}
             {user ? (
               <SystemIdentityMenu pendingApps={pendingApps} />
             ) : (
@@ -245,35 +295,31 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         </div>
         </div>
 
-        {/* Mobil gyors linkek — lg alatt (desktopon inline a fejlécben) */}
-        {showInlineQuickNav && (
-          <div className="lg:hidden px-3 pb-2">
-            <HomeHeaderQuickNav compact />
-          </div>
-        )}
+        {/* Mobilon nincs külön Főoldal/Profilom/Üzenetek sor: logó, profil-
+            ikon, üzenetikon és alsó navigáció adja ugyanezt duplikáció nélkül. */}
 
         {/* Ikonos fő navigáció — minden oldalon, a fejléc alsó sora */}
         {!hideChrome && (
-          <nav aria-label="Fő területek" className="flex w-full flex-nowrap items-center gap-x-0 overflow-x-auto overscroll-x-contain px-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:px-4 lg:px-10 xl:px-14 2xl:px-20">
+          <nav aria-label="Fő területek" className="piac-section-nav flex w-full flex-nowrap items-center gap-x-0 overflow-x-auto overscroll-x-contain px-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:px-4 lg:px-10 xl:px-14 2xl:px-20">
             {mainSections.map((item, i) => (
               <button
                 key={item.path}
                 type="button"
                 onClick={() => navigate(item.path)}
                 aria-current={item.match ? 'page' : undefined}
-                className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] sm:gap-2 sm:text-[15px]"
+                className="inline-flex min-h-[38px] lg:min-h-[44px] shrink-0 items-center gap-1 whitespace-nowrap text-[13px] lg:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] sm:gap-2 sm:text-[15px]"
                 style={{
                   color: item.match ? '#7a1f2b' : '#211d1a',
                   fontWeight: item.match ? 700 : 500,
                   background: 'transparent',
-                  padding: '0.55rem 0.65rem',
+                  padding: '0.35rem 0.55rem',
                   border: 'none',
                   borderRight: i < mainSections.length - 1 ? '1px solid #e3d5bd' : 'none',
                   borderRadius: 0,
                   boxShadow: 'none',
                 }}
               >
-                <item.Icon aria-hidden="true" className="h-[18px] w-[18px]" style={{ color: '#7a1f2b' }} />
+                <item.Icon aria-hidden="true" className="h-4 w-4 lg:h-[18px] lg:w-[18px]" style={{ color: '#7a1f2b' }} />
                 {item.label}
               </button>
             ))}
@@ -284,13 +330,13 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         )}
 
         {/* Mobil kereső — nem a főoldalon */}
-        {!hasOwnSearch && (
-        <div className="md:hidden px-3 pb-2">
+        {!hasOwnSearch && mobileSearchOpen && (
+        <div className="piac-mobile-search md:hidden px-3 pb-2">
           <form role="search" onSubmit={handleSearch} className="relative flex items-center rounded-xl"
             style={{ background: '#fffdf8', border: '1px solid #e3d5bd' }}>
             <Search aria-hidden="true" className="absolute left-2.5 w-3.5 h-3.5 text-[#6b5f52] pointer-events-none" />
-            <input type="text" value={searchQ} onChange={e => setSearchQ(e.target.value)}
-              placeholder="Keresés…" aria-label="Keresés a hirdetések között" className="w-full min-w-0 min-h-[44px] bg-transparent pl-8 pr-3 py-2 text-xs text-[#211d1a] placeholder-[#6b5f52] focus:outline-none" style={{ border: 'none' }} />
+            <input ref={mobileSearchRef} type="search" value={searchQ} onChange={e => setSearchQ(e.target.value)}
+              placeholder="Keresés…" aria-label="Keresés a hirdetések között" className="w-full min-w-0 min-h-[44px] bg-transparent pl-8 pr-3 py-2 text-base text-[#211d1a] placeholder-[#6b5f52] focus:outline-none" style={{ border: 'none' }} />
           </form>
         </div>
         )}
@@ -337,7 +383,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
       {secondaryOpen && <Suspense fallback={null}><SecondaryWorldsSheet open={secondaryOpen} onClose={() => setSecondaryOpen(false)} /></Suspense>}
 
-      {!isHome && path !== '/login' && path !== '/register' && <LiveActivityStrip />}
+      {!isHome && path !== '/login' && path !== '/register' && <div className="hidden lg:block"><LiveActivityStrip /></div>}
 
       {config.announcement.enabled && config.announcement.text && (
         <div

@@ -4414,3 +4414,21 @@ img.piac-logo{background-color:transparent!important;border:none!important;borde
     transition:none!important;
   }
 }
+
+/* Mobil fejléc + billentyűzetbiztos szerkesztés (2026-12-19):
+   egy kompakt fejlécsor, vékony szekciónavigáció, kereső ikonra.
+   Billentyűzetnél alsó/lebegő elemek eltűnnek, hogy mezőt ne takarjanak. */
+.profile-bio-textarea{min-height:11rem;max-height:55dvh}
+@media(max-width:1023px){
+  .piac-section-nav{min-height:38px}
+  html[data-keyboard-open="true"] .piac-section-nav,
+  html[data-keyboard-open="true"] .world-mobile-dock,
+  html[data-keyboard-open="true"] .piac-floating-feedback,
+  html[data-keyboard-open="true"] .piac-floating-bell,
+  html[data-keyboard-open="true"] .piac-floating-pwa,
+  html[data-keyboard-open="true"] .piac-chat-launcher,
+  html[data-keyboard-open="true"] .piac-dev-top-bar{display:none!important}
+  html[data-keyboard-open="true"] main{padding-bottom:1rem!important}
+  html[data-keyboard-open="true"] .profile-edit-actions{
+    bottom:calc(var(--piac-keyboard-height,0px) + .75rem)}
+}
