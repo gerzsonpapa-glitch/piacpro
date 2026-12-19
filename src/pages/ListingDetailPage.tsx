@@ -880,6 +880,20 @@ export default function ListingDetailPage() {
             </div>
 
 
+            {/* Description: korán, cím/ár/fő adatok után, hogy ne kelljen sokat görgetni */}
+            <section aria-label="Leírás" className="mt-5 border-t border-white/5 pt-4">
+              <h2 className="font-semibold text-zinc-200 mb-2">Leírás</h2>
+              <p className={`text-zinc-400 whitespace-pre-wrap leading-relaxed text-sm ${!descExpanded && (listing.description?.length ?? 0) > 280 ? 'line-clamp-4' : ''}`}>
+                {listing.description || 'Nincs leírás'}
+              </p>
+              {(listing.description?.length ?? 0) > 280 && (
+                <button type="button" onClick={() => setDescExpanded((v) => !v)} aria-expanded={descExpanded}
+                  className="mt-2 min-h-[44px] text-sm font-semibold text-[#7a1f2b] hover:underline">
+                  {descExpanded ? 'Kevesebb' : 'Tovább olvasom'}
+                </button>
+              )}
+            </section>
+
             {(eventLabel || listing.event_place || urgencyLabel) && (
               <div className="mt-4 rounded-2xl p-4" style={{ background: '#f7f1e7', border: '1px solid #e3d5bd' }}>
                 {urgencyLabel && <p className="font-bold text-[#7a1f2b]">{urgencyLabel}</p>}
@@ -1133,20 +1147,6 @@ export default function ListingDetailPage() {
                   </button>
                 )}
               </div>
-            )}
-          </div>
-
-          {/* Description */}
-          <div className="glass rounded-3xl p-6">
-            <h3 className="font-semibold text-zinc-200 mb-2">Leírás</h3>
-            <p className={`text-zinc-400 whitespace-pre-wrap leading-relaxed text-sm ${!descExpanded && (listing.description?.length ?? 0) > 280 ? 'line-clamp-4' : ''}`}>
-              {listing.description || 'Nincs leírás'}
-            </p>
-            {(listing.description?.length ?? 0) > 280 && (
-              <button type="button" onClick={() => setDescExpanded((v) => !v)} aria-expanded={descExpanded}
-                className="mt-2 text-sm font-semibold text-[#7a1f2b] hover:underline">
-                {descExpanded ? 'Kevesebb' : 'Tovább'}
-              </button>
             )}
           </div>
 
