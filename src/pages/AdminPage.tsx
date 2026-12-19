@@ -17,7 +17,7 @@ import {
   RefreshCw, BarChart3, ChevronDown, X,
   AlertTriangle, ShieldAlert, Plus, ShieldCheck, ShieldOff,
   Gavel, Briefcase, UserSearch, MapPin, Wifi, Building2, Leaf,
-  MessageCircle, Bug, ChevronUp, Code2
+  MessageCircle, Bug, ChevronUp, Code2, ScrollText
 } from 'lucide-react';
 import { useSEO, SEO_PAGES } from '../lib/seo';
 import { isSiteDeveloper } from '../lib/developer';
@@ -27,10 +27,11 @@ import DeveloperStudioTab from './DeveloperStudioTab';
 import { assessListingRisk } from '../lib/listingRisk';
 import { AUTH_FAILURE_ACTION_LABELS, AUTH_FAILURE_REASON_LABELS, type AuthFailureAction, type AuthFailureReason } from '../lib/authFailureLog';
 import { SITE_ERROR_REASON_LABELS, SITE_ERROR_SOURCE_LABELS, type SiteErrorReason, type SiteErrorSource } from '../lib/siteErrorLog';
+import { AUDIT_ACTION_LABELS, deltaLabel, growthSeries, todayYesterdayBounds, toggleSelection } from '../lib/adminOverview';
 
-type Tab = 'stats' | 'authfailures' | 'siteerrors' | 'users' | 'listings' | 'auctions' | 'jobs' | 'seekers' | 'reports' | 'scam' | 'producers' | 'businesses' | 'moderation' | 'bugreports' | 'feedback' | 'developer';
+type Tab = 'stats' | 'auditlog' | 'authfailures' | 'siteerrors' | 'users' | 'listings' | 'auctions' | 'jobs' | 'seekers' | 'reports' | 'scam' | 'producers' | 'businesses' | 'moderation' | 'bugreports' | 'feedback' | 'developer';
 
-const VALID_TABS: Tab[] = ['stats', 'authfailures', 'siteerrors', 'users', 'listings', 'auctions', 'jobs', 'seekers', 'reports', 'scam', 'producers', 'businesses', 'moderation', 'bugreports', 'feedback', 'developer'];
+const VALID_TABS: Tab[] = ['stats', 'auditlog', 'authfailures', 'siteerrors', 'users', 'listings', 'auctions', 'jobs', 'seekers', 'reports', 'scam', 'producers', 'businesses', 'moderation', 'bugreports', 'feedback', 'developer'];
 
 const DEFAULT_SCAM_KEYWORDS = [
   'előre utalás', 'előre fizet', 'előre pénz', 'crypto only', 'bitcoin only',
@@ -413,6 +414,13 @@ export default function AdminPage() {
   const [authLogMissing, setAuthLogMissing] = useState(false);
   const [siteErrors, setSiteErrors] = useState<{ id: string; created_at: string; source: SiteErrorSource; reason: SiteErrorReason; error_code: string | null; message: string; path: string; is_authenticated: boolean; device: string | null }[]>([]);
   const [siteLogMissing, setSiteLogMissing] = useState(false);
+  const [daily, setDaily] = useState<Record<string, { today: number | null; yesterday: number | null }>>({});
+  const [growthDates, setGrowthDates] = useState<{ users: string[]; listings: string[] }>({ users: [], listings: [] });
+  const [growthMode, setGrowthMode] = useState<'daily' | 'weekly'>('daily');
+  const [auditLog, setAuditLog] = useState<{ id: string; created_at: string; actor_id: string | null; actor_role: string | null; action: string; target_table: string; detail: string | null }[]>([]);
+  const [auditLogMissing, setAuditLogMissing] = useState(false);
+  const [selectedPending, setSelectedPending] = useState<Set<string>>(new Set());
+  const [selectedReports, setSelectedReports] = useState<Set<string>>(new Set());
   const [loadError, setLoadError] = useState('');
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -473,7 +481,7 @@ export default function AdminPage() {
         ['aukciók', loadAuctions], ['állások', loadJobs], ['munkakeresők', loadSeekers],
         ['bejelentések', loadReports], ['termelői kérelmek', loadProducerApps], ['termelők', loadProducers],
         ['vállalkozások', loadBusinesses], ['vállalkozói kérelmek', loadBusinessApps],
-        ['moderálás', loadPendingModeration], ['hibajelentések', loadBugReports], ['visszajelzések', loadFeedback], ['regisztrációs hibák', loadAuthFailures], ['oldalhibák', loadSiteErrors],
+        ['moderálás', loadPendingModeration], ['hibajelentések', loadBugReports], ['visszajelzések', loadFeedback], ['regisztrációs hibák', loadAuthFailures], ['oldalhibák', loadSiteErrors], ['napi összefoglaló', loadDailyOverview], ['moderátor napló', loadAuditLog],
       ] : [
         ['bejelentések', loadReports], ['moderálás', loadPendingModeration], ['hibajelentések', loadBugReports],
       ];
@@ -860,6 +868,104 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
     return Boolean(listingRes.error || jobRes.error || seekerRes.error);
   }
 
+  async function loadDailyOverview(): Promise<boolean> {
+    const { todayStart, yesterdayStart } = todayYesterdayBounds();
+    const countBetween = async (table: string, from: string, to?: string) => {
+      let q = supabase.from(table).select('id', { count: 'exact', head: true }).gte('created_at', from);
+      if (to) q = q.lt('created_at', to);
+      const { count, error } = await q;
+      return error ? null : count ?? 0;
+    };
+    const pair = async (table: string) => ({
+      today: await countBetween(table, todayStart),
+      yesterday: await countBetween(table, yesterdayStart, todayStart),
+    });
+    const [usersC, listingsC, messagesC, errorsC, authC, reportsC, riskC, producerC, businessC] = await Promise.all([
+      pair('profiles'), pair('listings'), pair('messages'), pair('site_error_log'),
+      pair('auth_failure_log'), pair('reports'), pair('listing_risk_flags'),
+      pair('producer_applications'), pair('local_business_applications'),
+    ]);
+    const sumPair = (a: { today: number | null; yesterday: number | null }, b: { today: number | null; yesterday: number | null }) => ({
+      today: a.today === null && b.today === null ? null : (a.today ?? 0) + (b.today ?? 0),
+      yesterday: a.yesterday === null && b.yesterday === null ? null : (a.yesterday ?? 0) + (b.yesterday ?? 0),
+    });
+    setDaily({
+      users: usersC, listings: listingsC, messages: messagesC, errors: errorsC,
+      auth: authC, reports: reportsC, risk: riskC, applications: sumPair(producerC, businessC),
+    });
+    const since = new Date(Date.now() - 56 * 24 * 3600 * 1000).toISOString();
+    const [uDates, lDates] = await Promise.all([
+      supabase.from('profiles').select('created_at').gte('created_at', since).limit(2000),
+      supabase.from('listings').select('created_at').gte('created_at', since).limit(2000),
+    ]);
+    setGrowthDates({
+      users: (uDates.data || []).map((r: { created_at: string }) => r.created_at),
+      listings: (lDates.data || []).map((r: { created_at: string }) => r.created_at),
+    });
+    return false;
+  }
+
+  async function loadAuditLog(): Promise<boolean> {
+    const { data, error } = await supabase.from('moderation_audit_log')
+      .select('id, created_at, actor_id, actor_role, action, target_table, detail')
+      .order('created_at', { ascending: false }).limit(200);
+    if (error) { setAuditLogMissing(true); setAuditLog([]); return false; }
+    setAuditLogMissing(false);
+    setAuditLog((data || []) as typeof auditLog);
+    return false;
+  }
+
+  // Biztonságos tömeges elbírálás: csak kijelölt, átnézett elemekre,
+  // megerősítő ablakkal és darabszámmal. Tömeges törlés nincs.
+  function bulkModeratePending(status: 'active' | 'rejected') {
+    if (!requireModerator()) return;
+    const ids = pendingListings.filter((l) => selectedPending.has(l.id)).map((l) => l.id);
+    if (!ids.length) return;
+    setPendingConfirm({
+      title: status === 'active' ? 'Kijelöltek jóváhagyása' : 'Kijelöltek elutasítása',
+      description: `${ids.length} kijelölt hirdetést ${status === 'active' ? 'jóváhagysz' : 'elutasítasz'} egyszerre. Csak a kijelölt, átnézett elemekre vonatkozik; törlés nem történik.`,
+      confirmLabel: `Igen, ${ids.length} elemet elbírálok`,
+      danger: status === 'rejected',
+      onConfirm: async () => {
+        let ok = 0;
+        for (const id of ids) {
+          const { data: updated, error } = await supabase.from('listings')
+            .update({ moderation_status: status }).eq('id', id).select('id');
+          if (!error && updated?.length) ok += 1;
+        }
+        setSelectedPending(new Set());
+        showToast(ok === ids.length ? 'success' : 'error',
+          `${ok}/${ids.length} hirdetés elbírálva`,
+          ok === ids.length ? undefined : 'A többinél hiba történt, frissítsd a listát.');
+        await Promise.all([loadPendingModeration(), ...(isAdmin ? [loadListings()] : []), loadAuditLog()]);
+      },
+    });
+  }
+
+  function bulkResolveReports(status: 'resolved' | 'dismissed') {
+    if (!requireModerator()) return;
+    const ids = pendingReports.filter((r) => selectedReports.has(r.id)).map((r) => r.id);
+    if (!ids.length) return;
+    setPendingConfirm({
+      title: status === 'resolved' ? 'Kijelölt bejelentések lezárása' : 'Kijelölt bejelentések elutasítása',
+      description: `${ids.length} kijelölt bejelentést ${status === 'resolved' ? 'lezársz' : 'elutasítasz'} egyszerre. Csak a kijelölt, átnézett elemekre vonatkozik.`,
+      confirmLabel: `Igen, ${ids.length} bejelentést elbírálok`,
+      danger: status === 'dismissed',
+      onConfirm: async () => {
+        let ok = 0;
+        for (const id of ids) {
+          const { data: updated, error } = await supabase.from('reports')
+            .update({ status, reviewed_at: new Date().toISOString(), reviewed_by: user!.id })
+            .eq('id', id).select('id');
+          if (!error && updated?.length) ok += 1;
+        }
+        setSelectedReports(new Set());
+        showToast(ok === ids.length ? 'success' : 'error', `${ok}/${ids.length} bejelentés elbírálva`);
+        await Promise.all([loadReports(), loadAuditLog()]);
+      },
+    });
+  }
+
   async function moderateListing(id: string, status: 'active' | 'rejected' | 'hidden') {
     if (!requireModerator()) return;
     setActionLoading(id);
@@ -1211,6 +1317,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
 
   const tabs: { id: Tab; label: string; icon: React.ElementType; badge?: number }[] = [
     { id: 'stats', label: 'Áttekintés', icon: BarChart3 },
+    { id: 'auditlog', label: 'Moderátor napló', icon: ScrollText },
     { id: 'authfailures', label: 'Regisztrációs hibák', icon: AlertTriangle, badge: authFailuresToday || undefined },
     { id: 'siteerrors', label: 'Oldalhibák', icon: Bug, badge: siteErrorsToday || undefined },
     { id: 'users', label: 'Felhasználók', icon: Users, badge: users.filter((u) => u.is_banned).length || undefined },
@@ -1336,7 +1443,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
               role="tab"
               aria-selected={tab === t.id}
               onClick={() => { setTab(t.id); setSearch(''); }}
-              className={`relative flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium whitespace-nowrap transition-all ${
+              className={`relative flex min-h-[44px] items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium whitespace-nowrap transition-all ${
                 tab === t.id
                   ? 'bg-[#f7f1e7] text-[#211d1a] shadow-sm'
                   : 'text-[#6b5f52] hover:text-[#7a1f2b] hover:bg-[#f7f1e7]'
@@ -1481,6 +1588,38 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
           )}
 
           {/* ── STATS TAB ─────────────────────────────────────────────────── */}
+          {tab === 'auditlog' && (
+            <div className="space-y-5">
+              <div>
+                <SectionTitle>Moderátor napló</SectionTitle>
+                <p className="text-xs text-[#6b5f52]">Ki, mit és mikor döntött: jóváhagyás, elutasítás, törlés, tiltás, szerepkör és kérelem. A naplót a szerver írja, kézzel nem módosítható. Csak admin és tulajdonos látja. A lista a legfrissebb 200 döntést mutatja.</p>
+              </div>
+              {auditLogMissing ? (
+                <div role="alert" className="rounded-2xl border border-[#7a1f2b]/40 bg-[#fffdf8] p-4 text-sm text-[#7a1f2b]">
+                  A napló tábla még nincs élesítve a Supabase-ben. Futtatni kell a 20261219190000_admin_overview_audit.sql migrációt, utána minden moderációs döntés itt látszik.
+                </div>
+              ) : auditLog.length === 0 ? (
+                <div className="glass-bubble rounded-2xl p-8 text-center text-[#6b5f52] text-sm">Még nincs naplózott moderációs döntés.</div>
+              ) : (
+                <div className="glass rounded-2xl p-5">
+                  <ul className="divide-y divide-[#e3d5bd]">
+                    {auditLog.map((entry) => {
+                      const actor = users.find((u) => u.id === entry.actor_id);
+                      return (
+                        <li key={entry.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm">
+                          <span><strong>{AUDIT_ACTION_LABELS[entry.action] ?? entry.action}</strong>{entry.detail ? ` · ${entry.detail}` : ''}</span>
+                          <span className="text-xs text-[#6b5f52]">
+                            {actor?.full_name || actor?.username || entry.actor_role || 'ismeretlen'} · {new Date(entry.created_at).toLocaleString('hu-HU')}
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              )}
+            </div>
+          )}
+
           {tab === 'stats' && (
             <div className="space-y-6">
 
@@ -1497,6 +1636,68 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                   <StatCard icon={UserSearch} label="Munkakeresők" value={stats.seekers} color="text-[#7a1f2b]" />
                   <StatCard icon={Flag} label="Függő bejelentések" value={stats.reports} color="text-[#7a1f2b]" />
                 </div>
+              </div>
+
+              {/* Napi összefoglaló tegnaphoz viszonyítva */}
+              <div>
+                <SectionTitle>Ma történt</SectionTitle>
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                  {([
+                    ['Új felhasználó', daily.users, 'users'],
+                    ['Új hirdetés', daily.listings, 'listings'],
+                    ['Üzenet', daily.messages, 'stats'],
+                    ['Oldalhiba', daily.errors, 'siteerrors'],
+                    ['Sikertelen regisztráció', daily.auth, 'authfailures'],
+                    ['Bejelentés', daily.reports, 'reports'],
+                    ['Gyanús tartalom jelzés', daily.risk, 'scam'],
+                    ['Kérelem', daily.applications, 'producers'],
+                  ] as [string, { today: number | null; yesterday: number | null } | undefined, Tab][]).map(([label, value, target]) => (
+                    <button key={label} type="button" onClick={() => { setTab(target); setSearch(''); }}
+                      className="glass rounded-2xl p-4 text-left hover:bg-[#f7f1e7] transition-colors min-h-[44px]">
+                      <p className="text-xs text-[#6b5f52] font-medium">{label} ma</p>
+                      <p className="mt-1 text-2xl font-bold tracking-tight text-[#7a1f2b]">{value?.today ?? '–'}</p>
+                      <p className="mt-0.5 text-[11px] text-[#6b5f52]">{deltaLabel(value?.today ?? null, value?.yesterday ?? null)}</p>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Növekedési grafikon valós adatokból */}
+              <div className="glass rounded-2xl p-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <SectionTitle>Növekedés: felhasználók és hirdetések</SectionTitle>
+                  <div className="flex gap-1">
+                    {(['daily', 'weekly'] as const).map((mode) => (
+                      <button key={mode} type="button" onClick={() => setGrowthMode(mode)}
+                        className={`min-h-[44px] rounded-xl px-3 py-1.5 text-xs font-semibold ${growthMode === mode ? 'bg-[#7a1f2b] text-white' : 'bg-[#f7f1e7] text-[#6b5f52]'}`}>
+                        {mode === 'daily' ? 'Napi (14 nap)' : 'Heti (8 hét)'}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                {(() => {
+                  const series = growthSeries(growthDates.users, growthDates.listings, growthMode);
+                  const max = Math.max(1, ...series.map((b) => Math.max(b.users, b.listings)));
+                  const total = series.reduce((acc, b) => acc + b.users + b.listings, 0);
+                  if (total === 0) return <p className="text-sm text-[#6b5f52]">Ebben az időszakban még nincs új felhasználó vagy hirdetés. A grafikon valós adatokból rajzolódik, amint érkezik tartalom.</p>;
+                  return (
+                    <div>
+                      <div className="flex items-end gap-1 overflow-x-auto pb-1" role="img" aria-label="Növekedési grafikon felhasználók és hirdetések szerint">
+                        {series.map((b) => (
+                          <div key={b.label} className="flex min-w-[34px] flex-1 flex-col items-center gap-1">
+                            <div className="flex h-28 items-end gap-0.5">
+                              <div title={`Felhasználó: ${b.users}`} className="w-2.5 rounded-t bg-[#7a1f2b]" style={{ height: `${Math.max(3, (b.users / max) * 100)}%` }} />
+                              <div title={`Hirdetés: ${b.listings}`} className="w-2.5 rounded-t bg-[#c9a86a]" style={{ height: `${Math.max(3, (b.listings / max) * 100)}%` }} />
+                            </div>
+                            <span className="text-[9px] text-[#6b5f52]">{b.label}</span>
+                            <span className="text-[9px] font-semibold text-[#211d1a]">{b.users}/{b.listings}</span>
+                          </div>
+                        ))}
+                      </div>
+                      <p className="mt-2 text-[11px] text-[#6b5f52]">Bordó: új felhasználó · Arany: új hirdetés · A számok felhasználó/hirdetés sorrendben.</p>
+                    </div>
+                  );
+                })()}
               </div>
 
               {/* Automatikus eladói rangok (nem kézzel állítható) */}
@@ -1750,9 +1951,23 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
               {pendingReports.length > 0 && (
                 <div>
                   <SectionTitle>Függő bejelentések ({pendingReports.length})</SectionTitle>
+                  <div className="mb-3 flex flex-wrap items-center gap-2 rounded-2xl bg-[#f7f1e7] p-3">
+                    <span className="text-xs font-semibold text-[#6b5f52]">Kijelölve: {selectedReports.size} · Tömeges művelet csak kijelölt, átnézett elemekre</span>
+                    <button type="button" disabled={selectedReports.size === 0} onClick={() => bulkResolveReports('resolved')} className="min-h-[44px] rounded-xl bg-[#7a1f2b] px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50">Kijelöltek lezárása</button>
+                    <button type="button" disabled={selectedReports.size === 0} onClick={() => bulkResolveReports('dismissed')} className="min-h-[44px] rounded-xl bg-white px-3 py-1.5 text-xs font-semibold text-[#7a1f2b] disabled:opacity-50">Kijelöltek elutasítása</button>
+                    {selectedReports.size > 0 && <button type="button" onClick={() => setSelectedReports(new Set())} className="min-h-[44px] px-2 text-xs text-[#6b5f52]">Kijelölés törlése</button>}
+                  </div>
                   <div className="space-y-2">
                     {pendingReports.map((report) => (
-                      <ReportCard key={report.id} report={report} actionLoading={actionLoading} onResolve={resolveReport} onBan={isAdmin ? banUser : undefined} onDeleteListing={isAdmin ? deleteListing : undefined} onModerateListing={moderateListing} navigate={navigate} />
+                      <div key={report.id} className="flex items-start gap-2">
+                        <label className="flex min-h-[44px] min-w-[44px] items-center justify-center" aria-label="Bejelentés kijelölése tömeges művelethez">
+                          <input type="checkbox" className="h-5 w-5 accent-[#7a1f2b]" checked={selectedReports.has(report.id)}
+                            onChange={() => setSelectedReports((prev) => toggleSelection(prev, report.id))} />
+                        </label>
+                        <div className="min-w-0 flex-1">
+                          <ReportCard report={report} actionLoading={actionLoading} onResolve={resolveReport} onBan={isAdmin ? banUser : undefined} onDeleteListing={isAdmin ? deleteListing : undefined} onModerateListing={moderateListing} navigate={navigate} />
+                        </div>
+                      </div>
                     ))}
                   </div>
                 </div>
@@ -2137,11 +2352,21 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                   <div className="glass-bubble rounded-2xl p-8 text-center text-[#6b5f52] text-sm">Nincs ellenőrzésre váró hirdetés</div>
                 ) : (
                   <div className="space-y-3">
+                    <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-[#f7f1e7] p-3">
+                      <span className="text-xs font-semibold text-[#6b5f52]">Kijelölve: {selectedPending.size} · Tömeges elbírálás csak kijelölt, átnézett elemekre, törlés nélkül</span>
+                      <button type="button" disabled={selectedPending.size === 0} onClick={() => bulkModeratePending('active')} className="min-h-[44px] rounded-xl bg-[#7a1f2b] px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50">Kijelöltek jóváhagyása</button>
+                      <button type="button" disabled={selectedPending.size === 0} onClick={() => bulkModeratePending('rejected')} className="min-h-[44px] rounded-xl bg-white px-3 py-1.5 text-xs font-semibold text-[#7a1f2b] disabled:opacity-50">Kijelöltek elutasítása</button>
+                      {selectedPending.size > 0 && <button type="button" onClick={() => setSelectedPending(new Set())} className="min-h-[44px] px-2 text-xs text-[#6b5f52]">Kijelölés törlése</button>}
+                    </div>
                     {pendingListings.map((l) => {
                       const risk = assessListingRisk({ title: l.title, description: l.description, price: l.price, listingType: l.listing_type, imageCount: l.images?.length ?? 0, accountCreatedAt: l.seller?.created_at, accountVerified: l.seller?.verified, accountTotalSales: l.seller?.total_sales, accountTotalReviews: l.seller?.total_reviews });
                       return (
                         <div key={l.id} className="glass-bubble rounded-2xl p-4">
                           <div className="flex flex-wrap items-start justify-between gap-3">
+                            <label className="flex min-h-[44px] min-w-[44px] items-center justify-center" aria-label="Hirdetés kijelölése tömeges művelethez">
+                              <input type="checkbox" className="h-5 w-5 accent-[#7a1f2b]" checked={selectedPending.has(l.id)}
+                                onChange={() => setSelectedPending((prev) => toggleSelection(prev, l.id))} />
+                            </label>
                             <div className="flex-1 min-w-[220px]">
                               <p className="font-semibold text-[#211d1a] text-sm">{l.title}</p>
                               <p className="text-xs text-[#6b5f52] mt-0.5">{l.seller?.full_name || l.seller?.username || '—'} · {formatPrice(l.price)} · {formatRelativeTime(l.created_at)} · Kockázat: {risk.score}/100</p>

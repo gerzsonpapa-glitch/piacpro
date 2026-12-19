@@ -2719,4 +2719,20 @@ check('üzenetek: szándék gombok sablon nélkül, átvételi javaslat, olvasot
     "status in ('pending', 'accepted', 'declined', 'superseded')"])
     assert.ok(sql.includes(need), need);
 });
-console.log(`\n${passed} teszt rendben (üzenetek szándék/átvétel/olvasott csomaggal).`);
+check('admin: napi összefoglaló, tömeges elbírálás, moderátor napló, grafikon', () => {
+  const lib = readFileSync(join(root, 'src/lib/adminOverview.ts'), 'utf8');
+  for (const need of ['todayYesterdayBounds', 'deltaLabel', 'growthSeries', 'toggleSelection', 'AUDIT_ACTION_LABELS', 'tegnaphoz képest'])
+    assert.ok(lib.includes(need), need);
+  const admin = readFileSync(join(root, 'src/pages/AdminPage.tsx'), 'utf8');
+  for (const need of ['Ma történt', 'Növekedés: felhasználók és hirdetések', 'Moderátor napló',
+    'bulkModeratePending', 'bulkResolveReports', 'Kijelöltek jóváhagyása', 'Kijelöltek lezárása',
+    'törlés nélkül', 'moderation_audit_log', 'loadDailyOverview', 'overflow-x-auto'])
+    assert.ok(admin.includes(need), need);
+  assert.ok(!admin.includes('bulkDelete'), 'nincs tömeges törlés');
+  const sql = readFileSync(join(root, 'supabase/migrations/20261219190000_admin_overview_audit.sql'), 'utf8');
+  for (const need of ['moderation_audit_log', 'log_moderation_action', 'is_moderator()',
+    'notify_owner', 'notify_owner_on_application', 'notify_owner_on_site_error',
+    'enqueue_owner_daily_summary', 'admin_overview_audit', 'role_changed', 'user_banned'])
+    assert.ok(sql.includes(need), need);
+});
+console.log(`\n${passed} teszt rendben (admin napi összefoglaló/napló/grafikon csomaggal).`);
