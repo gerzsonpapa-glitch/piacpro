@@ -2380,6 +2380,9 @@ check('globális kereső: szinonima, ékezet nélkül, félig beírt szó, csopo
   assert.ok(home.includes('GlobalSearchBox'), 'főoldali globális kereső');
   const search = readFileSync(join(root, 'src/pages/SearchPage.tsx'), 'utf8');
   assert.ok(search.includes('Találatok mindenhol') && search.includes('expandSearchTerms'), 'keresőoldal csoportos globális találatok');
+  assert.ok(!search.includes("!['keyword', 'listing', 'community'].includes(g.group)"), 'globális szekció nem szűri ki a kulcsszó/közösségi találatot');
+  assert.ok(!search.includes('if (groups.length === 0) return null'), 'globális szekció 0 hirdetésnél is megjelenik');
+  assert.ok(search.includes('globalLoading') && search.includes('Keresés mindenhol'), 'globális szekció betöltési állapot');
   const lib = readFileSync(join(root, 'src/lib/globalSearch.ts'), 'utf8');
   for (const table of ['listings', 'producers', 'producer_products', 'local_businesses', 'jobs', 'job_seeker_ads']) {
     assert.ok(lib.includes(`from('${table}')`), `globális kereső lefedi: ${table}`);

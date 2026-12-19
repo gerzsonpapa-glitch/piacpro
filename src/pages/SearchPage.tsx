@@ -235,6 +235,7 @@ export default function SearchPage() {
   const [dismissedAlerts, setDismissedAlerts] = useState<Set<string>>(new Set());
   const [alertsVersion, setAlertsVersion] = useState(0);
   const [globalItems, setGlobalItems] = useState<GlobalSearchItem[]>([]);
+  const [globalLoading, setGlobalLoading] = useState(false);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadMoreError, setLoadMoreError] = useState('');
@@ -295,12 +296,13 @@ export default function SearchPage() {
   // termék, állás, álláskereső — csoportosítva, szinonimákkal.
   useEffect(() => {
     const q = query.trim();
-    if (q.length < 2) { setGlobalItems([]); return; }
+    if (q.length < 2) { setGlobalItems([]); setGlobalLoading(false); return; }
     let alive = true;
+    setGlobalLoading(true);
     const t = setTimeout(() => {
       fetchGlobalSearch(q, 8)
-        .then((items) => { if (alive) setGlobalItems(items); })
-        .catch(() => { if (alive) setGlobalItems([]); });
+        .then((items) => { if (alive) { setGlobalItems(items); setGlobalLoading(false); } })
+        .catch(() => { if (alive) { setGlobalItems([]); setGlobalLoading(false); } });
     }, 350);
     return () => { alive = false; clearTimeout(t); };
   }, [query]);
@@ -895,14 +897,29 @@ export default function SearchPage() {
 
       {/* Globális találatok csoportosítva (hirdetésen kívül minden) */}
       {query.trim().length >= 2 && (() => {
+        // Hirdetés külön listában is látszik, de a globális szekció
+        // akkor is megjelenik, ha hirdetés 0: vállalkozás, állás,
+        // termelő, közösségi és kulcsszó/kategória javaslatokkal.
         const groups = groupGlobalSearchItems(globalItems)
-          .filter((g) => !['keyword', 'listing', 'community'].includes(g.group));
-        if (groups.length === 0) return null;
+          .filter((g) => g.group !== 'listing');
         return (
           <section aria-label={`Találatok mindenhol: ${query.trim()}`} className="glass rounded-3xl p-5">
             <h2 className="text-lg font-bold" style={{ color: '#211d1a' }}>
               Találatok mindenhol: „{query.trim()}”
             </h2>
+            {globalLoading && groups.length === 0 && (
+              <p role="status" className="mt-3 text-sm text-zinc-500">Keresés mindenhol…</p>
+            )}
+            {!globalLoading && groups.length === 0 && (
+              <div className="mt-3 text-sm text-zinc-600">
+                <p>Erre a szóra most nincs vállalkozás, állás, termelő vagy közösségi találat.</p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button type="button" onClick={() => navigate(`/helyi-vallalkozasok?q=${encodeURIComponent(query.trim())}`)} className="rounded-full border border-[#7a1f2b]/30 px-4 py-2 font-semibold text-[#7a1f2b]">Vállalkozások</button>
+                  <button type="button" onClick={() => navigate(`/jobs?q=${encodeURIComponent(query.trim())}`)} className="rounded-full border border-[#7a1f2b]/30 px-4 py-2 font-semibold text-[#7a1f2b]">Állások</button>
+                  <button type="button" onClick={() => navigate('/producers')} className="rounded-full border border-[#7a1f2b]/30 px-4 py-2 font-semibold text-[#7a1f2b]">Termelők</button>
+                </div>
+              </div>
+            )}
             <div className="mt-4 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
               {groups.map((group) => (
                 <div key={group.group}>
