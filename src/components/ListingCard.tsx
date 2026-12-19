@@ -17,7 +17,17 @@ const statusLabel: Record<string, { text: string; cls: string }> = {
 
 export default function ListingCard({ listing, priority = false, distanceKm }: { listing: Listing; priority?: boolean; distanceKm?: number }) {
   const { navigate } = useRouter();
-  const imageUrl = listing.images?.[0] || '';
+  // Képmező alakja eltérhet (tömb, JSON-szöveg, üres első elem):
+  // az első használható URL-t vesszük, különben üres placeholder marad.
+  const rawImages: unknown = listing.images;
+  const imageList: string[] = Array.isArray(rawImages)
+    ? rawImages.filter((v): v is string => typeof v === 'string' && v.trim().length > 0)
+    : typeof rawImages === 'string' && rawImages.trim()
+      ? (() => { try { const parsed: unknown = JSON.parse(rawImages); return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === 'string' && v.trim().length > 0) : [rawImages.trim()]; } catch { return [rawImages.trim()]; } })()
+      : [];
+  const imageUrl = imageList[0] || '';
+  const cardDate = [listing.created_at, listing.updated_at, listing.bumped_at]
+    .find((d) => d && !Number.isNaN(new Date(d).getTime())) || '';
   const optimizedUrl = getOptimizedImageUrl(imageUrl, 720);
   const resolution = communityResolutionLabel(listing);
   const status = listing.status !== 'active'
@@ -65,7 +75,7 @@ export default function ListingCard({ listing, priority = false, distanceKm }: {
     // Eredeti fájlnál nincs időkorlát: az progresszíven látszik töltés
     // közben is, nem szabad placeholderre visszaváltani miatta.
     if (!imageUrl || imageLoaded || imageFailed || !imageVisible || imageStage >= 2) return;
-    const timer = window.setTimeout(advanceImageStage, priority ? 4000 : 6000);
+    const timer = window.setTimeout(advanceImageStage, priority ? 2500 : 4000);
     return () => window.clearTimeout(timer);
   }, [imageUrl, imageLoaded, imageFailed, imageVisible, imageStage, priority, advanceImageStage]);
   // Cache-elt képnél a load esemény elmaradhat, mielőtt a React handler
@@ -204,7 +214,7 @@ export default function ListingCard({ listing, priority = false, distanceKm }: {
               </span>
             </span>
           )}
-          <span className="flex-shrink-0 ml-auto text-[#6b5f52]">{formatRelativeTime(listing.created_at)}</span>
+          {cardDate && <span className="flex-shrink-0 ml-auto text-[#6b5f52]">{formatRelativeTime(cardDate)}</span>}
         </div>
         {(eventLabel || listing.event_place || urgencyLabel) && (
           <p className="mt-2 text-[11px] font-semibold leading-snug" style={{ color: isApprovedUrgentHelp(listing) ? '#7a1f2b' : '#5c554d' }}>

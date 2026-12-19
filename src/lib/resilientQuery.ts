@@ -148,7 +148,10 @@ export const CORE_BUSINESS_COLUMNS =
   'id,owner_id,name,slug,tagline,business_type,logo_url,cover_url,location,categories,is_active,is_verified,is_local_favorite,is_available_today,avg_rating,review_count,created_at';
 
 /** Valóban minimális, join nélküli oszloplisták az utolsó fokozathoz. */
-export const MINIMAL_LISTING_COLUMNS = 'id,title,price,status,listing_type';
+// Kép és dátum a minimális fokozaton is kötelező: nélkülük a kártya
+// üres placeholdert és „Ismeretlen időpont”-ot mutatott (2026-12-19-i
+// mobil képernyőkép). Mindkettő nyilvános, grantolt oszlop.
+export const MINIMAL_LISTING_COLUMNS = 'id,title,price,status,listing_type,images,location,views,negotiable,created_at,updated_at';
 export const MINIMAL_AUCTION_COLUMNS = 'id,listing_id,current_price';
 export const MINIMAL_JOB_COLUMNS = 'id,title';
 export const MINIMAL_PRODUCER_COLUMNS = 'id,name';

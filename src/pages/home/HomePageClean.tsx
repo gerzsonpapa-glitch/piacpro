@@ -144,7 +144,9 @@ export default function HomePageClean() {
     // skeletonban az összes főoldali blokkot.
     void runResilient((s, core, minimal) => listingQuery(s, core, 'fresh', minimal),
       `${PUBLIC_LISTING_COLUMNS_WITH_COMMUNITY}, seller:profiles(${PUBLIC_PROFILE_COLUMNS})`,
-      `${PUBLIC_LISTING_COLUMNS}, seller:profiles(${PUBLIC_PROFILE_COLUMNS})`,
+      // Core fokozat valóban egyszerűbb: ha a teljes profil-join hibázik,
+      // nem ugyanazt ismételjük, különben csak a minimális fokozat marad.
+      `${CORE_LISTING_COLUMNS}, seller:profiles(${CORE_PROFILE_COLUMNS})`,
       MINIMAL_LISTING_COLUMNS)
       .then((freshValue) => {
         if (!alive) return;

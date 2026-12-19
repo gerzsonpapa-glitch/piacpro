@@ -1632,7 +1632,7 @@ check('vendég minimal gyors eszkaláció és számláló zárás', () => {
 
 check('vendég minimal: id/title/price/status/type, mobil lebegő', () => {
   const helper = readFileSync(join(root, 'src/lib/resilientQuery.ts'), 'utf8');
-  assert.ok(helper.includes("MINIMAL_LISTING_COLUMNS = 'id,title,price,status,listing_type'"));
+  assert.ok(helper.includes("MINIMAL_LISTING_COLUMNS = 'id,title,price,status,listing_type,images,location,views,negotiable,created_at,updated_at'"), 'minimális fokozaton is van kép és dátum');
   assert.ok(helper.includes("MINIMAL_PRODUCER_COLUMNS = 'id,name'"));
   assert.ok(helper.includes('minimal: minimalMode'));
   const search = readFileSync(join(root, 'src/pages/SearchPage.tsx'), 'utf8');
@@ -3368,7 +3368,7 @@ check('kártyakép időszakos placeholder: időkorlátos fallback, complete-elle
   // Hideg render-transform nem ragaszthatja be a placeholdert:
   // hiba és időkorlát is lépcsőt vált (thumbnail -> kisebb render -> eredeti).
   assert.ok(card.includes('imageStage') && card.includes('advanceImageStage'));
-  assert.ok(card.includes('setTimeout(advanceImageStage, priority ? 4000 : 6000)'), 'időkorlátos fallback');
+  assert.ok(card.includes('setTimeout(advanceImageStage, priority ? 2500 : 4000)'), 'időkorlátos fallback');
   assert.ok(card.includes('onError={advanceImageStage}'), 'hiba esetén is lépcsőváltás');
   assert.ok(card.includes('getOptimizedImageUrl(imageUrl, 400)'), 'kisebb render köztes lépcső');
   // Cache-elt kép elmaradt load eseménye sem hagyhat placeholdert.

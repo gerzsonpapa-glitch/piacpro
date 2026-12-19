@@ -18,4 +18,12 @@ ok(read('src/pages/LoginPage.tsx').includes('authLoading || user'),'belépés au
 const d=read('src/lib/displayText.ts');
 ok(d.includes("à:'á'")&&d.includes("ò:'ó'")&&d.includes('formatPersonName'),'ékezet/név normalizálás');
 ok(read('src/components/world/WorldZonePageHeader.tsx').includes("background: '#fffdf8'"),'hero tömör kontraszt');
+const rq=read('src/lib/resilientQuery.ts');
+ok(rq.includes('listing_type,images,location,views,negotiable,created_at,updated_at'),'minimális fokozaton kép+dátum');
+const home=read('src/pages/home/HomePageClean.tsx');
+ok(home.includes('CORE_LISTING_COLUMNS}, seller:profiles(${CORE_PROFILE_COLUMNS})'),'főoldal core fokozat egyszerűbb join');
+const card=read('src/components/ListingCard.tsx');
+ok(card.includes('imageList[0]')&&card.includes('cardDate')&&!card.includes('formatRelativeTime(listing.created_at)'),'kártya kép/dátum fallback');
+const css=read('src/index.css');
+ok(css.includes('.piac-chat-launcher,.piac-floating-feedback,.piac-floating-bell'),'mobilon nem lebeg harang/ötlet/Üzenetek');
 console.log(`test-fix-next: ${n} PASS`);

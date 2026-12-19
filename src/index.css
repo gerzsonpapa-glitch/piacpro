@@ -4483,3 +4483,12 @@ html{scroll-padding-top:calc(var(--piac-sticky-header-h,6rem) + .75rem)}
 /* Admin táblák mobilon vízszintesen görgethetők, nem vágódnak le. */
 .piac-table-scroll{overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
 .piac-table-scroll table{min-width:640px}
+
+/* Mobil lebegő gombok (2026-12-19 képernyőkép): a harang, ötlet,
+   Üzenetek-pill és developer gomb tartalmat takart, az Üzenetek
+   fejlécben és alsó dockban is megvan. Mobilon egyik sem lebeg;
+   PC-n változatlanul elérhetők. */
+@media(max-width:767px){
+  .piac-chat-launcher,.piac-floating-feedback,.piac-floating-bell,
+  .piac-dev-top-bar--collapsed{display:none!important}
+}
