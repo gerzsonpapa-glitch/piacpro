@@ -2248,4 +2248,14 @@ check('PiacPro logó: erős prémium kontraszt, nem halvány', () => {
   assert.ok(logo.includes('drop-shadow(0 1px 1px'), 'finom prémium árnyék');
 });
 
+check('éjszakai kör: first-load blokk/rendelés és lint-hibák', () => {
+  const messages = readFileSync(join(root, 'src/pages/MessagesPage.tsx'), 'utf8');
+  assert.ok(messages.includes('orderCheckDoneIds') && messages.includes("orderCheckDoneIds.has(activeConversation?.id ?? '')"), 'rendeléselfogadó gomb csak ellenőrzés után látszik');
+  assert.ok(messages.includes('blockStateConvId !== activeConversation.id'), 'blokk gomb betöltésig tiltva');
+  assert.ok(messages.includes('activeConvRef.current?.id !== conv.id'), 'elavult blokk-válasz nem ír felül');
+  const admin = readFileSync(join(root, 'src/pages/AdminPage.tsx'), 'utf8');
+  assert.ok(!admin.includes('{false &&'), 'nincs halott Szuperadmin jelvény');
+  assert.ok(!admin.includes('Lightbulb') && !admin.includes('useConfirm'), 'nincs használatlan import');
+});
+
 console.log(`\n${passed} teszt rendben.`);

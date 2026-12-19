@@ -16,14 +16,13 @@ import {
   RefreshCw, BarChart3, ChevronDown, X,
   AlertTriangle, ShieldAlert, Plus, ShieldCheck, ShieldOff,
   Gavel, Briefcase, UserSearch, MapPin, Wifi, Building2, Leaf,
-  MessageCircle, Bug, Lightbulb, Zap, HelpCircle, ChevronUp, Code2
+  MessageCircle, Bug, ChevronUp, Code2
 } from 'lucide-react';
 import { useSEO, SEO_PAGES } from '../lib/seo';
 import { isSiteDeveloper } from '../lib/developer';
-import { runResilient, CORE_JOB_COLUMNS, MINIMAL_JOB_COLUMNS } from '../lib/resilientQuery';
+import { runResilient, MINIMAL_JOB_COLUMNS } from '../lib/resilientQuery';
 import { jobColumns, seekerColumns } from '../lib/publicColumns';
 import DeveloperStudioTab from './DeveloperStudioTab';
-import { useConfirm } from '../components/ConfirmModal';
 import { assessListingRisk } from '../lib/listingRisk';
 
 type Tab = 'stats' | 'users' | 'listings' | 'auctions' | 'jobs' | 'seekers' | 'reports' | 'scam' | 'producers' | 'businesses' | 'moderation' | 'bugreports' | 'feedback' | 'developer';
@@ -2355,7 +2354,6 @@ function UserRow({ u, currentUserId, isSuperAdmin, actionLoading, onBan, onVerif
             {u.full_name || u.username || 'Névtelen'}
           </button>
           <span className="text-[9px] font-bold text-[#7a1f2b] bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 px-1.5 py-0.5 rounded-md">{ROLE_LABELS[profileRole(u)]}</span>
-          {false && <span className="text-[9px] font-bold text-[#7a1f2b] bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 px-1.5 py-0.5 rounded-md">Szuperadmin</span>}
           {u.is_business_owner && <span className="text-[9px] font-bold text-[#7a1f2b] bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 px-1.5 py-0.5 rounded-md flex items-center gap-0.5"><Building2 className="w-2.5 h-2.5" />VÁLLALKOZÁS</span>}
           {u.ai_access && <span className="text-[9px] font-bold text-[#7a1f2b] bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 px-1.5 py-0.5 rounded-md flex items-center gap-0.5"><Wifi className="w-2.5 h-2.5" />AI</span>}
           {u.is_banned && <span className="text-[9px] font-bold text-[#7a1f2b] bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 px-1.5 py-0.5 rounded-md flex items-center gap-0.5"><Ban className="w-2.5 h-2.5" />TILTOTT</span>}

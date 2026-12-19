@@ -458,6 +458,8 @@ export default function MessagesPage() {
   const [blockState, setBlockState] = useState<{ blockedByMe: boolean; blockedMe: boolean; available: boolean }>({ blockedByMe: false, blockedMe: false, available: true });
   const [blockBusy, setBlockBusy] = useState(false);
   const [confirmedOrderConversationIds, setConfirmedOrderConversationIds] = useState<Set<string>>(new Set());
+  const [orderCheckDoneIds, setOrderCheckDoneIds] = useState<Set<string>>(new Set());
+  const [blockStateConvId, setBlockStateConvId] = useState<string | null>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const activeConvRef = useRef<Conversation | null>(null);
@@ -652,10 +654,21 @@ export default function MessagesPage() {
     setActiveConversation(conv);
     setEditingMessage(null);
     const otherId = conv.buyer_id === user.id ? conv.seller_id : conv.buyer_id;
-    void fetchBlockState(user.id, otherId).then(setBlockState);
+    // First-load védelem: amíg a blokk-/rendelésállapot nem töltött be, ne mutassunk
+    // (rossz) aktív gombot; elavult válasz másik beszélgetésről ne írja felül az állapotot.
+    setBlockStateConvId(null);
+    setBlockState({ blockedByMe: false, blockedMe: false, available: true });
+    void fetchBlockState(user.id, otherId).then((state) => {
+      if (activeConvRef.current?.id !== conv.id) return;
+      setBlockState(state);
+      setBlockStateConvId(conv.id);
+    });
     void supabase.from('producer_order_confirmations').select('conversation_id').eq('conversation_id', conv.id).maybeSingle()
       .then(({ data }) => {
         if (data) setConfirmedOrderConversationIds((prev) => new Set(prev).add(conv.id));
+        setOrderCheckDoneIds((prev) => new Set(prev).add(conv.id));
+      }, () => {
+        setOrderCheckDoneIds((prev) => new Set(prev).add(conv.id));
       });
     setConversations((prev) => prev.map((c) => c.id === conv.id ? { ...c, unread_count: 0 } : c));
     await fetchMessages(conv.id);
@@ -742,7 +755,7 @@ export default function MessagesPage() {
   }
 
   function toggleBlock() {
-    if (!user || !otherUser || blockBusy) return;
+    if (!user || !otherUser || blockBusy || blockStateConvId !== activeConversation?.id) return;
     const next = !blockState.blockedByMe;
     askConfirm({ title: next ? 'Felhasználó blokkolása' : 'Blokkolás feloldása', description: next ? `Biztosan blokkolod ${otherUser.full_name || otherUser.username || 'ezt a felhasználót'}? Nem tudtok egymásnak üzenni, amíg fel nem oldod.` : 'Biztosan feloldod a blokkolást? Újra tudtok egymásnak üzenni.', confirmLabel: next ? 'Igen, blokkolom' : 'Igen, feloldom', danger: next, onConfirm: () => performToggleBlock(next) });
   }
@@ -973,7 +986,7 @@ export default function MessagesPage() {
               </div>
               <div className="flex items-center gap-1">
                 {otherUser && (
-                  <button type="button" onClick={() => void toggleBlock()} disabled={blockBusy} aria-label={blockState.blockedByMe ? 'Blokkolás feloldása' : 'Felhasználó blokkolása'}
+                  <button type="button" onClick={() => void toggleBlock()} disabled={blockBusy || blockStateConvId !== activeConversation.id} aria-label={blockState.blockedByMe ? 'Blokkolás feloldása' : 'Felhasználó blokkolása'}
                     className="flex min-h-[44px] items-center justify-center gap-1 glass-pill rounded-xl px-2 text-[#6b5f52] hover:text-[#7a1f2b] transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2" title={blockState.blockedByMe ? 'Blokkolás feloldása' : 'Felhasználó blokkolása'}>
                     <Ban aria-hidden="true" className="w-4 h-4" /><span className="hidden sm:inline text-xs font-semibold">{blockState.blockedByMe ? 'Feloldás' : 'Blokkolás'}</span>
                   </button>
@@ -1019,7 +1032,7 @@ export default function MessagesPage() {
                     const isOrderMsg = orderItems !== null && orderItems.length > 0;
                     const orderConfirmed = confirmedOrderConversationIds.has(activeConversation?.id ?? '')
                       || messages.some((m) => m.created_at >= msg.created_at && m.content.startsWith('Rendelésedet elfogadtam!'));
-                    const canConfirmOrder = isOrderMsg && !isOwn && myProducerId && isSeller && !orderConfirmed;
+                    const canConfirmOrder = isOrderMsg && !isOwn && myProducerId && isSeller && !orderConfirmed && orderCheckDoneIds.has(activeConversation?.id ?? '');
 
                     if (isOrderMsg) {
                       return (
