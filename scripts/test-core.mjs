@@ -2306,4 +2306,28 @@ check('kategória bővítés: 15 fő + 82 alkategória, régi slugok megmaradnak
   assert.ok(tree.includes('PRODUCER_CATEGORIES') && tree.includes('Kenyér és pékáru'), 'termelői kategóriák bővítve');
 });
 
+
+const jobApps = await loadTs('src/lib/jobApplications.ts');
+check('állás: siker látszat, értékelés csak jelentkezőnek', () => {
+  assert.equal(jobApps.jobSuccessLabel({ successful_applicants_count: 0 }), null);
+  assert.equal(jobApps.jobSuccessLabel({ successful_applicants_count: 1 }), '1 embernek már sikerült');
+  assert.equal(jobApps.jobSuccessLabel({ successful_applicants_count: 3 }), '3 embernek már sikerült');
+  assert.equal(jobApps.jobRatingLabel({ job_rating_avg: 4.5, job_rating_count: 2 }), '4,5 (2 értékelés)');
+  assert.equal(jobApps.jobRatingLabel({ job_rating_avg: 0, job_rating_count: 0 }), null);
+  assert.equal(jobApps.canReviewJob('accepted', false), true);
+  assert.equal(jobApps.canReviewJob('applied', false), true);
+  assert.equal(jobApps.canReviewJob(null, false), false);
+  assert.equal(jobApps.canReviewJob('accepted', true), false);
+  assert.equal(jobApps.canReviewJob('withdrawn', false), false);
+  const sql = readFileSync(join(root, 'supabase/migrations/20261219100000_job_applications_reviews.sql'), 'utf8');
+  assert.ok(sql.includes('create table if not exists public.job_applications'), 'jelentkezés tábla');
+  assert.ok(sql.includes('create table if not exists public.job_reviews'), 'értékelés tábla');
+  assert.ok(sql.includes('unique (job_id, applicant_id)') && sql.includes('unique (job_id, reviewer_id)'), 'spam védelem egyedi kulcs');
+  assert.ok(!/update public\.jobs set[^;]*status\s*=\s*'closed'/i.test(sql), 'elfogadás nem zárja le a hirdetést');
+  const page = readFileSync(join(root, 'src/pages/JobsPage.tsx'), 'utf8');
+  assert.ok(page.includes('A hirdetés aktív marad'), 'elfogadás után aktív marad szöveg');
+  assert.ok(page.includes("from('job_applications')") && page.includes("from('job_reviews')"), 'jelentkezés+értékelés bekötve');
+});
+
+
 console.log(`\n${passed} teszt rendben.`);

@@ -30,7 +30,7 @@ export function jobColumns(includeContact: boolean, withModeration = true): stri
   return [
     JOB_BASE_COLUMNS,
     includeContact ? 'contact_email,contact_phone' : '',
-    withModeration ? 'moderation_status,poster_trust_level' : '',
+    withModeration ? 'moderation_status,poster_trust_level,applications_count,successful_applicants_count,job_rating_avg,job_rating_count' : '',
   ].filter(Boolean).join(',');
 }
 

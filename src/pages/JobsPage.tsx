@@ -3,13 +3,14 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import { useNotification } from '../contexts/NotificationContext';
 import { useRouter } from '../lib/router';
-import type { Job, JobSeekerAd } from '../lib/types';
+import type { Job, JobSeekerAd, JobApplication, JobReview } from '../lib/types';
+import { jobSuccessLabel, jobRatingLabel, canReviewJob, JOB_APPLICATION_STATUS_LABEL } from '../lib/jobApplications';
 import { formatRelativeTime, HUNGARIAN_COUNTIES, JOB_CATEGORIES } from '../lib/utils';
 import {
   Briefcase, MapPin, Search, PlusCircle, Building2, Clock,
   Wifi, ChevronRight, SlidersHorizontal, X, Banknote, Pencil,
   Trash2, Camera, Save, Phone, Mail, ArrowLeft, CheckCircle, AlertCircle,
-  UserSearch, Send, User, GraduationCap, MessageCircle, Lock, Sparkles, TrendingUp, Flag
+  UserSearch, Send, User, GraduationCap, MessageCircle, Lock, Sparkles, TrendingUp, Flag, Star, Users
 } from 'lucide-react';
 import { useSEO, SEO_PAGES } from '../lib/seo';
 import { openConversationWithMessage } from '../lib/conversations';
@@ -224,6 +225,15 @@ function ApplyJobModal({ job, onClose }: { job: Job; onClose: () => void }) {
 
     const fullMsg = `Jelentkezés az állásra: "${job.title}" (${job.company})\n\n${message.trim()}`;
 
+    // Jelentkezés rögzítése: ettől lesz látszat (sikerült X embernek),
+    // és ez jogosít értékelésre. Elfogadáskor a hirdetés aktív marad.
+    try {
+      await supabase.from('job_applications').upsert(
+        { job_id: job.id, applicant_id: user.id, employer_id: job.poster_id, message: message.trim(), status: 'applied' },
+        { onConflict: 'job_id,applicant_id' },
+      );
+    } catch { /* migráció hiányában az üzenet akkor is elmegy */ }
+
     let conversationId: string | null = null;
     let error: string | null = null;
     try {
@@ -286,6 +296,173 @@ function ApplyJobModal({ job, onClose }: { job: Job; onClose: () => void }) {
             Mégse
           </button>
         </div>
+      </div>
+    </div>
+  );
+}
+
+
+function JobStatsBadges({ job }: { job: Job }) {
+  const success = jobSuccessLabel(job);
+  const rating = jobRatingLabel(job);
+  if (!success && !rating && !(job.applications_count)) return null;
+  return (
+    <div className="flex flex-wrap gap-2">
+      {success && (
+        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-semibold text-emerald-700 bg-emerald-50 border-emerald-200">
+          <CheckCircle className="w-3.5 h-3.5" />{success}
+        </span>
+      )}
+      {rating && (
+        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-semibold text-amber-700 bg-amber-50 border-amber-200">
+          <Star className="w-3.5 h-3.5" />{rating}
+        </span>
+      )}
+      {!!job.applications_count && (
+        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-medium text-zinc-500 glass-pill">
+          <Users className="w-3.5 h-3.5" />{job.applications_count} jelentkező
+        </span>
+      )}
+    </div>
+  );
+}
+
+function JobApplicationsPanel({ job }: { job: Job }) {
+  const { user } = useAuth();
+  const { showToast } = useNotification();
+  const [applications, setApplications] = useState<JobApplication[]>([]);
+  const [reviews, setReviews] = useState<JobReview[]>([]);
+  const [rating, setRating] = useState(0);
+  const [comment, setComment] = useState('');
+  const [busy, setBusy] = useState(false);
+  const isOwn = !!user && user.id === job.poster_id;
+  const myApplication = user ? applications.find((a) => a.applicant_id === user.id) : undefined;
+  const myReview = user ? reviews.find((r) => r.reviewer_id === user.id) : undefined;
+
+  const load = useCallback(async () => {
+    const [appsRes, reviewsRes] = await Promise.allSettled([
+      user
+        ? supabase.from('job_applications')
+            .select('id,job_id,applicant_id,employer_id,message,status,created_at,updated_at, applicant:profiles(id,username,full_name,avatar_url)')
+            .eq('job_id', job.id).order('created_at', { ascending: false }).limit(50)
+        : Promise.resolve({ data: [], error: null }),
+      supabase.from('job_reviews')
+        .select('id,job_id,reviewer_id,employer_id,rating,comment,created_at, reviewer:profiles(id,username,full_name,avatar_url)')
+        .eq('job_id', job.id).order('created_at', { ascending: false }).limit(50),
+    ]);
+    if (appsRes.status === 'fulfilled' && !appsRes.value.error) {
+      setApplications((appsRes.value.data || []) as unknown as JobApplication[]);
+    }
+    if (reviewsRes.status === 'fulfilled' && !reviewsRes.value.error) {
+      const rows = (reviewsRes.value.data || []) as unknown as JobReview[];
+      setReviews(rows);
+      const mine = user ? rows.find((r) => r.reviewer_id === user.id) : undefined;
+      if (mine) { setRating(mine.rating); setComment(mine.comment); }
+    }
+  }, [job.id, user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => { void load(); }, [load]);
+
+  async function decide(app: JobApplication, status: 'accepted' | 'rejected') {
+    if (busy) return;
+    setBusy(true);
+    const { error } = await supabase.from('job_applications')
+      .update({ status }).eq('id', app.id).eq('employer_id', user!.id);
+    setBusy(false);
+    if (error) { showToast('error', 'Hiba', 'A döntés mentése sikertelen.'); return; }
+    showToast('success', status === 'accepted' ? 'Elfogadva' : 'Elutasítva',
+      status === 'accepted'
+        ? 'A jelentkező bekerült. A hirdetés aktív marad, további embereket is felvehetsz — csak akkor zárd le kézzel, ha betelt.'
+        : 'A jelentkezőt elutasítottad. A hirdetés aktív marad.');
+    await load();
+  }
+
+  async function submitReview() {
+    if (!user || !rating || busy) return;
+    setBusy(true);
+    const { error } = await supabase.from('job_reviews').upsert(
+      { job_id: job.id, reviewer_id: user.id, employer_id: job.poster_id, rating, comment: comment.trim() },
+      { onConflict: 'job_id,reviewer_id' },
+    );
+    setBusy(false);
+    if (error) { showToast('error', 'Hiba', 'Az értékelés mentése sikertelen. Csak jelentkezés után értékelhetsz.'); return; }
+    showToast('success', 'Köszönjük', 'Értékelésed megjelent az állásnál.');
+    await load();
+  }
+
+  return (
+    <div className="border-t border-white/5 pt-5 space-y-4">
+      <JobStatsBadges job={job} />
+      {isOwn && (
+        <div className="space-y-3">
+          <h2 className="font-semibold text-zinc-200 text-sm flex items-center gap-2">
+            <Users className="w-4 h-4 text-[#7a1f2b]" />Jelentkezők ({applications.filter((a) => a.status !== 'withdrawn').length})
+          </h2>
+          <p className="text-xs text-zinc-500">Elfogadáskor a hirdetés nem tűnik el: több embert is felvehetsz. Csak akkor zárd le a „Lezárom” gombbal, ha betelt a pozíció.</p>
+          {applications.length === 0 && <p className="text-sm text-zinc-500">Még nincs jelentkező.</p>}
+          {applications.map((app) => (
+            <div key={app.id} className="glass-bubble rounded-2xl p-4 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm font-semibold text-zinc-200">{app.applicant?.full_name || app.applicant?.username || 'Jelentkező'}</p>
+                <span className="text-xs font-semibold text-[#7a1f2b]">{JOB_APPLICATION_STATUS_LABEL[app.status]}</span>
+              </div>
+              {app.message && <p className="text-sm text-zinc-400 whitespace-pre-wrap">{app.message}</p>}
+              {app.status !== 'withdrawn' && (
+                <div className="flex gap-2">
+                  <button type="button" disabled={busy || app.status === 'accepted'} onClick={() => decide(app, 'accepted')}
+                    className="min-h-[44px] px-4 rounded-xl bg-emerald-600 text-white text-sm font-semibold disabled:opacity-50">
+                    {app.status === 'accepted' ? 'Elfogadva' : 'Elfogadom'}
+                  </button>
+                  <button type="button" disabled={busy || app.status === 'rejected'} onClick={() => decide(app, 'rejected')}
+                    className="min-h-[44px] px-4 rounded-xl glass-pill text-sm font-semibold text-zinc-400 disabled:opacity-50">
+                    Elutasítom
+                  </button>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+      {!isOwn && myApplication && (
+        <p className="text-sm font-semibold text-[#7a1f2b]">{JOB_APPLICATION_STATUS_LABEL[myApplication.status]}</p>
+      )}
+      <div className="space-y-3">
+        <h2 className="font-semibold text-zinc-200 text-sm flex items-center gap-2">
+          <Star className="w-4 h-4 text-amber-500" />Értékelések
+        </h2>
+        {reviews.length === 0 && <p className="text-sm text-zinc-500">Még nincs értékelés ennél az állásnál.</p>}
+        {reviews.map((r) => (
+          <div key={r.id} className="glass-bubble rounded-2xl p-4 space-y-1">
+            <p className="text-sm font-semibold text-zinc-200">
+              {'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)}
+              <span className="ml-2 text-zinc-400 font-normal">{r.reviewer?.full_name || r.reviewer?.username || 'Jelentkező'}</span>
+            </p>
+            {r.comment && <p className="text-sm text-zinc-400 whitespace-pre-wrap">{r.comment}</p>}
+          </div>
+        ))}
+        {user && canReviewJob(myApplication?.status, isOwn) && (
+          <div className="glass-bubble rounded-2xl p-4 space-y-3">
+            <p className="text-sm font-semibold text-zinc-200">{myReview ? 'Értékelésed módosítása' : 'Értékeld ezt az állást / munkaadót'}</p>
+            <div className="flex gap-1" role="radiogroup" aria-label="Csillagok">
+              {[1, 2, 3, 4, 5].map((n) => (
+                <button key={n} type="button" aria-label={`${n} csillag`} aria-pressed={rating === n}
+                  onClick={() => setRating(n)} className="min-h-[44px] min-w-[44px] text-2xl leading-none">
+                  <span className={n <= rating ? 'text-amber-500' : 'text-zinc-600'}>★</span>
+                </button>
+              ))}
+            </div>
+            <textarea value={comment} onChange={(e) => setComment(e.target.value)} rows={3} maxLength={1000}
+              placeholder="Írd le röviden a tapasztalatod (nem kötelező)…"
+              className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none resize-none text-sm" />
+            <button type="button" disabled={!rating || busy} onClick={submitReview}
+              className="min-h-[44px] px-5 rounded-xl glass-pill-active text-white text-sm font-semibold disabled:opacity-50">
+              {busy ? 'Mentés…' : 'Értékelés küldése'}
+            </button>
+          </div>
+        )}
+        {user && !isOwn && !myApplication && (
+          <p className="text-xs text-zinc-500">Értékelni csak jelentkezés után lehet, így csak valódi tapasztalat kerül ide.</p>
+        )}
       </div>
     </div>
   );
@@ -869,7 +1046,7 @@ export default function JobsPage() {
   type ModerationResult = { data: unknown; error: { message?: string } | null; count?: number | null };
   async function runWithModeration(build: (withModeration: boolean) => PromiseLike<ModerationResult>): Promise<ModerationResult> {
     let result = await build(true);
-    if (result?.error && /moderation_status|poster_trust_level/i.test(result.error.message || '')) {
+    if (result?.error && /moderation_status|poster_trust_level|applications_count|successful_applicants_count|job_rating/i.test(result.error.message || '')) {
       result = await build(false);
     }
     return result;
@@ -1257,7 +1434,7 @@ export default function JobsPage() {
       experience: d.experience, status: 'active',
     };
     let { error } = await supabase.from('job_seeker_ads').insert({ ...baseSeeker, moderation_status: isHighTrust ? 'active' : 'pending' });
-    if (error && /moderation_status|poster_trust_level/i.test(error.message || '')) {
+    if (error && /moderation_status|poster_trust_level|applications_count|successful_applicants_count|job_rating/i.test(error.message || '')) {
       ({ error } = await supabase.from('job_seeker_ads').insert(baseSeeker));
     }
     if (error) { showToast('error', 'Hiba', 'A hirdetés feladása sikertelen. Ellenőrizd az adatokat, és próbáld újra.'); return; }
@@ -1539,6 +1716,7 @@ export default function JobsPage() {
               )}
             </div>
           )}
+          <JobApplicationsPanel job={selectedJob} />
           {(selectedJob.contact_email || selectedJob.contact_phone) && (
             <div className="border-t border-white/5 pt-5 space-y-3">
               <h2 className="font-semibold text-zinc-200 text-sm">Kapcsolat</h2>
@@ -2202,6 +2380,7 @@ export default function JobsPage() {
                             <Clock className="w-3 h-3" />{formatRelativeTime(job.created_at)}
                           </span>
                         </div>
+                        <div className="mt-2"><JobStatsBadges job={job} /></div>
                       </div>
                     </div>
                   </article>

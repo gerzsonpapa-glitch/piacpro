@@ -361,10 +361,37 @@ export interface Job {
   status: 'active' | 'closed' | 'deleted' | 'expired';
   moderation_status?: 'pending' | 'active' | 'rejected' | 'hidden';
   poster_trust_level?: number;
+  applications_count?: number;
+  successful_applicants_count?: number;
+  job_rating_avg?: number;
+  job_rating_count?: number;
   expires_at: string;
   created_at: string;
   updated_at: string;
   poster?: Profile;
+}
+
+export interface JobApplication {
+  id: string;
+  job_id: string;
+  applicant_id: string;
+  employer_id: string;
+  message: string;
+  status: 'applied' | 'accepted' | 'rejected' | 'withdrawn';
+  created_at: string;
+  updated_at: string;
+  applicant?: Profile;
+}
+
+export interface JobReview {
+  id: string;
+  job_id: string;
+  reviewer_id: string;
+  employer_id: string;
+  rating: number;
+  comment: string;
+  created_at: string;
+  reviewer?: Profile;
 }
 
 export interface JobSeekerAd {
