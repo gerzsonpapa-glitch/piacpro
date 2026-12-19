@@ -204,12 +204,15 @@ export default function HomePageClean() {
 
     void runResilient((s, core, minimal) => {
       let q = supabase.from('producers').select(s);
-      if (!core) q = q.order('is_verified', { ascending: false }).order('avg_rating', { ascending: false });
+      // Elutasított/visszavont termelő admin nézetben sem kiemelt:
+      // RLS admin-kivételére nem hagyatkozunk, explicit szűrő kell.
+      if (!core) q = q.eq('is_active', true).order('is_verified', { ascending: false }).order('avg_rating', { ascending: false });
       return minimal ? q.limit(1) : q.order('created_at', { ascending: false }).limit(1);
     }, HOME_PRODUCER_COLUMNS, CORE_PRODUCER_COLUMNS, MINIMAL_PRODUCER_COLUMNS)
       .then((producers) => {
         if (!alive) return;
-        const row = ((producers?.data as unknown as Producer[] | null)?.[0]) ?? null;
+        const found = ((producers?.data as unknown as Producer[] | null)?.[0]) ?? null;
+        const row = found?.is_active === false ? null : found;
         setProducerError(!producers || Boolean(producers.error));
         setProducer(row);
         if (!producers?.error) cachePatch({ producer: row });

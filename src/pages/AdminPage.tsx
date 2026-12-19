@@ -29,6 +29,8 @@ import { AUTH_FAILURE_ACTION_LABELS, AUTH_FAILURE_REASON_LABELS, type AuthFailur
 import { SITE_ERROR_REASON_LABELS, SITE_ERROR_SOURCE_LABELS, type SiteErrorReason, type SiteErrorSource } from '../lib/siteErrorLog';
 import { AUDIT_ACTION_LABELS, deltaLabel, growthSeries, todayYesterdayBounds, toggleSelection } from '../lib/adminOverview';
 import { describeProducerAdminError, producerDeleteSummary, producerImagePaths, type ProducerDeleteResult } from '../lib/producerAdmin';
+import { isBugFeedback, isPendingAdminFeedback } from '../lib/adminFeedback';
+import { countPublicAuctions, countPublicBusinesses, countPublicJobs, countPublicProducers } from '../lib/publicCounts';
 
 type Tab = 'stats' | 'auditlog' | 'authfailures' | 'siteerrors' | 'users' | 'listings' | 'auctions' | 'jobs' | 'seekers' | 'reports' | 'scam' | 'producers' | 'businesses' | 'moderation' | 'bugreports' | 'feedback' | 'developer';
 
@@ -412,7 +414,7 @@ type ProducerAdmin = {
 type FeedbackAdmin = {
   id: string; category: string | null; type: string | null; message: string;
   status: string; page_url: string | null; page_path: string | null; created_at: string;
-  votes?: number | null; merged_into_id?: string | null;
+  votes?: number | null; merged_into_id?: string | null; title?: string | null;
 };
 
 // ── Main ──────────────────────────────────────────────────────────────────────
@@ -599,15 +601,15 @@ export default function AdminPage() {
     const [u, l, a, j, sk, r, s, pr] = await Promise.all([
       supabase.from('profiles').select('id', { count: 'exact', head: true }),
       supabase.from('listings').select('id', { count: 'exact', head: true }).neq('status', 'deleted'),
-      supabase.from('auctions').select('id', { count: 'exact', head: true }).eq('status', 'active'),
-      supabase.from('jobs').select('id', { count: 'exact', head: true }).neq('status', 'deleted'),
+      countPublicAuctions(),
+      countPublicJobs(),
       supabase.from('job_seeker_ads').select('id', { count: 'exact', head: true }).neq('status', 'deleted'),
       supabase.from('reports').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
-      supabase.from('local_businesses').select('id', { count: 'exact', head: true }).eq('is_active', true),
-      supabase.from('producers').select('id', { count: 'exact', head: true }),
+      countPublicBusinesses(),
+      countPublicProducers(),
     ]);
-    setStats((prev) => ({ users: u.error ? prev.users : u.count ?? 0, listings: l.error ? prev.listings : l.count ?? 0, auctions: a.error ? prev.auctions : a.count ?? 0, jobs: j.error ? prev.jobs : j.count ?? 0, seekers: sk.error ? prev.seekers : sk.count ?? 0, reports: r.error ? prev.reports : r.count ?? 0, businesses: s.error ? prev.businesses : s.count ?? 0, producers: pr.error ? prev.producers : pr.count ?? 0 }));
-    return Boolean(u.error || l.error || a.error || j.error || sk.error || r.error || s.error || pr.error);
+    setStats((prev) => ({ users: u.error ? prev.users : u.count ?? 0, listings: l.error ? prev.listings : l.count ?? 0, auctions: a === null ? prev.auctions : a, jobs: j === null ? prev.jobs : j, seekers: sk.error ? prev.seekers : sk.count ?? 0, reports: r.error ? prev.reports : r.count ?? 0, businesses: s === null ? prev.businesses : s, producers: pr === null ? prev.producers : pr }));
+    return Boolean(u.error || l.error || a === null || j === null || sk.error || r.error || s === null || pr === null);
   }
 
   async function loadUsers(): Promise<boolean> {
@@ -796,7 +798,7 @@ export default function AdminPage() {
       'id, owner_id, name, slug, tagline, business_type, location, is_active, is_verified, created_at, owner:profiles(id, username, full_name)',
       'id, owner_id, name, business_type, location, is_active, is_verified, created_at',
       'id, name, is_active');
-    if (!error && data) setStats((prev) => ({ ...prev, businesses: Math.max(prev.businesses, (data as unknown as { is_active?: boolean }[]).filter((b) => b.is_active !== false).length) }));
+    // Statisztikát lista nem írja felül: kanonikus count az irányadó.
     setBusinesses(((data || []) as unknown as Record<string, unknown>[]).map((business) => ({
       ...business,
       owner: Array.isArray(business.owner) ? (business.owner[0] ?? null) : business.owner,
@@ -1517,6 +1519,14 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
   const siteErrorsToday = siteErrors.filter((f) => new Date(f.created_at).toDateString() === new Date().toDateString()).length;
   const siteErrorsWeek = siteErrors.filter((f) => Date.now() - new Date(f.created_at).getTime() < 7 * 24 * 3600 * 1000).length;
 
+  // Egy hibahalmaz: bug_reports + feedback-bug (bármelyik mező bug).
+  // Jelvény csak függő teendő, fejléc/lista ugyanabból a halmazból.
+  const feedbackBugs = feedbackItems.filter((f) => isBugFeedback(f.category, f.type));
+  const nonBugFeedback = feedbackItems.filter((f) => !isBugFeedback(f.category, f.type));
+  const pendingBugCount = bugReports.filter((r) => isPendingAdminFeedback(r.status)).length
+    + feedbackBugs.filter((f) => isPendingAdminFeedback(f.status)).length;
+  const pendingFeedbackCount = nonBugFeedback.filter((f) => isPendingAdminFeedback(f.status)).length;
+
   const tabs: { id: Tab; label: string; icon: React.ElementType; badge?: number }[] = [
     { id: 'stats', label: 'Áttekintés', icon: BarChart3 },
     { id: 'auditlog', label: 'Moderátor napló', icon: ScrollText },
@@ -1532,8 +1542,8 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
     { id: 'producers', label: 'Termelők', icon: Leaf, badge: pendingProducerApps.length || undefined },
     { id: 'businesses', label: 'Helyi vállalkozások', icon: Building2, badge: pendingBusinessApps.length || undefined },
     { id: 'moderation', label: 'Moderáció', icon: ShieldCheck, badge: (pendingListings.length + pendingJobs.length + pendingSeekers.length + pendingUrgency.length) || undefined },
-    { id: 'bugreports', label: 'Hibajelentések', icon: Bug, badge: bugReports.length + feedbackItems.filter((f) => (f.category || f.type) === 'bug').length || undefined },
-    { id: 'feedback', label: 'Visszajelzések / Ötletfal', icon: MessageCircle, badge: feedbackItems.length || undefined },
+    { id: 'bugreports', label: 'Hibajelentések', icon: Bug, badge: pendingBugCount || undefined },
+    { id: 'feedback', label: 'Visszajelzések / Ötletfal', icon: MessageCircle, badge: pendingFeedbackCount || undefined },
     ...(isDeveloper ? [{ id: 'developer' as const, label: 'Weboldal szerkesztő', icon: Code2 }] : []),
   ];
 
@@ -1850,9 +1860,9 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                   <StatCard icon={Users} label="Felhasználók" value={stats.users} />
                   <StatCard icon={LayoutGrid} label="Nem törölt hirdetések" value={stats.listings} />
                   <StatCard icon={Gavel} label="Aktív aukciók" value={stats.auctions} color="text-[#7a1f2b]" />
-                  <StatCard icon={Building2} label="Aktív helyi vállalkozások" value={stats.businesses} color="text-[#7a1f2b]" />
-                  <StatCard icon={Leaf} label="Termelők" value={stats.producers} color="text-[#7a1f2b]" />
-                  <StatCard icon={Briefcase} label="Álláshirdetések" value={stats.jobs} color="text-[#7a1f2b]" />
+                  <StatCard icon={Building2} label="Jóváhagyott aktív vállalkozások" value={stats.businesses} color="text-[#7a1f2b]" />
+                  <StatCard icon={Leaf} label="Aktív termelők" value={stats.producers} color="text-[#7a1f2b]" />
+                  <StatCard icon={Briefcase} label="Aktív álláshirdetések" value={stats.jobs} color="text-[#7a1f2b]" />
                   <StatCard icon={UserSearch} label="Munkakeresők" value={stats.seekers} color="text-[#7a1f2b]" />
                   <StatCard icon={Flag} label="Függő bejelentések" value={stats.reports} color="text-[#7a1f2b]" />
                 </div>
@@ -2766,7 +2776,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                 <input type="text" value={search} onChange={(e) => setSearch(e.target.value)}
                   placeholder="Keresés cím alapján…"
                   className="flex-1 bg-transparent text-[#211d1a] placeholder-[#6b5f52] focus:outline-none text-sm" />
-                <span className="text-xs text-[#6b5f52] flex-shrink-0">{bugReports.length} db</span>
+                <span className="text-xs text-[#6b5f52] flex-shrink-0">{bugReports.length + feedbackBugs.length} db</span>
               </div>
 
               {/* Open reports */}
@@ -2807,7 +2817,25 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                 );
               })}
 
-              {bugReports.filter((r) => !search || r.title.toLowerCase().includes(search.toLowerCase())).length === 0 && (
+              {feedbackBugs
+                .filter((f) => !search || f.message.toLowerCase().includes(search.toLowerCase()) || (f.title || '').toLowerCase().includes(search.toLowerCase()))
+                .map((f) => (
+                  <div key={`feedback-bug-${f.id}`} className="glass rounded-2xl p-4 space-y-2">
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <span className="rounded-full bg-[#7a1f2b]/10 px-2 py-1 font-bold text-[#7a1f2b]">Hiba</span>
+                      <span className="text-[#6b5f52]">{formatRelativeTime(f.created_at)}{(f.page_url || f.page_path) ? ` • ${f.page_url || f.page_path}` : ''}</span>
+                    </div>
+                    <p className="text-sm text-[#211d1a]">{f.message}</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {[['new','Új'],['reviewed','Vizsgáljuk'],['planned','Tervezve'],['done','Megvalósult'],['rejected','Elutasítva']].map(([value,label]) => (
+                        <button key={value} type="button" aria-pressed={f.status === value} onClick={() => setFeedbackStatus(f.id, value)} className={f.status === value ? 'rounded-full bg-[#7a1f2b] px-3 py-1.5 text-xs font-bold text-white' : 'glass-pill rounded-full px-3 py-1.5 text-xs text-[#6b5f52]'}>{label}</button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+
+              {bugReports.filter((r) => !search || r.title.toLowerCase().includes(search.toLowerCase())).length === 0
+                && feedbackBugs.filter((f) => !search || f.message.toLowerCase().includes(search.toLowerCase())).length === 0 && (
                 <div className="glass rounded-2xl p-12 text-center">
                   <Bug className="w-10 h-10 text-[#6b5f52] mx-auto mb-3" />
                   <p className="text-[#6b5f52]">Nincs hibajelentés</p>
@@ -2819,12 +2847,12 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
           {tab === 'feedback' && (
             <div className="space-y-3">
               {feedbackError && <div role="alert" className="flex flex-wrap items-center gap-3 rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-4 text-sm text-[#7a1f2b]"><span className="flex-1">{feedbackError}</span><button type="button" onClick={loadFeedback} className="rounded-full bg-[#7a1f2b] px-4 py-2 font-bold text-white">Újrapróbálom</button></div>}
-              {!feedbackError && feedbackItems.length === 0 && <div className="glass rounded-2xl p-12 text-center"><p className="text-[#6b5f52]">Még nincs visszajelzés</p></div>}
-              {feedbackItems.map((f) => (
+              {!feedbackError && nonBugFeedback.length === 0 && <div className="glass rounded-2xl p-12 text-center"><p className="text-[#6b5f52]">Még nincs visszajelzés</p></div>}
+              {nonBugFeedback.map((f) => (
                 <div key={f.id} className="glass rounded-2xl p-4 space-y-2">
                   <div className="flex flex-wrap items-center gap-2 text-xs">
                     <span className="rounded-full bg-[#7a1f2b]/10 px-2 py-1 font-bold text-[#7a1f2b]">{{ bug: 'Hiba', idea: 'Ötlet', question: 'Kérdés' }[(f.category || f.type) as string] || f.category || f.type}</span>
-                    <span className="text-[#6b5f52]">{formatRelativeTime(f.created_at)}{(f.page_url || f.page_path) ? ` • ${f.page_url || f.page_path}` : ''}{(f.category || f.type) === 'idea' ? ` • ${f.votes ?? 0} szavazat` : ''}{f.merged_into_id ? ' • összevonva' : ''}</span>
+                    <span className="text-[#6b5f52]">{formatRelativeTime(f.created_at)}{(f.page_url || f.page_path) ? ` • ${f.page_url || f.page_path}` : ''}{f.category === 'idea' && f.type === 'idea' ? ` • ${f.votes ?? 0} szavazat` : ''}{f.merged_into_id ? ' • összevonva' : ''}</span>
                   </div>
                   <p className="text-sm text-[#211d1a]">{f.message}</p>
                   <div className="flex flex-wrap gap-1.5">
@@ -2832,14 +2860,14 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                       <button key={value} type="button" aria-pressed={f.status === value} onClick={() => setFeedbackStatus(f.id, value)} className={f.status === value ? 'rounded-full bg-[#7a1f2b] px-3 py-1.5 text-xs font-bold text-white' : 'glass-pill rounded-full px-3 py-1.5 text-xs text-[#6b5f52]'}>{label}</button>
                     ))}
                   </div>
-                  {(f.category || f.type) === 'idea' && !f.merged_into_id && (
+                  {f.category === 'idea' && f.type === 'idea' && !f.merged_into_id && (
                     <div className="flex flex-wrap items-center gap-2 pt-1">
                       <label className="text-xs font-bold text-[#6b5f52]" htmlFor={`merge-${f.id}`}>Duplikátum összevonása ebbe:</label>
                       <select id={`merge-${f.id}`} value={ideaMergeTargets[f.id] ?? ''}
                         onChange={(e) => setIdeaMergeTargets((prev) => ({ ...prev, [f.id]: e.target.value }))}
                         className="min-h-[44px] max-w-full rounded-full border border-[#e3d5bd] bg-[#fffdf8] px-3 py-2 text-xs text-[#211d1a]">
                         <option value="">Válassz célötletet…</option>
-                        {feedbackItems.filter((other) => other.id !== f.id && (other.category || other.type) === 'idea' && !other.merged_into_id)
+                        {nonBugFeedback.filter((other) => other.id !== f.id && other.category === 'idea' && other.type === 'idea' && !other.merged_into_id)
                           .map((other) => <option key={other.id} value={other.id}>{other.message.slice(0, 80)} ({other.votes ?? 0} szavazat)</option>)}
                       </select>
                       <button type="button" onClick={() => mergeIdea(f)} className="min-h-[44px] rounded-full border border-[#7a1f2b]/40 px-4 py-2 text-xs font-bold text-[#7a1f2b]">Összevonás szavazatokkal</button>

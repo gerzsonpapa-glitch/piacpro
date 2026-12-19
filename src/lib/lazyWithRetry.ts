@@ -2,16 +2,27 @@ import { lazy, type ComponentType } from 'react';
 import { importWithRetry } from './chunkError';
 export { isChunkLoadError } from './chunkError';
 
-const RELOAD_KEY = 'piacpro-chunk-reload-at';
+const RELOAD_KEY = 'piacpro-recovery-reload-at';
 const RELOAD_WINDOW_MS = 5 * 60_000;
 
+export function reloadFresh(now = Date.now()): void {
+  const url = new URL(window.location.href);
+  url.searchParams.set('friss', String(now));
+  window.location.replace(url.toString());
+}
+
 export function reloadOnceForChunkError(now = Date.now()): boolean {
+  // Tároló nélkül az URL 'friss' paramétere a loop-védelem: ha már
+  // recovery-reload után vagyunk, nem reloadolunk újra.
+  const alreadyFresh = new URLSearchParams(window.location.search).has('friss');
   try {
     const last = Number(window.sessionStorage.getItem(RELOAD_KEY) || 0);
     if (now - last < RELOAD_WINDOW_MS) return false;
     window.sessionStorage.setItem(RELOAD_KEY, String(now));
-  } catch { /* tároló nélkül is próbáljuk */ }
-  window.location.reload();
+  } catch {
+    if (alreadyFresh) return false;
+  }
+  reloadFresh(now);
   return true;
 }
 
@@ -24,8 +35,8 @@ export function lazyWithRetry<T extends ComponentType<any>>(
   load: () => Promise<{ default: T }>,
 ) {
   return lazy(async () => {
-    const loaded = await importWithRetry(load, 3, reloadOnceForChunkError);
-    clearChunkReloadMark();
-    return loaded;
+    // Sikeres chunk nem törli a reload-jelölést: különben váltakozó
+    // siker/hiba végtelen reload-ciklust adna. Csak az időablak jár le.
+    return importWithRetry(load, 3, reloadOnceForChunkError);
   });
 }

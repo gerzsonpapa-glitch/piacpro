@@ -190,7 +190,7 @@ export default function ProducersPage() {
   }, [search, activeCategory, filterAvailable, filterVerified, user?.id]);
 
   useEffect(() => {
-    supabase.from('producers').select('id', { count: 'exact', head: true })
+    supabase.from('producers').select('id', { count: 'exact', head: true }).eq('is_active', true)
       .then(({ count, error }) => { if (!error) setAllCount(count ?? 0); });
   }, []);
 
@@ -234,6 +234,7 @@ export default function ProducersPage() {
   };
   function applyProducerFilters<T>(query: T, match: { searchIds: string[]; categoryIds: string[] }): T {
     let q = query as ProducerFilterQuery;
+    q = q.eq('is_active', true);
     if (filterAvailable) q = q.eq('is_available_today', true);
     if (filterVerified) q = q.eq('is_verified', true);
     const term = sanitizeSearchTerm(search);

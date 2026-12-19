@@ -10,6 +10,7 @@ import {
 import { useRouter } from '../lib/router';
 import { useSiteCustomization } from '../contexts/SiteCustomizationContext';
 import { supabase } from '../lib/supabase';
+import { countPublicAuctions, countPublicBusinesses, countPublicJobs, countPublicProducers } from '../lib/publicCounts';
 import { isKnownAppPath } from '../lib/routes';
 import {
   DEV_CHECK_ITEMS, DEV_STATUS_LABEL, devFunctionGroups,
@@ -117,23 +118,22 @@ export default function DeveloperModeBar() {
       const now = new Date().toISOString();
       const [listings, auctions, jobs, producers, users, businesses, reports, feedback, producerApps] = await Promise.all([
         supabase.from('listings').select('id', { count: 'exact', head: true }).eq('status', 'active'),
-        supabase.from('auctions').select('id', { count: 'exact', head: true }).eq('status', 'active'),
-        supabase.from('jobs').select('id', { count: 'exact', head: true })
-          .eq('status', 'active').eq('moderation_status', 'active').gt('expires_at', now),
-        supabase.from('producers').select('id', { count: 'exact', head: true }),
+        countPublicAuctions(now),
+        countPublicJobs(now),
+        countPublicProducers(),
         supabase.from('profiles').select('id', { count: 'exact', head: true }),
-        supabase.from('local_businesses').select('id', { count: 'exact', head: true }).eq('is_active', true),
+        countPublicBusinesses(),
         supabase.from('reports').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
         supabase.from('feedback').select('id', { count: 'exact', head: true }).eq('status', 'new'),
         supabase.from('producer_applications').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
       ]);
       const next: ExtraCounts = {
         listings: listings.error ? null : listings.count ?? 0,
-        auctions: auctions.error ? null : auctions.count ?? 0,
-        jobs: jobs.error ? null : jobs.count ?? 0,
-        producers: producers.error ? null : producers.count ?? 0,
+        auctions,
+        jobs,
+        producers,
         users: users.error ? null : users.count ?? 0,
-        businesses: businesses.error ? null : businesses.count ?? 0,
+        businesses,
         pendingReports: reports.error ? null : reports.count ?? 0,
         newFeedback: feedback.error ? null : feedback.count ?? 0,
         pendingProducerApps: producerApps.error ? null : producerApps.count ?? 0,

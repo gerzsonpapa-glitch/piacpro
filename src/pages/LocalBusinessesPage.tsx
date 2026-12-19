@@ -219,7 +219,7 @@ export default function LocalBusinessesPage() {
     // minimal, kontaktadatot listában senkinek nem kérünk (anonnak sem).
     const build = (select: string, core: boolean, minimal: boolean) => {
       let query = supabase.from('local_businesses').select(select, { count: 'exact' });
-      if (!minimal) query = query.eq('is_active', true);
+      if (!minimal) query = query.eq('is_active', true).eq('is_approved', true);
       if (!minimal && typeFilter !== 'all') query = query.eq('business_type', typeFilter);
       if (!core && availableOnly) query = query.eq('is_available_today', true);
       if (!core && verifiedOnly) query = query.eq('is_verified', true);
@@ -271,7 +271,7 @@ export default function LocalBusinessesPage() {
       const { count, error } = await supabase
         .from('local_businesses')
         .select('id', { count: 'exact', head: true })
-        .eq('is_active', true)
+        .eq('is_active', true).eq('is_approved', true)
         .eq('business_type', t);
         return [t, error ? null : (count ?? 0)] as const;
       }));
@@ -283,9 +283,10 @@ export default function LocalBusinessesPage() {
     ) as Partial<Record<BusinessType, number>>;
     setTypeCounts(counts);
     // Hibás részszámlálóból nem gyártunk hamis összesen értéket.
-    setAllCount(results.some(([, n]) => n === null)
-      ? null
-      : results.reduce((sum, [, n]) => sum + (n ?? 0), 0));
+    // Összesen nem típusösszeg (ismeretlen típus kimaradna): egy kanonikus count.
+    const { count: total, error: totalError } = await supabase.from('local_businesses')
+      .select('id', { count: 'exact', head: true }).eq('is_active', true).eq('is_approved', true);
+    setAllCount(totalError ? null : total ?? 0);
   }
 
   async function fetchMyBusiness() {

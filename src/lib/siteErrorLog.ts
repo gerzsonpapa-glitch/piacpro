@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { isChunkLoadError } from './chunkError';
 
 /**
  * Oldalhiba-napló adminnak: kliensoldali hibák és sikertelen műveletek.
@@ -37,7 +38,7 @@ export const SITE_ERROR_REASON_LABELS: Record<SiteErrorReason, string> = {
 
 export function classifySiteError(codeOrMessage: string | null | undefined): SiteErrorReason {
   const text = (codeOrMessage || '').toLowerCase();
-  if (/chunkloaderror|loading chunk|dynamically imported module|importing a module script failed/.test(text)) return 'chunk_load';
+  if (isChunkLoadError(text)) return 'chunk_load';
   if (/failed to fetch|network|load failed|timeout|err_internet|err_connection/.test(text)) return 'network';
   if (/42501|permission denied|row-level security|rls|not authorized|unauthorized|forbidden|403/.test(text)) return 'permission';
   if (/pgrst202|42p01|42883|does not exist|could not find|not found|404/.test(text)) return 'not_found';

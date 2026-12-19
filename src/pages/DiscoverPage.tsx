@@ -254,6 +254,7 @@ export default function DiscoverPage() {
       promises.push(
         supabase.from('producers')
           .select('id, name, bio, avatar_url, location, created_at, is_verified')
+          .eq('is_active', true)
           .or(q ? `name.ilike.%${q}%,bio.ilike.%${q}%` : 'id.neq.00000000-0000-0000-0000-000000000000')
           .limit(10)
           .then(({ data }) => {

@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback, createContext, useContext } from 'react';
 import { supabase } from '../lib/supabase';
 import { COMMUNITY_TYPES } from '../lib/community';
+import { countPublicAuctions, countPublicJobs } from '../lib/publicCounts';
 
 export interface LiveWorldStats {
   listings: number;
@@ -68,34 +69,27 @@ export function useLiveWorldStatsPolling(pollMs = 5 * 60 * 1000, enabled = true)
         recentJobs,
       ] = await Promise.all([
         supabase.from('listings').select('id', { count: 'exact', head: true }).eq('status', 'active').in('listing_type', ['regular', ...COMMUNITY_TYPES.map((t) => t.type)]),
-        supabase.from('listings').select('id', { count: 'exact', head: true }).eq('status', 'active').eq('listing_type', 'auction'),
-        supabase.from('jobs').select('id', { count: 'exact', head: true }).eq('status', 'active'),
+        countPublicAuctions(),
+        countPublicJobs(),
         supabase.from('donations').select('id', { count: 'exact', head: true }).eq('status', 'active'),
         supabase.from('shops').select('id', { count: 'exact', head: true }).eq('is_active', true),
-        supabase.from('producers').select('id', { count: 'exact', head: true }),
+        supabase.from('producers').select('id', { count: 'exact', head: true }).eq('is_active', true),
         supabase.from('listings').select('id', { count: 'exact', head: true }).eq('status', 'active').gte('created_at', today),
-        supabase.from('jobs').select('id', { count: 'exact', head: true }).eq('status', 'active').gte('created_at', today),
+        supabase.from('jobs').select('id', { count: 'exact', head: true }).eq('status', 'active').eq('moderation_status', 'active').gt('expires_at', new Date().toISOString()).gte('created_at', today),
         supabase.from('listings').select('id, title, created_at, listing_type').eq('status', 'active').order('created_at', { ascending: false }).limit(4),
-        supabase.from('jobs').select('id, title, created_at').eq('status', 'active').order('created_at', { ascending: false }).limit(2),
+        supabase.from('jobs').select('id, title, created_at').eq('status', 'active').eq('moderation_status', 'active').gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }).limit(2),
       ]);
 
       // Fallback: ha szűrőoszlop (listing_type/status) joga hiányzik,
       // egyszerűbb számlálással próbáljuk újra, hogy ne maradjon „—”.
       let listingsCount = listingsRes.error ? null : listingsRes.count;
-      let auctionsCount = auctionsRes.error ? null : auctionsRes.count;
-      let jobsCount = jobsRes.error ? null : jobsRes.count;
+      const auctionsCount = auctionsRes;
+      const jobsCount = jobsRes;
       if (listingsCount === null) {
         const retry = await supabase.from('listings').select('id', { count: 'exact', head: true }).eq('status', 'active');
         if (!retry.error) listingsCount = retry.count;
       }
-      if (auctionsCount === null) {
-        const retry = await supabase.from('auctions').select('id', { count: 'exact', head: true }).eq('status', 'active');
-        if (!retry.error) auctionsCount = retry.count;
-      }
-      if (jobsCount === null) {
-        const retry = await supabase.from('jobs').select('id', { count: 'exact', head: true });
-        if (!retry.error) jobsCount = retry.count;
-      }
+      // Aukció/állás számláló hibánál unavailable, nem tágított tartalék.
 
       // Hibás részlekérdezés nem írja felül hamis 0-val az előző értéket,
       // és unavailable jelölést kap, hogy a felület ne állítson 0-t.

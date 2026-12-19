@@ -25,7 +25,7 @@ export interface AdminFeedbackGroup {
 }
 
 export function isBugFeedback(category: string | null | undefined, type?: string | null): boolean {
-  return (category || type || '').toLowerCase() === 'bug';
+  return [category, type].some((v) => (v || '').toLowerCase() === 'bug');
 }
 
 /** Csak az új, még nem kezelt bejegyzés számít teendőnek a jelvényen. */

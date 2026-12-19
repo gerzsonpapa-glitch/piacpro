@@ -84,7 +84,7 @@ check('nyitott modal elrejti a lebegő elemeket és a dockot', () => {
 });
 
 check('űrlapos oldalakon nincs lebegő gomb', () => {
-  has(layout, '{!hideChrome && <Suspense fallback={null}><FeedbackButton /></Suspense>}');
+  has(layout, '{!hideChrome && <ErrorBoundary fallback={null}><Suspense fallback={null}><FeedbackButton /></Suspense></ErrorBoundary>}');
   has(chatWidget, "'/login', '/register', '/onboarding', '/reset-password'");
 });
 

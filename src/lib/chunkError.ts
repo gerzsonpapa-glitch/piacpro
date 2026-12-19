@@ -1,6 +1,6 @@
 export function isChunkLoadError(error: unknown): boolean {
   const message = error instanceof Error ? `${error.name} ${error.message}` : String(error ?? '');
-  return /ChunkLoadError|Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|Loading chunk .* failed/i.test(message);
+  return /ChunkLoadError|Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|Loading chunk .* failed|Failed to load module script|is not a valid JavaScript MIME type|MIME type of 'text\/html'|Unable to preload CSS|Loading CSS chunk/i.test(message);
 }
 
 export async function importWithRetry<T>(load: () => Promise<T>, attempts = 3, onFinalChunkError?: () => void): Promise<T> {

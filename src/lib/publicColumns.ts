@@ -18,7 +18,7 @@ export const CATEGORY_COLUMNS = 'id,name,slug,icon,description,sort_order,parent
 export const HOME_JOB_COLUMNS =
   'id,title,company,location,remote,salary_min,salary_max,salary_currency,created_at';
 
-export const HOME_PRODUCER_COLUMNS = 'id,name,location,bio,is_verified,avg_rating,review_count';
+export const HOME_PRODUCER_COLUMNS = 'id,name,location,bio,is_verified,avg_rating,review_count,is_active';
 
 const JOB_BASE_COLUMNS =
   'id,poster_id,title,company,description,category,type,location,salary_min,salary_max,salary_currency,logo_url,remote,status,expires_at,created_at,updated_at';
@@ -47,7 +47,7 @@ export const SEEKER_USER_COLUMNS = 'id,username,full_name,avatar_url,verified';
 
 
 const PRODUCER_BASE_COLUMNS =
-  'id,user_id,name,slug,bio,cover_url,avatar_url,location,lat,lng,is_verified,is_local_favorite,is_available_today,categories,availability_note,pickup_info,avg_rating,review_count,transaction_count,created_at';
+  'id,user_id,name,slug,bio,cover_url,avatar_url,location,lat,lng,is_verified,is_local_favorite,is_available_today,is_active,categories,availability_note,pickup_info,avg_rating,review_count,transaction_count,created_at';
 
 export function producerColumns(includeContact: boolean): string {
   return includeContact

@@ -187,6 +187,7 @@ export async function fetchGlobalSearch(query: string, perGroup = 6): Promise<Gl
   // ezért korlátozott listát kliensoldalon szűrünk ékezet nélkül is.
   const producersQ = supabase.from('producers')
     .select('id,name,slug,bio,location,categories')
+    .eq('is_active', true)
     .limit(200);
   const productsQ = supabase.from('producer_products')
     .select('id,producer_id,name,description,price,unit,category_tag')

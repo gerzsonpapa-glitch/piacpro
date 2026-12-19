@@ -1,6 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { reportClientError } from '../lib/errorReport';
-import { isChunkLoadError, reloadOnceForChunkError } from '../lib/lazyWithRetry';
+import { isChunkLoadError, reloadFresh, reloadOnceForChunkError } from '../lib/lazyWithRetry';
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -43,16 +43,17 @@ export default class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBo
 
   render(): ReactNode {
     if (!this.state.hasError) return this.props.children;
+    // Opcionális widget (fallback={null}) chunk-hibánál is csendes.
+    if (this.props.fallback !== undefined) return this.props.fallback;
     if (this.state.isChunkError) {
       return (
         <div role="status" aria-live="polite" className="mx-auto flex min-h-[60vh] max-w-xl flex-col items-center justify-center px-4 py-16 text-center">
           <h1 className="text-2xl font-bold text-[#211d1a]">Frissült a PiacPro</h1>
           <p className="mt-3 text-sm leading-relaxed text-[#5c5145]">Az oldal új verzióját töltjük be. Ha nem indul magától, nyomd meg a gombot.</p>
-          <button type="button" onClick={() => window.location.reload()} className="mt-6 min-h-[44px] rounded-full bg-[#7a1f2b] px-6 py-3 text-sm font-bold text-white">Frissítés betöltése</button>
+          <button type="button" onClick={() => reloadFresh()} className="mt-6 min-h-[44px] rounded-full bg-[#7a1f2b] px-6 py-3 text-sm font-bold text-white">Frissítés betöltése</button>
         </div>
       );
     }
-    if (this.props.fallback !== undefined) return this.props.fallback;
     return (
       <div
         role="alert"
@@ -72,7 +73,7 @@ export default class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBo
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <button
             type="button"
-            onClick={() => window.location.reload()}
+            onClick={() => reloadFresh()}
             className="min-h-[44px] rounded-full bg-[#7a1f2b] px-6 py-3 text-sm font-bold text-white hover:bg-[#5f1620] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2"
           >
             Oldal újratöltése

@@ -289,7 +289,7 @@ export default function AuctionsPage() {
     // Join-szűrő csak teljes módban: core/minimal join nélkül is fusson.
     // A listing_type nem feltétel: az auctions sor léte az irányadó,
     // régi/eltérő típusjelölésű hirdetés se essen ki a listából.
-    if (!core) query = query.neq('listing.status', 'deleted');
+    if (!core) query = query.eq('listing.status', 'active').eq('listing.moderation_status', 'active');
     if (!minimal) query = core
       ? (forTab === 'active' ? query.eq('status', 'active') : query.eq('status', 'ended').gte('ends_at', closedCutoffIso(Date.parse(nowIso))))
       : tabFilter(query, forTab, nowIso);
@@ -416,7 +416,7 @@ export default function AuctionsPage() {
         const joined = await tabFilter(
           supabase.from('auctions')
             .select('id, listing:listings!inner(id)', { count: 'exact', head: true })
-            .neq('listing.status', 'deleted'),
+            .eq('listing.status', 'active').eq('listing.moderation_status', 'active'),
           forTab, nowIso,
         );
         if (!joined.error) return joined.count ?? 0;
@@ -438,7 +438,7 @@ export default function AuctionsPage() {
       countFor('ended'),
       runResilient((s, core, minimal) => {
         let q = supabase.from('auctions').select(s);
-        if (!core) q = q.neq('listing.status', 'deleted').gt('bid_count', 0);
+        if (!core) q = q.eq('listing.status', 'active').eq('listing.moderation_status', 'active').gt('bid_count', 0);
         if (!minimal) q = q.eq('status', 'active');
         return minimal ? q.limit(2) : q.order('created_at', { ascending: false }).limit(2);
       }, `${PUBLIC_AUCTION_COLUMNS}, listing:listings!inner(${PUBLIC_LISTING_COLUMNS}, seller:profiles(${PUBLIC_PROFILE_COLUMNS}))`,

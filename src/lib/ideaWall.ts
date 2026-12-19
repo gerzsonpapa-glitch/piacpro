@@ -12,6 +12,8 @@ export interface Idea {
   created_at: string;
   user_id?: string | null;
   merged_into_id?: string | null;
+  category?: string | null;
+  type?: string | null;
 }
 
 export const IDEA_STATUS_LABEL: Record<string, string> = {
@@ -55,6 +57,8 @@ function mapRows(data: unknown): Idea[] {
       created_at: String(row.created_at ?? ''),
       user_id: row.user_id ?? null,
       merged_into_id: row.merged_into_id ?? null,
+      category: row.category ?? null,
+      type: row.type ?? null,
     }));
 }
 
@@ -65,8 +69,8 @@ function mapRows(data: unknown): Idea[] {
 export async function loadIdeas(userId: string | null): Promise<{ ideas: Idea[]; myVotes: Set<string>; votingReady: boolean }> {
   const tiers = [
     () => supabase.from('feedback')
-      .select('id,message,status,votes,created_at,user_id,merged_into_id')
-      .or('category.eq.idea,type.eq.idea')
+      .select('id,message,status,votes,created_at,user_id,merged_into_id,category,type')
+      .eq('category', 'idea').eq('type', 'idea')
       .is('merged_into_id', null)
       .order('votes', { ascending: false }).order('created_at', { ascending: false }).limit(100),
     () => supabase.from('feedback')
@@ -86,8 +90,10 @@ export async function loadIdeas(userId: string | null): Promise<{ ideas: Idea[];
         { data: null, error: { message: 'timeout', details: '', hint: '', code: 'timeout', name: 'PostgrestError' }, count: null, status: 0, statusText: 'timeout' });
       if (error) continue;
       ideas = mapRows(data).filter((idea) =>
-        PUBLIC_IDEA_STATUSES.includes(idea.status)
-        || (userId && idea.user_id === userId));
+        // Régi félig besorolt sor (bug/idea) sajátként sem ötlet.
+        (i > 0 || (idea.category === 'idea' && idea.type === 'idea'))
+        && (PUBLIC_IDEA_STATUSES.includes(idea.status)
+          || (userId && idea.user_id === userId)));
       votingReady = i === 0;
       break;
     } catch { /* következő fokozat */ }

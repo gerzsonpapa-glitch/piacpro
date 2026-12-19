@@ -126,8 +126,9 @@ export function installClientErrorReporting(): void {
   if (installed || typeof window === 'undefined') return;
   installed = true;
   window.addEventListener('vite:preloadError', (event) => {
-    event.preventDefault();
-    reloadOnceForChunkError();
+    // preventDefault csak tényleges reloadnál: különben az import
+    // undefined-dal oldódna fel és React undefined komponenst kapna.
+    if (reloadOnceForChunkError()) event.preventDefault();
   });
   window.addEventListener('error', (event) => {
     // Kép-/erőforrás-betöltési hibák (nincs error objektum) nem JS-hibák.

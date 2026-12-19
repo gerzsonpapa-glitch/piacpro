@@ -11,7 +11,7 @@
  * egészséges betöltést is újratöltött. Betűtípus-CSS (Google Fonts)
  * hibája önmagában sosem recovery-ok: az oldal rendszerfonttal működik. */
 (function () {
-  var KEY = 'piacpro-boot-reload-at';
+  var KEY = 'piacpro-recovery-reload-at';
   var fatalAssetError = false;
 
   function rootBooted() {
@@ -46,7 +46,8 @@
     if (booted()) return;
     var last = 0;
     try { last = Number(window.sessionStorage.getItem(KEY) || 0); } catch (e) { /* nincs tároló */ }
-    if (Date.now() - last > 5 * 60 * 1000) {
+    var alreadyFresh = new URLSearchParams(window.location.search).has('friss');
+    if (Date.now() - last > 5 * 60 * 1000 && !(alreadyFresh && !last)) {
       try { window.sessionStorage.setItem(KEY, String(Date.now())); } catch (e) { /* nincs tároló */ }
       reloadFresh();
       return;

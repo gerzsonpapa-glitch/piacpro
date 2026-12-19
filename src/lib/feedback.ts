@@ -33,8 +33,8 @@ export function feedbackPayloadVariants(input: {
   const page = input.pageUrl.slice(0, 500);
   const base = { user_id: input.userId, message: text, status: 'new', votes: 0 };
   const variants: Record<string, unknown>[] = [
-    { ...base, category: input.type, title, page_url: page },
     { ...base, category: input.type, type: input.type, title, page_url: page, page_path: page },
+    { ...base, category: input.type, title, page_url: page },
     { ...base, type: input.type, title, page_path: page },
     { ...base, type: input.type, page_path: page },
     // Kézzel készült táblán a rating NOT NULL lehet alapértelmezés nélkül:
@@ -43,10 +43,11 @@ export function feedbackPayloadVariants(input: {
     { ...base, type: input.type, title, page_path: page, rating: 0 },
     { user_id: input.userId, category: input.type, message: text },
     { user_id: input.userId, type: input.type, message: text },
-    // Végső minimál: státusz/kategória alapértelmezésre bízva, user_id
-    // oszlop hiányában is.
-    { user_id: input.userId, message: text },
-    { message: text },
+    // Kategória nélküli minimál csak ötletnél mehet: DB-alapértelmezés
+    // 'idea', így hiba/kérdés ötletté válna és az Ötletfalra kerülne.
+    ...(input.type === 'idea'
+      ? [{ user_id: input.userId, message: text }, { message: text }]
+      : []),
   ];
   // Azonos változatot nem küldünk kétszer.
   const seen = new Set<string>();

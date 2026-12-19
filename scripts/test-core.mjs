@@ -2018,7 +2018,9 @@ check('feedback változatok: rating NOT NULL, minimál és user_id nélküli fok
   const lib = readFileSync(join(root, 'src/lib/feedback.ts'), 'utf8');
   assert.ok(lib.includes("code === '23503' || code === '42501'"), 'FK/RLS esetén anonim újrapróbálás');
   const wall = readFileSync(join(root, 'src/lib/ideaWall.ts'), 'utf8');
-  assert.ok(wall.includes("category.eq.idea,type.eq.idea"), 'ötletfal type-séma fokozat');
+  assert.ok(wall.includes(".eq('category', 'idea').eq('type', 'idea')"), 'ötletfal szigorú idea+idea szűrő');
+  const bugVariants = feedbackLib.feedbackPayloadVariants({ userId: null, type: 'bug', message: 'hiba', pageUrl: '/' });
+  assert.ok(bugVariants.every((v) => v.category === 'bug' || v.type === 'bug'), 'hiba sosem kategória nélküli');
 });
 
 check('termelői profil: join nélkül, fokozatokban, termékhiba külön jelződik', () => {
@@ -3295,7 +3297,7 @@ check('üres oldal védelem: boot watchdog, placeholder, assets nem kap HTML-t',
   const index = readFileSync(join(root, 'index.html'), 'utf8');
   assert.ok(index.includes('data-piac-boot') && index.includes('/boot.js'));
   const boot = readFileSync(join(root, 'public/boot.js'), 'utf8');
-  assert.ok(boot.includes('piacpro-boot-reload-at') && boot.includes('Újratöltés'));
+  assert.ok(boot.includes('piacpro-recovery-reload-at') && boot.includes('Újratöltés'));
   // Csak az alkalmazás saját (/assets/) CSS-hibája indít recoveryt;
   // betűtípus-CSS hibája és lassú háló nem, inline onclick CSP miatt tilos.
   assert.ok(boot.includes('appCssLoaded') && boot.includes("target.tagName === 'LINK'") && boot.includes("'/assets/'"), 'saját CSS hiba helyreáll, font CSS nem');

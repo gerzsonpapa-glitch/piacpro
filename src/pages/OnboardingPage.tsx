@@ -188,7 +188,7 @@ export default function OnboardingPage() {
         <div>
           <h1 className="text-2xl font-bold text-[#211d1a]">Még egy lépés</h1>
           <p className="mt-1 text-sm text-[#6b5f52]">
-            Google-fiókkal léptél be. A PiacPro használatához fogadd el a szabályzatot,
+            A PiacPro használatához fogadd el a szabályzatot,
             és jelentsd ki, hogy elmúltál 18 éves. Az elfogadás időpontját elmentjük.
           </p>
         </div>
@@ -209,8 +209,8 @@ export default function OnboardingPage() {
           <span>Kijelentem, hogy elmúltam 18 éves. Tudom, hogy 18 év alatt a PiacPro szülői hozzájárulással sem használható.</span>
         </label>
         {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
-        <button type="button" disabled={saving} onClick={saveAcceptance}
-          className="w-full rounded-xl bg-[#7a1f2b] py-3.5 text-sm font-semibold text-white disabled:opacity-50">
+        <button type="button" disabled={saving || !acceptedTerms || !ageConfirmed} onClick={saveAcceptance}
+          className="w-full rounded-xl bg-[#7a1f2b] py-3.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">
           {saving ? 'Mentés…' : 'Elfogadom, tovább'}
         </button>
       </div>,

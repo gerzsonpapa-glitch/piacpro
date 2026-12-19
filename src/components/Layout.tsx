@@ -4,6 +4,7 @@ import { Search, Menu, X, Mail, Plus, Tag, Gavel, Briefcase, Store, Leaf, Messag
 import PiacLogo from './PiacLogo';
 import { useState, useEffect, useRef, Suspense } from 'react';
 import { lazyWithRetry } from '../lib/lazyWithRetry';
+import ErrorBoundary from './ErrorBoundary';
 import { supabase } from '../lib/supabase';
 const DeveloperModeBar = lazyWithRetry(() => import('./DeveloperModeBar'));
 import Footer from './Footer';
@@ -470,7 +471,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         )}
       </header>
 
-      {showDevStudio && !hideChrome && <Suspense fallback={null}><DeveloperModeBar /></Suspense>}
+      {showDevStudio && !hideChrome && <ErrorBoundary fallback={null}><Suspense fallback={null}><DeveloperModeBar /></Suspense></ErrorBoundary>}
 
 
       {!isHome && path !== '/login' && path !== '/register' && <div className="hidden lg:block"><LiveActivityStrip /></div>}
@@ -520,10 +521,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
       {!hideChrome && !(isHome && isImmersiveHome) && <WorldMobileDock onOpenSecondary={() => undefined} />}
 
-      {showDevStudio && <Suspense fallback={null}><InlineDevEditor /></Suspense>}
-          {!hideChrome && <Suspense fallback={null}><FeedbackButton /></Suspense>}
-      {!hideChrome && <Suspense fallback={null}><NotificationsPanel /></Suspense>}
-      {!hideChrome && <Suspense fallback={null}><PwaInstallPrompt /></Suspense>}
+      {showDevStudio && <ErrorBoundary fallback={null}><Suspense fallback={null}><InlineDevEditor /></Suspense></ErrorBoundary>}
+          {!hideChrome && <ErrorBoundary fallback={null}><Suspense fallback={null}><FeedbackButton /></Suspense></ErrorBoundary>}
+      {!hideChrome && <ErrorBoundary fallback={null}><Suspense fallback={null}><NotificationsPanel /></Suspense></ErrorBoundary>}
+      {!hideChrome && <ErrorBoundary fallback={null}><Suspense fallback={null}><PwaInstallPrompt /></Suspense></ErrorBoundary>}
     </div>
   );
 }
