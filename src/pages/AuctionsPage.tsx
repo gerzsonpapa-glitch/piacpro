@@ -16,6 +16,7 @@ import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
 import PiacLogo from '../components/PiacLogo';
 import { closedAuctionOrFilter, closedCutoffIso, isRecentlyClosedAuction, publicListingOrFilter } from '../lib/closedVisibility';
 import { appendUniqueById, hasMorePages, ilikeOrFilter, pageRange, remainingCount } from '../lib/pagination';
+import { initialUrlParams, useUrlFilterSync } from '../lib/urlFilters';
 
 // Szerveroldali lapozás: az auctions tábla az elsődleges (így a státusz,
 // lejárat, licitszám és licitár szerinti szűrés/rendezés natív oszlopokon
@@ -217,9 +218,19 @@ export default function AuctionsPage() {
   const { user } = useAuth();
   const [auctions, setAuctions] = useState<Listing[]>([]);
   const [featured, setFeatured] = useState<Listing[]>([]);
-  const [tab, setTab] = useState<'active' | 'ended'>('active');
-  const [search, setSearch] = useState('');
-  const [sortBy, setSortBy] = useState<'newest' | 'ending_soon' | 'most_bids' | 'lowest_price'>('ending_soon');
+  const [initialParams] = useState(initialUrlParams);
+  const [tab, setTab] = useState<'active' | 'ended'>(() => initialParams.get('tab') === 'ended' ? 'ended' : 'active');
+  const [search, setSearch] = useState(() => initialParams.get('q') || '');
+  const [sortBy, setSortBy] = useState<'newest' | 'ending_soon' | 'most_bids' | 'lowest_price'>(() => {
+    const sort = initialParams.get('sort');
+    return sort === 'newest' || sort === 'most_bids' || sort === 'lowest_price' ? sort : 'ending_soon';
+  });
+
+  useUrlFilterSync('/auctions', {
+    tab: tab !== 'active' ? tab : undefined,
+    q: search.trim() || undefined,
+    sort: sortBy !== 'ending_soon' ? sortBy : undefined,
+  });
   const [showSort, setShowSort] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -610,6 +621,16 @@ export default function AuctionsPage() {
           <p className="text-zinc-600 text-sm mt-1">
             {search ? 'Próbálj más keresési kifejezést' : tab === 'active' ? (user ? 'Légy az első, aki aukciót indít.' : 'Bejelentkezés után te is indíthatsz aukciót.') : 'A lezárult aukciók eredménye itt jelenik meg.'}
           </p>
+          <div className="mt-5 flex flex-wrap justify-center gap-2 px-4">
+            {(search || tab !== 'active') && (
+              <button type="button" onClick={() => { setSearch(''); setTab('active'); }} className="min-h-[44px] rounded-xl border border-[#7a1f2b]/30 px-5 py-2.5 text-sm font-bold text-[#7a1f2b]">
+                Minden aktív aukció
+              </button>
+            )}
+            <button type="button" onClick={() => navigate(search ? `/search?q=${encodeURIComponent(search)}` : '/search')} className="min-h-[44px] rounded-xl border border-[#7a1f2b]/30 px-5 py-2.5 text-sm font-bold text-[#7a1f2b]">
+              Hasonló hirdetések
+            </button>
+          </div>
           {tab === 'active' && !search && (
             <button
               onClick={() => navigate(user ? '/create-auction' : '/login')}

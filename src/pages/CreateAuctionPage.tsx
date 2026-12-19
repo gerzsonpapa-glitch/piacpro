@@ -151,7 +151,7 @@ export default function CreateAuctionPage() {
       await supabase.from('listings').update({ status: 'deleted' }).eq('id', listing.id).eq('seller_id', user.id);
       showToast('error', 'Nem sikerült elindítani', 'Kérjük, próbáld újra pár perc múlva.');
     } else {
-      navigate(`/auction/${listing.id}`);
+      navigate(`/auction/${listing.id}?share=1`);
     }
     } catch {
       showToast('error', 'Nem sikerült elindítani', 'Ellenőrizd a kapcsolatot, és próbáld újra.');

@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useSEO, SEO_PAGES } from '../lib/seo';
 import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
+import { initialUrlParams, useUrlFilterSync } from '../lib/urlFilters';
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
@@ -174,11 +175,22 @@ export default function LocalBusinessesPage() {
   const [typeCounts, setTypeCounts] = useState<Partial<Record<BusinessType, number>>>({});
   const [allCount, setAllCount] = useState<number | null>(null);
   const requestSeq = useRef(0);
-  const [search, setSearch] = useState('');
-  const [typeFilter, setTypeFilter] = useState<BusinessType | 'all'>('all');
+  const [initialParams] = useState(initialUrlParams);
+  const [search, setSearch] = useState(() => initialParams.get('q') || '');
+  const [typeFilter, setTypeFilter] = useState<BusinessType | 'all'>(() => {
+    const type = initialParams.get('type');
+    return type && ALL_TYPES.includes(type as BusinessType) ? type as BusinessType : 'all';
+  });
   const [showFilters, setShowFilters] = useState(false);
-  const [availableOnly, setAvailableOnly] = useState(false);
-  const [verifiedOnly, setVerifiedOnly] = useState(false);
+  const [availableOnly, setAvailableOnly] = useState(() => initialParams.get('available') === '1');
+  const [verifiedOnly, setVerifiedOnly] = useState(() => initialParams.get('verified') === '1');
+
+  useUrlFilterSync('/helyi-vallalkozasok', {
+    q: search.trim() || undefined,
+    type: typeFilter !== 'all' ? typeFilter : undefined,
+    available: availableOnly || undefined,
+    verified: verifiedOnly || undefined,
+  });
   const [myBusiness, setMyBusiness] = useState<LocalBusiness | null>(null);
 
   // Szűrőváltáskor az első oldalról indulunk (keresés debounce-szal).
@@ -474,10 +486,15 @@ export default function LocalBusinessesPage() {
         <div className="text-center py-20 glass rounded-3xl space-y-4">
           <div className="mx-auto flex justify-center"><PiacLogo variant="icon" alt="" className="h-16 w-16 rounded-2xl object-cover" /></div>
           <div>
-            <p className="text-zinc-400 font-medium">Nem található vállalkozás</p>
-            <p className="text-zinc-600 text-sm mt-1">Próbálj más szűrőkkel keresni</p>
+            <p className="text-zinc-400 font-medium">Nincs vállalkozás ezzel a szűréssel</p>
+            <p className="text-zinc-600 text-sm mt-1">Próbáld lazítani a szűrőket: másik típusban vagy közelben lehet szakember.</p>
           </div>
           <div className="flex flex-wrap justify-center gap-2 px-4">
+            {(search || typeFilter !== 'all' || availableOnly || verifiedOnly) && (
+              <button type="button" onClick={() => { setSearch(''); setTypeFilter('all'); setAvailableOnly(false); setVerifiedOnly(false); }} className="min-h-[44px] rounded-xl border border-[#7a1f2b]/30 px-5 py-2.5 text-sm font-bold text-[#7a1f2b]">
+                Szűrők törlése – minden vállalkozás
+              </button>
+            )}
             <button
               onClick={() => navigate(user ? '/vallalkozas-regisztracio' : '/register')}
               className="glass-pill-active text-white px-5 py-2.5 rounded-xl text-sm font-medium hover:scale-[1.02] transition-all inline-flex min-h-[44px] items-center gap-2"

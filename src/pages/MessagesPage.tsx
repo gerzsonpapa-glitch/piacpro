@@ -4,7 +4,7 @@ import { enrichConversations, enrichMessages, fetchIsConversationParticipant, ed
 import { useAuth } from '../contexts/AuthContext';
 import { useNotification } from '../contexts/NotificationContext';
 import { useRouter } from '../lib/router';
-import type { Conversation, Message, ListingReview } from '../lib/types';
+import type { Conversation, Message, ListingReview, ProducerOrder, ProducerOrderStatus } from '../lib/types';
 import { formatRelativeTime } from '../lib/utils';
 import { RANK_CONFIG, clampRankLevel, resolveRank } from '../lib/rank';
 import PiacLogo from '../components/PiacLogo';
@@ -461,6 +461,11 @@ export default function MessagesPage() {
   const [blockState, setBlockState] = useState<{ blockedByMe: boolean; blockedMe: boolean; available: boolean }>({ blockedByMe: false, blockedMe: false, available: true });
   const [blockBusy, setBlockBusy] = useState(false);
   const [confirmedOrderConversationIds, setConfirmedOrderConversationIds] = useState<Set<string>>(new Set());
+  const [producerOrder, setProducerOrder] = useState<ProducerOrder | null>(null);
+  const [orderActionBusy, setOrderActionBusy] = useState(false);
+  const [producerReviewRating, setProducerReviewRating] = useState(0);
+  const [producerReviewComment, setProducerReviewComment] = useState('');
+  const [producerReviewDone, setProducerReviewDone] = useState(false);
   const [orderCheckDoneIds, setOrderCheckDoneIds] = useState<Set<string>>(new Set());
   const [blockStateConvId, setBlockStateConvId] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -665,6 +670,28 @@ export default function MessagesPage() {
       setBlockState(state);
       setBlockStateConvId(conv.id);
     });
+    setProducerOrder(null);
+    setProducerReviewDone(false);
+    setProducerReviewRating(0);
+    setProducerReviewComment('');
+    void supabase.from('producer_orders')
+      .select('id,conversation_id,producer_id,buyer_id,producer_user_id,items,total,note,status,created_at,updated_at')
+      .eq('conversation_id', conv.id)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (activeConvRef.current?.id !== conv.id) return;
+        const order = (data as ProducerOrder | null) ?? null;
+        setProducerOrder(order);
+        if (order && user) {
+          void supabase.from('producer_reviews').select('id')
+            .eq('order_id', order.id).eq('reviewer_id', user.id).maybeSingle()
+            .then(({ data: review }) => {
+              if (activeConvRef.current?.id === conv.id && review) setProducerReviewDone(true);
+            }, () => undefined);
+        }
+      }, () => undefined);
     void supabase.from('producer_order_confirmations').select('conversation_id').eq('conversation_id', conv.id).maybeSingle()
       .then(({ data }) => {
         if (data) setConfirmedOrderConversationIds((prev) => new Set(prev).add(conv.id));
@@ -676,6 +703,49 @@ export default function MessagesPage() {
     await fetchMessages(conv.id);
     await fetchMyReview(conv);
     scrollToBottom();
+  }
+
+  async function changeProducerOrderStatus(status: ProducerOrderStatus, chatText: string) {
+    if (!producerOrder || !activeConversation || !user || orderActionBusy) return;
+    setOrderActionBusy(true);
+    try {
+      const { error } = await supabase.rpc('set_producer_order_status', {
+        p_order_id: producerOrder.id,
+        p_status: status,
+      });
+      if (error) throw error;
+      setProducerOrder({ ...producerOrder, status });
+      await supabase.from('messages').insert({
+        conversation_id: activeConversation.id,
+        sender_id: user.id,
+        content: chatText,
+      });
+      await fetchMessages(activeConversation.id);
+      showToast('success', status === 'delivered' ? 'Rendelés átadva' : 'Rendelés állapota frissítve');
+    } catch {
+      showToast('error', 'Az állapot módosítása nem sikerült', 'Próbáld újra. Ha az adatbázis-frissítés még nem futott le, az üzenetben egyeztessetek.');
+    } finally {
+      setOrderActionBusy(false);
+    }
+  }
+
+  async function submitProducerReview() {
+    if (!producerOrder || producerReviewRating < 1 || orderActionBusy) return;
+    setOrderActionBusy(true);
+    try {
+      const { error } = await supabase.rpc('submit_producer_review', {
+        p_order_id: producerOrder.id,
+        p_rating: producerReviewRating,
+        p_comment: producerReviewComment.trim(),
+      });
+      if (error) throw error;
+      setProducerReviewDone(true);
+      showToast('success', 'Köszönjük az értékelést!');
+    } catch {
+      showToast('error', 'Az értékelés nem mentődött el', 'Próbáld újra.');
+    } finally {
+      setOrderActionBusy(false);
+    }
   }
 
   async function sendMessage(e: React.FormEvent) {
@@ -1035,7 +1105,7 @@ export default function MessagesPage() {
                     const isOrderMsg = orderItems !== null && orderItems.length > 0;
                     const orderConfirmed = confirmedOrderConversationIds.has(activeConversation?.id ?? '')
                       || messages.some((m) => m.created_at >= msg.created_at && m.content.startsWith('Rendelésedet elfogadtam!'));
-                    const canConfirmOrder = isOrderMsg && !isOwn && myProducerId && isSeller && !orderConfirmed && orderCheckDoneIds.has(activeConversation?.id ?? '');
+                    const canConfirmOrder = isOrderMsg && !isOwn && myProducerId && isSeller && !orderConfirmed && producerOrder?.status !== 'rejected' && producerOrder?.status !== 'delivered' && orderCheckDoneIds.has(activeConversation?.id ?? '');
 
                     if (isOrderMsg) {
                       return (
@@ -1068,13 +1138,68 @@ export default function MessagesPage() {
                                   </p>
                                 )}
                               </div>
-                              {orderConfirmed && (
-                                <div className="px-4 pb-3">
-                                  <p role="status" className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#7a1f2b]/30 bg-[#7a1f2b]/10 px-3 text-xs font-bold text-[#7a1f2b]">
-                                    <CheckCircle2 aria-hidden="true" className="h-4 w-4" /> Rendelés elfogadva – lezárva
-                                  </p>
-                                </div>
-                              )}
+                              {(() => {
+                                const status = producerOrder?.status
+                                  ?? (orderConfirmed ? 'accepted' : 'sent');
+                                const statusLabel = {
+                                  sent: 'Rendelés elküldve – válaszra vár',
+                                  accepted: 'Rendelés elfogadva',
+                                  delivered: 'Rendelés átadva',
+                                  rejected: 'Rendelés elutasítva',
+                                }[status];
+                                const iAmProducer = !!producerOrder && producerOrder.producer_user_id === user.id;
+                                const iAmBuyer = !!producerOrder && producerOrder.buyer_id === user.id;
+                                return (
+                                  <div className="space-y-2 px-4 pb-3">
+                                    <p role="status" className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#7a1f2b]/30 bg-[#7a1f2b]/10 px-3 text-xs font-bold text-[#7a1f2b]">
+                                      <CheckCircle2 aria-hidden="true" className="h-4 w-4" /> {statusLabel}
+                                    </p>
+                                    {producerOrder && iAmProducer && status === 'sent' && (
+                                      <button type="button" disabled={orderActionBusy}
+                                        onClick={() => void changeProducerOrderStatus('rejected', 'Sajnos ezt a rendelést most nem tudom vállalni. Írj nyugodtan, egyeztetünk másik időpontot vagy mennyiséget.')}
+                                        className="min-h-[44px] w-full rounded-xl border border-[#e3d5bd] bg-white px-3 text-xs font-semibold text-[#7a1f2b] disabled:opacity-50">
+                                        Nem tudom vállalni
+                                      </button>
+                                    )}
+                                    {producerOrder && (iAmProducer || iAmBuyer) && status === 'accepted' && (
+                                      <button type="button" disabled={orderActionBusy}
+                                        onClick={() => void changeProducerOrderStatus('delivered', 'A rendelést átadtuk. Köszönjük a vásárlást!')}
+                                        className="min-h-[44px] w-full rounded-xl bg-[#7a1f2b] px-3 text-xs font-bold text-white disabled:opacity-50">
+                                        Átadás megtörtént
+                                      </button>
+                                    )}
+                                    {producerOrder && iAmBuyer && status === 'delivered' && !producerReviewDone && (
+                                      <div className="space-y-2 rounded-xl border border-[#e3d5bd] bg-white p-3">
+                                        <p className="text-xs font-bold text-[#211d1a]">Értékeld a termelőt</p>
+                                        <div className="flex gap-1" role="radiogroup" aria-label="Értékelés csillagokkal">
+                                          {[1, 2, 3, 4, 5].map((star) => (
+                                            <button key={star} type="button" role="radio"
+                                              aria-checked={producerReviewRating === star}
+                                              aria-label={`${star} csillag`}
+                                              onClick={() => setProducerReviewRating(star)}
+                                              className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]">
+                                              <Star className={`h-6 w-6 ${star <= producerReviewRating ? 'fill-amber-400 text-amber-400' : 'text-[#c9b48c]'}`} aria-hidden="true" />
+                                            </button>
+                                          ))}
+                                        </div>
+                                        <textarea value={producerReviewComment}
+                                          onChange={(e) => setProducerReviewComment(e.target.value)}
+                                          placeholder="Milyen volt a termék és az átvétel? (opcionális)"
+                                          aria-label="Értékelés szövege" rows={2} maxLength={1000}
+                                          className="w-full rounded-xl border border-[#e3d5bd] px-3 py-2 text-sm text-[#211d1a] focus:outline-none focus:ring-2 focus:ring-[#7a1f2b]" />
+                                        <button type="button" disabled={producerReviewRating < 1 || orderActionBusy}
+                                          onClick={() => void submitProducerReview()}
+                                          className="min-h-[44px] w-full rounded-xl bg-[#7a1f2b] px-3 text-xs font-bold text-white disabled:opacity-50">
+                                          Értékelés elküldése
+                                        </button>
+                                      </div>
+                                    )}
+                                    {producerReviewDone && (
+                                      <p className="text-center text-xs font-semibold text-[#7a1f2b]">Köszönjük, értékelted a termelőt.</p>
+                                    )}
+                                  </div>
+                                );
+                              })()}
                               {canConfirmOrder && (
                                 <div className="px-4 pb-3">
                                   <button
@@ -1362,6 +1487,15 @@ export default function MessagesPage() {
           onClose={() => setConfirmOrderModal(null)}
           onConfirmed={async () => {
             setConfirmedOrderConversationIds((prev) => new Set(prev).add(activeConversation.id));
+            if (producerOrder && producerOrder.status === 'sent') {
+              try {
+                await supabase.rpc('set_producer_order_status', {
+                  p_order_id: producerOrder.id,
+                  p_status: 'accepted',
+                });
+                setProducerOrder({ ...producerOrder, status: 'accepted' });
+              } catch { /* állapot SQL nélkül a chatüzenet jelzi az elfogadást */ }
+            }
             setConfirmOrderModal(null);
             // Send a confirmation message in the chat
             await supabase.from('messages').insert({

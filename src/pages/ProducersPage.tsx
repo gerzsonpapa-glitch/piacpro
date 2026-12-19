@@ -12,6 +12,7 @@ import { useNotification } from '../contexts/NotificationContext';
 import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
 import { producerColumns } from '../lib/publicColumns';
 import { runResilient, CORE_PRODUCER_COLUMNS, MINIMAL_PRODUCER_COLUMNS } from '../lib/resilientQuery';
+import { initialUrlParams, useUrlFilterSync } from '../lib/urlFilters';
 
 type GeoState = 'idle' | 'loading' | 'granted' | 'denied' | 'unsupported';
 
@@ -145,14 +146,28 @@ export default function ProducersPage() {
   const requestSeq = useRef(0);
   const nearbySeq = useRef(0);
   const chatBusyRef = useRef(false);
-  const [search, setSearch] = useState('');
-  const [activeCategory, setActiveCategory] = useState<string | null>(null);
-  const [viewMode, setViewMode] = useState<'grid' | 'map'>('grid');
-  const [filterAvailable, setFilterAvailable] = useState(false);
-  const [filterVerified, setFilterVerified] = useState(false);
+  const [initialParams] = useState(initialUrlParams);
+  const [search, setSearch] = useState(() => initialParams.get('q') || '');
+  const [activeCategory, setActiveCategory] = useState<string | null>(() => initialParams.get('category'));
+  const [viewMode, setViewMode] = useState<'grid' | 'map'>(() => initialParams.get('view') === 'map' ? 'map' : 'grid');
+  const [filterAvailable, setFilterAvailable] = useState(() => initialParams.get('available') === '1');
+  const [filterVerified, setFilterVerified] = useState(() => initialParams.get('verified') === '1');
   const [geoState, setGeoState] = useState<GeoState>('idle');
   const [userCoords, setUserCoords] = useState<{ lat: number; lng: number } | null>(null);
-  const [radiusKm, setRadiusKm] = useState(25);
+  const [radiusKm, setRadiusKm] = useState(() => {
+    const radius = Number(initialParams.get('radius') || 25);
+    return [5, 10, 25, 50, 100].includes(radius) ? radius : 25;
+  });
+
+  // Szűrés megosztható linkben; a felhasználó koordinátája sosem kerül URL-be.
+  useUrlFilterSync('/producers', {
+    q: search.trim() || undefined,
+    category: activeCategory || undefined,
+    view: viewMode === 'map' ? 'map' : undefined,
+    available: filterAvailable || undefined,
+    verified: filterVerified || undefined,
+    radius: viewMode === 'map' && radiusKm !== 25 ? radiusKm : undefined,
+  });
 
   function requestLocation() {
     if (!navigator.geolocation) { setGeoState('unsupported'); return; }
@@ -651,9 +666,15 @@ export default function ProducersPage() {
           ) : filtered.length === 0 ? (
             <div className="glass rounded-3xl p-8 sm:p-12 text-center space-y-3">
               <div className="mx-auto flex justify-center"><PiacLogo variant="icon" alt="" className="h-14 w-14 rounded-2xl object-cover" /></div>
-              <p className="text-zinc-400 font-medium">Még nincs termelő ezen a listán</p>
-              <p className="text-zinc-600 text-sm">Próbálj más szűrőkkel keresni, vagy legyél te az első helyi termelő.</p>
-              <button onClick={() => navigate('/producers/apply')} className="glass-pill-active px-5 py-2.5 rounded-xl text-sm font-semibold">Termelői profil létrehozása</button>
+              <p className="text-zinc-400 font-medium">Nincs termelő ezzel a szűréssel</p>
+              <p className="text-zinc-600 text-sm">Próbáld lazítani a szűrőket: közelben vagy másik kategóriában lehet termelő. Vagy legyél te az első helyi termelő.</p>
+              <div className="flex flex-wrap justify-center gap-2">
+                {(search || activeCategory || filterAvailable || filterVerified) && (
+                  <button type="button" onClick={() => { setSearch(''); setActiveCategory(null); setFilterAvailable(false); setFilterVerified(false); }} className="min-h-[44px] rounded-xl border border-[#7a1f2b]/30 px-5 py-2.5 text-sm font-bold text-[#7a1f2b]">Szűrők törlése – minden termelő</button>
+                )}
+                <button type="button" onClick={() => navigate('/helyi-vallalkozasok')} className="min-h-[44px] rounded-xl border border-[#7a1f2b]/30 px-5 py-2.5 text-sm font-bold text-[#7a1f2b]">Helyi vállalkozások</button>
+                <button onClick={() => navigate('/producers/apply')} className="glass-pill-active min-h-[44px] px-5 py-2.5 rounded-xl text-sm font-semibold">Termelői profil létrehozása</button>
+              </div>
             </div>
           ) : (
             <>

@@ -19,6 +19,7 @@ import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
 import { SETTLEMENTS, distanceKm, findSettlement } from '../lib/settlements';
 import { hungarianCategoryLabel } from '../lib/categoryLabels';
 import PiacLogo from '../components/PiacLogo';
+import { initialUrlParams, useUrlFilterSync } from '../lib/urlFilters';
 import GlobalSearchBox from '../components/GlobalSearchBox';
 import { expandSearchTerms, fetchGlobalSearch, groupGlobalSearchItems, type GlobalSearchItem } from '../lib/globalSearch';
 import MapSearch from '../components/MapSearch';
@@ -213,28 +214,42 @@ export default function SearchPage() {
   const { search } = useRouter();
   const { navigate } = useRouter();
   const { user } = useAuth();
-  const [query, setQuery] = useState('');
-  const [categorySlug, setCategorySlug] = useState('');
-  const [locationFilter, setLocationFilter] = useState('');
-  const [nearSettlement, setNearSettlement] = useState('');
-  const [radiusKm, setRadiusKm] = useState(25);
-  const [minPrice, setMinPrice] = useState('');
-  const [maxPrice, setMaxPrice] = useState('');
-  const [sortBy, setSortBy] = useState('newest');
-  const [statusFilter, setStatusFilter] = useState('active');
+  const [initialParams] = useState(initialUrlParams);
+  const [query, setQuery] = useState(() => initialParams.get('q') || '');
+  const [categorySlug, setCategorySlug] = useState(() => initialParams.get('category') || '');
+  const [locationFilter, setLocationFilter] = useState(() => initialParams.get('location') || '');
+  const [nearSettlement, setNearSettlement] = useState(() => initialParams.get('near') || '');
+  const [radiusKm, setRadiusKm] = useState(() => {
+    const r = Number(initialParams.get('radius') || 25);
+    return [5, 10, 25, 50].includes(r) ? r : 25;
+  });
+  const [minPrice, setMinPrice] = useState(() => initialParams.get('minPrice') || '');
+  const [maxPrice, setMaxPrice] = useState(() => initialParams.get('maxPrice') || '');
+  const [sortBy, setSortBy] = useState(() => {
+    const sort = initialParams.get('sort') || 'newest';
+    return ['newest', 'price-asc', 'price-desc', 'popular'].includes(sort) ? sort : 'newest';
+  });
+  const [statusFilter, setStatusFilter] = useState(() => {
+    const status = initialParams.get('status');
+    return status === null ? 'active' : ['active', 'sold', 'ended', ''].includes(status) ? status : 'active';
+  });
   const [listings, setListings] = useState<Listing[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [showFilters, setShowFilters] = useState(false);
-  const [typeFilter, setTypeFilter] = useState('');
-  const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
+  const [typeFilter, setTypeFilter] = useState(() => {
+    const type = initialParams.get('type') || '';
+    return TYPE_FILTERS.some((t) => t.value === type) ? type : '';
+  });
+  const [viewMode, setViewMode] = useState<'list' | 'map'>(() => initialParams.get('view') === 'map' ? 'map' : 'list');
   const [saveMessage, setSaveMessage] = useState('');
   const [categoriesLoaded, setCategoriesLoaded] = useState(false);
   const [dismissedAlerts, setDismissedAlerts] = useState<Set<string>>(new Set());
   const [alertsVersion, setAlertsVersion] = useState(0);
   const [globalItems, setGlobalItems] = useState<GlobalSearchItem[]>([]);
+  const [recommendedListings, setRecommendedListings] = useState<Listing[]>([]);
   const [globalLoading, setGlobalLoading] = useState(false);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -242,6 +257,22 @@ export default function SearchPage() {
   const [priceDropEnabled, setPriceDropEnabled] = useState(() => loadNotificationPrefs().priceDrop);
   const [savedSearchEnabled, setSavedSearchEnabled] = useState(() => loadNotificationPrefs().savedSearch);
   const requestSeq = useRef(0);
+
+  // A szűrés állapota megosztható linkben is él: a címsor mindig az
+  // aktuális szűrőket mutatja, így a link elküldhető Facebookra is.
+  useUrlFilterSync('/search', {
+    q: query.trim() || undefined,
+    category: categorySlug || undefined,
+    location: locationFilter || undefined,
+    near: nearSettlement || undefined,
+    radius: nearSettlement && radiusKm !== 25 ? radiusKm : undefined,
+    minPrice: minPrice || undefined,
+    maxPrice: maxPrice || undefined,
+    sort: sortBy !== 'newest' ? sortBy : undefined,
+    status: statusFilter !== 'active' ? statusFilter : undefined,
+    type: typeFilter || undefined,
+    view: viewMode === 'map' ? 'map' : undefined,
+  });
 
   useEffect(() => {
     const params = new URLSearchParams(search);
@@ -264,7 +295,9 @@ export default function SearchPage() {
     setMinPrice(minParam);
     setMaxPrice(maxParam);
     if (minParam || maxParam) setShowFilters(true);
-    if (params.get('view') === 'map') setViewMode('map');
+    const statusParam = params.get('status');
+    setStatusFilter(statusParam === null ? 'active' : ['active', 'sold', 'ended', ''].includes(statusParam) ? statusParam : 'active');
+    setViewMode(params.get('view') === 'map' ? 'map' : 'list');
   }, [search]);
 
   useEffect(() => {
@@ -306,6 +339,51 @@ export default function SearchPage() {
     }, 350);
     return () => { alive = false; clearTimeout(t); };
   }, [query]);
+
+  // Nincs találat: ne zsákutca legyen. Friss, közeli vagy hasonló
+  // hirdetéseket ajánlunk a szűrők lazításával (kategória megtartva,
+  // ár/helyszín nélkül), illetve a közeli település környékéről.
+  useEffect(() => {
+    const active = query || categorySlug || locationFilter || nearSettlement || minPrice || maxPrice || typeFilter || statusFilter !== 'active';
+    if (loading || error || listings.length > 0 || !active) {
+      setRecommendedListings([]);
+      return;
+    }
+    let alive = true;
+    (async () => {
+      try {
+        let recommendationQuery = supabase
+          .from('listings')
+          .select(`${PUBLIC_LISTING_COLUMNS}, seller:profiles(${PUBLIC_PROFILE_COLUMNS})`)
+          .eq('status', 'active')
+          .order('created_at', { ascending: false })
+          .limit(24);
+        if (categorySlug && categories.length > 0) {
+          const category = categories.find((c) => c.slug === categorySlug);
+          if (category) recommendationQuery = recommendationQuery.eq('category_id', category.id);
+        }
+        const { data } = await recommendationQuery;
+        if (!alive || !data) return;
+        let rows = (data as unknown as Listing[]).map(normalizeListingAuction)
+          .filter((listing) => isPubliclyVisibleListing(listing));
+        const center = findSettlement(nearSettlement);
+        if (center) {
+          rows = rows
+            .map((listing) => {
+              const point = listingPoint(listing);
+              return { listing, km: point ? distanceKm(center, point) : Number.POSITIVE_INFINITY };
+            })
+            .sort((a, b) => a.km - b.km)
+            .map(({ listing }) => listing);
+        }
+        setRecommendedListings(rows.slice(0, 4));
+      } catch {
+        if (alive) setRecommendedListings([]);
+      }
+    })();
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, error, listings.length, query, categorySlug, locationFilter, nearSettlement, minPrice, maxPrice, typeFilter, statusFilter, categories]);
 
   /**
    * offset=0: új keresés (első oldal). offset>0: következő oldal
@@ -1009,7 +1087,27 @@ export default function SearchPage() {
               <button type="button" onClick={() => navigate('/producers')} className="min-h-[44px] rounded-full border border-[#7a1f2b]/30 px-5 py-2.5 text-sm font-bold text-[#7a1f2b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]">
                 Termelők
               </button>
+              <button type="button" onClick={handleSaveSearch} className="min-h-[44px] rounded-full border border-[#7a1f2b]/30 px-5 py-2.5 text-sm font-bold text-[#7a1f2b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]">
+                Keresés mentése jelzéssel
+              </button>
             </div>
+            {recommendedListings.length > 0 && (
+              <div className="mx-auto mt-8 max-w-5xl px-4 text-left">
+                <h2 className="mb-1 text-base font-bold text-zinc-100">
+                  {nearSettlement ? `Közelben vagy hasonlóan: ${nearSettlement} környéke` : 'Hasonló, friss hirdetések'}
+                </h2>
+                <p className="mb-4 text-sm text-zinc-500">
+                  Pontosan ilyen most nincs, de ezek közel állnak hozzá. A szűrők törlésével még többet látsz.
+                </p>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                  {recommendedListings.map((listing) => (
+                    <div key={listing.id} className="min-w-0">
+                      <ListingCard listing={listing} distanceKm={listingDistance(listing)} />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>

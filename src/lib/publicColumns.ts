@@ -30,7 +30,7 @@ export function jobColumns(includeContact: boolean, withModeration = true): stri
   return [
     JOB_BASE_COLUMNS,
     includeContact ? 'contact_email,contact_phone' : '',
-    withModeration ? 'moderation_status,poster_trust_level,applications_count,successful_applicants_count,job_rating_avg,job_rating_count,shift,work_hours,suitable_for_student,suitable_for_retired' : '',
+    withModeration ? 'cover_url,moderation_status,poster_trust_level,applications_count,successful_applicants_count,job_rating_avg,job_rating_count,shift,work_hours,suitable_for_student,suitable_for_retired' : '',
   ].filter(Boolean).join(',');
 }
 
@@ -38,7 +38,7 @@ export function seekerColumns(includeContact: boolean, withModeration = true): s
   return [
     SEEKER_BASE_COLUMNS,
     includeContact ? 'contact_email,contact_phone' : '',
-    withModeration ? 'moderation_status,shift,work_hours,suitable_for_student,suitable_for_retired' : '',
+    withModeration ? 'photo_url,cover_url,moderation_status,shift,work_hours,suitable_for_student,suitable_for_retired' : '',
   ].filter(Boolean).join(',');
 }
 
@@ -47,7 +47,7 @@ export const SEEKER_USER_COLUMNS = 'id,username,full_name,avatar_url,verified';
 
 
 const PRODUCER_BASE_COLUMNS =
-  'id,user_id,name,slug,bio,cover_url,avatar_url,location,lat,lng,is_verified,is_local_favorite,is_available_today,categories,avg_rating,review_count,transaction_count,created_at';
+  'id,user_id,name,slug,bio,cover_url,avatar_url,location,lat,lng,is_verified,is_local_favorite,is_available_today,categories,availability_note,pickup_info,avg_rating,review_count,transaction_count,created_at';
 
 export function producerColumns(includeContact: boolean): string {
   return includeContact
@@ -56,7 +56,7 @@ export function producerColumns(includeContact: boolean): string {
 }
 
 export const PRODUCER_PRODUCT_COLUMNS =
-  'id,producer_id,name,description,images,price,unit,category_tag,is_available,is_seasonal,is_fresh_harvest,stock_note,stock_quantity,created_at';
+  'id,producer_id,name,description,images,price,unit,category_tag,is_available,is_seasonal,is_fresh_harvest,stock_note,stock_quantity,availability_note,created_at';
 
 const BUSINESS_BASE_COLUMNS =
   'id,owner_id,name,slug,tagline,description,business_type,logo_url,cover_url,location,lat,lng,categories,website,is_active,is_verified,is_local_favorite,is_available_today,avg_rating,review_count,is_approved,opening_hours,services,reference_gallery,created_at,updated_at';

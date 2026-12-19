@@ -413,7 +413,7 @@ export default function CreateListingPage() {
           navigate('/profile');
         } else {
           if (assessed?.level === 'watch') showToast('success', 'Hirdetés közzétéve', 'A figyelőrendszer jelzést küldött az adminoknak ellenőrzésre; ez nem jelenti azt, hogy baj van a hirdetéssel.');
-          navigate(`/listing/${id}`);
+          navigate(`/listing/${id}?share=1`);
         }
       }
     } catch (thrown) {

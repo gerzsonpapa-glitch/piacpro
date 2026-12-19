@@ -10,9 +10,9 @@ import { formatPrice, formatRelativeTime, getOnlineStatus, getImageSrcSet, getOn
 import { resolveRank } from '../lib/rank';
 import {
   Heart, MessageCircle, MapPin, Tag, Clock, ChevronLeft, ChevronRight,
-  Share2, Shield, Phone, Mail, Pencil, Trash2,
+  Shield, Phone, Mail, Pencil, Trash2,
   Star, CheckCircle, XCircle, ShieldCheck, ZoomIn, X, Play,
-  Handshake, RefreshCw, Facebook, Copy, Check, Flag, BellRing, Pause
+  Handshake, RefreshCw, Flag, BellRing, Pause
 } from 'lucide-react';
 import {
   addPriceAlert, findPriceAlertForListing, removePriceAlert, togglePriceAlertActive,
@@ -32,6 +32,7 @@ import {
   sanitizeListingContact, shouldShowListingContact,
 } from '../lib/listingVisibility';
 import { countListingView } from '../lib/listingViews';
+import ShareButton from '../components/ShareButton';
 
 const RECENTLY_VIEWED_KEY = 'recently_viewed_listings';
 const MAX_RECENTLY_VIEWED = 10;
@@ -165,7 +166,7 @@ function BadgeDisplay({ badge }: { badge: SellerBadge }) {
 
 export default function ListingDetailPage() {
   const { user, loading: authLoading } = useAuth();
-  const { params, navigate } = useRouter();
+  const { params, navigate, search } = useRouter();
   const { showToast } = useNotification();
   const [listing, setListing] = useState<Listing | null>(null);
 
@@ -192,10 +193,7 @@ export default function ListingDetailPage() {
   const [bumpMessage, setBumpMessage] = useState('');
   const [showRatingModal, setShowRatingModal] = useState(false);
   const [alreadyRated, setAlreadyRated] = useState(false);
-  const [showShareMenu, setShowShareMenu] = useState(false);
   const [showReport, setShowReport] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const shareRef = useRef<HTMLDivElement>(null);
   const viewCountedRef = useRef(false);
   const [priceAlert, setPriceAlert] = useState<PriceAlert | null>(null);
   const [targetPriceInput, setTargetPriceInput] = useState('');
@@ -227,17 +225,6 @@ export default function ListingDetailPage() {
   }, [priceAlert?.id]);
 
   const id = params.id;
-
-  useEffect(() => {
-    if (!showShareMenu) return;
-    function handleClickOutside(e: MouseEvent) {
-      if (shareRef.current && !shareRef.current.contains(e.target as Node)) {
-        setShowShareMenu(false);
-      }
-    }
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [showShareMenu]);
 
   useEffect(() => {
     if (id) {
@@ -710,6 +697,20 @@ export default function ListingDetailPage() {
               </span>
             </div>
 
+            {new URLSearchParams(search).get('share') === '1' && isOwner && (
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4" style={{ background: '#f7f1e7', border: '1px solid #e3d5bd' }}>
+                <p className="text-sm font-semibold text-[#211d1a]">
+                  Hirdetésed megjelent! Megosztod Facebook csoportba is?
+                  <span className="block text-xs font-normal text-[#6b5f52]">Így többen látják, és a PiacPrót is hirdeted vele.</span>
+                </p>
+                <ShareButton target={{
+                  path: `/listing/${listing.id}`,
+                  title: listing.title,
+                  text: `${listing.title}${listing.price ? ` – ${new Intl.NumberFormat('hu-HU').format(listing.price)} Ft` : ''}${listing.location ? ` (${listing.location})` : ''}`,
+                }} />
+              </div>
+            )}
+
             {/* Action Buttons */}
             <FlowInfoBar variant="listing" />
             <div className="flex gap-2 mt-3 flex-wrap">
@@ -737,61 +738,11 @@ export default function ListingDetailPage() {
                 className={`flex items-center gap-2 px-4 py-3 rounded-xl font-semibold transition-all disabled:opacity-50 disabled:cursor-not-allowed ${isFavorited ? 'bg-[#7a1f2b] text-white border border-[#7a1f2b]' : 'glass-pill text-zinc-300'}`}>
                 <Heart className={`w-4 h-4 ${isFavorited ? 'fill-white' : ''}`} />{isFavorited ? 'Mentve' : 'Kedvenc'}
               </button>
-              <div className="relative" ref={shareRef}>
-                <button type="button" onClick={() => setShowShareMenu((v) => !v)} aria-expanded={showShareMenu}
-                  aria-label="Hirdetés megosztása"
-                  className="flex items-center justify-center gap-2 px-4 py-3 glass-pill rounded-xl text-zinc-400 hover:text-zinc-200 transition-colors text-sm font-medium">
-                  <Share2 className="w-4 h-4" /> Megosztás
-                </button>
-                {showShareMenu && (
-                  <div className="absolute right-0 bottom-full mb-2 w-52 rounded-2xl border border-white/10 shadow-2xl overflow-hidden z-50" style={{background: 'rgba(255,253,248,0.98)', backdropFilter: 'blur(16px)', borderColor: '#e3d5bd'}}>
-                    <div className="px-3 py-2 border-b border-white/5">
-                      <p className="text-xs text-zinc-500 font-medium">Megosztás</p>
-                    </div>
-                    <button
-                      onClick={() => {
-                        window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(window.location.href)}`, '_blank', 'noopener,noreferrer,width=600,height=400');
-                        setShowShareMenu(false);
-                      }}
-                      className="w-full flex items-center gap-3 px-4 py-3 hover:bg-[#f7f1e7] transition-colors text-sm text-[#211d1a]">
-                      <div className="w-7 h-7 rounded-lg bg-[#7a1f2b]/20 flex items-center justify-center flex-shrink-0">
-                        <Facebook className="w-4 h-4 text-[#7a1f2b]" />
-                      </div>
-                      Facebook
-                    </button>
-                    <button
-                      onClick={() => {
-                        const url = window.location.href;
-                        const subject = encodeURIComponent(`Nézd meg ezt a hirdetést: ${listing?.title ?? ''}`);
-                        const body = encodeURIComponent(`Találtam ezt a hirdetést a PiacPrón:\n\n${listing?.title ?? ''}\n${url}`);
-                        window.location.href = `mailto:?subject=${subject}&body=${body}`;
-                        setShowShareMenu(false);
-                      }}
-                      className="w-full flex items-center gap-3 px-4 py-3 hover:bg-[#f7f1e7] transition-colors text-sm text-[#211d1a]">
-                      <div className="w-7 h-7 rounded-lg bg-[#7a1f2b]/10 flex items-center justify-center flex-shrink-0">
-                        <Mail className="w-4 h-4 text-[#7a1f2b]" />
-                      </div>
-                      E-mail
-                    </button>
-                    <button
-                      onClick={async () => {
-                        try {
-                          await navigator.clipboard.writeText(window.location.href);
-                          setCopied(true);
-                          setTimeout(() => { setCopied(false); setShowShareMenu(false); }, 1500);
-                        } catch {
-                          showToast('error', 'A link másolása nem sikerült', 'Másold ki a címsorból kézzel.');
-                        }
-                      }}
-                      className="w-full flex items-center gap-3 px-4 py-3 hover:bg-[#f7f1e7] transition-colors text-sm text-[#211d1a]">
-                      <div className="w-7 h-7 rounded-lg bg-zinc-600/40 flex items-center justify-center flex-shrink-0">
-                        {copied ? <Check className="w-4 h-4 text-[#7a1f2b]" /> : <Copy className="w-4 h-4 text-zinc-400" />}
-                      </div>
-                      {copied ? 'Másolva!' : 'Link másolása'}
-                    </button>
-                  </div>
-                )}
-              </div>
+              <ShareButton target={{
+                path: `/listing/${listing.id}`,
+                title: listing.title,
+                text: `${listing.title}${listing.price ? ` – ${new Intl.NumberFormat('hu-HU').format(listing.price)} Ft` : ''}${listing.location ? ` (${listing.location})` : ''}`,
+              }} />
               {!isOwner && (
                 <button
                   type="button"

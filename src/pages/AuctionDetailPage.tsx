@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import Avatar from '../components/Avatar';
 import { useSEO } from '../lib/seo';
+import ShareButton from '../components/ShareButton';
 import PiacLogo from '../components/PiacLogo';
 import { closedListingBanner, sanitizeListingContact } from '../lib/listingVisibility';
 import { countListingView } from '../lib/listingViews';
@@ -697,6 +698,16 @@ export default function AuctionDetailPage() {
               <span className={`flex-shrink-0 flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-xl ${sc.cls}`}>
                 <StatusIcon className="w-3 h-3" />{sc.label}
               </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <ShareButton target={{
+                path: `/auction/${listing.id}`,
+                title: `Aukció: ${listing.title}`,
+                text: `Licitálj: ${listing.title} – jelenlegi ár ${formatPrice(effectiveCurrentPrice)}`,
+              }} />
+              {new URLSearchParams(window.location.search).get('share') === '1' && isOwner && (
+                <p className="text-sm font-semibold text-[#7a1f2b]">Aukciód megjelent! Megosztod Facebook csoportba is?</p>
+              )}
             </div>
 
             {userIsWinning && auction.status === 'active' && (

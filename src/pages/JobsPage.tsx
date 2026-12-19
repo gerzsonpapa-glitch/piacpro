@@ -24,6 +24,8 @@ import { IMAGE_ACCEPT, MB, imageExtension, validateImageFile } from '../lib/uplo
 import { appendUniqueById, hasMorePages, ilikeOrFilter, pageRange, remainingCount } from '../lib/pagination';
 import { JOB_POSTER_COLUMNS, SEEKER_USER_COLUMNS, jobColumns, seekerColumns } from '../lib/publicColumns';
 import { runResilient, CORE_JOB_COLUMNS, CORE_PROFILE_COLUMNS, MINIMAL_JOB_COLUMNS } from '../lib/resilientQuery';
+import ShareButton from '../components/ShareButton';
+import { initialUrlParams, useUrlFilterSync } from '../lib/urlFilters';
 
 const DEFAULT_JOB_CATEGORY = 'Egyéb';
 
@@ -144,6 +146,113 @@ function CompanyLogo({ src, name, size = 'md' }: { src?: string | null; name: st
   return (
     <div className={`${dims[size]} glass-bubble rounded-xl flex items-center justify-center flex-shrink-0`}>
       <Building2 className={`${iconDims[size]} text-[#7a1f2b]`} />
+    </div>
+  );
+}
+
+const JOB_DEFAULT_IMAGE = '/zones/jobs.jpg';
+
+function initialsOf(name: string): string {
+  return name.trim().split(/\s+/).map((word) => word[0]).join('').toUpperCase().slice(0, 2) || 'P';
+}
+
+/** Borító/munkahelyi fotó; kép nélkül kategóriához illő PiacPro alapkép
+ *  kezdőbetűs jelvénnyel, sosem üres felület. */
+function JobCoverBanner({ coverUrl, logoUrl, company, category, title, tall = false }: {
+  coverUrl?: string | null; logoUrl?: string | null; company: string;
+  category: string; title: string; tall?: boolean;
+}) {
+  const [err, setErr] = useState(false);
+  const src = !err && coverUrl ? coverUrl : JOB_DEFAULT_IMAGE;
+  return (
+    <div className={`relative overflow-hidden rounded-2xl ${tall ? 'h-44 sm:h-56' : 'h-28'}`}>
+      <img src={src} alt={coverUrl && !err ? `${title} – munkahelyi fotó` : ''}
+        onError={() => setErr(true)} className="h-full w-full object-cover" />
+      <div className="absolute inset-0" style={{ background: 'linear-gradient(90deg, rgba(33,29,26,0.55), rgba(33,29,26,0.05))' }} />
+      <div className="absolute bottom-3 left-3 flex items-center gap-2">
+        {logoUrl
+          ? <img src={logoUrl} alt={company} className="h-10 w-10 rounded-xl border-2 border-white object-cover shadow" />
+          : <span className="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-white bg-[#fffdf8] text-sm font-bold text-[#7a1f2b] shadow">{initialsOf(company)}</span>}
+        <span className="rounded-full bg-black/45 px-2.5 py-1 text-[11px] font-semibold text-white">{category}</span>
+      </div>
+    </div>
+  );
+}
+
+function SeekerCoverBanner({ coverUrl, photoUrl, name, category, title, tall = false }: {
+  coverUrl?: string | null; photoUrl?: string | null; name: string;
+  category: string; title: string; tall?: boolean;
+}) {
+  const [err, setErr] = useState(false);
+  const src = !err && coverUrl ? coverUrl : JOB_DEFAULT_IMAGE;
+  return (
+    <div className={`relative overflow-hidden rounded-2xl ${tall ? 'h-44 sm:h-56' : 'h-24'}`}>
+      <img src={src} alt={coverUrl && !err ? `${title} – borítókép` : ''}
+        onError={() => setErr(true)} className="h-full w-full object-cover" />
+      <div className="absolute inset-0" style={{ background: 'linear-gradient(90deg, rgba(33,29,26,0.55), rgba(33,29,26,0.05))' }} />
+      <div className="absolute bottom-3 left-3 flex items-center gap-2">
+        {photoUrl
+          ? <img src={photoUrl} alt={name} className="h-10 w-10 rounded-full border-2 border-white object-cover shadow" />
+          : <span className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-white bg-[#fffdf8] text-sm font-bold text-[#7a1f2b] shadow">{initialsOf(name)}</span>}
+        <span className="rounded-full bg-black/45 px-2.5 py-1 text-[11px] font-semibold text-white">{category}</span>
+      </div>
+    </div>
+  );
+}
+
+function SeekerAvatar({ photoUrl, name, size = 'md' }: {
+  photoUrl?: string | null; name: string; size?: 'md' | 'lg';
+}) {
+  const [err, setErr] = useState(false);
+  const dims = size === 'lg' ? 'h-16 w-16 text-lg' : 'h-11 w-11 text-sm';
+  if (photoUrl && !err) {
+    return <img src={photoUrl} alt={name} onError={() => setErr(true)}
+      className={`${dims} flex-shrink-0 rounded-2xl object-cover`} />;
+  }
+  return (
+    <div className={`${dims} glass-bubble flex flex-shrink-0 items-center justify-center rounded-2xl font-bold text-[#7a1f2b]`}>
+      {initialsOf(name)}
+    </div>
+  );
+}
+
+/** Opcionális képfeltöltő mező előnézettel (borító/profilkép). */
+function OptionalImageField({ label, help, preview, fallbackLabel, maxMb, wide = false, onFile }: {
+  label: string; help: string; preview: string | null; fallbackLabel: string;
+  maxMb: number; wide?: boolean; onFile: (file: File | null, error: string) => void;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [error, setError] = useState('');
+  function handleChange(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const validationError = validateImageFile(file, { maxSizeBytes: maxMb * MB });
+    if (validationError) {
+      setError(validationError);
+      onFile(null, validationError);
+      event.target.value = '';
+      return;
+    }
+    setError('');
+    onFile(file, '');
+  }
+  return (
+    <div className="space-y-2">
+      <p className="text-xs font-medium text-zinc-500">{label} <span className="font-normal text-zinc-600">(opcionális)</span></p>
+      <button type="button" onClick={() => inputRef.current?.click()}
+        className={`relative block w-full overflow-hidden rounded-2xl border border-dashed border-[#c9b48c] bg-[#f7f1e7] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] ${wide ? 'h-36' : 'h-28'}`}>
+        {preview
+          ? <img src={preview} alt="" className="h-full w-full object-cover" />
+          : <img src={JOB_DEFAULT_IMAGE} alt="" className="h-full w-full object-cover opacity-70" />}
+        <span className="absolute inset-x-0 bottom-0 flex items-center gap-2 bg-black/50 px-3 py-2 text-xs font-semibold text-white">
+          <Camera className="h-4 w-4" aria-hidden="true" />
+          {preview ? 'Kép cseréje' : fallbackLabel}
+        </span>
+      </button>
+      <p className="text-xs text-zinc-600">{help} JPG, PNG, WebP — max {maxMb} MB.</p>
+      {error && <p role="alert" className="text-xs text-red-700">{error}</p>}
+      <input ref={inputRef} type="file" accept={IMAGE_ACCEPT} className="hidden"
+        aria-label={label} onChange={handleChange} />
     </div>
   );
 }
@@ -585,6 +694,7 @@ interface JobFormState {
   title: string; company: string; description: string; category: string;
   type: string; location: string; remote: boolean; salaryMin: string;
   salaryMax: string; contactEmail: string; contactPhone: string; logoPreview: string | null;
+  coverPreview: string | null;
   shift: string; workHours: string; suitableForStudent: boolean; suitableForRetired: boolean;
 }
 
@@ -611,11 +721,12 @@ function salaryRangeOk(min: string, max: string): boolean {
 
 function JobOfferForm({ initial, onSave, onCancel }: {
   initial: JobFormState;
-  onSave: (data: JobFormState, logoFile: File | null) => Promise<void>;
+  onSave: (data: JobFormState, logoFile: File | null, coverFile: File | null) => Promise<void>;
   onCancel: () => void;
 }) {
   const [d, setD] = useState<JobFormState>(initial);
   const [logoFile, setLogoFile] = useState<File | null>(null);
+  const [coverFile, setCoverFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
   const logoRef = useRef<HTMLInputElement>(null);
   const [locCounty, setLocCounty] = useState(() => parseLocationParts(initial.location)[1]);
@@ -645,7 +756,7 @@ function JobOfferForm({ initial, onSave, onCancel }: {
     e.preventDefault();
     if (!canSave || saving) return;
     setSaving(true);
-    await onSave({ ...d, location: buildLocation(locCity, locCounty) }, logoFile);
+    await onSave({ ...d, location: buildLocation(locCity, locCounty) }, logoFile, coverFile);
     setSaving(false);
   }
 
@@ -669,6 +780,22 @@ function JobOfferForm({ initial, onSave, onCancel }: {
           </div>
           <input ref={logoRef} type="file" accept={IMAGE_ACCEPT} className="hidden" onChange={handleLogoChange} />
         </div>
+        <OptionalImageField
+          label="Borító / munkahelyi fotó"
+          help="A munkahely vagy a csapat fotója bizalmat épít. Ha nincs kép, kategóriához illő PiacPro alapkép jelenik meg."
+          preview={d.coverPreview}
+          fallbackLabel="Borítókép feltöltése"
+          maxMb={5}
+          wide
+          onFile={(file) => {
+            if (!file) return;
+            setCoverFile(file);
+            setD((prev) => {
+              if (prev.coverPreview?.startsWith('blob:')) URL.revokeObjectURL(prev.coverPreview);
+              return { ...prev, coverPreview: URL.createObjectURL(file) };
+            });
+          }}
+        />
         <div>
           <label className="block text-xs text-zinc-500 mb-1.5">Pozíció megnevezése *</label>
           <input type="text" value={d.title} onChange={(e) => setD({ ...d, title: e.target.value })}
@@ -794,14 +921,19 @@ interface SeekerFormState {
   location: string; remote: boolean; salaryMin: string; salaryMax: string;
   contactEmail: string; contactPhone: string; experience: string;
   shift: string; workHours: string; suitableForStudent: boolean; suitableForRetired: boolean;
+  photoPreview: string | null; coverPreview: string | null;
 }
+
+interface SeekerImageFiles { photoFile: File | null; coverFile: File | null }
 
 function JobSeekerForm({ initial, onSave, onCancel }: {
   initial: SeekerFormState;
-  onSave: (data: SeekerFormState) => Promise<void>;
+  onSave: (data: SeekerFormState, files: SeekerImageFiles) => Promise<void>;
   onCancel: () => void;
 }) {
   const [d, setD] = useState<SeekerFormState>(initial);
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [coverFile, setCoverFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
   const [locCounty, setLocCounty] = useState(() => parseLocationParts(initial.location)[1]);
   const [locCity, setLocCity] = useState(() => parseLocationParts(initial.location)[0]);
@@ -812,7 +944,7 @@ function JobSeekerForm({ initial, onSave, onCancel }: {
     e.preventDefault();
     if (!canSave || saving) return;
     setSaving(true);
-    await onSave({ ...d, location: buildLocation(locCity, locCounty) });
+    await onSave({ ...d, location: buildLocation(locCity, locCounty) }, { photoFile, coverFile });
     setSaving(false);
   }
 
@@ -820,6 +952,39 @@ function JobSeekerForm({ initial, onSave, onCancel }: {
     <form onSubmit={handleSubmit} className="space-y-5">
       <div className="glass rounded-3xl p-6 space-y-4">
         <h2 className="font-semibold text-zinc-200 text-sm">Keresett pozíció</h2>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <OptionalImageField
+            label="Profilkép"
+            help="Arckép vagy szakmai fotó. Ha nincs, kezdőbetűs jelvény jelenik meg."
+            preview={d.photoPreview}
+            fallbackLabel="Profilkép feltöltése"
+            maxMb={5}
+            onFile={(file) => {
+              if (!file) return;
+              setPhotoFile(file);
+              setD((prev) => {
+                if (prev.photoPreview?.startsWith('blob:')) URL.revokeObjectURL(prev.photoPreview);
+                return { ...prev, photoPreview: URL.createObjectURL(file) };
+              });
+            }}
+          />
+          <OptionalImageField
+            label="Borítókép"
+            help="Munkád vagy szerszámaid fotója. Ha nincs, PiacPro alapkép jelenik meg."
+            preview={d.coverPreview}
+            fallbackLabel="Borítókép feltöltése"
+            maxMb={5}
+            wide
+            onFile={(file) => {
+              if (!file) return;
+              setCoverFile(file);
+              setD((prev) => {
+                if (prev.coverPreview?.startsWith('blob:')) URL.revokeObjectURL(prev.coverPreview);
+                return { ...prev, coverPreview: URL.createObjectURL(file) };
+              });
+            }}
+          />
+        </div>
         <div>
           <label className="block text-xs text-zinc-500 mb-1.5">Pozíció / munkakör megnevezése *</label>
           <input type="text" value={d.title} onChange={(e) => setD({ ...d, title: e.target.value })}
@@ -945,13 +1110,18 @@ type MainTab = 'offers' | 'seekers';
 type View = 'list' | 'detail' | 'create' | 'edit' | 'seeker-create' | 'seeker-detail' | 'seeker-edit';
 
 export default function JobsPage() {
-  useSEO(SEO_PAGES.jobs);
   const { user, profile, loading: authLoading } = useAuth();
   const { showToast } = useNotification();
   const { navigate, params, path } = useRouter();
 
+  const [initialParams] = useState(initialUrlParams);
+  const initialCategory = (value: string | null) => value && JOB_CATEGORIES.includes(value) ? value : 'Összes';
+  const initialType = (value: string | null) => value && JOB_TYPE_LIST.some((t) => t.value === value) ? value : '';
+  const initialShift = (value: string | null) => value && JOB_SHIFT_OPTIONS.some((o) => o.value === value) ? value : '';
+  const initialAudience = (value: string | null) => value === 'student' || value === 'retired' ? value : '';
+
   // Tab
-  const [mainTab, setMainTab] = useState<MainTab>('offers');
+  const [mainTab, setMainTab] = useState<MainTab>(() => initialParams.get('tab') === 'seekers' ? 'seekers' : 'offers');
   const [reportUserId, setReportUserId] = useState<string | null>(null);
 
   // Job offers state
@@ -959,19 +1129,19 @@ export default function JobsPage() {
   const [jobsLoading, setJobsLoading] = useState(true);
   const [jobsError, setJobsError] = useState(false);
   const [seekersError, setSeekersError] = useState(false);
-  const [search, setSearch] = useState('');
-  const [category, setCategory] = useState('Összes');
-  const [typeFilter, setTypeFilter] = useState('');
-  const [remoteOnly, setRemoteOnly] = useState(false);
-  const [salaryMinFilter, setSalaryMinFilter] = useState('');
-  const [shiftFilter, setShiftFilter] = useState('');
-  const [audienceFilter, setAudienceFilter] = useState('');
-  const [distanceCenter, setDistanceCenter] = useState('');
-  const [distanceKmFilter, setDistanceKmFilter] = useState('');
-  const [seekerTypeFilter, setSeekerTypeFilter] = useState('');
-  const [seekerSalaryMinFilter, setSeekerSalaryMinFilter] = useState('');
-  const [seekerShiftFilter, setSeekerShiftFilter] = useState('');
-  const [seekerAudienceFilter, setSeekerAudienceFilter] = useState('');
+  const [search, setSearch] = useState(() => initialParams.get('q') || '');
+  const [category, setCategory] = useState(() => initialCategory(initialParams.get('category')));
+  const [typeFilter, setTypeFilter] = useState(() => initialType(initialParams.get('type')));
+  const [remoteOnly, setRemoteOnly] = useState(() => initialParams.get('remote') === '1');
+  const [salaryMinFilter, setSalaryMinFilter] = useState(() => initialParams.get('salary') || '');
+  const [shiftFilter, setShiftFilter] = useState(() => initialShift(initialParams.get('shift')));
+  const [audienceFilter, setAudienceFilter] = useState(() => initialAudience(initialParams.get('audience')));
+  const [distanceCenter, setDistanceCenter] = useState(() => initialParams.get('near') || '');
+  const [distanceKmFilter, setDistanceKmFilter] = useState(() => initialParams.get('distance') || '');
+  const [seekerTypeFilter, setSeekerTypeFilter] = useState(() => initialType(initialParams.get('seekerType')));
+  const [seekerSalaryMinFilter, setSeekerSalaryMinFilter] = useState(() => initialParams.get('seekerSalary') || '');
+  const [seekerShiftFilter, setSeekerShiftFilter] = useState(() => initialShift(initialParams.get('seekerShift')));
+  const [seekerAudienceFilter, setSeekerAudienceFilter] = useState(() => initialAudience(initialParams.get('seekerAudience')));
   const [showFilters, setShowFilters] = useState(false);
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
   const [editingJob, setEditingJob] = useState<Job | null>(null);
@@ -982,9 +1152,9 @@ export default function JobsPage() {
   // Job seekers state
   const [seekerAds, setSeekerAds] = useState<JobSeekerAd[]>([]);
   const [seekersLoading, setSeekersLoading] = useState(true);
-  const [seekerSearch, setSeekerSearch] = useState('');
-  const [seekerCategory, setSeekerCategory] = useState('Összes');
-  const [seekerRemoteOnly, setSeekerRemoteOnly] = useState(false);
+  const [seekerSearch, setSeekerSearch] = useState(() => initialParams.get('seekerQ') || initialParams.get('q') || '');
+  const [seekerCategory, setSeekerCategory] = useState(() => initialCategory(initialParams.get('seekerCategory')));
+  const [seekerRemoteOnly, setSeekerRemoteOnly] = useState(() => initialParams.get('seekerRemote') === '1');
   const [selectedSeekerAd, setSelectedSeekerAd] = useState<JobSeekerAd | null>(null);
   const [editingSeekerAd, setEditingSeekerAd] = useState<JobSeekerAd | null>(null);
   const [deletingSeekerAdId, setDeletingSeekerAdId] = useState<string | null>(null);
@@ -1008,6 +1178,52 @@ export default function JobsPage() {
   const [matchedJobsCount, setMatchedJobsCount] = useState(0);
   const jobsSeq = useRef(0);
   const seekersSeq = useRef(0);
+
+  // Részletezőben tartalomspecifikus előnézet: borító, ha nincs logó/
+  // profilkép, ha az sincs, kategóriakép. SPA-korlát: a Facebook
+  // előnézetet a szerveroldali index.html adja, ez a böngészőben futó
+  // crawlereknél és a megosztott szövegben érvényesül.
+  useSEO(
+    view === 'detail' && selectedJob
+      ? {
+          title: `${selectedJob.title} – ${selectedJob.company}`,
+          description: `${selectedJob.title} állás ${selectedJob.company} cégnél${selectedJob.location ? `, ${selectedJob.location}` : ''}. Jelentkezz a PiacPrón, reklám nélkül.`,
+          image: selectedJob.cover_url || selectedJob.logo_url || JOB_DEFAULT_IMAGE,
+          path: `/jobs/${selectedJob.id}`,
+          type: 'article',
+        }
+      : view === 'seeker-detail' && selectedSeekerAd
+        ? {
+            title: `${selectedSeekerAd.title} – álláskereső`,
+            description: `${selectedSeekerAd.title} munkát keres${selectedSeekerAd.location ? `, ${selectedSeekerAd.location}` : ''}. Írj neki a PiacPrón, reklám nélkül.`,
+            image: selectedSeekerAd.cover_url || selectedSeekerAd.photo_url || JOB_DEFAULT_IMAGE,
+            path: `/jobs/seeker/${selectedSeekerAd.id}`,
+            type: 'article',
+          }
+        : SEO_PAGES.jobs,
+  );
+
+  // Szűrés állapota megosztható linkben (csak lista nézetben, hogy a
+  // részletező és feladási címeket ne írja felül).
+  useUrlFilterSync('/jobs', {
+    tab: mainTab === 'seekers' ? 'seekers' : undefined,
+    q: search.trim() || undefined,
+    category: category !== 'Összes' ? category : undefined,
+    type: typeFilter || undefined,
+    remote: remoteOnly || undefined,
+    salary: salaryMinFilter || undefined,
+    shift: shiftFilter || undefined,
+    audience: audienceFilter || undefined,
+    near: distanceCenter || undefined,
+    distance: distanceCenter && distanceKmFilter ? distanceKmFilter : undefined,
+    seekerQ: seekerSearch.trim() && seekerSearch.trim() !== search.trim() ? seekerSearch.trim() : undefined,
+    seekerCategory: seekerCategory !== 'Összes' ? seekerCategory : undefined,
+    seekerType: seekerTypeFilter || undefined,
+    seekerRemote: seekerRemoteOnly || undefined,
+    seekerSalary: seekerSalaryMinFilter || undefined,
+    seekerShift: seekerShiftFilter || undefined,
+    seekerAudience: seekerAudienceFilter || undefined,
+  }, view === 'list' && path === '/jobs');
 
   // Recommendation engine state
   const [userInteractions, setUserInteractions] = useState<{
@@ -1044,7 +1260,7 @@ export default function JobsPage() {
     const sp = new URLSearchParams(window.location.search);
     // Globális keresőből érkező kulcsszó: állások és álláskeresők is szűrődnek.
     const q = sp.get('q');
-    if (q) { setSearch(q); setSeekerSearch(q); }
+    if (q) { setSearch(q); if (!sp.get('seekerQ')) setSeekerSearch(q); }
     if ((sp.get('create') === '1' || sp.get('create') === 'seeker') && !authLoading && !user) {
       navigate(`/login?next=${encodeURIComponent(`/jobs?create=${sp.get('create')}`)}`);
     } else if (sp.get('create') === '1' && user) {
@@ -1177,7 +1393,7 @@ export default function JobsPage() {
   type ModerationResult = { data: unknown; error: { message?: string } | null; count?: number | null };
   async function runWithModeration(build: (withModeration: boolean) => PromiseLike<ModerationResult>): Promise<ModerationResult> {
     let result = await build(true);
-    if (result?.error && /moderation_status|poster_trust_level|applications_count|successful_applicants_count|job_rating|shift|work_hours|suitable_for/i.test(result.error.message || '')) {
+    if (result?.error && /moderation_status|poster_trust_level|applications_count|successful_applicants_count|job_rating|shift|work_hours|suitable_for|cover_url|photo_url/i.test(result.error.message || '')) {
       result = await build(false);
     }
     return result;
@@ -1480,17 +1696,24 @@ export default function JobsPage() {
 
   // ── Job offer CRUD ─────────────────────────────────────────────────────────
 
-  async function uploadLogo(file: File, jobId: string): Promise<string | null> {
-    if (!user || validateImageFile(file, { maxSizeBytes: 2 * MB })) return null;
+  async function uploadJobImage(file: File, adId: string, kind: 'logo' | 'cover' | 'photo' | 'seeker-cover'): Promise<string | null> {
+    const maxMb = kind === 'logo' ? 2 : 5;
+    if (!user || validateImageFile(file, { maxSizeBytes: maxMb * MB })) return null;
     const ext = imageExtension(file);
-    const path = `${user.id}/${jobId}.${ext}`;
+    const path = kind === 'logo'
+      ? `${user.id}/${adId}.${ext}`
+      : `${user.id}/${adId}-${kind}.${ext}`;
     const { error } = await supabase.storage.from('job-images').upload(path, file, { upsert: true });
     if (error) return null;
     const { data } = supabase.storage.from('job-images').getPublicUrl(path);
     return data.publicUrl + `?t=${Date.now()}`;
   }
 
-  async function handleJobCreate(d: JobFormState, logoFile: File | null) {
+  async function uploadLogo(file: File, jobId: string): Promise<string | null> {
+    return uploadJobImage(file, jobId, 'logo');
+  }
+
+  async function handleJobCreate(d: JobFormState, logoFile: File | null, coverFile: File | null) {
     if (!user) { navigate('/login?next=/jobs?create=1'); return; }
     if (d.title.trim().length < 3 || d.company.trim().length < 2 || d.description.trim().length < 20) { showToast('error', 'Hiányzó adat', 'A pozíció, a cég és legalább 20 karakteres leírás kötelező.'); return; }
     const salaryMin = d.salaryMin ? Number(d.salaryMin) : null;
@@ -1520,10 +1743,24 @@ export default function JobsPage() {
       ({ data: newJob, error } = await supabase.from('jobs').insert(baseJob).select().single());
     }
     if (error || !newJob) { setUploadingLogo(false); showToast('error', 'Hiba', 'A hirdetés feladása sikertelen. Ellenőrizd az adatokat, és próbáld újra.'); return; }
+    let logoUrl: string | null = newJob.logo_url ?? null;
+    let coverUrl: string | null = newJob.cover_url ?? null;
     if (logoFile) {
       const url = await uploadLogo(logoFile, newJob.id);
-      if (url) await supabase.from('jobs').update({ logo_url: url }).eq('id', newJob.id).eq('poster_id', user.id);
-      else showToast('error', 'A logó nem töltődött fel', 'A hirdetés logó nélkül jelent meg; szerkesztéssel pótolhatod.');
+      if (url) {
+        logoUrl = url;
+        await supabase.from('jobs').update({ logo_url: url }).eq('id', newJob.id).eq('poster_id', user.id);
+      } else showToast('error', 'A logó nem töltődött fel', 'A hirdetés logó nélkül jelent meg; szerkesztéssel pótolhatod.');
+    }
+    if (coverFile) {
+      const url = await uploadJobImage(coverFile, newJob.id, 'cover');
+      if (url) {
+        const { error: coverError } = await supabase.from('jobs')
+          .update({ cover_url: url }).eq('id', newJob.id).eq('poster_id', user.id);
+        if (coverError) {
+          showToast('error', 'A borítókép még nem menthető', 'A hirdetés megjelent alapképpel; az adatbázis-frissítés után szerkesztéssel pótolhatod.');
+        } else coverUrl = url;
+      } else showToast('error', 'A borítókép nem töltődött fel', 'A hirdetés alapképpel jelent meg; szerkesztéssel pótolhatod.');
     }
     setUploadingLogo(false);
     if (isHighTrust) {
@@ -1532,14 +1769,27 @@ export default function JobsPage() {
       showToast('success', 'Beküldve', 'Új vagy alacsony bizalmi szintű fióknál moderációra vár; egyébként azonnal megjelenik.');
     }
     await fetchJobs();
-    setView('list');
+    if (isHighTrust) {
+      setSelectedJob({ ...newJob, logo_url: logoUrl, cover_url: coverUrl } as Job);
+      setMainTab('offers');
+      setView('detail');
+      navigate(`/jobs/${newJob.id}?share=1`);
+    } else {
+      setView('list');
+    }
   }
 
-  async function handleJobEdit(d: JobFormState, logoFile: File | null) {
+  async function handleJobEdit(d: JobFormState, logoFile: File | null, coverFile: File | null) {
     if (!editingJob || !user || editingJob.poster_id !== user.id) return;
     setUploadingLogo(true);
     let logoUrl = editingJob.logo_url;
     if (logoFile) { const url = await uploadLogo(logoFile, editingJob.id); if (url) logoUrl = url; }
+    let coverUrl = editingJob.cover_url ?? null;
+    if (coverFile) {
+      const url = await uploadJobImage(coverFile, editingJob.id, 'cover');
+      if (url) coverUrl = url;
+      else showToast('error', 'A borítókép nem töltődött fel', 'A hirdetés a korábbi képpel mentődik.');
+    }
     const jobEditBase = {
       title: d.title.trim(), company: d.company.trim(), description: d.description.trim(),
       category: d.category, type: d.type, location: d.location.trim(), remote: d.remote,
@@ -1549,10 +1799,11 @@ export default function JobsPage() {
     };
     let { data: updated, error } = await supabase.from('jobs').update({
       ...jobEditBase,
+      cover_url: coverUrl,
       shift: d.shift || null, work_hours: d.workHours.trim() || null,
       suitable_for_student: d.suitableForStudent, suitable_for_retired: d.suitableForRetired,
     }).eq('id', editingJob.id).eq('poster_id', user.id).select('id');
-    if (error && /shift|work_hours|suitable_for|column|schema cache/i.test(error.message || '')) {
+    if (error && /cover_url|shift|work_hours|suitable_for|column|schema cache/i.test(error.message || '')) {
       ({ data: updated, error } = await supabase.from('jobs').update(jobEditBase)
         .eq('id', editingJob.id).eq('poster_id', user.id).select('id'));
     }
@@ -1602,7 +1853,7 @@ export default function JobsPage() {
 
   // ── Job seeker ad CRUD ─────────────────────────────────────────────────────
 
-  async function handleSeekerCreate(d: SeekerFormState) {
+  async function handleSeekerCreate(d: SeekerFormState, files: SeekerImageFiles) {
     if (!user) { navigate('/login?next=/jobs?create=seeker'); return; }
     if (d.title.trim().length < 3 || d.description.trim().length < 20) { showToast('error', 'Hiányzó adat', 'A cím és legalább 20 karakteres leírás kötelező.'); return; }
     const salaryMin = d.salaryMin ? Number(d.salaryMin) : null;
@@ -1622,22 +1873,66 @@ export default function JobsPage() {
       shift: d.shift || null, work_hours: d.workHours.trim() || null,
       suitable_for_student: d.suitableForStudent, suitable_for_retired: d.suitableForRetired,
     };
-    let { error } = await supabase.from('job_seeker_ads').insert({ ...baseSeeker, ...seekerExtra, moderation_status: isHighTrust ? 'active' : 'pending' });
+    let { data: newSeeker, error } = await supabase.from('job_seeker_ads')
+      .insert({ ...baseSeeker, ...seekerExtra, moderation_status: isHighTrust ? 'active' : 'pending' })
+      .select().single();
     if (error && /moderation_status|poster_trust_level|applications_count|successful_applicants_count|job_rating|shift|work_hours|suitable_for|column|schema cache/i.test(error.message || '')) {
-      ({ error } = await supabase.from('job_seeker_ads').insert(baseSeeker));
+      ({ data: newSeeker, error } = await supabase.from('job_seeker_ads').insert(baseSeeker).select().single());
     }
-    if (error) { showToast('error', 'Hiba', 'A hirdetés feladása sikertelen. Ellenőrizd az adatokat, és próbáld újra.'); return; }
+    if (error || !newSeeker) { showToast('error', 'Hiba', 'A hirdetés feladása sikertelen. Ellenőrizd az adatokat, és próbáld újra.'); return; }
+    let photoUrl: string | null = newSeeker.photo_url ?? null;
+    let coverUrl: string | null = newSeeker.cover_url ?? null;
+    const imageUpdates: { photo_url?: string; cover_url?: string } = {};
+    if (files.photoFile) {
+      const url = await uploadJobImage(files.photoFile, newSeeker.id, 'photo');
+      if (url) { photoUrl = url; imageUpdates.photo_url = url; }
+      else showToast('error', 'A profilkép nem töltődött fel', 'A hirdetés kezdőbetűs jelvénnyel jelent meg; szerkesztéssel pótolhatod.');
+    }
+    if (files.coverFile) {
+      const url = await uploadJobImage(files.coverFile, newSeeker.id, 'seeker-cover');
+      if (url) { coverUrl = url; imageUpdates.cover_url = url; }
+      else showToast('error', 'A borítókép nem töltődött fel', 'A hirdetés alapképpel jelent meg; szerkesztéssel pótolhatod.');
+    }
+    if (Object.keys(imageUpdates).length > 0) {
+      const { error: imageError } = await supabase.from('job_seeker_ads')
+        .update(imageUpdates).eq('id', newSeeker.id).eq('user_id', user.id);
+      if (imageError) {
+        photoUrl = newSeeker.photo_url ?? null;
+        coverUrl = newSeeker.cover_url ?? null;
+        showToast('error', 'A képek még nem menthetők', 'A hirdetés megjelent alapképpel; az adatbázis-frissítés után szerkesztéssel pótolhatod.');
+      }
+    }
     if (isHighTrust) {
       showToast('success', 'Hirdetés feladva', 'Álláskeresési hirdetésed megjelent.');
     } else {
       showToast('success', 'Beküldve', 'Új vagy alacsony bizalmi szintű fióknál moderációra vár; egyébként azonnal megjelenik.');
     }
     await fetchSeekerAds();
-    setView('list');
+    if (isHighTrust) {
+      setSelectedSeekerAd({ ...newSeeker, photo_url: photoUrl, cover_url: coverUrl } as JobSeekerAd);
+      setMainTab('seekers');
+      setView('seeker-detail');
+      navigate(`/jobs/seeker/${newSeeker.id}?share=1`);
+    } else {
+      setView('list');
+    }
   }
 
-  async function handleSeekerEdit(d: SeekerFormState) {
+  async function handleSeekerEdit(d: SeekerFormState, files: SeekerImageFiles) {
     if (!editingSeekerAd || !user || editingSeekerAd.user_id !== user.id) return;
+    setUploadingLogo(true);
+    let photoUrl = editingSeekerAd.photo_url ?? null;
+    let coverUrl = editingSeekerAd.cover_url ?? null;
+    if (files.photoFile) {
+      const url = await uploadJobImage(files.photoFile, editingSeekerAd.id, 'photo');
+      if (url) photoUrl = url;
+      else showToast('error', 'A profilkép nem töltődött fel', 'A hirdetés a korábbi képpel mentődik.');
+    }
+    if (files.coverFile) {
+      const url = await uploadJobImage(files.coverFile, editingSeekerAd.id, 'seeker-cover');
+      if (url) coverUrl = url;
+      else showToast('error', 'A borítókép nem töltődött fel', 'A hirdetés a korábbi képpel mentődik.');
+    }
     const seekerEditBase = {
       title: d.title.trim(), description: d.description.trim(),
       category: d.category, type: d.type, location: d.location.trim(), remote: d.remote,
@@ -1648,13 +1943,16 @@ export default function JobsPage() {
     };
     let { data: updatedSeeker, error } = await supabase.from('job_seeker_ads').update({
       ...seekerEditBase,
+      photo_url: photoUrl,
+      cover_url: coverUrl,
       shift: d.shift || null, work_hours: d.workHours.trim() || null,
       suitable_for_student: d.suitableForStudent, suitable_for_retired: d.suitableForRetired,
     }).eq('id', editingSeekerAd.id).eq('user_id', user.id).select('id');
-    if (error && /shift|work_hours|suitable_for|column|schema cache/i.test(error.message || '')) {
+    if (error && /photo_url|cover_url|shift|work_hours|suitable_for|column|schema cache/i.test(error.message || '')) {
       ({ data: updatedSeeker, error } = await supabase.from('job_seeker_ads').update(seekerEditBase)
         .eq('id', editingSeekerAd.id).eq('user_id', user.id).select('id'));
     }
+    setUploadingLogo(false);
     if (error || !updatedSeeker?.length) { showToast('error', 'Hiba', 'Mentés sikertelen: a hirdetés nem található vagy nem a tiéd.'); return; }
     showToast('success', 'Mentve', 'Hirdetés frissítve.');
     await fetchSeekerAds();
@@ -1730,7 +2028,7 @@ export default function JobsPage() {
     const emptyJob: JobFormState = {
       title: '', company: '', description: '', category: DEFAULT_JOB_CATEGORY,
       type: 'teljes', location: '', remote: false, salaryMin: '', salaryMax: '',
-      contactEmail: '', contactPhone: '', logoPreview: null,
+      contactEmail: '', contactPhone: '', logoPreview: null, coverPreview: null,
       shift: '', workHours: '', suitableForStudent: false, suitableForRetired: false,
     };
     return (
@@ -1759,7 +2057,7 @@ export default function JobsPage() {
       salaryMin: editingJob.salary_min?.toString() || '',
       salaryMax: editingJob.salary_max?.toString() || '',
       contactEmail: editingJob.contact_email, contactPhone: editingJob.contact_phone,
-      logoPreview: editingJob.logo_url,
+      logoPreview: editingJob.logo_url, coverPreview: editingJob.cover_url ?? null,
       shift: editingJob.shift || '', workHours: editingJob.work_hours || '',
       suitableForStudent: !!editingJob.suitable_for_student, suitableForRetired: !!editingJob.suitable_for_retired,
     };
@@ -1787,6 +2085,7 @@ export default function JobsPage() {
       location: '', remote: false, salaryMin: '', salaryMax: '',
       contactEmail: '', contactPhone: '', experience: '',
       shift: '', workHours: '', suitableForStudent: false, suitableForRetired: false,
+      photoPreview: null, coverPreview: null,
     };
     return (
       <div className="max-w-2xl mx-auto">
@@ -1821,6 +2120,7 @@ export default function JobsPage() {
       experience: editingSeekerAd.experience,
       shift: editingSeekerAd.shift || '', workHours: editingSeekerAd.work_hours || '',
       suitableForStudent: !!editingSeekerAd.suitable_for_student, suitableForRetired: !!editingSeekerAd.suitable_for_retired,
+      photoPreview: editingSeekerAd.photo_url ?? null, coverPreview: editingSeekerAd.cover_url ?? null,
     };
     return (
       <div className="max-w-2xl mx-auto">
@@ -1876,6 +2176,18 @@ export default function JobsPage() {
           )}
         </div>
         <div className="glass rounded-3xl p-6 md:p-8 space-y-6">
+          <JobCoverBanner coverUrl={selectedJob.cover_url} logoUrl={selectedJob.logo_url}
+            company={selectedJob.company} category={selectedJob.category} title={selectedJob.title} tall />
+          <div className="flex flex-wrap items-center gap-3">
+            <ShareButton target={{
+              path: `/jobs/${selectedJob.id}`,
+              title: `${selectedJob.title} – ${selectedJob.company}`,
+              text: `Állás: ${selectedJob.title} (${selectedJob.company})${selectedJob.location ? ` – ${selectedJob.location}` : ''}`,
+            }} />
+            {isOwn && new URLSearchParams(window.location.search).get('share') === '1' && (
+              <p className="text-sm font-semibold text-[#7a1f2b]">Álláshirdetésed megjelent! Megosztod Facebook csoportba is?</p>
+            )}
+          </div>
           <div className="flex items-start gap-4">
             <CompanyLogo src={selectedJob.logo_url} name={selectedJob.company} size="lg" />
             <div className="flex-1 min-w-0">
@@ -1999,9 +2311,7 @@ export default function JobsPage() {
                   return (
                     <div key={s.id} className="glass-bubble rounded-2xl p-4 space-y-2.5 border border-[#7a1f2b]/10 hover:border-[#7a1f2b]/25 transition-colors">
                       <div className="flex items-start gap-3">
-                        <div className="w-10 h-10 glass rounded-xl flex items-center justify-center flex-shrink-0 bg-[#7a1f2b]/10">
-                          <User className="w-5 h-5 text-[#7a1f2b]" />
-                        </div>
+                        <SeekerAvatar photoUrl={s.photo_url} name={s.user?.full_name || s.user?.username || s.title} />
                         <div className="flex-1 min-w-0">
                           <p className="font-semibold text-zinc-100 text-sm truncate">{s.title}</p>
                           <p className="text-xs text-zinc-500">{s.user?.full_name || s.user?.username || 'Névtelen'}</p>
@@ -2109,10 +2419,23 @@ export default function JobsPage() {
           )}
         </div>
         <div className="glass rounded-3xl p-6 md:p-8 space-y-6">
+          <SeekerCoverBanner coverUrl={selectedSeekerAd.cover_url} photoUrl={selectedSeekerAd.photo_url}
+            name={selectedSeekerAd.user?.full_name || selectedSeekerAd.user?.username || selectedSeekerAd.title}
+            category={selectedSeekerAd.category} title={selectedSeekerAd.title} tall />
+          <div className="flex flex-wrap items-center gap-3">
+            <ShareButton target={{
+              path: `/jobs/seeker/${selectedSeekerAd.id}`,
+              title: `${selectedSeekerAd.title} – álláskereső`,
+              text: `Álláskereső: ${selectedSeekerAd.title}${selectedSeekerAd.location ? ` – ${selectedSeekerAd.location}` : ''}`,
+            }} />
+            {isOwn && new URLSearchParams(window.location.search).get('share') === '1' && (
+              <p className="text-sm font-semibold text-[#7a1f2b]">Álláskeresési hirdetésed megjelent! Megosztod Facebook csoportba is?</p>
+            )}
+          </div>
           <div className="flex items-start gap-4">
-            <div className="w-16 h-16 glass-bubble rounded-2xl flex items-center justify-center flex-shrink-0">
-              <User className="w-8 h-8 text-[#7a1f2b]" />
-            </div>
+            <SeekerAvatar photoUrl={selectedSeekerAd.photo_url}
+              name={selectedSeekerAd.user?.full_name || selectedSeekerAd.user?.username || selectedSeekerAd.title}
+              size="lg" />
             <div className="flex-1 min-w-0">
               <h1 className="text-xl font-bold text-zinc-100 leading-tight">{selectedSeekerAd.title}</h1>
               <p className="text-zinc-400 mt-1 text-sm">
@@ -2221,14 +2544,9 @@ export default function JobsPage() {
                   const typeInfo = JOB_TYPES[j.type] ?? JOB_TYPES.teljes;
                   return (
                     <div key={j.id} className="glass-bubble rounded-2xl p-4 space-y-2.5 border border-[#7a1f2b]/10 hover:border-[#7a1f2b]/25 transition-colors">
+                      <JobCoverBanner coverUrl={j.cover_url} logoUrl={j.logo_url} company={j.company} category={j.category} title={j.title} />
                       <div className="flex items-start gap-3">
-                        {j.logo_url ? (
-                          <img src={j.logo_url} alt={j.company} className="w-10 h-10 rounded-xl object-cover flex-shrink-0" />
-                        ) : (
-                          <div className="w-10 h-10 glass rounded-xl flex items-center justify-center flex-shrink-0 bg-[#7a1f2b]/10">
-                            <Building2 className="w-5 h-5 text-[#7a1f2b]" />
-                          </div>
-                        )}
+                        <CompanyLogo src={j.logo_url} name={j.company} size="md" />
                         <div className="flex-1 min-w-0">
                           <p className="font-semibold text-zinc-100 text-sm truncate">{j.title}</p>
                           <p className="text-xs text-zinc-500">{j.company}</p>
@@ -2579,10 +2897,16 @@ export default function JobsPage() {
             <div className="text-center py-10 glass rounded-3xl space-y-4">
               <div className="mx-auto flex justify-center"><PiacLogo variant="icon" alt="" className="h-16 w-16 rounded-2xl object-cover" /></div>
               <div>
-                <p className="text-zinc-400 font-medium">Nem található állás</p>
-                <p className="text-zinc-600 text-sm mt-1">Próbálj más szűrőkkel keresni</p>
+                <p className="text-zinc-400 font-medium">Nincs állás ezzel a szűréssel</p>
+                <p className="text-zinc-600 text-sm mt-1">Próbáld lazítani a szűrőket, vagy nézd meg az álláskeresőket – lehet, hogy pont ilyen embert keresel.</p>
               </div>
               <div className="flex flex-wrap justify-center gap-2">
+                <button type="button" onClick={() => { setSearch(''); setCategory('Összes'); setTypeFilter(''); setRemoteOnly(false); setSalaryMinFilter(''); setShiftFilter(''); setAudienceFilter(''); setDistanceCenter(''); setDistanceKmFilter(''); }} className="min-h-[44px] rounded-xl border border-[#7a1f2b]/30 px-5 py-2.5 text-sm font-bold text-[#7a1f2b]">
+                  Szűrők törlése – minden állás
+                </button>
+                <button type="button" onClick={() => setMainTab('seekers')} className="min-h-[44px] rounded-xl border border-[#7a1f2b]/30 px-5 py-2.5 text-sm font-bold text-[#7a1f2b]">
+                  Álláskeresők megnézése
+                </button>
                 <button onClick={() => user ? setView('create') : navigate('/login?next=/jobs')} className="glass-pill-active text-white px-5 py-2.5 rounded-xl text-sm font-medium hover:scale-[1.02] transition-all">
                   Álláshirdetés feladása
                 </button>
@@ -2606,6 +2930,10 @@ export default function JobsPage() {
                     onClick={() => openJob(job)}
                     className={`h-full w-full cursor-pointer text-left glass rounded-2xl p-5 group hover:bg-white/[0.03] border transition-all ${isRecommended ? 'border-[#7a1f2b]/20 hover:border-[#7a1f2b]/30' : 'border-transparent hover:border-[#7a1f2b]/15'}`}
                   >
+                    <div className="mb-4">
+                      <JobCoverBanner coverUrl={job.cover_url} logoUrl={job.logo_url}
+                        company={job.company} category={job.category} title={job.title} />
+                    </div>
                     <div className="flex items-start gap-4">
                       <CompanyLogo src={job.logo_url} name={job.company} size="md" />
                       <div className="flex-1 min-w-0">
@@ -2658,6 +2986,13 @@ export default function JobsPage() {
                           </span>
                         </div>
                         <div className="mt-2"><JobStatsBadges job={job} /></div>
+                        <div className="mt-3" onClick={(e) => e.stopPropagation()}>
+                          <ShareButton label="Állás megosztása" target={{
+                            path: `/jobs/${job.id}`,
+                            title: `${job.title} – ${job.company}`,
+                            text: `Állás: ${job.title} (${job.company})${job.location ? ` – ${job.location}` : ''}`,
+                          }} />
+                        </div>
                       </div>
                     </div>
                   </article>
@@ -2812,10 +3147,16 @@ export default function JobsPage() {
             <div className="text-center py-10 glass rounded-3xl space-y-4">
               <div className="mx-auto flex justify-center"><PiacLogo variant="icon" alt="" className="h-16 w-16 rounded-2xl object-cover" /></div>
               <div>
-                <p className="text-zinc-400 font-medium">Még nincs álláskeresési hirdetés</p>
-                <p className="text-zinc-600 text-sm mt-1">Legyél az első, aki megtalálható itt</p>
+                <p className="text-zinc-400 font-medium">Nincs álláskereső ezzel a szűréssel</p>
+                <p className="text-zinc-600 text-sm mt-1">Próbáld lazítani a szűrőket, vagy nézd meg az állásajánlatokat.</p>
               </div>
               <div className="flex flex-wrap justify-center gap-2">
+                <button type="button" onClick={() => { setSeekerSearch(''); setSeekerCategory('Összes'); setSeekerRemoteOnly(false); setSeekerTypeFilter(''); setSeekerSalaryMinFilter(''); setSeekerShiftFilter(''); setSeekerAudienceFilter(''); }} className="min-h-[44px] rounded-xl border border-[#7a1f2b]/30 px-5 py-2.5 text-sm font-bold text-[#7a1f2b]">
+                  Szűrők törlése – minden álláskereső
+                </button>
+                <button type="button" onClick={() => setMainTab('offers')} className="min-h-[44px] rounded-xl border border-[#7a1f2b]/30 px-5 py-2.5 text-sm font-bold text-[#7a1f2b]">
+                  Állásajánlatok megnézése
+                </button>
                 <button onClick={() => user ? setView('seeker-create') : navigate('/login?next=/jobs')} className="bg-[#7a1f2b]/15 border border-[#7a1f2b]/25 text-[#7a1f2b] px-5 py-2.5 rounded-xl text-sm font-medium hover:scale-[1.02] transition-all">
                   Álláskereső hirdetés feladása
                 </button>
@@ -2836,11 +3177,13 @@ export default function JobsPage() {
                 const isRecommended = hasPersonalization && seekerCategory === 'Összes' && !seekerSearch && !seekerRemoteOnly && idx < 2 && adScore > 0;
                 return (
                   <div key={ad.id} className={`glass rounded-2xl p-5 flex flex-col gap-4 group hover:bg-white/[0.03] border transition-all ${isRecommended ? 'border-[#7a1f2b]/20 hover:border-[#7a1f2b]/30' : 'border-transparent hover:border-[#7a1f2b]/15'}`}>
+                    <SeekerCoverBanner coverUrl={ad.cover_url} photoUrl={ad.photo_url}
+                      name={ad.user?.full_name || ad.user?.username || ad.title}
+                      category={ad.category} title={ad.title} />
                     {/* Header */}
                     <div className="flex items-start gap-3">
-                      <div className="w-11 h-11 bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 rounded-2xl flex items-center justify-center flex-shrink-0">
-                        <User className="w-5 h-5 text-[#7a1f2b]" />
-                      </div>
+                      <SeekerAvatar photoUrl={ad.photo_url}
+                        name={ad.user?.full_name || ad.user?.username || ad.title} />
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                           <p className="font-semibold text-zinc-100 leading-snug group-hover:text-[#7a1f2b] transition-colors line-clamp-1">{ad.title}</p>
@@ -2898,6 +3241,13 @@ export default function JobsPage() {
                           <MessageCircle className="w-3.5 h-3.5" />Üzenet
                         </button>
                       )}
+                    </div>
+                    <div>
+                      <ShareButton label="Álláskereső megosztása" target={{
+                        path: `/jobs/seeker/${ad.id}`,
+                        title: `${ad.title} – álláskereső`,
+                        text: `Álláskereső: ${ad.title}${ad.location ? ` – ${ad.location}` : ''}`,
+                      }} />
                     </div>
                   </div>
                 );

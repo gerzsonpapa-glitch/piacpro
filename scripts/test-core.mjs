@@ -61,7 +61,7 @@ globalThis.dispatchEvent = (event) => {
 // React-stub: a seo.ts csak useEffectet importál, a teszt a tiszta
 // konfigurációt ellenőrzi, nem renderel.
 const reactStub = join(tmp, 'react-stub.mjs');
-writeFileSync(reactStub, 'export function useEffect() {}\n');
+writeFileSync(reactStub, 'export function useEffect() {}\nexport function useRef(value) { return { current: value }; }\n');
 
 const prepared = new Map();
 function prepareTs(rel) {
@@ -2571,3 +2571,129 @@ check('kezdő útmutatás és üres állapot következő lépéssel', () => {
   assert.ok(prod.includes('Összes termelő') && prod.includes("setViewMode('grid')"), 'üres közeli termelő nem zsákutca');
 });
 console.log(`\n${passed} teszt rendben (oldalhiba naplóval és kezdő útmutatással).`);
+
+
+// ── termelő + megosztás + keresés + állás borítókép ─────────────────────────
+globalThis.location = { origin: 'https://piacpro.hu', search: '?q=méz&available=1' };
+const shareLib = await loadTs('src/lib/share.ts');
+const qrLib = await loadTs('src/lib/qrCode.ts');
+const urlFilters = await loadTs('src/lib/urlFilters.ts');
+check('megosztás: natív/Facebook/Messenger/WhatsApp/link, PiacPro szöveggel', () => {
+  const target = { path: '/listing/abc', title: 'Kanapé', text: 'Kanapé – 59 900 Ft (Kesztölc)' };
+  assert.equal(shareLib.shareUrl(target.path), 'https://piacpro.hu/listing/abc');
+  assert.match(shareLib.shareText(target), /PiacPro, a magyarok piactere, reklám nélkül/);
+  assert.match(shareLib.facebookShareUrl(target), /facebook\.com\/sharer\/sharer\.php\?u=https%3A%2F%2Fpiacpro\.hu%2Flisting%2Fabc/);
+  assert.match(shareLib.messengerShareUrl(target), /facebook\.com\/dialog\/send\?link=/);
+  assert.match(decodeURIComponent(shareLib.whatsappShareUrl(target)), /Kanapé.*PiacPro.*https:\/\/piacpro\.hu\/listing\/abc/s);
+  const lib = readFileSync(join(root, 'src/lib/share.ts'), 'utf8');
+  assert.ok(lib.includes('navigator.share') && lib.includes('szerveroldali meta-injektálás'), 'natív megosztás + SPA előnézeti korlát őszintén');
+  const button = readFileSync(join(root, 'src/components/ShareButton.tsx'), 'utf8');
+  for (const need of ['Megosztás telefonról', 'Facebook', 'Messenger', 'WhatsApp', 'Link másolása', 'QR kód nyomtatáshoz', 'QR kód letöltése (PNG)'])
+    assert.ok(button.includes(need), need);
+});
+check('QR kód mátrix: méret, sarokminták, determinisztikus', () => {
+  const matrix = qrLib.qrMatrix('https://piacpro.hu/producers/abc');
+  assert.ok(matrix.length >= 21 && (matrix.length - 17) % 4 === 0, `méret ${matrix.length}`);
+  assert.ok(matrix.every((row) => row.length === matrix.length), 'négyzetes mátrix');
+  // Finder minták három sarokban: külső sötét keret és középpont.
+  for (const [x, y] of [[0, 0], [matrix.length - 7, 0], [0, matrix.length - 7]]) {
+    assert.equal(matrix[y][x], true);
+    assert.equal(matrix[y + 3][x + 3], true);
+    assert.equal(matrix[y + 1][x + 1], false);
+  }
+  assert.deepEqual(qrLib.qrMatrix('https://piacpro.hu/producers/abc'), matrix, 'ugyanaz a link ugyanazt adja');
+  assert.notDeepEqual(qrLib.qrMatrix('https://piacpro.hu/producers/xyz'), matrix, 'más link más kód');
+});
+check('szűrőállapot megosztható linkben', () => {
+  assert.equal(
+    urlFilters.buildFilterUrl('/search', { q: 'méz', category: '', available: true, radius: 25, sort: undefined }),
+    '/search?q=m%C3%A9z&available=1&radius=25',
+  );
+  assert.equal(urlFilters.buildFilterUrl('/jobs', {}), '/jobs');
+  assert.equal(urlFilters.initialUrlParams().get('q'), 'méz');
+  for (const [page, path] of [
+    ['SearchPage.tsx', '/search'],
+    ['JobsPage.tsx', '/jobs'],
+    ['ProducersPage.tsx', '/producers'],
+    ['LocalBusinessesPage.tsx', '/helyi-vallalkozasok'],
+    ['AuctionsPage.tsx', '/auctions'],
+  ]) {
+    const src = readFileSync(join(root, 'src/pages', page), 'utf8');
+    assert.ok(src.includes(`useUrlFilterSync('${path}'`), `${page} szűrő URL szinkron`);
+    assert.ok(src.includes('initialUrlParams'), `${page} beérkező linket olvas`);
+  }
+  const producers = readFileSync(join(root, 'src/pages/ProducersPage.tsx'), 'utf8');
+  assert.ok(!producers.includes('lat: userCoords') && !producers.includes('lng: userCoords'), 'koordináta nem kerül megosztott linkbe');
+});
+check('megosztás minden tartalomtípuson és feladás után', () => {
+  const expectations = [
+    ['ListingDetailPage.tsx', ['ShareButton', 'Megosztod Facebook csoportba is?']],
+    ['JobsPage.tsx', ['Állás megosztása', 'Álláskereső megosztása', 'Megosztod Facebook csoportba is?']],
+    ['ProducerProfilePage.tsx', ['Termék megosztása', 'showQr', '#termek-']],
+    ['BusinessProfilePage.tsx', ['ShareButton', 'showQr']],
+    ['AuctionDetailPage.tsx', ['ShareButton', 'Megosztod Facebook csoportba is?']],
+  ];
+  for (const [page, needs] of expectations) {
+    const src = readFileSync(join(root, 'src/pages', page), 'utf8');
+    for (const need of needs) assert.ok(src.includes(need), `${page}: ${need}`);
+  }
+  assert.ok(readFileSync(join(root, 'src/pages/CreateListingPage.tsx'), 'utf8').includes('?share=1'), 'hirdetés feladás után megosztás kérdés');
+  assert.ok(readFileSync(join(root, 'src/pages/CreateAuctionPage.tsx'), 'utf8').includes('?share=1'), 'aukció feladás után megosztás kérdés');
+  const producer = readFileSync(join(root, 'src/pages/ProducerProfilePage.tsx'), 'utf8');
+  assert.ok(producer.includes('id={`termek-${product.id}`}') && producer.includes('scrollIntoView'), 'terméklink horgony működik');
+});
+check('termelő: szezon, átvétel, rendelésállapot, értékelés, outbox', () => {
+  const profile = readFileSync(join(root, 'src/pages/ProducerProfilePage.tsx'), 'utf8');
+  for (const need of ['availability_note', 'pickup_info', 'Most van méz, tojás pénteken', 'Átvételi idők és hely', 'create_producer_order', 'producer_reviews'])
+    assert.ok(profile.includes(need), need);
+  const messages = readFileSync(join(root, 'src/pages/MessagesPage.tsx'), 'utf8');
+  for (const need of ['producer_orders', 'set_producer_order_status', 'submit_producer_review', 'Rendelés elküldve', 'Rendelés elfogadva', 'Rendelés átadva', 'Rendelés elutasítva', 'Értékeld a termelőt'])
+    assert.ok(messages.includes(need), need);
+  const sql = readFileSync(join(root, 'supabase/migrations/20261219170000_producer_share_search.sql'), 'utf8');
+  for (const need of [
+    'producer_share_search = 11',
+    'create table if not exists public.producer_orders',
+    'create table if not exists public.producer_reviews',
+    'create_producer_order',
+    'set_producer_order_status',
+    'submit_producer_review',
+    'notify_on_producer_order',
+    'notify_on_saved_search',
+    'notify_on_price_drop',
+    'enqueue_notification_both',
+    "'saved_search'",
+    "'price_drop'",
+    "'order'",
+  ]) assert.ok(sql.includes(need), need);
+});
+check('állás borító/profilkép: opcionális, alapkép, előnézeti sorrend', () => {
+  const jobs = readFileSync(join(root, 'src/pages/JobsPage.tsx'), 'utf8');
+  for (const need of [
+    'Borító / munkahelyi fotó',
+    'Profilkép',
+    'Borítókép',
+    'JobCoverBanner',
+    'SeekerCoverBanner',
+    'JOB_DEFAULT_IMAGE',
+    "selectedJob.cover_url || selectedJob.logo_url || JOB_DEFAULT_IMAGE",
+    "selectedSeekerAd.cover_url || selectedSeekerAd.photo_url || JOB_DEFAULT_IMAGE",
+    "uploadJobImage(coverFile, newJob.id, 'cover')",
+    "uploadJobImage(files.photoFile, newSeeker.id, 'photo')",
+  ]) assert.ok(jobs.includes(need), need);
+  const columns = readFileSync(join(root, 'src/lib/publicColumns.ts'), 'utf8');
+  assert.ok(columns.includes('cover_url,moderation_status'), 'állás borító oszlop fallbackkel');
+  assert.ok(columns.includes('photo_url,cover_url,moderation_status'), 'álláskereső kép oszlop fallbackkel');
+  const sql = readFileSync(join(root, 'supabase/migrations/20261219170000_producer_share_search.sql'), 'utf8');
+  assert.ok(sql.includes('add column if not exists cover_url text'), 'jobs.cover_url SQL');
+  assert.ok(sql.includes('add column if not exists photo_url text'), 'job_seeker_ads.photo_url SQL');
+});
+check('nincs találat: közeli/hasonló ajánlás és szűrő lazítás', () => {
+  const search = readFileSync(join(root, 'src/pages/SearchPage.tsx'), 'utf8');
+  assert.ok(search.includes('recommendedListings') && search.includes('Hasonló, friss hirdetések'), 'keresés ajánlás');
+  assert.ok(search.includes('Keresés mentése jelzéssel'), 'mentett keresés üres állapotból');
+  for (const page of ['JobsPage.tsx', 'ProducersPage.tsx', 'LocalBusinessesPage.tsx', 'AuctionsPage.tsx']) {
+    const src = readFileSync(join(root, 'src/pages', page), 'utf8');
+    assert.ok(src.includes('Szűrők törlése') || src.includes('Minden aktív aukció'), `${page} nem zsákutca`);
+  }
+});
+console.log(`\n${passed} teszt rendben (termelő/megosztás/keresés/álláskép csomaggal).`);

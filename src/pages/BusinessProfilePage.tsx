@@ -16,6 +16,7 @@ import {
   Pencil, Trash2, PlusCircle, AlertCircle, Tag, Leaf
 } from 'lucide-react';
 import { useSEO } from '../lib/seo';
+import ShareButton from '../components/ShareButton';
 import { IMAGE_ACCEPT, imageExtension, validateImageFiles } from '../lib/uploadValidation';
 import { openConversationWithMessage } from '../lib/conversations';
 
@@ -349,7 +350,7 @@ export default function BusinessProfilePage({ id }: { id: string }) {
     description: business
       ? `${business.name}${business.tagline ? ' – ' + business.tagline : ''}${business.location ? ' | ' + business.location : ''} | PiacPro Helyi vállalkozások`
       : undefined,
-    image: business?.logo_url ?? undefined,
+    image: business?.cover_url ?? business?.logo_url ?? undefined,
     path: `/helyi-vallalkozasok/${id}`,
   });
   const [items, setItems] = useState<LocalBusinessItem[]>([]);
@@ -675,6 +676,15 @@ export default function BusinessProfilePage({ id }: { id: string }) {
 
           {/* Contact row */}
           <div className="flex flex-wrap gap-2 pt-1">
+            <ShareButton
+              showQr
+              qrTitle={`${business.name} – PiacPro vállalkozás`}
+              target={{
+                path: `/helyi-vallalkozasok/${business.slug || business.id}`,
+                title: business.name,
+                text: `${business.name}${business.tagline ? ` – ${business.tagline}` : ''}${business.location ? ` (${business.location})` : ''}`,
+              }}
+            />
             {!isOwner && !user && (
               <button
                 onClick={() => navigate(`/login?next=${encodeURIComponent(window.location.pathname)}`)}

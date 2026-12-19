@@ -83,6 +83,8 @@ export interface Producer {
   categories: string[];
   contact_phone: string | null;
   contact_email: string | null;
+  availability_note?: string | null;
+  pickup_info?: string | null;
   avg_rating: number;
   review_count: number;
   transaction_count: number;
@@ -105,7 +107,24 @@ export interface ProducerProduct {
   is_fresh_harvest: boolean;
   stock_note: string | null;
   stock_quantity: number | null;
+  availability_note?: string | null;
   created_at: string;
+}
+
+export type ProducerOrderStatus = 'sent' | 'accepted' | 'delivered' | 'rejected';
+
+export interface ProducerOrder {
+  id: string;
+  conversation_id: string;
+  producer_id: string;
+  buyer_id: string;
+  producer_user_id: string;
+  items: Array<{ product_id?: string | null; product_name?: string; name?: string; quantity: number; unit: string; price?: number | null }>;
+  total: number | null;
+  note: string | null;
+  status: ProducerOrderStatus;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface ProducerApplication {
@@ -361,6 +380,7 @@ export interface Job {
   contact_email: string;
   contact_phone: string;
   logo_url: string | null;
+  cover_url?: string | null;
   remote: boolean;
   status: 'active' | 'closed' | 'deleted' | 'expired';
   moderation_status?: 'pending' | 'active' | 'rejected' | 'hidden';
@@ -419,6 +439,8 @@ export interface JobSeekerAd {
   contact_email: string;
   contact_phone: string;
   experience: string;
+  photo_url?: string | null;
+  cover_url?: string | null;
   shift?: string | null;
   work_hours?: string | null;
   suitable_for_student?: boolean | null;

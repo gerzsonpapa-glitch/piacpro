@@ -15,6 +15,7 @@ import { IMAGE_ACCEPT, imageExtension, validateImageFile, validateImageFiles } f
 import { producerColumns, PRODUCER_PRODUCT_COLUMNS } from '../lib/publicColumns';
 import { PUBLIC_PROFILE_COLUMNS } from '../lib/profileColumns';
 import { runResilient, badColumnFromError, CORE_PRODUCER_COLUMNS, CORE_PROFILE_COLUMNS } from '../lib/resilientQuery';
+import ShareButton from '../components/ShareButton';
 
 // ── Hungarian counties ─────────────────────────────────────────────────────────
 const HU_COUNTIES = [
@@ -348,8 +349,8 @@ function ImageGallery({ images, alt }: { images: string[]; alt: string }) {
 }
 
 // ── Product card (view mode) ───────────────────────────────────────────────────
-function ProductCard({ product, isOwner, onEdit, onDelete, cartQty, onAddToCart, onChangeQty }: {
-  product: ProducerProduct; isOwner: boolean;
+function ProductCard({ product, producerId, producerName, isOwner, onEdit, onDelete, cartQty, onAddToCart, onChangeQty }: {
+  product: ProducerProduct; producerId: string; producerName: string; isOwner: boolean;
   onEdit: () => void; onDelete: () => void;
   cartQty: number;
   onAddToCart: () => void;
@@ -359,7 +360,8 @@ function ProductCard({ product, isOwner, onEdit, onDelete, cartQty, onAddToCart,
   const inCart = cartQty > 0;
 
   return (
-    <div className={`glass-bubble rounded-2xl overflow-hidden group flex flex-col transition-all duration-200 ${inCart ? 'ring-1 ring-[#7a1f2b]/40' : ''}`}>
+    <div id={`termek-${product.id}`}
+      className={`glass-bubble scroll-mt-32 rounded-2xl overflow-hidden group flex flex-col transition-all duration-200 ${inCart ? 'ring-1 ring-[#7a1f2b]/40' : ''}`}>
       <ImageGallery images={product.images ?? []} alt={product.name} />
       <div className="p-4 flex flex-col gap-2 flex-1">
         <div className="flex items-start justify-between gap-2">
@@ -407,6 +409,21 @@ function ProductCard({ product, isOwner, onEdit, onDelete, cartQty, onAddToCart,
             </span>
           )}
           {product.stock_note && <p className="text-xs text-zinc-600">{product.stock_note}</p>}
+        </div>
+        {product.availability_note && (
+          <p className="flex items-center gap-1.5 text-xs font-medium text-[#7a1f2b]">
+            <Clock className="h-3.5 w-3.5" aria-hidden="true" /> {product.availability_note}
+          </p>
+        )}
+        <div>
+          <ShareButton
+            label="Termék megosztása"
+            target={{
+              path: `/producers/${producerId}#termek-${product.id}`,
+              title: `${product.name} – ${producerName}`,
+              text: `${product.name}${product.price != null ? `, ${new Intl.NumberFormat('hu-HU').format(product.price)} Ft/${product.unit}` : ''} – ${producerName} termelőnél`,
+            }}
+          />
         </div>
 
         {/* Cart controls — only for non-owners */}
@@ -486,6 +503,24 @@ function OrderModal({ cart, producer, onClose, onSent }: {
     } catch {
       error = 'Nem sikerült elküldeni a megrendelést. Ellenőrizd a kapcsolatot, és próbáld újra.';
     }
+    // Rendelésállapot sor: SQL előtt csendben kimarad, az üzenet akkor is elmegy.
+    if (!error && conversationId) {
+      try {
+        await supabase.rpc('create_producer_order', {
+          p_conversation_id: conversationId,
+          p_producer_id: producer.id,
+          p_items: cart.map((item) => ({
+            product_id: item.product.id,
+            product_name: item.product.name,
+            quantity: item.quantity,
+            unit: item.product.unit,
+            price: item.product.price,
+          })),
+          p_total: total > 0 ? total : null,
+          p_note: note.trim() || null,
+        });
+      } catch { /* rendelésállapot SQL nélkül is működik az üzenet */ }
+    }
     setSending(false);
     if (error || !conversationId) {
       showToast('error', 'Hiba', error ?? 'Nem sikerült elküldeni a megrendelést');
@@ -564,7 +599,7 @@ function OrderModal({ cart, producer, onClose, onSent }: {
 // ── Product edit/add modal ─────────────────────────────────────────────────────
 interface ProductFormData {
   name: string; description: string; price: string; unit: string;
-  category_tag: string; stock_note: string; stock_quantity: string;
+  category_tag: string; stock_note: string; stock_quantity: string; availability_note: string;
   is_seasonal: boolean; is_fresh_harvest: boolean; is_available: boolean;
   existingImages: string[]; newImageFiles: File[]; newImagePreviews: string[];
 }
@@ -587,6 +622,7 @@ function ProductModal({
     category_tag: product?.category_tag ?? '',
     stock_note: product?.stock_note ?? '',
     stock_quantity: product?.stock_quantity != null ? String(product.stock_quantity) : '',
+    availability_note: product?.availability_note ?? '',
     is_seasonal: product?.is_seasonal ?? false,
     is_fresh_harvest: product?.is_fresh_harvest ?? false,
     is_available: product?.is_available ?? true,
@@ -655,6 +691,7 @@ function ProductModal({
       category_tag: form.category_tag || null,
       stock_note: form.stock_note.trim() || null,
       stock_quantity: stockValue,
+      availability_note: form.availability_note.trim() || null,
       is_seasonal: form.is_seasonal,
       is_fresh_harvest: form.is_fresh_harvest,
       is_available: form.is_available,
@@ -778,6 +815,9 @@ function ProductModal({
             className="px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none" />
         </div>
 
+        <input value={form.availability_note} onChange={(e) => setForm({ ...form, availability_note: e.target.value })}
+          placeholder="Szezon / elérhetőség (pl. Most van méz, tojás pénteken)" aria-label="Szezon és elérhetőség" maxLength={300}
+          className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none" />
         <div className="flex flex-wrap gap-4">
           {[
             { key: 'is_seasonal', label: 'Szezonális' },
@@ -823,6 +863,8 @@ function ProfileEditModal({ producer, onClose, onSaved }: {
     contact_email: producer.contact_email ?? '',
     categories: producer.categories ?? [],
     is_available_today: producer.is_available_today,
+    availability_note: producer.availability_note ?? '',
+    pickup_info: producer.pickup_info ?? '',
   });
   const [locationVal, setLocationVal] = useState<LocationValue>(
     parseInitialLocation(producer.location ?? '')
@@ -870,7 +912,7 @@ function ProfileEditModal({ producer, onClose, onSaved }: {
     let updatedProducer: { id: string }[] | null = null;
     let error: { message?: string } | null = null;
     try {
-      ({ data: updatedProducer, error } = await supabase.from('producers').update({
+      const producerPayload: Record<string, unknown> = {
       name: form.name.trim(),
       bio: form.bio.trim(),
       location: locationVal.display || locationVal.city || producer.location,
@@ -882,7 +924,15 @@ function ProfileEditModal({ producer, onClose, onSaved }: {
       is_available_today: form.is_available_today,
       avatar_url,
       cover_url,
-    }).eq('id', producer.id).eq('user_id', user.id).select('id'));
+      availability_note: form.availability_note.trim() || null,
+      pickup_info: form.pickup_info.trim() || null,
+      };
+      ({ data: updatedProducer, error } = await supabase.from('producers').update(producerPayload).eq('id', producer.id).eq('user_id', user.id).select('id'));
+      if (error && /availability_note|pickup_info|column|schema cache/i.test(error.message ?? '')) {
+        delete producerPayload.availability_note;
+        delete producerPayload.pickup_info;
+        ({ data: updatedProducer, error } = await supabase.from('producers').update(producerPayload).eq('id', producer.id).eq('user_id', user.id).select('id'));
+      }
     } catch {
       error = { message: 'network' };
     }
@@ -970,6 +1020,14 @@ function ProfileEditModal({ producer, onClose, onSaved }: {
           </div>
         </div>
 
+        <div className="space-y-3">
+          <input value={form.availability_note} onChange={(e) => setForm({ ...form, availability_note: e.target.value })}
+            placeholder="Szezon / elérhetőség (pl. Most van méz, tojás pénteken)" aria-label="Szezon és elérhetőség" maxLength={300}
+            className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none" />
+          <input value={form.pickup_info} onChange={(e) => setForm({ ...form, pickup_info: e.target.value })}
+            placeholder="Átvételi idők és hely (pl. Péntek 16–18, Kesztölc, Szabadság tér)" aria-label="Átvételi idők és hely" maxLength={300}
+            className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none" />
+        </div>
         <label className="flex items-center gap-3 cursor-pointer">
           <button aria-label="Ma elérhető" aria-pressed={form.is_available_today} type="button" className="flex h-11 w-11 items-center justify-center" onClick={() => setForm({ ...form, is_available_today: !form.is_available_today })}>
             {form.is_available_today
@@ -1006,13 +1064,14 @@ export default function ProducerProfilePage() {
     description: producer
       ? `${producer.name} – helyi termelő${producer.location ? ', ' + producer.location : ''}${producer.bio ? ' | ' + producer.bio.slice(0, 100) : ''} | PiacPro Termelők`
       : undefined,
-    image: producer?.avatar_url ?? undefined,
+    image: producer?.cover_url ?? producer?.avatar_url ?? undefined,
     path: `/producers/${producerId}`,
   });
   const [products, setProducts] = useState<ProducerProduct[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [productsError, setProductsError] = useState(false);
+  const [producerReviews, setProducerReviews] = useState<Array<{ id: string; rating: number; comment: string; created_at: string }>>([]);
   const producerRequestSeqRef = useRef(0);
   const [showEditProfile, setShowEditProfile] = useState(false);
   const [editingProduct, setEditingProduct] = useState<ProducerProduct | null | 'new'>('new');
@@ -1095,6 +1154,26 @@ export default function ProducerProfilePage() {
     saveStoredCart(producerId, cart.map((c) => ({ productId: c.product.id, quantity: c.quantity })));
   }, [cart, producerId, isOwner]);
 
+  // Megosztott terméklink (#termek-<id>): görgessünk a termékhez és
+  // emeljük ki, hogy a látogató azonnal lássa, mit osztottak meg vele.
+  useEffect(() => {
+    if (products.length === 0) return;
+    const hash = window.location.hash;
+    if (!hash.startsWith('#termek-')) return;
+    const element = document.getElementById(hash.slice(1));
+    if (!element) return;
+    const timer = window.setTimeout(() => {
+      element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      element.style.outline = '3px solid #7a1f2b';
+      element.style.outlineOffset = '3px';
+      window.setTimeout(() => {
+        element.style.outline = '';
+        element.style.outlineOffset = '';
+      }, 3500);
+    }, 150);
+    return () => window.clearTimeout(timer);
+  }, [products]);
+
   async function fetchProducer() {
     const seq = ++producerRequestSeqRef.current;
     setLoading(true);
@@ -1125,6 +1204,14 @@ export default function ProducerProfilePage() {
       // best-effort, külön lekérdezésben csatolódnak — hibájuk nem
       // döntheti el az egész oldalt.
       setProducer(prod);
+      void supabase.from('producer_reviews')
+        .select('id,rating,comment,created_at')
+        .eq('producer_id', prod.id)
+        .order('created_at', { ascending: false })
+        .limit(20)
+        .then(({ data }) => {
+          if (seq === producerRequestSeqRef.current) setProducerReviews(data ?? []);
+        }, () => undefined);
       const [productsResult, profileResult] = await Promise.all([
         runResilient(
           (select, _core, minimal) => {
@@ -1279,6 +1366,15 @@ export default function ProducerProfilePage() {
               {producer.avg_rating != null && producer.avg_rating > 0 && <StarRow rating={producer.avg_rating} count={producer.review_count} />}
             </div>
             <div className="flex gap-2 flex-wrap">
+              <ShareButton
+                showQr
+                qrTitle={`${producer.name} – PiacPro termelő`}
+                target={{
+                  path: `/producers/${producer.id}`,
+                  title: `${producer.name} – helyi termelő`,
+                  text: `${producer.name} helyi termelő${producer.location ? ` (${producer.location})` : ''}${producer.availability_note ? ` – ${producer.availability_note}` : ''}`,
+                }}
+              />
               {isOwner ? (
                 <button
                   onClick={() => setShowEditProfile(true)}
@@ -1298,6 +1394,20 @@ export default function ProducerProfilePage() {
           </div>
 
           {producer.bio && <p className="text-zinc-400 text-sm leading-relaxed max-w-2xl">{producer.bio}</p>}
+          {(producer.availability_note || producer.pickup_info) && (
+            <div className="flex flex-wrap gap-2">
+              {producer.availability_note && (
+                <span className="flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold text-[#7a1f2b]" style={{ background: '#f7f1e7', border: '1px solid #e3d5bd' }}>
+                  <Clock className="h-3.5 w-3.5" aria-hidden="true" /> {producer.availability_note}
+                </span>
+              )}
+              {producer.pickup_info && (
+                <span className="flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold text-[#4a4239]" style={{ background: '#fffdf8', border: '1px solid #e3d5bd' }}>
+                  <MapPin className="h-3.5 w-3.5 text-[#7a1f2b]" aria-hidden="true" /> Átvétel: {producer.pickup_info}
+                </span>
+              )}
+            </div>
+          )}
 
           {(!user || producer.contact_phone || producer.contact_email) && (
             <div className="flex flex-wrap gap-4 text-sm">
@@ -1381,6 +1491,8 @@ export default function ProducerProfilePage() {
               <ProductCard
                 key={p.id}
                 product={p}
+                producerId={producer.id}
+                producerName={producer.name}
                 isOwner={isOwner}
                 onEdit={() => { setEditingProduct(p); setShowProductModal(true); }}
                 onDelete={() => deleteProduct(p.id)}
@@ -1392,6 +1504,28 @@ export default function ProducerProfilePage() {
           </div>
         )}
       </div>
+
+      {producerReviews.length > 0 && (
+        <div className="space-y-3">
+          <h2 className="text-lg font-bold text-zinc-100 flex items-center gap-2">
+            <Star className="w-5 h-5 text-[#7a1f2b]" /> Értékelések
+            <span className="text-sm font-normal text-zinc-500">({producerReviews.length})</span>
+          </h2>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {producerReviews.map((review) => (
+              <div key={review.id} className="glass rounded-2xl p-4 space-y-1.5">
+                <p aria-label={`${review.rating} csillag`} className="flex gap-0.5">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <Star key={star} className={`h-4 w-4 ${star <= review.rating ? 'fill-amber-400 text-amber-400' : 'text-zinc-600'}`} aria-hidden="true" />
+                  ))}
+                </p>
+                {review.comment && <p className="text-sm text-zinc-400">{review.comment}</p>}
+                <p className="text-xs text-zinc-600">{new Date(review.created_at).toLocaleDateString('hu-HU')}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* ── Floating cart bar ── */}
       {!isOwner && cartCount > 0 && (
