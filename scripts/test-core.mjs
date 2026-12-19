@@ -2803,4 +2803,23 @@ check('profil SQL: követés védelem, értesítés, sikerek, statisztika', () =
   ]) assert.ok(sql.includes(need), need);
   assert.ok(!sql.includes('rater'), 'sikerek idővonala nem ad ki értékelő személyt');
 });
-console.log(`\n${passed} teszt rendben (profil teljesség/követés/sikerek/statisztika csomaggal).`);
+check('ötletfal: nyilvános szavazás, státusz, havi legjobb, összevonás', () => {
+  const lib = readFileSync(join(root, 'src/lib/ideaWall.ts'), 'utf8');
+  for (const need of ['monthlyBestIdea', 'sortIdeas', 'toggle_idea_vote', 'Megvalósult', 'Elutasítva', 'idea_votes'])
+    assert.ok(lib.includes(need), need);
+  const page = readFileSync(join(root, 'src/pages/IdeaWallPage.tsx'), 'utf8');
+  for (const need of ['Legtöbb szavazat', 'Legújabb', 'Szavazat visszavonása',
+    'Saját ötletre nem szavazhatsz', 'A hónap legjobb ötlete'])
+    assert.ok(page.includes(need), need);
+  const home = readFileSync(join(root, 'src/pages/home/HomePageClean.tsx'), 'utf8');
+  assert.ok(home.includes('MonthlyBestIdea'), 'főoldali havi legjobb blokk');
+  const admin = readFileSync(join(root, 'src/pages/AdminPage.tsx'), 'utf8');
+  for (const need of ['admin_merge_ideas', 'Összevonás szavazatokkal', 'ideaMergeTargets'])
+    assert.ok(admin.includes(need), need);
+  const sql = readFileSync(join(root, 'supabase/migrations/20261219210000_idea_wall_votes.sql'), 'utf8');
+  for (const need of ['create table if not exists public.idea_votes', 'toggle_idea_vote',
+    'Saját ötletedre nem szavazhatsz', 'guard_idea_submission', 'notify_on_idea_status',
+    'admin_merge_ideas', 'merged_into_id', 'enqueue_notification_both', 'idea_wall_votes'])
+    assert.ok(sql.includes(need), need);
+});
+console.log(`\n${passed} teszt rendben (ötletfal szavazás csomaggal).`);

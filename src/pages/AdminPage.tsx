@@ -361,6 +361,7 @@ type ProducerAdmin = {
 type FeedbackAdmin = {
   id: string; category: string | null; type: string | null; message: string;
   status: string; page_url: string | null; page_path: string | null; created_at: string;
+  votes?: number | null; merged_into_id?: string | null;
 };
 
 // ── Main ──────────────────────────────────────────────────────────────────────
@@ -410,6 +411,7 @@ export default function AdminPage() {
   const [bugReports, setBugReports] = useState<BugReport[]>([]);
   const [feedbackItems, setFeedbackItems] = useState<FeedbackAdmin[]>([]);
   const [feedbackError, setFeedbackError] = useState('');
+  const [ideaMergeTargets, setIdeaMergeTargets] = useState<Record<string, string>>({});
   const [authFailures, setAuthFailures] = useState<{ id: string; created_at: string; action: AuthFailureAction; reason: AuthFailureReason; error_code: string | null; email_masked: string }[]>([]);
   const [authLogMissing, setAuthLogMissing] = useState(false);
   const [siteErrors, setSiteErrors] = useState<{ id: string; created_at: string; source: SiteErrorSource; reason: SiteErrorReason; error_code: string | null; message: string; path: string; is_authenticated: boolean; device: string | null }[]>([]);
@@ -807,7 +809,11 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
   }
 
   async function loadFeedback() {
-    const { data, error } = await supabase.from('feedback').select('id,user_id,category,type,title,message,status,votes,page_url,page_path,rating,admin_notes,created_at,updated_at').order('created_at', { ascending: false }).limit(200);
+    let { data, error } = await supabase.from('feedback').select('id,user_id,category,type,title,message,status,votes,page_url,page_path,rating,admin_notes,created_at,updated_at,merged_into_id').order('created_at', { ascending: false }).limit(200);
+    if (error) {
+      // Ötletfal SQL előtt: összevonás nélkül, de a lista működik.
+      ({ data, error } = await supabase.from('feedback').select('id,user_id,category,type,title,message,status,votes,page_url,page_path,rating,admin_notes,created_at,updated_at').order('created_at', { ascending: false }).limit(200));
+    }
     if (error) { setFeedbackError('A visszajelzések nem tölthetők be — a feedback tábla vagy az admin jogosultság még nincs beállítva a Supabase-ben.'); setFeedbackItems([]); return true; }
     setFeedbackError(''); setFeedbackItems((data ?? []) as FeedbackAdmin[]);
     return false;
@@ -827,6 +833,24 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
     if (error) { showToast('error', 'Állapot módosítása sikertelen', describeAdminError(error, 'A visszajelzés állapota nem változott.')); return; }
     setFeedbackItems((prev) => prev.map((f) => f.id === id ? { ...f, status } : f));
     showToast('success', 'Visszajelzés állapota frissítve');
+  }
+
+  function mergeIdea(source: FeedbackAdmin) {
+    if (!requireAdmin()) return;
+    const targetId = ideaMergeTargets[source.id];
+    const target = feedbackItems.find((f) => f.id === targetId);
+    if (!target) { showToast('error', 'Válassz célötletet', 'Előbb válaszd ki, melyik ötletbe vonod össze.'); return; }
+    setPendingConfirm({
+      title: 'Ötletek összevonása',
+      description: `Összevonod ezt az ötletet a kiválasztottba? A szavazatok megmaradnak, a duplikátum eltűnik az Ötletfalról.`,
+      confirmLabel: 'Igen, összevonom', danger: false,
+      onConfirm: async () => {
+        const { error } = await supabase.rpc('admin_merge_ideas', { p_source_id: source.id, p_target_id: target.id });
+        if (error) { showToast('error', 'Összevonás sikertelen', describeAdminError(error, 'Az ötletek nem vonódtak össze.')); return; }
+        showToast('success', 'Ötletek összevonva, szavazatok megőrizve');
+        await loadFeedback();
+      },
+    });
   }
 
   async function updateBugReport(reportId: string, updates: Partial<BugReport>) {
@@ -2563,14 +2587,27 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                 <div key={f.id} className="glass rounded-2xl p-4 space-y-2">
                   <div className="flex flex-wrap items-center gap-2 text-xs">
                     <span className="rounded-full bg-[#7a1f2b]/10 px-2 py-1 font-bold text-[#7a1f2b]">{{ bug: 'Hiba', idea: 'Ötlet', question: 'Kérdés' }[(f.category || f.type) as string] || f.category || f.type}</span>
-                    <span className="text-[#6b5f52]">{formatRelativeTime(f.created_at)}{(f.page_url || f.page_path) ? ` • ${f.page_url || f.page_path}` : ''}</span>
+                    <span className="text-[#6b5f52]">{formatRelativeTime(f.created_at)}{(f.page_url || f.page_path) ? ` • ${f.page_url || f.page_path}` : ''}{(f.category || f.type) === 'idea' ? ` • ${f.votes ?? 0} szavazat` : ''}{f.merged_into_id ? ' • összevonva' : ''}</span>
                   </div>
                   <p className="text-sm text-[#211d1a]">{f.message}</p>
                   <div className="flex flex-wrap gap-1.5">
-                    {[['new','Új'],['reviewed','Vizsgáljuk'],['planned','Tervezve'],['done','Elkészült'],['rejected','Elutasítva']].map(([value,label]) => (
+                    {[['new','Új'],['reviewed','Vizsgáljuk'],['planned','Tervezve'],['done','Megvalósult'],['rejected','Elutasítva']].map(([value,label]) => (
                       <button key={value} type="button" aria-pressed={f.status === value} onClick={() => setFeedbackStatus(f.id, value)} className={f.status === value ? 'rounded-full bg-[#7a1f2b] px-3 py-1.5 text-xs font-bold text-white' : 'glass-pill rounded-full px-3 py-1.5 text-xs text-[#6b5f52]'}>{label}</button>
                     ))}
                   </div>
+                  {(f.category || f.type) === 'idea' && !f.merged_into_id && (
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      <label className="text-xs font-bold text-[#6b5f52]" htmlFor={`merge-${f.id}`}>Duplikátum összevonása ebbe:</label>
+                      <select id={`merge-${f.id}`} value={ideaMergeTargets[f.id] ?? ''}
+                        onChange={(e) => setIdeaMergeTargets((prev) => ({ ...prev, [f.id]: e.target.value }))}
+                        className="min-h-[44px] max-w-full rounded-full border border-[#e3d5bd] bg-[#fffdf8] px-3 py-2 text-xs text-[#211d1a]">
+                        <option value="">Válassz célötletet…</option>
+                        {feedbackItems.filter((other) => other.id !== f.id && (other.category || other.type) === 'idea' && !other.merged_into_id)
+                          .map((other) => <option key={other.id} value={other.id}>{other.message.slice(0, 80)} ({other.votes ?? 0} szavazat)</option>)}
+                      </select>
+                      <button type="button" onClick={() => mergeIdea(f)} className="min-h-[44px] rounded-full border border-[#7a1f2b]/40 px-4 py-2 text-xs font-bold text-[#7a1f2b]">Összevonás szavazatokkal</button>
+                    </div>
+                  )}
                 </div>
               ))}
             </div>

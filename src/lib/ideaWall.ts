@@ -1,0 +1,109 @@
+import { supabase } from './supabase';
+import { withTimeout, QUERY_TIMEOUT_MS } from './resilientQuery';
+
+export type IdeaStatus = 'new' | 'reviewed' | 'reviewing' | 'planned' | 'done' | 'rejected';
+export type IdeaSort = 'votes' | 'newest';
+
+export interface Idea {
+  id: string;
+  message: string;
+  status: string;
+  votes: number;
+  created_at: string;
+  user_id?: string | null;
+  merged_into_id?: string | null;
+}
+
+export const IDEA_STATUS_LABEL: Record<string, string> = {
+  new: 'Új',
+  reviewed: 'Vizsgáljuk',
+  reviewing: 'Vizsgáljuk',
+  planned: 'Tervezve',
+  done: 'Megvalósult',
+  rejected: 'Elutasítva',
+};
+
+export const PUBLIC_IDEA_STATUSES = ['reviewed', 'reviewing', 'planned', 'done', 'rejected'];
+
+export function sortIdeas(ideas: Idea[], sort: IdeaSort): Idea[] {
+  return [...ideas].sort((a, b) => sort === 'votes'
+    ? b.votes - a.votes || +new Date(b.created_at) - +new Date(a.created_at)
+    : +new Date(b.created_at) - +new Date(a.created_at) || b.votes - a.votes);
+}
+
+/** Havi legjobb: az aktuális hónapban beküldött, legtöbb szavazatú nyilvános ötlet. */
+export function monthlyBestIdea(ideas: Idea[], now = new Date()): Idea | null {
+  const month = ideas.filter((idea) => {
+    const created = new Date(idea.created_at);
+    return idea.votes > 0 && !idea.merged_into_id
+      && PUBLIC_IDEA_STATUSES.includes(idea.status)
+      && created.getFullYear() === now.getFullYear()
+      && created.getMonth() === now.getMonth();
+  });
+  return sortIdeas(month, 'votes')[0] ?? null;
+}
+
+function mapRows(data: unknown): Idea[] {
+  return ((data ?? []) as Array<Partial<Idea>>)
+    .filter((row) => row.id && !row.merged_into_id)
+    .map((row) => ({
+      id: String(row.id),
+      message: String(row.message ?? ''),
+      status: String(row.status ?? 'new'),
+      votes: Number(row.votes ?? 0),
+      created_at: String(row.created_at ?? ''),
+      user_id: row.user_id ?? null,
+      merged_into_id: row.merged_into_id ?? null,
+    }));
+}
+
+/**
+ * SQL előtt is működik: ha az új oszlopok/tábla még hiányoznak, a régi
+ * lekérdezésre esik vissza, szavazni ilyenkor nem lehet, de a fal látszik.
+ */
+export async function loadIdeas(userId: string | null): Promise<{ ideas: Idea[]; myVotes: Set<string>; votingReady: boolean }> {
+  const tiers = [
+    () => supabase.from('feedback')
+      .select('id,message,status,votes,created_at,user_id,merged_into_id')
+      .or('category.eq.idea,type.eq.idea')
+      .is('merged_into_id', null)
+      .order('votes', { ascending: false }).order('created_at', { ascending: false }).limit(100),
+    () => supabase.from('feedback')
+      .select('id,message,status,votes,created_at')
+      .eq('category', 'idea').in('status', PUBLIC_IDEA_STATUSES)
+      .order('votes', { ascending: false }).order('created_at', { ascending: false }).limit(100),
+    () => supabase.from('feedback')
+      .select('id,message,status,created_at')
+      .eq('type', 'idea').in('status', PUBLIC_IDEA_STATUSES)
+      .order('created_at', { ascending: false }).limit(100),
+  ];
+  let ideas: Idea[] = [];
+  let votingReady = false;
+  for (let i = 0; i < tiers.length; i += 1) {
+    try {
+      const { data, error } = await withTimeout(tiers[i](), QUERY_TIMEOUT_MS,
+        { data: null, error: { message: 'timeout' } });
+      if (error) continue;
+      ideas = mapRows(data).filter((idea) =>
+        PUBLIC_IDEA_STATUSES.includes(idea.status)
+        || (idea.status === 'new' && userId && idea.user_id === userId));
+      votingReady = i === 0;
+      break;
+    } catch { /* következő fokozat */ }
+  }
+  const myVotes = new Set<string>();
+  if (userId && votingReady) {
+    const { data, error } = await supabase.from('idea_votes')
+      .select('feedback_id').eq('user_id', userId);
+    if (!error) (data ?? []).forEach((row: { feedback_id: string }) => myVotes.add(row.feedback_id));
+    else votingReady = false;
+  }
+  return { ideas, myVotes, votingReady };
+}
+
+export async function toggleIdeaVote(ideaId: string): Promise<{ votes: number; voted: boolean }> {
+  const { data, error } = await supabase.rpc('toggle_idea_vote', { p_feedback_id: ideaId });
+  if (error) throw error;
+  const row = Array.isArray(data) ? data[0] : data;
+  return { votes: Number(row?.votes ?? 0), voted: Boolean(row?.voted) };
+}
