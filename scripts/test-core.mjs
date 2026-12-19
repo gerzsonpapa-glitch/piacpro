@@ -2400,4 +2400,14 @@ check('jogi szolgáltatók egy forrásból, pontosan', () => {
   assert.ok(!/value: '[^']*\[(KITÖLTENDŐ|MEGERŐSÍTENDŐ)/.test(legal), 'nincs kitöltendő jogi pont');
 });
 
+
+check('e-mail/push értesítés előkészítve', () => {
+  const mig = readFileSync(join(root, 'supabase/migrations/20261219120000_notification_triggers.sql'), 'utf8');
+  for (const need of ['notify_on_message_trg','notify_on_price_drop_trg','enqueue_notification_both',"'order'"]) assert.ok(mig.includes(need), need);
+  const sender = readFileSync(join(root, 'supabase/functions/notification-sender/index.ts'), 'utf8');
+  assert.ok(sender.includes('api.resend.com') && sender.includes('VAPID_PRIVATE_KEY'), 'Resend + VAPID küldő');
+  const push = readFileSync(join(root, 'src/lib/pushClient.ts'), 'utf8');
+  assert.ok(push.includes('VITE_VAPID_PUBLIC_KEY'), 'push kliens kulcs nélkül kikapcsolva');
+});
+
 console.log(`\n${passed} teszt rendben.`);
