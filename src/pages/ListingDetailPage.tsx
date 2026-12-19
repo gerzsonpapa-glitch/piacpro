@@ -683,22 +683,22 @@ export default function ListingDetailPage() {
         <div className="fixed inset-0 z-[130] bg-black/80 flex items-center justify-center p-3 sm:p-6"
           role="dialog" aria-modal="true" aria-label="Képnézegető"
           onClick={() => { setLightboxOpen(false); setZoom(1); }}>
-          <div className="relative flex w-full max-w-4xl h-[82dvh] sm:h-[86dvh] max-h-[56rem] flex-col overflow-hidden rounded-3xl bg-[#211d1a] shadow-2xl"
+          <div className="relative flex w-full max-w-4xl max-h-[94dvh] flex-col overflow-hidden rounded-3xl bg-[#211d1a] shadow-2xl"
             onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between gap-3 px-4 py-3 text-zinc-200">
-              <span className="text-sm font-medium" aria-live="polite">{lightboxIndex + 1} / {images.length}</span>
-              <button type="button" aria-label="Képnézegető bezárása" className="w-11 h-11 shrink-0 bg-white/10 rounded-full flex items-center justify-center text-zinc-200 hover:text-white hover:bg-white/20 active:scale-95 touch-manipulation transition"
+            <div className="flex items-center justify-between gap-3 px-4 py-3 text-white">
+              <span className="text-sm font-semibold" aria-live="polite">{lightboxIndex + 1} / {images.length}</span>
+              <button type="button" aria-label="Képnézegető bezárása" className="w-11 h-11 shrink-0 bg-white/15 rounded-full flex items-center justify-center text-white hover:bg-white/25 active:scale-95 touch-manipulation transition"
                 onClick={() => { setLightboxOpen(false); setZoom(1); }}>
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden touch-none"
+            <div className="relative w-full overflow-hidden touch-none"
               onWheel={lightboxWheel}
               onTouchStart={galleryTouchStart} onTouchMove={galleryTouchMove} onTouchEnd={(e) => galleryTouchEnd(e, true)}
               onDoubleClick={() => setZoom((z) => z > 1 ? 1 : 2)}>
               {images.map((src, i) => (
                 <img key={src} src={getOptimizedImageUrl(src,1920)} srcSet={getImageSrcSet(src,[960,1440,1920])} sizes="(max-width: 896px) 95vw, 896px" alt={listing?.title}
-                  className={`max-h-full max-w-full object-contain transition-opacity duration-300 ${i === lightboxIndex ? 'opacity-100 relative' : 'opacity-0 absolute inset-0 m-auto pointer-events-none'}`} style={i === lightboxIndex ? { transform: `scale(${zoom})` } : undefined} />
+                  className={`object-contain transition-opacity duration-300 ${i === lightboxIndex ? 'opacity-100 relative block w-full h-auto max-h-[calc(94dvh-8.5rem)]' : 'opacity-0 absolute inset-0 h-full w-full pointer-events-none'}`} style={i === lightboxIndex ? { transform: `scale(${zoom})` } : undefined} />
               ))}
               {images.length > 1 && (
                 <>
