@@ -131,7 +131,7 @@ interface FormState {
   name: string; tagline: string; description: string;
   businessType: BusinessType; location: string; county: string;
   contactPhone: string; contactEmail: string; website: string;
-  categories: string[]; isAvailableToday: boolean;
+  categories: string[]; isAvailableToday: boolean; serviceArea: string; availabilityNote: string;
   openingHours: Record<string,string>; services: BusinessService[]; references: BusinessReference[];
 }
 
@@ -139,7 +139,7 @@ const EMPTY_FORM: FormState = {
   name: '', tagline: '', description: '',
   businessType: 'shop', location: '', county: '',
   contactPhone: '', contactEmail: '', website: '',
-  categories: [], isAvailableToday: false,
+  categories: [], isAvailableToday: false, serviceArea: '', availabilityNote: '',
   openingHours: {}, services: [], references: [],
 };
 
@@ -194,6 +194,8 @@ export default function BusinessSetupPage() {
         website: biz.website || '',
         categories: biz.categories || [],
         isAvailableToday: biz.is_available_today || false,
+        serviceArea: biz.service_area || '',
+        availabilityNote: biz.availability_note || '',
         openingHours: (biz.opening_hours as Record<string,string>) || {},
         services: Array.isArray(biz.services) ? biz.services : [],
         references: Array.isArray(biz.reference_gallery) ? biz.reference_gallery : [],
@@ -248,6 +250,8 @@ export default function BusinessSetupPage() {
       website: form.website.trim() ? (/^https?:\/\//i.test(form.website.trim()) ? form.website.trim() : `https://${form.website.trim()}`) : '',
       categories: form.categories,
       is_available_today: form.isAvailableToday,
+      service_area: form.serviceArea.trim() || null,
+      availability_note: form.availabilityNote.trim() || null,
       opening_hours: form.openingHours,
       services: form.services.filter((s) => s.name.trim()).slice(0, 30),
       reference_gallery: form.references.filter((r) => r.title.trim()).slice(0, 24),
@@ -267,10 +271,19 @@ export default function BusinessSetupPage() {
     let bizId = myBusiness?.id;
 
     if (myBusiness) {
-      const { data: updatedBiz, error } = await supabase.from('local_businesses').update(payload).eq('id', myBusiness.id).eq('owner_id', user.id).select('id');
+      let { data: updatedBiz, error } = await supabase.from('local_businesses').update(payload).eq('id', myBusiness.id).eq('owner_id', user.id).select('id');
+      if (error && /service_area|availability_note|column|schema cache/i.test(error.message ?? '')) {
+        const fallback = { ...payload }; delete fallback.service_area; delete fallback.availability_note;
+        ({ data: updatedBiz, error } = await supabase.from('local_businesses').update(fallback).eq('id', myBusiness.id).eq('owner_id', user.id).select('id'));
+        if (!error) showToast('error', 'Kiszállási terület még nem menthető', 'A többi adat mentve, ez a mező adatbázis-frissítés után él.');
+      }
       if (error || !updatedBiz?.length) { showToast('error', 'Hiba', 'A mentés nem történt meg: a vállalkozás nem található vagy nem a tiéd.'); setSaving(false); return; }
     } else {
-      const { data: newBiz, error } = await supabase.from('local_businesses').insert(payload).select().single();
+      let { data: newBiz, error } = await supabase.from('local_businesses').insert(payload).select().single();
+      if (error && /service_area|availability_note|column|schema cache/i.test(error.message ?? '')) {
+        const fallback = { ...payload }; delete fallback.service_area; delete fallback.availability_note;
+        ({ data: newBiz, error } = await supabase.from('local_businesses').insert(fallback).select().single());
+      }
       if (error || !newBiz) { showToast('error', 'Hiba', 'Vállalkozás létrehozása sikertelen.'); setSaving(false); return; }
       bizId = newBiz.id;
       setMyBusiness(newBiz as LocalBusiness);
@@ -568,6 +581,12 @@ export default function BusinessSetupPage() {
                 placeholder="Város, utca (opcionális)"
                 className="w-full pl-10 pr-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
             </div>
+            <div>
+              <label className="block text-xs text-zinc-500 mb-1.5">Kiszállási terület</label>
+              <input type="text" value={form.serviceArea} onChange={(e) => setForm({ ...form, serviceArea: e.target.value })} maxLength={300}
+                placeholder="pl. Esztergom, Dorog, Kesztölc és 20 km körzet"
+                className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
+            </div>
           </div>
 
           {/* Contact */}
@@ -657,6 +676,12 @@ export default function BusinessSetupPage() {
                 <p className="text-xs text-zinc-600 mt-0.5">Jelzi, hogy ma nyitva vagy / elérhető vagy személyesen is</p>
               </div>
             </label>
+            <div className="mt-4">
+              <label className="block text-xs text-zinc-500 mb-1.5">Elérhetőség megjegyzés</label>
+              <input type="text" value={form.availabilityNote} onChange={(e) => setForm({ ...form, availabilityNote: e.target.value })} maxLength={300}
+                placeholder="pl. Ma 17 óráig elérhető, sürgős munkát is vállalok"
+                className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
+            </div>
           </div>
 
           <div className="flex gap-3">

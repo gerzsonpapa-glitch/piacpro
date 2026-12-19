@@ -600,6 +600,8 @@ export interface LocalBusiness {
   review_count: number;
   is_approved?: boolean;
   opening_hours?: Record<string,string>;
+  service_area?: string | null;
+  availability_note?: string | null;
   services?: BusinessService[];
   reference_gallery?: BusinessReference[];
   created_at: string;

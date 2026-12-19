@@ -3009,6 +3009,7 @@ check('admin hibarészlet: ki, pontos ok, teljes/maszkolt e-mail, chunk frissít
 
 console.log(`\n${passed} teszt rendben (admin hibarészlet csomaggal).`);
 
+
 const detailLib = await loadTs('src/lib/listingDetail.ts');
 check('részletező: lapozás, nagyítás, ártörténet, válaszidő, településszintű átvétel', () => {
   assert.equal(detailLib.swipeDirection(-80, 5), 'next');
@@ -3044,3 +3045,31 @@ check('részletező: lapozás, nagyítás, ártörténet, válaszidő, települ�
     assert.ok(sql.includes(need), need);
 });
 console.log(`\n${passed} teszt rendben (részletező csomaggal).`);
+
+check('vállalkozás árajánlat: mit/hol/mikor, szolgáltatás, fotóengedély, állapot, értesítés', () => {
+  const lib = readFileSync(join(root, 'src/lib/businessQuotes.ts'), 'utf8');
+  for (const need of ['validateBusinessQuote', 'create_business_quote_request',
+    'decide_business_quote_request', 'business_quote:', 'requestImagePermission',
+    'Pontos címet csak üzenetben', 'Válaszra vár', 'Megtekintve', 'Elfogadva'])
+    assert.ok(lib.includes(need), need);
+  const panel = readFileSync(join(root, 'src/components/business/BusinessQuotePanel.tsx'), 'utf8');
+  for (const need of ['Árajánlatot kérek', 'Milyen szolgáltatásra?', 'Mit kell elvégezni?',
+    'Hol?', 'Mikorra?', 'Fotót is szeretnék küldeni', 'egy engedély egy képre szól',
+    'Beérkezett árajánlatkérések', 'Kérés visszavonása', 'Kiszállási terület', 'Ma elérhető'])
+    assert.ok(panel.includes(need), need);
+  const profile = readFileSync(join(root, 'src/pages/BusinessProfilePage.tsx'), 'utf8');
+  assert.ok(profile.includes('BusinessQuoteModal') && profile.includes('BusinessQuoteList'));
+  assert.ok(profile.includes("select('service_area,availability_note')"), 'SQL előtt best-effort terület');
+  const setup = readFileSync(join(root, 'src/pages/BusinessSetupPage.tsx'), 'utf8');
+  assert.ok(setup.includes('Kiszállási terület') && setup.includes('Elérhetőség megjegyzés'));
+  assert.ok(setup.includes('delete fallback.service_area'), 'SQL előtt mentés nem törik');
+  const sql = readFileSync(join(root, 'supabase/migrations/20261219260000_business_quote_requests.sql'), 'utf8');
+  for (const need of ['business_quote_requests', 'service_area', 'availability_note',
+    'create_business_quote_request', 'decide_business_quote_request',
+    'message_image_requests', 'enqueue_notification_both', 'business-quote:',
+    'auth.uid() in (requester_id, owner_id)', 'business_quote_requests;'])
+    assert.ok(sql.includes(need), need);
+  assert.ok(!sql.includes('grant insert on public.business_quote_requests'), 'direkt írás nincs');
+  assert.ok(!sql.includes('grant update on public.business_quote_requests'), 'direkt állapotírás nincs');
+});
+console.log(`\n${passed} teszt rendben (vállalkozás árajánlat csomaggal).`);

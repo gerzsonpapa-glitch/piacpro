@@ -455,12 +455,12 @@ export async function enrichConversations<T extends Record<string, unknown>>(row
     fetchByIds('shop_products', 'id,name,images,price', rows.map((c) => c.shop_product_id as string | null)),
     fetchByIds('jobs', 'id,title,company', rows.map((c) => contextId(c, 'job:'))),
     fetchByIds('producers', 'id,name,location', rows.flatMap((c) => [contextId(c, 'producer:'), contextId(c, 'general:producer_contact:')])),
-    fetchByIds('local_businesses', 'id,name,location', rows.map((c) => contextId(c, 'general:business_contact:'))),
+    fetchByIds('local_businesses', 'id,name,location', rows.flatMap((c) => [contextId(c, 'general:business_contact:'), contextId(c, 'general:business_quote:')])),
   ]);
   return rows.map((c) => {
     const job = jobs.get(contextId(c, 'job:') ?? '');
     const producer = producers.get(contextId(c, 'producer:') ?? contextId(c, 'general:producer_contact:') ?? '');
-    const business = businesses.get(contextId(c, 'general:business_contact:') ?? '');
+    const business = businesses.get(contextId(c, 'general:business_contact:') ?? contextId(c, 'general:business_quote:') ?? '');
     const contextTitle = job
       ? [job.title, job.company].filter(Boolean).join(' – ')
       : producer ? String(producer.name ?? '')

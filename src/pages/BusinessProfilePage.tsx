@@ -20,6 +20,7 @@ import ShareButton from '../components/ShareButton';
 import FollowButton from '../components/profile/FollowButton';
 import { IMAGE_ACCEPT, imageExtension, validateImageFiles } from '../lib/uploadValidation';
 import { openConversationWithMessage } from '../lib/conversations';
+import { BusinessQuoteList, BusinessQuoteModal } from '../components/business/BusinessQuotePanel';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -359,6 +360,8 @@ export default function BusinessProfilePage({ id }: { id: string }) {
   const [loadError, setLoadError] = useState(false);
   const [itemsError, setItemsError] = useState(false);
   const [showContact, setShowContact] = useState(false);
+  const [showQuote, setShowQuote] = useState(false);
+  const [quoteRefresh, setQuoteRefresh] = useState(0);
   const [coverErr, setCoverErr] = useState(false);
   const [editingItem, setEditingItem] = useState<LocalBusinessItem | null | 'new'>(null);
   const [deletingItemId, setDeletingItemId] = useState<string | null>(null);
@@ -391,6 +394,11 @@ export default function BusinessProfilePage({ id }: { id: string }) {
     setLoadError(Boolean(result.error));
     if (data) {
       setBusiness(data);
+      // Kiszállási terület/elérhetőség SQL előtt hiányozhat: külön, best-effort.
+      void supabase.from('local_businesses').select('service_area,availability_note').eq('id', data.id).maybeSingle()
+        .then(({ data: extra }) => {
+          if (extra) setBusiness((prev) => prev && prev.id === data.id ? { ...prev, ...(extra as object) } : prev);
+        });
       await Promise.all([fetchItems(data.id), fetchReviews(data.id)]);
     }
     } catch {
@@ -659,6 +667,10 @@ export default function BusinessProfilePage({ id }: { id: string }) {
             {business.location && (
               <span className="flex items-center gap-1.5"><MapPin className="w-4 h-4 text-zinc-600" />{business.location}</span>
             )}
+            {business.service_area && (
+              <span className="flex items-center gap-1.5"><MapPin className="w-4 h-4 text-zinc-600" />Kiszállási terület: {business.service_area}</span>
+            )}
+            {business.availability_note && <span>{business.availability_note}</span>}
             {business.avg_rating != null && business.avg_rating > 0 && (
               <span className="flex items-center gap-1.5 text-[#8a5a00]">
                 <Star className="w-4 h-4 fill-amber-400" />
@@ -695,9 +707,17 @@ export default function BusinessProfilePage({ id }: { id: string }) {
             {!isOwner && !user && (
               <button
                 onClick={() => navigate(`/login?next=${encodeURIComponent(window.location.pathname)}`)}
-                className="flex items-center gap-2 glass-pill-active text-white px-4 py-2 rounded-xl text-sm font-medium hover:scale-[1.02] transition-all"
+                className="flex min-h-[44px] items-center gap-2 glass-pill-active text-white px-4 py-2 rounded-xl text-sm font-medium hover:scale-[1.02] transition-all"
               >
-                <MessageCircle className="w-4 h-4" />Bejelentkezés üzenethez
+                <MessageCircle className="w-4 h-4" />Árajánlatot kérek
+              </button>
+            )}
+            {!isOwner && user && (
+              <button
+                onClick={() => setShowQuote(true)}
+                className="flex min-h-[44px] items-center gap-2 glass-pill-active text-white px-4 py-2 rounded-xl text-sm font-bold hover:scale-[1.02] transition-all"
+              >
+                <MessageCircle className="w-4 h-4" />Árajánlatot kérek
               </button>
             )}
             {!isOwner && user && (
@@ -741,6 +761,8 @@ export default function BusinessProfilePage({ id }: { id: string }) {
           </div>
         </section>
       )}
+
+      <BusinessQuoteList business={business} userId={user?.id ?? null} refreshKey={quoteRefresh} showToast={showToast} navigate={navigate} />
 
       {(business.reference_gallery?.length ?? 0) > 0 && (
         <section className="space-y-3">
@@ -852,6 +874,10 @@ export default function BusinessProfilePage({ id }: { id: string }) {
 
       {/* Modals */}
       {showContact && business && <ContactModal business={business} onClose={() => setShowContact(false)} />}
+      {showQuote && business && user && !isOwner && (
+        <BusinessQuoteModal business={business} userId={user.id} onClose={() => setShowQuote(false)}
+          onSent={() => setQuoteRefresh((v) => v + 1)} showToast={showToast} navigate={navigate} />
+      )}
 
       {editingItem !== null && (
         <ItemModal
