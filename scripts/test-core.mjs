@@ -2258,4 +2258,16 @@ check('éjszakai kör: first-load blokk/rendelés és lint-hibák', () => {
   assert.ok(!admin.includes('Lightbulb') && !admin.includes('useConfirm'), 'nincs használatlan import');
 });
 
+check('AI keret rang szerint, 90 napos szabály nélkül', () => {
+  const quota = readFileSync(join(root, 'src/lib/aiQuota.ts'), 'utf8');
+  assert.ok(quota.includes('AI_WEEKLY_QUOTA') && quota.includes('1: 0, 2: 1, 3: 10, 4: 30, 5: 30'), 'heti keretek rangonként');
+  const create = readFileSync(join(root, 'src/pages/CreateListingPage.tsx'), 'utf8');
+  assert.ok(!create.includes('AI_MIN_DAYS'), 'nincs 90 napos szabály a feladásnál');
+  assert.ok(create.includes('aiQuotaForProfile') && create.includes('Maradék') && create.includes('ai_usage'), 'rang, keret és maradék látszik');
+  const fn = readFileSync(join(root, 'supabase/functions/ai-listing-assistant/index.ts'), 'utf8');
+  assert.ok(fn.includes('ai_usage') && fn.includes('AI_WEEKLY_QUOTA') && !fn.includes('requireUser(req, 90)'), 'szerveroldali kikényszerítés tartós számlálással');
+  const how = readFileSync(join(root, 'src/pages/HowItWorksPage.tsx'), 'utf8');
+  assert.ok(how.includes('heti 1') && how.includes('heti 10') && how.includes('heti 30') && !how.includes('90 napos'), 'útmutatóban szerepel a keret');
+});
+
 console.log(`\n${passed} teszt rendben.`);

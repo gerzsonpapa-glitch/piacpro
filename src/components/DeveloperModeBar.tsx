@@ -254,7 +254,7 @@ export default function DeveloperModeBar() {
     { label: 'Vercel', value: 'Frontend tárhely — GitHub main push = élesítés', note: 'Állapot és env (VITE_SUPABASE_URL / ANON_KEY) a dashboardon; érték itt nem jelenik meg', Icon: Server, href: 'https://vercel.com/dashboard' },
     { label: 'Supabase', value: 'Postgres, bejelentkezés, képtárhely, Edge Functionök', note: 'Migráció és AI-újratelepítés csak jóváhagyással fut', Icon: Database, href: 'https://supabase.com/dashboard' },
     { label: 'GitHub', value: 'gerzsonpapa-glitch/piacpro', note: 'Push csak jóváhagyott csomagban', Icon: Github, href: 'https://github.com/gerzsonpapa-glitch/piacpro' },
-    { label: 'AI hirdetéssegítő', value: 'ai-listing-assistant Edge Function', note: '90 napos fiók vagy külön AI-jog; csak hirdetésfeladásnál érhető el', Icon: Sparkles, internalPath: '/create?mode=ai' },
+    { label: 'AI hirdetéssegítő', value: 'ai-listing-assistant Edge Function', note: 'rangtól függő heti keret; csak hirdetésfeladásnál érhető el', Icon: Sparkles, internalPath: '/create?mode=ai' },
     { label: 'SEO fájlok', value: 'sitemap.xml + robots.txt', note: 'Rejtett modul nem szerepelhet bennük ígéretként', Icon: Search, href: 'https://piacpro.hu/sitemap.xml' },
   ];
 

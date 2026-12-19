@@ -5,7 +5,7 @@ import { PRIMARY_WORLD_ZONES, SECONDARY_WORLD_ZONES } from '../../lib/worldZones
 
 const EXTRA_LINKS = [
   { label: 'Keresés mindenhol', path: '/search', icon: Compass, color: '#35a37c', desc: 'Hirdetés, állás, termelő' },
-  { label: 'Hirdetés AI', path: '/create?mode=ai', icon: PenLine, color: '#0e6b4f', desc: 'PiacAI hirdetés (90 nap)' },
+  { label: 'Hirdetés AI', path: '/create?mode=ai', icon: PenLine, color: '#0e6b4f', desc: 'PiacAI hirdetés (rangtól)' },
   { label: 'Üzenetek', path: '/messages', icon: MessageCircle, color: '#35a37c', desc: 'Chat és kapcsolat' },
   { label: 'Kedvencek', path: '/favorites', icon: Heart, color: '#9b2226', desc: 'Mentett hirdetések' },
 ];

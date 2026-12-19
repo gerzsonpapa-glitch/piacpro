@@ -25,7 +25,7 @@ const FEATURES = [
       'Keresés szűrőkkel: kategória, hely, ár, állapot',
       'Kedvencek lista — mentsd el a neked tetsző hirdetéseket',
       'Hirdetés frissítése naponta egyszer, hogy újra előrébb kerüljön',
-      'AI-hirdetésgenerálás: kép + rövid leírás alapján kitölti a mezőket (legalább 90 napos fiók vagy admin által adott AI-jog kell hozzá)',
+      'AI-hirdetésgenerálás: kép + rövid leírás alapján kitölti a mezőket (rangtól függő heti kerettel: Megbízható heti 1, Profi heti 10, Kiemelt/Partner heti 30)',
     ],
   },
   {
@@ -92,7 +92,7 @@ const GUIDE_SECTIONS = [
   },
   {
     title: 'Mikor érhető el az AI hirdetéssegítő?',
-    content: 'Az AI hirdetéssegítő legalább 90 napos fiókkal, vagy admin által adott AI-joggal érhető el. Kép és rövid leírás alapján javaslatot ad a címre, leírásra, kategóriára és árra; közzététel előtt mindent átnézhetsz és javíthatsz.',
+    content: 'Az AI hirdetéssegítő rangtól függő heti kerettel érhető el: Újonc ranggal még nem, Megbízható eladóként heti 1, Profi eladóként heti 10, Kiemelt eladóként és PiacPro Partnerként heti 30 alkalommal, adminnak és tulajdonosnak korlátlanul. Kép és rövid leírás alapján javaslatot ad a címre, leírásra, kategóriára és árra; közzététel előtt mindent átnézhetsz és javíthatsz.',
   },
   {
     title: 'Hogyan leszek Termelő?',
@@ -221,12 +221,12 @@ export default function Footer() {
                 <h3 className="font-semibold text-[#211d1a] text-sm mb-1">AI-hirdetésasszisztens</h3>
                 <p className="text-[#6b5f52] text-xs leading-relaxed">
                   Tölts fel képeket vagy írj pár szót a termékről — az AI automatikusan megírja a hirdetés szövegét, becsüli az árat és ajánl kategóriát.
-                  Legalább <span className="text-[#7a1f2b] font-medium">90 napos fiókkal</span> vagy admin által adott AI-joggal érhető el.
+                  Rangtól függő <span className="text-[#7a1f2b] font-medium">heti kerettel</span> érhető el (Megbízható: heti 1, Profi: heti 10, Kiemelt/Partner: heti 30).
                 </p>
               </div>
               <div className="flex-shrink-0 flex items-center gap-1.5 px-3 py-1.5 bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 rounded-xl">
                 <Lock aria-hidden="true" className="w-3.5 h-3.5 text-[#7a1f2b]" />
-                <span className="text-[#7a1f2b] text-xs font-medium">90 nap+</span>
+                <span className="text-[#7a1f2b] text-xs font-medium">Rangtól</span>
               </div>
             </div>
 

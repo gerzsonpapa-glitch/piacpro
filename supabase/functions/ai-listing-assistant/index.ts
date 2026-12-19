@@ -32,7 +32,22 @@ function originAllowed(req: Request) {
   return !origin || ALLOWED_ORIGINS.has(origin);
 }
 const hits = new Map<string, number[]>();
-async function requireUser(req: Request, minAccountDays: number): Promise<{ ok: boolean; status: number; error?: string }> {
+// AI heti keret rang szerint (2026-12-19): Újonc 0, Megbízható 1, Profi 10,
+// Kiemelt/Partner 30, admin/tulajdonos korlátlan. 90 napos szabály megszűnt.
+const AI_WEEKLY_QUOTA: Record<number, number> = { 1: 0, 2: 1, 3: 10, 4: 30, 5: 30 };
+const RANK_TITLES: Record<number, string> = { 1: "Újonc", 2: "Megbízható eladó", 3: "Profi eladó", 4: "Kiemelt eladó", 5: "PiacPro Partner" };
+function deriveRankLevel(p: { total_sales?: number; total_reviews?: number; positive_ratio?: number }): number {
+  const sales = Math.max(0, Math.floor(Number(p.total_sales ?? 0)));
+  const reviews = Math.max(0, Math.floor(Number(p.total_reviews ?? 0)));
+  const positive = Math.min(100, Math.max(0, Number(p.positive_ratio ?? 0)));
+  if (sales >= 50 && positive >= 90) return 5;
+  if (sales >= 50) return 4;
+  if (sales >= 25) return 3;
+  if (sales >= 5 && reviews >= 5) return 2;
+  return 1;
+}
+interface AiGate { ok: boolean; status: number; error?: string; userId?: string; usageId?: string; quota?: number | null; used?: number; rankTitle?: string }
+async function requireUser(req: Request): Promise<AiGate> {
   const auth = req.headers.get("Authorization") ?? "";
   if (!auth.startsWith("Bearer ") || auth.length < 40) return { ok: false, status: 401, error: "Bejelentkezés szükséges az AI használatához." };
   const url = Deno.env.get("SUPABASE_URL");
@@ -41,23 +56,51 @@ async function requireUser(req: Request, minAccountDays: number): Promise<{ ok: 
   if (!url || !anon || !service) return { ok: false, status: 500, error: "Az AI szolgáltatás jelenleg nem elérhető." };
   const res = await fetch(`${url}/auth/v1/user`, { headers: { Authorization: auth, Apikey: anon } });
   if (!res.ok) return { ok: false, status: 401, error: "Bejelentkezés szükséges az AI használatához." };
-  const user = await res.json().catch(() => null) as { id?: string; created_at?: string } | null;
+  const user = await res.json().catch(() => null) as { id?: string } | null;
   if (!user?.id) return { ok: false, status: 401, error: "Bejelentkezés szükséges az AI használatához." };
   const now = Date.now();
   const recent = (hits.get(user.id) ?? []).filter((t) => now - t < 60_000);
   if (recent.length >= 20) return { ok: false, status: 429, error: "Túl sok AI-kérés. Várj egy percet, majd próbáld újra." };
   recent.push(now); hits.set(user.id, recent);
-  const profRes = await fetch(`${url}/rest/v1/profiles?id=eq.${encodeURIComponent(user.id)}&select=is_banned,is_admin,is_super_admin,ai_access`, {
-    headers: { Authorization: `Bearer ${service}`, Apikey: service },
-  });
+  const svc = { Authorization: `Bearer ${service}`, Apikey: service };
+  const profRes = await fetch(`${url}/rest/v1/profiles?id=eq.${encodeURIComponent(user.id)}&select=is_banned,is_admin,is_super_admin,role,total_sales,total_reviews,positive_ratio`, { headers: svc });
   const rows = profRes.ok ? await profRes.json().catch(() => []) : [];
   const profile = Array.isArray(rows) ? rows[0] : null;
   if (!profile || profile.is_banned) return { ok: false, status: 403, error: "Ehhez a fiókhoz az AI nem érhető el." };
-  const ageDays = user.created_at ? (now - Date.parse(user.created_at)) / 86_400_000 : 0;
-  if (!(profile.ai_access || profile.is_admin || profile.is_super_admin || ageDays >= minAccountDays)) {
-    return { ok: false, status: 403, error: "Az AI használatához jogosultság vagy régebbi fiók szükséges." };
+  const rankLevel = deriveRankLevel(profile);
+  const rankTitle = RANK_TITLES[rankLevel];
+  const unlimited = profile.role === "owner" || profile.role === "admin" || profile.is_admin || profile.is_super_admin;
+  if (unlimited) return { ok: true, status: 200, userId: user.id, quota: null, used: 0, rankTitle };
+  const quota = AI_WEEKLY_QUOTA[rankLevel] ?? 0;
+  if (quota <= 0) {
+    return { ok: false, status: 403, quota, used: 0, rankTitle, error: `Az AI kitöltés ${rankTitle} ranggal még nem érhető el. Megbízható eladó rangtól (5 sikeres eladás és 5 értékelés) heti 1, Profi eladótól heti 10 alkalommal használható.` };
   }
-  return { ok: true, status: 200 };
+  const since = new Date(now - 7 * 86_400_000).toISOString();
+  const countRes = await fetch(`${url}/rest/v1/ai_usage?user_id=eq.${encodeURIComponent(user.id)}&created_at=gte.${encodeURIComponent(since)}&select=id`, { headers: { ...svc, Prefer: "count=exact" } });
+  if (!countRes.ok) return { ok: false, status: 503, error: "Az AI keret ellenőrzése most nem sikerült. Próbáld újra később." };
+  const usedRows = await countRes.json().catch(() => []);
+  const used = Array.isArray(usedRows) ? usedRows.length : 0;
+  if (used >= quota) {
+    return { ok: false, status: 429, quota, used, rankTitle, error: `Elfogytott a heti AI kereted (${rankTitle}: heti ${quota}). A keret gördülő 7 nap alatt töltődik vissza; magasabb ranggal nagyobb keret jár.` };
+  }
+  const insRes = await fetch(`${url}/rest/v1/ai_usage`, {
+    method: "POST",
+    headers: { ...svc, "Content-Type": "application/json", Prefer: "return=representation" },
+    body: JSON.stringify({ user_id: user.id }),
+  });
+  if (!insRes.ok) return { ok: false, status: 503, error: "Az AI keret rögzítése most nem sikerült. Próbáld újra később." };
+  const insRows = await insRes.json().catch(() => []);
+  const usageId = Array.isArray(insRows) ? insRows[0]?.id : undefined;
+  return { ok: true, status: 200, userId: user.id, usageId, quota, used: used + 1, rankTitle };
+}
+async function refundUsage(usageId?: string) {
+  if (!usageId) return;
+  const url = Deno.env.get("SUPABASE_URL");
+  const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url || !service) return;
+  await fetch(`${url}/rest/v1/ai_usage?id=eq.${encodeURIComponent(usageId)}`, {
+    method: "DELETE", headers: { Authorization: `Bearer ${service}`, Apikey: service },
+  }).catch(() => null);
 }
 
 Deno.serve(async (req: Request) => {
@@ -71,7 +114,7 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
-    const authCheck = await requireUser(req, 90);
+    const authCheck = await requireUser(req);
     if (!authCheck.ok) {
       return new Response(JSON.stringify({ error: authCheck.error }), { status: authCheck.status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
@@ -178,6 +221,7 @@ Válaszolj KIZÁRÓLAG valid JSON-ban, így:
     });
 
     if (!openAIResponse.ok) {
+      await refundUsage(authCheck.usageId);
       const errText = await openAIResponse.text();
       console.error("OpenAI error:", errText);
       let errDetail = "Az AI generálás sikertelen volt. Próbáld újra!";
@@ -201,6 +245,7 @@ Válaszolj KIZÁRÓLAG valid JSON-ban, így:
     try {
       result = JSON.parse(rawContent);
     } catch {
+      await refundUsage(authCheck.usageId);
       return new Response(
         JSON.stringify({ error: "Érvénytelen AI válasz. Próbáld újra!" }),
         { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -220,7 +265,7 @@ Válaszolj KIZÁRÓLAG valid JSON-ban, így:
       scamRisk: ["low", "medium", "high"].includes(result.scamRisk ?? "") ? result.scamRisk : undefined,
       scamReasons: Array.isArray(result.scamReasons) ? result.scamReasons.filter((x) => typeof x === "string").slice(0, 8).map((x) => x.slice(0, 200)) : undefined,
     };
-    return new Response(JSON.stringify({ data: clean }), {
+    return new Response(JSON.stringify({ data: clean, aiQuota: { rankTitle: authCheck.rankTitle, quota: authCheck.quota ?? null, used: authCheck.used ?? 0, remaining: authCheck.quota == null ? null : Math.max(0, authCheck.quota - (authCheck.used ?? 0)) } }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
 

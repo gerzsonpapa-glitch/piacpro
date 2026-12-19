@@ -1410,7 +1410,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                 <div className="glass rounded-2xl p-5 border border-[#7a1f2b]/10">
                   <SectionTitle>AI-hirdetéssegítő hozzáférés ({users.filter((u) => u.ai_access).length})</SectionTitle>
                   {users.filter((u) => u.ai_access).length === 0 ? (
-                    <p className="text-[#6b5f52] text-sm">Külön AI-jogot még senki nem kapott. A 90 napos fiókok jogosultsága ettől független lehet.</p>
+                    <p className="text-[#6b5f52] text-sm">Az AI kitöltés rangtól függő heti kerettel jár (Megbízható heti 1, Profi heti 10, Kiemelt/Partner heti 30, admin/tulajdonos korlátlan).</p>
                   ) : (
                     <div className="flex flex-wrap gap-2">
                       {users.filter((u) => u.ai_access).map((u) => (

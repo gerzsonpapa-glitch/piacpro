@@ -16,7 +16,7 @@ const FAQ = [
   },
   {
     q: 'Hogyan adok fel hirdetést?',
-    a: 'Bejelentkezés után a „Hirdetés feladása” gombbal. Legalább 90 napos fiókkal vagy admin által adott AI-joggal fotó és rövid leírás alapján AI-segítség is kérhető a mezők kitöltéséhez — közzététel előtt mindent átnézhetsz és javíthatsz.',
+    a: 'Bejelentkezés után a „Hirdetés feladása” gombbal. Fotó és rövid leírás alapján AI-segítség is kérhető a mezők kitöltéséhez, rangtól függő heti kerettel: Újonc ranggal még nem, Megbízható eladóként (5 sikeres eladás és 5 értékelés) heti 1, Profi eladóként heti 10, Kiemelt eladóként és PiacPro Partnerként heti 30 alkalommal; adminnak és tulajdonosnak korlátlan — közzététel előtt mindent átnézhetsz és javíthatsz.',
     icon: ShoppingBag,
   },
   {

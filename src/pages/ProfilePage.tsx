@@ -8,6 +8,7 @@ import type { Profile, Listing, SellerBadge, ListingRating } from '../lib/types'
 import ListingCard from '../components/ListingCard';
 import { formatRelativeTime, HUNGARIAN_COUNTIES, getOnlineStatus, getOnlineLabel } from '../lib/utils';
 import { resolveRank, nextRankHint } from '../lib/rank';
+import { aiQuotaForProfile, aiQuotaTableText } from '../lib/aiQuota';
 import { PUBLIC_PROFILE_COLUMNS } from '../lib/profileColumns';
 import { runResilient, withTimeout, QUERY_TIMEOUT_MS } from '../lib/resilientQuery';
 import {
@@ -1111,6 +1112,16 @@ export default function ProfilePage() {
                     <div className="h-full rounded-full bg-[#7a1f2b]" style={{ width: `${rank.level * 20}%` }} />
                   </div>
                   <p className="mt-2 text-xs text-[#6b5f52]">{rankHint ?? 'Elérted a legmagasabb rangot. Köszönjük, hogy a közösség megbízható tagja vagy!'}</p>
+                  {isOwnProfile && (
+                    <p className="mt-2 text-xs text-[#6b5f52]">
+                      AI hirdetéskitöltés: {aiQuotaForProfile(profile).unlimited
+                        ? 'korlátlan (admin/tulajdonos)'
+                        : aiQuotaForProfile(profile).eligible
+                          ? `heti ${aiQuotaForProfile(profile).quota} alkalom a rangoddal`
+                          : 'Újonc ranggal még nem érhető el, Megbízható eladó rangtól heti 1 alkalom jár'}.
+                      {' '}{aiQuotaTableText()}
+                    </p>
+                  )}
                 </div>
                 {/* A régi seller-badge szándékosan nem jelenik meg: a rang az egyetlen jelvény. */}
               </>

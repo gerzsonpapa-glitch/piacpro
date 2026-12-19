@@ -10,7 +10,7 @@ import { HUNGARIAN_COUNTIES } from '../lib/utils';
 import {
   Upload, X, MapPin, Tag, FileText, ImagePlus, Phone, Mail,
   Truck, Package, Handshake, Video, Play, Shield,
-  Image as Gift, Sparkles, Lock, Clock
+  Image as Gift, Sparkles, Lock
 } from 'lucide-react';
 import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
 import { markChecklistItem } from '../lib/userOnboarding';
@@ -23,6 +23,8 @@ import { IMAGE_ACCEPT, imageExtension, validateImageFiles, validateVideoFile, vi
 import { listingRequirements, missingListingRequirements } from '../lib/listingRequirements';
 import { assessListingRisk, type ListingRisk } from '../lib/listingRisk';
 import { canModerate } from '../lib/roles';
+import { aiQuotaForProfile, aiQuotaTableText } from '../lib/aiQuota';
+import { nextRankHint } from '../lib/rank';
 
 const DELIVERY_OPTIONS = [
   {
@@ -56,12 +58,6 @@ const conditions = [
   { value: 'poor', label: 'Rossz', desc: 'Javításra szorul' },
 ];
 
-const AI_MIN_DAYS = 90;
-
-function getAccountAgeDays(createdAt: string): number {
-  return Math.floor((Date.now() - new Date(createdAt).getTime()) / (1000 * 60 * 60 * 24));
-}
-
 type Mode = 'manual' | 'ai';
 
 export default function CreateListingPage() {
@@ -81,9 +77,18 @@ export default function CreateListingPage() {
     if (isCommunityType(typeParam)) setListingType(typeParam);
   }, [search]);
 
-  const accountAgeDays = user?.created_at ? getAccountAgeDays(user.created_at) : 0;
-  const aiEligible = (profile?.ai_access === true) || accountAgeDays >= AI_MIN_DAYS;
-  const aiDaysLeft = Math.max(0, AI_MIN_DAYS - accountAgeDays);
+  const aiQuota = aiQuotaForProfile(profile);
+  const aiEligible = aiQuota.eligible;
+  const [aiUsedWeek, setAiUsedWeek] = useState<number | null>(null);
+  useEffect(() => {
+    if (!user || aiQuota.unlimited) { setAiUsedWeek(null); return; }
+    let cancelled = false;
+    const since = new Date(Date.now() - 7 * 86400000).toISOString();
+    supabase.from('ai_usage').select('id', { count: 'exact', head: true })
+      .eq('user_id', user.id).gte('created_at', since)
+      .then(({ count, error }) => { if (!cancelled) setAiUsedWeek(error ? null : (count ?? 0)); });
+    return () => { cancelled = true; };
+  }, [user, aiQuota.unlimited]);
 
   // --- Form fields ---
   const [title, setTitle] = useState('');
@@ -295,6 +300,7 @@ export default function CreateListingPage() {
       const settlementHint = ['Kesztölc','Esztergom','Dorog','Budapest'].find((n) => hint.includes(n.toLowerCase()));
       if (settlementHint && !locationCity.trim()) { setLocationCity(settlementHint); if (!locationCounty) setLocationCounty(settlementHint === 'Budapest' ? 'Budapest' : 'Komárom-Esztergom'); }
       setAiDone(true);
+      setAiUsedWeek((v) => (v == null ? v : v + 1));
       showToast('success', 'Kész, kitöltöttem a hirdetést', 'Nézd át a címet, leírást és árat, javítsd, ha kell, utána közzéteheted.');
     } catch {
       setAiError('Hálózati hiba történt a generálás közben. Ellenőrizd a netet, és próbáld újra.');
@@ -456,17 +462,16 @@ export default function CreateListingPage() {
             <Lock className="w-6 h-6 text-[#7a1f2b]" />
           </div>
           <div>
-            <p className="text-zinc-100 font-semibold text-sm">Az AI-asszisztens még zárolt</p>
-            <p className="text-zinc-500 text-xs mt-1">90 napos fiókkortól vagy külön AI-engedéllyel érhető el</p>
+            <p className="text-zinc-100 font-semibold text-sm">Az AI kitöltés a rangoddal még nem érhető el</p>
+            <p className="text-zinc-500 text-xs mt-1">
+              Jelenlegi rangod: <strong>{aiQuota.rank.title}</strong>. Az AI kitöltés Megbízható eladó
+              rangtól jár (5 sikeres eladás és 5 értékelés), heti 1 alkalommal.
+            </p>
           </div>
-          <div className="flex items-center justify-center gap-2 px-4 py-3 bg-[#f7f1e7] border border-[#e3d5bd] rounded-xl">
-            <Clock className="w-4 h-4 text-[#7a1f2b] flex-shrink-0" />
-            <span className="text-[#5c554d] font-semibold text-sm">{aiDaysLeft} nap</span>
-            <span className="text-zinc-500 text-sm">van hátra a feloldásig</span>
+          <div className="px-4 py-3 bg-[#f7f1e7] border border-[#e3d5bd] rounded-xl text-sm" style={{ color: '#5c554d' }}>
+            {nextRankHint(profile) ?? 'Gyűjts sikeres eladásokat és értékeléseket a következő ranghoz.'}
           </div>
-          <p className="text-zinc-600 text-xs">
-            Regisztrációtól számítva: {accountAgeDays} / {AI_MIN_DAYS} nap
-          </p>
+          <p className="text-zinc-600 text-xs">{aiQuotaTableText()}</p>
         </div>
       )}
 
@@ -482,6 +487,14 @@ export default function CreateListingPage() {
               1. Tölts fel lent legalább egy képet a termékről. 2. Írj ide röviden róla pár szót.
               3. Nyomd meg a gombot — a címet, leírást, kategóriát és javasolt árat kitöltöm helyetted.
               Utána átnézheted és javíthatod, semmi nem megy ki magától.
+            </p>
+            <p className="text-sm px-4 py-3 rounded-xl" style={{ background: '#f7f1e7', border: '1px solid #e3d5bd', color: '#5c554d' }}>
+              {aiQuota.unlimited
+                ? <>Rangod: <strong>{aiQuota.rank.title}</strong> · AI kereted: <strong>korlátlan</strong> (admin/tulajdonos).</>
+                : <>Rangod: <strong>{aiQuota.rank.title}</strong> · Heti AI kereted: <strong>{aiQuota.quota}</strong>
+                    {aiUsedWeek != null && <> · Felhasználva az elmúlt 7 napban: <strong>{aiUsedWeek}</strong> · Maradék: <strong>{Math.max(0, (aiQuota.quota ?? 0) - aiUsedWeek)}</strong></>}
+                  </>}
+              <span className="block text-xs mt-1">{aiQuotaTableText()}</span>
             </p>
           </div>
           <textarea
