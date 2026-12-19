@@ -316,6 +316,33 @@ export default function AuctionsPage() {
     }
     if (seq !== requestSeq.current) return; // elavult válasz
     if (error) {
+      // Áthidalás csak lekérdezési hibánál (pl. auctions RLS): üres
+      // joinos eredmény valóban üres lista, különben a számláló és a
+      // lista szétcsúszna (árva aukció rejtett hirdetéssel).
+      if (!append) {
+        try {
+          const fallback = await runResilient((s, _core, minimal) => {
+            let q = supabase.from('listings').select(s, { count: 'exact' })
+              .eq('listing_type', 'auction');
+            q = forTab === 'active' ? q.eq('status', 'active') : q.or(publicListingOrFilter()).in('status', ['sold', 'ended']);
+            const searchFilter = ilikeOrFilter(['title', 'location', 'description'], term);
+            if (searchFilter) q = q.or(searchFilter);
+            return q.order(minimal ? 'id' : 'created_at', { ascending: false }).range(from, to);
+          }, `${PUBLIC_LISTING_COLUMNS}, seller:profiles(${PUBLIC_PROFILE_COLUMNS})`,
+            `${CORE_LISTING_COLUMNS}, seller:profiles(${CORE_PROFILE_COLUMNS})`,
+            MINIMAL_LISTING_COLUMNS);
+          if (seq !== requestSeq.current) return;
+          if (!fallback.error && fallback.data) {
+            const rows = (fallback.data as unknown as Listing[]).map((l) => auctionFromListing(l));
+            setLoadError(false);
+            setTotalCount(fallback.count ?? rows.length);
+            setFetchedCount(offset + rows.length);
+            setAuctions(rows);
+            setLoading(false); setLoadingMore(false);
+            return;
+          }
+        } catch { /* hibajelzés következik */ }
+      }
       if (append) setLoadMoreError(true);
       else { setLoadError(true); setAuctions([]); setTotalCount(0); setFetchedCount(0); }
       setLoading(false); setLoadingMore(false);
@@ -340,29 +367,7 @@ export default function AuctionsPage() {
     }
     let rows = (rawRows as (Record<string, unknown> & { listing: Listing })[]).map(toListing);
     if (forTab === 'ended') rows = rows.filter((l) => !l.auction || isRecentlyClosedAuction(l.auction));
-    let total = count;
-    if (rows.length === 0) {
-      // Áthidalás: ha az auctions tábla a kliensnek nem olvasható
-      // (hiányzó SELECT policy — adminban látszik, nyilvánosan 0),
-      // a nyilvános aukciós hirdetésekből töltjük a listát. A licit
-      // részletei ilyenkor a részletezőben sem hamisítódnak.
-      try {
-        const fallback = await runResilient((s, _core, minimal) => {
-          let q = supabase.from('listings').select(s, { count: 'exact' })
-            .eq('listing_type', 'auction');
-          q = forTab === 'active' ? q.eq('status', 'active') : q.or(publicListingOrFilter()).in('status', ['sold', 'ended']);
-          const searchFilter = ilikeOrFilter(['title', 'location', 'description'], term);
-          if (searchFilter) q = q.or(searchFilter);
-          return q.order(minimal ? 'id' : 'created_at', { ascending: false }).range(from, to);
-        }, `${PUBLIC_LISTING_COLUMNS}, seller:profiles(${PUBLIC_PROFILE_COLUMNS})`,
-          `${CORE_LISTING_COLUMNS}, seller:profiles(${CORE_PROFILE_COLUMNS})`,
-          MINIMAL_LISTING_COLUMNS);
-        if (!fallback.error && fallback.data) {
-          rows = (fallback.data as unknown as Listing[]).map((l) => auctionFromListing(l));
-          total = fallback.count ?? rows.length;
-        }
-      } catch { /* marad az üres lista, hibajelzés nélkül */ }
-    }
+    const total = count;
     if (seq !== requestSeq.current) return;
     setLoadError(false);
     setTotalCount(total ?? (append ? offset + rows.length : rows.length));
@@ -379,7 +384,9 @@ export default function AuctionsPage() {
     // hibájánál egyszerű status-számlálásra esünk vissza, végső esetben
     // 0-val zárunk (a lista hibája külön látszik).
     const countFor = async (forTab: 'active' | 'ended'): Promise<number> => {
-      let auctionsCount = 0;
+      // A számláló ugyanazt a joinos szűrést használja, mint a lista:
+      // árva aukció (törölt/rejtett hirdetés) nem számolódik bele,
+      // különben a szám és a látható lista szétcsúszik.
       try {
         const joined = await tabFilter(
           supabase.from('auctions')
@@ -387,21 +394,10 @@ export default function AuctionsPage() {
             .neq('listing.status', 'deleted'),
           forTab, nowIso,
         );
-        if (!joined.error) auctionsCount = joined.count ?? 0;
-      } catch { /* egyszerű számlálás következik */ }
-      if (auctionsCount === 0) {
-        try {
-          let simpleQuery = supabase.from('auctions')
-            .select('id', { count: 'exact', head: true })
-            .eq('status', forTab === 'active' ? 'active' : 'ended');
-          if (forTab === 'ended') simpleQuery = simpleQuery.gte('ends_at', closedCutoffIso());
-          const simple = await simpleQuery;
-          if (!simple.error) auctionsCount = simple.count ?? 0;
-        } catch { /* hirdetés-számlálás következik */ }
-      }
-      if (auctionsCount > 0) return auctionsCount;
-      // auctions nem olvasható nyilvánosan: a lista áthidalásával
-      // egyezően a nyilvános aukciós hirdetéseket számoljuk.
+        if (!joined.error) return joined.count ?? 0;
+      } catch { /* hirdetés-számlálás következik */ }
+      // Csak joinos hiba esetén: a lista áthidalásával egyezően a
+      // nyilvános aukciós hirdetéseket számoljuk.
       try {
         let q = supabase.from('listings')
           .select('id', { count: 'exact', head: true })

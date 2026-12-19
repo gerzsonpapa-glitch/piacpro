@@ -2281,6 +2281,8 @@ check('eladott/lezárt poszt 24 óráig látszik listákban', () => {
   }
   const auctions = readFileSync(join(root, 'src/pages/AuctionsPage.tsx'), 'utf8');
   assert.ok(auctions.includes('closedAuctionOrFilter') && auctions.includes('isRecentlyClosedAuction'), 'aukció lezárult fül 24 óra');
+  assert.ok(!auctions.includes('simpleQuery'), 'számláló nem esik vissza join nélküli státusz-számlálásra');
+  assert.ok(auctions.includes('Áthidalás csak lekérdezési hibánál'), 'lista-áthidalás csak hibánál, üres eredménynél nem');
   const profile = readFileSync(join(root, 'src/pages/ProfilePage.tsx'), 'utf8');
   assert.ok(profile.includes('draftListings') && profile.includes('Piszkozatok') && profile.includes('Újra közzéteszem'), 'piszkozat a tulajdonos profilján újraközzététellel');
   assert.ok(profile.includes('isOwnProfile ? listings : listings.filter'), 'más profilján 24 óra után nem látszik');
