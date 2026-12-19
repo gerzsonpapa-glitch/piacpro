@@ -2508,3 +2508,43 @@ check('kép csak engedély után, önéletrajz csak álláschatben', () => {
   assert.ok(rules.includes('Önéletrajzot (PDF, DOC vagy DOCX'), 'szabályzat önéletrajz');
 });
 console.log(`\n${passed} teszt rendben (üzenet csatolmányokkal).`);
+
+const siteLog = await loadTs('src/lib/siteErrorLog.ts');
+check('oldalhiba napló: tisztítás, besorolás, eszköz', () => {
+  assert.equal(siteLog.classifySiteError('Failed to fetch'), 'network');
+  assert.equal(siteLog.classifySiteError('42501 permission denied'), 'permission');
+  assert.equal(siteLog.classifySiteError('PGRST202 could not find the function'), 'not_found');
+  assert.equal(siteLog.classifySiteError('Loading chunk 42 failed'), 'chunk_load');
+  assert.equal(siteLog.classifySiteError('429 too many requests'), 'rate_limit');
+  const clean = siteLog.sanitizeErrorMessage('Hiba gerzsonpapa@gmail.com +36 30 123 4567 eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.abc.def https://piacpro.hu/x?token=titok');
+  assert.ok(!clean.includes('@gmail.com') && !clean.includes('123 4567') && !clean.includes('eyJ') && !clean.includes('token=titok'), 'személyes adat kiszűrve');
+  assert.equal(siteLog.sanitizeErrorPath('/listing/691425bc-5680-4938-96e6-34f5b803c38d?q=titok'), '/listing/:id');
+  assert.equal(siteLog.sanitizeErrorPath('/jobs/123#x'), '/jobs/:id');
+  assert.equal(siteLog.basicDeviceInfo('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0) AppleWebKit Safari/604.1'), 'mobil · Safari');
+  assert.equal(siteLog.basicDeviceInfo('Mozilla/5.0 (Windows NT 10.0) Chrome/120.0 Safari/537.36'), 'PC · Chrome');
+  const mig = readFileSync(join(root, 'supabase/migrations/20261219150000_site_error_log.sql'), 'utf8');
+  for (const need of ['site_error_log_admin_read', 'public.is_admin()', 'log_site_error', 'site_error_log = 1', "interval '90 days'"])
+    assert.ok(mig.includes(need), need);
+  const admin = readFileSync(join(root, 'src/pages/AdminPage.tsx'), 'utf8');
+  assert.ok(admin.includes("'siteerrors'") && admin.includes('Oldalhibák') && admin.includes('oldalhiba ma'), 'admin oldalhiba fül és gyors státusz');
+  assert.ok(admin.includes('Regisztrációs hibák'), 'regisztrációs hibafül külön marad');
+  const err = readFileSync(join(root, 'src/lib/errorReport.ts'), 'utf8');
+  assert.ok(err.includes('logSiteError') && err.includes('submitFeedback'), 'automatikus hiba naplóba, feedback tartalék');
+  for (const page of ['src/pages/CreateListingPage.tsx', 'src/pages/MessagesPage.tsx']) {
+    assert.ok(readFileSync(join(root, page), 'utf8').includes('logFailedOperation'), page + ' sikertelen művelet naplózva');
+  }
+});
+check('kezdő útmutatás és üres állapot következő lépéssel', () => {
+  const home = readFileSync(join(root, 'src/pages/home/HomePageClean.tsx'), 'utf8');
+  assert.ok(home.includes('Hol kezdjem?'), 'főoldali kezdő útmutatás');
+  const order = ["href: '/create'", "href: '/search'", "href: '/messages'", "href: '/jobs'", "href: '/producers'"]
+    .map((n) => home.indexOf(n));
+  assert.ok(order.every((v) => v >= 0) && order.every((v, i) => i === 0 || v > order[i - 1]), 'funkciósorrend: hirdetés, keresés, üzenet, állás, termelő');
+  const search = readFileSync(join(root, 'src/pages/SearchPage.tsx'), 'utf8');
+  assert.ok(search.includes('Keresek hirdetést adok fel') && search.includes("navigate('/create?type=wanted')"), 'üres keresés következő lépés');
+  const biz = readFileSync(join(root, 'src/pages/LocalBusinessesPage.tsx'), 'utf8');
+  assert.ok(biz.includes('Vállalkozóként regisztrálok') && biz.includes("navigate('/producers')"), 'üres vállalkozás vendégnek is lépés');
+  const prod = readFileSync(join(root, 'src/pages/ProducersPage.tsx'), 'utf8');
+  assert.ok(prod.includes('Összes termelő') && prod.includes("setViewMode('grid')"), 'üres közeli termelő nem zsákutca');
+});
+console.log(`\n${passed} teszt rendben (oldalhiba naplóval és kezdő útmutatással).`);

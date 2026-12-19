@@ -994,11 +994,22 @@ export default function SearchPage() {
             <div className="mx-auto mb-3 flex justify-center"><PiacLogo variant="icon" className="h-14 w-14 rounded-2xl object-cover" /></div>
             <p className="text-zinc-500 text-lg">Nincs találat</p>
             <p className="text-zinc-600 text-sm mt-1">{priceRangeError || categoryWarning || 'Próbálj másik keresőszót vagy szűrőbeállítást. Mentheted is a keresést, és jelezzük itt, ha találat érkezik.'}</p>
-            {hasActiveFilters && (
-              <button onClick={clearFilters} className="mt-4 text-sm text-[#7a1f2b] hover:text-[#7a1f2b]">
-                Szűrők törlése
+            <div className="mt-5 flex flex-wrap justify-center gap-2 px-4">
+              {hasActiveFilters && (
+                <button type="button" onClick={clearFilters} className="min-h-[44px] rounded-full border border-[#7a1f2b]/30 px-5 py-2.5 text-sm font-bold text-[#7a1f2b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]">
+                  Szűrők törlése
+                </button>
+              )}
+              <button type="button" onClick={() => navigate('/create?type=wanted')} className="min-h-[44px] rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
+                Keresek hirdetést adok fel
               </button>
-            )}
+              <button type="button" onClick={() => navigate('/jobs')} className="min-h-[44px] rounded-full border border-[#7a1f2b]/30 px-5 py-2.5 text-sm font-bold text-[#7a1f2b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]">
+                Állások
+              </button>
+              <button type="button" onClick={() => navigate('/producers')} className="min-h-[44px] rounded-full border border-[#7a1f2b]/30 px-5 py-2.5 text-sm font-bold text-[#7a1f2b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]">
+                Termelők
+              </button>
+            </div>
           </div>
         )}
       </div>

@@ -477,14 +477,20 @@ export default function LocalBusinessesPage() {
             <p className="text-zinc-400 font-medium">Nem található vállalkozás</p>
             <p className="text-zinc-600 text-sm mt-1">Próbálj más szűrőkkel keresni</p>
           </div>
-          {user && (
+          <div className="flex flex-wrap justify-center gap-2 px-4">
             <button
-              onClick={() => navigate('/vallalkozas-regisztracio')}
-              className="glass-pill-active text-white px-5 py-2.5 rounded-xl text-sm font-medium hover:scale-[1.02] transition-all inline-flex items-center gap-2"
+              onClick={() => navigate(user ? '/vallalkozas-regisztracio' : '/register')}
+              className="glass-pill-active text-white px-5 py-2.5 rounded-xl text-sm font-medium hover:scale-[1.02] transition-all inline-flex min-h-[44px] items-center gap-2"
             >
-              <PlusCircle className="w-4 h-4" />Regisztrálj elsőként
+              <PlusCircle className="w-4 h-4" />{user ? 'Regisztrálj elsőként' : 'Vállalkozóként regisztrálok'}
             </button>
-          )}
+            <button type="button" onClick={() => navigate('/producers')} className="min-h-[44px] rounded-xl border border-[#7a1f2b]/30 px-5 py-2.5 text-sm font-bold text-[#7a1f2b]">
+              Termelők böngészése
+            </button>
+            <button type="button" onClick={() => navigate('/search')} className="min-h-[44px] rounded-xl border border-[#7a1f2b]/30 px-5 py-2.5 text-sm font-bold text-[#7a1f2b]">
+              Hirdetések
+            </button>
+          </div>
         </div>
       ) : (
         <>

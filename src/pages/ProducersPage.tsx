@@ -570,15 +570,22 @@ export default function ProducersPage() {
                 {nearbyLoading ? (
                   <p role="status" className="py-10 text-center text-sm text-zinc-500">Közeli termelők betöltése…</p>
                 ) : hasCoords === 0 ? (
-                  <div className="py-10 text-center space-y-2">
+                  <div className="py-10 text-center space-y-3">
                     <MapPin className="w-8 h-8 text-zinc-700 mx-auto" />
-                    <p className="text-sm text-zinc-500">Még egyetlen termelőnek sincs rögzített koordinátája.</p>
+                    <p className="text-sm text-zinc-500">Még egyetlen termelőnek sincs rögzített koordinátája. A teljes listában így is megtalálod őket.</p>
+                    <div className="flex flex-wrap justify-center gap-2">
+                      <button type="button" onClick={() => setViewMode('grid')} className="min-h-[44px] rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Összes termelő</button>
+                      <button type="button" onClick={() => navigate('/producers/apply')} className="min-h-[44px] rounded-full border border-[#7a1f2b]/30 px-5 py-2.5 text-sm font-bold text-[#7a1f2b]">Termelői profil létrehozása</button>
+                    </div>
                   </div>
                 ) : nearby.length === 0 ? (
                   <div className="py-10 text-center space-y-2">
                     <MapPin className="w-8 h-8 text-zinc-700 mx-auto" />
                     <p className="text-sm text-zinc-500">Nincs termelő {radiusKm} km-es körzetben.</p>
-                    <button onClick={() => setRadiusKm(100)} className="text-xs text-[#7a1f2b] hover:underline">Bővítsd 100 km-re</button>
+                    <div className="flex flex-wrap justify-center gap-2">
+                      <button type="button" onClick={() => setRadiusKm(100)} className="min-h-[44px] rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Bővítsd 100 km-re</button>
+                      <button type="button" onClick={() => setViewMode('grid')} className="min-h-[44px] rounded-full border border-[#7a1f2b]/30 px-5 py-2.5 text-sm font-bold text-[#7a1f2b]">Összes termelő</button>
+                    </div>
                   </div>
                 ) : (
                   <div className="space-y-2">

@@ -1,7 +1,7 @@
 import { HERO_IMAGE } from '../../lib/heroImage';
 import { useEffect, useState } from 'react';
 import {
-  ArrowRight, BadgeCheck, Briefcase, Gavel, Leaf, MapPin,
+  ArrowRight, BadgeCheck, Briefcase, Gavel, Leaf, MapPin, MessageCircle, PlusCircle, Search,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { PUBLIC_AUCTION_COLUMNS, PUBLIC_LISTING_COLUMNS } from '../../lib/listingColumns';
@@ -288,6 +288,36 @@ export default function HomePageClean() {
             </span>
             <span className="shrink-0"><FolkMark size={20} /></span>
           </button>
+        </div>
+      </section>
+
+      <section className="w-full px-4 pb-2 pt-8 sm:px-6 lg:px-10 xl:px-14 2xl:px-20" aria-label="Hol kezdjem a PiacPrón">
+        <div className="rounded-3xl px-5 py-6 sm:px-7" style={{ background: '#fffdf8', border: `1px solid ${LINE}` }}>
+          <h2 style={{ fontFamily: SERIF, color: INK, fontSize: 'clamp(1.4rem,2.4vw,1.9rem)', fontWeight: 600 }}>Hol kezdjem?</h2>
+          <p className="mt-1 max-w-2xl text-[15px]" style={{ color: '#6b5f52' }}>
+            Öt lépés sorrendben: adj fel hirdetést, keress a környéken, írj az eladónak, nézz állást, ismerd meg a termelőket.
+          </p>
+          <ol className="mt-5 grid grid-cols-1 gap-3 min-[560px]:grid-cols-2 lg:grid-cols-5">
+            {[
+              { icon: PlusCircle, title: 'Hirdetés feladása', text: 'Ingyen, pár perc alatt.', href: '/create' },
+              { icon: Search, title: 'Keresés', text: 'Hirdetés, állás, termelő egy keresővel.', href: '/search' },
+              { icon: MessageCircle, title: 'Üzenet', text: 'Írj az eladónak, egyeztessetek.', href: '/messages' },
+              { icon: Briefcase, title: 'Állások', text: 'Munkát keresel vagy adsz?', href: '/jobs' },
+              { icon: Leaf, title: 'Termelők', text: 'Helyi termék közvetlenül.', href: '/producers' },
+            ].map((step, i) => (
+              <li key={step.href}>
+                <button type="button" onClick={() => navigate(step.href)}
+                  className="flex min-h-[44px] w-full flex-col items-start gap-1 rounded-2xl px-4 py-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2"
+                  style={{ background: CREAM, border: `1px solid ${LINE}` }}>
+                  <span className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider" style={{ color: BURGUNDY }}>
+                    <step.icon className="h-4 w-4" aria-hidden="true" /> {i + 1}. lépés
+                  </span>
+                  <span className="font-bold" style={{ fontFamily: SERIF, color: INK }}>{step.title}</span>
+                  <span className="text-sm" style={{ color: '#6b5f52' }}>{step.text}</span>
+                </button>
+              </li>
+            ))}
+          </ol>
         </div>
       </section>
 

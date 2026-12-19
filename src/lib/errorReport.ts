@@ -1,11 +1,12 @@
 import { submitFeedback } from './feedback';
+import { logSiteError } from './siteErrorLog';
 
 /**
  * Kliensoldali hibajelentés — szándékosan óvatos:
  * - minden hiba bekerül a böngésző helyi tárolójába (max. 20, legrégebbi törlődik),
- * - emellett legfeljebb munkamenetenként 5 alkalommal megpróbálja beküldeni
- *   a `feedback` táblába `bug` típusként (ugyanaz az út, mint a
- *   „Hiba vagy ötlet?” gomb), hogy az admin felületen látszódjon,
+ * - emellett beküldi az admin „Oldalhibák” naplójába (site_error_log),
+ *   ha az SQL még nincs élesítve, tartalékként legfeljebb munkamenetenként
+ *   5 alkalommal a `feedback` táblába `bug` típusként,
  * - azonos hiba 10 percen belül nem küldődik újra,
  * - lekérdezési paramétert (query string) nem tárolunk és nem küldünk,
  *   mert abban személyes adat / token is lehet; csak az útvonal megy.
@@ -72,6 +73,15 @@ async function sendToFeedback(entry: ClientErrorEntry): Promise<void> {
   lastSentAt.set(key, now);
   sendsThisSession += 1;
 
+  // Elsődleges út: dedikált oldalhiba-napló adminban.
+  const logged = await logSiteError({
+    source: entry.source === 'manual' ? 'operation' : entry.source,
+    message: entry.message,
+    path: entry.path,
+  });
+  if (logged) return;
+
+  // Tartalék (SQL még nincs élesítve): feedback bug, mint eddig.
   const message = truncate(
     `[automatikus hibajelentés] ${entry.message}\nÚtvonal: ${entry.path}\nForrás: ${entry.source}` +
       (entry.stack ? `\n${entry.stack}` : ''),

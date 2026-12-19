@@ -19,6 +19,7 @@ import {
 import { useSEO, SEO_PAGES } from '../lib/seo';
 import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
 import PiacChatBrand from '../components/chat/PiacChatBrand';
+import { logFailedOperation } from '../lib/siteErrorLog';
 import { isSafeMessageImageUrl, removeMessageImage, uploadMessageImage } from '../lib/messageImages';
 import { canAttachCv, removeCv, uploadCv, type UploadedCv } from '../lib/messageAttachments';
 import MessageAttachmentControls, { CvAttachment } from '../components/chat/MessageAttachmentControls';
@@ -708,6 +709,7 @@ export default function MessagesPage() {
       .select('*')
       .single();
     if (error) {
+      logFailedOperation('Üzenet küldése', error);
       if (uploadedImageUrl) await removeMessageImage(uploadedImageUrl);
       if (uploadedCv) await removeCv(uploadedCv.path);
       showToast('error', 'Üzenet küldése sikertelen', uploadedImageUrl ? 'A képüzenet nem mentődött el. Kép csak a partnered engedélyével küldhető.' : uploadedCv ? 'Az önéletrajz nem mentődött el. Csak álláschatben csatolható.' : 'Az üzenet nem mentődött el, a szöveg megmaradt. Próbáld újra.');

@@ -23,6 +23,7 @@ import { IMAGE_ACCEPT, imageExtension, validateImageFiles, validateVideoFile, vi
 import { listingRequirements, missingListingRequirements } from '../lib/listingRequirements';
 import { assessListingRisk, type ListingRisk } from '../lib/listingRisk';
 import { canModerate } from '../lib/roles';
+import { logFailedOperation } from '../lib/siteErrorLog';
 import { aiQuotaForProfile, aiQuotaTableText } from '../lib/aiQuota';
 import { nextRankHint } from '../lib/rank';
 
@@ -401,6 +402,7 @@ export default function CreateListingPage() {
         moderationStatus: assessed?.holdForReview ? 'pending' : 'active',
       });
       if (error) {
+        logFailedOperation('Hirdetés közzététele', error);
         const text = describeListingPublishError(error);
         setSubmitError(text);
         showToast('error', 'Nem sikerült közzétenni', text);
@@ -415,6 +417,7 @@ export default function CreateListingPage() {
         }
       }
     } catch (thrown) {
+      logFailedOperation('Hirdetés közzététele', thrown instanceof Error ? thrown : 'network error');
       const text = describeListingPublishError({
         message: thrown instanceof Error ? thrown.message : 'network error',
       });

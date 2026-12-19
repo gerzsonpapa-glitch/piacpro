@@ -25,10 +25,11 @@ import { jobColumns, seekerColumns } from '../lib/publicColumns';
 import DeveloperStudioTab from './DeveloperStudioTab';
 import { assessListingRisk } from '../lib/listingRisk';
 import { AUTH_FAILURE_ACTION_LABELS, AUTH_FAILURE_REASON_LABELS, type AuthFailureAction, type AuthFailureReason } from '../lib/authFailureLog';
+import { SITE_ERROR_REASON_LABELS, SITE_ERROR_SOURCE_LABELS, type SiteErrorReason, type SiteErrorSource } from '../lib/siteErrorLog';
 
-type Tab = 'stats' | 'authfailures' | 'users' | 'listings' | 'auctions' | 'jobs' | 'seekers' | 'reports' | 'scam' | 'producers' | 'businesses' | 'moderation' | 'bugreports' | 'feedback' | 'developer';
+type Tab = 'stats' | 'authfailures' | 'siteerrors' | 'users' | 'listings' | 'auctions' | 'jobs' | 'seekers' | 'reports' | 'scam' | 'producers' | 'businesses' | 'moderation' | 'bugreports' | 'feedback' | 'developer';
 
-const VALID_TABS: Tab[] = ['stats', 'authfailures', 'users', 'listings', 'auctions', 'jobs', 'seekers', 'reports', 'scam', 'producers', 'businesses', 'moderation', 'bugreports', 'feedback', 'developer'];
+const VALID_TABS: Tab[] = ['stats', 'authfailures', 'siteerrors', 'users', 'listings', 'auctions', 'jobs', 'seekers', 'reports', 'scam', 'producers', 'businesses', 'moderation', 'bugreports', 'feedback', 'developer'];
 
 const DEFAULT_SCAM_KEYWORDS = [
   'előre utalás', 'előre fizet', 'előre pénz', 'crypto only', 'bitcoin only',
@@ -409,6 +410,8 @@ export default function AdminPage() {
   const [feedbackError, setFeedbackError] = useState('');
   const [authFailures, setAuthFailures] = useState<{ id: string; created_at: string; action: AuthFailureAction; reason: AuthFailureReason; error_code: string | null; email_masked: string }[]>([]);
   const [authLogMissing, setAuthLogMissing] = useState(false);
+  const [siteErrors, setSiteErrors] = useState<{ id: string; created_at: string; source: SiteErrorSource; reason: SiteErrorReason; error_code: string | null; message: string; path: string; is_authenticated: boolean; device: string | null }[]>([]);
+  const [siteLogMissing, setSiteLogMissing] = useState(false);
   const [loadError, setLoadError] = useState('');
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -469,7 +472,7 @@ export default function AdminPage() {
         ['aukciók', loadAuctions], ['állások', loadJobs], ['munkakeresők', loadSeekers],
         ['bejelentések', loadReports], ['termelői kérelmek', loadProducerApps], ['termelők', loadProducers],
         ['vállalkozások', loadBusinesses], ['vállalkozói kérelmek', loadBusinessApps],
-        ['moderálás', loadPendingModeration], ['hibajelentések', loadBugReports], ['visszajelzések', loadFeedback], ['regisztrációs hibák', loadAuthFailures],
+        ['moderálás', loadPendingModeration], ['hibajelentések', loadBugReports], ['visszajelzések', loadFeedback], ['regisztrációs hibák', loadAuthFailures], ['oldalhibák', loadSiteErrors],
       ] : [
         ['bejelentések', loadReports], ['moderálás', loadPendingModeration], ['hibajelentések', loadBugReports],
       ];
@@ -778,6 +781,19 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
     }
     setAuthLogMissing(false);
     setAuthFailures((data ?? []) as typeof authFailures);
+    return false;
+  }
+
+  async function loadSiteErrors() {
+    const { data, error } = await supabase.from('site_error_log')
+      .select('id,created_at,source,reason,error_code,message,path,is_authenticated,device')
+      .order('created_at', { ascending: false }).limit(200);
+    if (error) {
+      // SQL még nincs élesítve: ne törje az admint, a fülön jelezzük.
+      setSiteLogMissing(true); setSiteErrors([]); return false;
+    }
+    setSiteLogMissing(false);
+    setSiteErrors((data ?? []) as typeof siteErrors);
     return false;
   }
 
@@ -1189,10 +1205,13 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
 
   const authFailuresToday = authFailures.filter((f) => new Date(f.created_at).toDateString() === new Date().toDateString()).length;
   const authFailuresWeek = authFailures.filter((f) => Date.now() - new Date(f.created_at).getTime() < 7 * 24 * 3600 * 1000).length;
+  const siteErrorsToday = siteErrors.filter((f) => new Date(f.created_at).toDateString() === new Date().toDateString()).length;
+  const siteErrorsWeek = siteErrors.filter((f) => Date.now() - new Date(f.created_at).getTime() < 7 * 24 * 3600 * 1000).length;
 
   const tabs: { id: Tab; label: string; icon: React.ElementType; badge?: number }[] = [
     { id: 'stats', label: 'Áttekintés', icon: BarChart3 },
     { id: 'authfailures', label: 'Regisztrációs hibák', icon: AlertTriangle, badge: authFailuresToday || undefined },
+    { id: 'siteerrors', label: 'Oldalhibák', icon: Bug, badge: siteErrorsToday || undefined },
     { id: 'users', label: 'Felhasználók', icon: Users, badge: users.filter((u) => u.is_banned).length || undefined },
     { id: 'listings', label: 'Hirdetések', icon: LayoutGrid },
     { id: 'auctions', label: 'Aukciók', icon: Gavel },
@@ -1288,13 +1307,19 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
               <AlertTriangle className="w-3.5 h-3.5" />{authFailuresToday} sikertelen regisztráció ma
             </button>
           )}
+          {siteErrorsToday > 0 && (
+            <button aria-label={`Oldalhiba ma: ${siteErrorsToday}`} onClick={() => { setTab('siteerrors'); setSearch(''); }}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/15 transition-colors">
+              <Bug className="w-3.5 h-3.5" />{siteErrorsToday} oldalhiba ma
+            </button>
+          )}
           {bugReports.length > 0 && (
             <button aria-label={`Hibajelentések: ${bugReports.length}`} onClick={() => { setTab('bugreports'); setSearch(''); }}
               className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/15 transition-colors">
               <Bug className="w-3.5 h-3.5" />{bugReports.length} hiba
             </button>
           )}
-          {pendingReports.length === 0 && pendingListings.length === 0 && pendingProducerApps.length === 0 && pendingBusinessApps.length === 0 && pendingJobs.length === 0 && pendingSeekers.length === 0 && bugReports.length === 0 && authFailuresToday === 0 && (
+          {pendingReports.length === 0 && pendingListings.length === 0 && pendingProducerApps.length === 0 && pendingBusinessApps.length === 0 && pendingJobs.length === 0 && pendingSeekers.length === 0 && bugReports.length === 0 && authFailuresToday === 0 && siteErrorsToday === 0 && (
             <span className="text-xs font-semibold text-[#6b5f52]">Minden rendben, nincs függő teendő.</span>
           )}
         </div>
@@ -1393,6 +1418,57 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                           <li key={f.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm">
                             <span><strong>{AUTH_FAILURE_ACTION_LABELS[f.action] ?? f.action}</strong> · {AUTH_FAILURE_REASON_LABELS[f.reason] ?? f.reason}{f.error_code ? ` (${f.error_code})` : ''}</span>
                             <span className="text-xs text-[#6b5f52]">{f.email_masked} · {new Date(f.created_at).toLocaleString('hu-HU')}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+
+          {tab === 'siteerrors' && (
+            <div className="space-y-5">
+              <div>
+                <SectionTitle>Oldalhibák és sikertelen műveletek</SectionTitle>
+                <p className="text-xs text-[#6b5f52]">Automatikus napló: oldal/útvonal, ok, időpont, bejelentkezett-e, eszköz alapszinten. Jelszó, token, e-mail és telefon nem kerül naplóba. A regisztrációs hibák külön fülön vannak. A lista a legfrissebb 200 bejegyzést mutatja.</p>
+              </div>
+              {siteLogMissing ? (
+                <div role="alert" className="rounded-2xl border border-[#7a1f2b]/40 bg-[#fffdf8] p-4 text-sm text-[#7a1f2b]">
+                  A napló tábla még nincs élesítve a Supabase-ben. Futtatni kell a 20261219150000_site_error_log.sql migrációt, utána itt látszik minden oldalhiba és sikertelen művelet oka. Addig az automatikus hibajelentések a Hibajelentések fülre érkeznek.
+                </div>
+              ) : (
+                <>
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                    <StatCard icon={Bug} label="Ma oldalhiba" value={siteErrorsToday} color="text-[#7a1f2b]" />
+                    <StatCard icon={Bug} label="Utolsó 7 nap" value={siteErrorsWeek} color="text-[#7a1f2b]" />
+                    <StatCard icon={AlertTriangle} label="Sikertelen művelet (200-as listában)" value={siteErrors.filter((f) => f.source === 'operation').length} />
+                    <StatCard icon={Users} label="Bejelentkezve történt" value={siteErrors.filter((f) => f.is_authenticated).length} />
+                  </div>
+                  <div className="glass rounded-2xl p-5">
+                    <SectionTitle>Okonként (utolsó 7 nap)</SectionTitle>
+                    {siteErrorsWeek === 0 ? <p className="text-sm text-[#6b5f52]">Nincs oldalhiba az utolsó 7 napban.</p> : (
+                      <ul className="space-y-1.5 text-sm">
+                        {Object.entries(siteErrors.filter((f) => Date.now() - new Date(f.created_at).getTime() < 7 * 24 * 3600 * 1000).reduce<Record<string, number>>((acc, f) => { acc[f.reason] = (acc[f.reason] ?? 0) + 1; return acc; }, {}))
+                          .sort((a, b) => b[1] - a[1])
+                          .map(([reason, count]) => (
+                            <li key={reason} className="flex justify-between gap-3"><span>{SITE_ERROR_REASON_LABELS[reason as SiteErrorReason] ?? reason}</span><strong>{count}</strong></li>
+                          ))}
+                      </ul>
+                    )}
+                  </div>
+                  <div className="glass rounded-2xl p-5">
+                    <SectionTitle>Legutóbbi oldalhibák</SectionTitle>
+                    {siteErrors.length === 0 ? <p className="text-sm text-[#6b5f52]">Még nincs naplózott oldalhiba.</p> : (
+                      <ul className="divide-y divide-[#e3d5bd]">
+                        {siteErrors.map((f) => (
+                          <li key={f.id} className="py-2.5 text-sm">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span><strong>{SITE_ERROR_SOURCE_LABELS[f.source] ?? f.source}</strong> · {SITE_ERROR_REASON_LABELS[f.reason] ?? f.reason}{f.error_code ? ` (${f.error_code})` : ''}</span>
+                              <span className="text-xs text-[#6b5f52]">{f.path} · {f.is_authenticated ? 'bejelentkezve' : 'vendég'}{f.device ? ` · ${f.device}` : ''} · {new Date(f.created_at).toLocaleString('hu-HU')}</span>
+                            </div>
+                            <p className="mt-0.5 break-words text-[#4a4239]">{f.message}</p>
                           </li>
                         ))}
                       </ul>
