@@ -21,7 +21,7 @@ import {
 import Avatar from '../components/Avatar';
 import ReportModal from '../components/ReportModal';
 import { useSEO } from '../lib/seo';
-import { findOrCreateConversation } from '../lib/conversations';
+import { resolveConversationOpenUrl } from '../lib/conversations';
 import Breadcrumb from '../components/navigation/Breadcrumb';
 import FlowInfoBar from '../components/navigation/FlowInfoBar';
 import { markChecklistItem } from '../lib/userOnboarding';
@@ -173,9 +173,16 @@ export default function ListingDetailPage() {
   const { params, navigate, search } = useRouter();
   const { showToast } = useNotification();
   const [listing, setListing] = useState<Listing | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  // Nem létező / más számára törölt hirdetés: értelmes 404-állapot
+  // noindexszel, hogy a kereső ne indexelje a hibaoldalt.
+  const listingMissing = !loading && (!listing
+    || (listing.status === 'deleted' && !authLoading && user?.id !== listing.seller_id));
 
   useSEO({
-    title: listing ? listing.title : 'Hirdetés',
+    title: listing && !listingMissing ? listing.title : listingMissing ? 'A hirdetés nem található' : 'Hirdetés',
+    noindex: listingMissing,
     description: listing
       ? `${listing.title} – ${listing.price ? new Intl.NumberFormat('hu-HU').format(listing.price) + ' Ft' : 'Ár egyeztetés'} | ${listing.settlement ?? ''} | PiacPro`
       : undefined,
@@ -186,8 +193,6 @@ export default function ListingDetailPage() {
   const [sellerBadge, setSellerBadge] = useState<SellerBadge | null>(null);
   const [isFavorited, setIsFavorited] = useState(false);
   const [currentImage, setCurrentImage] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState(false);
   const [descExpanded, setDescExpanded] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -427,10 +432,12 @@ export default function ListingDetailPage() {
     if (!user || !listing || convBusy) return;
     if (!canInteractWithListing(listing.status, user.id === listing.seller_id)) return;
     setConvBusy(true);
-    let id: string | null = null;
+    let url: string | null = null;
     let error: string | null = null;
     try {
-      ({ id, error } = await findOrCreateConversation({
+      // Puszta megnyitás nem hoz létre üres szálat: draft nyílik, a sor
+      // az első üzenetnél jön létre.
+      ({ url, error } = await resolveConversationOpenUrl({
         buyerId: user.id,
         sellerId: listing.seller_id,
         context: { kind: 'listing', listingId: listing.id },
@@ -439,11 +446,11 @@ export default function ListingDetailPage() {
       error = 'A beszélgetés megnyitása sikertelen. Ellenőrizd a kapcsolatot, és próbáld újra.';
     }
     setConvBusy(false);
-    if (error || !id) {
+    if (error || !url) {
       showToast('error', 'Hiba', error ?? 'A beszélgetés megnyitása sikertelen.');
       return;
     }
-    navigate(`/chat/${id}`);
+    navigate(url);
   }
 
   async function deleteListing() {
@@ -461,12 +468,29 @@ export default function ListingDetailPage() {
   }
 
   if (loading) {
+    // A skeleton a valódi elrendezést tükrözi (morzsamenü + galéria +
+    // oldalsáv), hogy betöltéskor ne ugorjon a tartalom.
     return (
-      <div role="status" aria-label="Hirdetés betöltése" className="animate-pulse space-y-6">
-        <div className="aspect-video glass-bubble rounded-3xl" />
-        <div className="space-y-3">
-          <div className="h-6 bg-white/5 rounded w-3/4" />
-          <div className="h-8 bg-white/5 rounded w-1/3" />
+      <div role="status" aria-label="Hirdetés betöltése" className="mx-auto max-w-5xl">
+        <p className="sr-only">Hirdetés betöltése…</p>
+        <div aria-hidden="true" className="piac-skeleton mb-4 h-5 w-48 rounded-full" />
+        <div aria-hidden="true" className="grid grid-cols-1 gap-8 lg:grid-cols-5">
+          <div className="space-y-3 lg:col-span-3">
+            <div className="piac-skeleton aspect-[4/3] rounded-3xl" />
+            <div className="flex gap-2">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="piac-skeleton h-16 w-16 rounded-2xl" />
+              ))}
+            </div>
+            <div className="piac-skeleton h-32 rounded-3xl" />
+          </div>
+          <div className="space-y-3 lg:col-span-2">
+            <div className="piac-skeleton h-8 w-3/4 rounded-xl" />
+            <div className="piac-skeleton h-10 w-1/2 rounded-xl" />
+            <div className="piac-skeleton h-24 rounded-3xl" />
+            <div className="piac-skeleton h-12 rounded-2xl" />
+            <div className="piac-skeleton h-12 rounded-2xl" />
+          </div>
         </div>
       </div>
     );

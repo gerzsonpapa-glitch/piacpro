@@ -37,7 +37,7 @@ import OnboardingChecklist from '../components/onboarding/OnboardingChecklist';
 import PiacLogo from '../components/PiacLogo';
 import { IMAGE_ACCEPT, validateImageFile } from '../lib/uploadValidation';
 import { prepareImageForUpload } from '../lib/imageUpload';
-import { findOrCreateConversation } from '../lib/conversations';
+import { resolveConversationOpenUrl } from '../lib/conversations';
 
 // ─── helpers ────────────────────────────────────────────────────────────────
 
@@ -327,7 +327,7 @@ export default function ProfilePage() {
     // a sikerek a már betöltött eladásokból/értékelésekből állnak össze
     // személyes adat nélkül, a statisztika jelzi, hogy hamarosan jön.
     const [timeline, stats] = await Promise.all([
-      loadSuccessTimeline(profileId),
+      profileId ? loadSuccessTimeline(profileId) : Promise.resolve(null),
       user && user.id === profileId ? loadMyListingStats() : Promise.resolve(null),
     ]);
     if (seq !== fetchSeqRef.current) return;
@@ -731,9 +731,15 @@ export default function ProfilePage() {
       ertekelesek_kapott: supabase.from('listing_reviews').select('*').eq('reviewed_id', uid),
       mentett_keresesek: supabase.from('saved_searches').select('*').eq('user_id', uid),
       arfigyelesek: supabase.from('price_alerts').select('*').eq('user_id', uid),
-      elado_kovetesek: supabase.from('seller_follows').select('*').eq('follower_id', uid),
-      hirdetes_hozzaszolasok: supabase.from('listing_comments').select('*').eq('user_id', uid),
-      csoport_uzenetek: supabase.from('group_messages').select('*').eq('sender_id', uid),
+      // Valós táblák: seller_follows/listing_comments/group_messages nem
+      // létezik, miattuk az export mindig részlegesnek jelződött.
+      kovetesek: supabase.from('profile_follows').select('*').eq('follower_id', uid),
+      forum_temak: supabase.from('forum_threads').select('*').eq('author_id', uid),
+      forum_hozzaszolasok: supabase.from('forum_replies').select('*').eq('author_id', uid),
+      allas_jelentkezesek: supabase.from('job_applications').select('*').eq('applicant_id', uid),
+      allas_ertekelesek: supabase.from('job_reviews').select('*').eq('reviewer_id', uid),
+      arajanlatkeresek: supabase.from('business_quote_requests').select('*').eq('requester_id', uid),
+      kedvenc_mappak: supabase.from('favorite_folders').select('*').eq('user_id', uid),
       ertesitesi_beallitasok: supabase.from('notification_preferences').select('*').eq('user_id', uid),
     };
     const result: Record<string, unknown> = {
@@ -859,11 +865,11 @@ export default function ProfilePage() {
   async function openProfileChat() {
     if (!user || !profileId || isOwnProfile || openingChat) return;
     setOpeningChat(true);
-    const { id, error } = await findOrCreateConversation({
+    const { url, error } = await resolveConversationOpenUrl({
       buyerId: user.id, sellerId: profileId, context: { kind: 'general', tag: 'profile' },
     });
     setOpeningChat(false);
-    if (id) navigate(`/chat/${id}`);
+    if (url) navigate(url);
     else showToast('error', 'A beszélgetés megnyitása nem sikerült', error ?? 'Próbáld újra.');
   }
 

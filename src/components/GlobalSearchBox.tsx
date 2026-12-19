@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Search } from 'lucide-react';
+import { Search, X } from 'lucide-react';
 import { useRouter } from '../lib/router';
 import {
   fetchGlobalSearch, groupGlobalSearchItems, keywordSuggestions,
@@ -69,7 +69,9 @@ export default function GlobalSearchBox({
   }
 
   function onKeyDown(e: React.KeyboardEvent) {
-    if (e.key === 'Escape') { setOpen(false); return; }
+    // Escape csak a panelt zárja, a beírt szöveget nem törli
+    // (type=search esetén a böngésző alapból törölné).
+    if (e.key === 'Escape') { e.preventDefault(); setOpen(false); return; }
     if (!open || flat.length === 0) return;
     if (e.key === 'ArrowDown') {
       e.preventDefault();
@@ -104,6 +106,14 @@ export default function GlobalSearchBox({
           className="min-h-[44px] min-w-0 flex-1 bg-transparent py-2.5 text-[15px] outline-none"
           style={{ border: 'none', background: 'transparent' }}
         />
+        {value && (
+          <button type="button" aria-label="Keresőszó törlése"
+            onClick={() => { onChange(''); setOpen(false); }}
+            className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]"
+            style={{ color: '#6b5f52' }}>
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        )}
       </label>
       {open && (
         <div
@@ -111,6 +121,14 @@ export default function GlobalSearchBox({
           className="absolute left-0 right-0 top-full z-40 mt-2 max-h-[70vh] overflow-y-auto rounded-2xl bg-[#fffdf8] p-2 text-left shadow-2xl sm:min-w-[420px]"
           style={{ border: '1px solid #e3d5bd' }}
         >
+          <div className="flex items-center justify-between gap-2 px-3 pb-1 pt-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider" style={{ color: '#6b5f52' }}>Javaslatok</span>
+            <button type="button" aria-label="Javaslatok bezárása" onClick={() => setOpen(false)}
+              className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]"
+              style={{ color: '#6b5f52' }}>
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
           {loading && <p className="px-3 py-2 text-sm" style={{ color: '#6b5f52' }}>Keresés mindenhol…</p>}
           {!loading && flat.length === 0 && (
             <p className="px-3 py-2 text-sm" style={{ color: '#6b5f52' }}>

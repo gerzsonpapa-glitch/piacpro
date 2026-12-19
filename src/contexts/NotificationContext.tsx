@@ -54,8 +54,10 @@ function ToastItem({ toast, onRemove }: { toast: Toast; onRemove: (id: string) =
   const handleClick = () => {
     // Csak belső útvonal nyitható; külső / protokollos cím nem.
     if (toast.href && toast.href.startsWith('/') && !toast.href.startsWith('//')) {
-      window.history.pushState({}, '', toast.href);
-      window.dispatchEvent(new PopStateEvent('popstate'));
+      const prev = (window.history.state ?? {}) as { piacDepth?: number };
+      window.history.replaceState({ ...prev, piacScroll: window.scrollY }, '');
+      window.history.pushState({ piacDepth: (prev.piacDepth ?? 0) + 1 }, '', toast.href);
+      window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state }));
     }
     dismiss();
   };

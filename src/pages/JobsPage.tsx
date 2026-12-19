@@ -4,7 +4,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useNotification } from '../contexts/NotificationContext';
 import { useRouter } from '../lib/router';
 import type { Job, JobSeekerAd, JobApplication, JobReview } from '../lib/types';
-import { jobSuccessLabel, jobRatingLabel, canReviewJob, JOB_APPLICATION_STATUS_LABEL, JOB_SHIFT_OPTIONS, jobShiftLabel, suspiciousJobReasons, jobExpiryLabel, jobExpiryFromNow } from '../lib/jobApplications';
+import { jobSuccessLabel, jobRatingLabel, canReviewJob, JOB_APPLICATION_STATUS_LABEL, JOB_SHIFT_OPTIONS, jobShiftLabel, normalizeJobShift, suspiciousJobReasons, jobExpiryLabel, jobExpiryFromNow } from '../lib/jobApplications';
 import { SETTLEMENTS, findSettlement, distanceKm } from '../lib/settlements';
 import { formatRelativeTime, HUNGARIAN_COUNTIES, JOB_CATEGORIES, JOB_CATEGORY_GROUPS } from '../lib/utils';
 import {
@@ -24,7 +24,7 @@ import { IMAGE_ACCEPT, validateImageFile } from '../lib/uploadValidation';
 import { prepareImageForUpload } from '../lib/imageUpload';
 import { appendUniqueById, hasMorePages, ilikeOrFilter, pageRange, remainingCount } from '../lib/pagination';
 import { JOB_POSTER_COLUMNS, SEEKER_USER_COLUMNS, jobColumns, seekerColumns } from '../lib/publicColumns';
-import { runResilient, CORE_JOB_COLUMNS, CORE_PROFILE_COLUMNS, MINIMAL_JOB_COLUMNS } from '../lib/resilientQuery';
+import { runResilient, badColumnFromError, CORE_JOB_COLUMNS, CORE_PROFILE_COLUMNS, MINIMAL_JOB_COLUMNS } from '../lib/resilientQuery';
 import ShareButton from '../components/ShareButton';
 import { initialUrlParams, useUrlFilterSync } from '../lib/urlFilters';
 import { SEEKER_SKILL_OPTIONS, parseTagList, seekerAvailabilityLabel, seekerExpiryReminderDue, seekerFirstName, seekerSettlement, seekerSkillBadges } from '../lib/jobSeeker';
@@ -41,6 +41,49 @@ const DEFAULT_JOB_CATEGORY = 'Egyéb';
 const PAGE_SIZE = 30;
 const OWN_ADS_CAP = 100;
 const MATCHED_CAP = 12;
+
+type JobWriteError = { message?: string; code?: string } | null;
+type JobInsertResult = { data: Record<string, unknown> | null; error: JobWriteError };
+type JobUpdateResult = { data: Record<string, unknown>[] | null; error: JobWriteError };
+
+/**
+ * Állás/álláskereső írás sémafallbackkal, mezővesztés nélkül.
+ * Korábban egyetlen hiányzó oszlopnál az egész extra csomag (műszak,
+ * készségek, elérhetőség…) és a moderation_status is eldobódott, így a
+ * függőnek szánt hirdetés moderáció nélkül, mezők nélkül mentődött.
+ * Most csak a hibaüzenetben nevesített, valóban hiányzó oszlop esik ki,
+ * a többi mező és a moderation_status megmarad; nem oszlophibánál
+ * (check, RLS, hálózat) nincs csendes újrapróbálás, a hiba felszínre kerül.
+ */
+async function insertJobRow(table: 'jobs' | 'job_seeker_ads', payload: Record<string, unknown>): Promise<JobInsertResult> {
+  const row = { ...payload };
+  for (let attempt = 0; attempt < 12; attempt += 1) {
+    const { data, error } = await supabase.from(table).insert(row).select().single();
+    if (!error) return { data: data as Record<string, unknown>, error: null };
+    const bad = badColumnFromError(error);
+    if (!bad || !(bad in row)) return { data: null, error };
+    delete row[bad];
+  }
+  return { data: null, error: { message: 'schema' } };
+}
+
+async function updateJobRow(
+  table: 'jobs' | 'job_seeker_ads',
+  payload: Record<string, unknown>,
+  filters: Array<[string, string]>,
+): Promise<JobUpdateResult> {
+  const row = { ...payload };
+  for (let attempt = 0; attempt < 12; attempt += 1) {
+    let query = supabase.from(table).update(row);
+    for (const [column, value] of filters) query = query.eq(column, value);
+    const { data, error } = await query.select('id');
+    if (!error) return { data: (data ?? []) as Record<string, unknown>[], error: null };
+    const bad = badColumnFromError(error);
+    if (!bad || !(bad in row)) return { data: null, error };
+    delete row[bad];
+  }
+  return { data: null, error: { message: 'schema' } };
+}
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
@@ -388,12 +431,22 @@ function ApplyJobModal({ job, onClose }: { job: Job; onClose: () => void }) {
 
     // Jelentkezés rögzítése: ettől lesz látszat (sikerült X embernek),
     // és ez jogosít értékelésre. Elfogadáskor a hirdetés aktív marad.
+    // A jelentkezés sora a folyamat része (állapot, értékelési jog): ha
+    // nem mentődik, nem küldünk üzenetet és nem mutatunk hamis sikert.
+    let applicationError: { message?: string } | null = null;
     try {
-      await supabase.from('job_applications').upsert(
+      ({ error: applicationError } = await supabase.from('job_applications').upsert(
         { job_id: job.id, applicant_id: user.id, employer_id: job.poster_id, message: message.trim(), status: 'applied' },
         { onConflict: 'job_id,applicant_id' },
-      );
-    } catch { /* migráció hiányában az üzenet akkor is elmegy */ }
+      ));
+    } catch {
+      applicationError = { message: 'network' };
+    }
+    if (applicationError) {
+      setSending(false);
+      showToast('error', 'A jelentkezés nem mentődött el', 'Az üzenetet nem küldtük el. Ellenőrizd a kapcsolatot, majd próbáld újra.');
+      return;
+    }
 
     let conversationId: string | null = null;
     let error: string | null = null;
@@ -1163,12 +1216,12 @@ type View = 'list' | 'detail' | 'create' | 'edit' | 'seeker-create' | 'seeker-de
 export default function JobsPage() {
   const { user, profile, loading: authLoading } = useAuth();
   const { showToast } = useNotification();
-  const { navigate, params, path } = useRouter();
+  const { navigate, goBack, params, path } = useRouter();
 
   const [initialParams] = useState(initialUrlParams);
-  const initialCategory = (value: string | null) => value && JOB_CATEGORIES.includes(value) ? value : 'Összes';
+  const initialCategory = (value: string | null) => value && (JOB_CATEGORIES as readonly string[]).includes(value) ? value : 'Összes';
   const initialType = (value: string | null) => value && JOB_TYPE_LIST.some((t) => t.value === value) ? value : '';
-  const initialShift = (value: string | null) => value && JOB_SHIFT_OPTIONS.some((o) => o.value === value) ? value : '';
+  const initialShift = (value: string | null) => normalizeJobShift(value);
   const initialAudience = (value: string | null) => value === 'student' || value === 'retired' ? value : '';
 
   // Tab
@@ -1202,6 +1255,9 @@ export default function JobsPage() {
   const [editingJob, setEditingJob] = useState<Job | null>(null);
   const [deletingJobId, setDeletingJobId] = useState<string | null>(null);
   const [view, setView] = useState<View>('list');
+  // Nem létező állás/álláskereső részletező: a listára irányításig is
+  // noindex + értelmes cím, ne a lista indexelhető metája öröklődjön.
+  const [detailMissing, setDetailMissing] = useState(false);
   const [uploadingLogo, setUploadingLogo] = useState(false);
 
   // Job seekers state
@@ -1239,7 +1295,9 @@ export default function JobsPage() {
   // előnézetet a szerveroldali index.html adja, ez a böngészőben futó
   // crawlereknél és a megosztott szövegben érvényesül.
   useSEO(
-    view === 'detail' && selectedJob
+    detailMissing
+      ? { title: 'A hirdetés nem található', description: undefined, path, noindex: true }
+      : view === 'detail' && selectedJob
       ? {
           title: `${selectedJob.title} – ${selectedJob.company}`,
           description: `${selectedJob.title} állás ${selectedJob.company} cégnél${selectedJob.location ? `, ${selectedJob.location}` : ''}. Jelentkezz a PiacPrón, reklám nélkül.`,
@@ -1257,6 +1315,7 @@ export default function JobsPage() {
           }
         : SEO_PAGES.jobs,
   );
+  useEffect(() => { if (path === '/jobs') setDetailMissing(false); }, [path]);
 
   // Szűrés állapota megosztható linkben (csak lista nézetben, hogy a
   // részletező és feladási címeket ne írja felül).
@@ -1281,7 +1340,9 @@ export default function JobsPage() {
     seekerSkill: seekerSkillFilter || undefined,
     seekerSettlement: seekerSettlementFilter || undefined,
     seekerImmediate: seekerImmediateOnly || undefined,
-  }, view === 'list' && path === '/jobs');
+    view: ['create', 'edit', 'seeker-create', 'seeker-edit'].includes(view) ? view : undefined,
+    edit: view === 'edit' ? editingJob?.id : view === 'seeker-edit' ? editingSeekerAd?.id : undefined,
+  }, path === '/jobs' && view !== 'detail' && view !== 'seeker-detail');
 
   // Recommendation engine state
   const [userInteractions, setUserInteractions] = useState<{
@@ -1292,11 +1353,13 @@ export default function JobsPage() {
 
   // Szűrőváltáskor az első oldalról indulunk (keresés debounce-szal).
   useEffect(() => {
+    setJobsLoading(true);
     const t = setTimeout(() => fetchJobsPage(0), search ? 300 : 0);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search, category, typeFilter, remoteOnly, salaryMinFilter, shiftFilter, audienceFilter, user?.id]);
   useEffect(() => {
+    setSeekersLoading(true);
     const t = setTimeout(() => fetchSeekersPage(0), seekerSearch ? 300 : 0);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1356,13 +1419,16 @@ export default function JobsPage() {
       });
       if (cancelled) return;
       if (data) {
+        setDetailMissing(false);
         setSelectedJob(data as Job);
         setView('detail');
         setMainTab('offers');
       } else if (error) {
+        setDetailMissing(true);
         showToast('error', 'Betöltési hiba', 'Az álláshirdetés most nem tölthető be. Próbáld újra később.');
         navigate('/jobs');
       } else {
+        setDetailMissing(true);
         showToast('error', 'Nem található', 'Az álláshirdetés nem elérhető.');
         navigate('/jobs');
       }
@@ -1396,13 +1462,16 @@ export default function JobsPage() {
       });
       if (cancelled) return;
       if (data) {
+        setDetailMissing(false);
         setSelectedSeekerAd(data as JobSeekerAd);
         setView('seeker-detail');
         setMainTab('seekers');
       } else if (error) {
+        setDetailMissing(true);
         showToast('error', 'Betöltési hiba', 'Az álláskereső hirdetés most nem tölthető be. Próbáld újra később.');
         navigate('/jobs');
       } else {
+        setDetailMissing(true);
         showToast('error', 'Nem található', 'Az álláskereső hirdetés nem elérhető.');
         navigate('/jobs');
       }
@@ -1410,6 +1479,39 @@ export default function JobsPage() {
 
     return () => { cancelled = true; };
   }, [params.seekerId, path, seekerAds, seekersLoading, user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Feladás/szerkesztés visszaállítása az URL-ből (frissítés, megosztott link).
+  const restoredViewRef = useRef('');
+  useEffect(() => {
+    if (path !== '/jobs' || authLoading) return;
+    const sp = new URLSearchParams(window.location.search);
+    const urlView = sp.get('view');
+    if (!urlView || restoredViewRef.current === `${urlView}:${sp.get('edit') || ''}`) return;
+    if (!['create', 'edit', 'seeker-create', 'seeker-edit'].includes(urlView)) return;
+    if (!user) {
+      restoredViewRef.current = `${urlView}:${sp.get('edit') || ''}`;
+      navigate(`/login?next=${encodeURIComponent(`/jobs?view=${urlView}${sp.get('edit') ? `&edit=${sp.get('edit')}` : ''}`)}`);
+      return;
+    }
+    if (urlView === 'create') { restoredViewRef.current = 'create:'; setMainTab('offers'); setView('create'); }
+    else if (urlView === 'seeker-create') { restoredViewRef.current = 'seeker-create:'; setMainTab('seekers'); setView('seeker-create'); }
+    else if (urlView === 'edit') {
+      const job = [...ownJobs, ...jobs].find((j) => j.id === sp.get('edit'));
+      if (job) { restoredViewRef.current = `edit:${job.id}`; setEditingJob(job); setMainTab('offers'); setView('edit'); }
+    } else if (urlView === 'seeker-edit') {
+      const ad = [...ownSeekers, ...seekerAds].find((s) => s.id === sp.get('edit'));
+      if (ad) { restoredViewRef.current = `seeker-edit:${ad.id}`; setEditingSeekerAd(ad); setMainTab('seekers'); setView('seeker-edit'); }
+    }
+  }, [path, user, authLoading, ownJobs, jobs, ownSeekers, seekerAds]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Böngésző-visszával lista-URL-re érve a részletező nézet zárul.
+  useEffect(() => {
+    if (path === '/jobs' && (view === 'detail' || view === 'seeker-detail')) {
+      setView('list');
+      setSelectedJob(null);
+      setSelectedSeekerAd(null);
+    }
+  }, [path, view]);
+
   useEffect(() => { if (user) loadUserInteractions(); }, [user]);
 
   // Track search queries with debounce
@@ -1448,10 +1550,14 @@ export default function JobsPage() {
   }
 
   // moderation_status oszlop hiányában (régi séma) nélküle próbáljuk újra.
-  type ModerationResult = { data: unknown; error: { message?: string } | null; count?: number | null };
+  type ModerationResult = { data: unknown; error: { message?: string; code?: string } | null; count?: number | null };
   async function runWithModeration(build: (withModeration: boolean) => PromiseLike<ModerationResult>): Promise<ModerationResult> {
     let result = await build(true);
-    if (result?.error && /moderation_status|poster_trust_level|applications_count|successful_applicants_count|job_rating|shift|work_hours|suitable_for|cover_url|photo_url/i.test(result.error.message || '')) {
+    // Séma-hiba (hiányzó új oszlop az SQL-sor előtt) esetén alap-oszloplistával
+    // újrapróbálkozunk; az álláskereső új mezői (skill_tags stb.) is ide tartoznak,
+    // nélkülük a teljes lista betöltési hibát mutatott.
+    if (result?.error && (result.error.code === '42703' || result.error.code === 'PGRST204'
+      || /moderation_status|poster_trust_level|applications_count|successful_applicants_count|job_rating|shift|work_hours|suitable_for|cover_url|photo_url|skill_tags|languages|certificates|has_driving_licence|has_own_car|available_immediately|available_from|travel_radius_km|preferred_settlements|found_job_at/i.test(result.error.message || ''))) {
       result = await build(false);
     }
     return result;
@@ -1796,17 +1902,15 @@ export default function JobsPage() {
       status: 'active', expires_at: jobExpiryFromNow(),
     };
     const jobExtra = {
-      shift: d.shift || null, work_hours: d.workHours.trim() || null,
+      shift: normalizeJobShift(d.shift) || null, work_hours: d.workHours.trim() || null,
       suitable_for_student: d.suitableForStudent, suitable_for_retired: d.suitableForRetired,
     };
-    let { data: newJob, error } = await supabase.from('jobs').insert({
+    const { data: newJobRow, error } = await insertJobRow('jobs', {
       ...baseJob, ...jobExtra,
       moderation_status: isHighTrust ? 'active' : 'pending',
       poster_trust_level: profile?.id === user.id ? profile.trust_level ?? 1 : 1,
-    }).select().single();
-    if (error && /moderation_status|poster_trust_level|column|schema cache/i.test(error.message || '')) {
-      ({ data: newJob, error } = await supabase.from('jobs').insert(baseJob).select().single());
-    }
+    });
+    const newJob = newJobRow as (Job & { logo_url?: string | null; cover_url?: string | null }) | null;
     if (error || !newJob) { setUploadingLogo(false); showToast('error', 'Hiba', 'A hirdetés feladása sikertelen. Ellenőrizd az adatokat, és próbáld újra.'); return; }
     let logoUrl: string | null = newJob.logo_url ?? null;
     let coverUrl: string | null = newJob.cover_url ?? null;
@@ -1862,16 +1966,12 @@ export default function JobsPage() {
       salary_max: d.salaryMax ? parseInt(d.salaryMax) : null,
       contact_email: d.contactEmail.trim(), contact_phone: d.contactPhone.trim(), logo_url: logoUrl,
     };
-    let { data: updated, error } = await supabase.from('jobs').update({
+    const { data: updated, error } = await updateJobRow('jobs', {
       ...jobEditBase,
       cover_url: coverUrl,
-      shift: d.shift || null, work_hours: d.workHours.trim() || null,
+      shift: normalizeJobShift(d.shift) || null, work_hours: d.workHours.trim() || null,
       suitable_for_student: d.suitableForStudent, suitable_for_retired: d.suitableForRetired,
-    }).eq('id', editingJob.id).eq('poster_id', user.id).select('id');
-    if (error && /cover_url|shift|work_hours|suitable_for|column|schema cache/i.test(error.message || '')) {
-      ({ data: updated, error } = await supabase.from('jobs').update(jobEditBase)
-        .eq('id', editingJob.id).eq('poster_id', user.id).select('id'));
-    }
+    }, [['id', editingJob.id], ['poster_id', user.id]]);
     setUploadingLogo(false);
     if (error || !updated?.length) { showToast('error', 'Hiba', 'Mentés sikertelen: a hirdetés nem található vagy nem a tiéd.'); return; }
     showToast('success', 'Mentve', 'Hirdetés frissítve.');
@@ -1956,7 +2056,7 @@ export default function JobsPage() {
       showToast('error', 'Még nem menthető', 'Az álláskereső-figyelés az adatbázis-frissítés után lesz elérhető.');
       return;
     }
-    showToast('success', 'Figyelés bekapcsolva', 'Új megfelelő álláskeresőről értesítést kapsz, ha engedélyezted az értesítéseket.');
+    showToast('success', 'Figyelés bekapcsolva', 'Új megfelelő álláskeresőt a felületen jelezzük. E-mailt és push értesítést még nem küldünk.');
   }
 
   // ── Job seeker ad CRUD ─────────────────────────────────────────────────────
@@ -1978,7 +2078,7 @@ export default function JobsPage() {
       experience: d.experience, status: 'active', expires_at: jobExpiryFromNow(),
     };
     const seekerExtra = {
-      shift: d.shift || null, work_hours: d.workHours.trim() || null,
+      shift: normalizeJobShift(d.shift) || null, work_hours: d.workHours.trim() || null,
       suitable_for_student: d.suitableForStudent, suitable_for_retired: d.suitableForRetired,
       skill_tags: parseTagList([...d.skills, ...parseTagList(d.customSkills)].join(',')),
       languages: parseTagList(d.languages), certificates: parseTagList(d.certificates),
@@ -1988,12 +2088,9 @@ export default function JobsPage() {
       travel_radius_km: d.travelRadiusKm ? Math.min(200, Math.max(0, parseInt(d.travelRadiusKm, 10) || 0)) : null,
       preferred_settlements: parseTagList(d.preferredSettlements),
     };
-    let { data: newSeeker, error } = await supabase.from('job_seeker_ads')
-      .insert({ ...baseSeeker, ...seekerExtra, moderation_status: isHighTrust ? 'active' : 'pending' })
-      .select().single();
-    if (error && /moderation_status|poster_trust_level|applications_count|successful_applicants_count|job_rating|shift|work_hours|suitable_for|skill_tags|languages|certificates|has_driving|has_own|available_|travel_|preferred_|column|schema cache/i.test(error.message || '')) {
-      ({ data: newSeeker, error } = await supabase.from('job_seeker_ads').insert(baseSeeker).select().single());
-    }
+    const { data: newSeekerRow, error } = await insertJobRow('job_seeker_ads',
+      { ...baseSeeker, ...seekerExtra, moderation_status: isHighTrust ? 'active' : 'pending' });
+    const newSeeker = newSeekerRow as (JobSeekerAd & { photo_url?: string | null; cover_url?: string | null }) | null;
     if (error || !newSeeker) { showToast('error', 'Hiba', 'A hirdetés feladása sikertelen. Ellenőrizd az adatokat, és próbáld újra.'); return; }
     let photoUrl: string | null = newSeeker.photo_url ?? null;
     let coverUrl: string | null = newSeeker.cover_url ?? null;
@@ -2056,11 +2153,11 @@ export default function JobsPage() {
       contact_email: '', contact_phone: '',
       experience: d.experience,
     };
-    let { data: updatedSeeker, error } = await supabase.from('job_seeker_ads').update({
+    const { data: updatedSeeker, error } = await updateJobRow('job_seeker_ads', {
       ...seekerEditBase,
       photo_url: photoUrl,
       cover_url: coverUrl,
-      shift: d.shift || null, work_hours: d.workHours.trim() || null,
+      shift: normalizeJobShift(d.shift) || null, work_hours: d.workHours.trim() || null,
       suitable_for_student: d.suitableForStudent, suitable_for_retired: d.suitableForRetired,
       skill_tags: parseTagList([...d.skills, ...parseTagList(d.customSkills)].join(',')),
       languages: parseTagList(d.languages), certificates: parseTagList(d.certificates),
@@ -2069,11 +2166,7 @@ export default function JobsPage() {
       available_from: d.availableImmediately ? null : (d.availableFrom || null),
       travel_radius_km: d.travelRadiusKm ? Math.min(200, Math.max(0, parseInt(d.travelRadiusKm, 10) || 0)) : null,
       preferred_settlements: parseTagList(d.preferredSettlements),
-    }).eq('id', editingSeekerAd.id).eq('user_id', user.id).select('id');
-    if (error && /photo_url|cover_url|shift|work_hours|suitable_for|skill_tags|languages|certificates|has_driving|has_own|available_|travel_|preferred_|column|schema cache/i.test(error.message || '')) {
-      ({ data: updatedSeeker, error } = await supabase.from('job_seeker_ads').update(seekerEditBase)
-        .eq('id', editingSeekerAd.id).eq('user_id', user.id).select('id'));
-    }
+    }, [['id', editingSeekerAd.id], ['user_id', user.id]]);
     setUploadingLogo(false);
     if (error || !updatedSeeker?.length) { showToast('error', 'Hiba', 'Mentés sikertelen: a hirdetés nem található vagy nem a tiéd.'); return; }
     showToast('success', 'Mentve', 'Hirdetés frissítve.');
@@ -2158,9 +2251,7 @@ export default function JobsPage() {
         <button onClick={() => setView('list')} className="flex items-center gap-2 glass-pill px-4 py-2 rounded-xl text-zinc-400 hover:text-zinc-200 mb-6 transition-colors text-sm">
           <ArrowLeft className="w-4 h-4" />Vissza
         </button>
-        <h1 className="text-2xl font-bold mb-6 flex items-center gap-2.5">
-          <Briefcase className="w-6 h-6 text-[#7a1f2b]" />Álláshirdetés feladása
-        </h1>
+        <div className="piac-dark-hero mb-6"><h1 className="text-2xl font-bold flex items-center gap-2.5"><Briefcase className="w-6 h-6 text-[#7a1f2b]" />Álláshirdetés feladása</h1></div>
         <JobOfferForm initial={emptyJob} onSave={handleJobCreate} onCancel={() => setView('list')} />
         {uploadingLogo && (
           <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center">
@@ -2180,7 +2271,7 @@ export default function JobsPage() {
       salaryMax: editingJob.salary_max?.toString() || '',
       contactEmail: editingJob.contact_email, contactPhone: editingJob.contact_phone,
       logoPreview: editingJob.logo_url, coverPreview: editingJob.cover_url ?? null,
-      shift: editingJob.shift || '', workHours: editingJob.work_hours || '',
+      shift: normalizeJobShift(editingJob.shift), workHours: editingJob.work_hours || '',
       suitableForStudent: !!editingJob.suitable_for_student, suitableForRetired: !!editingJob.suitable_for_retired,
     };
     return (
@@ -2188,9 +2279,7 @@ export default function JobsPage() {
         <button onClick={() => { setView('list'); setEditingJob(null); }} className="flex items-center gap-2 glass-pill px-4 py-2 rounded-xl text-zinc-400 hover:text-zinc-200 mb-6 transition-colors text-sm">
           <ArrowLeft className="w-4 h-4" />Vissza
         </button>
-        <h1 className="text-2xl font-bold mb-6 flex items-center gap-2.5">
-          <Pencil className="w-6 h-6 text-[#7a1f2b]" />Hirdetés szerkesztése
-        </h1>
+        <div className="piac-dark-hero mb-6"><h1 className="text-2xl font-bold flex items-center gap-2.5"><Pencil className="w-6 h-6 text-[#7a1f2b]" />Hirdetés szerkesztése</h1></div>
         <JobOfferForm initial={initial} onSave={handleJobEdit} onCancel={() => { setView('list'); setEditingJob(null); }} />
         {uploadingLogo && (
           <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center">
@@ -2217,9 +2306,7 @@ export default function JobsPage() {
         <button onClick={() => setView('list')} className="flex items-center gap-2 glass-pill px-4 py-2 rounded-xl text-zinc-400 hover:text-zinc-200 mb-6 transition-colors text-sm">
           <ArrowLeft className="w-4 h-4" />Vissza
         </button>
-        <h1 className="text-2xl font-bold mb-6 flex items-center gap-2.5">
-          <UserSearch className="w-6 h-6 text-[#7a1f2b]" />Álláskeresési hirdetés feladása
-        </h1>
+        <div className="piac-dark-hero mb-6"><h1 className="text-2xl font-bold flex items-center gap-2.5"><UserSearch className="w-6 h-6 text-[#7a1f2b]" />Álláskeresési hirdetés feladása</h1></div>
         <div className="glass rounded-2xl p-4 mb-5 flex items-start gap-3 border border-[#7a1f2b]/20">
           <div className="w-8 h-8 bg-[#7a1f2b]/15 rounded-xl flex items-center justify-center flex-shrink-0 mt-0.5">
             <User className="w-4 h-4 text-[#7a1f2b]" />
@@ -2242,7 +2329,7 @@ export default function JobsPage() {
       salaryMin: editingSeekerAd.expected_salary_min?.toString() || '',
       salaryMax: editingSeekerAd.expected_salary_max?.toString() || '',
       experience: editingSeekerAd.experience,
-      shift: editingSeekerAd.shift || '', workHours: editingSeekerAd.work_hours || '',
+      shift: normalizeJobShift(editingSeekerAd.shift), workHours: editingSeekerAd.work_hours || '',
       suitableForStudent: !!editingSeekerAd.suitable_for_student, suitableForRetired: !!editingSeekerAd.suitable_for_retired,
       skills: (editingSeekerAd.skill_tags || []).filter((skill) => (SEEKER_SKILL_OPTIONS as readonly string[]).includes(skill)),
       customSkills: (editingSeekerAd.skill_tags || []).filter((skill) => !(SEEKER_SKILL_OPTIONS as readonly string[]).includes(skill)).join(', '),
@@ -2260,9 +2347,7 @@ export default function JobsPage() {
         <button onClick={() => { setView('list'); setEditingSeekerAd(null); }} className="flex items-center gap-2 glass-pill px-4 py-2 rounded-xl text-zinc-400 hover:text-zinc-200 mb-6 transition-colors text-sm">
           <ArrowLeft className="w-4 h-4" />Vissza
         </button>
-        <h1 className="text-2xl font-bold mb-6 flex items-center gap-2.5">
-          <Pencil className="w-6 h-6 text-[#7a1f2b]" />Álláskeresési hirdetés szerkesztése
-        </h1>
+        <div className="piac-dark-hero mb-6"><h1 className="text-2xl font-bold flex items-center gap-2.5"><Pencil className="w-6 h-6 text-[#7a1f2b]" />Álláskeresési hirdetés szerkesztése</h1></div>
         <JobSeekerForm initial={initial} onSave={handleSeekerEdit} onCancel={() => { setView('list'); setEditingSeekerAd(null); }} />
       </div>
     );
@@ -2283,7 +2368,7 @@ export default function JobsPage() {
           { label: selectedJob.title },
         ]} />
         <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
-          <button onClick={() => { setView('list'); setSelectedJob(null); navigate('/jobs'); }} className="flex items-center gap-2 glass-pill px-4 py-2 rounded-xl text-zinc-400 hover:text-zinc-200 transition-colors text-sm">
+          <button onClick={() => goBack('/jobs')} className="flex min-h-[44px] items-center gap-2 glass-pill px-4 py-2 rounded-xl text-zinc-400 hover:text-zinc-200 transition-colors text-sm">
             <ArrowLeft className="w-4 h-4" />Vissza
           </button>
           {isOwn && (
@@ -2529,7 +2614,7 @@ export default function JobsPage() {
           <ContactSeekerModal seekerAd={contactSeekerAd} onClose={() => setContactSeekerAd(null)} />
         )}
         <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
-          <button onClick={() => { setView('list'); setSelectedSeekerAd(null); navigate('/jobs'); }} className="flex items-center gap-2 glass-pill px-4 py-2 rounded-xl text-zinc-400 hover:text-zinc-200 transition-colors text-sm">
+          <button onClick={() => goBack('/jobs?tab=seekers')} className="flex min-h-[44px] items-center gap-2 glass-pill px-4 py-2 rounded-xl text-zinc-400 hover:text-zinc-200 transition-colors text-sm">
             <ArrowLeft className="w-4 h-4" />Vissza
           </button>
           {isOwn && (
@@ -3010,7 +3095,7 @@ export default function JobsPage() {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <p className="text-sm text-zinc-500">
-                <span className="text-zinc-200 font-semibold">{jobsTotal}</span> állásajánlat
+                <span className="text-zinc-200 font-semibold">{jobsLoading ? '…' : jobsTotal}</span> állásajánlat
               </p>
               {hasPersonalization && category === 'Összes' && !search && !typeFilter && !remoteOnly && (
                 <span className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-lg bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b]">
@@ -3035,7 +3120,7 @@ export default function JobsPage() {
               <button type="button" onClick={fetchJobs} className="mt-4 rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Újrapróbálom</button>
             </div>
           ) : jobsLoading ? (
-            <div role="status" aria-label="Állások betöltése" className="space-y-3">{Array.from({ length: 5 }).map((_, i) => <div key={i} className="glass-bubble rounded-2xl h-28 animate-pulse" />)}</div>
+            <div role="status" aria-label="Állások betöltése" className="space-y-3">{Array.from({ length: 5 }).map((_, i) => <div key={i} className="piac-skeleton h-28 rounded-2xl" />)}</div>
           ) : filteredJobs.length === 0 ? (
             <div className="text-center py-10 glass rounded-3xl space-y-4">
               <div className="mx-auto flex justify-center"><PiacLogo variant="icon" alt="" className="h-16 w-16 rounded-2xl object-cover" /></div>
@@ -3292,7 +3377,7 @@ export default function JobsPage() {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <p className="text-sm text-zinc-500">
-                <span className="text-zinc-200 font-semibold">{seekersTotal}</span> álláskeresési hirdetés
+                <span className="text-zinc-200 font-semibold">{seekersLoading ? '…' : seekersTotal}</span> álláskeresési hirdetés
               </p>
               {hasPersonalization && seekerCategory === 'Összes' && !seekerSearch && !seekerRemoteOnly && (
                 <span className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-lg bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b]">
@@ -3310,7 +3395,7 @@ export default function JobsPage() {
               <button type="button" onClick={fetchSeekerAds} className="mt-4 rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Újrapróbálom</button>
             </div>
           ) : seekersLoading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="glass-bubble rounded-2xl h-40 animate-pulse" />)}</div>
+            <div role="status" aria-label="Álláskeresők betöltése" className="grid grid-cols-1 sm:grid-cols-2 gap-3">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="piac-skeleton h-40 rounded-2xl" />)}</div>
           ) : filteredSeekers.length === 0 ? (
             <div className="text-center py-10 glass rounded-3xl space-y-4">
               <div className="mx-auto flex justify-center"><PiacLogo variant="icon" alt="" className="h-16 w-16 rounded-2xl object-cover" /></div>

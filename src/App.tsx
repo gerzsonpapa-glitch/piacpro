@@ -1,4 +1,4 @@
-import { Suspense, useEffect } from 'react';
+import { Suspense, useEffect, useRef } from 'react';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { NotificationProvider } from './contexts/NotificationContext';
 import { SiteCustomizationProvider } from './contexts/SiteCustomizationContext';
@@ -6,6 +6,7 @@ import { Link, RouterContext, useRouterProvider, useRouter } from './lib/router'
 import { isKnownAppPath } from './lib/routes';
 import { SEO_PAGES, seoForRouteWithoutOwnMeta, useSEO, type SEOOptions } from './lib/seo';
 import Layout from './components/Layout';
+import { supabase } from './lib/supabase';
 import ErrorBoundary from './components/ErrorBoundary';
 import { lazyWithRetry } from './lib/lazyWithRetry';
 import PiacLogo from './components/PiacLogo';
@@ -105,6 +106,44 @@ function NotFoundPage() {
       </div>
     </div>
   );
+}
+
+
+/**
+ * Globális elfogadás-őr: Google-felhasználó szabályzat + 18+ elfogadás
+ * nélkül nem kerülheti meg az onboardingot közvetlen URL-lel. Jogi oldalak
+ * és az onboarding elérhetők; RPC-hibánál (SQL-sor előtt) nem zárjuk ki a
+ * felhasználót, csak bizonyítottan hiányzó elfogadásnál irányítunk át.
+ */
+function AcceptanceGuard() {
+  const { user, loading } = useAuth();
+  const { path, navigate } = useRouter();
+  const acceptedForRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (loading || !user) return;
+    const provider = user.app_metadata?.provider;
+    const providers = user.app_metadata?.providers;
+    const isGoogle = provider === 'google'
+      || (Array.isArray(providers) && providers.includes('google'))
+      || (user.identities || []).some((identity) => identity.provider === 'google');
+    if (!isGoogle) return;
+    if (['/onboarding', '/rules', '/adatvedelem', '/login', '/register',
+         '/reset-password'].includes(path)) return;
+    if (acceptedForRef.current === user.id) return;
+    let cancelled = false;
+    (async () => {
+      const { data, error } = await supabase.rpc('get_registration_state');
+      if (cancelled || error) return;
+      const row = Array.isArray(data) ? data[0] : data;
+      if (row?.terms_accepted_at && row?.age_confirmed_at) {
+        acceptedForRef.current = user.id;
+      } else {
+        navigate('/onboarding', { replace: true });
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [loading, user, path, navigate]);
+  return null;
 }
 
 /** Tiltott fiók: őszinte jelzés minden oldalon, kijelentkezési lehetőséggel. */
@@ -214,7 +253,7 @@ function App() {
         <SiteCustomizationProvider>
           <NotificationProvider>
             <LiveWorldStatsProvider>
-            <Layout><BannedBanner />{renderPage()}</Layout>
+            <Layout><AcceptanceGuard /><BannedBanner />{renderPage()}</Layout>
             {(() => {
               const routeSeo = seoForRouteWithoutOwnMeta(router.path);
               return routeSeo ? <RouteSEO config={routeSeo} /> : null;

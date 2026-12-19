@@ -1,5 +1,5 @@
 import { supabase } from './supabase';
-import { openConversationWithMessage } from './conversations';
+import { isRpcFallbackError, openConversationWithMessage } from './conversations';
 import { requestImagePermission } from './messageAttachments';
 
 export type BusinessQuoteStatus =
@@ -117,6 +117,12 @@ export async function createBusinessQuote(options: {
     return { conversationId: null, tracked: false, error: result.error };
   }
 
+  // Fallback csak akkor, ha az RPC biztosan nem futott le (hiányzó
+  // függvény/séma): hálózati vagy üzleti hibánál a kérés már rögzülhetett,
+  // az üzenetes újraküldés duplikálná az árajánlatkérést.
+  if (!isRpcFallbackError(error)) {
+    return { conversationId: null, tracked: false, error: 'Az árajánlatkérés nem mentődött el. Ellenőrizd a kapcsolatot, majd próbáld újra — ha már elküldted, nézd meg a beszélgetéseid között.' };
+  }
   // SQL előtt sem szakad meg a folyamat: strukturált üzenet megy a meglévő
   // beszélgetésbe, fotónál engedélykéréssel. Állapotkövetés SQL után él.
   const fallback = await openConversationWithMessage({

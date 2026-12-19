@@ -381,13 +381,19 @@ export async function toggleSavedSearchNotify(
   const existing = listSavedSearches();
   const current = existing.find((s) => s.id === id);
   if (!current) return { search: null, synced: false, persisted: false };
-  const search = { ...current, notify, frequency: notify ? (current.frequency === 'off' ? 'immediate' as const : current.frequency) : 'off' as const };
+  // Visszakapcsoláskor a szünet is feloldódik, különben a DB-ben
+  // frequency='off'/paused=true maradna és sosem jönne értesítés.
+  const search = {
+    ...current, notify,
+    paused: notify ? false : current.paused,
+    frequency: notify ? (current.frequency === 'off' ? 'immediate' as const : current.frequency) : 'off' as const,
+  };
   const persisted = writeList(SEARCHES_KEY, existing.map((s) => (s.id === id ? search : s)));
   let synced = false;
   if (userId) {
     const { data, error } = await supabase
       .from('saved_searches')
-      .update({ notify })
+      .update({ notify: search.notify && !search.paused && search.frequency !== 'off', paused: search.paused, frequency: search.frequency })
       .eq('id', id)
       .eq('user_id', userId)
       .select('id');

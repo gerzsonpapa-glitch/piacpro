@@ -146,7 +146,7 @@ const EMPTY_FORM: FormState = {
 
 export default function BusinessSetupPage() {
   const { askConfirm, confirmModal } = useConfirm();
-  const { user, loading: authLoading } = useAuth();
+  const { user, profile, loading: authLoading } = useAuth();
   const { showToast } = useNotification();
   const { navigate } = useRouter();
 
@@ -173,10 +173,13 @@ export default function BusinessSetupPage() {
     const [{ data: biz, error: bizError }, { data: app, error: appError }, { data: prof }] = await Promise.all([
       supabase.from('local_businesses').select('*').eq('owner_id', uid).maybeSingle(),
       supabase.from('local_business_applications').select('*').eq('user_id', uid).order('created_at', { ascending: false }).limit(1).maybeSingle(),
-      supabase.from('profiles').select('is_business_approved,role,is_admin').eq('id', uid).maybeSingle(),
+      supabase.from('profiles').select('is_business_approved').eq('id', uid).maybeSingle(),
     ]);
-    const profRow = prof as { is_business_approved?: boolean; role?: string; is_admin?: boolean } | null;
-    setIsApproved(Boolean(profRow?.is_business_approved || profRow?.role === 'owner' || profRow?.role === 'admin' || profRow?.is_admin || biz));
+    const profRow = prof as { is_business_approved?: boolean } | null;
+    const ownProfile = profile && profile.id === uid ? profile : null;
+    setIsApproved(Boolean(profRow?.is_business_approved || ownProfile?.is_business_approved
+      || ownProfile?.role === 'owner' || ownProfile?.role === 'admin'
+      || ownProfile?.is_admin || biz));
     if (uid !== user?.id) return;
     if (biz) {
       setMyBusiness(biz as LocalBusiness);
@@ -416,8 +419,8 @@ export default function BusinessSetupPage() {
         <ArrowLeft className="w-4 h-4" />Vissza
       </button>
 
-      <div>
-        <h1 className="text-2xl font-bold text-zinc-100 flex items-center gap-3">
+      <div className="piac-dark-hero">
+        <h1 className="text-2xl font-bold flex items-center gap-3">
           <Store className="w-6 h-6 text-[#7a1f2b]" />
           {myBusiness ? 'Vállalkozásom' : 'Vállalkozás regisztrálása'}
         </h1>

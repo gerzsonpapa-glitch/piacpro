@@ -7,7 +7,7 @@ import { useSiteCustomization } from '../contexts/SiteCustomizationContext';
 import { useNotification } from '../contexts/NotificationContext';
 import { useRouter } from '../lib/router';
 import { ensureChatMount, syncChatViewportOffset, computeChatBottomPx } from '../lib/chatPortalRoot';
-import { useIsMobile } from '../hooks/useMediaQuery';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 import type { Conversation, Message } from '../lib/types';
 import { formatRelativeTime } from '../lib/utils';
 import { X, Send, ArrowLeft, ChevronDown, ChevronUp, MessageCircle, ExternalLink, CheckCheck } from 'lucide-react';
@@ -71,8 +71,9 @@ export default function ChatWidget() {
     setMountNode(ensureChatMount());
   }, []);
 
-  const isMessagesPage = path === '/messages' || path.startsWith('/chat/');
-  const isMobile = useIsMobile();
+  const isMessagesPage = path === '/messages' || path.startsWith('/chat/')
+    || ['/login', '/register', '/onboarding', '/reset-password'].includes(path);
+  const isMobile = useMediaQuery('(max-width: 767px)');
   const bottomPx = computeChatBottomPx({ path, devModeActive, isMobile });
 
   useLayoutEffect(() => {
@@ -114,15 +115,22 @@ export default function ChatWidget() {
         if (data && data.length > 0) {
           const enriched = await enrichConversations(data as unknown as Record<string, unknown>[]);
           const withUnread = await Promise.all(enriched.map(async (c) => {
-            const { count } = await supabase
-              .from('messages')
-              .select('id', { count: 'exact', head: true })
-              .eq('conversation_id', c.id as string)
-              .neq('sender_id', user.id)
-              .eq('is_read', false);
-            return { ...c, unread_count: count || 0 };
+            const [{ count }, { count: totalCount }] = await Promise.all([
+              supabase
+                .from('messages')
+                .select('id', { count: 'exact', head: true })
+                .eq('conversation_id', c.id as string)
+                .neq('sender_id', user.id)
+                .eq('is_read', false),
+              supabase
+                .from('messages')
+                .select('id', { count: 'exact', head: true })
+                .eq('conversation_id', c.id as string),
+            ]);
+            return { ...c, unread_count: count || 0, message_count: totalCount || 0 };
           }));
-          setConversations(withUnread as unknown as Conversation[]);
+          // Üres (üzenet nélküli) szálak a widget listájában sem látszanak.
+          setConversations((withUnread as unknown as Conversation[]).filter((c) => (c.message_count ?? 1) > 0));
         } else {
           setConversations([]);
         }

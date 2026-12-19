@@ -45,8 +45,8 @@ check('bezárás emlékezik, telepítés után nem zavar', () => {
 
 check('kicsi mobil sáv alul, nem nagy kártya', () => {
   assert.ok(pwa.includes('md:hidden'));
-  assert.ok(pwa.includes('bottom-[calc(4.25rem+env(safe-area-inset-bottom,0px))]'));
-  assert.ok(pwa.includes('max-w-[min(calc(100vw-5.5rem),340px)]'));
+  assert.ok(pwa.includes('bottom-[calc(9.75rem+env(safe-area-inset-bottom,0px))]'), 'PWA sáv a chat-indító fölött, átfedés nélkül');
+  assert.ok(pwa.includes('max-w-[min(calc(100vw-7rem),320px)]'));
   assert.ok(pwa.includes('rounded-full'));
   assert.ok(!pwa.includes('rounded-3xl p-5'));
 });

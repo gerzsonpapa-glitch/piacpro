@@ -18,7 +18,7 @@ export default function SafetyPage() {
   return (
     <div className="max-w-3xl mx-auto space-y-8 pb-8">
       <Breadcrumb items={[{ label: 'Főoldal', path: '/' }, { label: 'Biztonsági tippek' }]} />
-      <div className="text-center space-y-3">
+      <div className="piac-dark-hero text-center space-y-3">
         <div className="w-14 h-14 rounded-2xl mx-auto flex items-center justify-center bg-[#7a1f2b]/10 border border-[#7a1f2b]/25">
           <Shield className="w-7 h-7 text-[#7a1f2b]" aria-hidden="true" />
         </div>

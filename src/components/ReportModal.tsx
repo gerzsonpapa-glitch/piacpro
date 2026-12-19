@@ -71,9 +71,9 @@ export default function ReportModal({ listingId, userId, onClose }: ReportModalP
   }
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 pb-[max(1rem,env(safe-area-inset-bottom,0px))] pt-[max(1rem,env(safe-area-inset-top,0px))]">
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
-      <div role="dialog" aria-modal="true" aria-labelledby="report-title" className="relative w-full max-w-md rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-6 text-[#211d1a] shadow-2xl">
+      <div role="dialog" aria-modal="true" aria-labelledby="report-title" className="relative max-h-full w-full max-w-md overflow-y-auto overscroll-contain rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-6 text-[#211d1a] shadow-2xl">
         <div className="flex items-center justify-between mb-5">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 bg-[#7a1f2b]/10 border border-[#7a1f2b]/30 rounded-xl flex items-center justify-center">

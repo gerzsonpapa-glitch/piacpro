@@ -464,6 +464,7 @@ export default function AuctionsPage() {
 
   // Szűrő/fül/rendezés váltásakor az első oldalról indulunk (keresés debounce-szal).
   useEffect(() => {
+    setLoading(true);
     const t = setTimeout(() => fetchPage(0), search ? 300 : 0);
     return () => clearTimeout(t);
   }, [tab, search, sortBy, fetchPage]);
@@ -599,11 +600,11 @@ export default function AuctionsPage() {
       ) : loading ? (
         <div role="status" aria-label="Aukciók betöltése" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-4">
           {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="glass-bubble rounded-3xl overflow-hidden animate-pulse">
-              <div className="aspect-[4/3] bg-white/5" />
+            <div key={i} className="piac-skeleton overflow-hidden rounded-3xl">
+              <div className="aspect-[4/3] bg-[#e9dcc3]" />
               <div className="p-4 space-y-3">
-                <div className="h-4 bg-white/5 rounded w-3/4" />
-                <div className="h-6 bg-white/5 rounded w-1/2" />
+                <div className="h-4 bg-[#e9dcc3] rounded w-3/4" />
+                <div className="h-6 bg-[#e9dcc3] rounded w-1/2" />
               </div>
             </div>
           ))}

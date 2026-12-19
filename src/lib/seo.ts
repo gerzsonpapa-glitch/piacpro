@@ -260,6 +260,9 @@ export const SEO_PAGES = {
  */
 export function seoForRouteWithoutOwnMeta(path: string): SEOOptions | null {
   switch (path) {
+    // A HomePage nem hív useSEO-t: enélkül aloldalról visszalépve az
+    // előző oldal címe/OG-metája maradna a főoldalon.
+    case '/': return SEO_PAGES.home;
     case '/login': return SEO_PAGES.login;
     case '/register': return SEO_PAGES.register;
     case '/reset-password': return SEO_PAGES.resetPassword;

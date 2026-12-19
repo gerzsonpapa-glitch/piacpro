@@ -87,12 +87,12 @@ export default function FeedbackButton() {
         ref={triggerRef}
         type="button"
         onClick={() => setOpen(true)}
-        aria-label="Hiba vagy ötlet küldése" title="Hiba vagy ötlet?" aria-haspopup="dialog" aria-expanded={open} className="piac-floating-feedback fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom,0px))] right-[max(0.5rem,env(safe-area-inset-right,0px))] z-40 flex h-11 w-11 items-center justify-center rounded-full bg-[#7a1f2b] text-white shadow-xl hover:bg-[#5f1620] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2 sm:bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] sm:right-3"
+        aria-label="Hiba vagy ötlet küldése" title="Hiba vagy ötlet?" aria-haspopup="dialog" aria-expanded={open} className="piac-floating-feedback fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom,0px))] right-[max(0.5rem,env(safe-area-inset-right,0px))] z-40 flex h-11 w-11 items-center justify-center rounded-full bg-[#7a1f2b] text-white shadow-xl hover:bg-[#5f1620] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2 md:bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] md:right-[max(1rem,env(safe-area-inset-right,0px))]"
       >
         <Lightbulb aria-hidden="true" className="h-5 w-5" /> <span className="sr-only">Hiba vagy ötlet?</span>
       </button>
       {open && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#211d1a]/45 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] sm:items-center" onClick={(e) => { if (e.target === e.currentTarget) setOpen(false); }}>
+        <div className="fixed inset-0 z-[110] flex items-end justify-center bg-[#211d1a]/45 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] sm:items-center" onClick={(e) => { if (e.target === e.currentTarget) setOpen(false); }}>
           <div role="dialog" aria-modal="true" aria-labelledby="feedback-title" className="max-h-[calc(100dvh-1.5rem)] w-full max-w-md overflow-y-auto rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-4 text-[#211d1a] shadow-2xl">
             <div className="mb-3 flex items-center justify-between">
               <div className="flex items-center gap-3"><PiacLogo variant="icon" alt="" loading="lazy" className="h-10 w-10 rounded-xl object-cover border border-[#e3d5bd]" /><h2 id="feedback-title" className="font-serif text-lg font-bold leading-snug">Segíts jobbá tenni a PiacPrót</h2></div>

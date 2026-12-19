@@ -37,7 +37,9 @@ export function useUrlFilterSync(
     }
     const current = `${window.location.pathname}${window.location.search}`;
     if (current !== serialized) {
-      window.history.replaceState({}, '', serialized);
+      // A router history-állapotát (mélység, scroll) megőrizzük.
+      const prev = (window.history.state ?? {}) as Record<string, unknown>;
+      window.history.replaceState({ ...prev }, '', serialized);
     }
   }, [serialized, enabled]);
 }

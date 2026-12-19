@@ -12,7 +12,7 @@ export default function WorldMobileDock(_props: {
   }
 
   return (
-    <nav className="world-mobile-dock md:hidden fixed bottom-0 left-0 right-0 z-50 pb-safe">
+    <nav className="world-mobile-dock md:hidden fixed bottom-0 left-0 right-0 z-40 pb-safe">
       <div className="flex items-stretch min-h-[56px] h-[56px]">
         {PRIMARY_WORLD_ZONES.map((zone) => {
           const Icon = zone.icon;

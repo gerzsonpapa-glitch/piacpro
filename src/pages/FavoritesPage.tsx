@@ -42,31 +42,7 @@ export default function FavoritesPage() {
   const [similar, setSimilar] = useState<Listing[]>([]);
 
   useEffect(() => {
-    useEffect(() => {
-    const sold = listings.filter((l) => l.status === 'sold' || l.status === 'ended');
-    if (!sold.length) { setSimilar([]); return; }
-    let cancelled = false;
-    (async () => {
-      const { data } = await supabase.from('listings').select(PUBLIC_LISTING_COLUMNS)
-        .eq('status', 'active').order('created_at', { ascending: false }).limit(80);
-      if (cancelled || !data) return;
-      const favIds = new Set(listings.map((l) => l.id));
-      const scored = (data as unknown as Listing[]).filter((l) => !favIds.has(l.id)).map((l) => {
-        let score = 0;
-        for (const item of sold) {
-          if (l.category_id && l.category_id === item.category_id) score += 3;
-          if (l.settlement && item.settlement && l.settlement === item.settlement) score += 2;
-          else if (l.location && item.location && l.location === item.location) score += 1;
-          if (item.price > 0 && Math.abs(l.price - item.price) / item.price <= 0.35) score += 1;
-        }
-        return { l, score };
-      }).filter((x) => x.score > 0).sort((a, b) => b.score - a.score).slice(0, 4).map((x) => x.l);
-      setSimilar(scored);
-    })();
-    return () => { cancelled = true; };
-  }, [listings]);
-
-  if (authLoading) return;
+    if (authLoading) return;
     if (user) { void fetchFolders(); fetchFavorites(0, 'all'); }
     else { requestRef.current += 1; setListings([]); setTotalCount(0); setFetchedCount(0); setLoading(false); }
   }, [user?.id, authLoading]); // eslint-disable-line react-hooks/exhaustive-deps

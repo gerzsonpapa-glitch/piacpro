@@ -8,7 +8,7 @@ import { MapPin, Star, CheckCircle2, Leaf, MessageCircle, Phone, Mail, Award, Cl
 import PiacLogo from '../components/PiacLogo';
 import { useConfirm } from '../components/ConfirmModal';
 import { useSEO } from '../lib/seo';
-import { findOrCreateConversation, openConversationWithMessage } from '../lib/conversations';
+import { openConversationWithMessage, resolveConversationOpenUrl } from '../lib/conversations';
 import Breadcrumb from '../components/navigation/Breadcrumb';
 import FlowInfoBar from '../components/navigation/FlowInfoBar';
 import { IMAGE_ACCEPT, validateImageFile, validateImageFiles } from '../lib/uploadValidation';
@@ -508,10 +508,12 @@ function OrderModal({ cart, producer, onClose, onSent }: {
     } catch {
       error = 'Nem sikerült elküldeni a megrendelést. Ellenőrizd a kapcsolatot, és próbáld újra.';
     }
-    // Rendelésállapot sor: SQL előtt csendben kimarad, az üzenet akkor is elmegy.
+    // Rendelésállapot sor: ha nem rögzül, őszintén jelezzük — az üzenet
+    // elment, de rendelésként nem szerepel, siker-toast nem jár.
+    let orderError: { message?: string } | null = null;
     if (!error && conversationId) {
       try {
-        await supabase.rpc('create_producer_order', {
+        ({ error: orderError } = await supabase.rpc('create_producer_order', {
           p_conversation_id: conversationId,
           p_producer_id: producer.id,
           p_items: cart.map((item) => ({
@@ -523,12 +525,20 @@ function OrderModal({ cart, producer, onClose, onSent }: {
           })),
           p_total: total > 0 ? total : null,
           p_note: note.trim() || null,
-        });
-      } catch { /* rendelésállapot SQL nélkül is működik az üzenet */ }
+        }));
+      } catch {
+        orderError = { message: 'network' };
+      }
     }
     setSending(false);
     if (error || !conversationId) {
       showToast('error', 'Hiba', error ?? 'Nem sikerült elküldeni a megrendelést');
+      return;
+    }
+    if (orderError) {
+      showToast('error', 'Az üzenet elment, a rendelés nem rögzült',
+        'A termelő az üzenetet megkapja, de rendelésállapot nem jött létre. Egyeztessetek a beszélgetésben, és ne küldd el újra ugyanazt.');
+      onSent(conversationId);
       return;
     }
     showToast('success', 'Megrendelés elküldve!', 'A termelő hamarosan válaszol.');
@@ -1060,9 +1070,13 @@ export default function ProducerProfilePage() {
   const { showToast } = useNotification();
   const producerId = params?.id as string;
   const [producer, setProducer] = useState<Producer | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const producerMissing = !loading && !producer;
 
   useSEO({
-    title: producer ? producer.name : 'Termelő profil',
+    title: producer ? producer.name : producerMissing ? 'A termelői profil nem található' : 'Termelő profil',
+    noindex: producerMissing,
     description: producer
       ? `${producer.name} – helyi termelő${producer.location ? ', ' + producer.location : ''}${producer.bio ? ' | ' + producer.bio.slice(0, 100) : ''} | PiacPro Termelők`
       : undefined,
@@ -1070,8 +1084,6 @@ export default function ProducerProfilePage() {
     path: `/producers/${producerId}`,
   });
   const [products, setProducts] = useState<ProducerProduct[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState(false);
   const [productsError, setProductsError] = useState(false);
   const [producerReviews, setProducerReviews] = useState<Array<{ id: string; rating: number; comment: string; created_at: string }>>([]);
   const producerRequestSeqRef = useRef(0);
@@ -1269,10 +1281,10 @@ export default function ProducerProfilePage() {
     if (!user) { navigate('/login?next=' + encodeURIComponent(window.location.pathname)); return; }
     if (!producer || user.id === producer.user_id || chatBusy) return;
     setChatBusy(true);
-    let id: string | null = null;
+    let url: string | null = null;
     let error: string | null = null;
     try {
-      ({ id, error } = await findOrCreateConversation({
+      ({ url, error } = await resolveConversationOpenUrl({
         buyerId: user.id,
         sellerId: producer.user_id,
         context: { kind: 'general', tag: `producer_contact:${producer.id}` },
@@ -1281,11 +1293,11 @@ export default function ProducerProfilePage() {
       error = 'network';
     }
     setChatBusy(false);
-    if (error || !id) {
+    if (error || !url) {
       showToast('error', 'Hiba', 'A beszélgetés megnyitása sikertelen. Próbáld újra.');
       return;
     }
-    navigate(`/chat/${id}`);
+    navigate(url);
   }
 
   if (loading) {

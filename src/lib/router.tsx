@@ -21,6 +21,10 @@ interface RouterContextType {
   search: string;
   hash: string;
   navigate: (path: string, options?: NavigateOptions) => void;
+  /** Belső „Vissza”: ha van előzményünk az appban, valódi vissza
+   *  (scroll-pozícióval), különben a megadott lista replace-szel —
+   *  így a Vissza gomb nem hoz létre vissza-csapdát. */
+  goBack: (fallback: string) => void;
   params: Record<string, string>;
 }
 
@@ -29,6 +33,7 @@ export const RouterContext = createContext<RouterContextType>({
   search: '',
   hash: '',
   navigate: () => {},
+  goBack: () => {},
   params: {},
 });
 
@@ -111,11 +116,49 @@ function readLocation(): LocationState {
   };
 }
 
+interface HistoryState { piacDepth?: number; piacScroll?: number }
+
+function currentHistoryState(): HistoryState {
+  const s = window.history.state as HistoryState | null;
+  return s && typeof s === 'object' ? s : {};
+}
+
+/** Horgony keresése ismétléssel: lazy oldal esetén az elem csak a
+ *  chunk betöltése után jelenik meg, egyszeri keresés nem elég. */
+function scrollToAnchorWhenReady(id: string) {
+  let tries = 0;
+  const attempt = () => {
+    const anchor = document.getElementById(id);
+    if (anchor) { anchor.scrollIntoView(); return; }
+    if (++tries < 40) window.setTimeout(attempt, 50);
+  };
+  attempt();
+}
+
 export function useRouterProvider(): RouterContextType {
   const [location, setLocation] = useState<LocationState>(readLocation);
 
   useEffect(() => {
-    const onPopState = () => setLocation(readLocation());
+    if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'manual';
+    if (currentHistoryState().piacDepth === undefined) {
+      window.history.replaceState({ ...currentHistoryState(), piacDepth: 0 }, '');
+    }
+    const onPopState = (e: PopStateEvent) => {
+      setLocation(readLocation());
+      const state = (e.state ?? {}) as HistoryState;
+      if (window.location.hash) {
+        scrollToAnchorWhenReady(safeDecode(window.location.hash.slice(1)));
+        return;
+      }
+      const y = typeof state.piacScroll === 'number' ? state.piacScroll : 0;
+      // Lazy tartalomnál a magasság később áll be: többször próbáljuk.
+      let tries = 0;
+      const restore = () => {
+        window.scrollTo({ top: y, behavior: 'instant' as ScrollBehavior });
+        if (Math.abs(window.scrollY - y) > 4 && ++tries < 20) window.setTimeout(restore, 50);
+      };
+      requestAnimationFrame(restore);
+    };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
@@ -144,23 +187,29 @@ export function useRouterProvider(): RouterContextType {
     const current = `${normalizePathname(window.location.pathname)}${window.location.search}${window.location.hash}`;
 
     if (target !== current) {
+      const state = currentHistoryState();
       if (options?.replace) {
-        window.history.replaceState({}, '', target);
+        window.history.replaceState({ ...state, piacDepth: state.piacDepth ?? 0 }, '', target);
       } else {
-        window.history.pushState({}, '', target);
+        // A jelenlegi oldal scroll-pozícióját az előzménybe mentjük,
+        // hogy Visszánál oda térjünk vissza, ahol tartottunk.
+        window.history.replaceState({ ...state, piacScroll: window.scrollY }, '');
+        window.history.pushState({ piacDepth: (state.piacDepth ?? 0) + 1 }, '', target);
       }
       setLocation(next);
     }
 
     if (next.hash) {
-      const anchor = document.getElementById(safeDecode(next.hash.slice(1)));
-      if (anchor) {
-        anchor.scrollIntoView();
-        return;
-      }
+      scrollToAnchorWhenReady(safeDecode(next.hash.slice(1)));
+      return;
     }
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }, []);
+
+  const goBack = useCallback((fallback: string) => {
+    if ((currentHistoryState().piacDepth ?? 0) > 0) window.history.back();
+    else navigate(fallback, { replace: true });
+  }, [navigate]);
 
   // A paraméterek szinkronban, az első rendereléskor is elérhetők.
   // (Korábban effect töltötte őket, ezért közvetlen betöltéskor az
@@ -168,7 +217,7 @@ export function useRouterProvider(): RouterContextType {
   // azonosítóval indultak.)
   const params = useMemo(() => parseParams(location.path), [location.path]);
 
-  return { path: location.path, search: location.search, hash: location.hash, navigate, params };
+  return { path: location.path, search: location.search, hash: location.hash, navigate, goBack, params };
 }
 
 interface LinkProps extends Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> {

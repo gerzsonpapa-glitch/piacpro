@@ -4420,7 +4420,7 @@ img.piac-logo{background-color:transparent!important;border:none!important;borde
    Billentyűzetnél alsó/lebegő elemek eltűnnek, hogy mezőt ne takarjanak. */
 .profile-bio-textarea{min-height:11rem;max-height:55dvh}
 @media(max-width:1023px){
-  .piac-section-nav{min-height:38px}
+  .piac-section-nav{min-height:44px}
   html[data-keyboard-open="true"] .piac-section-nav,
   html[data-keyboard-open="true"] .world-mobile-dock,
   html[data-keyboard-open="true"] .piac-floating-feedback,
@@ -4447,3 +4447,39 @@ img.piac-logo{background-color:transparent!important;border:none!important;borde
   body.piac-chat-conversation-open main{padding-bottom:0!important}
   body.piac-chat-conversation-open .piac-mobile-header .piac-logo{height:2rem!important}
 }
+
+/* ═══ UI/mobil javítócsomag (2026-12-19) ═══
+   Z-index rend: tartalom 10 < fejléc/dock/lebegő gombok 40 <
+   értesítési panel 60 < chat 70 < modalok 80+.
+   Bármely nyitott modal (fixed inset-0 háttér) elrejti a lebegő
+   elemeket és a dockot, hogy cím/ár/CTA/űrlap ne legyen takarva,
+   és a jelentés-modal fölött se maradjon lebegő gomb. */
+#piac-chat-mount{z-index:70!important}
+body:has(.fixed.inset-0:not(.pointer-events-none)) .piac-floating-feedback,
+body:has(.fixed.inset-0:not(.pointer-events-none)) .piac-floating-bell,
+body:has(.fixed.inset-0:not(.pointer-events-none)) .piac-floating-pwa,
+body:has(.fixed.inset-0:not(.pointer-events-none)) .world-mobile-dock,
+body:has(.fixed.inset-0:not(.pointer-events-none)) #piac-chat-mount{display:none!important}
+body:has(.fixed.inset-0:not(.pointer-events-none)){overflow:hidden}
+/* Horgonyugrás a ragadós fejléc alá ne csússzon (magasságot a Layout méri). */
+html{scroll-padding-top:calc(var(--piac-sticky-header-h,6rem) + .75rem)}
+[id]{scroll-margin-top:calc(var(--piac-sticky-header-h,6rem) + .75rem)}
+/* Sötét hero-sáv elefántcsont címmel: garantált kontraszt (grafit alapon
+   #f7f1e7 szöveg), függetlenül a mögötte lévő háttértől. */
+.piac-dark-hero{background:#211d1a;color:#f7f1e7;border:1px solid #3a332c;border-radius:1.25rem;padding:1.25rem 1rem}
+.piac-dark-hero h1,.piac-dark-hero h2{color:#f7f1e7!important}
+.piac-dark-hero p{color:#e3d5bd!important}
+.piac-dark-hero svg{color:#e8b4b8!important}
+/* Egységes, nyugodt skeleton (nincs pulzálás/animáció). */
+.piac-skeleton{background:#f3e7cf;border:1px solid #e3d5bd;border-radius:1rem}
+/* Szekciónavigáció: görgethetőség jelzése szélső áttűnéssel. */
+.piac-section-nav-wrap{position:relative}
+.piac-section-nav-wrap::before,.piac-section-nav-wrap::after{
+  content:'';position:absolute;top:0;bottom:0;width:2rem;pointer-events:none;z-index:1;opacity:0}
+.piac-section-nav-wrap::before{left:0;background:linear-gradient(90deg,#f7f1e7,transparent)}
+.piac-section-nav-wrap::after{right:0;background:linear-gradient(270deg,#f7f1e7,transparent)}
+.piac-section-nav-wrap[data-can-scroll-left="true"]::before{opacity:1}
+.piac-section-nav-wrap[data-can-scroll-right="true"]::after{opacity:1}
+/* Admin táblák mobilon vízszintesen görgethetők, nem vágódnak le. */
+.piac-table-scroll{overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.piac-table-scroll table{min-width:640px}

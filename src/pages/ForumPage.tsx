@@ -18,6 +18,7 @@ import {
 import Avatar from '../components/Avatar';
 import { useSEO, SEO_PAGES } from '../lib/seo';
 import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
+import { logFailedOperation } from '../lib/siteErrorLog';
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
@@ -440,8 +441,21 @@ function ThreadDetail({ thread: initialThread, categories, allThreads, onBack, o
     incrementView();
   }, [initialThread.id]);
 
+  const viewCountedRef = useRef<string | null>(null);
   async function incrementView() {
-    await supabase.from('forum_threads').update({ view_count: (thread.view_count || 0) + 1 }).eq('id', thread.id);
+    // Atomi RPC: a kliensoldali read-modify-write versenyhelyzetben
+    // alulszámolt, RLS-hibája pedig némán elnyelődött. Egy megnyitás
+    // egy számolás (StrictMode-dupla effect sem dupláz).
+    if (viewCountedRef.current === thread.id) return;
+    viewCountedRef.current = thread.id;
+    const { data, error } = await supabase.rpc('increment_forum_thread_views', { p_thread_id: thread.id });
+    if (error) {
+      viewCountedRef.current = null;
+      logFailedOperation('Fórum megtekintés számolása', error);
+      return;
+    }
+    const count = typeof data === 'number' ? data : (data as { view_count?: number } | null)?.view_count;
+    if (typeof count === 'number') setThread((prev) => ({ ...prev, view_count: count }));
   }
 
   async function loadReplies() {

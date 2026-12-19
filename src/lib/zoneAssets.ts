@@ -23,8 +23,11 @@ export interface ZoneAsset {
   ambientColor?: string;
 }
 
-const Z = (name: string) => `/zones/${name}`;
-const HUB_V = '20260602v5';
+// Hosszú cache mellett a zónaképek verziózott URL-t kapnak: kép
+// cseréjekor ezt a verziót kell növelni (a cityMapBuildings /
+// homeBuildingLayouts / CityMapView literáljai is ugyanezt használják).
+export const ZONE_ASSET_VERSION = '20261219v1';
+const Z = (name: string) => `/zones/${name}?v=${ZONE_ASSET_VERSION}`;
 
 /**
  * PiacPro zóna háttérképek — eredeti vizuális világ.
@@ -36,8 +39,8 @@ export const ZONE_ASSETS: Record<ZoneAssetId, ZoneAsset> = {
   hub: {
     id: 'hub',
     label: 'PiacPro város',
-    static: { jpg: `${Z('hub.jpg')}?v=${HUB_V}`, webp: `${Z('hub.webp')}?v=${HUB_V}` },
-    loop: { webp: `${Z('hub-loop.webp')}?v=${HUB_V}` },
+    static: { jpg: Z('hub.jpg'), webp: Z('hub.webp') },
+    loop: { webp: Z('hub-loop.webp') },
     motion: 'static',
     objectPosition: 'center center',
     ambientColor: '#F59E0B',

@@ -67,8 +67,15 @@ export const DATA_PROCESSORS: string[] = [
   LEGAL_CONFIRMATIONS.aiProvider,
   'Google Fonts — a betűtípust a Google Fonts szolgáltatásból töltjük be, ezért a böngésződ közvetlenül a Google-től kéri le; az IP-címed technikailag látható számára.',
   LEGAL_CONFIRMATIONS.googleProvider,
+  'Nominatim / OpenStreetMap — cím- és településkeresésnél a beírt keresőszót (például település- vagy címrészletet) a böngésződ közvetlenül a Nominatim szolgáltatásnak (OpenStreetMap) küldi el a találatokért; az IP-címed technikailag látható számára. Csak akkor történik ilyen kérés, ha címkeresést használsz.',
   LEGAL_CONFIRMATIONS.systemEmailSender,
   LEGAL_CONFIRMATIONS.notificationSender,
+];
+
+/** Megtekintésszám és helymeghatározás — nevesítve, ahogy működik. */
+export const VIEW_AND_LOCATION_NOTES: string[] = [
+  'Hirdetés-megtekintés számolása: bejelentkezve a fiókod azonosítójával, vendégként egy véletlen, személyes adatot nem tartalmazó böngésző-tokennel (anon néző-token, a böngésződ helyi tárolójában) számoljuk, hogy ugyanaz a hirdetés egy nap csak egyszer számítson. A szerver a tokennek csak a lenyomatát (hash) tárolja, IP-címet ehhez nem tárolunk. A tokent a böngésződ adatainak törlésével bármikor eltávolíthatod.',
+  'Helymeghatározás (GPS): csak akkor kérjük, ha te kattintasz a helymeghatározás gombra, és a böngésződben engedélyezed. A koordinátát a legközelebbi település megállapítására és a közeli termelők távolságának számítására használjuk; közeli keresésnél a helyzeted körüli keresési terület határai a lekérdezéssel a Supabase-hez is eljutnak. Pontos helyzetedet a profilodban nem tároljuk, és engedély nélkül sosem kérjük le.',
 ];
 
 /** Adatmegőrzés érthetően, kitalált határidők nélkül. */

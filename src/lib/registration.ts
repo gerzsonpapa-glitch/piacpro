@@ -1,5 +1,10 @@
 /** Regisztrációs segédek: jelszóerősség, e-mail elírás, Google hiba. */
 
+/** ILIKE minta escape: a _ és % ne wildcardként működjön (pl. a_c != abc). */
+export function escapeLikePattern(value: string): string {
+  return value.replace(/\\/g, '\\\\').replace(/%/g, '\\%').replace(/_/g, '\\_');
+}
+
 export interface PasswordStrength {
   score: 0 | 1 | 2 | 3 | 4;
   label: string;

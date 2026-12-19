@@ -41,17 +41,32 @@ export const JOB_APPLICATION_STATUS_LABEL: Record<JobApplicationStatus, string> 
 
 export const JOB_SHIFT_OPTIONS = [
   { value: '', label: 'Nincs megadva' },
-  { value: 'egy_muszak', label: 'Egy műszak' },
-  { value: 'ket_muszak', label: 'Két műszak' },
-  { value: 'harom_muszak', label: 'Három műszak' },
+  { value: 'egy', label: 'Egy műszak' },
+  { value: 'ketto', label: 'Két műszak' },
+  { value: 'harom', label: 'Három műszak' },
   { value: 'ejszakai', label: 'Éjszakai műszak' },
   { value: 'hetvegi', label: 'Hétvégi munka' },
   { value: 'rugalmas', label: 'Rugalmas / beosztás szerint' },
 ] as const;
 
+// DB értékkészlet (jobs_shift_check): egy/ketto/harom/ejszakai/hetvegi/
+// rugalmas. A korábbi frontend egy_muszak/ket_muszak/harom_muszak értékei
+// check-hibát adtak létrehozáskor és sosem találtak szűrőként; régi URL /
+// piszkozat értékét ide normalizáljuk, hogy szerkesztéskor is jó menjen.
+const LEGACY_JOB_SHIFT: Record<string, string> = {
+  egy_muszak: 'egy', ket_muszak: 'ketto', harom_muszak: 'harom',
+};
+
+export function normalizeJobShift(shift?: string | null): string {
+  if (!shift) return '';
+  const value = LEGACY_JOB_SHIFT[shift] ?? shift;
+  return JOB_SHIFT_OPTIONS.some((o) => o.value === value) ? value : '';
+}
+
 export function jobShiftLabel(shift?: string | null): string | null {
-  if (!shift) return null;
-  return JOB_SHIFT_OPTIONS.find((o) => o.value === shift)?.label ?? shift;
+  const value = normalizeJobShift(shift);
+  if (!value) return shift || null;
+  return JOB_SHIFT_OPTIONS.find((o) => o.value === value)?.label ?? shift ?? null;
 }
 
 const SUSPICIOUS_JOB_PATTERNS: Array<[RegExp, string]> = [

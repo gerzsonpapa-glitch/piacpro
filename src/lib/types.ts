@@ -383,6 +383,8 @@ export interface Conversation {
   seller?: Profile;
   last_message?: Message;
   unread_count?: number;
+  /** Összes üzenet a szálban; 0 = üres szál, listában rejtve. */
+  message_count?: number;
   /** Állás/termelő/vállalkozás neve a szándék üzenetek személyre szabásához. */
   context_title?: string | null;
 }

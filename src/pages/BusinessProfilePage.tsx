@@ -343,13 +343,17 @@ function ContactModal({ business, onClose }: { business: LocalBusiness; onClose:
 
 export default function BusinessProfilePage({ id }: { id: string }) {
   const { user } = useAuth();
-  const { navigate } = useRouter();
+  const { navigate, goBack } = useRouter();
   const { showToast } = useNotification();
 
   const [business, setBusiness] = useState<LocalBusiness | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const businessMissing = !loading && !business;
 
   useSEO({
-    title: business ? business.name : 'Helyi vállalkozás',
+    title: business ? business.name : businessMissing ? 'A vállalkozás nem található' : 'Helyi vállalkozás',
+    noindex: businessMissing,
     description: business
       ? `${business.name}${business.tagline ? ' – ' + business.tagline : ''}${business.location ? ' | ' + business.location : ''} | PiacPro Helyi vállalkozások`
       : undefined,
@@ -357,8 +361,6 @@ export default function BusinessProfilePage({ id }: { id: string }) {
     path: `/helyi-vallalkozasok/${id}`,
   });
   const [items, setItems] = useState<LocalBusinessItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState(false);
   const [itemsError, setItemsError] = useState(false);
   const [showContact, setShowContact] = useState(false);
   const [showQuote, setShowQuote] = useState(false);
@@ -592,8 +594,8 @@ export default function BusinessProfilePage({ id }: { id: string }) {
     <div className="max-w-3xl mx-auto space-y-6">
       {/* Back */}
       <button
-        onClick={() => navigate('/helyi-vallalkozasok')}
-        className="flex items-center gap-2 glass-pill px-4 py-2 rounded-xl text-zinc-400 hover:text-zinc-200 transition-colors text-sm"
+        onClick={() => goBack('/helyi-vallalkozasok')}
+        className="flex min-h-[44px] items-center gap-2 glass-pill px-4 py-2 rounded-xl text-zinc-400 hover:text-zinc-200 transition-colors text-sm"
       >
         <ArrowLeft className="w-4 h-4" />Vissza
       </button>

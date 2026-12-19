@@ -1646,7 +1646,7 @@ check('vendég minimal: id/title/price/status/type, mobil lebegő', () => {
   const feedback = readFileSync(join(root, 'src/components/FeedbackButton.tsx'), 'utf8');
   assert.ok(feedback.includes('<span className="sr-only">Hiba vagy ötlet?</span>'));
   const pwa = readFileSync(join(root, 'src/components/PwaInstallPrompt.tsx'), 'utf8');
-  assert.ok(pwa.includes('100vw-5.5rem'));
+  assert.ok(pwa.includes('100vw-7rem'), 'PWA sáv keskenyebb, nem fedi a lebegő gombokat');
 });
 
 check('vállalkozások + főoldali számláló következetesség (2026-12-18)', () => {
@@ -2069,7 +2069,7 @@ check('chat képküldés: csere kiemelés, előnézet, biztonságos storage URL'
   assert.equal(lib.isSafeMessageImageUrl('javascript:alert(1)'), false);
   assert.match(lib.messageImagePath('user1', 'conv1', { type: 'image/png' }, 'png'), /^user1\/chat\/conv1\/.+\.png$/);
   const attachmentControls = readFileSync(join(root, 'src/components/chat/MessageAttachmentControls.tsx'), 'utf8');
-  assert.ok(attachmentControls.includes('Fotót szeretnék küldeni (cserefelajánláshoz)'), 'kép csak engedélykérés után');
+  assert.ok(attachmentControls.includes('Fotót szeretnék küldeni') && attachmentControls.includes('Kép csak engedély után küldhető'), 'kép csak engedélykérés után');
   assert.ok(attachmentControls.includes('Küldendő kép előnézete'), 'kép előnézet');
   for (const file of ['src/pages/MessagesPage.tsx', 'src/components/ChatWidget.tsx']) {
     const src = readFileSync(join(root, file), 'utf8');
@@ -2527,7 +2527,9 @@ check('kép csak engedély után, önéletrajz csak álláschatben', () => {
     assert.ok(!src.includes('Kép csatolása'), page + ' nincs közvetlen képküldő gomb');
   }
   const profile = readFileSync(join(root, 'src/pages/ProfilePage.tsx'), 'utf8');
-  assert.ok(profile.includes('findOrCreateConversation') && profile.includes("navigate(`/chat/${id}`)"), 'profilról valódi beszélgetés nyílik');
+  // Profilról beszélgetés nyílik, de puszta megnyitásra nem jön létre
+  // üres szál: meglévő szál vagy draft URL, sor az első üzenetnél.
+  assert.ok(profile.includes('resolveConversationOpenUrl') && profile.includes('navigate(url)'), 'profilról valódi beszélgetés nyílik');
   assert.ok(!profile.includes("navigate('/messages')"), 'profilgomb nem üres üzenetoldalra visz');
   const rules = readFileSync(join(root, 'src/pages/RulesPage.tsx'), 'utf8');
   assert.ok(rules.includes('Képet chatben csak a partnered engedélyével'), 'szabályzat képengedély');
@@ -3294,7 +3296,11 @@ check('üres oldal védelem: boot watchdog, placeholder, assets nem kap HTML-t',
   assert.ok(index.includes('data-piac-boot') && index.includes('/boot.js'));
   const boot = readFileSync(join(root, 'public/boot.js'), 'utf8');
   assert.ok(boot.includes('piacpro-boot-reload-at') && boot.includes('Újratöltés'));
-  assert.ok(boot.includes('cssLoaded') && boot.includes("target.tagName === 'LINK'"), 'CSS hiba is helyreáll');
+  // Csak az alkalmazás saját (/assets/) CSS-hibája indít recoveryt;
+  // betűtípus-CSS hibája és lassú háló nem, inline onclick CSP miatt tilos.
+  assert.ok(boot.includes('appCssLoaded') && boot.includes("target.tagName === 'LINK'") && boot.includes("'/assets/'"), 'saját CSS hiba helyreáll, font CSS nem');
+  assert.ok(!boot.includes('onclick='), 'nincs inline onclick (CSP)');
+  assert.ok(boot.includes("document.readyState !== 'complete'"), 'lassú hálón nincs téves recovery');
   const vercel = readFileSync(join(root, 'vercel.json'), 'utf8');
   assert.ok(vercel.includes('((?!assets/).*)'), 'hiányzó asset nem index.html-t kap');
   assert.ok(vercel.includes('"/boot.js"'));
@@ -3379,7 +3385,7 @@ check('mobil fejléc kompakt és profil bemutatkozás billentyűzetbiztos', () =
   const layout = readFileSync(join(root, 'src/components/Layout.tsx'), 'utf8');
   assert.ok(!layout.includes('<HomeHeaderQuickNav compact'), 'mobilon nincs külön Főoldal/Profilom/Üzenetek sor');
   assert.ok(layout.includes('mobileSearchOpen') && layout.includes('Kereső megnyitása'), 'kereső ikonra nyílik mobilon');
-  assert.ok(layout.includes('piac-section-nav') && layout.includes('min-h-[38px]'), 'vékony egysoros szekciónavigáció');
+  assert.ok(layout.includes('piac-section-nav') && layout.includes('min-h-[44px] shrink-0 items-center gap-1'), 'egysoros szekciónavigáció 44px érintési céllal');
   assert.ok(layout.includes('<div className="hidden lg:block"><LiveActivityStrip /></div>'), 'ÉLŐ sáv mobilon nem foglal sort');
   assert.ok(layout.includes('visualViewport') && layout.includes('data-keyboard-open') === false, 'visualViewport figyelés');
   assert.ok(layout.includes("root.dataset.keyboardOpen"), 'billentyűzet állapot CSS-nek');

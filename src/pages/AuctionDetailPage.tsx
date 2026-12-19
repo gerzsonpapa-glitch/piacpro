@@ -9,7 +9,7 @@ import { auctionFromListing, formatPrice, formatRelativeTime, getOnlineStatus, g
 import { runResilient, CORE_AUCTION_COLUMNS, CORE_LISTING_COLUMNS, CORE_PROFILE_COLUMNS, MINIMAL_AUCTION_COLUMNS, MINIMAL_LISTING_COLUMNS } from '../lib/resilientQuery';
 import { PUBLIC_PROFILE_COLUMNS } from '../lib/profileColumns';
 import ReportModal from '../components/ReportModal';
-import { findOrCreateConversation } from '../lib/conversations';
+import { resolveConversationOpenUrl } from '../lib/conversations';
 import {
   Gavel, Timer, TrendingUp, MapPin, ArrowLeft,
   ChevronLeft, ChevronRight, Crown, AlertCircle, Tag, Clock,
@@ -116,11 +116,15 @@ function isMissingAuctionRpc(error: { code?: string; message?: string } | null |
 export default function AuctionDetailPage() {
   const { user, loading: authLoading } = useAuth();
   const { showToast } = useNotification();
-  const { params, navigate } = useRouter();
+  const { params, navigate, goBack } = useRouter();
   const [listing, setListing] = useState<Listing | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const auctionMissing = !loading && (!listing || !listing.auction || listing.status === 'deleted');
 
   useSEO({
-    title: listing ? `Licit: ${listing.title}` : 'Licit',
+    title: listing && !auctionMissing ? `Licit: ${listing.title}` : auctionMissing ? 'Az aukció nem található' : 'Licit',
+    noindex: auctionMissing,
     description: listing
       ? `Licitálj most! ${listing.title} – jelenlegi ár: ${listing.auction?.current_price ? new Intl.NumberFormat('hu-HU').format(listing.auction.current_price) + ' Ft' : 'még nincs ajánlat'} | PiacPro Aukciók`
       : undefined,
@@ -133,8 +137,6 @@ export default function AuctionDetailPage() {
   const [bidError, setBidError] = useState('');
   const [bidLoading, setBidLoading] = useState(false);
   const [currentImage, setCurrentImage] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState(false);
   const [bidsError, setBidsError] = useState(false);
   const [showReport, setShowReport] = useState(false);
   const [undoBid, setUndoBid] = useState<{ auctionId: string; placedAt: number } | null>(null);
@@ -459,10 +461,10 @@ export default function AuctionDetailPage() {
     const sellerId = listing.seller_id;
     if (buyerId === sellerId) return;
     setChatBusy(true);
-    let convId: string | null = null;
+    let url: string | null = null;
     let error: string | null = null;
     try {
-      ({ id: convId, error } = await findOrCreateConversation({
+      ({ url, error } = await resolveConversationOpenUrl({
         buyerId,
         sellerId,
         context: { kind: 'listing', listingId: listing.id },
@@ -471,11 +473,11 @@ export default function AuctionDetailPage() {
       error = 'Nem sikerült megnyitni a beszélgetést. Ellenőrizd a kapcsolatot, és próbáld újra.';
     }
     setChatBusy(false);
-    if (error || !convId) {
+    if (error || !url) {
       setBidError(error || 'Nem sikerült megnyitni a beszélgetést.');
       return;
     }
-    navigate(`/chat/${convId}`);
+    navigate(url);
   }
 
   async function setFulfillment(status: 'handed_over' | 'not_collected') {
@@ -636,8 +638,8 @@ export default function AuctionDetailPage() {
 
       {/* Back */}
       <div className="flex items-center justify-between">
-        <button onClick={() => navigate('/auctions')}
-          className="flex items-center gap-2 glass-pill px-4 py-2 rounded-xl text-zinc-400 hover:text-zinc-200 transition-colors text-sm">
+        <button onClick={() => goBack('/auctions')}
+          className="flex min-h-[44px] items-center gap-2 glass-pill px-4 py-2 rounded-xl text-zinc-400 hover:text-zinc-200 transition-colors text-sm">
           <ArrowLeft className="w-4 h-4" />Vissza
         </button>
         {!isOwner && (

@@ -14,6 +14,8 @@ type View = 'login' | 'forgot' | 'forgot-sent';
 export default function LoginPage() {
   const { signIn } = useAuth();
   const { navigate, search } = useRouter();
+  const nextParam = new URLSearchParams(search).get('next');
+  const registerHref = nextParam ? `/register?next=${encodeURIComponent(nextParam)}` : '/register';
   const [view, setView] = useState<View>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -113,7 +115,7 @@ export default function LoginPage() {
     return (
       <div className="min-h-[80vh] flex items-center justify-center px-4 py-10">
         <div className="w-full max-w-md">
-          <div className="text-center mb-8">
+          <div className="piac-dark-hero text-center mb-8">
             <div className="w-14 h-14 glass-bubble rounded-2xl flex items-center justify-center mx-auto mb-4">
               <Mail className="w-7 h-7 text-[#7a1f2b]" />
             </div>
@@ -170,7 +172,7 @@ export default function LoginPage() {
   return (
     <div className="min-h-[80vh] flex items-center justify-center px-4 py-10">
       <div className="w-full max-w-md">
-        <div className="text-center mb-8">
+        <div className="piac-dark-hero text-center mb-8">
           <div className="mx-auto mb-4 flex justify-center"><PiacLogo variant="icon" className="h-14 w-14 rounded-2xl object-cover" /></div>
           <h1 className="text-2xl font-bold">Üdv újra!</h1>
           <p className="text-[#6b5f52] mt-1">Jelentkezz be a fiókodba</p>
@@ -257,13 +259,13 @@ export default function LoginPage() {
         </form>
 
         <p className="text-center text-zinc-500 text-xs mt-4">
-          <button type="button" onClick={() => navigate('/rules')} className="hover:text-[#7a1f2b] hover:underline">Szabályzat</button>
+          <a href="/rules" target="_blank" rel="noopener noreferrer" className="hover:text-[#7a1f2b] hover:underline">Szabályzat</a>
           {' · '}
-          <button type="button" onClick={() => navigate('/adatvedelem')} className="hover:text-[#7a1f2b] hover:underline">Adatvédelem</button>
+          <a href="/adatvedelem" target="_blank" rel="noopener noreferrer" className="hover:text-[#7a1f2b] hover:underline">Adatvédelem</a>
         </p>
         <p className="text-center text-[#6b5f52] text-sm mt-4">
           Nincs fiókod?{' '}
-          <button type="button" onClick={() => navigate('/register')} className="text-[#7a1f2b] hover:text-white font-medium">
+          <button type="button" onClick={() => navigate(registerHref)} className="text-[#7a1f2b] font-medium hover:underline">
             Regisztrálj itt
           </button>
         </p>

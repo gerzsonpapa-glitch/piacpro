@@ -45,6 +45,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const [searchQ, setSearchQ] = useState('');
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const mobileSearchRef = useRef<HTMLInputElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
+  const sectionNavRef = useRef<HTMLElement>(null);
+  const [sectionNavFade, setSectionNavFade] = useState({ left: false, right: false });
 
   // Útvonalváltáskor a nyitott hamburger menü záruljon be,
   // különben az alsó navigációval lépve a menü eltakarja az új tartalmat.
@@ -88,6 +91,59 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (mobileSearchOpen) mobileSearchRef.current?.focus();
   }, [mobileSearchOpen]);
+
+  // A ragadós fejléc valós magassága CSS-változóba: horgonyugrás és a
+  // csevegőfej ez alapján nem csúszik a fejléc alá.
+  useEffect(() => {
+    const el = headerRef.current;
+    if (!el) return;
+    const root = document.documentElement;
+    const update = () => root.style.setProperty('--piac-sticky-header-h', `${el.offsetHeight}px`);
+    update();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(update) : null;
+    ro?.observe(el);
+    window.addEventListener('resize', update);
+    return () => { ro?.disconnect(); window.removeEventListener('resize', update); };
+  }, []);
+
+  // Hamburger és rendszermenü ne nyíljon egymásra; Escape zár.
+  useEffect(() => {
+    const onIdentity = () => setMobileOpen(false);
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setMobileOpen(false); };
+    window.addEventListener('piac:identity-menu-open', onIdentity);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('piac:identity-menu-open', onIdentity);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, []);
+
+  // Szekciónavigáció: görgetési pozíció megmarad oldalváltáskor,
+  // a szélső áttűnés jelzi, ha van még tartalom oldalra.
+  const updateSectionNavFade = () => {
+    const el = sectionNavRef.current;
+    if (!el) return;
+    setSectionNavFade({
+      left: el.scrollLeft > 4,
+      right: el.scrollLeft + el.clientWidth < el.scrollWidth - 4,
+    });
+  };
+  useEffect(() => {
+    const el = sectionNavRef.current;
+    if (!el) return;
+    try {
+      const saved = Number(sessionStorage.getItem('piac-section-nav-scroll') || 0);
+      if (saved > 0) el.scrollLeft = saved;
+    } catch { /* tároló nélkül nincs visszaállítás */ }
+    const active = el.querySelector<HTMLElement>('[aria-current="page"]');
+    if (active) {
+      const left = active.offsetLeft;
+      const right = left + active.offsetWidth;
+      if (left < el.scrollLeft) el.scrollLeft = left - 8;
+      else if (right > el.scrollLeft + el.clientWidth) el.scrollLeft = right - el.clientWidth + 8;
+    }
+    updateSectionNavFade();
+  }, [path]);
 
   useEffect(() => {
     if (!user || profile?.id !== user.id || (!profile?.is_admin && !profile?.is_super_admin)) return;
@@ -178,16 +234,12 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       )}
 
       {/* ── NAVBAR ───────────────────────────────────────────────── */}
-      <header className="piac-mobile-header sticky top-0 z-50 pt-[env(safe-area-inset-top,0px)] transition-shadow duration-200"
-        style={navTransparent ? {
-          background: 'rgba(247,241,231,0.97)',
+      <header ref={headerRef} className="piac-mobile-header sticky top-0 z-40 pt-[env(safe-area-inset-top,0px)] transition-shadow duration-200"
+        style={{
+          // Tömör elefántcsont: görgetett tartalom nem üt át a fejlécen.
+          background: '#f7f1e7',
           borderBottom: '1px solid #e3d5bd',
-        } : {
-          background: 'rgba(247,241,231,0.97)',
-          borderBottom: '1px solid #e3d5bd',
-          backdropFilter: 'blur(48px) saturate(200%) brightness(1.02)',
-          WebkitBackdropFilter: 'blur(48px) saturate(200%) brightness(1.02)',
-          boxShadow: '0 8px 30px rgba(90,60,30,.08)',
+          boxShadow: navTransparent ? 'none' : '0 8px 30px rgba(90,60,30,.08)',
         }}>
         {!navTransparent && (
           <div className="absolute top-0 left-0 right-0 h-[1px]"
@@ -303,7 +355,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             )}
 
             {!hideChrome && (
-              <button type="button" onClick={() => setMobileOpen(!mobileOpen)} className="min-h-[44px] min-w-[44px] p-2.5 rounded-xl hover:bg-[#f3e7cf] transition-all flex-shrink-0 sm:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]" aria-label={mobileOpen ? 'Menü bezárása' : 'Menü megnyitása'} aria-expanded={mobileOpen} aria-controls="piac-mobile-menu">
+              <button type="button" onClick={() => { const next = !mobileOpen; setMobileOpen(next); if (next) window.dispatchEvent(new CustomEvent('piac:hamburger-open')); }} className="min-h-[44px] min-w-[44px] p-2.5 rounded-xl hover:bg-[#f3e7cf] transition-all flex-shrink-0 sm:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]" aria-label={mobileOpen ? 'Menü bezárása' : 'Menü megnyitása'} aria-expanded={mobileOpen} aria-controls="piac-mobile-menu">
                 {mobileOpen ? <X aria-hidden="true" className="w-5 h-5 text-[#211d1a]" /> : <Menu aria-hidden="true" className="w-5 h-5 text-[#211d1a]" />}
               </button>
             )}
@@ -316,14 +368,20 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
         {/* Ikonos fő navigáció — minden oldalon, a fejléc alsó sora */}
         {!hideChrome && (
-          <nav aria-label="Fő területek" className="piac-section-nav flex w-full flex-nowrap items-center gap-x-0 overflow-x-auto overscroll-x-contain px-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:px-4 lg:px-10 xl:px-14 2xl:px-20">
+          <div className="piac-section-nav-wrap" data-can-scroll-left={sectionNavFade.left} data-can-scroll-right={sectionNavFade.right}>
+          <nav ref={sectionNavRef} aria-label="Fő területek"
+            onScroll={() => {
+              updateSectionNavFade();
+              try { sessionStorage.setItem('piac-section-nav-scroll', String(sectionNavRef.current?.scrollLeft ?? 0)); } catch { /* nem kritikus */ }
+            }}
+            className="piac-section-nav flex w-full flex-nowrap items-center gap-x-0 overflow-x-auto overscroll-x-contain px-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:px-4 lg:px-10 xl:px-14 2xl:px-20">
             {mainSections.map((item, i) => (
               <button
                 key={item.path}
                 type="button"
                 onClick={() => navigate(item.path)}
                 aria-current={item.match ? 'page' : undefined}
-                className="inline-flex min-h-[38px] lg:min-h-[44px] shrink-0 items-center gap-1 whitespace-nowrap text-[13px] lg:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] sm:gap-2 sm:text-[15px]"
+                className="inline-flex min-h-[44px] shrink-0 items-center gap-1 whitespace-nowrap text-[13px] lg:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] sm:gap-2 sm:text-[15px]"
                 style={{
                   color: item.match ? '#7a1f2b' : '#211d1a',
                   fontWeight: item.match ? 700 : 500,
@@ -343,6 +401,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               Magyar piac. Minőség. Közösség.
             </span>
           </nav>
+          </div>
         )}
 
         {/* Mobil kereső — nem a főoldalon */}
@@ -359,7 +418,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
         {/* Kompakt mobil fiókmenü: fő területek duplikációja nélkül */}
         {mobileOpen && !hideChrome && (
-          <div id="piac-mobile-menu" className="border-t max-h-[min(85vh,640px)] overflow-y-auto sm:hidden"
+          <div id="piac-mobile-menu" className="absolute left-0 right-0 top-full z-40 border-t shadow-xl max-h-[min(85dvh,640px)] overflow-y-auto overscroll-contain sm:hidden"
             style={{ background: '#f7f1e7', borderTopColor: '#e3d5bd' }}>
             <nav aria-label="Mobil menü" className="mx-auto max-w-lg p-3">
               {user && (
@@ -459,10 +518,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         </div>
       )}
 
-      {!hideChrome && !isHome && <WorldMobileDock onOpenSecondary={() => undefined} />}
+      {!hideChrome && !(isHome && isImmersiveHome) && <WorldMobileDock onOpenSecondary={() => undefined} />}
 
       {showDevStudio && <Suspense fallback={null}><InlineDevEditor /></Suspense>}
-          <Suspense fallback={null}><FeedbackButton /></Suspense>
+          {!hideChrome && <Suspense fallback={null}><FeedbackButton /></Suspense>}
       {!hideChrome && <Suspense fallback={null}><NotificationsPanel /></Suspense>}
       {!hideChrome && <Suspense fallback={null}><PwaInstallPrompt /></Suspense>}
     </div>

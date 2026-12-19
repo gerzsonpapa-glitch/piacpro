@@ -240,28 +240,41 @@ async function insertConversationResilient(options: {
   return { id: null, error: lastError };
 }
 
-export async function findOrCreateConversation(options: {
+/**
+ * Résztvevő-/blokkellenőrzés beszélgetés megnyitása előtt. Nem hoz létre
+ * sort: a puszta megnyitás (draft) és a valódi létrehozás közös őre.
+ */
+async function checkConversationAccess(options: {
   buyerId: string;
   sellerId: string;
-  context: ConversationContext;
-}): Promise<{ id: string | null; error: string | null }> {
+}): Promise<{ error: string | null }> {
   const { buyerId, sellerId } = options;
-  if (!buyerId || !sellerId) return { id: null, error: 'A beszélgetés résztvevői hiányoznak.' };
-  if (buyerId === sellerId) return { id: null, error: 'Saját magaddal nem indíthatsz beszélgetést.' };
+  if (!buyerId || !sellerId) return { error: 'A beszélgetés résztvevői hiányoznak.' };
+  if (buyerId === sellerId) return { error: 'Saját magaddal nem indíthatsz beszélgetést.' };
   let authUser: { id: string } | null = null;
   try {
     const { data } = await withTimeout(supabase.auth.getUser(), QUERY_TIMEOUT_MS,
       { data: { user: null } } as Awaited<ReturnType<typeof supabase.auth.getUser>>);
     authUser = data.user;
   } catch {
-    return { id: null, error: 'A beszélgetés megnyitása sikertelen. Ellenőrizd a kapcsolatot, majd próbáld újra.' };
+    return { error: 'A beszélgetés megnyitása sikertelen. Ellenőrizd a kapcsolatot, majd próbáld újra.' };
   }
-  if (!authUser) return { id: null, error: 'Bejelentkezés szükséges.' };
-  if (authUser.id !== buyerId && authUser.id !== sellerId) return { id: null, error: 'Csak a saját beszélgetéseidet nyithatod meg.' };
+  if (!authUser) return { error: 'Bejelentkezés szükséges.' };
+  if (authUser.id !== buyerId && authUser.id !== sellerId) return { error: 'Csak a saját beszélgetéseidet nyithatod meg.' };
   const otherId = authUser.id === buyerId ? sellerId : buyerId;
   const block = await fetchBlockState(authUser.id, otherId);
-  if (block.blockedByMe) return { id: null, error: 'Ezt a felhasználót blokkoltad. Előbb oldd fel a blokkolást az Üzenetekben.' };
-  if (block.blockedMe) return { id: null, error: 'Ennek a felhasználónak nem küldhetsz üzenetet.' };
+  if (block.blockedByMe) return { error: 'Ezt a felhasználót blokkoltad. Előbb oldd fel a blokkolást az Üzenetekben.' };
+  if (block.blockedMe) return { error: 'Ennek a felhasználónak nem küldhetsz üzenetet.' };
+  return { error: null };
+}
+
+export async function findOrCreateConversation(options: {
+  buyerId: string;
+  sellerId: string;
+  context: ConversationContext;
+}): Promise<{ id: string | null; error: string | null }> {
+  const { error: accessError } = await checkConversationAccess(options);
+  if (accessError) return { id: null, error: accessError };
 
   const existingId = await findExistingConversation(options);
   if (existingId) return { id: existingId, error: null };
@@ -273,6 +286,75 @@ export async function findOrCreateConversation(options: {
   const racedId = await findExistingConversation(options);
   if (racedId) return { id: racedId, error: null };
   return { id: null, error: 'A beszélgetés megnyitása sikertelen. Próbáld újra.' };
+}
+
+// ── Draft beszélgetés: puszta megnyitásra nem jön létre üres szál ──────────
+// Korábban az „Üzenet” gomb azonnal sort írt a conversations táblába, így
+// üzenet nélkül is üres beszélgetések halmozódtak mindkét fél listájában.
+// Most meglévő szál közvetlenül nyílik, új kapcsolatnál draft URL nyílik,
+// és a sor csak az első üzenet elküldésekor jön létre.
+
+export interface DraftConversationTarget {
+  buyerId: string;
+  sellerId: string;
+  context: ConversationContext;
+}
+
+function contextTargetId(context: ConversationContext): string {
+  switch (context.kind) {
+    case 'listing': return context.listingId;
+    case 'shop_product': return context.shopProductId;
+    case 'shop': return context.shopId;
+    case 'producer': return context.producerId;
+    case 'job': return context.jobId;
+    case 'seeker': return context.seekerAdId;
+    case 'general': return context.tag;
+  }
+}
+
+export function draftConversationUrl(target: DraftConversationTarget): string {
+  const params = new URLSearchParams({
+    buyer: target.buyerId,
+    seller: target.sellerId,
+    ctx: target.context.kind,
+    ctx_id: contextTargetId(target.context),
+  });
+  return `/chat/new?${params.toString()}`;
+}
+
+export function parseDraftConversation(search: string): DraftConversationTarget | null {
+  const params = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search);
+  const buyerId = params.get('buyer') || '';
+  const sellerId = params.get('seller') || '';
+  const kind = params.get('ctx') || '';
+  const ctxId = params.get('ctx_id') || '';
+  if (!buyerId || !sellerId || buyerId === sellerId || !ctxId || ctxId.length > 200) return null;
+  let context: ConversationContext;
+  switch (kind) {
+    case 'listing': context = { kind, listingId: ctxId }; break;
+    case 'shop_product': context = { kind, shopProductId: ctxId }; break;
+    case 'shop': context = { kind, shopId: ctxId }; break;
+    case 'producer': context = { kind, producerId: ctxId }; break;
+    case 'job': context = { kind, jobId: ctxId }; break;
+    case 'seeker': context = { kind, seekerAdId: ctxId }; break;
+    case 'general': context = { kind, tag: ctxId }; break;
+    default: return null;
+  }
+  return { buyerId, sellerId, context };
+}
+
+/** Meglévő szál URL-je, vagy draft URL — sort nem hoz létre. */
+export async function resolveConversationOpenUrl(
+  target: DraftConversationTarget,
+): Promise<{ url: string | null; error: string | null }> {
+  const { error: accessError } = await checkConversationAccess(target);
+  if (accessError) return { url: null, error: accessError };
+  const existingId = await findExistingConversation(target);
+  return { url: existingId ? `/chat/${existingId}` : draftConversationUrl(target), error: null };
+}
+
+export function isDraftConversationId(id: string | null | undefined): boolean {
+  return typeof id === 'string' && id.startsWith('draft:');
 }
 
 export async function sendConversationMessage(options: {

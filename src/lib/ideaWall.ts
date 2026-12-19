@@ -23,7 +23,8 @@ export const IDEA_STATUS_LABEL: Record<string, string> = {
   rejected: 'Elutasítva',
 };
 
-export const PUBLIC_IDEA_STATUSES = ['reviewed', 'reviewing', 'planned', 'done', 'rejected'];
+// Csak jóváhagyott ötlet nyilvános; elutasított/új csak a beküldőnek látszik.
+export const PUBLIC_IDEA_STATUSES = ['reviewed', 'reviewing', 'planned', 'done'];
 
 export function sortIdeas(ideas: Idea[], sort: IdeaSort): Idea[] {
   return [...ideas].sort((a, b) => sort === 'votes'
@@ -82,11 +83,11 @@ export async function loadIdeas(userId: string | null): Promise<{ ideas: Idea[];
   for (let i = 0; i < tiers.length; i += 1) {
     try {
       const { data, error } = await withTimeout(tiers[i](), QUERY_TIMEOUT_MS,
-        { data: null, error: { message: 'timeout' } });
+        { data: null, error: { message: 'timeout', details: '', hint: '', code: 'timeout', name: 'PostgrestError' }, count: null, status: 0, statusText: 'timeout' });
       if (error) continue;
       ideas = mapRows(data).filter((idea) =>
         PUBLIC_IDEA_STATUSES.includes(idea.status)
-        || (idea.status === 'new' && userId && idea.user_id === userId));
+        || (userId && idea.user_id === userId));
       votingReady = i === 0;
       break;
     } catch { /* következő fokozat */ }

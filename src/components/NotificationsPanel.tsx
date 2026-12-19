@@ -210,7 +210,7 @@ export default function NotificationsPanel() {
         aria-haspopup="dialog"
         aria-label={badgeCount ? `Értesítések és mentett keresések (${badgeCount} aktív)` : 'Értesítések és mentett keresések'}
         title="Értesítések és mentett keresések"
-        className="piac-floating-bell fixed bottom-[calc(8.5rem+env(safe-area-inset-bottom,0px))] right-[max(0.5rem,env(safe-area-inset-right,0px))] z-40 flex h-11 w-11 items-center justify-center rounded-full shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2 sm:bottom-[calc(4.25rem+env(safe-area-inset-bottom,0px))] sm:right-3"
+        className="piac-floating-bell fixed bottom-[calc(8.5rem+env(safe-area-inset-bottom,0px))] right-[max(0.5rem,env(safe-area-inset-right,0px))] z-40 flex h-11 w-11 items-center justify-center rounded-full shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2 md:bottom-[calc(8.5rem+env(safe-area-inset-bottom,0px))] md:right-[max(1rem,env(safe-area-inset-right,0px))]"
         style={{ background: '#fffdf8', border: `1px solid ${LINE}`, color: BURGUNDY }}
       >
         <Bell className="h-5 w-5" aria-hidden="true" />
@@ -229,7 +229,7 @@ export default function NotificationsPanel() {
         <div
           role="dialog"
           aria-label="Értesítések és mentett keresések"
-          className="fixed bottom-[calc(12rem+env(safe-area-inset-bottom,0px))] left-3 right-3 z-40 max-h-[min(68dvh,calc(100dvh-13rem-env(safe-area-inset-bottom,0px)))] overflow-y-auto overscroll-contain rounded-3xl p-5 shadow-2xl sm:bottom-[calc(7.75rem+env(safe-area-inset-bottom,0px))] sm:left-auto sm:right-3 sm:w-[min(390px,calc(100vw-1.5rem))] sm:max-h-[min(68dvh,calc(100dvh-8.75rem-env(safe-area-inset-bottom,0px)))]"
+          className="fixed bottom-[calc(12rem+env(safe-area-inset-bottom,0px))] left-3 right-3 z-[60] max-h-[min(68dvh,calc(100dvh-13rem-env(safe-area-inset-bottom,0px)))] overflow-y-auto overscroll-contain rounded-3xl p-5 shadow-2xl md:bottom-[calc(11.75rem+env(safe-area-inset-bottom,0px))] md:left-auto md:right-4 md:w-[min(390px,calc(100vw-1.5rem))] md:max-h-[min(68dvh,calc(100dvh-12.5rem-env(safe-area-inset-bottom,0px)))]"
           style={{ background: '#fffdf8', border: `1px solid ${LINE}`, color: INK }}
         >
           <div className="flex items-start justify-between gap-3">

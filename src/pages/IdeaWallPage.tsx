@@ -105,9 +105,22 @@ export default function IdeaWallPage() {
         {!votingReady && !loading && <span className="text-xs text-[#6b5f52]">A szavazás hamarosan elérhető.</span>}
       </div>
 
-      {error && <div role="alert" className="rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-4 text-center text-sm text-[#7a1f2b]">{error}</div>}
+      {error && ideas.length > 0 && (
+        <div role="alert" className="flex flex-wrap items-center justify-center gap-3 rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-4 text-center text-sm text-[#7a1f2b]">
+          <span>{error}</span>
+          <button type="button" onClick={() => void load()} className="min-h-[44px] rounded-full bg-[#7a1f2b] px-4 py-2 font-bold text-white">Újrapróbálom</button>
+        </div>
+      )}
       {loading ? (
-        <p role="status" aria-live="polite" className="rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-6 text-center text-[#6b5f52]">Ötletek betöltése…</p>
+        <div role="status" aria-label="Ötletek betöltése" className="space-y-3">
+          {Array.from({ length: 3 }).map((_, i) => <div key={i} className="piac-skeleton h-24 rounded-2xl" />)}
+        </div>
+      ) : error && ideas.length === 0 ? (
+        <div role="alert" className="rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-6 text-center">
+          <p className="font-serif text-lg font-bold text-[#211d1a]">Az ötletek most nem tölthetők be.</p>
+          <p className="mt-1 text-sm text-[#6b5f52]">Ez betöltési hiba, nem azt jelenti, hogy nincs ötlet.</p>
+          <button type="button" onClick={() => void load()} className="mt-4 min-h-[48px] rounded-full bg-[#7a1f2b] px-6 py-3 font-bold text-white">Újrapróbálom</button>
+        </div>
       ) : sorted.length === 0 ? (
         <div className="rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-6 text-center text-[#6b5f52]">
           <p className="font-serif text-lg font-bold text-[#211d1a]">Te lehetsz az első, akinek az ötlete ide kerül!</p>

@@ -6,7 +6,7 @@ import {
   BadgeCheck, Megaphone, Lightbulb, Eye, Info
 } from 'lucide-react';
 import { useSEO, SEO_PAGES } from '../lib/seo';
-import { OPERATOR_FIELDS, LEGAL_CONFIRMATIONS, LEGAL_EFFECTIVE_FROM, LEGAL_CONTACT_TEXT, DATA_PROCESSORS, DATA_RETENTION, ACCOUNT_DELETION } from '../lib/legalOperator';
+import { OPERATOR_FIELDS, LEGAL_CONFIRMATIONS, LEGAL_EFFECTIVE_FROM, LEGAL_CONTACT_TEXT, DATA_PROCESSORS, DATA_RETENTION, ACCOUNT_DELETION, VIEW_AND_LOCATION_NOTES } from '../lib/legalOperator';
 
 const sections = [
   {
@@ -180,6 +180,7 @@ const privacySections = [
     'Fiókadatok: e-mail-cím, felhasználónév és a profilodban megadott adatok.',
     'Tartalmak: hirdetések, aukciók, álláshirdetések, vállalkozói és termelői profilok, képek, üzenetek, valamint a „Hiba vagy ötlet?” gombbal küldött visszajelzések.',
     'Használati adatok: bejelentkezések, kedvencek, értékelések, jelentések és technikai naplók a biztonságos működéshez. Technikai hiba esetén automatikus hibajelentés is készülhet a hibaüzenetről és az oldal címéről (lekérdezési paraméterek nélkül), hogy a hibát javítani tudjuk.',
+    ...VIEW_AND_LOCATION_NOTES,
   ]},
   { icon: Users, title: 'Miért kezeljük az adatokat?', color: 'text-[#7a1f2b]', items: [
     'A fiók létrehozásához és a PiacPro funkcióinak működtetéséhez.',
@@ -206,7 +207,7 @@ const privacySections = [
   ]},
   { icon: Eye, title: 'Sütik és helyi tárolás', color: 'text-[#7a1f2b]', items: [
     'Saját sütit (cookie) a PiacPro jelenleg nem helyez el. A bejelentkezés és a beállításaid a böngésződ helyi tárolójában (localStorage / sessionStorage) maradnak, ezen az eszközön.',
-    'Helyben tárolódik például: a bejelentkezési munkamenet, a mentett kereséseid, a nemrég nézett hirdetések, az értesítési beállításaid, az útmutató állapota, a telepítési emlékeztető elutasítása, a termelői kosár és a legutóbbi technikai hibák helyi naplója.',
+    'Helyben tárolódik például: a bejelentkezési munkamenet, a mentett kereséseid, a nemrég nézett hirdetések, az értesítési beállításaid, az útmutató állapota, a telepítési emlékeztető elutasítása, a termelői kosár, a megtekintésszám anon néző-tokenje és a legutóbbi technikai hibák helyi naplója.',
     'Hirdetési vagy látogatottságmérő követőkódot (például Google Analytics vagy Meta-pixel) jelenleg nem használunk. Ha ez megváltozik, ezt a tájékoztatót előbb frissítjük.',
     'A böngésződben a tárolt adatokat bármikor törölheted; ekkor újra be kell jelentkezned, és az eszközön mentett keresések, beállítások is elveszhetnek.',
   ]},

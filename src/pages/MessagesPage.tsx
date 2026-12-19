@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { supabase } from '../lib/supabase';
-import { enrichConversations, enrichMessages, fetchIsConversationParticipant, editOwnMessage, recallOwnMessage, fetchBlockState, setUserBlocked } from '../lib/conversations';
+import { enrichConversations, enrichMessages, fetchIsConversationParticipant, editOwnMessage, recallOwnMessage, fetchBlockState, setUserBlocked, parseDraftConversation, findOrCreateConversation, isDraftConversationId, type DraftConversationTarget } from '../lib/conversations';
 import { useAuth } from '../contexts/AuthContext';
 import { useNotification } from '../contexts/NotificationContext';
 import { useRouter } from '../lib/router';
@@ -436,7 +436,7 @@ export default function MessagesPage() {
   const { user, loading: authLoading, refreshUnread, unreadCount, markAllMessagesRead } = useAuth();
   const [loadError, setLoadError] = useState('');
   const { showToast } = useNotification();
-  const { params, search, navigate } = useRouter();
+  const { params, search, navigate, goBack } = useRouter();
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeConversation, setActiveConversation] = useState<Conversation | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -476,6 +476,9 @@ export default function MessagesPage() {
   conversationsRef.current = conversations;
   const messagesRequestRef = useRef(0);
   const chatId = params.id || new URLSearchParams(search).get('conv') || undefined;
+  const draftTarget: DraftConversationTarget | null = chatId === 'new' ? parseDraftConversation(search) : null;
+  const draftTargetRef = useRef<DraftConversationTarget | null>(null);
+  const draftOpenedRef = useRef<string | null>(null);
 
   activeConvRef.current = activeConversation;
   useEffect(() => () => { if (pendingImageUrl) URL.revokeObjectURL(pendingImageUrl); }, [pendingImageUrl]);
@@ -506,13 +509,19 @@ export default function MessagesPage() {
     if (data && data.length > 0) {
       const withRelated = await enrichConversations(data as unknown as Record<string, unknown>[]);
       const enriched = await Promise.all(withRelated.map(async (c) => {
-        const { count } = await supabase
-          .from('messages')
-          .select('id', { count: 'exact', head: true })
-          .eq('conversation_id', c.id as string)
-          .neq('sender_id', user.id)
-          .eq('is_read', false);
-        return { ...c, unread_count: count || 0 };
+        const [{ count }, { count: totalCount }] = await Promise.all([
+          supabase
+            .from('messages')
+            .select('id', { count: 'exact', head: true })
+            .eq('conversation_id', c.id as string)
+            .neq('sender_id', user.id)
+            .eq('is_read', false),
+          supabase
+            .from('messages')
+            .select('id', { count: 'exact', head: true })
+            .eq('conversation_id', c.id as string),
+        ]);
+        return { ...c, unread_count: count || 0, message_count: totalCount || 0 };
       }));
       setConversations(enriched as unknown as Conversation[]);
     } else {
@@ -588,6 +597,53 @@ export default function MessagesPage() {
       if (conv && activeConvRef.current?.id !== conv.id) openConversation(conv);
     }
   }, [chatId, conversations]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Draft megnyitás: sor nem jön létre, csak helyi állapot; az első
+  // üzenet küldésekor materializálódik (sendMessage).
+  useEffect(() => {
+    if (!draftTarget || !user) return;
+    const key = JSON.stringify(draftTarget);
+    if (draftOpenedRef.current === key && activeConvRef.current && isDraftConversationId(activeConvRef.current.id)) return;
+    if (draftTarget.buyerId !== user.id && draftTarget.sellerId !== user.id) {
+      showToast('error', 'Ez a beszélgetés nem a tiéd.');
+      navigate('/messages', { replace: true });
+      return;
+    }
+    draftOpenedRef.current = key;
+    draftTargetRef.current = draftTarget;
+    const ctx = draftTarget.context;
+    const synthetic: Record<string, unknown> = {
+      id: `draft:${key}`,
+      buyer_id: draftTarget.buyerId,
+      seller_id: draftTarget.sellerId,
+      listing_id: ctx.kind === 'listing' ? ctx.listingId : null,
+      shop_product_id: ctx.kind === 'shop_product' ? ctx.shopProductId : null,
+      context_key: ctx.kind === 'listing' ? null
+        : ctx.kind === 'general' ? `general:${ctx.tag}`
+        : `${ctx.kind}:${'shopId' in ctx ? ctx.shopId : 'producerId' in ctx ? ctx.producerId : 'jobId' in ctx ? ctx.jobId : 'seekerAdId' in ctx ? ctx.seekerAdId : 'shopProductId' in ctx ? ctx.shopProductId : ''}`,
+      last_message_at: new Date().toISOString(),
+      created_at: new Date().toISOString(),
+      transaction_id: null,
+      sold_status: null,
+      unread_count: 0,
+      message_count: 0,
+    };
+    void (async () => {
+      const [enriched] = await enrichConversations([synthetic]);
+      if (draftOpenedRef.current !== key) return;
+      const conv = enriched as unknown as Conversation;
+      setActiveConversation(conv);
+      setMessages([]);
+      setMessagesError(false);
+      const otherId = conv.buyer_id === user.id ? conv.seller_id : conv.buyer_id;
+      setBlockStateConvId(null);
+      void fetchBlockState(user.id, otherId).then((state) => {
+        if (activeConvRef.current?.id !== conv.id) return;
+        setBlockState(state);
+        setBlockStateConvId(conv.id);
+      });
+    })();
+  }, [chatId, search, user]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Realtime: new messages
   useEffect(() => {
@@ -777,17 +833,30 @@ export default function MessagesPage() {
     let uploadedImageUrl = '';
     let uploadedCv: UploadedCv | null = null;
     try {
-    if (pendingCv && !canAttachCv(activeConversation)) {
+    // Első üzenetnél jön létre a valódi szál (draft materializálás).
+    let effectiveConversation = activeConversation;
+    if (isDraftConversationId(activeConversation.id)) {
+      const target = draftTargetRef.current;
+      if (!target) { showToast('error', 'A beszélgetés megnyitása sikertelen. Próbáld újra.'); return; }
+      const { id: realId, error: createError } = await findOrCreateConversation(target);
+      if (!realId) { showToast('error', 'A beszélgetés létrehozása sikertelen', createError ?? 'Próbáld újra.'); return; }
+      effectiveConversation = { ...activeConversation, id: realId };
+      draftTargetRef.current = null;
+      draftOpenedRef.current = null;
+      setActiveConversation(effectiveConversation);
+      navigate(`/chat/${realId}`, { replace: true });
+    }
+    if (pendingCv && !canAttachCv(effectiveConversation)) {
       showToast('error', 'Önéletrajz csak álláschatben csatolható');
       return;
     }
-    if (pendingImage) uploadedImageUrl = await uploadMessageImage(user.id, activeConversation.id, pendingImage);
-    if (pendingCv) uploadedCv = await uploadCv(activeConversation.id, user.id, pendingCv);
-    const isSwap = activeConversation.listing?.listing_type === 'swap';
+    if (pendingImage) uploadedImageUrl = await uploadMessageImage(user.id, effectiveConversation.id, pendingImage);
+    if (pendingCv) uploadedCv = await uploadCv(effectiveConversation.id, user.id, pendingCv);
+    const isSwap = effectiveConversation.listing?.listing_type === 'swap';
     const content = newMessage.trim() || (uploadedCv ? 'Önéletrajzot csatoltam.' : isSwap ? 'Csereajánlat képe' : 'Kép csatolva');
     const { data, error } = await supabase
       .from('messages')
-      .insert({ conversation_id: activeConversation.id, sender_id: user.id, content,
+      .insert({ conversation_id: effectiveConversation.id, sender_id: user.id, content,
         ...(uploadedImageUrl ? { image_url: uploadedImageUrl } : {}),
         ...(uploadedCv ? { attachment_path: uploadedCv.path, attachment_name: uploadedCv.name, attachment_size: uploadedCv.size } : {}) })
       .select('*')
@@ -802,8 +871,9 @@ export default function MessagesPage() {
       setMessages((prev) => prev.some((m) => m.id === data.id) ? prev : [...prev, data]);
       setNewMessage('');
       setPendingImage(null); setPendingImageUrl(''); setPendingCv(null);
-      await supabase.from('conversations').update({ last_message_at: new Date().toISOString() }).eq('id', activeConversation.id);
+      await supabase.from('conversations').update({ last_message_at: new Date().toISOString() }).eq('id', effectiveConversation.id);
       scrollToBottom();
+      void fetchConversations();
     }
     } catch (err) {
       if (uploadedImageUrl) await removeMessageImage(uploadedImageUrl);
@@ -947,6 +1017,9 @@ export default function MessagesPage() {
     : null;
 
   const canReview = isSold && isBuyer && activeConversation?.transaction_id && !myReview;
+  // Meglévő üres szálak (üzenet nélkül létrejöttek) listában rejtve;
+  // közvetlen URL-lel továbbra is megnyithatók.
+  const visibleConversations = conversations.filter((c) => (c.message_count ?? 1) > 0);
 
   return (
     <div className="piac-page-content max-w-[1440px] mx-auto px-2 sm:px-4 py-2 sm:py-6 space-y-2 sm:space-y-4">
@@ -955,13 +1028,13 @@ export default function MessagesPage() {
         zoneId="community"
         title="Üzenetek"
         subtitle="Beszélgetéseid eladók, vevők, termelők és vállalkozások között"
-        count={conversations.length}
+        count={visibleConversations.length}
         countLabel="beszélgetés"
         showLiveCount={false}
         compact
       />
       </div>
-    <div className="piac-chat-page flex gap-4 h-[calc(var(--piac-visual-height,100dvh)-4.75rem)] md:h-[calc(100dvh-13rem)] min-h-0 md:min-h-[420px]">
+    <div className="piac-chat-page flex gap-4 h-[calc(var(--piac-visual-height,100dvh)-var(--piac-sticky-header-h,6rem)-1rem)] md:h-[calc(100dvh-var(--piac-sticky-header-h,7rem)-6rem)] min-h-0 md:min-h-[420px]">
       {/* Conversation list */}
       <div className={`${activeConversation ? 'hidden md:flex' : 'flex'} flex-col w-full md:w-80 lg:w-96 piac-chat-page__sidebar overflow-hidden flex-shrink-0`}>
         <div className="flex items-center justify-between gap-3 p-4 border-b border-[#e3d5bd] bg-[#f7f1e7]">
@@ -976,7 +1049,7 @@ export default function MessagesPage() {
           )}
         </div>
         <div className="flex-1 overflow-y-auto">
-          {!loading && !loadError && chatId && conversations.length > 0 && !conversations.some((c) => c.id === chatId) && (
+          {!loading && !loadError && chatId && chatId !== 'new' && conversations.length > 0 && !conversations.some((c) => c.id === chatId) && (
             <div role="alert" className="m-4 rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-4 text-sm text-[#7a1f2b]">
               Ez a beszélgetés nem található, vagy nem vagy a résztvevője.
             </div>
@@ -994,8 +1067,8 @@ export default function MessagesPage() {
                 </div>
               ))}
             </div>
-          ) : loadError && conversations.length === 0 ? null : conversations.length > 0 ? (
-            conversations.map((conv) => {
+          ) : loadError && visibleConversations.length === 0 ? null : visibleConversations.length > 0 ? (
+            visibleConversations.map((conv) => {
               const other = user.id === conv.buyer_id ? conv.seller : conv.buyer;
               const isActive = activeConversation?.id === conv.id;
               const unread = conv.unread_count || 0;
@@ -1050,7 +1123,7 @@ export default function MessagesPage() {
           <>
             {/* Chat header */}
             <div className="flex items-center gap-1.5 sm:gap-3 px-2 py-1.5 sm:p-4 border-b border-[#e3d5bd] bg-[#f7f1e7] flex-shrink-0">
-              <button type="button" aria-label="Vissza a beszélgetésekhez" onClick={() => { setActiveConversation(null); navigate('/messages'); }}
+              <button type="button" aria-label="Vissza a beszélgetésekhez" onClick={() => { setActiveConversation(null); goBack('/messages'); }}
                 className="md:hidden flex min-h-[40px] min-w-[40px] items-center justify-center glass-pill rounded-lg text-[#4a4239] hover:text-[#7a1f2b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
                 <ArrowLeft aria-hidden="true" className="w-5 h-5" />
               </button>

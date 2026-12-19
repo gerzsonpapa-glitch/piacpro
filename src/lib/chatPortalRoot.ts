@@ -27,9 +27,8 @@ export function computeChatBottomPx(options: {
   isMobile: boolean;
 }): number {
   const { path, devModeActive, isMobile } = options;
-  const hideChrome = path === '/login' || path === '/register';
-  const isHome = path === '/';
-  const hasMobileDock = isMobile && !isHome && !hideChrome;
+  const hideChrome = ['/login', '/register', '/onboarding', '/reset-password'].includes(path);
+  const hasMobileDock = isMobile && !hideChrome;
 
   let base = 20;
   if (hasMobileDock) base = 90;

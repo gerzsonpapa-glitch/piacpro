@@ -637,6 +637,9 @@ export default function CreateListingPage() {
               3. Nyomd meg a gombot — a címet, leírást, kategóriát és javasolt árat kitöltöm helyetted.
               Utána átnézheted és javíthatod, semmi nem megy ki magától.
             </p>
+            <p className="text-xs mt-1" style={{ color: '#5c554d' }}>
+              A gomb megnyomásával a feltöltött képet és a rövid leírást az OpenAI AI-szolgáltatásának küldjük el javaslatkészítésre (részletek az Adatvédelem oldalon). Ha ezt nem szeretnéd, töltsd ki kézzel a mezőket lent.
+            </p>
             <p className="text-sm px-4 py-3 rounded-xl" style={{ background: '#f7f1e7', border: '1px solid #e3d5bd', color: '#5c554d' }}>
               {aiQuota.unlimited
                 ? <>Rangod: <strong>{aiQuota.rank.title}</strong> · AI kereted: <strong>korlátlan</strong> (admin/tulajdonos).</>

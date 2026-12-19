@@ -5,12 +5,14 @@ import { Mail, Lock, User, Eye, EyeOff, CheckCircle } from 'lucide-react';
 import PiacLogo from '../components/PiacLogo';
 import { logAuthFailure, type AuthFailureReason } from '../lib/authFailureLog';
 import GoogleSignInButton from '../components/GoogleSignInButton';
-import { emailSuggestion, passwordStrength, suggestUsername, usernameProblem } from '../lib/registration';
+import { emailSuggestion, escapeLikePattern, passwordStrength, suggestUsername, usernameProblem } from '../lib/registration';
 import { supabase } from '../lib/supabase';
 
 export default function RegisterPage() {
   const { signUp, user, loading: authLoading } = useAuth();
-  const { navigate } = useRouter();
+  const { navigate, search } = useRouter();
+  const nextParam = new URLSearchParams(search).get('next');
+  const loginHref = nextParam ? `/login?next=${encodeURIComponent(nextParam)}` : '/login';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [username, setUsername] = useState('');
@@ -34,7 +36,7 @@ export default function RegisterPage() {
     if (usernameProblem(candidate)) { setUsernameTaken(null); return null; }
     setUsernameChecking(true);
     try {
-      const { data, error } = await supabase.from('profiles').select('id').ilike('username', candidate).limit(1);
+      const { data, error } = await supabase.from('profiles').select('id').ilike('username', escapeLikePattern(candidate)).limit(1);
       if (error) { setUsernameTaken(null); return null; }
       const taken = Boolean(data?.length);
       setUsernameTaken(taken);
@@ -112,7 +114,7 @@ export default function RegisterPage() {
               <p className="text-amber-800 text-xs">Ha nem látod a levelet, nézd meg a levélszemét-mappát is.</p>
             </div>
             <button type="button"
-              onClick={() => navigate('/login')}
+              onClick={() => navigate(loginHref)}
               className="w-full py-3 bg-[#7a1f2b] hover:bg-[#5f1620] text-white font-semibold rounded-xl transition-all hover:scale-[1.01]"
             >
               Bejelentkezés
@@ -126,7 +128,7 @@ export default function RegisterPage() {
   return (
     <div className="min-h-[80vh] flex items-center justify-center px-4 py-10">
       <div className="w-full max-w-md">
-        <div className="text-center mb-8">
+        <div className="piac-dark-hero text-center mb-8">
           <div className="mx-auto mb-4 flex justify-center"><PiacLogo variant="icon" className="h-14 w-14 rounded-2xl object-cover" /></div>
           <h1 className="text-2xl font-bold">Csatlakozz!</h1>
           <p className="text-[#6b5f52] mt-1">Hozd létre a fiókod</p>
@@ -251,9 +253,9 @@ export default function RegisterPage() {
               className="mt-0.5 h-5 w-5 shrink-0 accent-[#7a1f2b]" />
             <span>
               Elfogadom a{' '}
-              <button type="button" onClick={() => navigate('/rules')} className="text-[#7a1f2b] font-medium hover:underline">Felhasználási szabályzatot</button>
+              <a href="/rules" target="_blank" rel="noopener noreferrer" className="text-[#7a1f2b] font-medium hover:underline">Felhasználási szabályzatot</a>
               {', és tudomásul veszem az '}
-              <button type="button" onClick={() => navigate('/adatvedelem')} className="text-[#7a1f2b] font-medium hover:underline">Adatvédelmi tájékoztatót</button>
+              <a href="/adatvedelem" target="_blank" rel="noopener noreferrer" className="text-[#7a1f2b] font-medium hover:underline">Adatvédelmi tájékoztatót</a>
               {'.'}
             </span>
           </div>
@@ -292,7 +294,7 @@ export default function RegisterPage() {
 
         <p className="text-center text-[#6b5f52] text-sm mt-6">
           Már van fiókod?{' '}
-          <button type="button" onClick={() => navigate('/login')} className="text-[#7a1f2b] font-medium hover:underline">
+          <button type="button" onClick={() => navigate(loginHref)} className="text-[#7a1f2b] font-medium hover:underline">
             Jelentkezz be
           </button>
         </p>

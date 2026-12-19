@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  User, MessageCircle, Shield, LogOut, PlusCircle, ChevronDown, Home, HelpCircle,
+  User, Shield, LogOut, PlusCircle, ChevronDown, Home, HelpCircle,
 } from 'lucide-react';
 import { useRouter } from '../../lib/router';
 import { useAuth } from '../../contexts/AuthContext';
@@ -11,7 +11,7 @@ export default function SystemIdentityMenu({
 }: {
   pendingApps?: number;
 }) {
-  const { user, profile, signOut, unreadCount } = useAuth();
+  const { user, profile, signOut } = useAuth();
   const { navigate, path } = useRouter();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -20,8 +20,17 @@ export default function SystemIdentityMenu({
     function onDoc(e: MouseEvent) {
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
     }
+    function onKey(e: KeyboardEvent) { if (e.key === 'Escape') setOpen(false); }
+    // Hamburger nyitásakor ez zárul (és fordítva, lásd Layout).
+    function onHamburger() { setOpen(false); }
     document.addEventListener('mousedown', onDoc);
-    return () => document.removeEventListener('mousedown', onDoc);
+    document.addEventListener('keydown', onKey);
+    window.addEventListener('piac:hamburger-open', onHamburger);
+    return () => {
+      document.removeEventListener('mousedown', onDoc);
+      document.removeEventListener('keydown', onKey);
+      window.removeEventListener('piac:hamburger-open', onHamburger);
+    };
   }, []);
 
   if (!user) return null;
@@ -33,9 +42,9 @@ export default function SystemIdentityMenu({
     <div ref={ref} className="relative">
       <button
         type="button"
-        onClick={() => setOpen(!open)}
-        className="world-identity-trigger flex items-center gap-1.5 pl-1.5 pr-2 py-1.5 rounded-2xl transition-all hover:bg-white/[0.06]"
-        aria-label="Rendszer menü"
+        onClick={() => { const next = !open; setOpen(next); if (next) window.dispatchEvent(new CustomEvent('piac:identity-menu-open')); }}
+        className="world-identity-trigger flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 pl-1.5 pr-2 py-1.5 rounded-2xl transition-all hover:bg-white/[0.06]"
+        aria-label="Rendszer menü" aria-haspopup="menu" aria-expanded={open}
       >
         <div className="w-8 h-8 rounded-xl flex items-center justify-center bg-gradient-to-br from-[#7a1f2b]/15 to-[#e3d5bd]/60 border border-white/10">
           <User className="w-4 h-4 text-[#7a1f2b]" />
@@ -60,7 +69,6 @@ export default function SystemIdentityMenu({
               {[
                 { icon: Home, label: 'Főoldal', action: () => navigate('/') },
                 { icon: User, label: 'Profilom', action: () => navigate(profilePath) },
-                { icon: MessageCircle, label: 'Üzenetek', action: () => navigate('/messages'), badge: unreadCount },
                 { icon: PlusCircle, label: 'Hirdetés feladása', action: () => navigate('/create') },
                 { icon: HelpCircle, label: 'Hogyan működik?', action: () => navigate('/hogyan-mukodik') },
                 ...(isAdmin ? [{ icon: Shield, label: 'Admin vezérlő', action: () => navigate('/admin'), badge: pendingApps }] : []),
@@ -69,7 +77,7 @@ export default function SystemIdentityMenu({
                   key={item.label}
                   type="button"
                   onClick={() => { item.action(); setOpen(false); }}
-                  className={`world-system-item w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm text-left ${
+                  className={`world-system-item flex min-h-[44px] w-full items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm text-left ${
                     path === profilePath && item.label === 'Profilom' ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-zinc-300'
                   }`}
                 >

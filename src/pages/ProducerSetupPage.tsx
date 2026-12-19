@@ -212,10 +212,10 @@ export default function ProducerSetupPage() {
         <ChevronLeft className="w-4 h-4" /> Vissza a termelőkhöz
       </button>
 
-      <div className="text-center space-y-1">
+      <div className="piac-dark-hero text-center space-y-1">
         <div className="flex items-center justify-center gap-2 mb-2">
           <Leaf className="w-7 h-7 text-[#7a1f2b]" />
-          <h1 className="text-3xl font-bold text-[#211d1a]" style={{fontFamily:"Georgia, 'Times New Roman', serif"}}>Termelői profil</h1>
+          <h1 className="text-3xl font-bold" style={{fontFamily:"Georgia, 'Times New Roman', serif"}}>Termelői profil</h1>
         </div>
         <p className="text-zinc-500 text-sm">Regisztrálj kistermelőként és érd el a helyi vásárlókat</p>
       </div>

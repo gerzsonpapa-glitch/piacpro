@@ -77,7 +77,7 @@ function CompactSelect({
   const active = !!value;
 
   return (
-    <div ref={ref} className="relative">
+    <div ref={ref} className="relative max-sm:flex max-sm:flex-col max-sm:items-start">
       <div className={`flex items-center rounded-xl text-sm font-medium whitespace-nowrap ${
           active
             ? 'bg-[#7a1f2b]/15 border border-[#7a1f2b]/30 text-[#7a1f2b]'
@@ -85,7 +85,7 @@ function CompactSelect({
         }`}>
         <button type="button" aria-haspopup="true" aria-expanded={open}
           aria-label={`${label}: ${value || 'nincs kiválasztva'}`}
-          onClick={() => setOpen((o) => !o)} className="flex items-center gap-2 px-3.5 py-2.5">
+          onClick={() => setOpen((o) => !o)} className="flex min-h-[44px] items-center gap-2 px-3.5 py-2.5">
           <Icon className="w-3.5 h-3.5 flex-shrink-0" />
           <span className="max-w-[120px] truncate">{value || label}</span>
           <ChevronDown className={`w-3.5 h-3.5 transition-transform ${open ? 'rotate-180' : ''}`} />
@@ -100,7 +100,7 @@ function CompactSelect({
       </div>
 
       {open && (
-        <div className="absolute left-0 top-full mt-1.5 glass-strong rounded-2xl overflow-hidden z-30 shadow-xl min-w-[180px] max-w-[calc(100vw-2rem)] max-h-64 overflow-y-auto" onClick={() => setOpen(false)}>
+        <div className="glass-strong z-30 mt-1.5 max-h-[min(16rem,60dvh)] min-w-[180px] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-2xl shadow-xl max-sm:static sm:absolute sm:left-0 sm:top-full" onClick={() => setOpen(false)}>
           {children}
         </div>
       )}
@@ -137,14 +137,14 @@ function CategoryPicker({
   const label = selected ? hungarianCategoryLabel(selected.name) : 'Kategória';
 
   return (
-    <div ref={ref} className="relative">
+    <div ref={ref} className="relative max-sm:flex max-sm:flex-col max-sm:items-start">
       <div className={`flex items-center rounded-xl text-sm font-medium whitespace-nowrap ${
           selectedSlug
             ? 'bg-[#7a1f2b]/15 border border-[#7a1f2b]/30 text-[#7a1f2b]'
             : 'glass-pill text-zinc-400'
         }`}>
         <button type="button" aria-haspopup="true" aria-expanded={open} aria-label={`Kategória: ${label}`}
-          onClick={() => setOpen((o) => !o)} className="flex items-center gap-2 px-3.5 py-2.5">
+          onClick={() => setOpen((o) => !o)} className="flex min-h-[44px] items-center gap-2 px-3.5 py-2.5">
           <Tag className="w-3.5 h-3.5 flex-shrink-0" />
           <span className="max-w-[130px] truncate">{label}</span>
           <ChevronDown className={`w-3.5 h-3.5 transition-transform ${open ? 'rotate-180' : ''}`} />
@@ -159,7 +159,7 @@ function CategoryPicker({
       </div>
 
       {open && (
-        <div className="absolute left-0 top-full mt-1.5 glass-strong rounded-2xl overflow-hidden z-30 shadow-xl w-56 max-w-[calc(100vw-2rem)] max-h-80 overflow-y-auto">
+        <div className="glass-strong z-30 mt-1.5 max-h-[min(20rem,60dvh)] w-56 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-2xl shadow-xl max-sm:static sm:absolute sm:left-0 sm:top-full">
           <button
             onClick={() => { onSelect(''); setOpen(false); setExpandedParent(null); }}
             className={`w-full text-left px-4 py-2.5 text-sm transition-colors ${!selectedSlug ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-zinc-300 hover:bg-white/5'}`}
@@ -323,7 +323,7 @@ export default function SearchPage() {
   }, []);
 
   useEffect(() => { setVisibleCount(PAGE_SIZE); setLoadMoreError(''); }, [query, categorySlug, locationFilter, nearSettlement, radiusKm, minPrice, maxPrice, sortBy, statusFilter, typeFilter]);
-  useEffect(() => { const t=setTimeout(() => fetchListings(0),350); return ()=>clearTimeout(t); }, [query, categorySlug, locationFilter, nearSettlement, radiusKm, minPrice, maxPrice, sortBy, statusFilter, typeFilter]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setLoading(true); const t=setTimeout(() => fetchListings(0),350); return ()=>clearTimeout(t); }, [query, categorySlug, locationFilter, nearSettlement, radiusKm, minPrice, maxPrice, sortBy, statusFilter, typeFilter]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Globális találatok a hirdetések mellé: vállalkozás, termelő,
   // termék, állás, álláskereső — csoportosítva, szinonimákkal.
@@ -331,6 +331,9 @@ export default function SearchPage() {
     const q = query.trim();
     if (q.length < 2) { setGlobalItems([]); setGlobalLoading(false); return; }
     let alive = true;
+    // Azonnal jelezzük a keresést, és a régi találatokat nem mutatjuk
+    // az új szó alatt (késve szűkülő lista helyett skeleton/…).
+    setGlobalItems([]);
     setGlobalLoading(true);
     const t = setTimeout(() => {
       fetchGlobalSearch(q, 8)
@@ -709,12 +712,14 @@ export default function SearchPage() {
         <button
           type="button"
           aria-expanded={showFilters}
-          aria-label="Szűrők megjelenítése vagy elrejtése"
+          aria-controls="search-advanced-filters"
+          aria-label={showFilters ? 'Szűrők bezárása' : 'Szűrők megnyitása'}
           onClick={() => setShowFilters(!showFilters)}
-          className={`px-4 py-3 rounded-xl transition-all flex items-center gap-2 ${showFilters || hasActiveFilters ? 'glass-pill-active text-white' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}
+          className={`min-h-[44px] px-4 py-3 rounded-xl transition-all flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] ${showFilters ? 'bg-[#7a1f2b] text-white' : hasActiveFilters ? 'glass-pill-active text-white' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}
         >
-          <SlidersHorizontal className="w-5 h-5" />
-          <span className="hidden sm:inline">Szűrők</span>
+          <SlidersHorizontal className="w-5 h-5" aria-hidden="true" />
+          <span className="hidden sm:inline">{showFilters ? 'Szűrők zárása' : 'Szűrők'}</span>
+          <ChevronDown className={`w-4 h-4 transition-transform ${showFilters ? 'rotate-180' : ''}`} aria-hidden="true" />
           {hasActiveFilters && (
             <span className="w-2 h-2 rounded-full bg-[#7a1f2b]" />
           )}
@@ -919,7 +924,7 @@ export default function SearchPage() {
 
       {/* Advanced filters panel */}
       {showFilters && (
-        <div className="glass rounded-3xl p-5 space-y-4">
+        <div id="search-advanced-filters" className="glass rounded-3xl border-2 border-[#7a1f2b]/30 p-5 space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="font-semibold text-sm text-zinc-200">Árszűrő</h3>
             {hasActiveFilters && (

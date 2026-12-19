@@ -12,6 +12,8 @@ interface AuthContextType {
   profile: Profile | null;
   session: Session | null;
   loading: boolean;
+  /** Lejárt munkamenet: a felület nem mutat bejelentkezett állapotot. */
+  sessionExpired: boolean;
   /** A saját profil betöltése sikertelen (user van, profile nincs) — nem „nincs jogosultság”. */
   profileError: boolean;
   /** Tiltott fiók: a felület jelezze, az írásokat az RLS is blokkolja. */
@@ -28,6 +30,11 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+/** Lejárt-e a session access tokenje (expires_at epoch másodperc). */
+export function isSessionExpired(session: Session | null, nowMs = Date.now()): boolean {
+  return Boolean(session?.expires_at && session.expires_at * 1000 <= nowMs);
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -35,6 +42,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [profileError, setProfileError] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [sessionExpired, setSessionExpired] = useState(false);
+  const manualSignOutRef = useRef(false);
+  const hadUserRef = useRef(false);
+  const expiryHandledForRef = useRef<string | null>(null);
 
   // Az olvasatlan jelvényt kizárólag a saját beszélgetésekre számoljuk.
   // Admin/developer fióknál az RLS mások üzeneteit is láthatja; szűrés
@@ -169,8 +180,47 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let active = true;
     let currentUserId: string | null = null;
+    const expireSession = async (expired: Session) => {
+      // Egy lejárt tokenre egyszer próbálunk frissíteni; ha nem megy,
+      // helyi kijelentkezéssel töröljük a tárolt munkamenetet is, hogy
+      // újratöltéskor se támadjon fel bejelentkezett látszatként.
+      const key = `${expired.user.id}:${expired.expires_at ?? 0}`;
+      if (expiryHandledForRef.current === key) return;
+      expiryHandledForRef.current = key;
+      try {
+        const { data, error } = await supabase.auth.refreshSession();
+        if (!error && data.session && !isSessionExpired(data.session)) {
+          if (active) applySession(data.session, 'TOKEN_REFRESHED');
+          return;
+        }
+      } catch { /* frissítés nem sikerült: lejáratként kezeljük */ }
+      if (!active) return;
+      currentUserId = null;
+      profileRequestRef.current += 1;
+      setProfile(null);
+      setProfileError(false);
+      setSession(null);
+      setUser(null);
+      setUnreadCount(0);
+      setLoading(false);
+      setSessionExpired(true);
+      try { await supabase.auth.signOut({ scope: 'local' }); } catch { /* állapot már törölve */ }
+    };
     const applySession = (session: Session | null, event?: string) => {
       if (!active) return;
+      if (session && isSessionExpired(session)) {
+        void expireSession(session);
+        return;
+      }
+      if (session?.user) {
+        hadUserRef.current = true;
+        setSessionExpired(false);
+      } else if (event === 'SIGNED_OUT' && hadUserRef.current && !manualSignOutRef.current) {
+        // Nem általunk kezdeményezett kijelentkezés (lejárat/revokálás):
+        // jelezzük, ne tűnjön el némán a bejelentkezett állapot.
+        setSessionExpired(true);
+      }
+      if (event === 'SIGNED_OUT') hadUserRef.current = false;
       const nextUserId = session?.user?.id ?? null;
       // Tokenfrissítés / azonos fiók: a profil és a loading állapot marad,
       // különben óránként villogna az admin/profil felület.
@@ -206,6 +256,57 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => applySession(session, event));
     return () => { active = false; subscription.unsubscribe(); };
   }, []);
+
+  // Lejárat időzítő + fókusz-ellenőrzés: alvó fülben lejárt token se
+  // mutasson bejelentkezett állapotot ébredéskor.
+  useEffect(() => {
+    if (!session?.expires_at) return;
+    let cancelled = false;
+    const check = async () => {
+      if (cancelled || !isSessionExpired(session)) return;
+      const { data } = await supabase.auth.getSession().catch(() => ({ data: { session: null } }));
+      if (cancelled) return;
+      if (data.session && !isSessionExpired(data.session)) {
+        setSession(data.session);
+        setUser(data.session.user);
+        return;
+      }
+      if (!data.session || isSessionExpired(data.session)) {
+        // Az onAuthStateChange/applySession kezeli a frissítést és a
+        // figyelmeztetést; itt csak kiváltjuk az ellenőrzést.
+        const { data: refreshed, error } = await supabase.auth.refreshSession().catch(
+          () => ({ data: { session: null }, error: new Error('refresh') }),
+        );
+        if (cancelled) return;
+        if (!error && refreshed.session && !isSessionExpired(refreshed.session)) {
+          setSession(refreshed.session);
+          setUser(refreshed.session.user);
+          return;
+        }
+        if (error || !refreshed.session || isSessionExpired(refreshed.session)) {
+          profileRequestRef.current += 1;
+          setProfile(null);
+          setSession(null);
+          setUser(null);
+          setUnreadCount(0);
+          setLoading(false);
+          setSessionExpired(true);
+          try { await supabase.auth.signOut({ scope: 'local' }); } catch { /* állapot törölve */ }
+        }
+      }
+    };
+    const ms = Math.min(Math.max(session.expires_at * 1000 - Date.now() + 1000, 0), 2_147_000_000);
+    const timer = setTimeout(() => void check(), ms);
+    const onVisible = () => { if (!document.hidden) void check(); };
+    window.addEventListener('focus', onVisible);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+      window.removeEventListener('focus', onVisible);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [session]);
 
   const refreshProfile = useCallback(async () => {
     try {
@@ -288,6 +389,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         detail: alreadyRegistered ? 'Ezzel az e-mail-címmel már van fiók.' : error?.message || null,
       });
     }
+    // Azonnali sessionnél az elfogadást a profilba is rögzítjük; e-mail
+    // megerősítésnél a handle_new_user trigger teszi ugyanezt metadata-ból.
+    if (!error && data.session && !alreadyRegistered) {
+      try {
+        await supabase.rpc('record_registration_acceptance', {
+          p_terms: true, p_privacy: true, p_age_18: true,
+        });
+      } catch { /* metadata + trigger a tartalék út */ }
+    }
     const needsConfirmation = !error && !data.session && !alreadyRegistered;
     return { error: alreadyRegistered ? 'Ezzel az e-mail-címmel már van fiók. Jelentkezz be, vagy kérj jelszó-visszaállítást.' : error ? translateMessage((error as { code?: string }).code || error.message) : null, needsConfirmation };
   }
@@ -298,6 +408,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function signOut() {
+    manualSignOutRef.current = true;
+    hadUserRef.current = false;
+    setSessionExpired(false);
     profileRequestRef.current += 1;
     setProfile(null);
     setProfileError(false);
@@ -312,11 +425,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (error) await supabase.auth.signOut({ scope: 'local' });
     } catch {
       try { await supabase.auth.signOut({ scope: 'local' }); } catch { /* helyi állapot már törölve */ }
+    } finally {
+      manualSignOutRef.current = false;
     }
   }
 
   return (
-    <AuthContext.Provider value={{ user, profile, session, loading, profileError, isBanned: profile?.is_banned === true, unreadCount, refreshUnread, markAllMessagesRead, refreshProfile, signUp, signIn, signOut }}>
+    <AuthContext.Provider value={{ user, profile, session, loading, sessionExpired, profileError, isBanned: profile?.is_banned === true, unreadCount, refreshUnread, markAllMessagesRead, refreshProfile, signUp, signIn, signOut }}>
+      {sessionExpired && !user && typeof window !== 'undefined' && !window.location.pathname.startsWith('/login') && (
+        <div role="alert" className="fixed inset-x-3 bottom-3 z-[120] mx-auto flex max-w-xl flex-wrap items-center justify-center gap-3 rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] px-4 py-3 text-center shadow-lg sm:inset-x-0">
+          <p className="text-sm font-semibold text-[#211d1a]">A munkameneted lejárt, ezért kijelentkeztettünk.</p>
+          <a
+            href={`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`}
+            className="inline-flex min-h-[44px] items-center rounded-full bg-[#7a1f2b] px-5 py-2 text-sm font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2"
+          >
+            Bejelentkezés újra
+          </a>
+          <button
+            type="button"
+            onClick={() => setSessionExpired(false)}
+            className="inline-flex min-h-[44px] items-center rounded-full px-3 text-sm font-semibold text-[#6b5f52] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]"
+          >
+            Bezárás
+          </button>
+        </div>
+      )}
       {children}
     </AuthContext.Provider>
   );

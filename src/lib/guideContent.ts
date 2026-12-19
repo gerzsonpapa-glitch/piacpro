@@ -29,7 +29,7 @@ export interface FaqItem { category: FaqCategory; q: string; a: string; }
 export const FAQ_ITEMS: FaqItem[] = [
   { category: 'Hirdetés', q: 'Hogyan adok fel hirdetést?', a: 'Bejelentkezés után a Hirdetés feladása gombbal. Fotó és rövid leírás kell, a típushoz tartozó mezőket töltöd ki.' },
   { category: 'Hirdetés', q: 'Van online fizetés a PiacPrón?', a: 'Nincs. Átvételt és fizetést üzenetben egyeztetitek. Ismeretlennek ne utalj előre.' },
-  { category: 'Hirdetés', q: 'Hogyan működik az aukció és az automatikus licit?', a: 'Megadhatod a maximumodat, a rendszer csak a vezetéshez szükséges lépést teszi meg. Utolsó 2 percben licit esetén hosszabbítás lehet.' },
+  { category: 'Hirdetés', q: 'Hogyan működik az aukció és az automatikus licit?', a: 'Megadhatod a maximumodat, a rendszer csak a vezetéshez szükséges lépést teszi meg. A visszaszámlálás az első licittel indul: az első licit határideje az indítástól számított választott időtartam (1, 6, 24, 48 vagy 72 óra), és a lezárás az első licittől számított ugyanennyi idő. Utolsó 2 percben érkező licit a határidőt 2 perccel hosszabbítja, legfeljebb 30 alkalommal.' },
   { category: 'Hirdetés', q: 'Mi történik az elkelt hirdetéssel?', a: 'Elkelt jelöléssel 24 óráig látszik, utána a profilod Piszkozatok részéből újra közzéteheted.' },
   { category: 'Hirdetés', q: 'Hogyan zárok le közösségi hirdetést?', a: 'A saját hirdetéseden egy gombbal: Elvitték, Elcseréltük, Megtaláltam, Megoldódott, Megkerült vagy Lezajlott. A siker 24 óráig látszik.' },
   { category: 'Hirdetés', q: 'Hogyan működik a helyi esemény és az Ott leszek?', a: 'Eseménynél kezdési időt és helyszínt adsz meg. Mások az Ott leszek gombbal jelezhetnek, a résztvevők száma látszik, a nevük nem.' },

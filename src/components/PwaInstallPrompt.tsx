@@ -156,7 +156,7 @@ export default function PwaInstallPrompt() {
     <div
       role="complementary"
       aria-label="PiacPro kezdőképernyőre tétele"
-      className="piac-floating-pwa fixed bottom-[calc(4.25rem+env(safe-area-inset-bottom,0px))] left-1/2 z-40 w-max max-w-[min(calc(100vw-5.5rem),340px)] -translate-x-1/2 md:hidden"
+      className="piac-floating-pwa fixed bottom-[calc(9.75rem+env(safe-area-inset-bottom,0px))] left-1/2 z-40 w-max max-w-[min(calc(100vw-7rem),320px)] -translate-x-1/2 md:hidden"
     >
       {iosOpen && !installEvent && (
         <div

@@ -18,8 +18,8 @@ export interface BuildingSceneLayout {
   hotspots: BuildingHotspotLayout[];
 }
 
-const HUB = { jpg: '/zones/hub.jpg', webp: '/zones/hub.webp' };
-const MARKET = { jpg: '/zones/marketplace.jpg', webp: '/zones/marketplace.webp' };
+const HUB = { jpg: '/zones/hub.jpg?v=20261219v1', webp: '/zones/hub.webp?v=20261219v1' };
+const MARKET = { jpg: '/zones/marketplace.jpg?v=20261219v1', webp: '/zones/marketplace.webp?v=20261219v1' };
 
 /** Épület-alakú hotspot pozíciók skinenként — mindegyik más elrendezés + forma */
 export const HOME_BUILDING_LAYOUTS: Record<
@@ -53,7 +53,7 @@ export const HOME_BUILDING_LAYOUTS: Record<
     ],
   },
   medieval: {
-    sceneBg: { jpg: '/zones/donations.jpg', webp: '/zones/donations.webp' },
+    sceneBg: { jpg: '/zones/donations.jpg?v=20261219v1', webp: '/zones/donations.webp?v=20261219v1' },
     objectPosition: 'center 50%',
     hotspots: [
       { zoneId: 'marketplace', top: '42%', left: '12%', width: '26%', height: '38%', clipPath: 'polygon(0% 100%, 100% 100%, 92% 8%, 50% 0%, 8% 8%)' },
@@ -66,7 +66,7 @@ export const HOME_BUILDING_LAYOUTS: Record<
     ],
   },
   blueprint: {
-    sceneBg: { jpg: '/zones/jobs.jpg', webp: '/zones/jobs.webp' },
+    sceneBg: { jpg: '/zones/jobs.jpg?v=20261219v1', webp: '/zones/jobs.webp?v=20261219v1' },
     objectPosition: 'center 45%',
     hotspots: [
       { zoneId: 'marketplace', top: '35%', left: '10%', width: '24%', height: '40%', clipPath: 'polygon(0% 100%, 100% 100%, 100% 0%, 0% 0%)' },
@@ -79,7 +79,7 @@ export const HOME_BUILDING_LAYOUTS: Record<
     ],
   },
   postcard: {
-    sceneBg: { jpg: '/zones/producers.jpg', webp: '/zones/producers.webp' },
+    sceneBg: { jpg: '/zones/producers.jpg?v=20261219v1', webp: '/zones/producers.webp?v=20261219v1' },
     objectPosition: 'center 55%',
     hotspots: [
       { zoneId: 'marketplace', top: '45%', left: '14%', width: '20%', height: '32%', clipPath: 'polygon(5% 100%, 95% 100%, 100% 20%, 0% 15%)' },
@@ -92,7 +92,7 @@ export const HOME_BUILDING_LAYOUTS: Record<
     ],
   },
   nightmarket: {
-    sceneBg: { jpg: '/zones/business.jpg', webp: '/zones/business.webp' },
+    sceneBg: { jpg: '/zones/business.jpg?v=20261219v1', webp: '/zones/business.webp?v=20261219v1' },
     objectPosition: 'center 50%',
     hotspots: [
       { zoneId: 'marketplace', top: '48%', left: '6%', width: '28%', height: '28%', clipPath: 'polygon(0% 100%, 100% 100%, 100% 35%, 50% 0%, 0% 35%)' },
@@ -107,11 +107,11 @@ export const HOME_BUILDING_LAYOUTS: Record<
 };
 
 export const ZONE_FACADE_IMAGES: Record<string, string> = {
-  marketplace: '/zones/marketplace.webp',
-  auction: '/zones/auction.webp',
-  jobs: '/zones/jobs.webp',
-  community: '/zones/community.webp',
-  business: '/zones/business.webp',
-  donations: '/zones/donations.webp',
-  producers: '/zones/producers.webp',
+  marketplace: '/zones/marketplace.webp?v=20261219v1',
+  auction: '/zones/auction.webp?v=20261219v1',
+  jobs: '/zones/jobs.webp?v=20261219v1',
+  community: '/zones/community.webp?v=20261219v1',
+  business: '/zones/business.webp?v=20261219v1',
+  donations: '/zones/donations.webp?v=20261219v1',
+  producers: '/zones/producers.webp?v=20261219v1',
 };

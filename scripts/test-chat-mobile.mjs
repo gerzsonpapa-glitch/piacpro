@@ -48,7 +48,7 @@ check('mobilon globális chrome rejtve nyitott beszélgetésben', () => {
 
 check('zónafejléc mobilon rejtve, chat visualViewport magasságú', () => {
   assert.ok(page.includes("activeConversation ? 'hidden md:block'"));
-  assert.ok(page.includes('h-[calc(var(--piac-visual-height,100dvh)-4.75rem)]'));
+  assert.ok(page.includes('h-[calc(var(--piac-visual-height,100dvh)-var(--piac-sticky-header-h,6rem)-1rem)]'), 'chat magasság a mért ragadós fejléc alapján, csevegőfej nem csúszik alá');
   assert.ok(!page.includes('h-[calc(100dvh-14rem)]'), 'régi magas fejléc-levonás megszűnt');
 });
 

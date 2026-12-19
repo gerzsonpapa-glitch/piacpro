@@ -329,12 +329,12 @@ export const CITY_QUICK_PINS: CityQuickPin[] = [];
 export const CITY_MAP_IMAGE = WORLD_BACKGROUND_4K;
 
 export const ZONE_SCENE_IMAGES: Record<string, { src: string; webp: string; position: string }> = {
-  marketplace: { src: '/zones/marketplace.jpg', webp: '/zones/marketplace.webp', position: 'center 40%' },
-  auction: { src: '/zones/auction.jpg', webp: '/zones/auction.webp', position: 'center 45%' },
-  jobs: { src: '/zones/jobs.jpg', webp: '/zones/jobs.webp', position: 'center 35%' },
-  community: { src: '/zones/community.jpg', webp: '/zones/community.webp', position: 'center 42%' },
-  business: { src: '/zones/business.jpg', webp: '/zones/business.webp', position: 'center 38%' },
-  donations: { src: '/zones/donations.jpg', webp: '/zones/donations.webp', position: 'center 40%' },
-  producers: { src: '/zones/producers.jpg', webp: '/zones/producers.webp', position: 'center 45%' },
-  admin: { src: '/zones/admin.jpg', webp: '/zones/admin.webp', position: 'center 50%' },
+  marketplace: { src: '/zones/marketplace.jpg?v=20261219v1', webp: '/zones/marketplace.webp?v=20261219v1', position: 'center 40%' },
+  auction: { src: '/zones/auction.jpg?v=20261219v1', webp: '/zones/auction.webp?v=20261219v1', position: 'center 45%' },
+  jobs: { src: '/zones/jobs.jpg?v=20261219v1', webp: '/zones/jobs.webp?v=20261219v1', position: 'center 35%' },
+  community: { src: '/zones/community.jpg?v=20261219v1', webp: '/zones/community.webp?v=20261219v1', position: 'center 42%' },
+  business: { src: '/zones/business.jpg?v=20261219v1', webp: '/zones/business.webp?v=20261219v1', position: 'center 38%' },
+  donations: { src: '/zones/donations.jpg?v=20261219v1', webp: '/zones/donations.webp?v=20261219v1', position: 'center 40%' },
+  producers: { src: '/zones/producers.jpg?v=20261219v1', webp: '/zones/producers.webp?v=20261219v1', position: 'center 45%' },
+  admin: { src: '/zones/admin.jpg?v=20261219v1', webp: '/zones/admin.webp?v=20261219v1', position: 'center 50%' },
 };

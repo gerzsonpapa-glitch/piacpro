@@ -250,8 +250,8 @@ export default function CityMapView({
             onClick={async () => {
               const { error } = await saveConfig({
                 ...config,
-                hero: { ...config.hero, imageUrl: '/zones/hub.jpg' },
-                media: { ...config.media, ambientBgUrl: '/zones/hub.jpg' },
+                hero: { ...config.hero, imageUrl: '/zones/hub.jpg?v=20261219v1' },
+                media: { ...config.media, ambientBgUrl: '/zones/hub.jpg?v=20261219v1' },
               });
               if (error) showToast('error', 'Mentés sikertelen', error);
               else showToast('success', 'Alap háttér', 'A beépített városkép visszaállítva.');

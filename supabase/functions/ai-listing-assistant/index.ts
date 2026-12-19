@@ -89,6 +89,27 @@ async function requireUser(req: Request): Promise<AiGate> {
     if (!trialId) return { ok: false, status: 503, error: "Az AI próba rögzítése most nem sikerült. Próbáld újra később." };
     return { ok: true, status: 200, userId: user.id, usageId: trialId, quota: 0, used: 1, rankTitle, trial: true };
   }
+  // Atomi keretfoglalás: count+insert egy DB-tranzakcióban, advisory
+  // lockkal (claim_ai_usage RPC, 20261219330000 migráció). Párhuzamos
+  // kérések így nem léphetik túl a heti keretet.
+  const claimRes = await fetch(`${url}/rest/v1/rpc/claim_ai_usage`, {
+    method: "POST",
+    headers: { ...svc, "Content-Type": "application/json" },
+    body: JSON.stringify({ p_user_id: user.id, p_quota: quota }),
+  });
+  if (claimRes.ok) {
+    const claimRows = await claimRes.json().catch(() => []);
+    const claim = Array.isArray(claimRows) ? claimRows[0] : claimRows;
+    if (!claim?.usage_id) {
+      return { ok: false, status: 429, quota, used: Number(claim?.used ?? quota), rankTitle, error: `Elfogytott a heti AI kereted (${rankTitle}: heti ${quota}). A keret gördülő 7 nap alatt töltődik vissza; magasabb ranggal nagyobb keret jár.` };
+    }
+    return { ok: true, status: 200, userId: user.id, usageId: claim.usage_id, quota, used: Number(claim.used ?? 1), rankTitle };
+  }
+  if (claimRes.status !== 404) {
+    return { ok: false, status: 503, error: "Az AI keret ellenőrzése most nem sikerült. Próbáld újra később." };
+  }
+  // RPC még nincs élesítve (SQL-sor előtt): régi count+insert út, hogy az
+  // AI ne álljon le; a migráció után az atomi út él.
   const since = new Date(now - 7 * 86_400_000).toISOString();
   const countRes = await fetch(`${url}/rest/v1/ai_usage?user_id=eq.${encodeURIComponent(user.id)}&kind=eq.quota&created_at=gte.${encodeURIComponent(since)}&select=id`, { headers: { ...svc, Prefer: "count=exact" } });
   if (!countRes.ok) return { ok: false, status: 503, error: "Az AI keret ellenőrzése most nem sikerült. Próbáld újra később." };
