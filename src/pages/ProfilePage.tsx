@@ -19,7 +19,7 @@ import {
 import { SETTLEMENTS } from '../lib/settlements';
 import {
   loadPriceAlerts, loadSavedSearches, removePriceAlert, removeSavedSearch,
-  savedSearchUrl, togglePriceAlertActive, toggleSavedSearchNotify,
+  savedSearchUrl, togglePriceAlertActive, toggleSavedSearchNotify, updatePriceAlert, updateSavedSearch,
   type PriceAlert, type SavedSearch,
 } from '../lib/savedSearch';
 import { buildProfileActivity } from '../lib/profileActivity';
@@ -340,11 +340,24 @@ export default function ProfilePage() {
   }
 
   // Piszkozat újraközzététele: másolat készül, az eredeti eladott/
-  // lezárt előzmény megmarad. Aukciónál új 48 órás aukció indul.
+  // lezárt előzmény megmarad. Aukciónál a licitlépés, időtartam és
+  // minimálár is megmarad; SQL előtt a régi 48 órás út marad tartaléknak.
   async function relistDraft(listing: Listing) {
     if (!isOwnProfile || !user || relistingId) return;
     setRelistingId(listing.id);
     try {
+      if (listing.listing_type === 'auction') {
+        const rpc = await supabase.rpc('relist_auction', { p_auction_id: listing.id });
+        if (!rpc.error && rpc.data?.success && rpc.data.listing_id) {
+          showToast('success', 'Aukció újraindítva', 'A piszkozat beállításai megmaradtak.');
+          navigate(`/auction/${rpc.data.listing_id}?share=1`);
+          return;
+        }
+        const rpcText = `${rpc.error?.code ?? ''} ${rpc.error?.message ?? ''}`;
+        if (!/PGRST202|42883|could not find the function|function .* does not exist/i.test(rpcText)) {
+          throw new Error(typeof rpc.data?.error === 'string' ? rpc.data.error : 'relist');
+        }
+      }
       const payload = {
         seller_id: user.id,
         title: listing.title,
@@ -422,6 +435,15 @@ export default function ProfilePage() {
     savedSyncToast(synced, persisted, updated?.notify ? 'Jelzés bekapcsolva' : 'Jelzés kikapcsolva');
   }
 
+  async function handleUpdateSavedSearch(search: SavedSearch, patch: Partial<SavedSearch>) {
+    if (!isOwnProfile) return;
+    try {
+      const { search: updated, synced, persisted } = await updateSavedSearch(search.id, patch, user?.id);
+      if (updated) setSavedSearches((prev) => prev.map((x) => (x.id === updated.id ? updated : x)));
+      savedSyncToast(synced, persisted, patch.paused ? 'Mentett keresés szünetel' : 'Mentett keresés frissítve');
+    } catch { showToast('error', 'A módosítás nem sikerült', 'Próbáld újra.'); }
+  }
+
   async function handleRemoveSavedSearch(search: SavedSearch) {
     if (!isOwnProfile) return;
     let synced = false;
@@ -451,6 +473,15 @@ export default function ProfilePage() {
       setPriceAlerts((prev) => prev.map((a) => (a.id === updated.id ? updated : a)));
     }
     savedSyncToast(synced, persisted, updated?.active ? 'Árfigyelés folytatva' : 'Árfigyelés szünetel');
+  }
+
+  async function handleUpdatePriceAlert(alert: PriceAlert, patch: Partial<PriceAlert>) {
+    if (!isOwnProfile) return;
+    try {
+      const { alert: updated, synced, persisted } = await updatePriceAlert(alert.id, patch, user?.id);
+      if (updated) setPriceAlerts((prev) => prev.map((x) => (x.id === updated.id ? updated : x)));
+      savedSyncToast(synced, persisted, 'Árfigyelés frissítve');
+    } catch { showToast('error', 'A módosítás nem sikerült', 'Próbáld újra.'); }
   }
 
   async function handleRemovePriceAlert(alert: PriceAlert) {
@@ -668,7 +699,7 @@ export default function ProfilePage() {
       kedvencek: supabase.from('favorites').select('*').eq('user_id', uid),
       beszelgetesek: supabase.from('conversations').select('*').or(`buyer_id.eq.${uid},seller_id.eq.${uid}`),
       uzenetek: supabase.from('messages').select('*').eq('sender_id', uid),
-      licitek: supabase.from('auction_bids').select('*').eq('bidder_id', uid),
+      licitek: supabase.rpc('get_my_auction_bids'),
       allashirdetesek: supabase.from('jobs').select('*').eq('poster_id', uid),
       allaskereso_hirdetesek: supabase.from('job_seeker_ads').select('*').eq('user_id', uid),
       termeloi_profil: supabase.from('producers').select('*').eq('user_id', uid),
@@ -676,6 +707,8 @@ export default function ProfilePage() {
       visszajelzesek: supabase.from('feedback').select('id,user_id,category,type,title,message,status,votes,page_url,page_path,rating,admin_notes,created_at,updated_at').eq('user_id', uid),
       bejelentesek: supabase.from('reports').select('*').eq('reporter_id', uid),
       aukciok: supabase.from('auctions').select(PUBLIC_AUCTION_COLUMNS).eq('seller_id', uid),
+      aukcios_ertekelesek_adott: supabase.from('auction_reviews').select('*').eq('reviewer_id', uid),
+      aukcios_ertekelesek_kapott: supabase.from('auction_reviews').select('*').eq('reviewed_id', uid),
       ertekelesek_adott: supabase.from('listing_reviews').select('*').eq('reviewer_id', uid),
       ertekelesek_kapott: supabase.from('listing_reviews').select('*').eq('reviewed_id', uid),
       mentett_keresesek: supabase.from('saved_searches').select('*').eq('user_id', uid),
@@ -1291,6 +1324,8 @@ export default function ProfilePage() {
         priceAlerts={priceAlerts}
         savedSynced={savedSynced}
         onToggleSavedSearch={handleToggleSavedSearch}
+        onUpdateSavedSearch={handleUpdateSavedSearch}
+        onUpdatePriceAlert={handleUpdatePriceAlert}
         onRemoveSavedSearch={handleRemoveSavedSearch}
         onTogglePriceAlert={handleTogglePriceAlert}
         onRemovePriceAlert={handleRemovePriceAlert}
@@ -1352,7 +1387,7 @@ export default function ProfilePage() {
           <p className="mb-4 rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-4 text-sm text-[#6b5f52]">
             Az elkelt hirdetés és lezárt aukció 24 óra után eltűnik a nyilvános listákból,
             de itt piszkozatként megmarad neked. Az „Újra közzéteszem” gomb másolatként
-            teszi közzé újra (aukciónál új 48 órás aukció indul), az eredeti előzmény megmarad.
+            teszi közzé újra (aukciónál a licitlépés, időtartam és minimálár megmarad), az eredeti előzmény megmarad.
           </p>
         )}
         {displayedListings.length > 0 ? (

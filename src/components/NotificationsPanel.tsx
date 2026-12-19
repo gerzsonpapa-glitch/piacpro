@@ -7,7 +7,7 @@ import {
 import {
   listPriceAlerts, listSavedSearches, removePriceAlert, removeSavedSearch,
   savedSearchUrl, togglePriceAlertActive, toggleSavedSearchNotify,
-  SAVED_SEARCH_EVENT, type PriceAlert, type SavedSearch,
+  SAVED_SEARCH_EVENT, NOTIFICATION_FREQUENCY_LABELS, type PriceAlert, type SavedSearch,
 } from '../lib/savedSearch';
 import { formatPrice } from '../lib/utils';
 import { useRouter } from '../lib/router';
@@ -338,7 +338,7 @@ export default function NotificationsPanel() {
                   >
                     <span className="block truncate text-sm font-semibold">{search.name}</span>
                     <span className="block text-xs" style={{ color: MUTED }}>
-                      {search.notify ? 'Jelzés bekapcsolva' : 'Jelzés kikapcsolva'}
+                      {search.paused ? 'Szünetel' : NOTIFICATION_FREQUENCY_LABELS[search.frequency]}
                       {search.minPrice || search.maxPrice
                         ? ` · ${search.minPrice ? `${Number(search.minPrice).toLocaleString('hu-HU')} Ft-tól` : ''}${search.minPrice && search.maxPrice ? ' ' : ''}${search.maxPrice ? `${Number(search.maxPrice).toLocaleString('hu-HU')} Ft alatt` : ''}`
                         : ''}
@@ -406,7 +406,7 @@ export default function NotificationsPanel() {
                   >
                     <span className="block truncate text-sm font-semibold">{alert.title}</span>
                     <span className="block text-xs" style={{ color: MUTED }}>
-                      {alert.active ? 'Aktív' : 'Szünetel'} · szólj, ha {formatPrice(alert.targetPrice)} alá megy
+                      {alert.active ? NOTIFICATION_FREQUENCY_LABELS[alert.frequency] : 'Szünetel'} · szólj, ha {formatPrice(alert.targetPrice)} alá megy
                       {alert.lastSeenPrice != null ? ` · utoljára látott ár: ${formatPrice(alert.lastSeenPrice)}` : ''}
                     </span>
                   </button>

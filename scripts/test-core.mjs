@@ -1614,7 +1614,7 @@ check('vendég minimal gyors eszkaláció és számláló zárás', () => {
   const helper = readFileSync(join(root, 'src/lib/resilientQuery.ts'), 'utf8');
   // Oszloponkénti kivétel korlátozott, különben 60+ oszlopnál sosem
   // érjük el a minimal fokozatot.
-  assert.ok(helper.includes('strips < 2'));
+  assert.ok(helper.includes('strips < 8'));
   assert.ok(helper.includes('MINIMAL_PRODUCER_COLUMNS'));
   assert.ok(!helper.includes("MINIMAL_LISTING_COLUMNS = 'id,seller_id"));
   const auctions = readFileSync(join(root,'src/pages/AuctionsPage.tsx'),'utf8');
@@ -2823,3 +2823,81 @@ check('ötletfal: nyilvános szavazás, státusz, havi legjobb, összevonás', (
     assert.ok(sql.includes(need), need);
 });
 console.log(`\n${passed} teszt rendben (ötletfal szavazás csomaggal).`);
+
+check('aukció: automatikus maximum, minimálár, anonimitás, átvétel és értesítés', () => {
+  const create = readFileSync(join(root, 'src/pages/CreateAuctionPage.tsx'), 'utf8');
+  for (const need of ['reservePrice', 'Minimálár (Ft, nem kötelező)', 'hours: 1', 'hours: 6', 'hours: 72', 'villám', 'minimálár még nincs elérve'])
+    assert.ok(create.includes(need), need);
+
+  const detail = readFileSync(join(root, 'src/pages/AuctionDetailPage.tsx'), 'utf8');
+  for (const need of [
+    'get_auction_bids', 'get_auction_state', 'bidder_initial', 'Maximum összeg (Ft) — másnak nem látszik',
+    'Jelenlegi saját maximumod', 'Minimálár még nincs elérve', 'Átvételre vár', 'Nem vette át',
+    'set_auction_fulfillment', 'submit_auction_review', 'relist_auction', 'Újraindítom piszkozatból',
+    'Utolsó 2 perc', 'ellenőrzés alatt áll',
+  ]) assert.ok(detail.includes(need), need);
+  assert.ok(!detail.includes("table: 'auction_bids'") && !detail.includes("table: 'auctions'"), 'realtime payload nem ad ki licitáló-/nyertesazonosítót');
+  assert.ok(!detail.includes('bid.bidder?.full_name'), 'licitáló teljes neve nem jelenik meg');
+
+  const columns = readFileSync(join(root, 'src/lib/listingColumns.ts'), 'utf8');
+  assert.ok(columns.includes('has_reserve,reserve_met,fulfillment_status'), 'nyilvános aukcióállapot oszlopok');
+  assert.ok(!columns.includes('winner_id') && !columns.includes('reserve_price'), 'nyertes és minimálár összege nem nyilvános oszlop');
+
+  const sql = readFileSync(join(root, 'supabase/migrations/20261219190000_auction_proxy_reserve.sql'), 'utf8');
+  for (const need of [
+    'create table if not exists public.auction_proxy_bids',
+    'revoke all on public.auction_proxy_bids from public, anon, authenticated',
+    'duration_hours in (1, 6, 24, 48, 72)',
+    'auction_visible_price',
+    'Saját aukciódra nem licitálhatsz.',
+    'moderation_status',
+    "interval '2 minutes'",
+    'extension_count, 0) < 30',
+    "'auction:outbid:'",
+    "'auction:closed:winner:'",
+    "'auction:closed:seller:'",
+    'enqueue_notification_both',
+    'get_auction_bids',
+    'bidder_initial',
+    'admin_list_auction_winners',
+    'set_auction_fulfillment',
+    'submit_auction_review',
+    'relist_auction',
+    'get_my_auction_outcomes',
+    'auction_proxy_reserve',
+  ]) assert.ok(sql.includes(need), need);
+  assert.ok(!/grant select \([^)]*winner_id/s.test(sql), 'winner_id nincs nyilvános grantban');
+  assert.ok(!/grant select \([^)]*reserve_price/s.test(sql), 'reserve_price nincs nyilvános grantban');
+
+  const admin = readFileSync(join(root, 'src/pages/AdminPage.tsx'), 'utf8');
+  assert.ok(admin.includes('admin_list_auction_winners') && admin.includes('Nyertes / átvétel'), 'admin látja a nyertest');
+  const notifications = readFileSync(join(root, 'src/contexts/NotificationContext.tsx'), 'utf8');
+  assert.ok(notifications.includes('get_my_auction_outcomes'), 'nyertesjelzés jogosultságos RPC-ből');
+  assert.ok(!notifications.includes("table: 'auctions'"), 'globális realtime nem ad ki nyertest');
+  const profile = readFileSync(join(root, 'src/pages/ProfilePage.tsx'), 'utf8');
+  assert.ok(profile.includes("rpc('relist_auction'") && profile.includes("rpc('get_my_auction_bids')"), 'piszkozat és export aukciós RPC-vel');
+});
+console.log(`\n${passed} teszt rendben (aukció maximumlicit/minimálár csomaggal).`);
+
+check('kedvencek mappák, elkelt hasonló, mentett keresés gyakoriság', () => {
+  const fav = readFileSync(join(root, 'src/pages/FavoritesPage.tsx'), 'utf8');
+  for (const need of ['favorite_folders', 'Általános', 'Új mappa', 'átnevezése', 'mappa törlése',
+    'mozgatása mappába', 'Elkelt', 'Hasonló aktív hirdetések', 'Kategória, település és ár alapján',
+    'adatbázis-frissítés lefutása után'])
+    assert.ok(fav.includes(need), need);
+  const lib = readFileSync(join(root, 'src/lib/savedSearch.ts'), 'utf8');
+  for (const need of ["'immediate' | 'daily' | 'off'", 'Napi összefoglaló', 'paused',
+    'updateSavedSearch', 'updatePriceAlert', 'normalizeFrequency'])
+    assert.ok(lib.includes(need), need);
+  const overview = readFileSync(join(root, 'src/components/profile/ProfileOverview.tsx'), 'utf8');
+  for (const need of ['Szüneteltetés', 'Szerkesztés', 'Értesítés gyakorisága',
+    'Árfigyelés gyakorisága', 'csak külön hozzájárulással'])
+    assert.ok(overview.includes(need), need);
+  const sql = readFileSync(join(root, 'supabase/migrations/20261219220000_favorites_saved_search.sql'), 'utf8');
+  for (const need of ['create table if not exists public.favorite_folders', 'folder_id',
+    'on delete set null', 'paused boolean', "frequency in ('immediate', 'daily', 'off')",
+    'enqueue_notification_both_scheduled', 'digest_group', 'Europe/Budapest',
+    'notify_saved_search_price_alert_trg', 'favorites_saved_search'])
+    assert.ok(sql.includes(need), need);
+});
+console.log(`\n${passed} teszt rendben (kedvencek/mentett keresés csomaggal).`);

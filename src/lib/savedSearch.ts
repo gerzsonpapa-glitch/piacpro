@@ -17,6 +17,14 @@ import {
  * külön backendet és hozzájárulást igényel, itt csak helyi jelzés van.
  */
 
+export type NotificationFrequency = 'immediate' | 'daily' | 'off';
+export const NOTIFICATION_FREQUENCY_LABELS: Record<NotificationFrequency, string> = {
+  immediate: 'Azonnal', daily: 'Napi összefoglaló', off: 'Ki',
+};
+export function normalizeFrequency(value: unknown): NotificationFrequency {
+  return value === 'daily' || value === 'off' ? value : 'immediate';
+}
+
 export interface SavedSearch {
   id: string;
   name: string;
@@ -30,6 +38,8 @@ export interface SavedSearch {
   /** '' = minden típus, 'regular', 'community', vagy közösségi típus. */
   listingType: string;
   notify: boolean;
+  paused: boolean;
+  frequency: NotificationFrequency;
   createdAt: string;
 }
 
@@ -42,6 +52,7 @@ export interface PriceAlert {
   /** Utoljára látott ár, ha ismert. */
   lastSeenPrice: number | null;
   active: boolean;
+  frequency: NotificationFrequency;
   createdAt: string;
 }
 
@@ -91,9 +102,9 @@ function cleanCreatedAt(value: unknown): string {
   return date && Number.isFinite(date.getTime()) ? date.toISOString() : new Date(0).toISOString();
 }
 
-type SavedSearchInput = Omit<SavedSearch, 'id' | 'createdAt' | 'name'>;
+type SavedSearchInput = Omit<SavedSearch, 'id' | 'createdAt' | 'name' | 'paused' | 'frequency'> & Partial<Pick<SavedSearch, 'paused' | 'frequency'>>;
 
-function normalizeSearchInput(input: SavedSearchInput): SavedSearchInput {
+function normalizeSearchInput(input: SavedSearchInput): Required<SavedSearchInput> {
   let minPrice = cleanPrice(input.minPrice);
   let maxPrice = cleanPrice(input.maxPrice);
   // Fordított ársávot felcserélünk, különben sosem lenne találat és a
@@ -110,7 +121,9 @@ function normalizeSearchInput(input: SavedSearchInput): SavedSearchInput {
     minPrice,
     maxPrice,
     listingType: isSavedSearchType(input.listingType) ? input.listingType : '',
-    notify: input.notify !== false,
+    notify: input.frequency ? input.frequency !== 'off' : input.notify !== false,
+    paused: input.paused === true,
+    frequency: normalizeFrequency(input.frequency ?? (input.notify === false ? 'off' : 'immediate')),
   };
 }
 
@@ -128,6 +141,8 @@ function sanitizeSavedSearch(raw: unknown): SavedSearch | null {
     maxPrice: row.maxPrice ?? '',
     listingType: row.listingType ?? '',
     notify: row.notify !== false,
+    paused: row.paused === true,
+    frequency: normalizeFrequency(row.frequency ?? (row.notify === false ? 'off' : 'immediate')),
   });
   return {
     ...input,
@@ -157,6 +172,7 @@ function sanitizePriceAlert(raw: unknown): PriceAlert | null {
       ? Math.round(lastSeen)
       : null,
     active: row.active !== false,
+    frequency: normalizeFrequency(row.frequency),
     createdAt: cleanCreatedAt(row.createdAt),
   };
 }
@@ -214,6 +230,8 @@ export function savedSearchFromRow(row: unknown): SavedSearch | null {
     maxPrice: r.max_price ?? '',
     listingType: r.listing_type ?? '',
     notify: r.notify !== false,
+    paused: r.paused === true,
+    frequency: normalizeFrequency(r.frequency ?? (r.notify === false ? 'off' : 'immediate')),
     createdAt: r.created_at,
   });
 }
@@ -295,7 +313,9 @@ function searchRow(search: SavedSearch, userId: string) {
     min_price: search.minPrice ? Number(search.minPrice) : null,
     max_price: search.maxPrice ? Number(search.maxPrice) : null,
     listing_type: search.listingType || null,
-    notify: search.notify,
+    notify: search.notify && !search.paused && search.frequency !== 'off',
+    paused: search.paused,
+    frequency: search.frequency,
   };
 }
 
@@ -303,10 +323,13 @@ async function syncSavedSearch(search: SavedSearch, userId?: string | null): Pro
   if (!userId) return false;
   // Upsert: vendégként mentett, majd bejelentkezve újra mentett keresés is
   // bekerül a fiókba, és az ismételt mentés sem ütközik kulcsütközésbe.
-  const { error } = await supabase
-    .from('saved_searches')
-    .upsert(searchRow(search, userId), { onConflict: 'id' });
-  return !error;
+  const row = searchRow(search, userId);
+  const { error } = await supabase.from('saved_searches').upsert(row, { onConflict: 'id' });
+  if (!error) return true;
+  // SQL előtt a paused/frequency oszlop még hiányozhat: régi sorral próbáljuk.
+  const { paused: _paused, frequency: _frequency, ...legacy } = row;
+  const retry = await supabase.from('saved_searches').upsert(legacy, { onConflict: 'id' });
+  return !retry.error;
 }
 
 export async function addSavedSearch(
@@ -329,8 +352,8 @@ export async function addSavedSearch(
   );
   if (duplicate) {
     // Újramentéskor a jelzést visszakapcsoljuk, ha ki volt kapcsolva.
-    const search = normalized.notify && !duplicate.notify
-      ? { ...duplicate, notify: true }
+    const search = normalized.notify && (!duplicate.notify || duplicate.paused || duplicate.frequency === 'off')
+      ? { ...duplicate, notify: true, paused: false, frequency: duplicate.frequency === 'off' ? 'immediate' as const : duplicate.frequency }
       : duplicate;
     const persisted = search === duplicate
       ? true
@@ -358,7 +381,7 @@ export async function toggleSavedSearchNotify(
   const existing = listSavedSearches();
   const current = existing.find((s) => s.id === id);
   if (!current) return { search: null, synced: false, persisted: false };
-  const search = { ...current, notify };
+  const search = { ...current, notify, frequency: notify ? (current.frequency === 'off' ? 'immediate' as const : current.frequency) : 'off' as const };
   const persisted = writeList(SEARCHES_KEY, existing.map((s) => (s.id === id ? search : s)));
   let synced = false;
   if (userId) {
@@ -373,6 +396,25 @@ export async function toggleSavedSearchNotify(
       ? true
       : await syncSavedSearch(search, userId);
   }
+  return { search, synced, persisted };
+}
+
+export async function updateSavedSearch(
+  id: string,
+  patch: Partial<Omit<SavedSearch, 'id' | 'createdAt'>>,
+  userId?: string | null,
+): Promise<{ search: SavedSearch | null; synced: boolean; persisted: boolean }> {
+  const existing = listSavedSearches();
+  const current = existing.find((s) => s.id === id);
+  if (!current) return { search: null, synced: false, persisted: false };
+  const merged = { ...current, ...patch };
+  const normalized = normalizeSearchInput(merged);
+  const search: SavedSearch = {
+    ...merged, ...normalized,
+    name: cleanText(patch.name ?? current.name, 160) || describeSavedSearch(normalized),
+  };
+  const persisted = writeList(SEARCHES_KEY, existing.map((s) => (s.id === id ? search : s)));
+  const synced = await syncSavedSearch(search, userId);
   return { search, synced, persisted };
 }
 
@@ -445,6 +487,7 @@ function categoryMatches(listing: MatchableListing, categorySlug: string): boole
 
 /** Helyi egyezésvizsgálat: új találat jelzéséhez, hálózati kérés nélkül. */
 export function matchesSavedSearch(listing: MatchableListing, search: SavedSearch): boolean {
+  if (search.paused || search.frequency === 'off' || !search.notify) return false;
   const normalized = normalizeSearchInput(search);
   if (normalized.listingType) {
     const wanted = normalized.listingType;
@@ -502,6 +545,7 @@ export function priceAlertFromRow(row: unknown): PriceAlert | null {
     targetPrice: r.target_price,
     lastSeenPrice: r.last_seen_price ?? null,
     active: r.active !== false,
+    frequency: normalizeFrequency(r.frequency),
     createdAt: r.created_at,
   });
 }
@@ -553,19 +597,22 @@ function alertRow(alert: PriceAlert, userId: string) {
     target_price: alert.targetPrice,
     last_seen_price: alert.lastSeenPrice,
     active: alert.active,
+    frequency: alert.frequency,
   };
 }
 
 async function syncPriceAlert(alert: PriceAlert, userId?: string | null): Promise<boolean> {
   if (!userId) return false;
-  const { error } = await supabase
-    .from('price_alerts')
-    .upsert(alertRow(alert, userId), { onConflict: 'id' });
-  return !error;
+  const row = alertRow(alert, userId);
+  const { error } = await supabase.from('price_alerts').upsert(row, { onConflict: 'id' });
+  if (!error) return true;
+  const { frequency: _frequency, ...legacy } = row;
+  const retry = await supabase.from('price_alerts').upsert(legacy, { onConflict: 'id' });
+  return !retry.error;
 }
 
 export async function addPriceAlert(
-  input: { listingId?: string | null; title: string; query?: string; targetPrice: number; lastSeenPrice?: number | null },
+  input: { listingId?: string | null; title: string; query?: string; targetPrice: number; lastSeenPrice?: number | null; frequency?: NotificationFrequency },
   userId?: string | null,
 ): Promise<{ alert: PriceAlert } & Omit<SaveResult<PriceAlert>, 'item'>> {
   const targetPrice = Math.round(Number(input.targetPrice));
@@ -587,6 +634,7 @@ export async function addPriceAlert(
       ? Math.round(lastSeen)
       : null,
     active: true,
+    frequency: normalizeFrequency(input.frequency),
   };
 
   const existing = listPriceAlerts();
@@ -638,6 +686,26 @@ export async function togglePriceAlertActive(
   return { alert, synced, persisted };
 }
 
+export async function updatePriceAlert(
+  id: string,
+  patch: Partial<Pick<PriceAlert, 'title' | 'targetPrice' | 'active' | 'frequency'>>,
+  userId?: string | null,
+): Promise<{ alert: PriceAlert | null; synced: boolean; persisted: boolean }> {
+  const existing = listPriceAlerts();
+  const current = existing.find((a) => a.id === id);
+  if (!current) return { alert: null, synced: false, persisted: false };
+  const target = Math.round(Number(patch.targetPrice ?? current.targetPrice));
+  if (!Number.isFinite(target) || target <= 0) return { alert: null, synced: false, persisted: false };
+  const alert: PriceAlert = {
+    ...current, ...patch, targetPrice: target,
+    title: cleanText(patch.title ?? current.title, 200) || current.title,
+    frequency: normalizeFrequency(patch.frequency ?? current.frequency),
+  };
+  const persisted = writeList(ALERTS_KEY, existing.map((a) => (a.id === id ? alert : a)));
+  const synced = await syncPriceAlert(alert, userId);
+  return { alert, synced, persisted };
+}
+
 export async function removePriceAlert(
   id: string,
   userId?: string | null,
@@ -666,7 +734,7 @@ export function checkPriceAlerts(
 ): TriggeredAlert[] {
   const triggered: TriggeredAlert[] = [];
   for (const alert of alerts) {
-    if (!alert.active || !Number.isFinite(alert.targetPrice) || alert.targetPrice <= 0) continue;
+    if (!alert.active || alert.frequency === 'off' || !Number.isFinite(alert.targetPrice) || alert.targetPrice <= 0) continue;
     const words = foldText(alert.query).split(/\s+/).filter(Boolean);
     let best: TriggeredAlert | null = null;
     for (const listing of listings) {

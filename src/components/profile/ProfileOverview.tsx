@@ -10,8 +10,8 @@ import {
   type NotificationPrefs,
 } from '../../lib/community';
 import { RANK_LEVELS, type RankInfo } from '../../lib/rank';
-import type { PriceAlert, SavedSearch } from '../../lib/savedSearch';
-import { savedSearchUrl } from '../../lib/savedSearch';
+import type { NotificationFrequency, PriceAlert, SavedSearch } from '../../lib/savedSearch';
+import { NOTIFICATION_FREQUENCY_LABELS, savedSearchUrl } from '../../lib/savedSearch';
 import type { ProfileActivityItem, ProfileActivityKind } from '../../lib/profileActivity';
 import { formatPrice, formatRelativeTime } from '../../lib/utils';
 
@@ -46,6 +46,8 @@ interface ProfileOverviewProps {
   /** false: a fiókbeli szinkron nem elérhető, csak eszközön tárolt lista látszik. */
   savedSynced: boolean;
   onToggleSavedSearch: (search: SavedSearch) => Promise<void>;
+  onUpdateSavedSearch: (search: SavedSearch, patch: Partial<SavedSearch>) => Promise<void>;
+  onUpdatePriceAlert: (alert: PriceAlert, patch: Partial<PriceAlert>) => Promise<void>;
   onRemoveSavedSearch: (search: SavedSearch) => Promise<void>;
   onTogglePriceAlert: (alert: PriceAlert) => Promise<void>;
   onRemovePriceAlert: (alert: PriceAlert) => Promise<void>;
@@ -84,7 +86,7 @@ export default function ProfileOverview(props: ProfileOverviewProps) {
     rank, rankHint, totalSales, totalReviews, positiveRatio, avgRating,
     locationLabel, ownLocationDetail, settlementVisible,
     savedSearches, priceAlerts, savedSynced,
-    onToggleSavedSearch, onRemoveSavedSearch, onTogglePriceAlert, onRemovePriceAlert,
+    onToggleSavedSearch, onUpdateSavedSearch, onUpdatePriceAlert, onRemoveSavedSearch, onTogglePriceAlert, onRemovePriceAlert,
     activity,
   } = props;
 
@@ -96,6 +98,8 @@ export default function ProfileOverview(props: ProfileOverviewProps) {
   // Beállítások és gyorslinkek alapból összecsukva, hogy ne foglaljon
   // sok helyet mobilon és PC-n; kattintásra nyílik, tartalom megmarad.
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [editingSearchId, setEditingSearchId] = useState<string | null>(null);
+  const [editDraft, setEditDraft] = useState({ name: '', query: '', location: '', minPrice: '', maxPrice: '' });
 
   useEffect(() => {
     const onPrefs = () => setPrefs(loadNotificationPrefs());
@@ -173,7 +177,7 @@ export default function ProfileOverview(props: ProfileOverviewProps) {
       },
       {
         key: 'saved', label: 'Mentett keresések', value: String(savedSearches.length),
-        detail: `${savedSearches.filter((s) => s.notify).length} jelzéssel`, Icon: Bookmark,
+        detail: `${savedSearches.filter((s) => s.notify && !s.paused).length} jelzéssel`, Icon: Bookmark,
         onClick: () => scrollToId('profile-saved-searches'),
       },
       {
@@ -252,7 +256,7 @@ export default function ProfileOverview(props: ProfileOverviewProps) {
                 {visibleSearches.length ? (
                   <ul className="mt-4 space-y-2">
                     {visibleSearches.map((search) => (
-                      <li key={search.id} className="flex items-center gap-1 rounded-2xl border border-[#e3d5bd] bg-[#f7f1e7] px-3 py-2">
+                      <li key={search.id} className="flex flex-wrap items-center gap-1 rounded-2xl border border-[#e3d5bd] bg-[#f7f1e7] px-3 py-2">
                         <button
                           type="button"
                           onClick={() => navigate(savedSearchUrl(search))}
@@ -261,7 +265,7 @@ export default function ProfileOverview(props: ProfileOverviewProps) {
                         >
                           <span className="block truncate text-sm font-semibold text-[#211d1a]">{search.name}</span>
                           <span className={`block text-xs ${MUTED}`}>
-                            {search.notify ? 'Jelzés bekapcsolva' : 'Jelzés kikapcsolva'} · mentve {formatRelativeTime(search.createdAt)}
+                            {search.paused ? 'Szünetel' : NOTIFICATION_FREQUENCY_LABELS[search.frequency]} · mentve {formatRelativeTime(search.createdAt)}
                           </span>
                         </button>
                         <button
@@ -284,6 +288,31 @@ export default function ProfileOverview(props: ProfileOverviewProps) {
                         >
                           <Trash2 className="h-4 w-4" aria-hidden="true" />
                         </button>
+                        <span className="flex w-full flex-wrap items-center gap-2 px-1 pb-1">
+                          <label className="text-xs font-semibold text-[#6b5f52]">Értesítés
+                            <select aria-label={`Értesítés gyakorisága: ${search.name}`} value={search.frequency}
+                              onChange={(e) => void runBusy(search.id, () => onUpdateSavedSearch(search, { frequency: e.target.value as NotificationFrequency, notify: e.target.value !== 'off' }))}
+                              className={`ml-2 min-h-[44px] rounded-xl border border-[#e3d5bd] bg-[#fffdf8] px-2 text-sm ${FOCUS}`}>
+                              <option value="immediate">Azonnal</option><option value="daily">Napi összefoglaló</option><option value="off">Ki</option>
+                            </select></label>
+                          <button type="button" onClick={() => void runBusy(search.id, () => onUpdateSavedSearch(search, { paused: !search.paused }))}
+                            className={`min-h-[44px] rounded-full px-3 text-sm font-bold text-[#7a1f2b] underline ${FOCUS}`}>{search.paused ? 'Folytatás' : 'Szüneteltetés'}</button>
+                          <button type="button" aria-expanded={editingSearchId === search.id}
+                            onClick={() => { setEditingSearchId(editingSearchId === search.id ? null : search.id); setEditDraft({ name: search.name, query: search.query, location: search.location, minPrice: search.minPrice, maxPrice: search.maxPrice }); }}
+                            className={`min-h-[44px] rounded-full px-3 text-sm font-bold text-[#7a1f2b] underline ${FOCUS}`}>Szerkesztés</button>
+                        </span>
+                        {editingSearchId === search.id && (
+                          <span className="grid w-full gap-2 px-1 pb-2 sm:grid-cols-2">
+                            {([['name','Név'],['query','Keresőszó'],['location','Település'],['minPrice','Minimum ár (Ft)'],['maxPrice','Maximum ár (Ft)']] as const).map(([key,label]) => (
+                              <label key={key} className="text-xs font-semibold text-[#6b5f52]">{label}
+                                <input value={editDraft[key]} inputMode={key.includes('Price') ? 'numeric' : undefined}
+                                  onChange={(e) => setEditDraft((d) => ({ ...d, [key]: e.target.value }))}
+                                  className={`mt-1 min-h-[44px] w-full rounded-xl border border-[#e3d5bd] bg-[#fffdf8] px-3 text-sm text-[#211d1a] ${FOCUS}`} /></label>
+                            ))}
+                            <button type="button" onClick={() => void runBusy(search.id, async () => { await onUpdateSavedSearch(search, editDraft); setEditingSearchId(null); })}
+                              className={`min-h-[44px] rounded-full bg-[#7a1f2b] px-4 text-sm font-bold text-white ${FOCUS}`}>Mentés</button>
+                          </span>
+                        )}
                       </li>
                     ))}
                   </ul>
@@ -326,7 +355,7 @@ export default function ProfileOverview(props: ProfileOverviewProps) {
                 {visibleAlerts.length ? (
                   <ul className="mt-4 space-y-2">
                     {visibleAlerts.map((alert) => (
-                      <li key={alert.id} className="flex items-center gap-1 rounded-2xl border border-[#e3d5bd] bg-[#f7f1e7] px-3 py-2">
+                      <li key={alert.id} className="flex flex-wrap items-center gap-1 rounded-2xl border border-[#e3d5bd] bg-[#f7f1e7] px-3 py-2">
                         <button
                           type="button"
                           onClick={() => navigate(alert.listingId
@@ -337,7 +366,7 @@ export default function ProfileOverview(props: ProfileOverviewProps) {
                         >
                           <span className="block truncate text-sm font-semibold text-[#211d1a]">{alert.title}</span>
                           <span className={`block text-xs ${MUTED}`}>
-                            {alert.active ? 'Aktív' : 'Szünetel'} · szólj, ha {formatPrice(alert.targetPrice)} alá megy
+                            {alert.active ? NOTIFICATION_FREQUENCY_LABELS[alert.frequency] : 'Szünetel'} · szólj, ha {formatPrice(alert.targetPrice)} alá megy
                             {alert.lastSeenPrice != null ? ` · utoljára látott ár: ${formatPrice(alert.lastSeenPrice)}` : ''}
                           </span>
                         </button>
@@ -360,6 +389,12 @@ export default function ProfileOverview(props: ProfileOverviewProps) {
                         >
                           <Trash2 className="h-4 w-4" aria-hidden="true" />
                         </button>
+                        <label className="w-full px-1 pb-1 text-xs font-semibold text-[#6b5f52]">Értesítés
+                          <select aria-label={`Árfigyelés gyakorisága: ${alert.title}`} value={alert.frequency}
+                            onChange={(e) => void runBusy(alert.id, () => onUpdatePriceAlert(alert, { frequency: e.target.value as NotificationFrequency }))}
+                            className={`ml-2 min-h-[44px] rounded-xl border border-[#e3d5bd] bg-[#fffdf8] px-2 text-sm ${FOCUS}`}>
+                            <option value="immediate">Azonnal</option><option value="daily">Napi összefoglaló</option><option value="off">Ki</option>
+                          </select></label>
                       </li>
                     ))}
                   </ul>
@@ -592,7 +627,7 @@ export default function ProfileOverview(props: ProfileOverviewProps) {
                     E-mail összefoglaló
                   </label>
                   <span className={`mb-2 block text-xs ${MUTED}`}>
-                    Előkészítés: e-mailt még nem küldünk. Ha elindul, csak a bekapcsolt összefoglalót kapod. Reklámot sosem küldünk.
+                    Új találat és árcsökkenés alapból azonnal jelezhető, mentett keresésenként napi összefoglalóra vagy kikapcsolásra állítható. E-mail/push csak külön hozzájárulással megy, reklám sosem.
                   </span>
                   <select
                     id="profile-email-digest"
