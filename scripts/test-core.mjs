@@ -2422,3 +2422,29 @@ check('e-mail/push értesítés előkészítve', () => {
 });
 
 console.log(`\n${passed} teszt rendben.`);
+
+check('típusonkénti mezők: eseménynél nincs állapot/alku/szállítás/kategória', () => {
+  const r = listingReq.listingRequirements;
+  for (const t of ['event','help','lost']) {
+    assert.equal(r(t).showCondition, false, t);
+    assert.equal(r(t).showNegotiable, false, t);
+    assert.equal(r(t).showDelivery, false, t);
+    assert.equal(r(t).showCategory, false, t);
+  }
+  assert.equal(r('event').priceLabel, 'Belépő');
+  assert.equal(r('lost').priceLabel, 'Jutalom');
+  assert.equal(r('wanted').priceLabel, 'Keret');
+  assert.equal(r('wanted').showCondition, false);
+  assert.equal(r('free').showPrice, false);
+  assert.equal(r('free').showCondition, true);
+  assert.equal(r('swap').showNegotiable, false);
+  assert.equal(r('regular').showCondition && r('regular').showNegotiable && r('regular').showDelivery, true);
+  assert.equal(r('auction').showCondition, true);
+  for (const page of ['CreateListingPage.tsx','EditListingPage.tsx']) {
+    const src = readFileSync(join(root, 'src/pages', page), 'utf8');
+    for (const f of ['fields.showPrice','fields.showCondition','fields.showNegotiable','fields.showDelivery','fields.showCategory'])
+      assert.ok(src.includes(f), `${page} ${f}`);
+  }
+  const jobs = readFileSync(join(root, 'src/pages/JobsPage.tsx'), 'utf8');
+  assert.ok(!jobs.includes('Állapot') && !jobs.includes('Szállítási módok') && !jobs.includes('Alkuképes'), 'állásnál nincs termékmező');
+});

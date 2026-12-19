@@ -69,6 +69,7 @@ export default function CreateListingPage() {
 
   const [listingType, setListingType] = useState<string>(() => { const typeParam = new URLSearchParams(search).get('type') || ''; return isCommunityType(typeParam) ? typeParam : 'regular'; });
   const communityMeta = communityTypeMeta(listingType);
+  const fields = listingRequirements(listingType);
 
   useEffect(() => {
     const params = new URLSearchParams(search);
@@ -129,6 +130,7 @@ export default function CreateListingPage() {
   }, [user, authLoading]);
 
   // A gyanús tartalom megerősítése csak az ellenőrzött szövegre érvényes.
+  useEffect(() => { if (listingType !== 'regular') setMode('manual'); }, [listingType]);
   useEffect(() => { setScamConfirmed(false); setRisk(null); setScamWarning([]); }, [title, description, price, listingType, imageUrls.length]);
 
 
@@ -356,7 +358,7 @@ export default function CreateListingPage() {
       showToast('error', 'Még hiányzik valami', text);
       return;
     }
-    if (categoryId && categories.length > 0 && !categories.some((c) => c.id === categoryId)) {
+    if (fields.showCategory && categoryId && categories.length > 0 && !categories.some((c) => c.id === categoryId)) {
       const text = 'A kiválasztott kategória már nem létezik. Frissítsd az oldalt, és válassz kategóriát újra.';
       setSubmitError(text);
       showToast('error', 'Érvénytelen kategória', text);
@@ -383,8 +385,8 @@ export default function CreateListingPage() {
         title,
         description,
         price: finalPrice,
-        categoryId: categoryId || null,
-        condition,
+        categoryId: fields.showCategory ? categoryId || null : null,
+        condition: fields.showCondition ? condition : 'used',
         location: locationCity.trim() ? `${locationCity.trim()}, ${locationCounty}` : locationCounty,
         settlement: settlement?.name ?? (locationCity.trim() || null),
         lat: settlement?.lat ?? null,
@@ -394,7 +396,7 @@ export default function CreateListingPage() {
         images: imageUrls,
         videoUrl,
         negotiable: listingType === 'regular' ? negotiable : false,
-        deliveryOptions: selectedDelivery,
+        deliveryOptions: fields.showDelivery ? selectedDelivery : ['personal'],
         listingType,
         moderationStatus: assessed?.holdForReview ? 'pending' : 'active',
       });
@@ -425,10 +427,10 @@ export default function CreateListingPage() {
   if (authLoading || !user) return <div role="status" className="py-20 text-center text-[#6b5f52]">{authLoading ? 'Betöltés…' : 'Bejelentkezés szükséges.'}</div>;
   return (
     <div className="max-w-2xl mx-auto space-y-5">
-      <WorldZonePageHeader zoneId="marketplace" title="Új hirdetés" subtitle="Add fel a termékedet a PiacPróra" showLiveCount={false} compact />
+      <WorldZonePageHeader zoneId="marketplace" title="Új hirdetés" subtitle="Add fel a hirdetésedet a PiacPróra" showLiveCount={false} compact />
 
-      {/* Mode toggle */}
-      <div className="glass rounded-2xl p-1.5 flex gap-1.5 mb-6">
+      {/* Mode toggle: AI kitöltés csak eladó termékhirdetéshez */}
+      {listingType === 'regular' && (<div className="glass rounded-2xl p-1.5 flex gap-1.5 mb-6">
         <button
           type="button"
           onClick={() => setMode('manual')}
@@ -453,10 +455,10 @@ export default function CreateListingPage() {
           AI-generálás
           {!aiEligible && <Lock className="w-3.5 h-3.5 opacity-70" />}
         </button>
-      </div>
+      </div>)}
 
       {/* AI locked panel */}
-      {mode === 'ai' && !aiEligible && (
+      {listingType === 'regular' && mode === 'ai' && !aiEligible && (
         <div className="glass rounded-2xl p-6 mb-6 text-center space-y-4">
           <div className="w-12 h-12 bg-amber-500/10 border border-[#e3d5bd] rounded-2xl flex items-center justify-center mx-auto">
             <Lock className="w-6 h-6 text-[#7a1f2b]" />
@@ -477,7 +479,7 @@ export default function CreateListingPage() {
 
 
       {/* AI-generálás: egy kép + rövid leírás, a többit kitölti */}
-      {mode === 'ai' && aiEligible && (
+      {listingType === 'regular' && mode === 'ai' && aiEligible && (
         <div className="rounded-3xl p-6 mb-6 space-y-4" style={{ background: '#fffaf0', border: '1px solid #e3d5bd' }}>
           <div>
             <p className="font-semibold text-base" style={{ color: '#211d1a', fontFamily: "Georgia, 'Times New Roman', serif" }}>
@@ -660,11 +662,11 @@ export default function CreateListingPage() {
           />
         </div>
 
-        {/* Price */}
-        <div>
+        {/* Price: ingyenesnél nincs ármező, máshol típus szerinti jelentés */}
+        {fields.showPrice && (<div>
           <label className="block text-sm font-medium text-zinc-300 mb-1.5">
             <span className="mr-1 inline-flex rounded bg-[#7a1f2b]/10 px-1.5 py-0.5 text-[11px] font-bold text-[#7a1f2b]">Ft</span>
-            Ár{listingType === 'regular' ? ' (kötelező)' : listingType === 'free' ? ' (0 Ft)' : ' (opcionális)'}
+            {fields.priceLabel}{listingType === 'regular' ? ' (kötelező)' : ' (opcionális)'}
           </label>
           <input
             type="number"
@@ -683,10 +685,10 @@ export default function CreateListingPage() {
               </p>
             </div>
           )}
-        </div>
+        </div>)}
 
-        {/* Negotiable toggle */}
-        <div>
+        {/* Negotiable toggle: csak eladó hirdetésnél */}
+        {fields.showNegotiable && (<div>
           <button
             type="button"
             onClick={() => setNegotiable((v) => !v)}
@@ -705,10 +707,10 @@ export default function CreateListingPage() {
               {negotiable && <span className="w-2 h-2 rounded-full bg-white block" />}
             </div>
           </button>
-        </div>
+        </div>)}
 
-        {/* Category */}
-        <div>
+        {/* Category: termékkategória csak termék jellegű típusnál */}
+        {fields.showCategory && (<div>
           <label className="block text-sm font-medium text-zinc-300 mb-1.5">Kategória{listingRequirements(listingType).categoryRequired ? ' (kötelező)' : ' (opcionális)'}</label>
           <select
             value={categoryId}
@@ -731,10 +733,10 @@ export default function CreateListingPage() {
             })}
           </select>
           {categoriesError && <p role="alert" className="text-sm text-red-700 mt-1.5">A kategórialista betöltése nem sikerült — frissítsd az oldalt.</p>}
-        </div>
+        </div>)}
 
-        {/* Condition */}
-        <div>
+        {/* Condition: használt/új csak tárgynál, eseménynél/segítségnél nem */}
+        {fields.showCondition && (<div>
           <label className="block text-sm font-medium text-zinc-300 mb-2">Állapot</label>
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
             {conditions.map((c) => (
@@ -753,7 +755,7 @@ export default function CreateListingPage() {
           {conditions.find((c) => c.value === condition) && (
             <p className="text-xs text-zinc-500 mt-2 text-center">{conditions.find((c) => c.value === condition)?.desc}</p>
           )}
-        </div>
+        </div>)}
 
         {/* Location */}
         <div className="space-y-2">
@@ -791,13 +793,13 @@ export default function CreateListingPage() {
           <p className="text-xs text-zinc-600">Csak a települést add meg, pontos lakcímet ne. A térképen településszintű pont jelenik meg.</p>
         </div>
 
-        {/* Delivery Options */}
-        <div>
+        {/* Delivery Options: csak eladásnál/ingyen átadásnál/cserénél */}
+        {fields.showDelivery && (<div>
           <label className="block text-sm font-medium text-zinc-300 mb-1">
             <Truck className="w-4 h-4 inline mr-1" />
-            Szállítási módok
+            {listingType === 'regular' ? 'Szállítási módok' : 'Átadás módja'}
           </label>
-          <p className="text-xs text-zinc-500 mb-3">Válaszd ki, melyeket ajánlod a vevőnek. Legalább egyet kötelező.</p>
+          <p className="text-xs text-zinc-500 mb-3">Válaszd ki, melyeket ajánlod a másik félnek. Legalább egyet kötelező.</p>
           <div className="space-y-2">
             {DELIVERY_OPTIONS.map((opt) => {
               const Icon = opt.Icon;
@@ -838,7 +840,7 @@ export default function CreateListingPage() {
               );
             })}
           </div>
-        </div>
+        </div>)}
 
         {/* Contact Info */}
         <div>

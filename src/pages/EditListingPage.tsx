@@ -74,6 +74,7 @@ export default function EditListingPage() {
   const [uploadingVideo, setUploadingVideo] = useState(false);
   const [pageLoading, setPageLoading] = useState(true);
   const [error, setError] = useState('');
+  const fields = listingRequirements(listing?.listing_type);
   const [loadError, setLoadError] = useState(false);
   const [notFound, setNotFound] = useState(false);
 
@@ -228,15 +229,15 @@ export default function EditListingPage() {
         title: title.trim(),
         description: description.trim(),
         price: priceValue,
-        category_id: categoryId || null,
-        condition,
+        category_id: fields.showCategory ? categoryId || null : null,
+        condition: fields.showCondition ? condition : 'used',
         location: locationCity.trim() ? `${locationCity.trim()}, ${locationCounty}` : locationCounty,
         phone: phone.trim() || null,
         contact_email: contactEmail.trim() || null,
         images: imageUrls,
         video_url: videoUrl || null,
-        negotiable,
-        delivery_options: selectedDelivery,
+        negotiable: fields.showNegotiable ? negotiable : false,
+        delivery_options: fields.showDelivery ? selectedDelivery : ['personal'],
         settlement: settlement?.name ?? (locationCity.trim() || null),
         lat: settlement?.lat ?? null,
         lng: settlement?.lng ?? null,
@@ -367,7 +368,7 @@ export default function EditListingPage() {
         {/* Title */}
         <div>
           <label htmlFor="edit-title" className="block text-sm font-medium text-zinc-300 mb-1.5">
-            <Tag className="w-4 h-4 inline mr-1" />Termék neve
+            <Tag className="w-4 h-4 inline mr-1" />{listing?.listing_type === 'regular' || !listing?.listing_type ? 'Termék neve' : 'Cím'}
           </label>
           <input id="edit-title" type="text" value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={100}
             className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none transition-all" />
@@ -383,16 +384,16 @@ export default function EditListingPage() {
         </div>
 
         {/* Price */}
-        <div>
+        {fields.showPrice && (<div>
           <label htmlFor="edit-price" className="block text-sm font-medium text-zinc-300 mb-1.5">
-            <span className="mr-1 font-bold text-[#7a1f2b]">Ft</span>Ár{listingRequirements(listing?.listing_type).price === 'positive' ? ' (kötelező)' : listing?.listing_type === 'free' ? ' (0 Ft)' : ' (opcionális)'}
+            <span className="mr-1 font-bold text-[#7a1f2b]">Ft</span>{fields.priceLabel}{fields.price === 'positive' ? ' (kötelező)' : ' (opcionális)'}
           </label>
           <input id="edit-price" type="number" inputMode="numeric" step="1" value={listing?.listing_type === 'free' ? '0' : price} onChange={(e) => setPrice(e.target.value)} required min="0" disabled={listing?.listing_type === 'free'}
             className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none transition-all" />
-        </div>
+        </div>)}
 
         {/* Negotiable toggle */}
-        <div>
+        {fields.showNegotiable && (<div>
           <button
             type="button"
             aria-pressed={negotiable} onClick={() => setNegotiable((v) => !v)}
@@ -415,10 +416,10 @@ export default function EditListingPage() {
               {negotiable && <span className="w-2 h-2 rounded-full bg-white block" />}
             </div>
           </button>
-        </div>
+        </div>)}
 
         {/* Category */}
-        <div>
+        {fields.showCategory && (<div>
           <label htmlFor="edit-category" className="block text-sm font-medium text-zinc-300 mb-1.5">Kategória{listingRequirements(listing?.listing_type).categoryRequired ? ' (kötelező)' : ' (opcionális)'}</label>
           <select id="edit-category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}
             className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 focus:outline-none transition-all">
@@ -438,10 +439,10 @@ export default function EditListingPage() {
             })}
           </select>
             {categoriesError && <p role="alert" className="text-sm text-red-700 mt-1.5">A kategórialista betöltése nem sikerült — a meglévő kategória megmarad, de változtatáshoz frissítsd az oldalt.</p>}
-        </div>
+        </div>)}
 
         {/* Condition */}
-        <div>
+        {fields.showCondition && (<div>
           <label className="block text-sm font-medium text-zinc-300 mb-2">Állapot</label>
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
             {conditions.map((c) => (
@@ -451,7 +452,7 @@ export default function EditListingPage() {
               </button>
             ))}
           </div>
-        </div>
+        </div>)}
 
         {/* Location */}
         <div className="space-y-2">
@@ -477,12 +478,12 @@ export default function EditListingPage() {
         </div>
 
         {/* Delivery Options */}
-        <div>
+        {fields.showDelivery && (<div>
           <label className="block text-sm font-medium text-zinc-300 mb-1">
             <Truck className="w-4 h-4 inline mr-1" />
-            Szállítási módok
+            {listing?.listing_type === 'regular' ? 'Szállítási módok' : 'Átadás módja'}
           </label>
-          <p className="text-xs text-zinc-500 mb-3">Válaszd ki, melyeket ajánlod a vevőnek. Legalább egyet kötelező.</p>
+          <p className="text-xs text-zinc-500 mb-3">Válaszd ki, melyeket ajánlod a másik félnek. Legalább egyet kötelező.</p>
           <div className="space-y-2">
             {DELIVERY_OPTIONS.map((opt) => {
               const Icon = opt.Icon;
@@ -523,7 +524,7 @@ export default function EditListingPage() {
               );
             })}
           </div>
-        </div>
+        </div>)}
 
         {/* Contact Info */}
         <div>
