@@ -2293,4 +2293,17 @@ check('eladott/lezárt poszt 24 óráig látszik listákban', () => {
   assert.ok(card.includes("sold: { text: 'Elkelt'") && card.includes("ended: { text: 'Lezárult'"), 'Elkelt/Lezárult jelölés');
 });
 
+check('kategória bővítés: 15 fő + 82 alkategória, régi slugok megmaradnak', () => {
+  const tree = readFileSync(join(root, 'src/lib/categoryTree.ts'), 'utf8');
+  const slugs = [...tree.matchAll(/slug: '([^']+)'/g)].map((m) => m[1]);
+  assert.equal(new Set(slugs).size, slugs.length, 'nincs duplikált slug');
+  assert.equal(slugs.length, 97, '15 fő + 82 alkategória');
+  for (const old of ['electronics','gaming','ps5','pc-hardware','bikes','cars','home','fashion']) assert.ok(slugs.includes(old), `régi slug megmarad: ${old}`);
+  const sql = readFileSync(join(root, 'supabase/migrations/20261219080000_category_expansion.sql'), 'utf8');
+  assert.ok(sql.includes('on conflict (slug) do update'), 'idempotens seed');
+  const fn = readFileSync(join(root, 'supabase/functions/ai-listing-assistant/index.ts'), 'utf8');
+  for (const name of ['Mobiltelefon','Bútor','Személyautó','Gyerekjáték','Haszonállat','Ingatlan','Szolgáltatás']) assert.ok(fn.includes(name), `AI lista tartalmazza: ${name}`);
+  assert.ok(tree.includes('PRODUCER_CATEGORIES') && tree.includes('Kenyér és pékáru'), 'termelői kategóriák bővítve');
+});
+
 console.log(`\n${passed} teszt rendben.`);

@@ -146,11 +146,7 @@ Deno.serve(async (req: Request) => {
     }
 
     const HUNGARIAN_CATEGORIES = [
-      "Elektronika", "Ruházat és divat", "Otthon és kert", "Sport és szabadidő",
-      "Játékok és gyerekfelszerelés", "Könyvek, filmek, zene", "Autó és motor",
-      "Ingatlan", "Állatok és állatfelszerelés", "Élelmiszer és ital",
-      "Egészség és szépség", "Hobbi és gyűjtők", "Bútorok és lakberendezés",
-      "Számítógép és IT", "Egyéb"
+      "Elektronika", "Mobiltelefon", "Tablet", "Számítógép és laptop", "PC alkatrész", "TV és hangtechnika", "Fotó és videó", "Okosóra és viselhető", "Elektronikai tartozék", "Gaming", "PlayStation", "Xbox", "Nintendo", "PC játék", "Gaming kiegészítő", "Otthon és kert", "Bútor", "Nagy háztartási gép", "Kis háztartási gép", "Konyha és étkezés", "Lakástextil és dekoráció", "Kert és kültér", "Szerszám és barkács", "Építőanyag", "Fűtés és klíma", "Jármű", "Személyautó", "Motor és robogó", "Kerékpár", "E-bike és roller", "Járműalkatrész", "Utánfutó, lakókocsi, hajó", "Haszonjármű", "Divat", "Női ruházat", "Férfi ruházat", "Cipő", "Táska és kiegészítő", "Ékszer és óra", "Szépségápolás", "Baba és gyerek", "Baba felszerelés", "Gyerekruha", "Gyerekjáték", "Babakocsi és gyerekülés", "Iskolai felszerelés", "Sport és szabadidő", "Fitnesz és edzőgép", "Labdajáték", "Téli sport", "Vízi sport", "Kemping és túra", "Horgászat és vadászat", "Hobbi és gyűjtés", "Könyv", "Hangszer", "Film és zene", "Társasjáték és puzzle", "Gyűjtemény és régiség", "Kézműves és művészet", "Állat", "Kutya", "Macska", "Kisállat", "Haszonállat", "Állatfelszerelés és táp", "Mezőgazdaság és termelő", "Zöldség és gyümölcs", "Méz és házi készítmény", "Növény és vetőmag", "Mezőgazdasági gép", "Tűzifa és tüzelő", "Ingatlan", "Ház", "Lakás", "Telek és föld", "Kiadó ingatlan", "Garázs és tároló", "Szolgáltatás", "Otthoni szolgáltatás", "Szállítás és költöztetés", "Szépség és egészség", "Oktatás és korrepetálás", "IT és online szolgáltatás", "Rendezvény és fotózás", "Egészség", "Gyógyászati segédeszköz", "Vitamin és étrend-kiegészítő", "Mozgást segítő eszköz", "Élelmiszer és ital", "Kamra és tartós élelmiszer", "Ital", "Édesség és sütemény", "Egyéb", "Jegy és belépő", "Utalvány és ajándékkártya", "Egyéb apróság"
     ];
 
     // Build messages for GPT

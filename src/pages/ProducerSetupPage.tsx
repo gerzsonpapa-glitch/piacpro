@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useConfirm } from '../components/ConfirmModal';
+import { PRODUCER_CATEGORIES } from '../lib/categoryTree';
 import { supabase } from '../lib/supabase';
 import { useRouter } from '../lib/router';
 import { useAuth } from '../contexts/AuthContext';
@@ -8,16 +9,6 @@ import type { ProducerApplication } from '../lib/types';
 import PiacLogo from '../components/PiacLogo';
 import { Leaf, CheckCircle2, Clock, XCircle, ChevronLeft, Sprout, Sun, Apple, Egg, Beef, Milk, FlaskConical, UtensilsCrossed, Save, ToggleLeft, ToggleRight, Trash2 } from 'lucide-react';
 
-const CATEGORIES = [
-  { key: 'vegetable', label: 'Zöldség', icon: Sprout },
-  { key: 'fruit', label: 'Gyümölcs', icon: Apple },
-  { key: 'honey', label: 'Méz', icon: Sun },
-  { key: 'egg', label: 'Tojás', icon: Egg },
-  { key: 'meat', label: 'Hús', icon: Beef },
-  { key: 'dairy', label: 'Tejtermék', icon: Milk },
-  { key: 'bio', label: 'Bio', icon: FlaskConical },
-  { key: 'homemade', label: 'Házi készítmény', icon: UtensilsCrossed },
-];
 
 export default function ProducerSetupPage() {
   const { askConfirm, confirmModal } = useConfirm();
@@ -361,7 +352,7 @@ export default function ProducerSetupPage() {
           <div>
             <p className="text-sm text-zinc-400 mb-2">Termékkategóriák</p>
             <div className="flex flex-wrap gap-2">
-              {CATEGORIES.map(({ key, label, icon: Icon }) => (
+              {PRODUCER_CATEGORIES.map(({ key, label }) => { const Icon = Sprout; return (
                 <button
                   key={key}
                   type="button"
@@ -372,7 +363,7 @@ export default function ProducerSetupPage() {
                 >
                   <Icon className="w-3.5 h-3.5" /> {label}
                 </button>
-              ))}
+              );})}
             </div>
           </div>
 

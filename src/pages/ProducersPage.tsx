@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { appendUniqueById, boundingBox, hasMorePages, ilikeOrFilter, pageRange, remainingCount, sanitizeSearchTerm } from '../lib/pagination';
+import { PRODUCER_CATEGORIES } from '../lib/categoryTree';
 import { supabase } from '../lib/supabase';
 import { useRouter } from '../lib/router';
 import { useAuth } from '../contexts/AuthContext';
@@ -36,16 +37,6 @@ function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number) {
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-const CATEGORIES = [
-  { key: 'vegetable', label: 'Zöldség', icon: Sprout },
-  { key: 'fruit', label: 'Gyümölcs', icon: Apple },
-  { key: 'honey', label: 'Méz', icon: Sun },
-  { key: 'egg', label: 'Tojás', icon: Egg },
-  { key: 'meat', label: 'Hús', icon: Beef },
-  { key: 'dairy', label: 'Tejtermék', icon: Milk },
-  { key: 'bio', label: 'Bio', icon: FlaskConical },
-  { key: 'homemade', label: 'Házi készítmény', icon: UtensilsCrossed },
-];
 
 function StarRow({ rating, count }: { rating: number; count: number }) {
   return (
@@ -418,7 +409,7 @@ export default function ProducersPage() {
         >
           Összes
         </button>
-        {CATEGORIES.map(({ key, label, icon: Icon }) => (
+        {PRODUCER_CATEGORIES.map(({ key, label }) => { const Icon = Sprout; return (
           <button
             key={key}
             type="button" aria-pressed={activeCategory === key}
@@ -428,7 +419,7 @@ export default function ProducersPage() {
             <Icon className="w-3.5 h-3.5" />
             {label}
           </button>
-        ))}
+        );})}
       </div>
 
       {/* Search + toolbar */}
