@@ -45,4 +45,14 @@ check('napló SQL hibajelentés/feedback döntésre', () => {
   assert.ok(sql.includes('admin_audit_log_extra = 4'));
   assert.ok(read('src/lib/adminOverview.ts').includes('feedback_deleted'));
 });
+check('feedback állapot RPC visszatérési típus cseréje biztonságos', () => {
+  const migration = read('supabase/migrations/20261219290000_admin_feedback_delete_perf.sql');
+  const drop = migration.indexOf('drop function if exists public.admin_set_feedback_status(uuid, text);');
+  const create = migration.indexOf('create function public.admin_set_feedback_status(');
+  assert.ok(drop >= 0 && create > drop, 'DROP FUNCTION megelőzi a CREATE FUNCTION utasítást');
+  assert.ok(!/drop function if exists public\.admin_set_feedback_status\(uuid, text\) cascade/i.test(migration),
+    'nincs CASCADE, függőségnél nem töröl mást');
+  assert.ok(migration.includes('revoke all on function public.admin_set_feedback_status(uuid, text) from public, anon;'));
+  assert.ok(migration.includes('grant execute on function public.admin_set_feedback_status(uuid, text) to authenticated;'));
+});
 console.log(`${passed} PASS`);

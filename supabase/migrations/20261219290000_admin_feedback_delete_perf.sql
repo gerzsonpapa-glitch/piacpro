@@ -102,7 +102,11 @@ revoke all on function public.admin_set_feedback_group_status(uuid[], uuid[], te
 grant execute on function public.admin_set_feedback_group_status(uuid[], uuid[], text) to authenticated;
 
 -- Visszafelé kompatibilis egyedi állapot RPC.
-create or replace function public.admin_set_feedback_status(
+-- Élesben korábbi, eltérő visszatérési típusú változat létezhet (42P13),
+-- ezért create előtt el kell dobni. CASCADE szándékosan nincs: függőség
+-- esetén a tranzakció hibával visszaáll, nem töröl csendben mást.
+drop function if exists public.admin_set_feedback_status(uuid, text);
+create function public.admin_set_feedback_status(
   p_feedback_id uuid,
   p_status text
 ) returns integer
