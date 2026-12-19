@@ -2343,4 +2343,17 @@ check('munka kategóriák teljesek, egy forrásból mindenhol', () => {
   assert.ok((jobs.match(/JOB_CATEGORIES\.map/g) || []).length >= 3, 'szűrők ugyanabból a listából');
 });
 
+check('vállalkozás: joghoz kötött, termelőtől külön, referencia+szolgáltatás+értékelés', () => {
+  const setup = readFileSync(join(root, 'src/pages/BusinessSetupPage.tsx'), 'utf8');
+  assert.ok(setup.includes('Vállalkozói jogosultság kérése') && setup.includes('isApproved'), 'jogosultság igénylés kapu');
+  assert.ok(!setup.includes("const ALL_TYPES: BusinessType[] = ['producer'"), 'termelő nem vállalkozás típus');
+  assert.ok(setup.includes('Szolgáltatások és árak') && setup.includes('Referenciák') && setup.includes('Nyitvatartás'), 'prémium kezelőfelület');
+  const profile = readFileSync(join(root, 'src/pages/BusinessProfilePage.tsx'), 'utf8');
+  assert.ok(profile.includes('reference_gallery') && profile.includes('business_reviews') && profile.includes('opening_hours'), 'nyilvános profil referencia/értékelés/nyitvatartás');
+  const sql = readFileSync(join(root, 'supabase/migrations/20261219110000_business_rights_references.sql'), 'utf8');
+  assert.ok(sql.includes('is_business_approved') && sql.includes('create table if not exists public.business_reviews'), 'jog + értékelés tábla');
+  assert.ok(sql.includes('unique (business_id, reviewer_id)'), 'egy ember egy értékelés');
+  assert.ok(sql.includes('Vállalkozói jogosultság szükséges'), 'szerver oldali kapu');
+});
+
 console.log(`\n${passed} teszt rendben.`);

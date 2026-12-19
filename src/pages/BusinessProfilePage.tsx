@@ -6,7 +6,7 @@ import { runResilient, CORE_BUSINESS_COLUMNS, MINIMAL_BUSINESS_COLUMNS } from '.
 import { useAuth } from '../contexts/AuthContext';
 import { useNotification } from '../contexts/NotificationContext';
 import { useRouter } from '../lib/router';
-import type { LocalBusiness, LocalBusinessItem, BusinessType } from '../lib/types';
+import type { LocalBusiness, LocalBusinessItem, BusinessType, BusinessReview } from '../lib/types';
 import { BUSINESS_TYPE_LABELS } from '../lib/types';
 import { safeExternalUrl } from '../lib/utils';
 import {
@@ -361,6 +361,10 @@ export default function BusinessProfilePage({ id }: { id: string }) {
   const [editingItem, setEditingItem] = useState<LocalBusinessItem | null | 'new'>(null);
   const [deletingItemId, setDeletingItemId] = useState<string | null>(null);
   const [itemSearch, setItemSearch] = useState('');
+  const [reviews, setReviews] = useState<BusinessReview[]>([]);
+  const [myRating, setMyRating] = useState(5);
+  const [myComment, setMyComment] = useState('');
+  const [reviewSending, setReviewSending] = useState(false);
 
   useEffect(() => { fetchBusiness(); }, [id, user?.id]);
 
@@ -385,7 +389,7 @@ export default function BusinessProfilePage({ id }: { id: string }) {
     setLoadError(Boolean(result.error));
     if (data) {
       setBusiness(data);
-      await fetchItems(data.id);
+      await Promise.all([fetchItems(data.id), fetchReviews(data.id)]);
     }
     } catch {
       setLoadError(true);
@@ -408,6 +412,26 @@ export default function BusinessProfilePage({ id }: { id: string }) {
       setItemsError(true);
       setItems([]);
     }
+  }
+
+  async function fetchReviews(businessId: string) {
+    const { data } = await supabase.from('business_reviews')
+      .select('id,business_id,reviewer_id,rating,comment,created_at, reviewer:profiles(id,username,full_name,avatar_url)')
+      .eq('business_id', businessId).order('created_at', { ascending: false }).limit(100);
+    setReviews(((data || []) as unknown as BusinessReview[]).map((r) => ({ ...r, reviewer: Array.isArray(r.reviewer) ? r.reviewer[0] : r.reviewer })));
+  }
+
+  async function submitReview() {
+    if (!user || !business || user.id === business.owner_id || reviewSending) return;
+    setReviewSending(true);
+    const { error } = await supabase.from('business_reviews').upsert(
+      { business_id: business.id, reviewer_id: user.id, rating: myRating, comment: myComment.trim().slice(0, 500) },
+      { onConflict: 'business_id,reviewer_id' });
+    setReviewSending(false);
+    if (error) { showToast('error', 'Hiba', 'Az értékelés mentése nem sikerült.'); return; }
+    showToast('success', 'Köszönjük', 'Értékelésed megjelent.');
+    setMyComment('');
+    await Promise.all([fetchReviews(business.id), fetchBusiness()]);
   }
 
   async function uploadItemImages(files: File[], itemId: string): Promise<string[]> {
@@ -686,12 +710,74 @@ export default function BusinessProfilePage({ id }: { id: string }) {
         </div>
       </div>
 
+      {/* Services, references, opening hours — premium business profile */}
+      {(business.services?.length ?? 0) > 0 && (
+        <section className="glass rounded-3xl p-5 space-y-3">
+          <h2 className="font-semibold text-zinc-200 flex items-center gap-2"><Briefcase className="w-5 h-5 text-[#7a1f2b]" />Szolgáltatások és árak</h2>
+          <div className="divide-y divide-white/5">
+            {business.services!.map((s, i) => (
+              <div key={i} className="py-3 flex items-start justify-between gap-4">
+                <div><p className="font-medium text-zinc-100">{s.name}</p>{s.description && <p className="text-sm text-zinc-500 mt-0.5">{s.description}</p>}</div>
+                {s.price != null && <p className="font-bold text-[#7a1f2b] whitespace-nowrap">{new Intl.NumberFormat('hu-HU').format(s.price)} Ft{s.price_note ? <span className="text-xs font-normal text-zinc-500"> {s.price_note}</span> : null}</p>}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {(business.reference_gallery?.length ?? 0) > 0 && (
+        <section className="space-y-3">
+          <h2 className="font-semibold text-zinc-200 flex items-center gap-2"><CheckCircle className="w-5 h-5 text-[#7a1f2b]" />Referenciák</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {business.reference_gallery!.map((r, i) => (
+              <article key={i} className="glass rounded-3xl overflow-hidden">
+                {r.image_url && <img src={r.image_url} alt={r.title} className="h-44 w-full object-cover" loading="lazy" />}
+                <div className="p-4"><p className="font-semibold text-zinc-100">{r.title}{r.year ? <span className="text-zinc-500 font-normal text-sm"> · {r.year}</span> : null}</p>
+                {r.description && <p className="text-sm text-zinc-500 mt-1 leading-relaxed">{r.description}</p>}</div>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {business.opening_hours && Object.values(business.opening_hours).some(Boolean) && (
+        <section className="glass rounded-3xl p-5 space-y-2">
+          <h2 className="font-semibold text-zinc-200">Nyitvatartás</h2>
+          {['Hétfő','Kedd','Szerda','Csütörtök','Péntek','Szombat','Vasárnap'].filter((d) => business.opening_hours?.[d]).map((d) => (
+            <div key={d} className="flex justify-between text-sm py-1 border-b border-white/5 last:border-0"><span className="text-zinc-400">{d}</span><span className="text-zinc-200 font-medium">{business.opening_hours![d]}</span></div>
+          ))}
+        </section>
+      )}
+
+      <section className="glass rounded-3xl p-5 space-y-4">
+        <h2 className="font-semibold text-zinc-200 flex items-center gap-2"><Star className="w-5 h-5 text-[#8a5a00]" />Értékelések {business.review_count > 0 && <span className="text-sm font-normal text-zinc-500">{Number(business.avg_rating).toFixed(1).replace('.', ',')} · {business.review_count} értékelés</span>}</h2>
+        {reviews.length === 0 && <p className="text-sm text-zinc-500">Még nincs értékelés. Dolgoztál vele? Írd meg elsőként.</p>}
+        {reviews.map((r) => (
+          <div key={r.id} className="border-b border-white/5 pb-3 last:border-0">
+            <p className="text-sm"><span className="text-[#8a5a00]">{'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)}</span> <span className="font-medium text-zinc-200">{r.reviewer?.full_name || r.reviewer?.username || 'PiacPro felhasználó'}</span></p>
+            {r.comment && <p className="text-sm text-zinc-500 mt-1">{r.comment}</p>}
+          </div>
+        ))}
+        {user && !isOwner && (
+          <div className="space-y-3 pt-1">
+            <div className="flex gap-1" role="radiogroup" aria-label="Csillag értékelés">
+              {[1,2,3,4,5].map((n) => (
+                <button key={n} type="button" role="radio" aria-checked={myRating === n} aria-label={`${n} csillag`} onClick={() => setMyRating(n)} className={`text-2xl leading-none ${n <= myRating ? 'text-[#8a5a00]' : 'text-zinc-600'}`}>★</button>
+              ))}
+            </div>
+            <textarea value={myComment} onChange={(e) => setMyComment(e.target.value)} rows={2} maxLength={500} placeholder="Milyen volt vele dolgozni?" aria-label="Értékelés szövege" className="w-full px-4 py-3 glass-input rounded-xl text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none resize-none" />
+            <button type="button" onClick={submitReview} disabled={reviewSending} className="px-5 py-2.5 rounded-xl glass-pill-active text-white text-sm font-medium disabled:opacity-40">{reviewSending ? 'Mentés…' : 'Értékelés küldése'}</button>
+          </div>
+        )}
+        {!user && <p className="text-xs text-zinc-600">Értékeléshez jelentkezz be.</p>}
+      </section>
+
       {/* Items section */}
       <div className="space-y-4">
         <div className="flex items-center justify-between gap-3">
           <h2 className="font-semibold text-zinc-200 flex items-center gap-2">
             <Package className="w-5 h-5 text-[#7a1f2b]" />
-            Termékek & szolgáltatások
+            Kínálat
             <span className="text-zinc-600 font-normal text-sm">({items.length})</span>
           </h2>
           {isOwner && (

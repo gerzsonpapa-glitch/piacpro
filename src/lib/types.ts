@@ -44,6 +44,7 @@ export interface Profile {
   role?: 'owner' | 'admin' | 'moderator' | 'user' | null;
   is_shop_owner: boolean;
   is_business_owner: boolean;
+  is_business_approved?: boolean;
   response_speed: 'fast' | 'medium' | 'slow' | 'unknown';
   listings_today: number;
   listings_today_reset: string | null;
@@ -505,6 +506,10 @@ export const BUSINESS_TYPE_ICONS: Record<BusinessType, string> = {
   specialist: 'user-check',
 };
 
+export interface BusinessService { name: string; description: string; price: number | null; price_note: string; }
+export interface BusinessReference { title: string; description: string; image_url: string; year: string; }
+export interface BusinessReview { id: string; business_id: string; reviewer_id: string; rating: number; comment: string; created_at: string; reviewer?: Profile; }
+
 export interface LocalBusiness {
   id: string;
   owner_id: string;
@@ -529,6 +534,10 @@ export interface LocalBusiness {
   is_available_today: boolean;
   avg_rating: number;
   review_count: number;
+  is_approved?: boolean;
+  opening_hours?: Record<string,string>;
+  services?: BusinessService[];
+  reference_gallery?: BusinessReference[];
   created_at: string;
   updated_at: string;
   owner?: Profile;

@@ -732,19 +732,28 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
       setActionLoading(null);
       return;
     }
-    // A jóváhagyás ígérete az „ellenőrzött” jelzés: ezt külön be is állítjuk.
-    const { data: updatedBusinesses, error: businessError } = await supabase
+    // Vállalkozói jogosultság: jóváhagyás után hozhat létre profilt.
+    const { error: profileError } = await supabase
+      .from('profiles')
+      .update({ is_business_approved: approve })
+      .eq('id', app.user_id)
+      .select('id');
+    const { error: businessError } = await supabase
       .from('local_businesses')
-      .update({ is_verified: approve })
+      .update({ is_verified: approve, is_approved: approve })
       .eq('owner_id', app.user_id)
       .select('id');
     setActionLoading(null);
     await Promise.all([loadBusinessApps(), loadBusinesses()]);
-    if (businessError || !updatedBusinesses?.length) {
-      showToast('error', 'Kérelem elbírálva, jelzés nem módosult', 'Nem található ehhez a felhasználóhoz vállalkozásprofil, vagy nincs jogosultság a jelzés módosításához.');
+    if (profileError) {
+      showToast('error', 'Kérelem elbírálva, jog nem módosult', 'A vállalkozói jogosultságot nem sikerült beállítani — futtasd a vállalkozói SQL migrációt.');
       return;
     }
-    showToast('success', approve ? 'Vállalkozás ellenőrizve' : 'Kérelem elutasítva', approve ? 'Az ellenőrzött jelzés beállítva.' : 'Az ellenőrzött jelzés levéve.');
+    if (businessError) {
+      showToast('error', 'Jog beállítva, profiljelzés nem módosult', 'A vállalkozói jog rendben, a meglévő profil jelzése nem frissült.');
+      return;
+    }
+    showToast('success', approve ? 'Vállalkozói jog jóváhagyva' : 'Kérelem elutasítva', approve ? 'Most már létrehozhatja a vállalkozói profilját.' : 'A vállalkozói jog levéve.');
   }
 
   async function loadBugReports() {
