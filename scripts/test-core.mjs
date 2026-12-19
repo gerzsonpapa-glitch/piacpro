@@ -3246,3 +3246,29 @@ check('nyugodt betöltés: nincs pulzálás, oldalváltó fade és hover-nagyít
 });
 
 console.log(`\n${passed} teszt rendben (nyugodt betöltéssel).`);
+
+check('admin jogosultság UI: role/is_banned csak admin RPC-ből, moderátor nyilvános fallback', () => {
+  const admin = readFileSync(join(root, 'src/pages/AdminPage.tsx'), 'utf8');
+  for (const need of [
+    'ADMIN_PUBLIC_PROFILE_COLUMNS',
+    'ADMIN_PUBLIC_SELLER_JOIN',
+    'loadAdminProfileInternals',
+    "supabase.rpc('admin_list_profiles')",
+    'mergeListingSellerInternals',
+    'isAdmin ? loadAdminProfileInternals(allUserIds)',
+    'reportsInternalKnown',
+    'pendingInternalKnown',
+    'sellerInternalKnown',
+    'Tiltási állapot ismeretlen',
+  ]) assert.ok(admin.includes(need), need);
+  assert.ok(!admin.includes('verified, is_banned, role'),
+    'loadReports nem kérhet közvetlenül role/is_banned oszlopot');
+  assert.ok(!admin.includes('total_reviews, is_banned'),
+    'csalásfigyelő/moderálás seller join nem kérhet is_banned oszlopot');
+  assert.ok(!/seller:profiles\([^)]*\b(role|is_banned)\b/.test(admin),
+    'seller joinban nincs belső profilmező');
+  assert.ok(!/from\('profiles'\)\.select\('[^']*\b(role|is_banned)\b/.test(admin),
+    'közvetlen profiles selectben nincs belső mező');
+});
+
+console.log(`\n${passed} teszt rendben (admin jogosultság UI javítással).`);

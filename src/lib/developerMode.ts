@@ -62,6 +62,7 @@ export const DEV_FUNCTIONS: DevFunctionItem[] = [
   { id: 'messages', group: 'Közösség és fiók', label: 'Üzenetek', desc: 'Beszélgetések eladókkal és munkáltatókkal', path: '/messages', status: 'live-auth', check: 'Üzenetek bejelentkezve tesztelve' },
   { id: 'idea-wall', group: 'Közösség és fiók', label: 'Ötletfal', desc: 'Ötletek, hibajelentések, visszajelzések', path: '/otletfal', status: 'live-public', check: 'Ötletfal navigáció és beküldés tesztelve' },
   { id: 'how-it-works', group: 'Közösség és fiók', label: 'Hogyan működik', desc: 'Útmutató új felhasználóknak', path: '/hogyan-mukodik', status: 'live-public', check: 'Útmutató csak valós funkciót ígér' },
+  { id: 'safety', group: 'Közösség és fiók', label: 'Biztonsági tippek', desc: 'Csalásmegelőzés és biztonságos átvétel', path: '/biztonsag', status: 'live-public', check: 'Biztonsági tippek és jelentés útja tesztelve' },
   { id: 'profile-rank', group: 'Közösség és fiók', label: 'Profil és rangrendszer', desc: 'Újonc → PiacPro Partner, eladás + értékelés alapján', path: '/profile', status: 'live-auth', check: 'Profil, üzenet, hirdetés és lábléc ugyanazt a rangot mutatja' },
   { id: 'login', group: 'Közösség és fiók', label: 'Bejelentkezés', desc: 'E-mail + jelszó, tiltott fiók jelzése', path: '/login', status: 'live-public', check: 'Bejelentkezés és hibás jelszó üzenete tesztelve' },
   { id: 'register', group: 'Közösség és fiók', label: 'Regisztráció', desc: 'Új fiók, megerősítő e-mail', path: '/register', status: 'live-public', check: 'Regisztráció és megerősítés tesztelve' },

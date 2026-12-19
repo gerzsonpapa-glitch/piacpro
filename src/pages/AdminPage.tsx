@@ -70,6 +70,44 @@ function describeAdminError(error: AdminErrorLike, fallback: string): string {
   return detail ? `${fallback} (${detail})` : fallback;
 }
 
+// A profiles.role/is_banned belső oszlop: közvetlen select/join jogosultsági
+// hibát ad. Tulajdonos/admin az admin_list_profiles RPC-ből kapja meg;
+// moderátor csak nyilvános profilmezőket olvas, tiltási állapot nélkül.
+const ADMIN_PUBLIC_PROFILE_COLUMNS =
+  'id, username, full_name, created_at, verified, total_sales, total_reviews';
+const ADMIN_PUBLIC_SELLER_JOIN =
+  'seller:profiles(id, username, full_name, created_at, verified, total_sales, total_reviews)';
+
+type AdminProfileInternal = Pick<Profile, 'id' | 'role' | 'is_banned'>;
+
+async function loadAdminProfileInternals(
+  profileIds: Iterable<string>,
+): Promise<{ byId: Map<string, AdminProfileInternal>; error: boolean }> {
+  const wanted = new Set([...profileIds].filter(Boolean));
+  if (wanted.size === 0) return { byId: new Map(), error: false };
+  const { data, error } = await supabase.rpc('admin_list_profiles');
+  if (error || !Array.isArray(data)) return { byId: new Map(), error: true };
+  const byId = new Map<string, AdminProfileInternal>();
+  for (const row of data as Profile[]) {
+    if (wanted.has(row.id)) {
+      byId.set(row.id, { id: row.id, role: row.role ?? null, is_banned: Boolean(row.is_banned) });
+    }
+  }
+  return { byId, error: false };
+}
+
+function mergeListingSellerInternals(
+  listings: Listing[],
+  internals: Map<string, AdminProfileInternal>,
+): Listing[] {
+  if (internals.size === 0) return listings;
+  return listings.map((listing) => {
+    const internal = internals.get(listing.seller_id);
+    if (!internal || !listing.seller) return listing;
+    return { ...listing, seller: { ...listing.seller, ...internal } };
+  });
+}
+
 // ── Helpers ────────────────────────────────────────────────────────────────────
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
@@ -179,6 +217,7 @@ function ScamTab({ reports, isAdmin, actionLoading, onModerate, onDelete, onBan 
   const [scanning, setScanning] = useState(false);
   const [scanError, setScanError] = useState('');
   const [scannedCount, setScannedCount] = useState<number | null>(null);
+  const [sellerInternalKnown, setSellerInternalKnown] = useState(!isAdmin);
   const { navigate } = useRouter();
   const { showToast } = useNotification();
 
@@ -194,7 +233,7 @@ function ScamTab({ reports, isAdmin, actionLoading, onModerate, onDelete, onBan 
     setScanning(true);
     setScanError('');
     const rich = await supabase.from('listings')
-      .select(`${PUBLIC_LISTING_COLUMNS}, seller:profiles(id, username, full_name, created_at, verified, total_sales, total_reviews, is_banned)`)
+      .select(`${PUBLIC_LISTING_COLUMNS}, ${ADMIN_PUBLIC_SELLER_JOIN}`)
       .neq('status', 'deleted').order('created_at', { ascending: false }).limit(500);
     let data = rich.data as unknown as Listing[] | null;
     if (rich.error) {
@@ -209,11 +248,21 @@ function ScamTab({ reports, isAdmin, actionLoading, onModerate, onDelete, onBan 
       data = basic.data as unknown as Listing[];
       setScanError('Az eladói adatok egy része nem olvasható; a vizsgálat a hirdetés szövege, ára és ismétlése alapján futott.');
     }
-    const baseRows = data || [];
+    let baseRows = data || [];
+    const warnings: string[] = [];
+    if (isAdmin) {
+      const internals = await loadAdminProfileInternals(baseRows.map((l) => l.seller_id));
+      baseRows = mergeListingSellerInternals(baseRows, internals.byId);
+      setSellerInternalKnown(!internals.error);
+      if (internals.error) warnings.push('Az eladók tiltási állapota nem olvasható az admin RPC-ből, ezért a tiltás gomb letiltva marad.');
+    } else {
+      setSellerInternalKnown(true);
+    }
     const { contacts, error: contactError } = await fetchAdminListingContacts(supabase, baseRows.map((l) => l.id));
     const contactById = new Map(contacts.map((c) => [c.id, c]));
     setRows(baseRows.map((l) => mergeListingContact(l, contactById.get(l.id) ?? EMPTY_LISTING_CONTACT)));
-    if (contactError) setScanError('Az elérhetőségek lekérdezése sikertelen, ezért a vizsgálat csak a cím és leírás alapján futott.');
+    if (contactError) warnings.push('Az elérhetőségek lekérdezése sikertelen, ezért a vizsgálat csak a cím és leírás alapján futott.');
+    if (warnings.length) setScanError(warnings.join(' '));
     setScannedCount(baseRows.length);
     setScanning(false);
   }
@@ -332,7 +381,7 @@ function ScamTab({ reports, isAdmin, actionLoading, onModerate, onDelete, onBan 
                   {isAdmin && (
                     <>
                       <button disabled={actionLoading === l.id} onClick={() => onDelete(l.id)} className="min-h-[36px] px-2.5 glass-pill rounded-lg text-xs text-[#7a1f2b] disabled:opacity-50">Törlés</button>
-                      <button disabled={actionLoading === l.seller_id} onClick={() => onBan(l.seller_id, !l.seller?.is_banned)} className="min-h-[36px] px-2.5 glass-pill rounded-lg text-xs text-[#7a1f2b] disabled:opacity-50">{l.seller?.is_banned ? 'Tiltás feloldása' : 'Eladó tiltása'}</button>
+                      <button disabled={actionLoading === l.seller_id || !sellerInternalKnown} onClick={() => onBan(l.seller_id, !l.seller?.is_banned)} className="min-h-[36px] px-2.5 glass-pill rounded-lg text-xs text-[#7a1f2b] disabled:opacity-50">{sellerInternalKnown ? (l.seller?.is_banned ? 'Tiltás feloldása' : 'Eladó tiltása') : 'Tiltási állapot ismeretlen'}</button>
                     </>
                   )}
                 </div>
@@ -408,6 +457,8 @@ export default function AdminPage() {
   const [businesses, setBusinesses] = useState<(LocalBusiness & { owner?: Pick<Profile, 'id' | 'username' | 'full_name'> | null })[]>([]);
   const [businessApps, setBusinessApps] = useState<(LocalBusinessApplication & { applicant?: Pick<Profile, 'id' | 'username' | 'full_name'> | null })[]>([]);
   const [pendingListings, setPendingListings] = useState<Listing[]>([]);
+  const [pendingInternalKnown, setPendingInternalKnown] = useState(false);
+  const [reportsInternalKnown, setReportsInternalKnown] = useState(false);
   const [pendingUrgency, setPendingUrgency] = useState<Listing[]>([]);
   const [pendingJobs, setPendingJobs] = useState<JobAdmin[]>([]);
   const [pendingSeekers, setPendingSeekers] = useState<SeekerAdmin[]>([]);
@@ -628,12 +679,18 @@ export default function AdminPage() {
     const listingIds = [...new Set((rawReports as unknown as { reported_listing_id: string }[]).map((r) => r.reported_listing_id).filter(Boolean))];
     const allUserIds = [...new Set([...reporterIds, ...reportedIds])];
 
-    const [{ data: profilesData, error: profilesError }, { data: listingsData, error: listingsError }] = await Promise.all([
-      allUserIds.length > 0 ? supabase.from('profiles').select('id, username, full_name, created_at, verified, is_banned, role, total_sales, total_reviews').in('id', allUserIds) : Promise.resolve({ data: [], error: null }),
+    const [{ data: profilesData, error: profilesError }, { data: listingsData, error: listingsError }, internals] = await Promise.all([
+      allUserIds.length > 0 ? supabase.from('profiles').select(ADMIN_PUBLIC_PROFILE_COLUMNS).in('id', allUserIds) : Promise.resolve({ data: [], error: null }),
       listingIds.length > 0 ? supabase.from('listings').select('id, title, description, price, status, moderation_status, seller_id, created_at, listing_type, images').in('id', listingIds) : Promise.resolve({ data: [], error: null }),
+      // Moderátor nem hívhatja az admin RPC-t: nyilvános mezőkkel dolgozik.
+      isAdmin ? loadAdminProfileInternals(allUserIds) : Promise.resolve({ byId: new Map<string, AdminProfileInternal>(), error: false }),
     ]);
 
-    const profileMap = Object.fromEntries((profilesData || []).map((p) => [p.id, p]));
+    const profileMap = Object.fromEntries((profilesData || []).map((p) => {
+      const internal = internals.byId.get(p.id);
+      return [p.id, internal ? { ...p, ...internal } : p];
+    }));
+    setReportsInternalKnown(!isAdmin || !internals.error);
     const listingMap = Object.fromEntries((listingsData || []).map((l) => [l.id, l]));
 
     setReports((rawReports as unknown as Report[]).map((r) => ({
@@ -642,7 +699,7 @@ export default function AdminPage() {
       reported_user: r.reported_user_id ? profileMap[r.reported_user_id] ?? null : null,
       reported_listing: r.reported_listing_id ? listingMap[r.reported_listing_id] ?? null : null,
     })));
-    return Boolean(profilesError || listingsError);
+    return Boolean(profilesError || listingsError || internals.error);
   }
 
   async function loadProducerApps() {
@@ -961,9 +1018,19 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
 
   async function loadPendingModeration() {
     const listingRes = await runResilient((select) => supabase.from('listings').select(select).eq('moderation_status', 'pending').neq('status', 'deleted').order('created_at', { ascending: false }).limit(200),
-      `${PUBLIC_LISTING_COLUMNS}, seller:profiles(id, username, full_name, created_at, verified, total_sales, total_reviews, is_banned)`,
+      `${PUBLIC_LISTING_COLUMNS}, ${ADMIN_PUBLIC_SELLER_JOIN}`,
       `${PUBLIC_LISTING_COLUMNS}, seller:profiles(id, username, full_name)`, PUBLIC_LISTING_COLUMNS);
-    setPendingListings((listingRes.data || []) as unknown as Listing[]);
+    let pendingRows = (listingRes.data || []) as unknown as Listing[];
+    let pendingInternalError = false;
+    if (isAdmin) {
+      const internals = await loadAdminProfileInternals(pendingRows.map((l) => l.seller_id));
+      pendingRows = mergeListingSellerInternals(pendingRows, internals.byId);
+      pendingInternalError = internals.error;
+      setPendingInternalKnown(!internals.error);
+    } else {
+      setPendingInternalKnown(true);
+    }
+    setPendingListings(pendingRows);
     const urgencyRes = await supabase.from('listings')
       .select(`${PUBLIC_LISTING_COLUMNS},help_urgency_requested,help_urgency_status, seller:profiles(id, username, full_name)`)
       .eq('listing_type', 'help').eq('help_urgency_status', 'pending').eq('status', 'active')
@@ -977,7 +1044,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
     ]);
     setPendingJobs((jobRes.data || []) as unknown as JobAdmin[]);
     setPendingSeekers((seekerRes.data || []) as unknown as SeekerAdmin[]);
-    return Boolean(listingRes.error || jobRes.error || seekerRes.error);
+    return Boolean(listingRes.error || pendingInternalError || jobRes.error || seekerRes.error);
   }
 
   async function loadDailyOverview(): Promise<boolean> {
@@ -2107,7 +2174,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                             onChange={() => setSelectedReports((prev) => toggleSelection(prev, report.id))} />
                         </label>
                         <div className="min-w-0 flex-1">
-                          <ReportCard report={report} actionLoading={actionLoading} onResolve={resolveReport} onBan={isAdmin ? banUser : undefined} onDeleteListing={isAdmin ? deleteListing : undefined} onModerateListing={moderateListing} navigate={navigate} />
+                          <ReportCard report={report} actionLoading={actionLoading} onResolve={resolveReport} onBan={isAdmin && reportsInternalKnown ? banUser : undefined} onDeleteListing={isAdmin ? deleteListing : undefined} onModerateListing={moderateListing} navigate={navigate} />
                         </div>
                       </div>
                     ))}
@@ -2121,7 +2188,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                   <SectionTitle>Lezárt bejelentések</SectionTitle>
                   <div className="space-y-2">
                     {reports.filter((r) => r.status !== 'pending').map((report) => (
-                      <ReportCard key={report.id} report={report} actionLoading={actionLoading} onResolve={resolveReport} onBan={isAdmin ? banUser : undefined} onDeleteListing={isAdmin ? deleteListing : undefined} onModerateListing={moderateListing} navigate={navigate} />
+                      <ReportCard key={report.id} report={report} actionLoading={actionLoading} onResolve={resolveReport} onBan={isAdmin && reportsInternalKnown ? banUser : undefined} onDeleteListing={isAdmin ? deleteListing : undefined} onModerateListing={moderateListing} navigate={navigate} />
                     ))}
                   </div>
                 </div>
@@ -2533,7 +2600,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                               <button disabled={actionLoading === l.id} onClick={() => moderateListing(l.id, 'active')} className="min-h-[36px] px-2.5 rounded-lg bg-[#7a1f2b] text-white text-xs font-bold disabled:opacity-50">Jóváhagy</button>
                               <button disabled={actionLoading === l.id} onClick={() => moderateListing(l.id, 'rejected')} className="min-h-[36px] px-2.5 glass-pill rounded-lg text-xs text-[#7a1f2b] disabled:opacity-50">Elutasít</button>
                               {isAdmin && <button disabled={actionLoading === l.id} onClick={() => deleteListing(l.id)} className="min-h-[36px] px-2.5 glass-pill rounded-lg text-xs text-[#7a1f2b] disabled:opacity-50">Törlés</button>}
-                              {isAdmin && <button disabled={actionLoading === l.seller_id} onClick={() => banUser(l.seller_id, !l.seller?.is_banned)} className="min-h-[36px] px-2.5 glass-pill rounded-lg text-xs text-[#7a1f2b] disabled:opacity-50">{l.seller?.is_banned ? 'Tiltás feloldása' : 'Eladó tiltása'}</button>}
+                              {isAdmin && pendingInternalKnown && <button disabled={actionLoading === l.seller_id} onClick={() => banUser(l.seller_id, !l.seller?.is_banned)} className="min-h-[36px] px-2.5 glass-pill rounded-lg text-xs text-[#7a1f2b] disabled:opacity-50">{l.seller?.is_banned ? 'Tiltás feloldása' : 'Eladó tiltása'}</button>}
                             </div>
                           </div>
                         </div>
