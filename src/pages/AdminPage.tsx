@@ -1162,6 +1162,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
   const pendingReports = reports.filter((r) => r.status === 'pending');
 
   const pendingProducerApps = producerApps.filter((a) => a.status === 'pending');
+  const pendingBusinessApps = businessApps.filter((a) => a.status === 'pending');
   // A jóváhagyott kérelem csak jogosultság: aktív termelőnek az számít,
   // akinek már létrejött a producers-profilja. A kettő eltérhet, ezért
   // az admin kérelmenként is látja, kinél hiányzik még a profil.
@@ -1180,7 +1181,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
     { id: 'reports', label: 'Bejelentések', icon: Flag, badge: pendingReports.length || undefined },
     { id: 'scam', label: 'Csalásfigyelő', icon: ShieldAlert, badge: pendingListings.length || undefined },
     { id: 'producers', label: 'Termelők', icon: Leaf, badge: pendingProducerApps.length || undefined },
-    { id: 'businesses', label: 'Helyi vállalkozások', icon: Building2, badge: businessApps.filter((app) => app.status === 'pending').length || undefined },
+    { id: 'businesses', label: 'Helyi vállalkozások', icon: Building2, badge: pendingBusinessApps.length || undefined },
     { id: 'moderation', label: 'Moderáció', icon: ShieldCheck, badge: (pendingListings.length + pendingJobs.length + pendingSeekers.length) || undefined },
     { id: 'bugreports', label: 'Hibajelentések', icon: Bug, badge: bugReports.length + feedbackItems.filter((f) => (f.category || f.type) === 'bug').length || undefined },
     { id: 'feedback', label: 'Visszajelzések / Ötletfal', icon: MessageCircle, badge: feedbackItems.length || undefined },
@@ -1248,6 +1249,27 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
               className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/15 transition-colors">
               <Leaf className="w-3.5 h-3.5" />{pendingProducerApps.length}
             </button>
+          )}
+          {pendingBusinessApps.length > 0 && (
+            <button aria-label={`Függő vállalkozói kérelmek: ${pendingBusinessApps.length}`} onClick={() => { setTab('businesses'); setSearch(''); }}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/15 transition-colors">
+              <Building2 className="w-3.5 h-3.5" />{pendingBusinessApps.length} vállalkozói kérelem
+            </button>
+          )}
+          {(pendingJobs.length + pendingSeekers.length) > 0 && (
+            <button aria-label={`Függő állás és munkakereső: ${pendingJobs.length + pendingSeekers.length}`} onClick={() => { setTab('moderation'); setSearch(''); }}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/15 transition-colors">
+              <Briefcase className="w-3.5 h-3.5" />{pendingJobs.length + pendingSeekers.length} állás ellenőrzésre vár
+            </button>
+          )}
+          {bugReports.length > 0 && (
+            <button aria-label={`Hibajelentések: ${bugReports.length}`} onClick={() => { setTab('bugreports'); setSearch(''); }}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/15 transition-colors">
+              <Bug className="w-3.5 h-3.5" />{bugReports.length} hiba
+            </button>
+          )}
+          {pendingReports.length === 0 && pendingListings.length === 0 && pendingProducerApps.length === 0 && pendingBusinessApps.length === 0 && pendingJobs.length === 0 && pendingSeekers.length === 0 && bugReports.length === 0 && (
+            <span className="text-xs font-semibold text-[#6b5f52]">Minden rendben, nincs függő teendő.</span>
           )}
         </div>
       </div>
