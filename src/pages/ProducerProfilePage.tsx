@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useEscapeClose } from '../hooks/useEscapeClose';
 import { supabase } from '../lib/supabase';
 import { useRouter } from '../lib/router';
 import { useAuth } from '../contexts/AuthContext';
@@ -473,6 +474,7 @@ function OrderModal({ cart, producer, onClose, onSent }: {
   cart: CartItem[]; producer: Producer;
   onClose: () => void; onSent: (convId: string) => void;
 }) {
+  useEscapeClose(onClose);
   const { user } = useAuth();
   const { showToast } = useNotification();
   const [note, setNote] = useState('');
@@ -546,9 +548,9 @@ function OrderModal({ cart, producer, onClose, onSent }: {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-sm" onClick={onClose}>
-      <div className="relative w-full sm:max-w-md glass rounded-t-3xl sm:rounded-3xl p-6 space-y-4 max-h-[85vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-        <button aria-label="Bezárás" onClick={onClose} className="absolute top-4 right-4 flex h-11 w-11 glass-bubble rounded-full items-center justify-center text-zinc-400 hover:text-zinc-100">
+    <div className="piac-modal-overlay fixed inset-0 z-50 flex overflow-y-auto overscroll-contain p-0 sm:p-4 bg-black/70 backdrop-blur-sm" onClick={onClose}>
+      <div className="relative m-auto w-full sm:max-w-md glass rounded-t-3xl sm:rounded-3xl p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
+        <button aria-label="Bezárás" onClick={onClose} className="sticky top-4 float-right z-10 flex h-11 w-11 glass-bubble rounded-full items-center justify-center text-zinc-400 hover:text-zinc-100">
           <X className="w-4 h-4" />
         </button>
         <div className="flex items-center gap-3">
@@ -625,6 +627,7 @@ function ProductModal({
   producerId: string; product: ProducerProduct | null;
   onClose: () => void; onSaved: () => void;
 }) {
+  useEscapeClose(onClose);
   const { showToast } = useNotification();
   const { user } = useAuth();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -754,9 +757,9 @@ function ProductModal({
   ];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm" onClick={onClose}>
-      <div className="relative w-full max-w-lg glass rounded-3xl p-6 space-y-4 max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-        <button aria-label="Bezárás" onClick={onClose} className="absolute top-4 right-4 flex h-11 w-11 glass-bubble rounded-full items-center justify-center text-zinc-400 hover:text-zinc-100">
+    <div className="piac-modal-overlay fixed inset-0 z-50 flex overflow-y-auto overscroll-contain p-4 bg-black/70 backdrop-blur-sm" onClick={onClose}>
+      <div className="relative m-auto w-full max-w-lg glass rounded-3xl p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
+        <button aria-label="Bezárás" onClick={onClose} className="sticky top-4 float-right z-10 flex h-11 w-11 glass-bubble rounded-full items-center justify-center text-zinc-400 hover:text-zinc-100">
           <X className="w-4 h-4" />
         </button>
         <h3 className="font-bold text-zinc-100 text-lg">{product ? 'Termék szerkesztése' : 'Új termék'}</h3>
@@ -865,6 +868,7 @@ function ProductModal({
 function ProfileEditModal({ producer, onClose, onSaved }: {
   producer: Producer; onClose: () => void; onSaved: () => void;
 }) {
+  useEscapeClose(onClose);
   const { showToast } = useNotification();
   const { user } = useAuth();
   const avatarRef = useRef<HTMLInputElement>(null);
@@ -956,9 +960,9 @@ function ProfileEditModal({ producer, onClose, onSaved }: {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm" onClick={onClose}>
-      <div className="relative w-full max-w-lg glass rounded-3xl p-6 space-y-4 max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-        <button aria-label="Bezárás" onClick={onClose} className="absolute top-4 right-4 flex h-11 w-11 glass-bubble rounded-full items-center justify-center text-zinc-400 hover:text-zinc-100">
+    <div className="piac-modal-overlay fixed inset-0 z-50 flex overflow-y-auto overscroll-contain p-4 bg-black/70 backdrop-blur-sm" onClick={onClose}>
+      <div className="relative m-auto w-full max-w-lg glass rounded-3xl p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
+        <button aria-label="Bezárás" onClick={onClose} className="sticky top-4 float-right z-10 flex h-11 w-11 glass-bubble rounded-full items-center justify-center text-zinc-400 hover:text-zinc-100">
           <X className="w-4 h-4" />
         </button>
         <h3 className="font-bold text-zinc-100 text-lg">Profil szerkesztése</h3>

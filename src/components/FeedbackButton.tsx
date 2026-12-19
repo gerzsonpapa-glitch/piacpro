@@ -92,7 +92,7 @@ export default function FeedbackButton() {
         <Lightbulb aria-hidden="true" className="h-5 w-5" /> <span className="sr-only">Hiba vagy ötlet?</span>
       </button>
       {open && (
-        <div className="fixed inset-0 z-[110] flex items-end justify-center bg-[#211d1a]/45 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] sm:items-center" onClick={(e) => { if (e.target === e.currentTarget) setOpen(false); }}>
+        <div className="piac-modal-overlay fixed inset-0 z-[110] flex items-end justify-center bg-[#211d1a]/45 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] sm:items-center" onClick={(e) => { if (e.target === e.currentTarget) setOpen(false); }}>
           <div role="dialog" aria-modal="true" aria-labelledby="feedback-title" className="max-h-[calc(100dvh-1.5rem)] w-full max-w-md overflow-y-auto rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-4 text-[#211d1a] shadow-2xl">
             <div className="mb-3 flex items-center justify-between">
               <div className="flex items-center gap-3"><PiacLogo variant="icon" alt="" loading="lazy" className="h-10 w-10 rounded-xl object-cover border border-[#e3d5bd]" /><h2 id="feedback-title" className="font-serif text-lg font-bold leading-snug">Segíts jobbá tenni a PiacPrót</h2></div>

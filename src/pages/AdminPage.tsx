@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useEscapeClose } from '../hooks/useEscapeClose';
 import { profileRole, ROLE_LABELS, isOwner, canAdmin, canModerate, type PiacRole } from '../lib/roles';
 import { suspiciousJobReasons } from '../lib/jobApplications';
 import { RANK_LEVELS, resolveRank } from '../lib/rank';
@@ -154,9 +155,10 @@ function AdminConfirmModal({ request, busy, onCancel, onConfirm }: {
   onCancel: () => void;
   onConfirm: () => void;
 }) {
+  useEscapeClose(() => { if (!busy) onCancel(); });
   return (
     <div
-      className="fixed inset-0 z-[80] flex items-end justify-center bg-[#211d1a]/60 p-4 backdrop-blur-sm sm:items-center"
+      className="piac-modal-overlay fixed inset-0 z-[80] flex items-end justify-center bg-[#211d1a]/60 p-4 backdrop-blur-sm sm:items-center"
       onClick={() => { if (!busy) onCancel(); }}
     >
       <div

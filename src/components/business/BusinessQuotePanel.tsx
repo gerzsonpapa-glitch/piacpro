@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useEscapeClose } from '../../hooks/useEscapeClose';
 import { Camera, CheckCircle, Clock, MapPin, MessageCircle, X } from 'lucide-react';
 import type { LocalBusiness } from '../../lib/types';
 import {
@@ -22,6 +23,7 @@ export function BusinessQuoteModal({ business, userId, onClose, onSent, showToas
   showToast: (type: 'success' | 'error', title: string, message: string) => void;
   navigate: (path: string) => void;
 }) {
+  useEscapeClose(onClose);
   const serviceOptions = useMemo(() => {
     const names = [
       ...(business.services ?? []).map((s) => s.name),
@@ -70,8 +72,8 @@ export function BusinessQuoteModal({ business, userId, onClose, onSent, showToas
 
   const fieldClass = 'w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm';
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-sm">
-      <div className="glass rounded-t-3xl sm:rounded-3xl w-full sm:max-w-lg max-h-[92vh] overflow-y-auto">
+    <div className="piac-modal-overlay fixed inset-0 z-50 flex overflow-y-auto overscroll-contain p-0 sm:p-4 bg-black/70 backdrop-blur-sm">
+      <div className="m-auto glass rounded-t-3xl sm:rounded-3xl w-full sm:max-w-lg">
         <div className="sticky top-0 glass px-6 py-4 flex items-center justify-between border-b border-white/5">
           <h3 className="font-bold text-zinc-100">Árajánlatot kérek</h3>
           <button type="button" aria-label="Bezárás" onClick={onClose} className="w-11 h-11 glass-pill rounded-xl flex items-center justify-center text-zinc-500 hover:text-zinc-200"><X className="w-4 h-4" /></button>

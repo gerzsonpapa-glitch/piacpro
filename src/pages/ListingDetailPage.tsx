@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { useEscapeClose } from '../hooks/useEscapeClose';
 import { supabase } from '../lib/supabase';
 import { SELLER_BADGE_COLUMNS } from '../lib/publicColumns';
 import { PUBLIC_LISTING_COLUMNS_WITH_COMMUNITY, fetchListingContact, mergeListingContact } from '../lib/listingColumns';
@@ -57,6 +58,7 @@ function addToRecentlyViewed(id: string) {
 function RatingModal({ listingId, sellerId, sellerName, onClose, onSubmitted }: {
   listingId: string; sellerId: string; sellerName: string; onClose: () => void; onSubmitted: () => void;
 }) {
+  useEscapeClose(onClose);
   const { user } = useAuth();
   const [score, setScore] = useState(5);
   const [comment, setComment] = useState('');
@@ -86,7 +88,7 @@ function RatingModal({ listingId, sellerId, sellerName, onClose, onSubmitted }: 
   }
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm" onClick={onClose}>
+    <div className="piac-modal-overlay fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label="Eladó értékelése" className="glass rounded-3xl p-6 w-full max-w-sm space-y-5" onClick={(e) => e.stopPropagation()}>
         {done ? (
           <div className="text-center py-4">

@@ -1,4 +1,5 @@
 import PiacLogo from '../components/PiacLogo';
+import { useEscapeClose } from '../hooks/useEscapeClose';
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { businessColumns, BUSINESS_ITEM_COLUMNS } from '../lib/publicColumns';
@@ -148,6 +149,7 @@ function ItemModal({ initial, onSave, onClose }: {
   onClose: () => void;
   businessId: string;
 }) {
+  useEscapeClose(onClose);
   const [d, setD] = useState<ItemFormState>(initial);
   const [imageFiles, setImageFiles] = useState<File[]>([]);
   const [previews, setPreviews] = useState<string[]>([]);
@@ -175,8 +177,8 @@ function ItemModal({ initial, onSave, onClose }: {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-sm">
-      <div className="glass rounded-t-3xl sm:rounded-3xl w-full sm:max-w-lg max-h-[90vh] overflow-y-auto">
+    <div className="piac-modal-overlay fixed inset-0 z-50 flex overflow-y-auto overscroll-contain p-0 sm:p-4 bg-black/70 backdrop-blur-sm">
+      <div className="m-auto glass rounded-t-3xl sm:rounded-3xl w-full sm:max-w-lg">
         <div className="sticky top-0 glass rounded-t-3xl sm:rounded-t-3xl px-6 py-4 flex items-center justify-between border-b border-white/5">
           <h3 className="font-semibold text-zinc-100">Termék / Szolgáltatás</h3>
           <button aria-label="Bezárás" onClick={onClose} className="w-8 h-8 glass-pill rounded-xl flex items-center justify-center text-zinc-500 hover:text-zinc-200"><X className="w-4 h-4" /></button>
@@ -281,6 +283,7 @@ function ItemModal({ initial, onSave, onClose }: {
 // ── Contact / Message modal ────────────────────────────────────────────────────
 
 function ContactModal({ business, onClose }: { business: LocalBusiness; onClose: () => void }) {
+  useEscapeClose(onClose);
   const { user } = useAuth();
   const { showToast } = useNotification();
   const [message, setMessage] = useState('');
@@ -311,7 +314,7 @@ function ContactModal({ business, onClose }: { business: LocalBusiness; onClose:
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+    <div className="piac-modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
       <div className="glass rounded-3xl p-6 w-full max-w-md space-y-4">
         <div className="flex items-center justify-between">
           <h3 className="font-bold text-zinc-100 flex items-center gap-2">
@@ -893,7 +896,7 @@ export default function BusinessProfilePage({ id }: { id: string }) {
       )}
 
       {deletingItemId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+        <div className="piac-modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
           <div className="glass rounded-3xl p-6 w-full max-w-sm space-y-4">
             <div className="w-12 h-12 bg-red-500/15 rounded-2xl flex items-center justify-center mx-auto">
               <AlertCircle className="w-6 h-6 text-[#b42318]" />

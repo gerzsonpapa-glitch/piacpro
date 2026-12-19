@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
+import { useEscapeClose } from '../hooks/useEscapeClose';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import { useNotification } from '../contexts/NotificationContext';
@@ -305,8 +306,9 @@ function OptionalImageField({ label, help, preview, fallbackLabel, maxMb, wide =
 // ── Delete confirm modal ─────────────────────────────────────────────────────
 
 function DeleteModal({ title, onConfirm, onCancel }: { title: string; onConfirm: () => void; onCancel: () => void }) {
+  useEscapeClose(onCancel);
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+    <div className="piac-modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
       <div role="dialog" aria-modal="true" aria-label="Hirdetés törlésének megerősítése" className="glass rounded-3xl p-6 w-full max-w-sm space-y-4">
         <div className="w-12 h-12 bg-red-500/15 rounded-2xl flex items-center justify-center mx-auto">
           <AlertCircle className="w-6 h-6 text-red-400" />
@@ -333,6 +335,7 @@ function DeleteModal({ title, onConfirm, onCancel }: { title: string; onConfirm:
 // ── Contact modal (employer → seeker) ────────────────────────────────────────
 
 function ContactSeekerModal({ seekerAd, onClose }: { seekerAd: JobSeekerAd; onClose: () => void }) {
+  useEscapeClose(onClose);
   const { user } = useAuth();
   const { showToast } = useNotification();
   const { navigate } = useRouter();
@@ -369,7 +372,7 @@ function ContactSeekerModal({ seekerAd, onClose }: { seekerAd: JobSeekerAd; onCl
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+    <div className="piac-modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
       <div className="glass rounded-3xl p-6 w-full max-w-md space-y-4">
         <div className="flex items-center justify-between">
           <h3 className="font-bold text-zinc-100 flex items-center gap-2">
@@ -415,6 +418,7 @@ function ContactSeekerModal({ seekerAd, onClose }: { seekerAd: JobSeekerAd; onCl
 }
 
 function ApplyJobModal({ job, onClose }: { job: Job; onClose: () => void }) {
+  useEscapeClose(onClose);
   const { user } = useAuth();
   const { showToast } = useNotification();
   const { navigate } = useRouter();
@@ -472,7 +476,7 @@ function ApplyJobModal({ job, onClose }: { job: Job; onClose: () => void }) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+    <div className="piac-modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
       <div className="glass rounded-3xl p-6 w-full max-w-md space-y-4">
         <div className="flex items-center justify-between">
           <h3 className="font-bold text-zinc-100 flex items-center gap-2">

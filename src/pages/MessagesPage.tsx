@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
+import { useEscapeClose } from '../hooks/useEscapeClose';
 import { supabase } from '../lib/supabase';
 import { enrichConversations, enrichMessages, fetchIsConversationParticipant, editOwnMessage, recallOwnMessage, fetchBlockState, setUserBlocked, parseDraftConversation, findOrCreateConversation, isDraftConversationId, type DraftConversationTarget } from '../lib/conversations';
 import { useAuth } from '../contexts/AuthContext';
@@ -64,6 +65,7 @@ function ConfirmOrderModal({
   onClose: () => void;
   onConfirmed: () => void;
 }) {
+  useEscapeClose(onClose);
   const { showToast } = useNotification();
   const { user } = useAuth();
   const [quantities, setQuantities] = useState<Record<number, string>>(
@@ -158,7 +160,7 @@ function ConfirmOrderModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-sm" onClick={onClose}>
+    <div className="piac-modal-overlay fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-sm" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label="Rendelés elfogadása" className="relative w-full sm:max-w-md glass rounded-t-3xl sm:rounded-3xl p-6 space-y-4 max-h-[92dvh] overflow-y-auto" style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom, 0px))' }} onClick={(e) => e.stopPropagation()}>
         <button type="button" aria-label="Bezárás" onClick={onClose} className="absolute top-3 right-3 min-h-[44px] min-w-[44px] glass-bubble rounded-full flex items-center justify-center text-[#4a4239] hover:text-[#7a1f2b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
           <X aria-hidden="true" className="w-4 h-4" />
@@ -300,6 +302,7 @@ function ReviewModal({
   onClose: () => void;
   onSubmit: (review: { score: number; comment: string; recommended: boolean }) => Promise<void>;
 }) {
+  useEscapeClose(onClose);
   const [score, setScore] = useState(5);
   const [comment, setComment] = useState('');
   const [recommended, setRecommended] = useState(true);
@@ -317,7 +320,7 @@ function ReviewModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-sm">
+    <div className="piac-modal-overlay fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-sm">
       <div role="dialog" aria-modal="true" aria-label="Értékeld az eladót" className="glass rounded-t-3xl sm:rounded-3xl p-6 w-full max-w-md space-y-5 max-h-[92dvh] overflow-y-auto" style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom, 0px))' }}>
         <div className="flex items-start justify-between">
           <div>
@@ -398,8 +401,9 @@ function CloseSaleModal({
   onCancel: () => void;
   loading: boolean;
 }) {
+  useEscapeClose(onCancel);
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-sm">
+    <div className="piac-modal-overlay fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-sm">
       <div role="dialog" aria-modal="true" aria-label="Eladás lezárása" className="glass rounded-t-3xl sm:rounded-3xl p-6 w-full max-w-sm space-y-5 max-h-[92dvh] overflow-y-auto" style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom, 0px))' }}>
         <div className="w-14 h-14 rounded-2xl bg-[#7a1f2b]/15 flex items-center justify-center mx-auto">
           <CheckCircle2 className="w-7 h-7 text-[#7a1f2b]" />

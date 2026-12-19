@@ -193,7 +193,7 @@ export function QrModal({ url, title, onClose }: { url: string; title: string; o
   }
 
   return (
-    <div className="fixed inset-0 z-[140] flex items-end justify-center bg-black/60 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+    <div className="piac-modal-overlay fixed inset-0 z-[140] flex items-end justify-center bg-black/60 p-0 backdrop-blur-sm sm:items-center sm:p-4"
       role="dialog" aria-modal="true" aria-label="QR kód" onClick={onClose}>
       <div className="w-full max-w-sm rounded-t-3xl p-6 text-center sm:rounded-3xl"
         style={{ background: '#fffdf8', border: '1px solid #e3d5bd' }}

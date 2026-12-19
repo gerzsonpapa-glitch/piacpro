@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from 'react';
+import { useEscapeClose } from '../hooks/useEscapeClose';
 import { supabase } from '../lib/supabase';
 import { translateMessage } from '../lib/hu';
 import { useAuth } from '../contexts/AuthContext';
@@ -132,8 +133,9 @@ function ReactionBar({ reactions, onReact, myReactions, threadId, replyId }: {
 }
 
 function DeleteConfirm({ onConfirm, onCancel }: { onConfirm: () => void; onCancel: () => void }) {
+  useEscapeClose(onCancel);
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+    <div className="piac-modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
       <div className="glass rounded-3xl p-6 w-full max-w-sm space-y-4">
         <div className="w-12 h-12 bg-red-500/15 rounded-2xl flex items-center justify-center mx-auto">
           <AlertCircle className="w-6 h-6 text-red-400" />

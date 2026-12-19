@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { useEscapeClose } from '../hooks/useEscapeClose';
 import { X } from 'lucide-react';
 
 export interface ConfirmRequest {
@@ -14,6 +15,7 @@ export function useConfirm() {
   const [request, setRequest] = useState<ConfirmRequest | null>(null);
   const [busy, setBusy] = useState(false);
   const askConfirm = useCallback((next: ConfirmRequest) => setRequest(next), []);
+  useEscapeClose(() => { if (!busy) setRequest(null); }, !!request);
   const run = useCallback(async () => {
     if (!request || busy) return;
     setBusy(true);
@@ -21,7 +23,7 @@ export function useConfirm() {
     finally { setBusy(false); }
   }, [request, busy]);
   const confirmModal = request ? (
-    <div className="fixed inset-0 z-[90] flex items-end justify-center bg-[#211d1a]/60 p-4 backdrop-blur-sm sm:items-center" onClick={() => { if (!busy) setRequest(null); }}>
+    <div className="piac-modal-overlay fixed inset-0 z-[90] flex items-end justify-center bg-[#211d1a]/60 p-4 backdrop-blur-sm sm:items-center" onClick={() => { if (!busy) setRequest(null); }}>
       <div role="dialog" aria-modal="true" aria-label={request.title} data-testid="confirm-modal"
         className="w-full max-w-sm space-y-4 rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-6 shadow-xl"
         onClick={(e) => e.stopPropagation()}>

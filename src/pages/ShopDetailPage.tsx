@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from 'react';
+import { useEscapeClose } from '../hooks/useEscapeClose';
 import { supabase } from '../lib/supabase';
 import { useRouter } from '../lib/router';
 import { useAuth } from '../contexts/AuthContext';
@@ -72,6 +73,7 @@ function ShopOrderModal({
   onClose: () => void;
   onSent: (convId: string) => void;
 }) {
+  useEscapeClose(onClose);
   const { user } = useAuth();
   const { showToast } = useNotification();
   const [note, setNote] = useState('');
@@ -106,8 +108,8 @@ function ShopOrderModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-sm" onClick={onClose}>
-      <div className="relative w-full sm:max-w-md glass rounded-t-3xl sm:rounded-3xl p-6 space-y-4 max-h-[85vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+    <div className="piac-modal-overlay fixed inset-0 z-50 flex overflow-y-auto overscroll-contain p-0 sm:p-4 bg-black/70 backdrop-blur-sm" onClick={onClose}>
+      <div className="relative m-auto w-full sm:max-w-md glass rounded-t-3xl sm:rounded-3xl p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
         <button aria-label="Bezárás" onClick={onClose} className="absolute top-4 right-4 w-8 h-8 glass-bubble rounded-full flex items-center justify-center text-zinc-400 hover:text-zinc-100">
           <X className="w-4 h-4" />
         </button>
@@ -172,6 +174,7 @@ function ProductModal({
   onClose: () => void;
   onUpdated: (p: ShopProduct) => void;
 }) {
+  useEscapeClose(onClose);
   const { showToast } = useNotification();
   const { navigate } = useRouter();
   const { user } = useAuth();
@@ -220,7 +223,7 @@ function ProductModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-sm"
+      className="piac-modal-overlay fixed inset-0 z-50 flex overflow-y-auto overscroll-contain p-0 sm:p-4 bg-black/70 backdrop-blur-sm"
       onClick={onClose}
     >
       <div

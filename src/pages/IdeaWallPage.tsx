@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEscapeClose } from '../hooks/useEscapeClose';
 import { CheckCircle2, Heart, Lightbulb, Sparkles, ThumbsUp, Trash2, Trophy } from 'lucide-react';
 import PiacLogo from '../components/PiacLogo';
 import { useAuth } from '../contexts/AuthContext';
@@ -19,6 +20,7 @@ export default function IdeaWallPage() {
   const [error, setError] = useState('');
   const [votingId, setVotingId] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<Idea | null>(null);
+  useEscapeClose(() => setConfirmDelete(null), !!confirmDelete);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -182,7 +184,7 @@ export default function IdeaWallPage() {
         );
       })}
       {confirmDelete && (
-        <div className="fixed inset-0 z-[130] flex items-end justify-center bg-black/50 p-4 sm:items-center" role="dialog" aria-modal="true" aria-label="Ötlet törlésének megerősítése">
+        <div className="piac-modal-overlay fixed inset-0 z-[130] flex items-end justify-center bg-black/50 p-4 sm:items-center" role="dialog" aria-modal="true" aria-label="Ötlet törlésének megerősítése">
           <div className="w-full max-w-md rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-5 shadow-xl">
             <h2 className="font-serif text-lg font-bold text-[#211d1a]">Biztosan törlöd ezt az ötletet?</h2>
             <p className="mt-2 break-words text-sm text-[#5c5145]">„{confirmDelete.message}”</p>

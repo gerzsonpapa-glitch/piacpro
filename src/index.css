@@ -4511,3 +4511,17 @@ html{scroll-padding-top:calc(var(--piac-sticky-header-h,6rem) + .75rem)}
   border-color:#7a1f2b!important;
   box-shadow:0 0 0 3px rgba(122,31,43,.14)!important;
 }
+
+/* Modal: ablak fixen középen, belül görgethető tartalom, teteje/alja elérhető */
+.piac-modal-overlay {
+  align-items: center;
+  justify-content: center;
+}
+.piac-modal-overlay > * {
+  margin: auto;
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
