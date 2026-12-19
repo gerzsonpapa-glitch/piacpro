@@ -16,6 +16,19 @@ function piacBuildMarker(): Plugin {
         `<meta charset="UTF-8" />\n    <meta name="piac-build" content="${buildId}" />`,
       );
     },
+    // A CSS elejére build-jelölő kerül: boot.js a meta piac-build
+    // értékével veti össze, így a régi/hiányzó CSS (nyers felület,
+    // óriási logó) bizonyíthatóan felismerhető és cserélhető.
+    generateBundle(_options, bundle) {
+      for (const file of Object.values(bundle)) {
+        if (file.type === 'asset' && file.fileName.endsWith('.css')) {
+          const css = typeof file.source === 'string'
+            ? file.source
+            : new TextDecoder().decode(file.source);
+          file.source = `:root{--piac-build:"${buildId}"}` + css;
+        }
+      }
+    },
   };
 }
 

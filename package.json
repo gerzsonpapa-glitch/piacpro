@@ -30,7 +30,7 @@
     "dev": "vite",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test": "node scripts/test-core.mjs && node scripts/test-guide.mjs && node scripts/test-icons.mjs && node scripts/test-chat-mobile.mjs && node scripts/test-pwa.mjs && node scripts/test-acceptance.mjs && node scripts/test-permissions.mjs && node scripts/test-audit-seo.mjs && node scripts/test-audit-sec.mjs && node scripts/test-audit-proc.mjs && node scripts/test-audit-ui.mjs && node scripts/test-fix5.mjs && node scripts/test-fix5-admin.mjs && node scripts/test-fix-next.mjs",
+    "test": "node scripts/test-core.mjs && node scripts/test-guide.mjs && node scripts/test-icons.mjs && node scripts/test-chat-mobile.mjs && node scripts/test-pwa.mjs && node scripts/test-acceptance.mjs && node scripts/test-permissions.mjs && node scripts/test-audit-seo.mjs && node scripts/test-audit-sec.mjs && node scripts/test-audit-proc.mjs && node scripts/test-audit-ui.mjs && node scripts/test-fix5.mjs && node scripts/test-fix5-admin.mjs && node scripts/test-fix-next.mjs && node scripts/test-cache-recovery.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.app.json"
   },
   "type": "module",

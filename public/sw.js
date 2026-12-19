@@ -16,7 +16,14 @@ self.addEventListener('install', () => {
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(self.clients.claim());
+  // Régi SW-verziók esetleges cache-eit aktiváláskor ürítjük: ez a
+  // worker szándékosan nem cache-el, elavult asset nem ragadhat be.
+  event.waitUntil(
+    self.caches.keys()
+      .then((keys) => Promise.all(keys.map((key) => self.caches.delete(key))))
+      .catch(() => null)
+      .then(() => self.clients.claim()),
+  );
 });
 
 self.addEventListener('push', (event) => {

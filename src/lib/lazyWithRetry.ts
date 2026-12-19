@@ -5,7 +5,52 @@ export { isChunkLoadError } from './chunkError';
 const RELOAD_KEY = 'piacpro-recovery-reload-at';
 const RELOAD_WINDOW_MS = 5 * 60_000;
 
-export function reloadFresh(now = Date.now()): void {
+let reloading = false;
+
+/**
+ * Cache-ürítő újratöltés chunk/CSS verzióhiba után.
+ *
+ * A hash-elt /assets/* fájlok immutable cache-t kapnak: ha egy asset
+ * deploy közben egyszer hibás választ (404/HTML) kapott, a böngésző
+ * azt minden sima újratöltésnél újra felhasználja, a ?friss=
+ * paraméter csak a dokumentumot bustolja. Ezért előbb Cache
+ * Storage-t ürítünk, és cache:'reload' lekéréssel írjuk felül a
+ * dokumentum + ismert assetek HTTP-cache bejegyzéseit, csak utána
+ * töltünk újra: HTML+CSS+JS egy verzióként, atomikusan vált.
+ */
+export async function reloadFresh(now = Date.now()): Promise<void> {
+  if (reloading) return;
+  reloading = true;
+  const urls = new Set<string>([window.location.href]);
+  document
+    .querySelectorAll('link[rel="stylesheet"][href*="/assets/"], script[src*="/assets/"]')
+    .forEach((node) => {
+      const el = node as HTMLLinkElement | HTMLScriptElement;
+      const url = 'href' in el ? el.href : el.src;
+      if (url) urls.add(url);
+    });
+  try {
+    for (const entry of performance.getEntriesByType('resource')) {
+      if (entry.name.startsWith(`${window.location.origin}/assets/`)) urls.add(entry.name);
+    }
+  } catch { /* performance API nélkül is megy a recovery */ }
+
+  const jobs: Promise<unknown>[] = [];
+  if ('caches' in window) {
+    jobs.push(
+      window.caches.keys()
+        .then((keys) => Promise.all(keys.map((key) => window.caches.delete(key))))
+        .catch(() => null),
+    );
+  }
+  for (const url of urls) {
+    jobs.push(fetch(url, { cache: 'reload', credentials: 'same-origin' }).catch(() => null));
+  }
+  await Promise.race([
+    Promise.all(jobs),
+    new Promise((resolve) => setTimeout(resolve, 3000)),
+  ]);
+
   const url = new URL(window.location.href);
   url.searchParams.set('friss', String(now));
   window.location.replace(url.toString());
@@ -22,7 +67,7 @@ export function reloadOnceForChunkError(now = Date.now()): boolean {
   } catch {
     if (alreadyFresh) return false;
   }
-  reloadFresh(now);
+  void reloadFresh(now);
   return true;
 }
 
