@@ -54,9 +54,9 @@ export default function WorldZonePageHeader({
         initial={{ opacity: 0, y: 6 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-        className={`world-zone-glass-header rounded-2xl border backdrop-blur-xl ${compact ? 'p-4' : 'p-5 md:p-6'}`}
+        className={`world-zone-glass-header rounded-2xl border ${compact ? 'p-4' : 'p-5 md:p-6'}`}
         style={{
-          background: 'rgba(255,253,248,0.92)',
+          background: '#fffdf8',
           borderColor: '#e3d5bd',
           boxShadow: `0 8px 32px rgba(90,60,30,0.10), inset 0 1px 0 rgba(255,255,255,0.6)`,
         }}
@@ -111,7 +111,7 @@ export default function WorldZonePageHeader({
       <div
         className="page-hero-overlay absolute inset-0"
         style={{
-          background: 'linear-gradient(to bottom, rgba(247,241,231,0.55) 0%, rgba(255,253,248,0.96) 100%)',
+          background: 'linear-gradient(to bottom, rgba(247,241,231,0.72) 0%, rgba(255,253,248,0.98) 78%, #fffdf8 100%)',
         }}
       />
       <div className="absolute inset-0 grid-overlay opacity-30" />

@@ -8,6 +8,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useRouter } from '../lib/router';
 import type { LocalBusiness, BusinessType } from '../lib/types';
 import { BUSINESS_TYPE_LABELS } from '../lib/types';
+import { formatBusinessName, formatPlaceName } from '../lib/displayText';
 import {
   Search, MapPin, Star, CheckCircle, Zap, Sprout, Scissors,
   Store, Briefcase, Home, UserCheck, PlusCircle, ArrowRight,
@@ -111,7 +112,7 @@ function BusinessCard({ business, onClick }: { business: LocalBusiness; onClick:
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <h3 className="font-semibold text-zinc-100 leading-snug group-hover:text-[#7a1f2b] transition-colors line-clamp-1">
-              {business.name}
+              {formatBusinessName(business.name)}
             </h3>
             {business.tagline && (
               <p className="text-xs text-zinc-500 mt-0.5 line-clamp-1">{business.tagline}</p>
@@ -127,7 +128,7 @@ function BusinessCard({ business, onClick }: { business: LocalBusiness; onClick:
           {business.location && (
             <span className="flex items-center gap-1 truncate">
               <MapPin className="w-3 h-3 flex-shrink-0" />
-              <span className="truncate">{business.location}</span>
+              <span className="truncate">{formatPlaceName(business.location)}</span>
             </span>
           )}
           {business.avg_rating != null && business.avg_rating > 0 && (
@@ -450,7 +451,9 @@ export default function LocalBusinessesPage() {
       {/* ── Results ── */}
       <div className="flex items-center justify-between">
         <p className="text-sm text-zinc-500">
-          {loadError && !loading ? (
+          {loading ? (
+            <>Vállalkozások betöltése…</>
+          ) : loadError ? (
             !hasFilters && allCount !== null
               ? <><span className="text-zinc-200 font-semibold">{allCount}</span> vállalkozás (a lista most nem tölthető be)</>
               : <>A vállalkozások száma most nem ellenőrizhető</>

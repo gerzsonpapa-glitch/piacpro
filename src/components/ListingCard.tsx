@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Heart, MapPin, Gavel, Eye } from 'lucide-react';
 import { useRouter } from '../lib/router';
 import { formatPrice, formatRelativeTime, getImageSrcSet, getOptimizedImageUrl } from '../lib/utils';
+import { formatPersonName, formatPlaceName } from '../lib/displayText';
 import {
   communityPriceLabel, communityResolutionLabel, distanceLabel, eventDateLabel,
   helpUrgencyLabel, isApprovedUrgentHelp, isCommunityType,
@@ -198,7 +199,7 @@ export default function ListingCard({ listing, priority = false, distanceKm }: {
             <span className="flex items-center gap-1 mr-2 min-w-0">
               <MapPin aria-hidden="true" className="w-3 h-3 flex-shrink-0 text-[#7a1f2b]" />
               <span className="text-[#6b5f52] [overflow-wrap:anywhere]">
-                {listing.settlement || listing.location}
+                {formatPlaceName(listing.settlement || listing.location)}
                 {distanceKm != null && Number.isFinite(distanceKm) ? ` · ${distanceLabel(distanceKm)}` : ''}
               </span>
             </span>
@@ -215,7 +216,7 @@ export default function ListingCard({ listing, priority = false, distanceKm }: {
         {listing.seller && (
           <div className="mt-2 flex min-w-0 items-center gap-2">
             <span className="min-w-0 truncate text-[11px] font-semibold text-[#4a4239]">
-              {listing.seller.full_name || listing.seller.username || 'PiacPro-tag'}
+              {formatPersonName(listing.seller.full_name) || listing.seller.username || 'PiacPro-tag'}
             </span>
             <VerifiedBadge profile={listing.seller} className="shrink-0" />
           </div>

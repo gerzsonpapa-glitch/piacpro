@@ -71,7 +71,7 @@ export default function GlobalSearchBox({
   function onKeyDown(e: React.KeyboardEvent) {
     // Escape csak a panelt zárja, a beírt szöveget nem törli
     // (type=search esetén a böngésző alapból törölné).
-    if (e.key === 'Escape') { e.preventDefault(); setOpen(false); return; }
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setOpen(false); return; }
     if (!open || flat.length === 0) return;
     if (e.key === 'ArrowDown') {
       e.preventDefault();
@@ -102,7 +102,7 @@ export default function GlobalSearchBox({
           role="combobox"
           autoComplete="off"
           autoFocus={autoFocus}
-          type="search"
+          type="text" inputMode="search" enterKeyHint="search"
           className="min-h-[44px] min-w-0 flex-1 bg-transparent py-2.5 text-[15px] outline-none"
           style={{ border: 'none', background: 'transparent' }}
         />
@@ -118,7 +118,7 @@ export default function GlobalSearchBox({
       {open && (
         <div
           role="listbox" aria-label="Keresési javaslatok"
-          className="absolute left-0 right-0 top-full z-40 mt-2 max-h-[70vh] overflow-y-auto rounded-2xl bg-[#fffdf8] p-2 text-left shadow-2xl sm:min-w-[420px]"
+          className="max-sm:static sm:absolute sm:left-0 sm:right-0 sm:top-full z-40 mt-2 max-h-[70vh] overflow-y-auto rounded-2xl bg-[#fffdf8] p-2 text-left shadow-2xl sm:min-w-[420px]"
           style={{ border: '1px solid #e3d5bd' }}
         >
           <div className="flex items-center justify-between gap-2 px-3 pb-1 pt-2">

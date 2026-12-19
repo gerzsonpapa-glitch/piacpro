@@ -1,5 +1,6 @@
 import { useAuth } from '../contexts/AuthContext';
 import { useRouter } from '../lib/router';
+import { formatPersonName } from '../lib/displayText';
 import { Search, Menu, X, Mail, Plus, Tag, Gavel, Briefcase, Store, Leaf, MessageCircle, User, Heart, Shield, HelpCircle, LogOut, ChevronRight } from 'lucide-react';
 import PiacLogo from './PiacLogo';
 import { useState, useEffect, useRef, Suspense } from 'react';
@@ -414,7 +415,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           <form role="search" onSubmit={handleSearch} className="relative flex items-center rounded-xl"
             style={{ background: '#fffdf8', border: '1px solid #e3d5bd' }}>
             <Search aria-hidden="true" className="absolute left-2.5 w-3.5 h-3.5 text-[#6b5f52] pointer-events-none" />
-            <input ref={mobileSearchRef} type="search" value={searchQ} onChange={e => setSearchQ(e.target.value)}
+            <input ref={mobileSearchRef} type="text" inputMode="search" enterKeyHint="search" onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setMobileSearchOpen(false); } }} value={searchQ} onChange={e => setSearchQ(e.target.value)}
               placeholder="Keresés…" aria-label="Keresés a hirdetések között" className="w-full min-w-0 min-h-[44px] bg-transparent pl-8 pr-3 py-2 text-base text-[#211d1a] placeholder-[#6b5f52] focus:outline-none" style={{ border: 'none' }} />
           </form>
         </div>
@@ -427,7 +428,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             <nav aria-label="Mobil menü" className="mx-auto max-w-lg p-3">
               {user && (
                 <div className="px-3 pb-2 pt-1">
-                  <p className="truncate text-sm font-bold text-[#211d1a]">{profile?.full_name || profile?.username || 'PiacPro fiók'}</p>
+                  <p className="truncate text-sm font-bold text-[#211d1a]">{formatPersonName(profile?.full_name) || profile?.username || 'PiacPro fiók'}</p>
                   {user.email && <p className="truncate text-xs text-[#6b5f52]">{user.email}</p>}
                 </div>
               )}

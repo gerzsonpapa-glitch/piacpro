@@ -7,6 +7,7 @@ import { useRouter } from '../lib/router';
 import type { Profile, Listing, SellerBadge, ListingRating } from '../lib/types';
 import ListingCard from '../components/ListingCard';
 import { formatRelativeTime, HUNGARIAN_COUNTIES, getOnlineStatus, getOnlineLabel } from '../lib/utils';
+import { formatPersonName, formatPlaceName } from '../lib/displayText';
 import { resolveRank, nextRankHint } from '../lib/rank';
 import { aiQuotaForProfile, aiQuotaTableText } from '../lib/aiQuota';
 import { isPubliclyVisibleListing } from '../lib/closedVisibility';
@@ -142,6 +143,14 @@ export default function ProfilePage() {
 
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const bioRef = useRef<HTMLTextAreaElement>(null);
+  const editFormRef = useRef<HTMLDivElement>(null);
+  const editNameRef = useRef<HTMLInputElement>(null);
+
+  function scrollToEditForm() {
+    editFormRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    window.setTimeout(() => editNameRef.current?.focus({ preventScroll: true }), 350);
+  }
+  useEffect(() => { if (editing) scrollToEditForm(); }, [editing]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function keepBioVisible() {
     // iOS/Brave billentyűzet nyitása után a visualViewport mérete változik;
@@ -529,8 +538,7 @@ export default function ProfilePage() {
     setAvatarPreview(null);
     setUsernameError('');
     setSettlementError('');
-    setEditing(true);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setEditing(true); // görgetés+fókusz az editing-effectben, az űrlaphoz
   }
 
   function cancelEditing() {
@@ -889,7 +897,7 @@ export default function ProfilePage() {
   const rank = resolveRank({ ...profile, total_sales: effectiveTotalSales });
   const rankHint = nextRankHint(profile);
   const onlineStatus = getOnlineStatus(profile.last_seen);
-  const displayName = profile.full_name || profile.username || 'Névtelen felhasználó';
+  const displayName = formatPersonName(profile.full_name) || profile.username || 'Névtelen felhasználó';
   // Nyilvános helyszín: település csak látható beállításnál (az RPC is így adja).
   const locationLabel = publicLocationLabel(profile);
   const ownSettlement = normalizeSettlement(profile.settlement);
@@ -1044,7 +1052,7 @@ export default function ProfilePage() {
           <div className="mt-4">
             {editing ? (
               /* ── EDIT FORM ─────────────────────────────────────── */
-              <div className="profile-edit-form space-y-4 pb-24 sm:pb-4">
+              <div ref={editFormRef} className="profile-edit-form scroll-mt-36 space-y-4 pb-24 sm:pb-4">
                 <div>
                   <p className="text-xs text-zinc-500 mb-1 flex items-center gap-1.5">
                     <Camera className="w-3 h-3" />Profilkép módosításához kattints a képre
@@ -1054,7 +1062,7 @@ export default function ProfilePage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs text-zinc-500 mb-1">Teljes név</label>
-                    <input type="text" value={editName} onChange={(e) => setEditName(e.target.value)}
+                    <input ref={editNameRef} type="text" value={editName} onChange={(e) => setEditName(e.target.value)}
                       placeholder="Pl. Kovács János" aria-label="Teljes név" maxLength={80}
                       className="w-full px-3 min-h-[44px] py-2.5 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-base sm:text-sm" />
                   </div>
@@ -1335,7 +1343,7 @@ export default function ProfilePage() {
         userId={user?.id}
         navigate={navigate}
         onEditProfile={() => {
-          if (editing) window.scrollTo({ top: 0, behavior: 'smooth' });
+          if (editing) scrollToEditForm();
           else startEditing();
         }}
         onSelectListingTab={setListingTab}
@@ -1373,7 +1381,7 @@ export default function ProfilePage() {
         successes={successes}
         stats={isOwnProfile ? listingStats : null}
         onEditProfile={() => {
-          if (editing) window.scrollTo({ top: 0, behavior: 'smooth' });
+          if (editing) scrollToEditForm();
           else startEditing();
         }}
         navigate={navigate}

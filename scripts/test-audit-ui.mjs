@@ -135,7 +135,7 @@ check('kereső: azonnali szűrés-jelzés, panel X, Escape nem töröl, Szűrők
   has(search, 'max-sm:static', 'kategória legördülő mobilon nem takar, folyamatban nyílik');
   const box = read('src/components/GlobalSearchBox.tsx');
   has(box, 'aria-label="Javaslatok bezárása"', 'javaslatpanel X gombbal');
-  has(box, "if (e.key === 'Escape') { e.preventDefault(); setOpen(false); return; }",
+  has(box, "if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setOpen(false); return; }",
     'Escape csak panelt zár, szöveget nem töröl');
   has(box, 'aria-label="Keresőszó törlése"');
 });

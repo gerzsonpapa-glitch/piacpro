@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { useRouter } from '../../lib/router';
 import { useAuth } from '../../contexts/AuthContext';
+import { formatPersonName } from '../../lib/displayText';
 
 export default function SystemIdentityMenu({
   pendingApps = 0,
@@ -62,7 +63,7 @@ export default function SystemIdentityMenu({
             className="world-system-menu absolute right-0 top-full mt-2 w-56 rounded-2xl overflow-hidden z-[60] shadow-2xl"
           >
             <div className="px-4 py-3 border-b border-white/10">
-              <p className="text-xs font-bold text-zinc-200 truncate">{profile?.full_name || profile?.username || 'Profil'}</p>
+              <p className="text-xs font-bold text-zinc-200 truncate">{formatPersonName(profile?.full_name) || profile?.username || 'Profil'}</p>
               <p className="text-[10px] text-zinc-500 truncate">{user.email}</p>
             </div>
             <div className="p-1.5">

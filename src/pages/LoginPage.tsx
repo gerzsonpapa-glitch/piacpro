@@ -12,7 +12,7 @@ import { emailSuggestion } from '../lib/registration';
 type View = 'login' | 'forgot' | 'forgot-sent';
 
 export default function LoginPage() {
-  const { signIn } = useAuth();
+  const { signIn, user, loading: authLoading } = useAuth();
   const { navigate, search } = useRouter();
   const nextParam = new URLSearchParams(search).get('next');
   const registerHref = nextParam ? `/register?next=${encodeURIComponent(nextParam)}` : '/register';
@@ -85,6 +85,10 @@ export default function LoginPage() {
     setView('forgot-sent');
   }
 
+  useEffect(() => { if (!authLoading && user) navigate('/profile'); }, [authLoading, user]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (authLoading || user) {
+    return <div className="min-h-[80vh] flex items-center justify-center px-4" role="status"><p className="text-[#6b5f52]">Fiók ellenőrzése…</p></div>;
+  }
   if (view === 'forgot-sent') {
     return (
       <div className="min-h-[80vh] flex items-center justify-center px-4 py-10">

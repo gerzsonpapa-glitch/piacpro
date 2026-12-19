@@ -40,6 +40,32 @@ const PAGE_SIZE = 60;
 // belüli, de az első oldalon kívüli hirdetés sosem jelenne meg.
 const NEAR_FETCH_CHUNK = 500;
 
+/** Fallbackban is kötelező: szerveroldali szűrővesztés nem mutathat
+ *  fizetős hirdetést Ingyenes alatt vagy rossz státuszt/árat. */
+export function matchesListingFilters(
+  listing: Listing,
+  filters: { typeFilter: string; statusFilter: string; minPrice: string; maxPrice: string; query: string },
+): boolean {
+  const type = listing.listing_type || 'regular';
+  if (filters.typeFilter === 'community') {
+    if (!COMMUNITY_TYPES.some((t) => t.type === type)) return false;
+  } else if (filters.typeFilter) {
+    if (type !== filters.typeFilter) return false;
+  } else if (type !== 'regular' && !COMMUNITY_TYPES.some((t) => t.type === type)) return false;
+  if (filters.statusFilter && listing.status !== filters.statusFilter) return false;
+  const price = Number(listing.price);
+  if (filters.minPrice && !(Number.isFinite(price) && price >= Number(filters.minPrice))) return false;
+  if (filters.maxPrice && !(Number.isFinite(price) && price <= Number(filters.maxPrice))) return false;
+  if (filters.typeFilter === 'free' && price !== 0) return false;
+  const q = filters.query.trim().toLocaleLowerCase('hu-HU');
+  if (q && !`${listing.title ?? ''} ${listing.description ?? ''}`.toLocaleLowerCase('hu-HU').includes(q)) {
+    // Szinonimás szerverkeresésnél a kliensszűrő nem szűkíthet tovább:
+    // csak minimális fokozaton hívjuk szöveggel, ott cím alapján döntünk.
+    if (!(listing.title ?? '').toLocaleLowerCase('hu-HU').includes(q)) return false;
+  }
+  return true;
+}
+
 const TYPE_FILTERS = [
   { value: '', label: 'Minden' },
   { value: 'regular', label: 'Hirdetések' },
@@ -361,6 +387,8 @@ export default function SearchPage() {
           .eq('status', 'active')
           .order('created_at', { ascending: false })
           .limit(24);
+        if (typeFilter === 'community') recommendationQuery = recommendationQuery.in('listing_type', COMMUNITY_TYPES.map((t) => t.type));
+        else if (typeFilter) recommendationQuery = recommendationQuery.eq('listing_type', typeFilter);
         if (categorySlug && categories.length > 0) {
           const category = categories.find((c) => c.slug === categorySlug);
           if (category) recommendationQuery = recommendationQuery.eq('category_id', category.id);
@@ -368,7 +396,8 @@ export default function SearchPage() {
         const { data } = await recommendationQuery;
         if (!alive || !data) return;
         let rows = (data as unknown as Listing[]).map(normalizeListingAuction)
-          .filter((listing) => isPubliclyVisibleListing(listing));
+          .filter((listing) => isPubliclyVisibleListing(listing)
+            && matchesListingFilters(listing, { typeFilter, statusFilter: 'active', minPrice: '', maxPrice: '', query: '' }));
         const center = findSettlement(nearSettlement);
         if (center) {
           rows = rows
@@ -443,8 +472,8 @@ export default function SearchPage() {
       // jelenik meg a nyilvános keresésben (közvetlen link marad).
       if (!minimal) dbQuery = dbQuery.or(publicListingOrFilter());
       // Típusszűrő: alapból sima + közösségi hirdetések (állás/aukció külön oldalon).
-      if (core) {
-        // core módban nincs opcionális listing_type szűrő
+      if (minimal) {
+        // minimális fokozaton kliensoldali matchesListingFilters dönt
       } else if (typeFilter === 'community') {
         dbQuery = dbQuery.in('listing_type', COMMUNITY_TYPES.map((t) => t.type));
       } else if (typeFilter) {
@@ -489,7 +518,8 @@ export default function SearchPage() {
           return;
         }
         const chunk = ((data || []) as unknown as Listing[]).map(normalizeListingAuction)
-          .filter((l) => isPubliclyVisibleListing(l) && (!minimalMode || !query.trim() || (l.title ?? '').toLowerCase().includes(query.trim().toLowerCase())));
+          .filter((l) => isPubliclyVisibleListing(l)
+            && matchesListingFilters(l, { typeFilter, statusFilter, minPrice, maxPrice, query: minimalMode ? query : '' }));
         all.push(...chunk);
         if (chunk.length < NEAR_FETCH_CHUNK) break;
       }
@@ -526,9 +556,10 @@ export default function SearchPage() {
       return;
     }
     const rows = ((data || []) as unknown as Listing[]).map(normalizeListingAuction)
-      .filter((l) => isPubliclyVisibleListing(l) && (!minimalMode || !query.trim() || (l.title ?? '').toLowerCase().includes(query.trim().toLowerCase())));
+      .filter((l) => isPubliclyVisibleListing(l)
+        && matchesListingFilters(l, { typeFilter, statusFilter, minPrice, maxPrice, query: minimalMode ? query : '' }));
     setError('');
-    setTotalCount(count ?? (append ? listings.length + rows.length : rows.length));
+    setTotalCount(minimalMode ? (append ? listings.length + rows.length : rows.length) : (count ?? (append ? listings.length + rows.length : rows.length)));
     setListings((prev) => {
       if (!append) return rows;
       const seen = new Set(prev.map((l) => l.id));

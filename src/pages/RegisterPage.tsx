@@ -93,6 +93,9 @@ export default function RegisterPage() {
     }
   }
 
+  if (authLoading || user) {
+    return <div className="min-h-[80vh] flex items-center justify-center px-4" role="status"><p className="text-[#6b5f52]">Fiók ellenőrzése…</p></div>;
+  }
   if (confirming) {
     return (
       <div className="min-h-[80vh] flex items-center justify-center px-4 py-10">
