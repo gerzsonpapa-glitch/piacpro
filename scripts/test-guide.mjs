@@ -38,4 +38,16 @@ assert.ok(page.includes('max-[767px]:pr-16'), 'mobil jobb térköz a lebegő gom
 assert.ok(page.includes('filterFaq'), 'GYIK keresés megmaradt');
 assert.ok(page.includes('/biztonsag') && page.includes('/otletfal'), 'információs linkek megvannak');
 
-console.log('Képes útmutató regresszió: PASS');
+// Mobil menü regresszió: a hamburger nem ismételheti a felső
+// szekciónavigáció fő területeit nagy kártyákkal; kompakt fiókmenü marad.
+const layout = readFileSync(join(root, 'src/components/Layout.tsx'), 'utf8');
+assert.ok(!layout.includes('WorldZoneHub'), 'mobil menüben nincs duplikált fő lehetőségek hub');
+assert.ok(!layout.includes('SecondaryWorldsSheet'), 'mobil menüben nincs további világok duplikáció');
+for (const label of ['Profilom és beállítások', 'Kedvenceim', 'Hirdetés feladása', 'Admin / moderálás', 'Hogyan működik?', 'Biztonság és segítség', 'Kilépés']) {
+  assert.ok(layout.includes(label), `mobil menü hasznos pontja megvan: ${label}`);
+}
+assert.ok(layout.includes('canModerate(profile)'), 'admin/moderálás csak jogosultnak látszik mobil menüben');
+assert.ok(layout.includes('aria-label="Fő területek"') && layout.includes("label: 'Hirdetések'"), 'felső szekciónavigáció megmaradt');
+assert.ok(layout.includes('id="piac-mobile-menu"') && layout.includes('sm:hidden'), 'kompakt menü csak mobilon jelenik meg');
+
+console.log('Képes útmutató + mobil menü regresszió: PASS');

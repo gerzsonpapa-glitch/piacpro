@@ -1,6 +1,6 @@
 import { useAuth } from '../contexts/AuthContext';
 import { useRouter } from '../lib/router';
-import { Search, Menu, X, Mail, Plus, Tag, Gavel, Briefcase, Store, Leaf, MessageCircle } from 'lucide-react';
+import { Search, Menu, X, Mail, Plus, Tag, Gavel, Briefcase, Store, Leaf, MessageCircle, User, Heart, Shield, HelpCircle, LogOut, ChevronRight } from 'lucide-react';
 import PiacLogo from './PiacLogo';
 import { useState, useEffect, useRef, Suspense } from 'react';
 import { lazyWithRetry } from '../lib/lazyWithRetry';
@@ -12,7 +12,7 @@ const NotificationsPanel = lazyWithRetry(() => import('./NotificationsPanel'));
 const PwaInstallPrompt = lazyWithRetry(() => import('./PwaInstallPrompt'));
 import { useSiteCustomization } from '../contexts/SiteCustomizationContext';
 import { isSiteDeveloper } from '../lib/developer';
-import { canAdmin } from '../lib/roles';
+import { canAdmin, canModerate } from '../lib/roles';
 import { isImmersiveHomeVariant, normalizeHomeVariant } from '../lib/homeVariants';
 import ZoneScreenBackdrop from './world/ZoneScreenBackdrop';
 import { getZoneAssetForPath } from '../lib/zoneAssets';
@@ -22,15 +22,13 @@ import PiacEditable from './PiacEditable';
 import PiacButton from './ui/PiacButton';
 import WorldPageTransition from './world/WorldPageTransition';
 import LiveActivityStrip from './world/LiveActivityStrip';
-import WorldZoneHub from './world/WorldZoneHub';
-const SecondaryWorldsSheet = lazyWithRetry(() => import('./world/SecondaryWorldsSheet'));
 import SystemIdentityMenu from './world/SystemIdentityMenu';
 import WorldMobileDock from './world/WorldMobileDock';
 import HomeHeaderQuickNav from './world/HomeHeaderQuickNav';
 import { getZoneForPath } from '../lib/worldZones';
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  const { user, profile, unreadCount } = useAuth();
+  const { user, profile, unreadCount, signOut } = useAuth();
   const { navigate, path } = useRouter();
   const { config } = useSiteCustomization();
   const homeVariant = normalizeHomeVariant(config.home?.variant);
@@ -45,15 +43,13 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const [pendingApps, setPendingApps] = useState(0);
   const [scrolled, setScrolled] = useState(false);
   const [searchQ, setSearchQ] = useState('');
-  const [secondaryOpen, setSecondaryOpen] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const mobileSearchRef = useRef<HTMLInputElement>(null);
 
-  // Útvonalváltáskor a nyitott hamburger/„további világok” menü záruljon be,
+  // Útvonalváltáskor a nyitott hamburger menü záruljon be,
   // különben az alsó navigációval lépve a menü eltakarja az új tartalmat.
   useEffect(() => {
     setMobileOpen(false);
-    setSecondaryOpen(false);
     setMobileSearchOpen(false);
   }, [path]);
 
@@ -130,6 +126,26 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     { label: 'Termelők', path: '/producers', Icon: Leaf, match: path === '/producers' || path.startsWith('/producers/') || path.startsWith('/producer/') },
     { label: 'Ötletfal', path: '/otletfal', Icon: MessageCircle, match: path === '/otletfal' },
   ];
+
+  // Mobil hamburger: csak fiók- és segítségfunkciók. A fő területek már
+  // a fejléc egysoros szekciónavigációjában ott vannak, nem ismételjük őket.
+  const mobileMenuItems = [
+    ...(user ? [
+      { label: 'Profilom és beállítások', path: `/profile/${user.id}`, Icon: User, badge: 0 },
+      { label: 'Kedvenceim', path: '/favorites', Icon: Heart, badge: 0 },
+    ] : []),
+    { label: 'Hirdetés feladása', path: '/create', Icon: Plus, badge: 0 },
+    ...(user && profile?.id === user.id && canModerate(profile)
+      ? [{ label: 'Admin / moderálás', path: '/admin', Icon: Shield, badge: pendingApps }]
+      : []),
+    { label: 'Hogyan működik?', path: '/hogyan-mukodik', Icon: HelpCircle, badge: 0 },
+    { label: 'Biztonság és segítség', path: '/biztonsag', Icon: Shield, badge: 0 },
+  ];
+
+  function goMobileMenu(target: string) {
+    navigate(target);
+    setMobileOpen(false);
+  }
 
   function handleSearch(e: React.FormEvent) {
     e.preventDefault();
@@ -341,35 +357,51 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         </div>
         )}
 
-        {/* Világ hub drawer — csak 5 fő zóna + további világok */}
+        {/* Kompakt mobil fiókmenü: fő területek duplikációja nélkül */}
         {mobileOpen && !hideChrome && (
-          <div id="piac-mobile-menu" className="border-t max-h-[min(85vh,640px)] overflow-y-auto"
-            style={{ background: '#f7f1e7', borderTopColor: '#e3d5bd', backdropFilter: 'blur(24px)' }}>
-            <nav aria-label="Mobil menü" className="p-4 sm:p-6 max-w-lg mx-auto">
-              <WorldZoneHub
-                onNavigate={() => setMobileOpen(false)}
-                onOpenSecondary={() => { setSecondaryOpen(true); setMobileOpen(false); }}
-              />
-              <button
-                type="button"
-                onClick={() => { navigate('/hogyan-mukodik'); setMobileOpen(false); }}
-                className="w-full mt-4 min-h-[44px] py-3 rounded-2xl text-sm font-medium text-[#211d1a] bg-[#fffdf8] border border-[#e3d5bd] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2"
-              >
-                Hogyan működik?
-              </button>
-              <button
-                type="button"
-                onClick={() => { navigate('/otletfal'); setMobileOpen(false); }}
-                className="w-full mt-2 min-h-[44px] py-3 rounded-2xl text-sm font-medium text-[#7a1f2b] bg-[#fffdf8] border border-[#e3d5bd] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2"
-              >
-                Ötletfal
-              </button>
-              {!user && (
-                <div className="flex gap-2 pt-6 mt-6 border-t border-[#e3d5bd]">
-                  <PiacButton variant="primary" size="md" className="flex-1" onClick={() => { navigate('/register'); setMobileOpen(false); }}>
+          <div id="piac-mobile-menu" className="border-t max-h-[min(85vh,640px)] overflow-y-auto sm:hidden"
+            style={{ background: '#f7f1e7', borderTopColor: '#e3d5bd' }}>
+            <nav aria-label="Mobil menü" className="mx-auto max-w-lg p-3">
+              {user && (
+                <div className="px-3 pb-2 pt-1">
+                  <p className="truncate text-sm font-bold text-[#211d1a]">{profile?.full_name || profile?.username || 'PiacPro fiók'}</p>
+                  {user.email && <p className="truncate text-xs text-[#6b5f52]">{user.email}</p>}
+                </div>
+              )}
+              <div className="overflow-hidden rounded-2xl border border-[#e3d5bd] bg-[#fffdf8]">
+                {mobileMenuItems.map((item, index) => (
+                  <button
+                    key={item.label}
+                    type="button"
+                    onClick={() => goMobileMenu(item.path)}
+                    className={`flex min-h-[48px] w-full items-center gap-3 px-4 py-2.5 text-left text-sm font-semibold text-[#211d1a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#7a1f2b] ${index > 0 ? 'border-t border-[#eee2cc]' : ''}`}
+                  >
+                    <item.Icon aria-hidden="true" className="h-5 w-5 shrink-0 text-[#7a1f2b]" />
+                    <span className="min-w-0 flex-1">{item.label}</span>
+                    {item.badge > 0 && (
+                      <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-black text-white">
+                        {item.badge > 9 ? '9+' : item.badge}
+                      </span>
+                    )}
+                    <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-[#8a7a63]" />
+                  </button>
+                ))}
+              </div>
+              {user ? (
+                <button
+                  type="button"
+                  onClick={() => { setMobileOpen(false); void signOut(); }}
+                  className="mt-2 flex min-h-[48px] w-full items-center gap-3 rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] px-4 py-2.5 text-left text-sm font-semibold text-[#7a1f2b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]"
+                >
+                  <LogOut aria-hidden="true" className="h-5 w-5 shrink-0" />
+                  Kilépés
+                </button>
+              ) : (
+                <div className="mt-3 flex gap-2">
+                  <PiacButton variant="primary" size="md" className="min-h-[48px] flex-1" onClick={() => goMobileMenu('/register')}>
                     Regisztráció
                   </PiacButton>
-                  <PiacButton variant="outline" size="md" className="flex-1" onClick={() => { navigate('/login'); setMobileOpen(false); }}>
+                  <PiacButton variant="outline" size="md" className="min-h-[48px] flex-1" onClick={() => goMobileMenu('/login')}>
                     Bejelentkezés
                   </PiacButton>
                 </div>
@@ -381,7 +413,6 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
       {showDevStudio && !hideChrome && <Suspense fallback={null}><DeveloperModeBar /></Suspense>}
 
-      {secondaryOpen && <Suspense fallback={null}><SecondaryWorldsSheet open={secondaryOpen} onClose={() => setSecondaryOpen(false)} /></Suspense>}
 
       {!isHome && path !== '/login' && path !== '/register' && <div className="hidden lg:block"><LiveActivityStrip /></div>}
 
@@ -428,7 +459,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         </div>
       )}
 
-      {!hideChrome && !isHome && <WorldMobileDock onOpenSecondary={() => setSecondaryOpen(true)} />}
+      {!hideChrome && !isHome && <WorldMobileDock onOpenSecondary={() => undefined} />}
 
       {showDevStudio && <Suspense fallback={null}><InlineDevEditor /></Suspense>}
           <Suspense fallback={null}><FeedbackButton /></Suspense>
