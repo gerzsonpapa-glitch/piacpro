@@ -1625,7 +1625,7 @@ check('vendég minimal gyors eszkaláció és számláló zárás', () => {
   assert.ok(producers.includes('MINIMAL_PRODUCER_COLUMNS'));
   assert.ok(producers.includes('producerListQuery(match, sel, core, minimal)'));
   const search = readFileSync(join(root,'src/pages/SearchPage.tsx'),'utf8');
-  assert.ok(search.includes("if (!minimal) dbQuery = dbQuery.neq('status', 'deleted')"));
+  assert.ok(search.includes('publicListingOrFilter()'));
   const home = readFileSync(join(root,'src/pages/home/HomePageClean.tsx'),'utf8');
   assert.ok(home.includes('MINIMAL_PRODUCER_COLUMNS'));
 });
@@ -2268,6 +2268,24 @@ check('AI keret rang szerint, 90 napos szabály nélkül', () => {
   assert.ok(fn.includes('ai_usage') && fn.includes('AI_WEEKLY_QUOTA') && !fn.includes('requireUser(req, 90)'), 'szerveroldali kikényszerítés tartós számlálással');
   const how = readFileSync(join(root, 'src/pages/HowItWorksPage.tsx'), 'utf8');
   assert.ok(how.includes('heti 1') && how.includes('heti 10') && how.includes('heti 30') && !how.includes('90 napos'), 'útmutatóban szerepel a keret');
+});
+
+check('eladott/lezárt poszt 24 óráig látszik listákban', () => {
+  const lib = readFileSync(join(root, 'src/lib/closedVisibility.ts'), 'utf8');
+  assert.ok(lib.includes('CLOSED_VISIBLE_MS = 24 * 60 * 60 * 1000'), '24 órás ablak');
+  assert.ok(lib.includes('sold_at') && lib.includes('ended_at') && lib.includes('updated_at'), 'lezárási idő fallback');
+  assert.ok(lib.includes('publicListingOrFilter') && lib.includes('closedAuctionOrFilter'), 'lekérdezés szintű szűrők');
+  for (const f of ['src/pages/home/HomePageClean.tsx', 'src/pages/SearchPage.tsx']) {
+    const src = readFileSync(join(root, f), 'utf8');
+    assert.ok(src.includes('publicListingOrFilter()') && src.includes('isPubliclyVisibleListing'), `${f} 24 órás szabály`);
+  }
+  const auctions = readFileSync(join(root, 'src/pages/AuctionsPage.tsx'), 'utf8');
+  assert.ok(auctions.includes('closedAuctionOrFilter') && auctions.includes('isRecentlyClosedAuction'), 'aukció lezárult fül 24 óra');
+  const profile = readFileSync(join(root, 'src/pages/ProfilePage.tsx'), 'utf8');
+  assert.ok(profile.includes('draftListings') && profile.includes('Piszkozatok') && profile.includes('Újra közzéteszem'), 'piszkozat a tulajdonos profilján újraközzététellel');
+  assert.ok(profile.includes('isOwnProfile ? listings : listings.filter'), 'más profilján 24 óra után nem látszik');
+  const card = readFileSync(join(root, 'src/components/ListingCard.tsx'), 'utf8');
+  assert.ok(card.includes("sold: { text: 'Elkelt'") && card.includes("ended: { text: 'Lezárult'"), 'Elkelt/Lezárult jelölés');
 });
 
 console.log(`\n${passed} teszt rendben.`);

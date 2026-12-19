@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase';
 import { PUBLIC_AUCTION_COLUMNS, PUBLIC_LISTING_COLUMNS } from '../lib/listingColumns';
 import { fetchCategoriesResilient } from '../lib/categories';
 import { PUBLIC_PROFILE_COLUMNS } from '../lib/profileColumns';
+import { isPubliclyVisibleListing, publicListingOrFilter } from '../lib/closedVisibility';
 import { runResilient, CORE_LISTING_COLUMNS, CORE_PROFILE_COLUMNS, CORE_AUCTION_COLUMNS, MINIMAL_LISTING_COLUMNS } from '../lib/resilientQuery';
 import type { Listing, Category } from '../lib/types';
 import ListingCard from '../components/ListingCard';
@@ -338,7 +339,9 @@ export default function SearchPage() {
       let dbQuery = minimal
         ? supabase.from('listings').select(select)
         : supabase.from('listings').select(select, { count: 'exact' });
-      if (!minimal) dbQuery = dbQuery.neq('status', 'deleted');
+      // Aktív + 24 órán belül elkelt/lezárult; régebbi lezárt nem
+      // jelenik meg a nyilvános keresésben (közvetlen link marad).
+      if (!minimal) dbQuery = dbQuery.or(publicListingOrFilter());
       // Típusszűrő: alapból sima + közösségi hirdetések (állás/aukció külön oldalon).
       if (core) {
         // core módban nincs opcionális listing_type szűrő
@@ -381,7 +384,7 @@ export default function SearchPage() {
           return;
         }
         const chunk = ((data || []) as unknown as Listing[]).map(normalizeListingAuction)
-          .filter((l) => !minimalMode || !query.trim() || (l.title ?? '').toLowerCase().includes(query.trim().toLowerCase()));
+          .filter((l) => isPubliclyVisibleListing(l) && (!minimalMode || !query.trim() || (l.title ?? '').toLowerCase().includes(query.trim().toLowerCase())));
         all.push(...chunk);
         if (chunk.length < NEAR_FETCH_CHUNK) break;
       }
@@ -418,7 +421,7 @@ export default function SearchPage() {
       return;
     }
     const rows = ((data || []) as unknown as Listing[]).map(normalizeListingAuction)
-      .filter((l) => !minimalMode || !query.trim() || (l.title ?? '').toLowerCase().includes(query.trim().toLowerCase()));
+      .filter((l) => isPubliclyVisibleListing(l) && (!minimalMode || !query.trim() || (l.title ?? '').toLowerCase().includes(query.trim().toLowerCase())));
     setError('');
     setTotalCount(count ?? (append ? listings.length + rows.length : rows.length));
     setListings((prev) => {

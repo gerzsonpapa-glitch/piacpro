@@ -9,6 +9,7 @@ import ListingCard from '../components/ListingCard';
 import { formatRelativeTime, HUNGARIAN_COUNTIES, getOnlineStatus, getOnlineLabel } from '../lib/utils';
 import { resolveRank, nextRankHint } from '../lib/rank';
 import { aiQuotaForProfile, aiQuotaTableText } from '../lib/aiQuota';
+import { isPubliclyVisibleListing } from '../lib/closedVisibility';
 import { PUBLIC_PROFILE_COLUMNS } from '../lib/profileColumns';
 import { runResilient, withTimeout, QUERY_TIMEOUT_MS } from '../lib/resilientQuery';
 import {
@@ -79,7 +80,7 @@ function AvatarImage({ src, size = 'lg', name }: { src?: string | null; size?: '
   );
 }
 
-type ListingTab = 'active' | 'sold' | 'auctions' | 'all' | 'favorites';
+type ListingTab = 'active' | 'sold' | 'auctions' | 'drafts' | 'all' | 'favorites';
 
 // ─── main component ──────────────────────────────────────────────────────────
 
@@ -104,6 +105,7 @@ export default function ProfilePage() {
   const [priceAlerts, setPriceAlerts] = useState<PriceAlert[]>([]);
   const [savedSynced, setSavedSynced] = useState(false);
   const [listingsError, setListingsError] = useState(false);
+  const [relistingId, setRelistingId] = useState<string | null>(null);
   // Részleges saját profil (kontaktmezők nélkül töltött be): mentéskor
   // a nem ismert mezőket nem írjuk felül üres értékkel.
   const [profilePartial, setProfilePartial] = useState(false);
@@ -295,6 +297,60 @@ export default function ProfilePage() {
       (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
     );
     setRatings(merged as ListingRating[]);
+  }
+
+  // Piszkozat újraközzététele: másolat készül, az eredeti eladott/
+  // lezárt előzmény megmarad. Aukciónál új 48 órás aukció indul.
+  async function relistDraft(listing: Listing) {
+    if (!isOwnProfile || !user || relistingId) return;
+    setRelistingId(listing.id);
+    try {
+      const payload = {
+        seller_id: user.id,
+        title: listing.title,
+        description: listing.description,
+        price: listing.price,
+        category_id: listing.category_id || null,
+        condition: listing.condition,
+        location: listing.location,
+        settlement: listing.settlement,
+        images: listing.images || [],
+        listing_type: listing.listing_type,
+        status: 'active',
+        moderation_status: 'active',
+        currency: listing.currency || 'HUF',
+        negotiable: listing.negotiable,
+        delivery_options: listing.delivery_options,
+      };
+      let { data: created, error } = await supabase.from('listings').insert(payload).select('id').single();
+      if (error && /42703|pgrst204|column|schema cache/i.test(`${error.code ?? ''} ${error.message ?? ''}`)) {
+        const { moderation_status: _m, currency: _c, settlement: _s, delivery_options: _d, ...base } = payload;
+        ({ data: created, error } = await supabase.from('listings').insert(base).select('id').single());
+      }
+      if (error || !created) throw error || new Error('relist');
+      if (listing.listing_type === 'auction') {
+        const price = Number(listing.price) || 0;
+        const { error: auctionError } = await supabase.from('auctions').insert({
+          listing_id: created.id, seller_id: user.id,
+          starting_price: price, current_price: price, min_bid_increment: 500,
+          duration_hours: 48, ends_at: new Date(Date.now() + 48 * 3600 * 1000).toISOString(),
+          status: 'active',
+        });
+        if (auctionError) {
+          await supabase.from('listings').update({ status: 'deleted' }).eq('id', created.id).eq('seller_id', user.id);
+          throw auctionError;
+        }
+        showToast('success', 'Aukció újraindítva', '48 órás aukcióként közzétéve a piszkozatból.');
+        navigate(`/auction/${created.id}`);
+      } else {
+        showToast('success', 'Újra közzétéve', 'A piszkozat másolata aktív hirdetésként megjelent.');
+        navigate(`/listing/${created.id}`);
+      }
+    } catch {
+      showToast('error', 'Az újraközzététel nem sikerült', 'Próbáld újra pár perc múlva.');
+    } finally {
+      setRelistingId(null);
+    }
   }
 
   // ── Mentett keresések / árfigyelések (saját profil) ─────────────────────
@@ -705,13 +761,19 @@ export default function ProfilePage() {
 
   const activeListings   = listings.filter((l) => l.status === 'active' && l.listing_type !== 'auction');
   const auctionListings  = listings.filter((l) => l.listing_type === 'auction' && l.status === 'active');
-  const soldListings     = listings.filter((l) => l.status === 'sold');
+  // Elkelt/lezárt 24 óráig nyilvános; utána csak a tulajdonosnak
+  // marad meg piszkozatként a saját profilján.
+  const soldListings     = listings.filter((l) => l.status === 'sold' && (isOwnProfile || isPubliclyVisibleListing(l)));
+  const draftListings    = isOwnProfile
+    ? listings.filter((l) => (l.status === 'sold' || l.status === 'ended') && !isPubliclyVisibleListing(l))
+    : [];
   const displayedListings =
     listingTab === 'active'    ? activeListings :
     listingTab === 'sold'      ? soldListings :
     listingTab === 'auctions'  ? auctionListings :
+    listingTab === 'drafts'    ? draftListings :
     listingTab === 'favorites' ? favorites :
-    listings;
+    isOwnProfile ? listings : listings.filter((l) => isPubliclyVisibleListing(l));
 
   const effectiveTotalSales = Math.max(profile.total_sales ?? 0, soldListings.length);
   const rank = resolveRank({ ...profile, total_sales: effectiveTotalSales });
@@ -1176,7 +1238,7 @@ export default function ProfilePage() {
             </h2>
             <p className="mt-0.5 text-sm text-[#6b5f52]">
               {activeListings.length} aktív · {auctionListings.length} aukció · {soldListings.length} eladott
-              {isOwnProfile ? ` · ${favorites.length} kedvenc` : ''}
+              {isOwnProfile ? ` · ${draftListings.length} piszkozat · ${favorites.length} kedvenc` : ''}
             </p>
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -1184,6 +1246,7 @@ export default function ProfilePage() {
               { key: 'active',   label: 'Aktív',      count: activeListings.length },
               { key: 'auctions', label: 'Aukciók',    count: auctionListings.length },
               { key: 'sold',     label: 'Eladott',    count: soldListings.length },
+              ...(isOwnProfile ? [{ key: 'drafts' as const, label: 'Piszkozatok', count: draftListings.length }] : []),
               { key: 'all',      label: 'Mind',       count: listings.length },
               ...(isOwnProfile ? [{ key: 'favorites', label: 'Kedvencek', count: favorites.length }] : []),
             ] as { key: ListingTab; label: string; count: number }[]).map(({ key, label, count }) => (
@@ -1205,10 +1268,26 @@ export default function ProfilePage() {
             <button type="button" onClick={() => { setLoading(true); fetchAll(); }} className="inline-flex min-h-[44px] items-center px-2 font-bold underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">Újrapróbálom</button>
           </div>
         )}
+        {listingTab === 'drafts' && (
+          <p className="mb-4 rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-4 text-sm text-[#6b5f52]">
+            Az elkelt hirdetés és lezárt aukció 24 óra után eltűnik a nyilvános listákból,
+            de itt piszkozatként megmarad neked. Az „Újra közzéteszem” gomb másolatként
+            teszi közzé újra (aukciónál új 48 órás aukció indul), az eredeti előzmény megmarad.
+          </p>
+        )}
         {displayedListings.length > 0 ? (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-4">
             {displayedListings.map((listing, i) => (
-              <ListingCard key={listing.id} listing={listing} priority={i < 2} />
+              <div key={listing.id} className="flex flex-col gap-2">
+                <ListingCard listing={listing} priority={i < 2} />
+                {listingTab === 'drafts' && isOwnProfile && (
+                  <button type="button" disabled={relistingId === listing.id}
+                    onClick={() => relistDraft(listing)}
+                    className="min-h-[44px] rounded-full bg-[#7a1f2b] px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
+                    {relistingId === listing.id ? 'Közzététel…' : 'Újra közzéteszem'}
+                  </button>
+                )}
+              </div>
             ))}
           </div>
         ) : (
@@ -1218,6 +1297,7 @@ export default function ProfilePage() {
               {listingTab === 'active'    ? 'Nincs aktív hirdetés' :
                listingTab === 'sold'      ? 'Nincs eladott hirdetés' :
                listingTab === 'auctions'  ? 'Nincs aukció' :
+               listingTab === 'drafts'    ? 'Nincs piszkozat — a 24 óránál régebben elkelt/lezárt posztjaid itt maradnak meg' :
                listingTab === 'favorites' ? 'Még nincs kedvenc hirdetés' :
                'Nincs hirdetés'}
             </p>

@@ -17,6 +17,7 @@ import PiacLogo from '../../components/PiacLogo';
 import MapSearch from '../../components/MapSearch';
 import TikTokProfileLink from '../../components/TikTokProfileLink';
 import { COMMUNITY_TYPES } from '../../lib/community';
+import { isPubliclyVisibleListing, publicListingOrFilter, isRecentlyClosedAuction } from '../../lib/closedVisibility';
 import { runResilient, CORE_LISTING_COLUMNS, CORE_PROFILE_COLUMNS, CORE_AUCTION_COLUMNS, CORE_JOB_COLUMNS, CORE_PRODUCER_COLUMNS, MINIMAL_LISTING_COLUMNS, MINIMAL_JOB_COLUMNS, MINIMAL_PRODUCER_COLUMNS } from '../../lib/resilientQuery';
 
 /*
@@ -109,7 +110,9 @@ export default function HomePageClean() {
         let q = type === 'fresh'
           ? supabase.from('listings').select(select, { count: 'exact' })
           : supabase.from('listings').select(select);
-        q = q.eq('status', 'active');
+        // Aktív + 24 órán belül elkelt/lezárult (jelöléssel); minimal
+        // módban nincs dátumoszlop, ott csak aktív kérhető biztonságosan.
+        q = minimal ? q.eq('status', 'active') : q.or(publicListingOrFilter());
         if (!core) q = type === 'auction'
           ? q.eq('listing_type', 'auction')
           : q.in('listing_type', ['regular', ...COMMUNITY_TYPES.map((t) => t.type)]);
@@ -144,7 +147,7 @@ export default function HomePageClean() {
       const jobsValue = value(jobRows);
       const producersValue = value(producers);
       const mapValue = value(mapRows);
-      const isActiveListing = (l: Listing) => !l.status || l.status === 'active';
+      const isActiveListing = (l: Listing) => isPubliclyVisibleListing(l);
       const freshTypes = new Set(['regular', ...COMMUNITY_TYPES.map((t) => t.type)]);
       const freshRows = ((freshValue?.data as unknown as Listing[] | null) || [])
         .filter((l) => isActiveListing(l) && (!l.listing_type || freshTypes.has(l.listing_type)));
@@ -162,11 +165,13 @@ export default function HomePageClean() {
       setJobsError(!jobsValue || Boolean(jobsValue.error));
       setProducerError(!producersValue || Boolean(producersValue.error));
       setListings(freshRows.slice(0, 4));
-      const liveAuction = ((auctionsValue?.data as unknown as Listing[] | null) || [])
+      const auctionRows = ((auctionsValue?.data as unknown as Listing[] | null) || [])
         .filter((l) => isActiveListing(l) && (!l.listing_type || l.listing_type === 'auction'))
-        .map(normalizeListingAuction)
-        .find((l) => l.auction?.status === 'active'
-          && !(l.auction.timer_started && new Date(l.auction.ends_at).getTime() <= Date.now()));
+        .map(normalizeListingAuction);
+      const liveAuction = auctionRows.find((l) => l.auction?.status === 'active'
+          && !(l.auction.timer_started && new Date(l.auction.ends_at).getTime() <= Date.now()))
+        // Élő aukció híján a 24 órán belül lezárult még látszik.
+        ?? auctionRows.find((l) => l.auction && isRecentlyClosedAuction(l.auction));
       setAuction(liveAuction ?? null);
       setJobs((jobsValue?.data as unknown as Job[]) || []);
       setProducer(((producersValue?.data as unknown as Producer[] | null)?.[0]) ?? null);
@@ -326,7 +331,7 @@ export default function HomePageClean() {
           Friss hirdetések
         </SectionTitle>
         {!loading && !listingsError && listingsTotal !== null && listingsTotal > 0 && (
-          <p className="-mt-3 mb-4 text-sm" style={{ color: '#6b5f52' }}>{listingsTotal.toLocaleString('hu-HU')} aktív hirdetés</p>
+          <p className="-mt-3 mb-4 text-sm" style={{ color: '#6b5f52' }}>{listingsTotal.toLocaleString('hu-HU')} hirdetés (az elkelt 24 óráig látszik)</p>
         )}
         {loading ? (
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6" role="status" aria-label="Hirdetések betöltése">

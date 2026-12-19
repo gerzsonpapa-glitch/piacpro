@@ -14,6 +14,7 @@ import {
 import { useSEO, SEO_PAGES } from '../lib/seo';
 import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
 import PiacLogo from '../components/PiacLogo';
+import { closedAuctionOrFilter, closedCutoffIso, isRecentlyClosedAuction, publicListingOrFilter } from '../lib/closedVisibility';
 import { appendUniqueById, hasMorePages, ilikeOrFilter, pageRange, remainingCount } from '../lib/pagination';
 
 // Szerveroldali lapozás: az auctions tábla az elsődleges (így a státusz,
@@ -252,7 +253,8 @@ export default function AuctionsPage() {
     const q = query as AuctionTabQuery;
     return (forTab === 'active'
       ? q.eq('status', 'active').or(`timer_started.eq.false,ends_at.gt.${nowIso}`)
-      : q.or(`status.in.(ended,sold),and(status.eq.active,timer_started.eq.true,ends_at.lte.${nowIso})`)) as T;
+      // Lezárult fül: csak a zárástól számított 24 órán belül.
+      : q.or(closedAuctionOrFilter(Date.parse(nowIso)))) as T;
   }
 
   function buildQuery(forTab: 'active' | 'ended', term: string, sort: SortKey, nowIso: string, select: string, core: boolean, minimal = false) {
@@ -263,7 +265,9 @@ export default function AuctionsPage() {
     // A listing_type nem feltétel: az auctions sor léte az irányadó,
     // régi/eltérő típusjelölésű hirdetés se essen ki a listából.
     if (!core) query = query.neq('listing.status', 'deleted');
-    if (!minimal) query = core ? query.eq('status', forTab === 'active' ? 'active' : 'ended') : tabFilter(query, forTab, nowIso);
+    if (!minimal) query = core
+      ? (forTab === 'active' ? query.eq('status', 'active') : query.eq('status', 'ended').gte('ends_at', closedCutoffIso(Date.parse(nowIso))))
+      : tabFilter(query, forTab, nowIso);
     const searchFilter = core ? null : ilikeOrFilter(['title', 'location', 'description'], term);
     if (searchFilter) query = query.or(searchFilter, { referencedTable: 'listing' });
     if (minimal) return query; // nincs szűrő/rendezés-oszlop függés
@@ -335,6 +339,7 @@ export default function AuctionsPage() {
       }
     }
     let rows = (rawRows as (Record<string, unknown> & { listing: Listing })[]).map(toListing);
+    if (forTab === 'ended') rows = rows.filter((l) => !l.auction || isRecentlyClosedAuction(l.auction));
     let total = count;
     if (rows.length === 0) {
       // Áthidalás: ha az auctions tábla a kliensnek nem olvasható
@@ -345,7 +350,7 @@ export default function AuctionsPage() {
         const fallback = await runResilient((s, _core, minimal) => {
           let q = supabase.from('listings').select(s, { count: 'exact' })
             .eq('listing_type', 'auction');
-          q = forTab === 'active' ? q.eq('status', 'active') : q.in('status', ['sold', 'ended']);
+          q = forTab === 'active' ? q.eq('status', 'active') : q.or(publicListingOrFilter()).in('status', ['sold', 'ended']);
           const searchFilter = ilikeOrFilter(['title', 'location', 'description'], term);
           if (searchFilter) q = q.or(searchFilter);
           return q.order(minimal ? 'id' : 'created_at', { ascending: false }).range(from, to);
@@ -386,9 +391,11 @@ export default function AuctionsPage() {
       } catch { /* egyszerű számlálás következik */ }
       if (auctionsCount === 0) {
         try {
-          const simple = await supabase.from('auctions')
+          let simpleQuery = supabase.from('auctions')
             .select('id', { count: 'exact', head: true })
             .eq('status', forTab === 'active' ? 'active' : 'ended');
+          if (forTab === 'ended') simpleQuery = simpleQuery.gte('ends_at', closedCutoffIso());
+          const simple = await simpleQuery;
           if (!simple.error) auctionsCount = simple.count ?? 0;
         } catch { /* hirdetés-számlálás következik */ }
       }
@@ -399,7 +406,7 @@ export default function AuctionsPage() {
         let q = supabase.from('listings')
           .select('id', { count: 'exact', head: true })
           .eq('listing_type', 'auction');
-        q = forTab === 'active' ? q.eq('status', 'active') : q.in('status', ['sold', 'ended']);
+        q = forTab === 'active' ? q.eq('status', 'active') : q.or(publicListingOrFilter()).in('status', ['sold', 'ended']);
         const { count, error } = await q;
         if (!error) return count ?? 0;
       } catch { /* 0-val zárunk */ }
