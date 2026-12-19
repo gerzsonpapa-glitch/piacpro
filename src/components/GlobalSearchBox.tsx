@@ -88,7 +88,7 @@ export default function GlobalSearchBox({
   let flatIndex = -1;
   return (
     <div ref={ref} className="relative min-w-0 flex-1">
-      <label className="flex min-w-0 items-center gap-2 px-3">
+      <label className="piac-global-search flex min-h-[48px] min-w-0 items-center gap-2.5 px-3.5">
         <Search className="h-5 w-5 shrink-0" style={{ color: '#7a1f2b' }} aria-hidden="true" />
         <input
           value={value}
@@ -103,8 +103,7 @@ export default function GlobalSearchBox({
           autoComplete="off"
           autoFocus={autoFocus}
           type="text" inputMode="search" enterKeyHint="search"
-          className="min-h-[44px] min-w-0 flex-1 bg-transparent py-2.5 text-[15px] outline-none"
-          style={{ border: 'none', background: 'transparent' }}
+          className="piac-global-search__input min-h-[44px] min-w-0 flex-1 py-2.5 text-[15px] leading-6 outline-none"
         />
         {value && (
           <button type="button" aria-label="Keresőszó törlése"

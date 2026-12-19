@@ -737,7 +737,7 @@ export default function SearchPage() {
 
       {/* Search bar */}
       <div className="relative z-30 flex gap-3">
-        <div className="relative min-w-0 flex-1 glass-input rounded-xl px-1">
+        <div className="piac-search-shell relative min-w-0 flex-1 glass-input rounded-xl">
           <GlobalSearchBox value={query} onChange={setQuery} />
         </div>
         <button

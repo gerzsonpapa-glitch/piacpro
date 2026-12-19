@@ -4492,3 +4492,22 @@ html{scroll-padding-top:calc(var(--piac-sticky-header-h,6rem) + .75rem)}
   .piac-chat-launcher,.piac-floating-feedback,.piac-floating-bell,
   .piac-dev-top-bar--collapsed{display:none!important}
 }
+
+/* Globális kereső (2026-12-19 képernyőkép): egyetlen külső keret.
+   A globális input-szabály belső dobozt rajzolt a keresőbe, ezért az
+   ikon és a placeholder elcsúszottnak látszott. A belső mező keret és
+   háttér nélküli, a fókuszt a külső doboz mutatja. */
+.piac-global-search__input{
+  border:none!important;background:transparent!important;
+  box-shadow:none!important;border-radius:0!important;
+  padding-left:0!important;padding-right:0!important;
+}
+.piac-global-search__input:focus,.piac-global-search__input:focus-visible{
+  border:none!important;background:transparent!important;
+  box-shadow:none!important;outline:none!important;
+}
+.piac-global-search svg{flex-shrink:0}
+.piac-search-shell:focus-within{
+  border-color:#7a1f2b!important;
+  box-shadow:0 0 0 3px rgba(122,31,43,.14)!important;
+}

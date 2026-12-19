@@ -280,8 +280,7 @@ export default function HomePageClean() {
               <MapPin className="h-5 w-5 shrink-0" style={{ color: BURGUNDY }} />
               <input value={near} onChange={(e) => setNear(e.target.value)}
                 placeholder="Település" aria-label="Közelben keresek település szerint"
-                className="min-h-[44px] w-full min-w-0 bg-transparent py-2.5 text-[15px] outline-none sm:w-32"
-                style={{ border: 'none', background: 'transparent' }} />
+                className="piac-global-search__input min-h-[44px] w-full min-w-0 py-2.5 text-[15px] leading-6 outline-none sm:w-32" />
             </label>
             <button type="submit" className="min-h-[44px] shrink-0 rounded-full px-6 py-3 font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2"
               style={{ background: BURGUNDY }}>

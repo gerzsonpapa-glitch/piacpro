@@ -1,0 +1,14 @@
+import { readFileSync } from 'node:fs';
+let pass = 0, fail = 0;
+const check = (name, ok) => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'} ${name}`); };
+const box = readFileSync(new URL('../src/components/GlobalSearchBox.tsx', import.meta.url), 'utf8');
+const css = readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
+const page = readFileSync(new URL('../src/pages/SearchPage.tsx', import.meta.url), 'utf8');
+check('kereső címke egységes magasság/igazítás', box.includes('piac-global-search flex min-h-[48px]') && box.includes('items-center'));
+check('belső input külön osztályt kap', box.includes('piac-global-search__input'));
+check('belső input keret/háttér nélküli', /\.piac-global-search__input\{[^}]*border:none!important[^}]*background:transparent!important/.test(css));
+check('belső input fókuszban sem rajzol dobozt', css.includes('.piac-global-search__input:focus') && css.includes('box-shadow:none!important;outline:none!important'));
+check('külső doboz mutatja a fókuszt', css.includes('.piac-search-shell:focus-within'));
+check('keresőoldali külső doboz osztályozott', page.includes('piac-search-shell relative min-w-0 flex-1 glass-input'));
+console.log(`test-search-box: ${pass} PASS, ${fail} FAIL`);
+process.exit(fail ? 1 : 0);
