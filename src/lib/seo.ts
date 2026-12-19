@@ -204,6 +204,11 @@ export const SEO_PAGES = {
     description: 'Használati útmutató: hirdetések, aukciók, állások, vállalkozások, termelők és üzenetek — lépésről lépésre.',
     path: '/hogyan-mukodik',
   },
+  safety: {
+    title: 'Biztonsági tippek',
+    description: 'Csalás elleni tippek a PiacPrón: előreutalás, külső link, kód, személyes átvétel, jelentés, képengedély és önéletrajz.',
+    path: '/biztonsag',
+  },
   ideaWall: {
     title: 'Ötletfal',
     description: 'Mondd el, mit fejlesszünk a PiacPrón – közösségi ötletek és visszajelzések egy helyen.',

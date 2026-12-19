@@ -319,6 +319,12 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
+                <Link to="/biztonsag" onClick={closeGuide}
+                  className="flex min-h-[44px] w-full items-center gap-1.5 rounded-lg text-left text-[#4a4239] hover:text-[#7a1f2b] text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]">
+                  <Shield className="w-3.5 h-3.5" aria-hidden="true" />Biztonsági tippek
+                </Link>
+              </li>
+              <li>
                 <Link to="/otletfal" onClick={closeGuide}
                   className="flex min-h-[44px] w-full items-center gap-1.5 rounded-lg text-left text-[#4a4239] hover:text-[#7a1f2b] text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]">
                   <Lightbulb className="w-3.5 h-3.5" aria-hidden="true" />Ötletfal

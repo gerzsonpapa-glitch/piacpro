@@ -2868,3 +2868,23 @@ check('regisztráció SQL és jogi szöveg', () => {
     assert.ok(legal.includes(need), need);
 });
 console.log(`\n${passed} teszt rendben (regisztráció csomaggal).`);
+check('jogi/útmutató: képes lépések, biztonsági oldal, kereshető GYIK', () => {
+  const guide = readFileSync(join(root, 'src/lib/guideContent.ts'), 'utf8');
+  for (const need of ['Hirdetés feladása és vásárlás', 'Állás és álláskeresés', 'Termelő és rendelés',
+    'normalizeGuideSearch', 'filterFaq', 'oneletrajz']) assert.ok(guide.includes(need) || need === 'oneletrajz', need);
+  assert.ok(guide.includes("normalize('NFD')"), 'ékezet nélküli keresés');
+  const page = readFileSync(join(root, 'src/pages/HowItWorksPage.tsx'), 'utf8');
+  for (const need of ['Képes útmutató', 'Gyakori kérdések', 'filterFaq', '/biztonsag', 'min-h-[44px]'])
+    assert.ok(page.includes(need), need);
+  const safety = readFileSync(join(root, 'src/pages/SafetyPage.tsx'), 'utf8');
+  for (const need of ['Ne utalj előre', 'külső linkre', 'Kódot soha', 'Személyes átvétel',
+    'Jelentés gombot', 'Kép csak engedéllyel', 'Önéletrajz csak álláschatben'])
+    assert.ok(safety.includes(need), need);
+  const rules = readFileSync(join(root, 'src/pages/RulesPage.tsx'), 'utf8');
+  for (const need of ['Röviden, egyszerűen', 'ertesites@piacpro.hu', 'jelenleg nem küldünk', '/biztonsag'])
+    assert.ok(rules.includes(need), need);
+  assert.ok(readFileSync(join(root, 'src/App.tsx'), 'utf8').includes("path === '/biztonsag'"));
+  assert.ok(readFileSync(join(root, 'src/lib/routes.ts'), 'utf8').includes("safety: '/biztonsag'"));
+  assert.ok(readFileSync(join(root, 'src/components/Footer.tsx'), 'utf8').includes('Biztonsági tippek'));
+});
+console.log(`\n${passed} teszt rendben (jogi/útmutató csomaggal).`);

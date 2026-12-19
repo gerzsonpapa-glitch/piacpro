@@ -256,6 +256,32 @@ export default function RulesPage() {
         </div>
       </div>
 
+      <section aria-labelledby="plain-summary" className="glass-bubble rounded-3xl p-6">
+        <h2 id="plain-summary" className="font-semibold text-zinc-200 mb-3 flex items-center gap-2">
+          <Info className="w-4 h-4 text-[#7a1f2b]" aria-hidden="true" /> Röviden, egyszerűen
+        </h2>
+        <ul className="space-y-2 text-sm text-zinc-400 leading-relaxed">
+          {(isPrivacy ? [
+            'Adataidat nem adjuk el, reklámra nem használjuk.',
+            'Google belépésnél a jelszavadat sosem látjuk; csak nevet, e-mailt és profilképet kapunk, ha engedélyezed.',
+            'Regisztrációs és jelszó levelet a Resend küld ertesites@piacpro.hu feladóval.',
+            'Értesítési e-mailt és push üzenetet jelenleg nem küldünk; bekapcsoláskor külön hozzájárulás kell.',
+            'Adataidat a Profil oldalon letöltheted, fiókodat törölheted.',
+          ] : [
+            'Csak valódi hirdetést tegyél fel, pontos leírással és saját fotóval.',
+            'A PiacPrón nincs online fizetés: átvétel és fizetés személyesen, egymás között.',
+            'Ismeretlennek ne utalj előre, kódot és jelszót senkinek ne adj meg.',
+            'Kép chatben csak engedéllyel, önéletrajz csak állásos beszélgetésben küldhető.',
+            'Gyanús tartalmat jelents a Jelentés gombbal; ember dönt, nem automatikus törlés.',
+          ]).map((line) => <li key={line} className="flex gap-2"><CheckCircle className="w-4 h-4 text-[#7a1f2b] shrink-0 mt-0.5" aria-hidden="true" /><span>{line}</span></li>)}
+        </ul>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Link to="/biztonsag" className="px-4 py-2 glass-pill text-sm font-medium rounded-xl">Biztonsági tippek</Link>
+          <Link to="/hogyan-mukodik" className="px-4 py-2 glass-pill text-sm font-medium rounded-xl">Képes útmutató és GYIK</Link>
+        </div>
+        <p className="mt-3 text-xs text-zinc-500">Ez rövid összefoglaló, a részletes szabályok és adatkezelési pontok alatta olvashatók.</p>
+      </section>
+
       {!isPrivacy && (<>
       {/* Platform modules quick overview */}
       <div className="glass-bubble rounded-3xl p-6 space-y-4">

@@ -13,6 +13,7 @@ export const APP_ROUTES = {
   resetPassword: '/reset-password',
   onboarding: '/onboarding',
   howItWorks: '/hogyan-mukodik',
+  safety: '/biztonsag',
   businessHub: '/uzleti',
   createListing: '/create',
   createAuction: '/create-auction',

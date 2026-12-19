@@ -39,6 +39,7 @@ const BusinessProfilePage = lazyWithRetry(() => import('./pages/BusinessProfileP
 const BusinessSetupPage = lazyWithRetry(() => import('./pages/BusinessSetupPage'));
 const BusinessHubPage = lazyWithRetry(() => import('./pages/BusinessHubPage'));
 const HowItWorksPage = lazyWithRetry(() => import('./pages/HowItWorksPage'));
+const SafetyPage = lazyWithRetry(() => import('./pages/SafetyPage'));
 const OnboardingPage = lazyWithRetry(() => import('./pages/OnboardingPage'));
 const ResetPasswordPage = lazyWithRetry(() => import('./pages/ResetPasswordPage'));
 
@@ -143,6 +144,7 @@ function App() {
     else if (path === '/reset-password') page = <ResetPasswordPage />;
     else if (path === '/onboarding') page = <OnboardingPage />;
     else if (path === '/hogyan-mukodik') page = <HowItWorksPage />;
+    else if (path === '/biztonsag') page = <SafetyPage />;
     else if (path === '/uzleti') page = <BusinessHubPage />;
     else if (path === '/create') page = <CreateListingPage />;
     else if (path === '/create-auction') page = <CreateAuctionPage />;
