@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase';
 import { Mail, Lock, Eye, EyeOff, ArrowLeft, CheckCircle } from 'lucide-react';
 import PiacLogo from '../components/PiacLogo';
 import { translateMessage } from '../lib/hu';
+import { logAuthFailure } from '../lib/authFailureLog';
 
 type View = 'login' | 'forgot' | 'forgot-sent';
 
@@ -50,7 +51,7 @@ export default function LoginPage() {
     e.preventDefault();
     if (loading || cooldown > 0) return;
     setError('');
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(resetEmail.trim())) { setError('Adj meg érvényes e-mail-címet.'); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(resetEmail.trim())) { void logAuthFailure({ action: 'password_reset', email: resetEmail, reason: 'invalid_email' }); setError('Adj meg érvényes e-mail-címet.'); return; }
     setLoading(true);
     let error: { message: string; code?: string } | null = null;
     try {
@@ -58,6 +59,7 @@ export default function LoginPage() {
         redirectTo: `${window.location.origin}/reset-password`,
       }));
     } catch {
+      void logAuthFailure({ action: 'password_reset', email: resetEmail, reason: 'network' });
       setLoading(false);
       setError('A visszaállítási link küldése most nem sikerült. Ellenőrizd a kapcsolatot, és próbáld újra.');
       return;
@@ -66,6 +68,9 @@ export default function LoginPage() {
     // Rate-limitnél pontos visszajelzés + cooldown; más hibánál nem áruljuk
     // el, létezik-e fiók a címhez (fiók-felderítés ellen), ezért ugyanaz a
     // „ha van fiók, küldtük” képernyő jelenik meg.
+    if (error) {
+      void logAuthFailure({ action: 'password_reset', email: resetEmail, errorCode: (error as { code?: string }).code || null, errorMessage: error.message });
+    }
     if (error && /rate|too many|429|60 seconds/i.test(`${(error as { code?: string }).code || ''} ${error.message}`)) {
       setCooldown(60);
       setError(translateMessage(error.message));

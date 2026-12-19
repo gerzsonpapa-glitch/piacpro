@@ -2448,3 +2448,24 @@ check('típusonkénti mezők: eseménynél nincs állapot/alku/szállítás/kate
   const jobs = readFileSync(join(root, 'src/pages/JobsPage.tsx'), 'utf8');
   assert.ok(!jobs.includes('Állapot') && !jobs.includes('Szállítási módok') && !jobs.includes('Alkuképes'), 'állásnál nincs termékmező');
 });
+
+const authLog = await loadTs('src/lib/authFailureLog.ts');
+check('sikertelen regisztráció napló: maszkolás és ok besorolás', () => {
+  assert.equal(authLog.maskEmail('GerzsonPapa@Gmail.com'), 'g***@gmail.com');
+  assert.equal(authLog.maskEmail('rossz'), '***');
+  assert.equal(authLog.classifyAuthError('over_email_send_rate_limit'), 'email_rate_limit');
+  assert.equal(authLog.classifyAuthError('Email rate limit exceeded'), 'email_rate_limit');
+  assert.equal(authLog.classifyAuthError('For security purposes, you can only request this once every 60 seconds'), 'request_rate_limit');
+  assert.equal(authLog.classifyAuthError('user_already_exists'), 'email_exists');
+  assert.equal(authLog.classifyAuthError('weak_password'), 'weak_password');
+  const lib = readFileSync(join(root, 'src/lib/authFailureLog.ts'), 'utf8');
+  assert.ok(!lib.includes('password,'), 'jelszó nem megy naplóba');
+  const mig = readFileSync(join(root, 'supabase/migrations/20261219130000_auth_failure_log.sql'), 'utf8');
+  assert.ok(mig.includes('auth_failure_log_admin_read') && mig.includes('public.is_admin()'), 'csak admin olvas');
+  assert.ok(mig.includes('log_auth_failure'), 'írás RPC-n keresztül');
+  const admin = readFileSync(join(root, 'src/pages/AdminPage.tsx'), 'utf8');
+  assert.ok(admin.includes('Regisztrációs hibák') && admin.includes('sikertelen regisztráció ma'), 'admin fül és gyors státusz');
+  const hu = readFileSync(join(root, 'src/lib/hu.ts'), 'utf8');
+  assert.ok(hu.includes('e-mail küldési keret átmenetileg betelt'), 'órás keret külön üzenet');
+});
+console.log(`\n${passed} teszt rendben (auth naplóval).`);

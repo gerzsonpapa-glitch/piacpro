@@ -3,6 +3,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useRouter } from '../lib/router';
 import { Mail, Lock, User, Eye, EyeOff, CheckCircle } from 'lucide-react';
 import PiacLogo from '../components/PiacLogo';
+import { logAuthFailure, type AuthFailureReason } from '../lib/authFailureLog';
 
 export default function RegisterPage() {
   const { signUp, user, loading: authLoading } = useAuth();
@@ -25,13 +26,17 @@ export default function RegisterPage() {
     e.preventDefault();
     setError('');
     if (loading || cooldown > 0) return;
-    if (!acceptedTerms) { setError('A regisztrációhoz el kell fogadnod a Felhasználási szabályzatot, és tudomásul kell venned az Adatvédelmi tájékoztatót.'); return; }
-    if (!ageConfirmed) { setError('A regisztrációhoz külön ki kell jelentened, hogy elmúltál 18 éves. 18 év alatt a PiacPro nem használható.'); return; }
-    if (fullName.trim().length < 2) { setError('Add meg a teljes neved.'); return; }
-    if (!/^[a-zA-Z0-9_.-]{3,30}$/.test(username.trim())) { setError('A felhasználónév 3–30 karakter lehet: betű, szám, pont, kötőjel vagy aláhúzás.'); return; }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { setError('Adj meg érvényes e-mail-címet.'); return; }
+    const failValidation = (reason: AuthFailureReason, message: string) => {
+      void logAuthFailure({ action: 'register', email, reason });
+      setError(message);
+    };
+    if (!acceptedTerms) { failValidation('validation_terms', 'A regisztrációhoz el kell fogadnod a Felhasználási szabályzatot, és tudomásul kell venned az Adatvédelmi tájékoztatót.'); return; }
+    if (!ageConfirmed) { failValidation('validation_age', 'A regisztrációhoz külön ki kell jelentened, hogy elmúltál 18 éves. 18 év alatt a PiacPro nem használható.'); return; }
+    if (fullName.trim().length < 2) { failValidation('validation_name', 'Add meg a teljes neved.'); return; }
+    if (!/^[a-zA-Z0-9_.-]{3,30}$/.test(username.trim())) { failValidation('validation_username', 'A felhasználónév 3–30 karakter lehet: betű, szám, pont, kötőjel vagy aláhúzás.'); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { failValidation('invalid_email', 'Adj meg érvényes e-mail-címet.'); return; }
     if (password.length < 10) {
-      setError('A jelszónak legalább 10 karakter hosszúnak kell lennie.');
+      failValidation('validation_password', 'A jelszónak legalább 10 karakter hosszúnak kell lennie.');
       return;
     }
     setLoading(true);
@@ -39,13 +44,14 @@ export default function RegisterPage() {
     try {
       result = await signUp(email.trim().toLowerCase(), password, username.trim(), fullName.trim());
     } catch {
+      void logAuthFailure({ action: 'register', email, reason: 'network' });
       setError('A regisztráció most nem sikerült. Ellenőrizd a kapcsolatot, és próbáld újra.');
       setLoading(false);
       return;
     }
     const { error, needsConfirmation } = result;
     if (error) {
-      if (/túl sok|rate|429/i.test(error)) { setCooldown(60); setError('Túl sok regisztrációs kísérlet. Várj 60 másodpercet, majd próbáld újra egyszer.'); } else setError(error);
+      if (/e-mail küldési keret/i.test(error)) { setError(error); } else if (/túl sok|60 másodperc|rate|429/i.test(error)) { setCooldown(60); setError(error); } else setError(error);
       setLoading(false);
     } else if (needsConfirmation) {
       setConfirming(true);

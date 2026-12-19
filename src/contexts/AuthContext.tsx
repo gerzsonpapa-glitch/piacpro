@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState, useCallback, type ReactNode } from 'react';
 import { supabase } from '../lib/supabase';
 import { translateMessage } from '../lib/hu';
+import { logAuthFailure } from '../lib/authFailureLog';
 import { runResilient, withTimeout, CORE_PROFILE_COLUMNS } from '../lib/resilientQuery';
 import { PUBLIC_PROFILE_COLUMNS } from '../lib/profileColumns';
 import type { Profile } from '../lib/types';
@@ -268,6 +269,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
     });
     const alreadyRegistered = !error && !!data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0;
+    if (error || alreadyRegistered) {
+      void logAuthFailure({
+        action: 'register',
+        email,
+        reason: alreadyRegistered ? 'email_exists' : undefined,
+        errorCode: (error as { code?: string } | null)?.code || null,
+        errorMessage: error?.message || null,
+      });
+    }
     const needsConfirmation = !error && !data.session && !alreadyRegistered;
     return { error: alreadyRegistered ? 'Ezzel az e-mail-címmel már van fiók. Jelentkezz be, vagy kérj jelszó-visszaállítást.' : error ? translateMessage((error as { code?: string }).code || error.message) : null, needsConfirmation };
   }

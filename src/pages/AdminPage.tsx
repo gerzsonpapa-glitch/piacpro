@@ -24,10 +24,11 @@ import { runResilient, MINIMAL_JOB_COLUMNS } from '../lib/resilientQuery';
 import { jobColumns, seekerColumns } from '../lib/publicColumns';
 import DeveloperStudioTab from './DeveloperStudioTab';
 import { assessListingRisk } from '../lib/listingRisk';
+import { AUTH_FAILURE_ACTION_LABELS, AUTH_FAILURE_REASON_LABELS, type AuthFailureAction, type AuthFailureReason } from '../lib/authFailureLog';
 
-type Tab = 'stats' | 'users' | 'listings' | 'auctions' | 'jobs' | 'seekers' | 'reports' | 'scam' | 'producers' | 'businesses' | 'moderation' | 'bugreports' | 'feedback' | 'developer';
+type Tab = 'stats' | 'authfailures' | 'users' | 'listings' | 'auctions' | 'jobs' | 'seekers' | 'reports' | 'scam' | 'producers' | 'businesses' | 'moderation' | 'bugreports' | 'feedback' | 'developer';
 
-const VALID_TABS: Tab[] = ['stats', 'users', 'listings', 'auctions', 'jobs', 'seekers', 'reports', 'scam', 'producers', 'businesses', 'moderation', 'bugreports', 'feedback', 'developer'];
+const VALID_TABS: Tab[] = ['stats', 'authfailures', 'users', 'listings', 'auctions', 'jobs', 'seekers', 'reports', 'scam', 'producers', 'businesses', 'moderation', 'bugreports', 'feedback', 'developer'];
 
 const DEFAULT_SCAM_KEYWORDS = [
   'előre utalás', 'előre fizet', 'előre pénz', 'crypto only', 'bitcoin only',
@@ -406,6 +407,8 @@ export default function AdminPage() {
   const [bugReports, setBugReports] = useState<BugReport[]>([]);
   const [feedbackItems, setFeedbackItems] = useState<FeedbackAdmin[]>([]);
   const [feedbackError, setFeedbackError] = useState('');
+  const [authFailures, setAuthFailures] = useState<{ id: string; created_at: string; action: AuthFailureAction; reason: AuthFailureReason; error_code: string | null; email_masked: string }[]>([]);
+  const [authLogMissing, setAuthLogMissing] = useState(false);
   const [loadError, setLoadError] = useState('');
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -466,7 +469,7 @@ export default function AdminPage() {
         ['aukciók', loadAuctions], ['állások', loadJobs], ['munkakeresők', loadSeekers],
         ['bejelentések', loadReports], ['termelői kérelmek', loadProducerApps], ['termelők', loadProducers],
         ['vállalkozások', loadBusinesses], ['vállalkozói kérelmek', loadBusinessApps],
-        ['moderálás', loadPendingModeration], ['hibajelentések', loadBugReports], ['visszajelzések', loadFeedback],
+        ['moderálás', loadPendingModeration], ['hibajelentések', loadBugReports], ['visszajelzések', loadFeedback], ['regisztrációs hibák', loadAuthFailures],
       ] : [
         ['bejelentések', loadReports], ['moderálás', loadPendingModeration], ['hibajelentések', loadBugReports],
       ];
@@ -763,6 +766,19 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
       'id,title,status,created_at');
     setBugReports((data ?? []) as unknown as BugReport[]);
     return Boolean(error);
+  }
+
+  async function loadAuthFailures() {
+    const { data, error } = await supabase.from('auth_failure_log')
+      .select('id,created_at,action,reason,error_code,email_masked')
+      .order('created_at', { ascending: false }).limit(200);
+    if (error) {
+      // SQL még nincs élesítve: ne törje az admint, a fülön jelezzük.
+      setAuthLogMissing(true); setAuthFailures([]); return false;
+    }
+    setAuthLogMissing(false);
+    setAuthFailures((data ?? []) as typeof authFailures);
+    return false;
   }
 
   async function loadFeedback() {
@@ -1171,8 +1187,12 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
     (a) => a.status === 'approved' && !producerProfileUserIds.has(a.user_id),
   );
 
+  const authFailuresToday = authFailures.filter((f) => new Date(f.created_at).toDateString() === new Date().toDateString()).length;
+  const authFailuresWeek = authFailures.filter((f) => Date.now() - new Date(f.created_at).getTime() < 7 * 24 * 3600 * 1000).length;
+
   const tabs: { id: Tab; label: string; icon: React.ElementType; badge?: number }[] = [
     { id: 'stats', label: 'Áttekintés', icon: BarChart3 },
+    { id: 'authfailures', label: 'Regisztrációs hibák', icon: AlertTriangle, badge: authFailuresToday || undefined },
     { id: 'users', label: 'Felhasználók', icon: Users, badge: users.filter((u) => u.is_banned).length || undefined },
     { id: 'listings', label: 'Hirdetések', icon: LayoutGrid },
     { id: 'auctions', label: 'Aukciók', icon: Gavel },
@@ -1262,13 +1282,19 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
               <Briefcase className="w-3.5 h-3.5" />{pendingJobs.length + pendingSeekers.length} állás ellenőrzésre vár
             </button>
           )}
+          {authFailuresToday > 0 && (
+            <button aria-label={`Sikertelen regisztráció ma: ${authFailuresToday}`} onClick={() => { setTab('authfailures'); setSearch(''); }}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/15 transition-colors">
+              <AlertTriangle className="w-3.5 h-3.5" />{authFailuresToday} sikertelen regisztráció ma
+            </button>
+          )}
           {bugReports.length > 0 && (
             <button aria-label={`Hibajelentések: ${bugReports.length}`} onClick={() => { setTab('bugreports'); setSearch(''); }}
               className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/15 transition-colors">
               <Bug className="w-3.5 h-3.5" />{bugReports.length} hiba
             </button>
           )}
-          {pendingReports.length === 0 && pendingListings.length === 0 && pendingProducerApps.length === 0 && pendingBusinessApps.length === 0 && pendingJobs.length === 0 && pendingSeekers.length === 0 && bugReports.length === 0 && (
+          {pendingReports.length === 0 && pendingListings.length === 0 && pendingProducerApps.length === 0 && pendingBusinessApps.length === 0 && pendingJobs.length === 0 && pendingSeekers.length === 0 && bugReports.length === 0 && authFailuresToday === 0 && (
             <span className="text-xs font-semibold text-[#6b5f52]">Minden rendben, nincs függő teendő.</span>
           )}
         </div>
@@ -1329,6 +1355,54 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
         </div>
       ) : (
         <>
+          {tab === 'authfailures' && (
+            <div className="space-y-5">
+              <div>
+                <SectionTitle>Sikertelen regisztráció és jelszó-visszaállítás</SectionTitle>
+                <p className="text-xs text-[#6b5f52]">Jelszó soha nem kerül naplóba, e-mail csak maszkolva látszik. A lista a legfrissebb 200 próbálkozást mutatja.</p>
+              </div>
+              {authLogMissing ? (
+                <div role="alert" className="rounded-2xl border border-[#7a1f2b]/40 bg-[#fffdf8] p-4 text-sm text-[#7a1f2b]">
+                  A napló tábla még nincs élesítve a Supabase-ben. Futtatni kell a 20261219130000_auth_failure_log.sql migrációt, utána itt látszik minden sikertelen próbálkozás oka.
+                </div>
+              ) : (
+                <>
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                    <StatCard icon={AlertTriangle} label="Ma sikertelen" value={authFailuresToday} color="text-[#7a1f2b]" />
+                    <StatCard icon={AlertTriangle} label="Utolsó 7 nap" value={authFailuresWeek} color="text-[#7a1f2b]" />
+                    <StatCard icon={Users} label="Regisztráció hiba (200-as listában)" value={authFailures.filter((f) => f.action === 'register').length} />
+                    <StatCard icon={RefreshCw} label="Jelszó-visszaállítás hiba" value={authFailures.filter((f) => f.action === 'password_reset').length} />
+                  </div>
+                  <div className="glass rounded-2xl p-5">
+                    <SectionTitle>Okonként (utolsó 7 nap)</SectionTitle>
+                    {authFailuresWeek === 0 ? <p className="text-sm text-[#6b5f52]">Nincs sikertelen próbálkozás az utolsó 7 napban.</p> : (
+                      <ul className="space-y-1.5 text-sm">
+                        {Object.entries(authFailures.filter((f) => Date.now() - new Date(f.created_at).getTime() < 7 * 24 * 3600 * 1000).reduce<Record<string, number>>((acc, f) => { acc[f.reason] = (acc[f.reason] ?? 0) + 1; return acc; }, {}))
+                          .sort((a, b) => b[1] - a[1])
+                          .map(([reason, count]) => (
+                            <li key={reason} className="flex justify-between gap-3"><span>{AUTH_FAILURE_REASON_LABELS[reason as AuthFailureReason] ?? reason}</span><strong>{count}</strong></li>
+                          ))}
+                      </ul>
+                    )}
+                  </div>
+                  <div className="glass rounded-2xl p-5">
+                    <SectionTitle>Legutóbbi próbálkozások</SectionTitle>
+                    {authFailures.length === 0 ? <p className="text-sm text-[#6b5f52]">Még nincs naplózott sikertelen próbálkozás.</p> : (
+                      <ul className="divide-y divide-[#e3d5bd]">
+                        {authFailures.map((f) => (
+                          <li key={f.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm">
+                            <span><strong>{AUTH_FAILURE_ACTION_LABELS[f.action] ?? f.action}</strong> · {AUTH_FAILURE_REASON_LABELS[f.reason] ?? f.reason}{f.error_code ? ` (${f.error_code})` : ''}</span>
+                            <span className="text-xs text-[#6b5f52]">{f.email_masked} · {new Date(f.created_at).toLocaleString('hu-HU')}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+
           {/* ── STATS TAB ─────────────────────────────────────────────────── */}
           {tab === 'stats' && (
             <div className="space-y-6">

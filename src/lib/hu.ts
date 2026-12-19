@@ -8,7 +8,7 @@ const AUTH_ERRORS: Record<string, string> = {
   'Password should be at least 6 characters': 'A jelszónak legalább 10 karakter hosszúnak kell lennie',
   'Unable to validate email address: invalid format': 'Érvénytelen e-mail cím formátum',
   'User not found': 'Nem található felhasználó ezzel az e-mail címmel',
-  'Email rate limit exceeded': 'Túl sok kérés. Próbáld újra később.',
+  'Email rate limit exceeded': 'Az e-mail küldési keret átmenetileg betelt, ezért most nem tudunk megerősítő levelet küldeni. Próbáld újra később.',
   'For security purposes, you can only request this once every 60 seconds':
     'Biztonsági okokból csak 60 másodpercenként kérhető újra.',
 };
@@ -20,7 +20,9 @@ const PARTIAL_PATTERNS: [RegExp, string][] = [
   [/username.*(taken|exists|duplicate)|duplicate.*username/i, 'Ez a felhasználónév már foglalt. Válassz másikat.'],
   [/password.*(at least|too short|weak)|weak_password/i, 'A jelszó túl rövid vagy túl gyenge. Legalább 10 karakter legyen, betűkkel és számokkal.'],
   [/same password|new password should be different/i, 'Az új jelszó nem egyezhet a régivel. Válassz másikat.'],
-  [/over_email_send_rate_limit|email rate limit|rate limit|too many requests|429/i, 'Túl sok kísérlet rövid idő alatt. Várj legalább 60 másodpercet, majd próbáld újra egyszer.'],
+  [/over_email_send_rate_limit|email rate limit/i, 'Az e-mail küldési keret átmenetileg betelt, ezért most nem tudunk megerősítő levelet küldeni. Ez nem 60 másodperces korlát: próbáld újra később.'],
+  [/only request this once every 60|60 seconds/i, 'Biztonsági okokból csak 60 másodpercenként kérhető újra. Várj egy percet, majd próbáld újra egyszer.'],
+  [/over_request_rate_limit|rate limit|too many requests|429/i, 'Túl sok kísérlet rövid idő alatt. Várj legalább 60 másodpercet, majd próbáld újra egyszer.'],
   [/captcha/i, 'A biztonsági ellenőrzés nem sikerült. Frissítsd az oldalt, és próbáld újra.'],
   [/signups? (are )?disabled|signup_disabled/i, 'A regisztráció átmenetileg szünetel. Próbáld újra később.'],
   [/user.*banned|banned/i, 'Ez a fiók le van tiltva. Ha szerinted tévedés, vedd fel a kapcsolatot az üzemeltetővel.'],
