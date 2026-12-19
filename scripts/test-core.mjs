@@ -2323,7 +2323,7 @@ check('állás: siker látszat, értékelés csak jelentkezőnek', () => {
   assert.equal(jobApps.jobSuccessLabel({ successful_applicants_count: 0 }), null);
   assert.equal(jobApps.jobSuccessLabel({ successful_applicants_count: 1 }), '1 embernek már sikerült');
   assert.equal(jobApps.jobSuccessLabel({ successful_applicants_count: 3 }), '3 embernek már sikerült');
-  assert.equal(jobApps.jobRatingLabel({ job_rating_avg: 4.5, job_rating_count: 2 }), '4,5 (2 értékelés)');
+  assert.equal(jobApps.jobRatingLabel({ job_rating_avg: 4.5, job_rating_count: 2 }), '4,5 (2 elfogadott értékelés)');
   assert.equal(jobApps.jobRatingLabel({ job_rating_avg: 0, job_rating_count: 0 }), null);
   assert.equal(jobApps.canReviewJob('accepted', false), true);
   assert.equal(jobApps.canReviewJob('applied', false), true);
@@ -2340,6 +2340,29 @@ check('állás: siker látszat, értékelés csak jelentkezőnek', () => {
   assert.ok(page.includes("from('job_applications')") && page.includes("from('job_reviews')"), 'jelentkezés+értékelés bekötve');
 });
 
+
+check('állás tökéletesítés: műszak, állapot, csalásszűrő, lejárat, elfogadott átlag', () => {
+  assert.equal(jobApps.jobShiftLabel('ketto'), 'Két műszak');
+  assert.equal(jobApps.jobShiftLabel(''), null);
+  assert.equal(jobApps.JOB_APPLICATION_STATUS_LABEL.viewed, 'A munkaadó megnézte');
+  assert.equal(jobApps.JOB_APPLICATION_STATUS_LABEL.replied, 'A munkaadó válaszolt');
+  assert.equal(jobApps.reviewCountsInAverage('accepted'), true);
+  assert.equal(jobApps.reviewCountsInAverage('rejected'), false);
+  assert.ok(jobApps.suspiciousJobReasons('Regisztrációs díjat kérünk, előre fizess').length >= 2, 'csaló minta felismerve');
+  assert.equal(jobApps.suspiciousJobReasons('Raktáros állás Kesztölcön, két műszak').length, 0);
+  assert.equal(jobApps.jobExpiryLabel(null), 'Nincs lejárati idő');
+  assert.ok(jobApps.jobExpiryLabel(new Date(Date.now() - 86400000).toISOString()).includes('Lejárt'));
+  const page = readFileSync(join(root, 'src/pages/JobsPage.tsx'), 'utf8');
+  assert.ok(page.includes('bizalmat épít, és több jelentkezőt hozhat'), 'bér ajánlott, nem kötelező szöveg');
+  assert.ok(page.includes('Ellenőrzött munkaadó') && page.includes('ne utalj'), 'jelvény + előrefizetés figyelmeztetés');
+  assert.ok(page.includes('Frissítem (+30 nap)') && page.includes('Minimum bér'), 'frissítés + bérszűrő');
+  assert.ok(page.includes('Diáknak is jó') && page.includes('Nyugdíjasnak is jó'), 'diák/nyugdíjas szűrő és jelölés');
+  const sql = readFileSync(join(root, 'supabase/migrations/20261219160000_job_perfection.sql'), 'utf8');
+  assert.ok(sql.includes("a.status = 'accepted'"), 'átlag csak elfogadott jelentkezőtől');
+  assert.ok(sql.includes('guard_suspicious_job') && sql.includes('job_risk_flags'), 'csaló állás függő + jelzés');
+  assert.ok(sql.includes('enqueue_notification_both'), 'értesítési outbox esemény');
+  assert.ok(sql.includes("'viewed','replied','accepted','rejected'"), 'állapot átmenetek');
+});
 
 check('munka kategóriák teljesek, egy forrásból mindenhol', () => {
   const utils = readFileSync(join(root, 'src/lib/utils.ts'), 'utf8');

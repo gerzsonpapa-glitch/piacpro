@@ -4,13 +4,14 @@ import { useAuth } from '../contexts/AuthContext';
 import { useNotification } from '../contexts/NotificationContext';
 import { useRouter } from '../lib/router';
 import type { Job, JobSeekerAd, JobApplication, JobReview } from '../lib/types';
-import { jobSuccessLabel, jobRatingLabel, canReviewJob, JOB_APPLICATION_STATUS_LABEL } from '../lib/jobApplications';
+import { jobSuccessLabel, jobRatingLabel, canReviewJob, JOB_APPLICATION_STATUS_LABEL, JOB_SHIFT_OPTIONS, jobShiftLabel, suspiciousJobReasons, jobExpiryLabel, jobExpiryFromNow } from '../lib/jobApplications';
+import { SETTLEMENTS, findSettlement, distanceKm } from '../lib/settlements';
 import { formatRelativeTime, HUNGARIAN_COUNTIES, JOB_CATEGORIES, JOB_CATEGORY_GROUPS } from '../lib/utils';
 import {
   Briefcase, MapPin, Search, PlusCircle, Building2, Clock,
   Wifi, ChevronRight, SlidersHorizontal, X, Banknote, Pencil,
   Trash2, Camera, Save, Phone, Mail, ArrowLeft, CheckCircle, AlertCircle,
-  UserSearch, Send, User, GraduationCap, MessageCircle, Lock, Sparkles, TrendingUp, Flag, Star, Users
+  UserSearch, Send, User, GraduationCap, MessageCircle, Lock, Sparkles, TrendingUp, Flag, Star, Users, BadgeCheck, ShieldAlert, RefreshCw
 } from 'lucide-react';
 import { useSEO, SEO_PAGES } from '../lib/seo';
 import { openConversationWithMessage } from '../lib/conversations';
@@ -45,12 +46,16 @@ const JOB_TYPES: Record<string, { label: string; color: string }> = {
   reszmunka:  { label: 'Részmunkaidő',         color: 'text-[#7a1f2b] bg-[#7a1f2b]/10 border-[#7a1f2b]/20' },
   szabaduszo: { label: 'Szabadúszó',        color: 'text-amber-400 bg-amber-500/10 border-amber-500/20' },
   gyakorlat:  { label: 'Szakmai gyakorlat', color: 'text-[#7a1f2b] bg-[#7a1f2b]/10 border-[#7a1f2b]/20' },
+  diak:       { label: 'Diákmunka',         color: 'text-[#7a1f2b] bg-[#7a1f2b]/10 border-[#7a1f2b]/20' },
+  nyugdijas:  { label: 'Nyugdíjas munka',   color: 'text-[#7a1f2b] bg-[#7a1f2b]/10 border-[#7a1f2b]/20' },
 };
 const JOB_TYPE_LIST = [
   { value: 'teljes', label: 'Teljes munkaidő' },
   { value: 'reszmunka', label: 'Részmunkaidő' },
   { value: 'szabaduszo', label: 'Szabadúszó' },
   { value: 'gyakorlat', label: 'Szakmai gyakorlat' },
+  { value: 'diak', label: 'Diákmunka' },
+  { value: 'nyugdijas', label: 'Nyugdíjas munka' },
 ];
 
 const EXPERIENCE_LIST = [
@@ -71,6 +76,52 @@ function formatSalary(min: number | null, max: number | null, currency: string) 
   if (lo && hi) return `${fmt(lo)} – ${fmt(hi)}`;
   if (lo) return `${fmt(lo)}+`;
   return `legfeljebb ${fmt(hi!)}`;
+}
+
+function jobDistanceKm(location: string, centerName: string): number | null {
+  if (!location || !centerName) return null;
+  const center = findSettlement(centerName);
+  const city = location.split(',')[0]?.trim() || '';
+  const target = findSettlement(city);
+  if (!center || !target) return null;
+  const km = distanceKm(center, target);
+  return Number.isFinite(km) ? Math.round(km) : null;
+}
+
+function VerifiedMark({ verified }: { verified?: boolean | null }) {
+  if (!verified) return null;
+  return (
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border text-[10px] font-semibold text-emerald-700 bg-emerald-50 border-emerald-200">
+      <BadgeCheck className="w-3 h-3" />Ellenőrzött munkaadó
+    </span>
+  );
+}
+
+function JobMetaBadges({ shift, workHours, student, retired }: {
+  shift?: string | null; workHours?: string | null;
+  student?: boolean | null; retired?: boolean | null;
+}) {
+  const shiftLabel = jobShiftLabel(shift);
+  if (!shiftLabel && !workHours && !student && !retired) return null;
+  return (
+    <>
+      {shiftLabel && <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-medium text-zinc-500 glass-pill"><Clock className="w-3 h-3" />{shiftLabel}</span>}
+      {workHours && <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-medium text-zinc-500 glass-pill">{workHours}</span>}
+      {student && <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-medium text-zinc-500 glass-pill">Diáknak is jó</span>}
+      {retired && <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-medium text-zinc-500 glass-pill">Nyugdíjasnak is jó</span>}
+    </>
+  );
+}
+
+function SuspiciousJobWarning({ text }: { text: string }) {
+  const reasons = suspiciousJobReasons(text);
+  return (
+    <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 space-y-1">
+      <p className="font-semibold flex items-center gap-2"><ShieldAlert className="w-4 h-4" />Biztonság</p>
+      <p>Valódi munkaadó nem kér előrefizetést, regisztrációs díjat vagy kauciót a munkáért. Ilyet kérnek, ne utalj, jelentsd a hirdetést.</p>
+      {reasons.length > 0 && <p className="font-medium">Figyelem: ez a hirdetés {reasons.join(', ')}. Légy óvatos, és jelentsd, ha gyanús.</p>}
+    </div>
+  );
 }
 
 function CompanyLogo({ src, name, size = 'md' }: { src?: string | null; name: string; size?: 'sm' | 'md' | 'lg' }) {
@@ -342,7 +393,7 @@ function JobApplicationsPanel({ job }: { job: Job }) {
     const [appsRes, reviewsRes] = await Promise.allSettled([
       user
         ? supabase.from('job_applications')
-            .select('id,job_id,applicant_id,employer_id,message,status,created_at,updated_at, applicant:profiles(id,username,full_name,avatar_url)')
+            .select('id,job_id,applicant_id,employer_id,message,status,created_at,updated_at, applicant:profiles(id,username,full_name,avatar_url,verified)')
             .eq('job_id', job.id).order('created_at', { ascending: false }).limit(50)
         : Promise.resolve({ data: [], error: null }),
       supabase.from('job_reviews')
@@ -362,17 +413,32 @@ function JobApplicationsPanel({ job }: { job: Job }) {
 
   useEffect(() => { void load(); }, [load]);
 
-  async function decide(app: JobApplication, status: 'accepted' | 'rejected') {
+  // Munkaadó megnyitotta a jelentkezőket: 'applied' -> 'viewed', így a
+  // jelentkező látja, hogy megnézték. SQL előtt csendben kimarad.
+  useEffect(() => {
+    if (!isOwn || !user) return;
+    const unseen = applications.filter((a) => a.status === 'applied');
+    if (unseen.length === 0) return;
+    void supabase.from('job_applications')
+      .update({ status: 'viewed' })
+      .in('id', unseen.map((a) => a.id)).eq('employer_id', user.id)
+      .then(({ error }) => { if (!error) void load(); });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOwn, applications.length]);
+
+  async function decide(app: JobApplication, status: 'accepted' | 'rejected' | 'replied') {
     if (busy) return;
     setBusy(true);
     const { error } = await supabase.from('job_applications')
       .update({ status }).eq('id', app.id).eq('employer_id', user!.id);
     setBusy(false);
     if (error) { showToast('error', 'Hiba', 'A döntés mentése sikertelen.'); return; }
-    showToast('success', status === 'accepted' ? 'Elfogadva' : 'Elutasítva',
+    showToast('success', status === 'accepted' ? 'Elfogadva' : status === 'replied' ? 'Válasz jelezve' : 'Elutasítva',
       status === 'accepted'
         ? 'A jelentkező bekerült. A hirdetés aktív marad, további embereket is felvehetsz — csak akkor zárd le kézzel, ha betelt.'
-        : 'A jelentkezőt elutasítottad. A hirdetés aktív marad.');
+        : status === 'replied'
+          ? 'A jelentkező látja, hogy válaszoltál neki. Írj neki a beszélgetésben is.'
+          : 'A jelentkezőt elutasítottad. A hirdetés aktív marad.');
     await load();
   }
 
@@ -416,6 +482,12 @@ function JobApplicationsPanel({ job }: { job: Job }) {
                     className="min-h-[44px] px-4 rounded-xl glass-pill text-sm font-semibold text-zinc-400 disabled:opacity-50">
                     Elutasítom
                   </button>
+                  {app.status !== 'accepted' && app.status !== 'rejected' && (
+                    <button type="button" disabled={busy || app.status === 'replied'} onClick={() => decide(app, 'replied')}
+                      className="min-h-[44px] px-4 rounded-xl glass-pill text-sm font-semibold text-zinc-400 disabled:opacity-50">
+                      {app.status === 'replied' ? 'Válaszoltam' : 'Válaszoltam neki'}
+                    </button>
+                  )}
                 </div>
               )}
             </div>
@@ -441,7 +513,7 @@ function JobApplicationsPanel({ job }: { job: Job }) {
         ))}
         {user && canReviewJob(myApplication?.status, isOwn) && (
           <div className="glass-bubble rounded-2xl p-4 space-y-3">
-            <p className="text-sm font-semibold text-zinc-200">{myReview ? 'Értékelésed módosítása' : 'Értékeld ezt az állást / munkaadót'}</p>
+            <p className="text-sm font-semibold text-zinc-200">{myReview ? 'Értékelésed módosítása' : 'Értékeld ezt az állást / munkaadót'}{myApplication?.status !== 'accepted' ? ' (az átlagba elfogadás után számít bele)' : ''}</p>
             <div className="flex gap-1" role="radiogroup" aria-label="Csillagok">
               {[1, 2, 3, 4, 5].map((n) => (
                 <button key={n} type="button" aria-label={`${n} csillag`} aria-pressed={rating === n}
@@ -460,9 +532,49 @@ function JobApplicationsPanel({ job }: { job: Job }) {
           </div>
         )}
         {user && !isOwn && !myApplication && (
-          <p className="text-xs text-zinc-500">Értékelni csak jelentkezés után lehet, így csak valódi tapasztalat kerül ide.</p>
+          <p className="text-xs text-zinc-500">Értékelni csak jelentkezés után lehet. Az átlagba csak elfogadott jelentkező értékelése számít, így bosszúértékelés nem torzít.</p>
         )}
       </div>
+    </div>
+  );
+}
+
+function ShiftWorkHoursFields({ shift, workHours, student, retired, onChange }: {
+  shift: string; workHours: string; student: boolean; retired: boolean;
+  onChange: (patch: { shift?: string; workHours?: string; suitableForStudent?: boolean; suitableForRetired?: boolean }) => void;
+}) {
+  return (
+    <div className="glass rounded-3xl p-6 space-y-4">
+      <h2 className="font-semibold text-zinc-200 text-sm flex items-center gap-2">
+        <Clock className="w-4 h-4 text-[#7a1f2b]" />Műszak és munkaidő
+      </h2>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label className="block text-xs text-zinc-500 mb-1.5">Műszak</label>
+          <select value={shift} onChange={(e) => onChange({ shift: e.target.value })}
+            className="w-full px-3 py-3 glass-input rounded-xl text-zinc-100 focus:outline-none text-sm appearance-none cursor-pointer">
+            {JOB_SHIFT_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+          </select>
+        </div>
+        <div>
+          <label className="block text-xs text-zinc-500 mb-1.5">Munkaidő (pl. H–P 8–16, heti 40 óra)</label>
+          <input type="text" value={workHours} maxLength={80}
+            onChange={(e) => onChange({ workHours: e.target.value })}
+            placeholder="pl. H–P 6–14, heti 40 óra"
+            className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
+        </div>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" aria-pressed={student} onClick={() => onChange({ suitableForStudent: !student })}
+          className={`min-h-[44px] px-4 rounded-xl text-sm font-medium ${student ? 'glass-pill-active text-white' : 'glass-pill text-zinc-400'}`}>
+          Diáknak is jó
+        </button>
+        <button type="button" aria-pressed={retired} onClick={() => onChange({ suitableForRetired: !retired })}
+          className={`min-h-[44px] px-4 rounded-xl text-sm font-medium ${retired ? 'glass-pill-active text-white' : 'glass-pill text-zinc-400'}`}>
+          Nyugdíjasnak is jó
+        </button>
+      </div>
+      <p className="text-xs text-zinc-500">Ezekkel a mezőkkel könnyebben rád találnak, akik műszak vagy munkaidő alapján szűrnek.</p>
     </div>
   );
 }
@@ -473,6 +585,7 @@ interface JobFormState {
   title: string; company: string; description: string; category: string;
   type: string; location: string; remote: boolean; salaryMin: string;
   salaryMax: string; contactEmail: string; contactPhone: string; logoPreview: string | null;
+  shift: string; workHours: string; suitableForStudent: boolean; suitableForRetired: boolean;
 }
 
 function parseLocationParts(raw: string): [string, string] {
@@ -636,6 +749,9 @@ function JobOfferForm({ initial, onSave, onCancel }: {
           </div>
         </div>
       </div>
+      <p className="text-xs text-zinc-500 -mt-2">Nem kötelező megadni, de ajánlott: a bérsáv kitöltése bizalmat épít, és több jelentkezőt hozhat, mert az emberek szívesebben jelentkeznek átlátható állásra.</p>
+      <ShiftWorkHoursFields shift={d.shift} workHours={d.workHours} student={d.suitableForStudent} retired={d.suitableForRetired}
+        onChange={(patch) => setD({ ...d, ...patch })} />
       <div className="glass rounded-3xl p-6 space-y-4">
         <h2 className="font-semibold text-zinc-200 text-sm">Kapcsolat <span className="text-zinc-600 font-normal">(opcionális)</span></h2>
         <div className="relative">
@@ -677,6 +793,7 @@ interface SeekerFormState {
   title: string; description: string; category: string; type: string;
   location: string; remote: boolean; salaryMin: string; salaryMax: string;
   contactEmail: string; contactPhone: string; experience: string;
+  shift: string; workHours: string; suitableForStudent: boolean; suitableForRetired: boolean;
 }
 
 function JobSeekerForm({ initial, onSave, onCancel }: {
@@ -784,6 +901,9 @@ function JobSeekerForm({ initial, onSave, onCancel }: {
           </div>
         </div>
       </div>
+      <p className="text-xs text-zinc-500 -mt-2">Nem kötelező megadni, de ajánlott: a bérigény kitöltése bizalmat épít, és a munkaadó gyorsabban el tudja dönteni, illesz-e hozzá.</p>
+      <ShiftWorkHoursFields shift={d.shift} workHours={d.workHours} student={d.suitableForStudent} retired={d.suitableForRetired}
+        onChange={(patch) => setD({ ...d, ...patch })} />
       <div className="glass rounded-3xl p-6 space-y-4">
         <h2 className="font-semibold text-zinc-200 text-sm">Elérhetőség <span className="text-zinc-600 font-normal">(opcionális)</span></h2>
         <div className="relative">
@@ -843,6 +963,15 @@ export default function JobsPage() {
   const [category, setCategory] = useState('Összes');
   const [typeFilter, setTypeFilter] = useState('');
   const [remoteOnly, setRemoteOnly] = useState(false);
+  const [salaryMinFilter, setSalaryMinFilter] = useState('');
+  const [shiftFilter, setShiftFilter] = useState('');
+  const [audienceFilter, setAudienceFilter] = useState('');
+  const [distanceCenter, setDistanceCenter] = useState('');
+  const [distanceKmFilter, setDistanceKmFilter] = useState('');
+  const [seekerTypeFilter, setSeekerTypeFilter] = useState('');
+  const [seekerSalaryMinFilter, setSeekerSalaryMinFilter] = useState('');
+  const [seekerShiftFilter, setSeekerShiftFilter] = useState('');
+  const [seekerAudienceFilter, setSeekerAudienceFilter] = useState('');
   const [showFilters, setShowFilters] = useState(false);
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
   const [editingJob, setEditingJob] = useState<Job | null>(null);
@@ -892,12 +1021,12 @@ export default function JobsPage() {
     const t = setTimeout(() => fetchJobsPage(0), search ? 300 : 0);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search, category, typeFilter, remoteOnly, user?.id]);
+  }, [search, category, typeFilter, remoteOnly, salaryMinFilter, shiftFilter, audienceFilter, user?.id]);
   useEffect(() => {
     const t = setTimeout(() => fetchSeekersPage(0), seekerSearch ? 300 : 0);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [seekerSearch, seekerCategory, seekerRemoteOnly, user?.id]);
+  }, [seekerSearch, seekerCategory, seekerRemoteOnly, seekerTypeFilter, seekerSalaryMinFilter, seekerShiftFilter, seekerAudienceFilter, user?.id]);
   useEffect(() => { fetchCounts(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { fetchOwnAds(); }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   // Kategória-egyezéses ajánlások a részletező nézethez (korlátozott).
@@ -1048,7 +1177,7 @@ export default function JobsPage() {
   type ModerationResult = { data: unknown; error: { message?: string } | null; count?: number | null };
   async function runWithModeration(build: (withModeration: boolean) => PromiseLike<ModerationResult>): Promise<ModerationResult> {
     let result = await build(true);
-    if (result?.error && /moderation_status|poster_trust_level|applications_count|successful_applicants_count|job_rating/i.test(result.error.message || '')) {
+    if (result?.error && /moderation_status|poster_trust_level|applications_count|successful_applicants_count|job_rating|shift|work_hours|suitable_for/i.test(result.error.message || '')) {
       result = await build(false);
     }
     return result;
@@ -1091,6 +1220,15 @@ export default function JobsPage() {
           if (category !== 'Összes') query = query.eq('category', category);
           if (typeFilter) query = query.eq('type', typeFilter);
           if (remoteOnly) query = query.eq('remote', true);
+          const salaryFloor = salaryMinFilter ? Number(salaryMinFilter) : NaN;
+          if (Number.isFinite(salaryFloor) && salaryFloor > 0) {
+            query = query.or(`salary_max.gte.${salaryFloor},salary_min.gte.${salaryFloor}`);
+          }
+          if (!core) {
+            if (shiftFilter) query = query.eq('shift', shiftFilter);
+            if (audienceFilter === 'student') query = query.eq('suitable_for_student', true);
+            if (audienceFilter === 'retired') query = query.eq('suitable_for_retired', true);
+          }
         }
         return minimal ? query.range(from, to)
           : query.order('created_at', { ascending: false }).order('id', { ascending: true }).range(from, to);
@@ -1131,6 +1269,16 @@ export default function JobsPage() {
       if (searchFilter) query = query.or(searchFilter);
       if (seekerCategory !== 'Összes') query = query.eq('category', seekerCategory);
       if (seekerRemoteOnly) query = query.eq('remote', true);
+      if (seekerTypeFilter) query = query.eq('type', seekerTypeFilter);
+      const seekerSalaryFloor = seekerSalaryMinFilter ? Number(seekerSalaryMinFilter) : NaN;
+      if (Number.isFinite(seekerSalaryFloor) && seekerSalaryFloor > 0) {
+        query = query.or(`expected_salary_max.gte.${seekerSalaryFloor},expected_salary_min.gte.${seekerSalaryFloor}`);
+      }
+      if (withModeration) {
+        if (seekerShiftFilter) query = query.eq('shift', seekerShiftFilter);
+        if (seekerAudienceFilter === 'student') query = query.eq('suitable_for_student', true);
+        if (seekerAudienceFilter === 'retired') query = query.eq('suitable_for_retired', true);
+      }
         return query.order('created_at', { ascending: false }).order('id', { ascending: true }).range(from, to);
       }));
     } catch {
@@ -1170,14 +1318,16 @@ export default function JobsPage() {
   async function fetchOwnAds() {
     if (!user) { setOwnJobs([]); setOwnSeekers([]); return; }
     const [jobsSettled, seekersSettled] = await Promise.allSettled([
-      runWithModeration((withModeration) => jobsBaseQuery(withModeration, `${jobColumns(true, withModeration)}, poster:profiles(${JOB_POSTER_COLUMNS})`)
-        .eq('poster_id', user.id)
+      runWithModeration((withModeration) => supabase.from('jobs')
+        .select(`${jobColumns(true, withModeration)}, poster:profiles(${JOB_POSTER_COLUMNS})`)
+        .eq('poster_id', user.id).neq('status', 'deleted')
         .order('created_at', { ascending: false }).order('id', { ascending: true })
         .limit(OWN_ADS_CAP)),
-      runWithModeration((withModeration) => seekersBaseQuery(withModeration, `${seekerColumns(true, withModeration)}, user:profiles(${SEEKER_USER_COLUMNS})`)
-        .eq('user_id', user.id)
-          .order('created_at', { ascending: false }).order('id', { ascending: true })
-          .limit(OWN_ADS_CAP)),
+      runWithModeration((withModeration) => supabase.from('job_seeker_ads')
+        .select(`${seekerColumns(true, withModeration)}, user:profiles(${SEEKER_USER_COLUMNS})`)
+        .eq('user_id', user.id).neq('status', 'deleted')
+        .order('created_at', { ascending: false }).order('id', { ascending: true })
+        .limit(OWN_ADS_CAP)),
     ]);
     const jobsRes = jobsSettled.status === 'fulfilled' ? jobsSettled.value : null;
     const seekersRes = seekersSettled.status === 'fulfilled' ? seekersSettled.value : null;
@@ -1355,10 +1505,14 @@ export default function JobsPage() {
       salary_min: d.salaryMin ? parseInt(d.salaryMin, 10) : null,
       salary_max: d.salaryMax ? parseInt(d.salaryMax, 10) : null,
       contact_email: d.contactEmail.trim(), contact_phone: d.contactPhone.trim(),
-      status: 'active',
+      status: 'active', expires_at: jobExpiryFromNow(),
+    };
+    const jobExtra = {
+      shift: d.shift || null, work_hours: d.workHours.trim() || null,
+      suitable_for_student: d.suitableForStudent, suitable_for_retired: d.suitableForRetired,
     };
     let { data: newJob, error } = await supabase.from('jobs').insert({
-      ...baseJob,
+      ...baseJob, ...jobExtra,
       moderation_status: isHighTrust ? 'active' : 'pending',
       poster_trust_level: profile?.id === user.id ? profile.trust_level ?? 1 : 1,
     }).select().single();
@@ -1386,13 +1540,22 @@ export default function JobsPage() {
     setUploadingLogo(true);
     let logoUrl = editingJob.logo_url;
     if (logoFile) { const url = await uploadLogo(logoFile, editingJob.id); if (url) logoUrl = url; }
-    const { data: updated, error } = await supabase.from('jobs').update({
+    const jobEditBase = {
       title: d.title.trim(), company: d.company.trim(), description: d.description.trim(),
       category: d.category, type: d.type, location: d.location.trim(), remote: d.remote,
       salary_min: d.salaryMin ? parseInt(d.salaryMin) : null,
       salary_max: d.salaryMax ? parseInt(d.salaryMax) : null,
       contact_email: d.contactEmail.trim(), contact_phone: d.contactPhone.trim(), logo_url: logoUrl,
+    };
+    let { data: updated, error } = await supabase.from('jobs').update({
+      ...jobEditBase,
+      shift: d.shift || null, work_hours: d.workHours.trim() || null,
+      suitable_for_student: d.suitableForStudent, suitable_for_retired: d.suitableForRetired,
     }).eq('id', editingJob.id).eq('poster_id', user.id).select('id');
+    if (error && /shift|work_hours|suitable_for|column|schema cache/i.test(error.message || '')) {
+      ({ data: updated, error } = await supabase.from('jobs').update(jobEditBase)
+        .eq('id', editingJob.id).eq('poster_id', user.id).select('id'));
+    }
     setUploadingLogo(false);
     if (error || !updated?.length) { showToast('error', 'Hiba', 'Mentés sikertelen: a hirdetés nem található vagy nem a tiéd.'); return; }
     showToast('success', 'Mentve', 'Hirdetés frissítve.');
@@ -1417,6 +1580,26 @@ export default function JobsPage() {
     if (selectedJob?.id === id) { setSelectedJob(null); setView('list'); navigate('/jobs'); }
   }
 
+  async function handleJobRefresh(id: string) {
+    if (!user) return;
+    const { data, error } = await supabase.from('jobs')
+      .update({ status: 'active', expires_at: jobExpiryFromNow() })
+      .eq('id', id).eq('poster_id', user.id).select('id');
+    if (error || !data?.length) { showToast('error', 'Hiba', 'A frissítés sikertelen.'); return; }
+    showToast('success', 'Frissítve', 'A hirdetés újabb 30 napig aktív.');
+    await fetchJobs();
+  }
+
+  async function handleSeekerRefresh(id: string) {
+    if (!user) return;
+    const { data, error } = await supabase.from('job_seeker_ads')
+      .update({ status: 'active', expires_at: jobExpiryFromNow() })
+      .eq('id', id).eq('user_id', user.id).select('id');
+    if (error || !data?.length) { showToast('error', 'Hiba', 'A frissítés sikertelen.'); return; }
+    showToast('success', 'Frissítve', 'A hirdetés újabb 30 napig aktív.');
+    await fetchSeekerAds();
+  }
+
   // ── Job seeker ad CRUD ─────────────────────────────────────────────────────
 
   async function handleSeekerCreate(d: SeekerFormState) {
@@ -1433,10 +1616,14 @@ export default function JobsPage() {
       expected_salary_min: d.salaryMin ? parseInt(d.salaryMin, 10) : null,
       expected_salary_max: d.salaryMax ? parseInt(d.salaryMax, 10) : null,
       contact_email: d.contactEmail.trim(), contact_phone: d.contactPhone.trim(),
-      experience: d.experience, status: 'active',
+      experience: d.experience, status: 'active', expires_at: jobExpiryFromNow(),
     };
-    let { error } = await supabase.from('job_seeker_ads').insert({ ...baseSeeker, moderation_status: isHighTrust ? 'active' : 'pending' });
-    if (error && /moderation_status|poster_trust_level|applications_count|successful_applicants_count|job_rating/i.test(error.message || '')) {
+    const seekerExtra = {
+      shift: d.shift || null, work_hours: d.workHours.trim() || null,
+      suitable_for_student: d.suitableForStudent, suitable_for_retired: d.suitableForRetired,
+    };
+    let { error } = await supabase.from('job_seeker_ads').insert({ ...baseSeeker, ...seekerExtra, moderation_status: isHighTrust ? 'active' : 'pending' });
+    if (error && /moderation_status|poster_trust_level|applications_count|successful_applicants_count|job_rating|shift|work_hours|suitable_for|column|schema cache/i.test(error.message || '')) {
       ({ error } = await supabase.from('job_seeker_ads').insert(baseSeeker));
     }
     if (error) { showToast('error', 'Hiba', 'A hirdetés feladása sikertelen. Ellenőrizd az adatokat, és próbáld újra.'); return; }
@@ -1451,14 +1638,23 @@ export default function JobsPage() {
 
   async function handleSeekerEdit(d: SeekerFormState) {
     if (!editingSeekerAd || !user || editingSeekerAd.user_id !== user.id) return;
-    const { data: updatedSeeker, error } = await supabase.from('job_seeker_ads').update({
+    const seekerEditBase = {
       title: d.title.trim(), description: d.description.trim(),
       category: d.category, type: d.type, location: d.location.trim(), remote: d.remote,
       expected_salary_min: d.salaryMin ? parseInt(d.salaryMin) : null,
       expected_salary_max: d.salaryMax ? parseInt(d.salaryMax) : null,
       contact_email: d.contactEmail.trim(), contact_phone: d.contactPhone.trim(),
       experience: d.experience,
+    };
+    let { data: updatedSeeker, error } = await supabase.from('job_seeker_ads').update({
+      ...seekerEditBase,
+      shift: d.shift || null, work_hours: d.workHours.trim() || null,
+      suitable_for_student: d.suitableForStudent, suitable_for_retired: d.suitableForRetired,
     }).eq('id', editingSeekerAd.id).eq('user_id', user.id).select('id');
+    if (error && /shift|work_hours|suitable_for|column|schema cache/i.test(error.message || '')) {
+      ({ data: updatedSeeker, error } = await supabase.from('job_seeker_ads').update(seekerEditBase)
+        .eq('id', editingSeekerAd.id).eq('user_id', user.id).select('id'));
+    }
     if (error || !updatedSeeker?.length) { showToast('error', 'Hiba', 'Mentés sikertelen: a hirdetés nem található vagy nem a tiéd.'); return; }
     showToast('success', 'Mentve', 'Hirdetés frissítve.');
     await fetchSeekerAds();
@@ -1509,9 +1705,17 @@ export default function JobsPage() {
 
   // Szűrés szerveren történt; kliensen csak a személyre szabott
   // átrendezés marad, a betöltött oldal(ak)on belül, szűrő nélkül.
-  const filteredJobs = (category === 'Összes' && !search && !typeFilter && !remoteOnly)
-    ? [...jobs].sort((a, b) => scoreJob(b) - scoreJob(a))
+  const distanceLimit = distanceKmFilter ? Number(distanceKmFilter) : NaN;
+  const jobsInDistance = (distanceCenter && Number.isFinite(distanceLimit) && distanceLimit > 0)
+    ? jobs.filter((job) => {
+        if (job.remote) return true;
+        const km = jobDistanceKm(job.location, distanceCenter);
+        return km !== null && km <= distanceLimit;
+      })
     : jobs;
+  const filteredJobs = (category === 'Összes' && !search && !typeFilter && !remoteOnly && !salaryMinFilter && !shiftFilter && !audienceFilter && !distanceKmFilter)
+    ? [...jobsInDistance].sort((a, b) => scoreJob(b) - scoreJob(a))
+    : jobsInDistance;
 
   const filteredSeekers = (seekerCategory === 'Összes' && !seekerSearch && !seekerRemoteOnly)
     ? [...seekerAds].sort((a, b) => scoreSeekerAd(b) - scoreSeekerAd(a))
@@ -1527,6 +1731,7 @@ export default function JobsPage() {
       title: '', company: '', description: '', category: DEFAULT_JOB_CATEGORY,
       type: 'teljes', location: '', remote: false, salaryMin: '', salaryMax: '',
       contactEmail: '', contactPhone: '', logoPreview: null,
+      shift: '', workHours: '', suitableForStudent: false, suitableForRetired: false,
     };
     return (
       <div className="max-w-2xl mx-auto">
@@ -1555,6 +1760,8 @@ export default function JobsPage() {
       salaryMax: editingJob.salary_max?.toString() || '',
       contactEmail: editingJob.contact_email, contactPhone: editingJob.contact_phone,
       logoPreview: editingJob.logo_url,
+      shift: editingJob.shift || '', workHours: editingJob.work_hours || '',
+      suitableForStudent: !!editingJob.suitable_for_student, suitableForRetired: !!editingJob.suitable_for_retired,
     };
     return (
       <div className="max-w-2xl mx-auto">
@@ -1579,6 +1786,7 @@ export default function JobsPage() {
       title: '', description: '', category: 'Egyéb', type: 'teljes',
       location: '', remote: false, salaryMin: '', salaryMax: '',
       contactEmail: '', contactPhone: '', experience: '',
+      shift: '', workHours: '', suitableForStudent: false, suitableForRetired: false,
     };
     return (
       <div className="max-w-2xl mx-auto">
@@ -1611,6 +1819,8 @@ export default function JobsPage() {
       salaryMax: editingSeekerAd.expected_salary_max?.toString() || '',
       contactEmail: editingSeekerAd.contact_email, contactPhone: editingSeekerAd.contact_phone,
       experience: editingSeekerAd.experience,
+      shift: editingSeekerAd.shift || '', workHours: editingSeekerAd.work_hours || '',
+      suitableForStudent: !!editingSeekerAd.suitable_for_student, suitableForRetired: !!editingSeekerAd.suitable_for_retired,
     };
     return (
       <div className="max-w-2xl mx-auto">
@@ -1645,6 +1855,9 @@ export default function JobsPage() {
           </button>
           {isOwn && (
             <div className="flex flex-wrap gap-2 max-w-full">
+              <button onClick={() => handleJobRefresh(selectedJob.id)} className="flex items-center gap-2 glass-pill min-h-[44px] px-3 sm:px-4 py-2 rounded-xl text-zinc-400 hover:text-emerald-700 transition-colors text-sm">
+                <RefreshCw className="w-3.5 h-3.5" />Frissítem (+30 nap)
+              </button>
               <button onClick={() => handleJobClose(selectedJob.id)} className="flex items-center gap-2 glass-pill min-h-[44px] px-3 sm:px-4 py-2 rounded-xl text-zinc-400 hover:text-amber-300 transition-colors text-sm">
                 <CheckCircle className="w-3.5 h-3.5" />Lezárom
               </button>
@@ -1667,7 +1880,7 @@ export default function JobsPage() {
             <CompanyLogo src={selectedJob.logo_url} name={selectedJob.company} size="lg" />
             <div className="flex-1 min-w-0">
               <h1 className="text-xl font-bold text-zinc-100 leading-tight">{selectedJob.title}</h1>
-              <p className="text-zinc-400 mt-1">{selectedJob.company}</p>
+              <p className="text-zinc-400 mt-1 flex flex-wrap items-center gap-2">{selectedJob.company}<VerifiedMark verified={selectedJob.poster?.verified} /></p>
               <div className="flex flex-wrap gap-2 mt-2">
                 <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-medium ${typeInfo.color}`}>{typeInfo.label}</span>
                 {selectedJob.remote && (
@@ -1675,9 +1888,12 @@ export default function JobsPage() {
                     <Wifi className="w-3.5 h-3.5" />Távmunka
                   </span>
                 )}
+                <JobMetaBadges shift={selectedJob.shift} workHours={selectedJob.work_hours}
+                  student={selectedJob.suitable_for_student} retired={selectedJob.suitable_for_retired} />
               </div>
             </div>
           </div>
+          <SuspiciousJobWarning text={`${selectedJob.title} ${selectedJob.company} ${selectedJob.description}`} />
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
             <div className="glass-bubble rounded-xl p-3">
               <p className="text-xs text-zinc-500 mb-1">Helyszín</p>
@@ -1687,12 +1903,14 @@ export default function JobsPage() {
               <p className="text-xs text-zinc-500 mb-1">Kategória</p>
               <p className="text-sm text-zinc-200">{selectedJob.category}</p>
             </div>
-            {salary && (
-              <div className="glass-bubble rounded-xl p-3">
-                <p className="text-xs text-zinc-500 mb-1">Fizetés</p>
-                <p className="text-sm text-[#7a1f2b] font-semibold">{salary}</p>
-              </div>
-            )}
+            <div className="glass-bubble rounded-xl p-3">
+              <p className="text-xs text-zinc-500 mb-1">Fizetés</p>
+              <p className="text-sm text-[#7a1f2b] font-semibold">{salary || 'Megegyezés szerint'}</p>
+            </div>
+            <div className="glass-bubble rounded-xl p-3">
+              <p className="text-xs text-zinc-500 mb-1">Lejárat</p>
+              <p className="text-sm text-zinc-200">{jobExpiryLabel(selectedJob.expires_at)}</p>
+            </div>
           </div>
           <div>
             <h2 className="font-semibold text-zinc-200 mb-3 text-sm">Leírás</h2>
@@ -1872,7 +2090,10 @@ export default function JobsPage() {
             <ArrowLeft className="w-4 h-4" />Vissza
           </button>
           {isOwn && (
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
+              <button onClick={() => handleSeekerRefresh(selectedSeekerAd.id)} className="flex items-center gap-2 glass-pill min-h-[44px] px-3 sm:px-4 py-2 rounded-xl text-zinc-400 hover:text-emerald-700 transition-colors text-sm">
+                <RefreshCw className="w-3.5 h-3.5" />Frissítem (+30 nap)
+              </button>
               <button onClick={() => { setEditingSeekerAd(selectedSeekerAd); setView('seeker-edit'); }} className="flex items-center gap-2 glass-pill min-h-[44px] px-3 sm:px-4 py-2 rounded-xl text-zinc-400 hover:text-[#7a1f2b] transition-colors text-sm">
                 <Pencil className="w-3.5 h-3.5" />Szerkesztés
               </button>
@@ -1904,6 +2125,8 @@ export default function JobsPage() {
                     <Wifi className="w-3.5 h-3.5" />Távmunkát vállal
                   </span>
                 )}
+                <JobMetaBadges shift={selectedSeekerAd.shift} workHours={selectedSeekerAd.work_hours}
+                  student={selectedSeekerAd.suitable_for_student} retired={selectedSeekerAd.suitable_for_retired} />
               </div>
             </div>
           </div>
@@ -1916,12 +2139,14 @@ export default function JobsPage() {
               <p className="text-xs text-zinc-500 mb-1">Tapasztalat</p>
               <p className="text-sm text-zinc-200 flex items-center gap-1.5"><GraduationCap className="w-3.5 h-3.5 text-[#7a1f2b]" />{expLabel}</p>
             </div>
-            {salary && (
-              <div className="glass-bubble rounded-xl p-3">
-                <p className="text-xs text-zinc-500 mb-1">Elvárt fizetés</p>
-                <p className="text-sm text-[#7a1f2b] font-semibold">{salary}</p>
-              </div>
-            )}
+            <div className="glass-bubble rounded-xl p-3">
+              <p className="text-xs text-zinc-500 mb-1">Elvárt fizetés</p>
+              <p className="text-sm text-[#7a1f2b] font-semibold">{salary || 'Megegyezés szerint'}</p>
+            </div>
+            <div className="glass-bubble rounded-xl p-3">
+              <p className="text-xs text-zinc-500 mb-1">Lejárat</p>
+              <p className="text-sm text-zinc-200">{jobExpiryLabel(selectedSeekerAd.expires_at)}</p>
+            </div>
           </div>
           <div>
             <h2 className="font-semibold text-zinc-200 mb-3 text-sm">Bemutatkozás</h2>
@@ -2181,9 +2406,12 @@ export default function JobsPage() {
                         className="text-sm font-medium text-zinc-200 hover:text-[#7a1f2b] transition-colors truncate block text-left">
                         {job.title}
                       </button>
-                      <p className="text-xs text-zinc-600">{job.company}</p>
+                      <p className="text-xs text-zinc-600">{job.company} · {job.status === 'closed' ? 'Lezárva' : jobExpiryLabel(job.expires_at)}</p>
                     </div>
                     <div className="flex gap-1 flex-shrink-0">
+                      <button aria-label="Frissítés 30 nappal" onClick={() => handleJobRefresh(job.id)} className="p-1.5 glass-pill rounded-lg text-zinc-500 hover:text-emerald-700 transition-colors">
+                        <RefreshCw className="w-3.5 h-3.5" />
+                      </button>
                       <button aria-label="Szerkesztés" onClick={() => { setEditingJob(job); setView('edit'); }} className="p-1.5 glass-pill rounded-lg text-zinc-500 hover:text-[#7a1f2b] transition-colors">
                         <Pencil className="w-3.5 h-3.5" />
                       </button>
@@ -2222,7 +2450,7 @@ export default function JobsPage() {
             <div className="glass rounded-2xl p-5 space-y-4">
               <div className="flex items-center justify-between">
                 <p className="text-sm font-semibold text-zinc-200">Szűrők</p>
-                <button onClick={() => { setCategory('Összes'); setTypeFilter(''); setRemoteOnly(false); }}
+                <button onClick={() => { setCategory('Összes'); setTypeFilter(''); setRemoteOnly(false); setSalaryMinFilter(''); setShiftFilter(''); setAudienceFilter(''); setDistanceCenter(''); setDistanceKmFilter(''); }}
                   className="text-xs text-zinc-500 hover:text-zinc-300 flex items-center gap-1 transition-colors">
                   <X className="w-3 h-3" />Törlés
                 </button>
@@ -2253,6 +2481,48 @@ export default function JobsPage() {
                   ))}
                 </div>
               </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-xs text-zinc-500 mb-1.5">Minimum bér (Ft/hó)</label>
+                  <input type="number" min="0" step="10000" inputMode="numeric" value={salaryMinFilter}
+                    onChange={(e) => setSalaryMinFilter(e.target.value)} placeholder="pl. 400 000"
+                    className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
+                </div>
+                <div>
+                  <label className="block text-xs text-zinc-500 mb-1.5">Műszak</label>
+                  <select value={shiftFilter} onChange={(e) => setShiftFilter(e.target.value)}
+                    className="w-full px-3 py-3 glass-input rounded-xl text-zinc-100 focus:outline-none text-sm appearance-none cursor-pointer">
+                    <option value="">Minden műszak</option>
+                    {JOB_SHIFT_OPTIONS.filter((o) => o.value).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs text-zinc-500 mb-1.5">Kinek jó</label>
+                  <select value={audienceFilter} onChange={(e) => setAudienceFilter(e.target.value)}
+                    className="w-full px-3 py-3 glass-input rounded-xl text-zinc-100 focus:outline-none text-sm appearance-none cursor-pointer">
+                    <option value="">Mindenkinek</option>
+                    <option value="student">Diáknak is jó</option>
+                    <option value="retired">Nyugdíjasnak is jó</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs text-zinc-500 mb-1.5">Távolság ettől a településtől</label>
+                  <select value={distanceCenter} onChange={(e) => setDistanceCenter(e.target.value)}
+                    className="w-full px-3 py-3 glass-input rounded-xl text-zinc-100 focus:outline-none text-sm appearance-none cursor-pointer">
+                    <option value="">Nincs távolságszűrő</option>
+                    {SETTLEMENTS.map((st) => <option key={st.name} value={st.name}>{st.name}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs text-zinc-500 mb-1.5">Legfeljebb (km)</label>
+                  <select value={distanceKmFilter} onChange={(e) => setDistanceKmFilter(e.target.value)} disabled={!distanceCenter}
+                    className="w-full px-3 py-3 glass-input rounded-xl text-zinc-100 focus:outline-none text-sm appearance-none cursor-pointer disabled:opacity-50">
+                    <option value="">Bármilyen távolság</option>
+                    {[5, 10, 20, 30, 50, 100].map((km) => <option key={km} value={km}>{km} km-en belül</option>)}
+                  </select>
+                </div>
+              </div>
+              <p className="text-xs text-zinc-500">Részmunkaidő, diákmunka és nyugdíjas munka a foglalkoztatás típusánál szűrhető. Távolság ismert települések között számol, távmunka mindig látszik.</p>
               <button type="button" aria-pressed={remoteOnly} onClick={() => setRemoteOnly(!remoteOnly)}
                 className="flex items-center gap-2.5 cursor-pointer select-none text-left">
                 <span aria-hidden="true" className={`w-10 h-5 rounded-full transition-all relative flex-shrink-0 ${remoteOnly ? 'bg-[#7a1f2b]' : 'bg-zinc-700'}`}>
@@ -2287,8 +2557,8 @@ export default function JobsPage() {
                 </span>
               )}
             </div>
-            {(category !== 'Összes' || typeFilter || remoteOnly || search) && (
-              <button onClick={() => { setCategory('Összes'); setTypeFilter(''); setRemoteOnly(false); setSearch(''); }}
+            {(category !== 'Összes' || typeFilter || remoteOnly || search || salaryMinFilter || shiftFilter || audienceFilter || distanceKmFilter) && (
+              <button onClick={() => { setCategory('Összes'); setTypeFilter(''); setRemoteOnly(false); setSearch(''); setSalaryMinFilter(''); setShiftFilter(''); setAudienceFilter(''); setDistanceCenter(''); setDistanceKmFilter(''); }}
                 className="text-xs text-zinc-500 hover:text-zinc-300 flex items-center gap-1 transition-colors">
                 <X className="w-3 h-3" />Szűrők törlése
               </button>
@@ -2349,7 +2619,7 @@ export default function JobsPage() {
                                 </span>
                               )}
                             </div>
-                            <p className="text-zinc-400 text-sm mt-0.5">{job.company}</p>
+                            <p className="text-zinc-400 text-sm mt-0.5 flex flex-wrap items-center gap-2">{job.company}<VerifiedMark verified={job.poster?.verified} /></p>
                           </div>
                           {isOwn && (
                             <div className="flex gap-1 flex-shrink-0" onClick={(e) => e.stopPropagation()}>
@@ -2367,8 +2637,13 @@ export default function JobsPage() {
                           {job.location && (
                             <span className="inline-flex items-center gap-1 text-[11px] text-zinc-500">
                               <MapPin className="w-3 h-3 text-zinc-600" />{job.location}
+                              {distanceCenter && jobDistanceKm(job.location, distanceCenter) !== null
+                                ? ` · kb. ${jobDistanceKm(job.location, distanceCenter)} km ${distanceCenter} településtől` : ''}
                             </span>
                           )}
+                          <JobMetaBadges shift={job.shift} workHours={job.work_hours}
+                            student={job.suitable_for_student} retired={job.suitable_for_retired} />
+                          <span className="inline-flex items-center gap-1 text-[11px] text-zinc-500">{jobExpiryLabel(job.expires_at)}</span>
                         </div>
                         <div className="flex items-center justify-between mt-3">
                           {salary ? (
@@ -2423,9 +2698,12 @@ export default function JobsPage() {
                         className="text-sm font-medium text-zinc-200 hover:text-[#7a1f2b] transition-colors truncate block text-left">
                         {ad.title}
                       </button>
-                      <p className="text-xs text-zinc-600">{ad.category}</p>
+                      <p className="text-xs text-zinc-600">{ad.category} · {jobExpiryLabel(ad.expires_at)}</p>
                     </div>
                     <div className="flex gap-1 flex-shrink-0">
+                      <button aria-label="Frissítés 30 nappal" onClick={() => handleSeekerRefresh(ad.id)} className="p-1.5 glass-pill rounded-lg text-zinc-500 hover:text-emerald-700 transition-colors">
+                        <RefreshCw className="w-3.5 h-3.5" />
+                      </button>
                       <button aria-label="Szerkesztés" onClick={() => { setEditingSeekerAd(ad); setView('seeker-edit'); }} className="p-1.5 glass-pill rounded-lg text-zinc-500 hover:text-[#7a1f2b] transition-colors"><Pencil className="w-3.5 h-3.5" /></button>
                       <button aria-label="Törlés" onClick={() => setDeletingSeekerAdId(ad.id)} className="p-1.5 glass-pill rounded-lg text-zinc-500 hover:text-red-400 transition-colors"><Trash2 className="w-3.5 h-3.5" /></button>
                     </div>
@@ -2469,6 +2747,32 @@ export default function JobsPage() {
                 <PlusCircle className="w-4 h-4" /><span className="hidden sm:inline">Hirdetés</span>
               </button>
             )}
+          </div>
+
+          <div className="glass rounded-2xl p-5 space-y-3">
+            <p className="text-sm font-semibold text-zinc-200">Szűrők álláskeresőkre</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <select aria-label="Foglalkoztatás típusa" value={seekerTypeFilter} onChange={(e) => setSeekerTypeFilter(e.target.value)}
+                className="w-full px-3 py-3 glass-input rounded-xl text-zinc-100 focus:outline-none text-sm appearance-none cursor-pointer">
+                <option value="">Minden típus</option>
+                {JOB_TYPE_LIST.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+              </select>
+              <input type="number" min="0" step="10000" inputMode="numeric" aria-label="Minimum bérigény forintban"
+                value={seekerSalaryMinFilter} onChange={(e) => setSeekerSalaryMinFilter(e.target.value)}
+                placeholder="Min. bérigény (Ft)"
+                className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
+              <select aria-label="Műszak" value={seekerShiftFilter} onChange={(e) => setSeekerShiftFilter(e.target.value)}
+                className="w-full px-3 py-3 glass-input rounded-xl text-zinc-100 focus:outline-none text-sm appearance-none cursor-pointer">
+                <option value="">Minden műszak</option>
+                {JOB_SHIFT_OPTIONS.filter((o) => o.value).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+              </select>
+              <select aria-label="Kinek jó" value={seekerAudienceFilter} onChange={(e) => setSeekerAudienceFilter(e.target.value)}
+                className="w-full px-3 py-3 glass-input rounded-xl text-zinc-100 focus:outline-none text-sm appearance-none cursor-pointer">
+                <option value="">Mindenkinek</option>
+                <option value="student">Diáknak is jó</option>
+                <option value="retired">Nyugdíjasnak is jó</option>
+              </select>
+            </div>
           </div>
 
           {/* Category chips */}
@@ -2567,6 +2871,8 @@ export default function JobsPage() {
                       {expLabel && expLabel !== 'Nem megadott' && (
                         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-medium text-zinc-500 glass-pill">{expLabel}</span>
                       )}
+                      <JobMetaBadges shift={ad.shift} workHours={ad.work_hours}
+                        student={ad.suitable_for_student} retired={ad.suitable_for_retired} />
                     </div>
 
                     {/* Description snippet */}
@@ -2575,7 +2881,8 @@ export default function JobsPage() {
                     {/* Footer */}
                     <div className="flex items-center justify-between text-xs text-zinc-600">
                       {ad.location && <span className="flex items-center gap-1"><MapPin className="w-3 h-3" />{ad.location}</span>}
-                      {salary && <span className="flex items-center gap-1 text-[#7a1f2b] font-semibold"><Banknote className="w-3 h-3" />{salary}</span>}
+                      <span className="flex items-center gap-1 text-[#7a1f2b] font-semibold"><Banknote className="w-3 h-3" />{salary || 'Megegyezés szerint'}</span>
+                      <span>{jobExpiryLabel(ad.expires_at)}</span>
                       <span className="flex items-center gap-1"><Clock className="w-3 h-3" />{formatRelativeTime(ad.created_at)}</span>
                     </div>
 

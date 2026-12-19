@@ -365,6 +365,10 @@ export interface Job {
   status: 'active' | 'closed' | 'deleted' | 'expired';
   moderation_status?: 'pending' | 'active' | 'rejected' | 'hidden';
   poster_trust_level?: number;
+  shift?: string | null;
+  work_hours?: string | null;
+  suitable_for_student?: boolean | null;
+  suitable_for_retired?: boolean | null;
   applications_count?: number;
   successful_applicants_count?: number;
   job_rating_avg?: number;
@@ -381,7 +385,9 @@ export interface JobApplication {
   applicant_id: string;
   employer_id: string;
   message: string;
-  status: 'applied' | 'accepted' | 'rejected' | 'withdrawn';
+  status: 'applied' | 'viewed' | 'replied' | 'accepted' | 'rejected' | 'withdrawn';
+  viewed_at?: string | null;
+  replied_at?: string | null;
   created_at: string;
   updated_at: string;
   applicant?: Profile;
@@ -413,6 +419,10 @@ export interface JobSeekerAd {
   contact_email: string;
   contact_phone: string;
   experience: string;
+  shift?: string | null;
+  work_hours?: string | null;
+  suitable_for_student?: boolean | null;
+  suitable_for_retired?: boolean | null;
   status: 'active' | 'deleted' | 'expired';
   moderation_status?: 'pending' | 'active' | 'rejected' | 'hidden';
   expires_at: string;

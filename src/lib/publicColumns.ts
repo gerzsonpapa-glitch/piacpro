@@ -30,7 +30,7 @@ export function jobColumns(includeContact: boolean, withModeration = true): stri
   return [
     JOB_BASE_COLUMNS,
     includeContact ? 'contact_email,contact_phone' : '',
-    withModeration ? 'moderation_status,poster_trust_level,applications_count,successful_applicants_count,job_rating_avg,job_rating_count' : '',
+    withModeration ? 'moderation_status,poster_trust_level,applications_count,successful_applicants_count,job_rating_avg,job_rating_count,shift,work_hours,suitable_for_student,suitable_for_retired' : '',
   ].filter(Boolean).join(',');
 }
 
@@ -38,12 +38,12 @@ export function seekerColumns(includeContact: boolean, withModeration = true): s
   return [
     SEEKER_BASE_COLUMNS,
     includeContact ? 'contact_email,contact_phone' : '',
-    withModeration ? 'moderation_status' : '',
+    withModeration ? 'moderation_status,shift,work_hours,suitable_for_student,suitable_for_retired' : '',
   ].filter(Boolean).join(',');
 }
 
-export const JOB_POSTER_COLUMNS = 'id,username,full_name,avatar_url';
-export const SEEKER_USER_COLUMNS = 'id,username,full_name,avatar_url';
+export const JOB_POSTER_COLUMNS = 'id,username,full_name,avatar_url,verified';
+export const SEEKER_USER_COLUMNS = 'id,username,full_name,avatar_url,verified';
 
 
 const PRODUCER_BASE_COLUMNS =

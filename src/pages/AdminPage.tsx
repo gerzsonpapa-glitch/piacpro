@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { profileRole, ROLE_LABELS, isOwner, canAdmin, canModerate, type PiacRole } from '../lib/roles';
+import { suspiciousJobReasons } from '../lib/jobApplications';
 import { RANK_LEVELS, resolveRank } from '../lib/rank';
 import { supabase } from '../lib/supabase';
 import { EMPTY_LISTING_CONTACT, PUBLIC_AUCTION_COLUMNS, PUBLIC_LISTING_COLUMNS, fetchAdminListingContacts, mergeListingContact } from '../lib/listingColumns';
@@ -2186,6 +2187,11 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                           <p className="font-semibold text-[#211d1a] text-sm">{j.title}</p>
                           <p className="text-xs text-[#6b5f52] mt-0.5">{j.company} — {j.location}</p>
                           <p className="text-xs text-[#6b5f52] mt-1 line-clamp-2">{j.description}</p>
+                          {suspiciousJobReasons(`${j.title} ${j.company} ${j.description}`).length > 0 && (
+                            <p className="text-xs font-semibold text-amber-800 mt-1">
+                              Gyanús jel: {suspiciousJobReasons(`${j.title} ${j.company} ${j.description}`).join(', ')} — csaló állás gyanúja, alaposan nézd át jóváhagyás előtt.
+                            </p>
+                          )}
                           <div className="flex items-center gap-3 mt-2 text-xs text-[#6b5f52]">
                             <span>Feladó: <strong className="text-[#6b5f52]">{j.poster?.full_name || j.poster?.username}</strong></span>
                             <span>Megbízhatósági szint: <strong className="text-[#6b5f52]">{j.poster?.trust_level ?? 1}</strong></span>
