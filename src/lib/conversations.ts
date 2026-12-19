@@ -445,18 +445,36 @@ async function fetchByIds(table: string, columns: string, ids: (string | null | 
 /** Beszélgetések csatolt hirdetéssel/termékkel/profilokkal, join nélkül. */
 export async function enrichConversations<T extends Record<string, unknown>>(rows: T[]): Promise<T[]> {
   if (rows.length === 0) return rows;
-  const [profiles, listings, shopProducts] = await Promise.all([
+  const contextId = (c: Record<string, unknown>, prefix: string) => {
+    const key = String(c.context_key ?? '');
+    return key.startsWith(prefix) ? key.slice(prefix.length) : null;
+  };
+  const [profiles, listings, shopProducts, jobs, producers, businesses] = await Promise.all([
     fetchProfilesMap(rows.flatMap((c) => [String(c.buyer_id ?? ''), String(c.seller_id ?? '')])),
     fetchByIds('listings', 'id,title,images,price,status,listing_type', rows.map((c) => c.listing_id as string | null)),
     fetchByIds('shop_products', 'id,name,images,price', rows.map((c) => c.shop_product_id as string | null)),
+    fetchByIds('jobs', 'id,title,company', rows.map((c) => contextId(c, 'job:'))),
+    fetchByIds('producers', 'id,name,location', rows.flatMap((c) => [contextId(c, 'producer:'), contextId(c, 'general:producer_contact:')])),
+    fetchByIds('local_businesses', 'id,name,location', rows.map((c) => contextId(c, 'general:business_contact:'))),
   ]);
-  return rows.map((c) => ({
-    ...c,
-    buyer: profiles.get(String(c.buyer_id)),
-    seller: profiles.get(String(c.seller_id)),
-    listing: c.listing_id ? listings.get(String(c.listing_id)) : undefined,
-    shop_product: c.shop_product_id ? shopProducts.get(String(c.shop_product_id)) : undefined,
-  }));
+  return rows.map((c) => {
+    const job = jobs.get(contextId(c, 'job:') ?? '');
+    const producer = producers.get(contextId(c, 'producer:') ?? contextId(c, 'general:producer_contact:') ?? '');
+    const business = businesses.get(contextId(c, 'general:business_contact:') ?? '');
+    const contextTitle = job
+      ? [job.title, job.company].filter(Boolean).join(' – ')
+      : producer ? String(producer.name ?? '')
+      : business ? String(business.name ?? '')
+      : null;
+    return {
+      ...c,
+      buyer: profiles.get(String(c.buyer_id)),
+      seller: profiles.get(String(c.seller_id)),
+      listing: c.listing_id ? listings.get(String(c.listing_id)) : undefined,
+      shop_product: c.shop_product_id ? shopProducts.get(String(c.shop_product_id)) : undefined,
+      context_title: contextTitle || null,
+    };
+  });
 }
 
 /** Üzenetek csatolt feladó-profillal, join nélkül. */

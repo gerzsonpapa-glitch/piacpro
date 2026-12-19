@@ -2696,4 +2696,27 @@ check('nincs találat: közeli/hasonló ajánlás és szűrő lazítás', () => 
     assert.ok(src.includes('Szűrők törlése') || src.includes('Minden aktív aukció'), `${page} nem zsákutca`);
   }
 });
-console.log(`\n${passed} teszt rendben (termelő/megosztás/keresés/álláskép csomaggal).`);
+check('üzenetek: szándék gombok sablon nélkül, átvételi javaslat, olvasott jelzés', () => {
+  const lib = readFileSync(join(root, 'src/lib/messageIntents.ts'), 'utf8');
+  for (const need of ['Megnézném személyesen', 'Árajánlatot teszek', 'Félreteszed nekem?', 'Időpontot javaslok',
+    'Fotót kérnék', 'Jelentkezem önéletrajzzal', 'Rendelnék a hétvégére', 'Árajánlatot kérek',
+    'buildIntentDraft', 'createPickupProposal', 'decidePickupProposal', 'intentContextKind'])
+    assert.ok(lib.includes(need), need);
+  assert.ok(!lib.includes('Megvan még'), 'nincs sablonszöveg');
+  const bar = readFileSync(join(root, 'src/components/chat/MessageIntentBar.tsx'), 'utf8');
+  for (const need of ['Elfogadom', 'Nem jó', 'Módosítom', 'Üzenetbe teszem (átírható)', 'requestImagePermission'])
+    assert.ok(bar.includes(need), need);
+  for (const page of ['src/pages/MessagesPage.tsx', 'src/components/ChatWidget.tsx']) {
+    const src = readFileSync(join(root, page), 'utf8');
+    assert.ok(src.includes('MessageIntentBar'), `${page} szándék gombok`);
+    assert.ok(src.includes('Megtekintve') && src.includes('seen_at'), `${page} olvasott jelzés`);
+    assert.ok(src.includes('unread_count'), `${page} olvasatlan jelzés`);
+    assert.ok(!/online|elérhető most/i.test(src), `${page} nincs online állapot`);
+  }
+  const sql = readFileSync(join(root, 'supabase/migrations/20261219180000_message_intents_pickup.sql'), 'utf8');
+  for (const need of ['message_pickup_proposals', 'create_pickup_proposal', 'decide_pickup_proposal',
+    'notify_on_message_trg', 'enqueue_notification_both', 'message_intents_pickup',
+    "status in ('pending', 'accepted', 'declined', 'superseded')"])
+    assert.ok(sql.includes(need), need);
+});
+console.log(`\n${passed} teszt rendben (üzenetek szándék/átvétel/olvasott csomaggal).`);

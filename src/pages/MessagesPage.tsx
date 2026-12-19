@@ -23,6 +23,7 @@ import { logFailedOperation } from '../lib/siteErrorLog';
 import { isSafeMessageImageUrl, removeMessageImage, uploadMessageImage } from '../lib/messageImages';
 import { canAttachCv, removeCv, uploadCv, type UploadedCv } from '../lib/messageAttachments';
 import MessageAttachmentControls, { CvAttachment } from '../components/chat/MessageAttachmentControls';
+import MessageIntentBar from '../components/chat/MessageIntentBar';
 
 // ── Parsed order item ─────────────────────────────────────────────────────────
 interface OrderItem {
@@ -617,7 +618,13 @@ export default function MessagesPage() {
           ).sort((a, b) => new Date(b.last_message_at).getTime() - new Date(a.last_message_at).getTime()));
         }
       })
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages' }, async () => {
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages' }, async (payload) => {
+        const updated = payload.new as Message;
+        if (activeConvRef.current && updated.conversation_id === activeConvRef.current.id) {
+          setMessages((prev) => prev.map((m) => m.id === updated.id
+            ? { ...m, is_read: updated.is_read, seen_at: updated.seen_at }
+            : m));
+        }
         await refreshUnread();
       })
       .subscribe();
@@ -1314,6 +1321,16 @@ export default function MessagesPage() {
                   </div>
                 )}
                 <form onSubmit={sendMessage} className="p-3 sm:p-4 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] sm:pb-4 border-t border-[#e3d5bd] flex-shrink-0">
+                  {otherUser && !(blockState.blockedByMe || blockState.blockedMe) && (
+                    <MessageIntentBar
+                      conversation={activeConversation}
+                      userId={user.id}
+                      otherId={otherUser.id}
+                      onDraft={setNewMessage}
+                      showToast={showToast}
+                      refreshKey={messages.length}
+                    />
+                  )}
                   {otherUser && (
                     <MessageAttachmentControls
                       conversation={activeConversation}

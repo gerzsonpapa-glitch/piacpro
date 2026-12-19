@@ -14,6 +14,7 @@ import { X, Send, ArrowLeft, ChevronDown, ChevronUp, MessageCircle, ExternalLink
 import { isSafeMessageImageUrl, removeMessageImage, uploadMessageImage } from '../lib/messageImages';
 import { canAttachCv, removeCv, uploadCv, type UploadedCv } from '../lib/messageAttachments';
 import MessageAttachmentControls, { CvAttachment } from './chat/MessageAttachmentControls';
+import MessageIntentBar from './chat/MessageIntentBar';
 import Avatar from './Avatar';
 import PiacChatBrand from './chat/PiacChatBrand';
 import PiacLogo from './PiacLogo';
@@ -110,9 +111,21 @@ export default function ChatWidget() {
       setConversationsError(Boolean(error));
       if (!error) {
         setConversationsLoaded(true);
-        setConversations(data && data.length > 0
-          ? (await enrichConversations(data as unknown as Record<string, unknown>[])) as unknown as Conversation[]
-          : []);
+        if (data && data.length > 0) {
+          const enriched = await enrichConversations(data as unknown as Record<string, unknown>[]);
+          const withUnread = await Promise.all(enriched.map(async (c) => {
+            const { count } = await supabase
+              .from('messages')
+              .select('id', { count: 'exact', head: true })
+              .eq('conversation_id', c.id as string)
+              .neq('sender_id', user.id)
+              .eq('is_read', false);
+            return { ...c, unread_count: count || 0 };
+          }));
+          setConversations(withUnread as unknown as Conversation[]);
+        } else {
+          setConversations([]);
+        }
         // Jelvény és lista ugyanarra a saját körre vonatkozzon.
         void refreshUnread();
       }
@@ -179,11 +192,12 @@ export default function ChatWidget() {
           } else {
             setConversations((prev) => prev.map((c) =>
               c.id === msg.conversation_id
-                ? { ...c, last_message_at: msg.created_at }
+                ? { ...c, last_message_at: msg.created_at, unread_count: (c.unread_count || 0) + 1 }
                 : c
             ).sort((a, b) => new Date(b.last_message_at).getTime() - new Date(a.last_message_at).getTime()));
           }
 
+          if (open && !activeConvRef.current) void fetchConversations();
           if (!open && known) {
             // Új, még listában nem szereplő saját beszélgetésnél a globális
             // értesítés jelez; itt csak ismert partner nevét mutatjuk.
@@ -191,6 +205,15 @@ export default function ChatWidget() {
             showToast('message', 'Új üzenet — PiacPro Üzenetek', sender?.full_name || sender?.username || 'Valakitől');
           }
         }
+      })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages' }, async (payload) => {
+        const updated = payload.new as Message;
+        if (activeConvRef.current && updated.conversation_id === activeConvRef.current.id) {
+          setMessages((prev) => prev.map((m) => m.id === updated.id
+            ? { ...m, is_read: updated.is_read, seen_at: updated.seen_at }
+            : m));
+        }
+        await refreshUnread();
       })
       .subscribe();
 
@@ -213,6 +236,13 @@ export default function ChatWidget() {
     if (user && !error) {
       await supabase.from('messages').update({ is_read: true })
         .eq('conversation_id', convId).neq('sender_id', user.id).eq('is_read', false);
+      const unseenIds = (data || [])
+        .filter((m: Message) => m.sender_id !== user.id && !m.seen_at)
+        .map((m: Message) => m.id);
+      if (unseenIds.length > 0) {
+        await supabase.from('messages').update({ seen_at: new Date().toISOString() }).in('id', unseenIds);
+      }
+      setConversations((prev) => prev.map((c) => c.id === convId ? { ...c, unread_count: 0 } : c));
       await refreshUnread();
     }
     } catch {
@@ -413,13 +443,18 @@ export default function ChatWidget() {
                         <button key={conv.id} type="button" onClick={() => openConversation(conv)} className="piac-chat-conv-row">
                           <Avatar src={other?.avatar_url} name={other?.full_name || other?.username} size="md" rounded="full" />
                           <div className="flex-1 min-w-0 text-left">
-                            <p className="font-semibold text-[#211d1a] text-sm truncate">
+                            <p className={`text-[#211d1a] text-sm truncate ${(conv.unread_count || 0) > 0 ? 'font-extrabold' : 'font-semibold'}`}>
                               {other?.full_name || other?.username || 'Felhasználó'}
                             </p>
                             <p className="text-[11px] text-zinc-500 truncate mt-0.5">
                               {conv.listing?.title || 'Általános üzenet'}
                             </p>
                           </div>
+                          {(conv.unread_count || 0) > 0 && (
+                            <span className="piac-chat-launcher__badge piac-chat-launcher__badge--inline flex-shrink-0" aria-label={`${conv.unread_count} olvasatlan üzenet`}>
+                              {(conv.unread_count || 0) > 9 ? '9+' : conv.unread_count}
+                            </span>
+                          )}
                           <span className="text-[10px] text-zinc-600 flex-shrink-0 tabular-nums">
                             {formatRelativeTime(conv.last_message_at)}
                           </span>
@@ -453,8 +488,9 @@ export default function ChatWidget() {
                         <p className="text-zinc-500 text-xs leading-relaxed">Írd meg az első üzeneted.</p>
                       </div>
                     )}
-                    {messages.map((msg) => {
+                    {messages.map((msg, i) => {
                       const isOwn = msg.sender_id === user.id;
+                      const showSeen = isOwn && i === messages.length - 1 && !!msg.seen_at && !msg.deleted_at;
                       return (
                         <div key={msg.id} className={`piac-chat-msg ${isOwn ? 'piac-chat-msg--own' : 'piac-chat-msg--them'}`}>
                           {!isOwn && (
@@ -474,14 +510,30 @@ export default function ChatWidget() {
                             {!msg.deleted_at && msg.attachment_path && (
                               <CvAttachment path={msg.attachment_path} name={msg.attachment_name} size={msg.attachment_size} />
                             )}
-                            <p className="text-sm leading-snug whitespace-pre-wrap break-words">{msg.content}</p>
-                            <time className="piac-chat-bubble__time">{formatRelativeTime(msg.created_at)}</time>
+                            <p className={`text-sm leading-snug whitespace-pre-wrap break-words ${msg.deleted_at ? 'italic opacity-80' : ''}`}>{msg.deleted_at ? 'Ezt az üzenetet visszavonták.' : msg.content}</p>
+                            <time className="piac-chat-bubble__time">{formatRelativeTime(msg.created_at)}{msg.edited_at && !msg.deleted_at ? ' · szerkesztve' : ''}</time>
+                            {showSeen && (
+                              <p className="flex items-center justify-end gap-1 text-[11px] text-zinc-500">
+                                <CheckCheck aria-hidden="true" className="h-3 w-3" /> Megtekintve
+                              </p>
+                            )}
                           </div>
                         </div>
                       );
                     })}
                     <div ref={messagesEndRef} />
                   </div>
+                  {otherUser && (
+                    <MessageIntentBar
+                      compact
+                      conversation={activeConv}
+                      userId={user.id}
+                      otherId={otherUser.id}
+                      onDraft={setNewMsg}
+                      showToast={showToast}
+                      refreshKey={messages.length}
+                    />
+                  )}
                   {otherUser && (
                     <MessageAttachmentControls
                       compact

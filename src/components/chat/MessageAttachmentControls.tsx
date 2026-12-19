@@ -43,6 +43,11 @@ export default function MessageAttachmentControls({
   }, [conversation.id]);
 
   useEffect(() => { void reload(); }, [reload]);
+  useEffect(() => {
+    const onRequest = () => { void reload(); };
+    window.addEventListener('piacpro:image-request', onRequest);
+    return () => window.removeEventListener('piacpro:image-request', onRequest);
+  }, [reload]);
 
   const outgoing = latestRequest(requests, userId, otherId);
   const incoming = latestRequest(requests, otherId, userId);
