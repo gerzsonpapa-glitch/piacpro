@@ -2389,4 +2389,15 @@ check('globális kereső: szinonima, ékezet nélkül, félig beírt szó, csopo
   }
 });
 
+check('jogi szolgáltatók egy forrásból, pontosan', () => {
+  const legal = readFileSync(join(root, 'src/lib/legalOperator.ts'), 'utf8');
+  for (const need of ['Vercel', 'Supabase', 'Rackhost', 'OpenAI', 'Google Fonts', 'Resend', 'jelenleg nem aktív']) {
+    assert.ok(legal.includes(need), `szolgáltató szerepel: ${need}`);
+  }
+  assert.ok(legal.includes('LEGAL_CONFIRMATIONS.notificationSender,'), 'push/e-mail előkészítés a szolgáltatói listában');
+  const rules = readFileSync(join(root, 'src/pages/RulesPage.tsx'), 'utf8');
+  assert.ok(rules.includes('...DATA_PROCESSORS'), 'jogi oldal az egy forrásból olvas');
+  assert.ok(!/value: '[^']*\[(KITÖLTENDŐ|MEGERŐSÍTENDŐ)/.test(legal), 'nincs kitöltendő jogi pont');
+});
+
 console.log(`\n${passed} teszt rendben.`);
