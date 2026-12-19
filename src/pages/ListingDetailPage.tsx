@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { supabase } from '../lib/supabase';
 import { SELLER_BADGE_COLUMNS } from '../lib/publicColumns';
 import { PUBLIC_LISTING_COLUMNS_WITH_COMMUNITY, fetchListingContact, mergeListingContact } from '../lib/listingColumns';
@@ -214,6 +215,7 @@ export default function ListingDetailPage() {
   const [zoom, setZoom] = useState(1);
   const touchRef = useRef<{ x: number; y: number } | null>(null);
   const pinchRef = useRef<number | null>(null);
+  const lightboxWheelRef = useRef(0);
   const [attendance, setAttendance] = useState<{ count: number; attending: boolean } | null>(null);
   const [attendanceBusy, setAttendanceBusy] = useState(false);
   const [communityCloseBusy, setCommunityCloseBusy] = useState(false);
@@ -241,6 +243,21 @@ export default function ListingDetailPage() {
     if (priceAlert) setTargetPriceInput(String(priceAlert.targetPrice));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [priceAlert?.id]);
+
+  // Képnézegető: Escape zár, nyilak lapoznak, háttér nem görgethető.
+  const lightboxImageCount = listing?.images?.length ?? 0;
+  useEffect(() => {
+    if (!lightboxOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { setLightboxOpen(false); setZoom(1); }
+      if (e.key === 'ArrowRight') setLightboxIndex((prev) => (prev + 1) % Math.max(1, lightboxImageCount));
+      if (e.key === 'ArrowLeft') setLightboxIndex((prev) => (prev - 1 + lightboxImageCount) % Math.max(1, lightboxImageCount));
+    };
+    window.addEventListener('keydown', onKey);
+    return () => { document.body.style.overflow = prevOverflow; window.removeEventListener('keydown', onKey); };
+  }, [lightboxOpen, lightboxImageCount]);
 
   const id = params.id;
 
@@ -520,10 +537,19 @@ export default function ListingDetailPage() {
 
   function openLightbox(index: number) {
     setLightboxIndex(index);
+    setZoom(1);
     setLightboxOpen(true);
   }
 
   const pickup = safePickup(listing, profile?.settlement);
+  function lightboxWheel(e: React.WheelEvent) {
+    if (images.length < 2 || zoom > 1) return;
+    const now = Date.now();
+    if (now - lightboxWheelRef.current < 400 || Math.abs(e.deltaY) < 24) return;
+    lightboxWheelRef.current = now;
+    const step = e.deltaY > 0 ? 1 : -1;
+    setLightboxIndex((prev) => (prev + step + images.length) % images.length);
+  }
   function galleryTouchStart(e: React.TouchEvent) {
     if (e.touches.length === 2) {
       const [a, b] = [e.touches[0], e.touches[1]];
@@ -651,45 +677,56 @@ export default function ListingDetailPage() {
         />
       )}
 
-      {/* Lightbox */}
-      {lightboxOpen && images.length > 0 && (
-        <div className="fixed inset-0 z-[100] bg-black/95 flex items-center justify-center"
+      {/* Lightbox: portálban, középen nyíló ablak (nem teljes képernyő),
+          hogy az oldal filter-e ne tolja el és vezérlők mindig látszódjanak. */}
+      {lightboxOpen && images.length > 0 && createPortal(
+        <div className="fixed inset-0 z-[130] bg-black/80 flex items-center justify-center p-3 sm:p-6"
+          role="dialog" aria-modal="true" aria-label="Képnézegető"
           onClick={() => { setLightboxOpen(false); setZoom(1); }}>
-          <button type="button" aria-label="Képnézegető bezárása" className="absolute top-4 right-4 w-11 h-11 bg-white/10 backdrop-blur rounded-full flex items-center justify-center text-zinc-200 hover:text-white hover:bg-white/20 active:scale-95 touch-manipulation transition z-20"
-            onClick={() => setLightboxOpen(false)}>
-            <X className="w-5 h-5" />
-          </button>
-          {images.length > 1 && (
-            <>
-              <button type="button" aria-label="Előző kép" className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 w-12 h-12 bg-white/10 backdrop-blur rounded-full flex items-center justify-center text-zinc-200 hover:text-white hover:bg-white/20 active:scale-95 touch-manipulation transition z-20"
-                onClick={(e) => { e.stopPropagation(); setLightboxIndex((prev) => (prev - 1 + images.length) % images.length); }}>
-                <ChevronLeft className="w-6 h-6" />
+          <div className="relative flex w-full max-w-4xl h-[82dvh] sm:h-[86dvh] max-h-[56rem] flex-col overflow-hidden rounded-3xl bg-[#211d1a] shadow-2xl"
+            onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between gap-3 px-4 py-3 text-zinc-200">
+              <span className="text-sm font-medium" aria-live="polite">{lightboxIndex + 1} / {images.length}</span>
+              <button type="button" aria-label="Képnézegető bezárása" className="w-11 h-11 shrink-0 bg-white/10 rounded-full flex items-center justify-center text-zinc-200 hover:text-white hover:bg-white/20 active:scale-95 touch-manipulation transition"
+                onClick={() => { setLightboxOpen(false); setZoom(1); }}>
+                <X className="w-5 h-5" />
               </button>
-              <button type="button" aria-label="Következő kép" className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 w-12 h-12 bg-white/10 backdrop-blur rounded-full flex items-center justify-center text-zinc-200 hover:text-white hover:bg-white/20 active:scale-95 touch-manipulation transition z-20"
-                onClick={(e) => { e.stopPropagation(); setLightboxIndex((prev) => (prev + 1) % images.length); }}>
-                <ChevronRight className="w-6 h-6" />
-              </button>
-            </>
-          )}
-          <div className="relative max-w-[90vw] max-h-[90vh] touch-none" onClick={(e) => e.stopPropagation()} onTouchStart={galleryTouchStart} onTouchMove={galleryTouchMove} onTouchEnd={(e) => galleryTouchEnd(e, true)} onDoubleClick={() => setZoom((z) => z > 1 ? 1 : 2)}>
-            {images.map((src, i) => (
-              <img key={src} src={getOptimizedImageUrl(src,1920)} srcSet={getImageSrcSet(src,[960,1440,1920])} sizes="95vw" alt={listing?.title}
-                className={`max-w-[90vw] max-h-[90vh] object-contain rounded-2xl transition-opacity duration-300 ${i === lightboxIndex ? 'opacity-100 relative' : 'opacity-0 absolute inset-0'}`} style={i === lightboxIndex ? { transform: `scale(${zoom})` } : undefined} />
-            ))}
-          </div>
-          {images.length > 1 && (
-            <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex gap-2">
-              {images.map((_, i) => (
-                <button key={i} type="button" aria-label={`${i + 1}. kép`} aria-current={i === lightboxIndex}
-                  onClick={(e) => { e.stopPropagation(); setLightboxIndex(i); }}
-                  className={`w-2 h-2 rounded-full transition-colors ${i === lightboxIndex ? 'bg-white' : 'bg-white/30'}`} />
-              ))}
             </div>
-          )}
-          <div className="absolute bottom-6 right-6 text-zinc-500 text-sm">
-            {lightboxIndex + 1} / {images.length}
+            <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden touch-none"
+              onWheel={lightboxWheel}
+              onTouchStart={galleryTouchStart} onTouchMove={galleryTouchMove} onTouchEnd={(e) => galleryTouchEnd(e, true)}
+              onDoubleClick={() => setZoom((z) => z > 1 ? 1 : 2)}>
+              {images.map((src, i) => (
+                <img key={src} src={getOptimizedImageUrl(src,1920)} srcSet={getImageSrcSet(src,[960,1440,1920])} sizes="(max-width: 896px) 95vw, 896px" alt={listing?.title}
+                  className={`max-h-full max-w-full object-contain transition-opacity duration-300 ${i === lightboxIndex ? 'opacity-100 relative' : 'opacity-0 absolute inset-0 m-auto pointer-events-none'}`} style={i === lightboxIndex ? { transform: `scale(${zoom})` } : undefined} />
+              ))}
+              {images.length > 1 && (
+                <>
+                  <button type="button" aria-label="Előző kép" className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 w-12 h-12 bg-black/45 backdrop-blur rounded-full flex items-center justify-center text-white hover:bg-black/65 active:scale-95 touch-manipulation transition z-20"
+                    onClick={(e) => { e.stopPropagation(); setZoom(1); setLightboxIndex((prev) => (prev - 1 + images.length) % images.length); }}>
+                    <ChevronLeft className="w-6 h-6" />
+                  </button>
+                  <button type="button" aria-label="Következő kép" className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 w-12 h-12 bg-black/45 backdrop-blur rounded-full flex items-center justify-center text-white hover:bg-black/65 active:scale-95 touch-manipulation transition z-20"
+                    onClick={(e) => { e.stopPropagation(); setZoom(1); setLightboxIndex((prev) => (prev + 1) % images.length); }}>
+                    <ChevronRight className="w-6 h-6" />
+                  </button>
+                </>
+              )}
+            </div>
+            {images.length > 1 && (
+              <div className="flex items-center justify-center gap-1 px-4 py-3">
+                {images.map((_, i) => (
+                  <button key={i} type="button" aria-label={`${i + 1}. kép`} aria-current={i === lightboxIndex}
+                    onClick={(e) => { e.stopPropagation(); setZoom(1); setLightboxIndex(i); }}
+                    className="flex h-8 w-8 items-center justify-center touch-manipulation">
+                    <span className={`block h-2 w-2 rounded-full transition-colors ${i === lightboxIndex ? 'bg-white' : 'bg-white/30'}`} />
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
 
       <Breadcrumb items={[

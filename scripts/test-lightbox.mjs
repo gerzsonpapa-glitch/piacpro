@@ -1,0 +1,17 @@
+import { readFileSync } from 'node:fs';
+let pass = 0, fail = 0;
+const check = (name, ok) => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'} ${name}`); };
+const page = readFileSync(new URL('../src/pages/ListingDetailPage.tsx', import.meta.url), 'utf8');
+const css = readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
+check('oldal filter-e dokumentált ok (portál kell)', css.includes('.piac-page-shell') && css.includes('filter: saturate'));
+check('képnézegető portálban nyílik', page.includes("createPortal(") && page.includes('document.body'));
+check('középen nyíló ablak, nem teljes képernyő', page.includes('items-center justify-center p-3 sm:p-6') && page.includes('max-w-4xl') && page.includes('h-[82dvh]'));
+check('teljes kép látható', page.includes('max-h-full max-w-full object-contain'));
+check('bezárás gomb elérhető', page.includes('aria-label="Képnézegető bezárása"'));
+check('előző/következő gomb', page.includes('aria-label="Előző kép"') && page.includes('aria-label="Következő kép"'));
+check('számláló látszik', page.includes('{lightboxIndex + 1} / {images.length}'));
+check('Escape zár, nyilak lapoznak', page.includes("e.key === 'Escape'") && page.includes("e.key === 'ArrowRight'") && page.includes("e.key === 'ArrowLeft'"));
+check('görgetéssel lapozható', page.includes('onWheel={lightboxWheel}'));
+check('háttér görgetése zárolva nyitva', page.includes("document.body.style.overflow = 'hidden'"));
+console.log(`test-lightbox: ${pass} PASS, ${fail} FAIL`);
+process.exit(fail ? 1 : 0);
