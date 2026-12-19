@@ -3100,3 +3100,29 @@ check('álláskereső: készségek, kezdés, utazás, siker, csak keresztnév/te
   assert.ok(sql.includes('revoke select (contact_email, contact_phone)'));
 });
 console.log(`\n${passed} teszt rendben (álláskereső csomaggal).`);
+
+const adminFeedbackLib = await loadTs('src/lib/adminFeedback.ts');
+check('admin hibajelentés: egységes lista, pontos új jelvény, duplikátum csoport', () => {
+  const items = [
+    { source: 'feedback', id: '1', category: 'bug', title: 'Hibajelentés', message: 'Teszt hiba!', status: 'new', createdAt: '2026-12-19T10:00:00Z', senderId: 'u1', senderName: 'Gergely', page: '/admin' },
+    { source: 'feedback', id: '2', category: 'bug', title: 'Hibajelentés', message: 'teszt hiba', status: 'new', createdAt: '2026-12-19T11:00:00Z', senderId: 'u1', senderName: 'Gergely', page: '/admin' },
+    { source: 'bug_report', id: '3', category: 'bug', title: 'Másik', message: 'Másik hiba', status: 'resolved', createdAt: '2026-12-19T09:00:00Z', senderId: 'u2', senderName: 'Kata', page: null },
+  ];
+  const groups = adminFeedbackLib.groupAdminFeedback(items);
+  assert.equal(groups.length, 2);
+  assert.equal(groups[0].count, 2, 'azonos tesztbejegyzés csoportban, adat nem törlődik');
+  assert.equal(adminFeedbackLib.pendingAdminFeedbackGroupCount(groups), 1, 'jelvény csak új csoportot számol');
+  assert.equal(adminFeedbackLib.isBugFeedback('bug'), true);
+  assert.equal(adminFeedbackLib.isBugFeedback('idea'), false);
+  assert.equal(adminFeedbackLib.adminFeedbackFirstName('Vörös Gergely'), 'Gergely');
+  const page = readFileSync(join(root, 'src/pages/AdminPage.tsx'), 'utf8');
+  for (const need of ['unifiedBugItems', 'groupedBugReports', 'pendingBugReportGroups',
+    'pendingFeedbackGroups', 'azonos bejegyzés csoportban', 'group.item.senderName',
+    'setAdminFeedbackGroupStatus'])
+    assert.ok(page.includes(need), need);
+  assert.ok(!page.includes("t.badge > 9 ? '9+'"), 'jelvény pontos szám, nem 9+');
+  assert.ok(!page.includes('badge: feedbackItems.length'), 'visszajelzés jelvény nem össz darabszám');
+  assert.ok(!page.includes("feedbackItems.filter((f) => (f.category || f.type) === 'bug').length || undefined"),
+    'hibajelentés jelvény nem össz darabszám');
+});
+console.log(`\n${passed} teszt rendben (admin hibajelentés csomaggal).`);
