@@ -42,7 +42,7 @@ check('product fields stack mobile', producer.includes('grid grid-cols-1 gap-3 s
 check('no clipped placeholder-only price', !producer.includes('placeholder="Ár (Ft)"'));
 
 const card = readFileSync('src/components/ListingCard.tsx', 'utf8');
-check('card bg full opacity', card.includes("opacity-100' : 'opacity-0'") && !card.includes('opacity-60'));
+check('card bg always visible', card.includes('piac-card-img-bg absolute inset-0') && !/piac-card-img-bg[^`]*opacity-0/.test(card) && !card.includes('opacity-60'));
 check('card bg blurred fill', card.includes('blur-2xl saturate-150'));
 const idea = readFileSync('src/pages/IdeaWallPage.tsx', 'utf8');
 check('idea icon cover not contain', idea.includes('rounded-xl object-cover') && !idea.includes('object-contain p-0.5'));

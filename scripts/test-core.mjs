@@ -2263,7 +2263,7 @@ check('PiacPro logó: erős prémium kontraszt, nem halvány', () => {
   assert.ok(logo.includes('piac-logo') && logo.includes("backgroundColor: 'transparent'") && logo.includes('borderRadius: 0') && logo.includes("boxShadow: 'none'"), 'logó átlátszó, keret és ovális háttér nélkül');
   assert.ok(!logo.includes('drop-shadow'), 'logón nincs árnyék');
   const css = readFileSync(join(root, 'src/index.css'), 'utf8');
-  assert.ok(css.includes('img.piac-logo{background-color:transparent!important;border:none!important;border-radius:0!important;box-shadow:none!important;outline:none!important}'), 'globális képstílus nem ad krém oválist a logónak');
+  assert.ok(css.includes('img.piac-logo{background-color:transparent!important;border:none!important;box-shadow:none!important;outline:none!important}'), 'globális képstílus nem ad krém oválist a logónak, ikon lekerekítése érvényesül');
 });
 
 check('éjszakai kör: first-load blokk/rendelés és lint-hibák', () => {

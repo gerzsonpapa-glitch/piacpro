@@ -116,7 +116,7 @@ export default function ListingCard({ listing, priority = false, distanceKm }: {
                 látszik: álló képnél sincs nagy üres bézs felület. */}
             <img key={`bg-${imageStage}-${imageSrc}`} src={imageSrc} alt="" aria-hidden="true"
               loading={priority ? 'eager' : 'lazy'} decoding="async"
-              className={`piac-card-img-bg absolute inset-0 block h-full w-full scale-125 object-cover blur-2xl saturate-150 transition-opacity duration-150 ${imageLoaded || imageStage >= 2 ? 'opacity-100' : 'opacity-0'}`} />
+              className="piac-card-img-bg absolute inset-0 block h-full w-full scale-125 object-cover blur-2xl saturate-150" />
             <img key={`${imageStage}-${imageSrc}`} ref={imageRef} src={imageSrc} srcSet={imageStage === 0 ? getImageSrcSet(imageUrl,[480,720]) : undefined} alt="" aria-hidden="true" width={640} height={400}
               loading={priority ? 'eager' : 'lazy'}
               decoding="async"
