@@ -4432,3 +4432,18 @@ img.piac-logo{background-color:transparent!important;border:none!important;borde
   html[data-keyboard-open="true"] .profile-edit-actions{
     bottom:calc(var(--piac-keyboard-height,0px) + .75rem)}
 }
+
+/* Mobil chat átláthatóság (2026-12-19): nyitott beszélgetésben a globális
+   szekciónavigáció, alsó dock, lebegő gombok és lábléc nem takarják a
+   partnerfejlécet, az üzeneteket és a composert. PC változatlan. */
+@media(max-width:767px){
+  body.piac-chat-conversation-open .piac-section-nav,
+  body.piac-chat-conversation-open .world-mobile-dock,
+  body.piac-chat-conversation-open .piac-floating-feedback,
+  body.piac-chat-conversation-open .piac-floating-bell,
+  body.piac-chat-conversation-open .piac-floating-pwa,
+  body.piac-chat-conversation-open .piac-chat-launcher,
+  body.piac-chat-conversation-open footer{display:none!important}
+  body.piac-chat-conversation-open main{padding-bottom:0!important}
+  body.piac-chat-conversation-open .piac-mobile-header .piac-logo{height:2rem!important}
+}

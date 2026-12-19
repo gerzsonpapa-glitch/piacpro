@@ -14,7 +14,7 @@ import Avatar from '../components/Avatar';
 import {
   MessageCircle, Send, ArrowLeft, CheckCheck, Flag, Shield,
   ShoppingBag, Tag, Star, ThumbsUp, X, CheckCircle2, Package,
-  BadgeCheck, Award, ShoppingCart, Minus, Plus, Leaf, Pencil, Trash2, Ban,
+  BadgeCheck, Award, ShoppingCart, Minus, Plus, Leaf, Pencil, Trash2, Ban, MoreHorizontal,
 } from 'lucide-react';
 import { useSEO, SEO_PAGES } from '../lib/seo';
 import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
@@ -459,6 +459,7 @@ export default function MessagesPage() {
   const [editingMessage, setEditingMessage] = useState<Message | null>(null);
   const [editText, setEditText] = useState('');
   const [messageActionBusy, setMessageActionBusy] = useState(false);
+  const [openMessageMenuId, setOpenMessageMenuId] = useState<string | null>(null);
   const [blockState, setBlockState] = useState<{ blockedByMe: boolean; blockedMe: boolean; available: boolean }>({ blockedByMe: false, blockedMe: false, available: true });
   const [blockBusy, setBlockBusy] = useState(false);
   const [confirmedOrderConversationIds, setConfirmedOrderConversationIds] = useState<Set<string>>(new Set());
@@ -478,6 +479,12 @@ export default function MessagesPage() {
 
   activeConvRef.current = activeConversation;
   useEffect(() => () => { if (pendingImageUrl) URL.revokeObjectURL(pendingImageUrl); }, [pendingImageUrl]);
+  // Mobil beszélgetésben a globális szekciónavigáció/alsó dock/lebegő
+  // gombok eltűnnek (index.css), hogy ne takarják a chatet és a composert.
+  useEffect(() => {
+    document.body.classList.toggle('piac-chat-conversation-open', !!activeConversation);
+    return () => document.body.classList.remove('piac-chat-conversation-open');
+  }, [activeConversation]);
 
   const scrollToBottom = useCallback(() => {
     setTimeout(() => messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 50);
@@ -942,7 +949,8 @@ export default function MessagesPage() {
   const canReview = isSold && isBuyer && activeConversation?.transaction_id && !myReview;
 
   return (
-    <div className="piac-page-content max-w-[1440px] mx-auto px-3 sm:px-4 py-4 sm:py-6 space-y-4">
+    <div className="piac-page-content max-w-[1440px] mx-auto px-2 sm:px-4 py-2 sm:py-6 space-y-2 sm:space-y-4">
+      <div className={activeConversation ? 'hidden md:block' : undefined}>
       <WorldZonePageHeader
         zoneId="community"
         title="Üzenetek"
@@ -952,7 +960,8 @@ export default function MessagesPage() {
         showLiveCount={false}
         compact
       />
-    <div className="piac-chat-page flex gap-4 h-[calc(100dvh-14rem)] md:h-[calc(100dvh-13rem)] min-h-[min(420px,75dvh)]">
+      </div>
+    <div className="piac-chat-page flex gap-4 h-[calc(var(--piac-visual-height,100dvh)-4.75rem)] md:h-[calc(100dvh-13rem)] min-h-0 md:min-h-[420px]">
       {/* Conversation list */}
       <div className={`${activeConversation ? 'hidden md:flex' : 'flex'} flex-col w-full md:w-80 lg:w-96 piac-chat-page__sidebar overflow-hidden flex-shrink-0`}>
         <div className="flex items-center justify-between gap-3 p-4 border-b border-[#e3d5bd] bg-[#f7f1e7]">
@@ -1040,12 +1049,12 @@ export default function MessagesPage() {
         {activeConversation ? (
           <>
             {/* Chat header */}
-            <div className="flex items-center gap-2 sm:gap-3 p-3 sm:p-4 border-b border-[#e3d5bd] bg-[#f7f1e7] flex-shrink-0">
+            <div className="flex items-center gap-1.5 sm:gap-3 px-2 py-1.5 sm:p-4 border-b border-[#e3d5bd] bg-[#f7f1e7] flex-shrink-0">
               <button type="button" aria-label="Vissza a beszélgetésekhez" onClick={() => { setActiveConversation(null); navigate('/messages'); }}
-                className="md:hidden flex min-h-[44px] min-w-[44px] items-center justify-center glass-pill rounded-lg text-[#4a4239] hover:text-[#7a1f2b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
+                className="md:hidden flex min-h-[40px] min-w-[40px] items-center justify-center glass-pill rounded-lg text-[#4a4239] hover:text-[#7a1f2b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
                 <ArrowLeft aria-hidden="true" className="w-5 h-5" />
               </button>
-              <button type="button" aria-label="Partner profilja" onClick={() => otherUser && navigate(`/profile/${otherUser.id}`)} className="flex min-h-[44px] min-w-[44px] flex-shrink-0 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
+              <button type="button" aria-label="Partner profilja" onClick={() => otherUser && navigate(`/profile/${otherUser.id}`)} className="flex min-h-[40px] min-w-[40px] sm:min-h-[44px] sm:min-w-[44px] flex-shrink-0 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
                 <Avatar src={otherUser?.avatar_url} name={otherUser?.full_name || otherUser?.username} size="sm" rounded="full" />
               </button>
               <div className="flex-1 min-w-0">
@@ -1053,7 +1062,7 @@ export default function MessagesPage() {
                   <button
                     type="button"
                     onClick={() => otherUser && navigate(`/profile/${otherUser.id}`)}
-                    className="inline-flex min-h-[44px] max-w-full items-center truncate font-medium text-[#211d1a] text-sm hover:text-[#7a1f2b] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2"
+                    className="inline-flex min-h-[24px] sm:min-h-[44px] max-w-full items-center truncate font-semibold text-[#211d1a] text-sm hover:text-[#7a1f2b] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2"
                   >
                     {otherUser?.full_name || otherUser?.username || 'Felhasználó'}
                   </button>
@@ -1062,12 +1071,12 @@ export default function MessagesPage() {
                     <RankBadge rankLevel={resolveRank(otherUser).level} size="xs" />
                   )}
                 </div>
-                <p className="text-xs text-[#6b5f52] truncate">{productPanel?.title || listing?.title || shopProduct?.name || 'Hirdetés'}</p>
+                <p className="text-[11px] sm:text-xs text-[#6b5f52] truncate">{productPanel?.title || listing?.title || shopProduct?.name || 'Hirdetés'}</p>
               </div>
               <div className="flex items-center gap-1">
                 {otherUser && (
                   <button type="button" onClick={() => void toggleBlock()} disabled={blockBusy || blockStateConvId !== activeConversation.id} aria-label={blockState.blockedByMe ? 'Blokkolás feloldása' : 'Felhasználó blokkolása'}
-                    className="flex min-h-[44px] items-center justify-center gap-1 glass-pill rounded-xl px-2 text-[#6b5f52] hover:text-[#7a1f2b] transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2" title={blockState.blockedByMe ? 'Blokkolás feloldása' : 'Felhasználó blokkolása'}>
+                    className="flex min-h-[40px] sm:min-h-[44px] items-center justify-center gap-1 glass-pill rounded-xl px-2 text-[#6b5f52] hover:text-[#7a1f2b] transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2" title={blockState.blockedByMe ? 'Blokkolás feloldása' : 'Felhasználó blokkolása'}>
                     <Ban aria-hidden="true" className="w-4 h-4" /><span className="hidden sm:inline text-xs font-semibold">{blockState.blockedByMe ? 'Feloldás' : 'Blokkolás'}</span>
                   </button>
                 )}
@@ -1089,7 +1098,7 @@ export default function MessagesPage() {
             <div className="flex flex-1 overflow-hidden">
               {/* Messages column */}
               <div className="flex flex-col flex-1 overflow-hidden">
-                <div role="log" aria-live="polite" aria-label="Üzenetek" className="flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4 space-y-3">
+                <div role="log" aria-live="polite" aria-label="Üzenetek" className="flex-1 overflow-y-auto overscroll-contain px-2.5 py-2 sm:p-4 space-y-2 sm:space-y-3">
                   {messagesLoading ? (
                     <p role="status" className="text-center text-[#6b5f52] text-sm py-8">Üzenetek betöltése…</p>
                   ) : messagesError ? (
@@ -1231,8 +1240,8 @@ export default function MessagesPage() {
 
                     return (
                       <div key={msg.id} className={`flex ${isOwn ? 'justify-end' : 'justify-start'}`}>
-                        <div className="max-w-[75%]">
-                          <div className={`px-4 py-2.5 rounded-2xl text-sm ${isOwn ? 'bg-[#7a1f2b] text-white rounded-br-md' : 'border border-[#e3d5bd] bg-[#fffdf8] text-[#211d1a] rounded-bl-md'}`}>
+                        <div className="max-w-[86%] sm:max-w-[75%]">
+                          <div className={`px-3 py-2 sm:px-4 sm:py-2.5 rounded-2xl text-[15px] leading-snug sm:text-sm ${isOwn ? 'bg-[#7a1f2b] text-white rounded-br-md' : 'border border-[#e3d5bd] bg-[#fffdf8] text-[#211d1a] rounded-bl-md'}`}>
                             {!msg.deleted_at && isSafeMessageImageUrl(msg.image_url) && (
                               <a href={msg.image_url} target="_blank" rel="noreferrer" className="mb-2 block overflow-hidden rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
                                 <img src={msg.image_url} alt="Csatolt kép" loading="lazy" decoding="async" className="max-h-80 w-full min-w-48 object-cover" />
@@ -1242,13 +1251,20 @@ export default function MessagesPage() {
                               <CvAttachment path={msg.attachment_path} name={msg.attachment_name} size={msg.attachment_size} />
                             )}
                             <p className={`whitespace-pre-wrap [overflow-wrap:anywhere] ${msg.deleted_at ? 'italic opacity-80' : ''}`}>{msg.deleted_at ? 'Ezt az üzenetet visszavonták.' : msg.content}</p>
-                            <p className={`text-[11px] mt-1 ${isOwn ? 'text-white/85' : 'text-[#6b5f52]'}`}>
-                              {formatRelativeTime(msg.created_at)}{msg.edited_at && !msg.deleted_at ? ' · szerkesztve' : ''}
+                            <p className={`flex items-center gap-1 text-[11px] mt-0.5 ${isOwn ? 'text-white/85' : 'text-[#6b5f52]'}`}>
+                              <span>{formatRelativeTime(msg.created_at)}{msg.edited_at && !msg.deleted_at ? ' · szerkesztve' : ''}</span>
+                              {isOwn && !msg.deleted_at && (
+                                <button type="button" aria-label="Üzenet műveletei" aria-haspopup="menu" aria-expanded={openMessageMenuId === msg.id}
+                                  onClick={() => setOpenMessageMenuId((prev) => (prev === msg.id ? null : msg.id))}
+                                  className="ml-auto flex min-h-[28px] min-w-[36px] items-center justify-center rounded-lg bg-white/15 px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
+                                  <MoreHorizontal aria-hidden="true" className="h-4 w-4" />
+                                </button>
+                              )}
                             </p>
-                            {isOwn && !msg.deleted_at && (
-                              <div className="mt-1 flex gap-1">
-                                <button type="button" disabled={messageActionBusy} onClick={() => { setEditingMessage(msg); setEditText(msg.content); }} className="inline-flex min-h-[36px] items-center gap-1 rounded-lg bg-white/15 px-2 text-[11px] font-semibold disabled:opacity-50"><Pencil aria-hidden="true" className="h-3 w-3" />Szerkesztés</button>
-                                <button type="button" disabled={messageActionBusy} onClick={() => void recallMessage(msg)} className="inline-flex min-h-[36px] items-center gap-1 rounded-lg bg-white/15 px-2 text-[11px] font-semibold disabled:opacity-50"><Trash2 aria-hidden="true" className="h-3 w-3" />Visszavonás</button>
+                            {isOwn && !msg.deleted_at && openMessageMenuId === msg.id && (
+                              <div role="menu" aria-label="Üzenet műveletei" className="mt-1 flex gap-1">
+                                <button type="button" role="menuitem" disabled={messageActionBusy} onClick={() => { setOpenMessageMenuId(null); setEditingMessage(msg); setEditText(msg.content); }} className="inline-flex min-h-[36px] items-center gap-1 rounded-lg bg-white/15 px-2 text-[11px] font-semibold disabled:opacity-50"><Pencil aria-hidden="true" className="h-3 w-3" />Szerkesztés</button>
+                                <button type="button" role="menuitem" disabled={messageActionBusy} onClick={() => { setOpenMessageMenuId(null); void recallMessage(msg); }} className="inline-flex min-h-[36px] items-center gap-1 rounded-lg bg-white/15 px-2 text-[11px] font-semibold disabled:opacity-50"><Trash2 aria-hidden="true" className="h-3 w-3" />Visszavonás</button>
                               </div>
                             )}
                           </div>
@@ -1320,7 +1336,7 @@ export default function MessagesPage() {
                     {blockState.blockedByMe ? 'Blokkoltad ezt a felhasználót. Üzenetküldéshez oldd fel a blokkolást fent.' : 'Ennek a felhasználónak nem küldhetsz üzenetet.'}
                   </div>
                 )}
-                <form onSubmit={sendMessage} className="p-3 sm:p-4 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] sm:pb-4 border-t border-[#e3d5bd] flex-shrink-0">
+                <form onSubmit={sendMessage} className="sticky bottom-0 z-10 bg-[#fffdf8] px-2.5 pt-2 sm:p-4 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] sm:pb-4 border-t border-[#e3d5bd] flex-shrink-0">
                   {otherUser && !(blockState.blockedByMe || blockState.blockedMe) && (
                     <MessageIntentBar
                       conversation={activeConversation}
@@ -1348,13 +1364,13 @@ export default function MessagesPage() {
                   <div className="flex gap-2">
                     <input type="text" value={newMessage} onChange={(e) => setNewMessage(e.target.value)}
                       placeholder={listing?.listing_type === 'swap' ? 'Írd le, mire cserélnél…' : 'Írj üzenetet…'} aria-label="Üzenet szövege" maxLength={2000}
-                      className="min-w-0 flex-1 min-h-[44px] px-4 py-3 glass-input rounded-xl text-[#211d1a] placeholder-[#6b5f52] focus:outline-none text-sm transition-all" />
+                      className="min-w-0 flex-1 min-h-[44px] px-3.5 py-2.5 glass-input rounded-xl text-[#211d1a] placeholder-[#6b5f52] focus:outline-none text-base sm:text-sm transition-all" />
                     <button type="submit" aria-label="Üzenet küldése" disabled={sending || (!newMessage.trim() && !pendingImage && !pendingCv)}
-                      className="flex min-h-[44px] min-w-[44px] flex-shrink-0 items-center justify-center px-4 py-3 bg-[#7a1f2b] text-white rounded-xl transition-all disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
+                      className="flex min-h-[44px] min-w-[44px] flex-shrink-0 items-center justify-center px-3.5 py-2.5 bg-[#7a1f2b] text-white rounded-xl transition-all disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
                       <Send aria-hidden="true" className="w-5 h-5" />
                     </button>
                   </div>
-                  <p className="text-xs text-[#6b5f52] mt-1.5 text-center">Kép csak a partnered engedélyével küldhető (legfeljebb 8 MB). Link biztonsági okból nem küldhető.</p>
+                  <p className="text-[11px] leading-tight text-[#6b5f52] mt-1 text-center">Kép csak partnerengedéllyel (max. 8 MB); link nem küldhető.</p>
                 </form>
               </div>
 

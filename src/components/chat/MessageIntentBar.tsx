@@ -120,7 +120,7 @@ export default function MessageIntentBar({
     });
   }
 
-  const chip = 'flex min-h-[44px] shrink-0 items-center rounded-full border border-[#7a1f2b]/30 bg-[#fffdf8] px-3.5 py-2 text-sm font-bold text-[#7a1f2b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2';
+  const chip = 'flex min-h-[36px] shrink-0 items-center whitespace-nowrap rounded-full border border-[#7a1f2b]/30 bg-[#fffdf8] px-3 py-1.5 text-[13px] font-bold text-[#7a1f2b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2';
   const chipActive = 'bg-[#7a1f2b] text-white border-[#7a1f2b]';
   const input = 'min-h-[44px] w-full rounded-xl border border-[#e3d5bd] bg-white px-3 py-2 text-sm text-[#211d1a] focus:outline-none focus:ring-2 focus:ring-[#7a1f2b]';
 
@@ -166,7 +166,7 @@ export default function MessageIntentBar({
         </div>
       )}
 
-      <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Szándék gombok">
+      <div className="flex flex-nowrap gap-1.5 overflow-x-auto overscroll-x-contain pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Szándék gombok">
         {intents.map((intent) => (
           <button
             key={intent.id}
