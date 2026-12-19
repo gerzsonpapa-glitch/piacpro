@@ -3275,3 +3275,33 @@ check('admin jogosultság UI: role/is_banned csak admin RPC-ből, moderátor nyi
 });
 
 console.log(`\n${passed} teszt rendben (admin jogosultság UI javítással).`);
+
+check('mobil regresszió: egysoros nav, render thumbnail, képfallback és tömörítés', () => {
+  const layout = readFileSync(join(root, 'src/components/Layout.tsx'), 'utf8');
+  assert.ok(layout.includes('flex-nowrap') && layout.includes('overflow-x-auto') && layout.includes('whitespace-nowrap'));
+  assert.ok(!layout.includes('flex w-full flex-wrap items-center gap-x-1'));
+  const utils = readFileSync(join(root, 'src/lib/utils.ts'), 'utf8');
+  assert.ok(utils.includes("/storage/v1/render/image/public/"), 'thumbnail render végpont');
+  assert.ok(utils.includes("/storage/v1/render/image/sign/"));
+  const card = readFileSync(join(root, 'src/components/ListingCard.tsx'), 'utf8');
+  assert.ok(card.includes('useOriginal') && card.includes('100vw'));
+  for (const f of ['src/pages/CreateListingPage.tsx','src/pages/EditListingPage.tsx','src/pages/CreateAuctionPage.tsx']) {
+    assert.ok(readFileSync(join(root, f), 'utf8').includes('compressListingImage'), f);
+  }
+  const feedback = readFileSync(join(root, 'src/components/FeedbackButton.tsx'), 'utf8');
+  const bell = readFileSync(join(root, 'src/components/NotificationsPanel.tsx'), 'utf8');
+  assert.ok(feedback.includes('piac-floating-feedback fixed') && feedback.includes('right-[max'));
+  assert.ok(bell.includes('piac-floating-bell fixed') && bell.includes('right-[max'));
+});
+console.log(`\n${passed} teszt rendben (mobil kép/nav javítással).`);
+
+check('üres oldal védelem: boot watchdog, placeholder, assets nem kap HTML-t', () => {
+  const index = readFileSync(join(root, 'index.html'), 'utf8');
+  assert.ok(index.includes('data-piac-boot') && index.includes('/boot.js'));
+  const boot = readFileSync(join(root, 'public/boot.js'), 'utf8');
+  assert.ok(boot.includes('piacpro-boot-reload-at') && boot.includes('Újratöltés'));
+  const vercel = readFileSync(join(root, 'vercel.json'), 'utf8');
+  assert.ok(vercel.includes('((?!assets/).*)'), 'hiányzó asset nem index.html-t kap');
+  assert.ok(vercel.includes('"/boot.js"'));
+});
+console.log(`\n${passed} teszt rendben (üres oldal védelemmel).`);

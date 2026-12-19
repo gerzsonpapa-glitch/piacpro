@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
+import { compressListingImage } from '../lib/imageUpload';
 import { fetchCategoriesResilient } from '../lib/categories';
 import { PUBLIC_LISTING_COLUMNS, fetchListingContact } from '../lib/listingColumns';
 import { useAuth } from '../contexts/AuthContext';
@@ -161,9 +162,10 @@ export default function EditListingPage() {
     let failed = 0;
     try {
     for (const file of accepted) {
-      const ext = imageExtension(file);
+      const prepared = await compressListingImage(file);
+      const ext = prepared.ext || imageExtension(file);
       const path = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
-      const { error } = await supabase.storage.from('listing-images').upload(path, file);
+      const { error } = await supabase.storage.from('listing-images').upload(path, prepared.blob, { contentType: prepared.blob.type || file.type, cacheControl: '31536000' });
       if (!error) {
         const { data: u } = supabase.storage.from('listing-images').getPublicUrl(path);
         newUrls.push(`${u.publicUrl}?t=${Date.now()}`);

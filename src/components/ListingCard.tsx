@@ -31,7 +31,8 @@ export default function ListingCard({ listing, priority = false, distanceKm }: {
   const priceText = isAuction ? formatPrice(displayPrice) : communityPriceLabel(listing.listing_type, displayPrice, formatPrice);
   const [imageLoaded, setImageLoaded] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
-  useEffect(() => { setImageLoaded(false); setImageFailed(false); }, [optimizedUrl]);
+  const [useOriginal, setUseOriginal] = useState(false);
+  useEffect(() => { setImageLoaded(false); setImageFailed(false); setUseOriginal(false); }, [optimizedUrl]);
 
   return (
     <button
@@ -57,13 +58,13 @@ export default function ListingCard({ listing, priority = false, distanceKm }: {
                 </svg>
               </div>
             )}
-            <img src={optimizedUrl} srcSet={getImageSrcSet(imageUrl,[480,800,1200])} alt="" aria-hidden="true" width={640} height={400}
+            <img src={useOriginal ? imageUrl : optimizedUrl} srcSet={useOriginal ? undefined : getImageSrcSet(imageUrl,[480,800,1200])} alt="" aria-hidden="true" width={640} height={400}
               loading={priority ? 'eager' : 'lazy'}
               decoding="async"
               fetchPriority={priority ? 'high' : 'low'}
-              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 33vw, 25vw"
               onLoad={() => setImageLoaded(true)}
-              onError={() => setImageFailed(true)}
+              onError={() => { if (!useOriginal && optimizedUrl !== imageUrl) setUseOriginal(true); else setImageFailed(true); }}
               className={`absolute inset-0 block h-full w-full object-cover transition-opacity duration-150 ${imageLoaded ? (status ? 'opacity-55 grayscale-[50%]' : 'opacity-100') : 'opacity-0'}`} />
           </>
         ) : (

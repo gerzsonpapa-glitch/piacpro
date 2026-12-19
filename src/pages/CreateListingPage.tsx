@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { supabase } from '../lib/supabase';
+import { compressListingImage } from '../lib/imageUpload';
 import { fetchCategoriesResilient } from '../lib/categories';
 import { translateMessage } from '../lib/hu';
 import { useAuth } from '../contexts/AuthContext';
@@ -256,9 +257,10 @@ export default function CreateListingPage() {
         });
         if (b64) setAiImageBase64((prev) => [...prev, b64].slice(0, 4));
       }
-      const fileName = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2)}.${imageExtension(file)}`;
+      const prepared = await compressListingImage(file);
+      const fileName = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2)}.${prepared.ext || imageExtension(file)}`;
       try {
-        const { error } = await supabase.storage.from('listing-images').upload(fileName, file);
+        const { error } = await supabase.storage.from('listing-images').upload(fileName, prepared.blob, { contentType: prepared.blob.type || file.type, cacheControl: '31536000' });
         if (!error) {
           const { data: urlData } = supabase.storage.from('listing-images').getPublicUrl(fileName);
           newUrls.push(urlData.publicUrl);

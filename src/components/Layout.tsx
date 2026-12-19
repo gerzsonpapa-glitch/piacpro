@@ -254,19 +254,19 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
         {/* Ikonos fő navigáció — minden oldalon, a fejléc alsó sora */}
         {!hideChrome && (
-          <nav aria-label="Fő területek" className="flex w-full flex-wrap items-center gap-x-1 gap-y-1 px-4 sm:px-6 lg:px-10 xl:px-14 2xl:px-20">
+          <nav aria-label="Fő területek" className="flex w-full flex-nowrap items-center gap-x-0 overflow-x-auto overscroll-x-contain px-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:px-4 lg:px-10 xl:px-14 2xl:px-20">
             {mainSections.map((item, i) => (
               <button
                 key={item.path}
                 type="button"
                 onClick={() => navigate(item.path)}
                 aria-current={item.match ? 'page' : undefined}
-                className="inline-flex min-h-[44px] items-center gap-2 text-[15px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]"
+                className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] sm:gap-2 sm:text-[15px]"
                 style={{
                   color: item.match ? '#7a1f2b' : '#211d1a',
                   fontWeight: item.match ? 700 : 500,
                   background: 'transparent',
-                  padding: '0.65rem 0.8rem',
+                  padding: '0.55rem 0.65rem',
                   border: 'none',
                   borderRight: i < mainSections.length - 1 ? '1px solid #e3d5bd' : 'none',
                   borderRadius: 0,
@@ -277,7 +277,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 {item.label}
               </button>
             ))}
-            <span className="ml-auto hidden items-center gap-3 text-sm lg:inline-flex" style={{ color: '#6b5f52' }}>
+            <span className="ml-auto hidden shrink-0 items-center gap-3 whitespace-nowrap text-sm lg:inline-flex" style={{ color: '#6b5f52' }}>
               Magyar piac. Minőség. Közösség.
             </span>
           </nav>

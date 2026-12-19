@@ -98,8 +98,15 @@ export function getOptimizedImageUrl(url: string | null | undefined, width: numb
   try {
     const u = new URL(url);
     if (u.hostname.endsWith('.supabase.co') && u.pathname.includes('/storage/')) {
+      // A transform CSAK a render végponton működik. Az object/public URL-re
+      // tett width paramétert a Supabase figyelmen kívül hagyja, ezért a
+      // kártya eddig a több MB-os eredetit töltötte (akadás, placeholder).
+      u.pathname = u.pathname
+        .replace('/storage/v1/object/public/', '/storage/v1/render/image/public/')
+        .replace('/storage/v1/object/sign/', '/storage/v1/render/image/sign/');
+      u.searchParams.delete('t');
       u.searchParams.set('width', String(width));
-      u.searchParams.set('quality', '90');
+      u.searchParams.set('quality', '80');
       u.searchParams.set('format', 'webp');
       return u.toString();
     }
