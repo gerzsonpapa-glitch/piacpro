@@ -5,7 +5,7 @@ import { useNotification } from '../contexts/NotificationContext';
 import { useRouter } from '../lib/router';
 import type { Job, JobSeekerAd, JobApplication, JobReview } from '../lib/types';
 import { jobSuccessLabel, jobRatingLabel, canReviewJob, JOB_APPLICATION_STATUS_LABEL } from '../lib/jobApplications';
-import { formatRelativeTime, HUNGARIAN_COUNTIES, JOB_CATEGORIES } from '../lib/utils';
+import { formatRelativeTime, HUNGARIAN_COUNTIES, JOB_CATEGORIES, JOB_CATEGORY_GROUPS } from '../lib/utils';
 import {
   Briefcase, MapPin, Search, PlusCircle, Building2, Clock,
   Wifi, ChevronRight, SlidersHorizontal, X, Banknote, Pencil,
@@ -39,7 +39,6 @@ const MATCHED_CAP = 12;
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
-const JOB_CATEGORIES_NO_ALL = (JOB_CATEGORIES as readonly string[]).filter((c) => c !== 'Összes');
 
 const JOB_TYPES: Record<string, { label: string; color: string }> = {
   teljes:     { label: 'Teljes munkaidő',      color: 'text-[#7a1f2b] bg-[#7a1f2b]/10 border-[#7a1f2b]/20' },
@@ -574,7 +573,7 @@ function JobOfferForm({ initial, onSave, onCancel }: {
             <label className="block text-xs text-zinc-500 mb-1.5">Kategória</label>
             <select value={d.category} onChange={(e) => setD({ ...d, category: e.target.value })}
               className="w-full px-3 py-3 glass-input rounded-xl text-zinc-100 focus:outline-none text-sm appearance-none cursor-pointer">
-              {JOB_CATEGORIES_NO_ALL.map((c) => <option key={c} value={c}>{c}</option>)}
+              {JOB_CATEGORY_GROUPS.map((g) => (<optgroup key={g.label} label={g.label}>{g.categories.map((c) => <option key={c} value={c}>{c}</option>)}</optgroup>))}
             </select>
           </div>
           <div>
@@ -715,7 +714,7 @@ function JobSeekerForm({ initial, onSave, onCancel }: {
             <label className="block text-xs text-zinc-500 mb-1.5">Kategória</label>
             <select value={d.category} onChange={(e) => setD({ ...d, category: e.target.value })}
               className="w-full px-3 py-3 glass-input rounded-xl text-zinc-100 focus:outline-none text-sm appearance-none cursor-pointer">
-              {JOB_CATEGORIES_NO_ALL.map((c) => <option key={c} value={c}>{c}</option>)}
+              {JOB_CATEGORY_GROUPS.map((g) => (<optgroup key={g.label} label={g.label}>{g.categories.map((c) => <option key={c} value={c}>{c}</option>)}</optgroup>))}
             </select>
           </div>
           <div>

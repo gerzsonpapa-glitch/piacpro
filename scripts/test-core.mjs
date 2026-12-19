@@ -2330,4 +2330,17 @@ check('állás: siker látszat, értékelés csak jelentkezőnek', () => {
 });
 
 
+check('munka kategóriák teljesek, egy forrásból mindenhol', () => {
+  const utils = readFileSync(join(root, 'src/lib/utils.ts'), 'utf8');
+  const groups = [...utils.matchAll(/categories: \[([^\]]+)\]/g)].map((m) => [...m[1].matchAll(/'([^']+)'/g)].map((x) => x[1]));
+  const cats = groups.flat();
+  assert.equal(groups.length, 18, '18 csoport');
+  assert.equal(cats.length, 121, '121 munkakategória');
+  assert.equal(new Set(cats).size, cats.length, 'nincs duplikált munkakategória');
+  for (const need of ['Targoncavezető','Raktáros','Futár / Kézbesítő','Kamionsofőr','Pincér / Felszolgáló','Kőműves / Építőipari munkás','Autószerelő','Mezőgazdasági munkás','Traktoros / Mezőgazdasági gépkezelő','Ápoló / Gondozó','Szoftverfejlesztő / Programozó','Bolti eladó','Takarító / Tisztasági','Gyári munkás / Összeszerelő','Egyéb']) assert.ok(cats.includes(need), `benne van: ${need}`);
+  const jobs = readFileSync(join(root, 'src/pages/JobsPage.tsx'), 'utf8');
+  assert.ok(jobs.includes('JOB_CATEGORY_GROUPS') && jobs.includes('<optgroup'), 'csoportos választó állásnál és álláskeresőnél');
+  assert.ok((jobs.match(/JOB_CATEGORIES\.map/g) || []).length >= 3, 'szűrők ugyanabból a listából');
+});
+
 console.log(`\n${passed} teszt rendben.`);
