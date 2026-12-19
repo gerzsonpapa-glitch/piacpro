@@ -4406,6 +4406,7 @@ button:hover,button:active,.glass:hover,.card-hover:hover,
 }
 .card-hover{transition:border-color .15s ease,box-shadow .15s ease!important}
 img{background-color:#f3e7cf}
+img.piac-logo{background-color:transparent!important;border:none!important;border-radius:0!important;box-shadow:none!important;outline:none!important}
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto!important}
   *,*::before,*::after{

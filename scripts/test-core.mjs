@@ -2257,7 +2257,10 @@ check('fejléc gyorsgombok: Üzenetek-stílus, aktív bordó fehér szöveggel',
 check('PiacPro logó: erős prémium kontraszt, nem halvány', () => {
   const logo = readFileSync(join(root, 'src/components/PiacLogo.tsx'), 'utf8');
   assert.ok(logo.includes('contrast(1.22)') && logo.includes('saturate(1.16)'), 'kontraszt és szín erősítve');
-  assert.ok(logo.includes('drop-shadow(0 1px 1px'), 'finom prémium árnyék');
+  assert.ok(logo.includes('piac-logo') && logo.includes("backgroundColor: 'transparent'") && logo.includes('borderRadius: 0') && logo.includes("boxShadow: 'none'"), 'logó átlátszó, keret és ovális háttér nélkül');
+  assert.ok(!logo.includes('drop-shadow'), 'logón nincs árnyék');
+  const css = readFileSync(join(root, 'src/index.css'), 'utf8');
+  assert.ok(css.includes('img.piac-logo{background-color:transparent!important;border:none!important;border-radius:0!important;box-shadow:none!important;outline:none!important}'), 'globális képstílus nem ad krém oválist a logónak');
 });
 
 check('éjszakai kör: first-load blokk/rendelés és lint-hibák', () => {

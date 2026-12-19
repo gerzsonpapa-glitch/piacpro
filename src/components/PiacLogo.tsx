@@ -16,9 +16,14 @@ export default function PiacLogo({
     <img
       src={variant === 'icon' ? PIACPRO_LOGO_ICON : PIACPRO_LOGO_LOCKUP}
       alt={alt}
-      className={className}
+      className={`piac-logo ${className}`}
       style={{
-        filter: 'contrast(1.22) saturate(1.16) brightness(0.97) drop-shadow(0 1px 1px rgba(33,29,26,0.16))',
+        backgroundColor: 'transparent',
+        border: 'none',
+        borderRadius: 0,
+        boxShadow: 'none',
+        outline: 'none',
+        filter: 'contrast(1.22) saturate(1.16) brightness(0.97)',
       }}
       width={variant === 'icon' ? 256 : 760}
       height={variant === 'icon' ? 256 : 515}
