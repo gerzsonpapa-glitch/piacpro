@@ -701,7 +701,7 @@ export default function ProfilePage() {
       uzenetek: supabase.from('messages').select('*').eq('sender_id', uid),
       licitek: supabase.rpc('get_my_auction_bids'),
       allashirdetesek: supabase.from('jobs').select('*').eq('poster_id', uid),
-      allaskereso_hirdetesek: supabase.from('job_seeker_ads').select('*').eq('user_id', uid),
+      allaskereso_hirdetesek: supabase.from('job_seeker_ads').select('id,user_id,title,description,category,type,location,remote,expected_salary_min,expected_salary_max,salary_currency,experience,photo_url,cover_url,shift,work_hours,suitable_for_student,suitable_for_retired,skill_tags,languages,certificates,has_driving_licence,has_own_car,available_immediately,available_from,travel_radius_km,preferred_settlements,found_job_at,status,moderation_status,expires_at,created_at,updated_at').eq('user_id', uid),
       termeloi_profil: supabase.from('producers').select('*').eq('user_id', uid),
       vallalkozas: supabase.from('local_businesses').select('*').eq('owner_id', uid),
       visszajelzesek: supabase.from('feedback').select('id,user_id,category,type,title,message,status,votes,page_url,page_path,rating,admin_notes,created_at,updated_at').eq('user_id', uid),

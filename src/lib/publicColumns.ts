@@ -34,11 +34,11 @@ export function jobColumns(includeContact: boolean, withModeration = true): stri
   ].filter(Boolean).join(',');
 }
 
-export function seekerColumns(includeContact: boolean, withModeration = true): string {
+export function seekerColumns(_includeContact: boolean, withModeration = true): string {
+  // Álláskeresőnél kapcsolat csak üzenetben: telefon/e-mail sosem kérünk le.
   return [
     SEEKER_BASE_COLUMNS,
-    includeContact ? 'contact_email,contact_phone' : '',
-    withModeration ? 'photo_url,cover_url,moderation_status,shift,work_hours,suitable_for_student,suitable_for_retired' : '',
+    withModeration ? 'photo_url,cover_url,moderation_status,shift,work_hours,suitable_for_student,suitable_for_retired,skill_tags,languages,certificates,has_driving_licence,has_own_car,available_immediately,available_from,travel_radius_km,preferred_settlements,found_job_at' : '',
   ].filter(Boolean).join(',');
 }
 

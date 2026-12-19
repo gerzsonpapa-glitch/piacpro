@@ -26,6 +26,7 @@ import { JOB_POSTER_COLUMNS, SEEKER_USER_COLUMNS, jobColumns, seekerColumns } fr
 import { runResilient, CORE_JOB_COLUMNS, CORE_PROFILE_COLUMNS, MINIMAL_JOB_COLUMNS } from '../lib/resilientQuery';
 import ShareButton from '../components/ShareButton';
 import { initialUrlParams, useUrlFilterSync } from '../lib/urlFilters';
+import { SEEKER_SKILL_OPTIONS, parseTagList, seekerAvailabilityLabel, seekerExpiryReminderDue, seekerFirstName, seekerSettlement, seekerSkillBadges } from '../lib/jobSeeker';
 
 const DEFAULT_JOB_CATEGORY = 'Egyéb';
 
@@ -337,7 +338,7 @@ function ContactSeekerModal({ seekerAd, onClose }: { seekerAd: JobSeekerAd; onCl
         <div className="glass-bubble rounded-2xl p-4">
           <p className="text-sm font-medium text-zinc-200">{seekerAd.title}</p>
           <p className="text-xs text-zinc-500 mt-0.5">
-            {seekerAd.user?.full_name || seekerAd.user?.username || 'Ismeretlen felhasználó'}
+            {seekerFirstName(seekerAd.user?.full_name)}{seekerSettlement(seekerAd.location) ? ` · ${seekerSettlement(seekerAd.location)}` : ''}
           </p>
         </div>
         <div>
@@ -919,8 +920,12 @@ function JobOfferForm({ initial, onSave, onCancel }: {
 interface SeekerFormState {
   title: string; description: string; category: string; type: string;
   location: string; remote: boolean; salaryMin: string; salaryMax: string;
-  contactEmail: string; contactPhone: string; experience: string;
+  experience: string;
   shift: string; workHours: string; suitableForStudent: boolean; suitableForRetired: boolean;
+  skills: string[]; customSkills: string; languages: string; certificates: string;
+  hasDrivingLicence: boolean; hasOwnCar: boolean;
+  availableImmediately: boolean; availableFrom: string;
+  travelRadiusKm: string; preferredSettlements: string;
   photoPreview: string | null; coverPreview: string | null;
 }
 
@@ -1070,19 +1075,64 @@ function JobSeekerForm({ initial, onSave, onCancel }: {
       <ShiftWorkHoursFields shift={d.shift} workHours={d.workHours} student={d.suitableForStudent} retired={d.suitableForRetired}
         onChange={(patch) => setD({ ...d, ...patch })} />
       <div className="glass rounded-3xl p-6 space-y-4">
-        <h2 className="font-semibold text-zinc-200 text-sm">Elérhetőség <span className="text-zinc-600 font-normal">(opcionális)</span></h2>
-        <div className="relative">
-          <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
-          <input type="email" value={d.contactEmail} onChange={(e) => setD({ ...d, contactEmail: e.target.value })}
-            placeholder="email@pelda.hu"
-            className="w-full pl-10 pr-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
+        <h2 className="font-semibold text-zinc-200 text-sm">Készségek és bizonyítványok</h2>
+        <div className="flex flex-wrap gap-2">
+          {SEEKER_SKILL_OPTIONS.map((skill) => {
+            const selected = d.skills.includes(skill);
+            return (
+              <button key={skill} type="button" aria-pressed={selected}
+                onClick={() => setD({ ...d, skills: selected ? d.skills.filter((item) => item !== skill) : [...d.skills, skill] })}
+                className={`min-h-[44px] rounded-xl px-3 py-2 text-xs font-semibold ${selected ? 'bg-[#7a1f2b] text-white' : 'glass-pill text-zinc-400'}`}>
+                {skill}
+              </button>
+            );
+          })}
         </div>
-        <div className="relative">
-          <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
-          <input type="tel" value={d.contactPhone} onChange={(e) => setD({ ...d, contactPhone: e.target.value })}
-            placeholder="+36 30 123 4567"
-            className="w-full pl-10 pr-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
+        <input type="text" value={d.customSkills} onChange={(e) => setD({ ...d, customSkills: e.target.value })}
+          placeholder="További készségek vesszővel, pl. targoncavezető, raktáros" maxLength={240}
+          className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <input type="text" value={d.languages} onChange={(e) => setD({ ...d, languages: e.target.value })}
+            placeholder="Nyelvek vesszővel, pl. angol, német" maxLength={160} aria-label="Nyelvek"
+            className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
+          <input type="text" value={d.certificates} onChange={(e) => setD({ ...d, certificates: e.target.value })}
+            placeholder="Bizonyítványok vesszővel" maxLength={240} aria-label="Bizonyítványok"
+            className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
         </div>
+        <div className="flex flex-wrap gap-4 text-sm text-zinc-300">
+          <label className="flex min-h-[44px] items-center gap-2"><input type="checkbox" checked={d.hasDrivingLicence} onChange={(e) => setD({ ...d, hasDrivingLicence: e.target.checked })} />Jogosítványom van</label>
+          <label className="flex min-h-[44px] items-center gap-2"><input type="checkbox" checked={d.hasOwnCar} onChange={(e) => setD({ ...d, hasOwnCar: e.target.checked })} />Saját autóm van</label>
+        </div>
+      </div>
+      <div className="glass rounded-3xl p-6 space-y-4">
+        <h2 className="font-semibold text-zinc-200 text-sm">Kezdés és utazás</h2>
+        <label className="flex min-h-[44px] items-center gap-2 text-sm text-zinc-300">
+          <input type="checkbox" checked={d.availableImmediately}
+            onChange={(e) => setD({ ...d, availableImmediately: e.target.checked, availableFrom: e.target.checked ? '' : d.availableFrom })} />
+          Azonnal tudok kezdeni
+        </label>
+        {!d.availableImmediately && (
+          <div>
+            <label className="block text-xs text-zinc-500 mb-1.5">Mikor tudsz kezdeni?</label>
+            <input type="date" value={d.availableFrom} onChange={(e) => setD({ ...d, availableFrom: e.target.value })}
+              className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 focus:outline-none text-sm" />
+          </div>
+        )}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label className="block text-xs text-zinc-500 mb-1.5">Utazási távolság (km)</label>
+            <input type="number" min="0" max="200" step="5" inputMode="numeric" value={d.travelRadiusKm}
+              onChange={(e) => setD({ ...d, travelRadiusKm: e.target.value })} placeholder="pl. 30"
+              className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
+          </div>
+          <div>
+            <label className="block text-xs text-zinc-500 mb-1.5">Települések, ahová utaznál</label>
+            <input type="text" value={d.preferredSettlements} onChange={(e) => setD({ ...d, preferredSettlements: e.target.value })}
+              placeholder="Esztergom, Dorog, Kesztölc" maxLength={240}
+              className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
+          </div>
+        </div>
+        <p className="text-xs text-zinc-500">Nyilvánosan csak a keresztneved és a településed látszik. Telefon és e-mail nem jelenik meg, kapcsolat csak PiacPro üzenetben.</p>
       </div>
       {!canSave && (
         <p role="status" className="text-sm text-[#b42318]">
@@ -1142,6 +1192,10 @@ export default function JobsPage() {
   const [seekerSalaryMinFilter, setSeekerSalaryMinFilter] = useState(() => initialParams.get('seekerSalary') || '');
   const [seekerShiftFilter, setSeekerShiftFilter] = useState(() => initialShift(initialParams.get('seekerShift')));
   const [seekerAudienceFilter, setSeekerAudienceFilter] = useState(() => initialAudience(initialParams.get('seekerAudience')));
+  const [seekerSkillFilter, setSeekerSkillFilter] = useState(() => initialParams.get('seekerSkill') || '');
+  const [seekerSettlementFilter, setSeekerSettlementFilter] = useState(() => initialParams.get('seekerSettlement') || '');
+  const [seekerImmediateOnly, setSeekerImmediateOnly] = useState(() => initialParams.get('seekerImmediate') === '1');
+  const [savingSeekerSearch, setSavingSeekerSearch] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
   const [editingJob, setEditingJob] = useState<Job | null>(null);
@@ -1223,6 +1277,9 @@ export default function JobsPage() {
     seekerSalary: seekerSalaryMinFilter || undefined,
     seekerShift: seekerShiftFilter || undefined,
     seekerAudience: seekerAudienceFilter || undefined,
+    seekerSkill: seekerSkillFilter || undefined,
+    seekerSettlement: seekerSettlementFilter || undefined,
+    seekerImmediate: seekerImmediateOnly || undefined,
   }, view === 'list' && path === '/jobs');
 
   // Recommendation engine state
@@ -1242,7 +1299,7 @@ export default function JobsPage() {
     const t = setTimeout(() => fetchSeekersPage(0), seekerSearch ? 300 : 0);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [seekerSearch, seekerCategory, seekerRemoteOnly, seekerTypeFilter, seekerSalaryMinFilter, seekerShiftFilter, seekerAudienceFilter, user?.id]);
+  }, [seekerSearch, seekerCategory, seekerRemoteOnly, seekerTypeFilter, seekerSalaryMinFilter, seekerShiftFilter, seekerAudienceFilter, seekerSkillFilter, seekerSettlementFilter, seekerImmediateOnly, user?.id]);
   useEffect(() => { fetchCounts(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { fetchOwnAds(); }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   // Kategória-egyezéses ajánlások a részletező nézethez (korlátozott).
@@ -1294,7 +1351,7 @@ export default function JobsPage() {
           .eq('id', jobId)
           .eq('status', 'active');
         if (withModeration) query = query.eq('moderation_status', 'active');
-        return query.gt('expires_at', new Date().toISOString()).maybeSingle();
+        return query.or(`expires_at.gt.${new Date().toISOString()},status.eq.found_job`).maybeSingle();
       });
       if (cancelled) return;
       if (data) {
@@ -1332,7 +1389,7 @@ export default function JobsPage() {
           .from('job_seeker_ads')
           .select(`${seekerColumns(Boolean(user), withModeration)}, user:profiles(${SEEKER_USER_COLUMNS})`)
           .eq('id', seekerId)
-          .eq('status', 'active');
+          .in('status', ['active', 'found_job']);
         if (withModeration) query = query.eq('moderation_status', 'active');
         return query.gt('expires_at', new Date().toISOString()).maybeSingle();
       });
@@ -1494,6 +1551,9 @@ export default function JobsPage() {
         if (seekerShiftFilter) query = query.eq('shift', seekerShiftFilter);
         if (seekerAudienceFilter === 'student') query = query.eq('suitable_for_student', true);
         if (seekerAudienceFilter === 'retired') query = query.eq('suitable_for_retired', true);
+        if (seekerSkillFilter.trim()) query = query.contains('skill_tags', [seekerSkillFilter.trim()]);
+        if (seekerSettlementFilter.trim()) query = query.ilike('location', `%${seekerSettlementFilter.trim().replace(/[%_]/g, '')}%`);
+        if (seekerImmediateOnly) query = query.eq('available_immediately', true);
       }
         return query.order('created_at', { ascending: false }).order('id', { ascending: true }).range(from, to);
       }));
@@ -1843,12 +1903,55 @@ export default function JobsPage() {
 
   async function handleSeekerRefresh(id: string) {
     if (!user) return;
-    const { data, error } = await supabase.from('job_seeker_ads')
-      .update({ status: 'active', expires_at: jobExpiryFromNow() })
+    let { data, error } = await supabase.from('job_seeker_ads')
+      .update({ status: 'active', expires_at: jobExpiryFromNow(), found_job_at: null })
       .eq('id', id).eq('user_id', user.id).select('id');
+    if (error && /found_job_at|column|schema cache/i.test(error.message || '')) {
+      ({ data, error } = await supabase.from('job_seeker_ads')
+        .update({ status: 'active', expires_at: jobExpiryFromNow() })
+        .eq('id', id).eq('user_id', user.id).select('id'));
+    }
     if (error || !data?.length) { showToast('error', 'Hiba', 'A frissítés sikertelen.'); return; }
     showToast('success', 'Frissítve', 'A hirdetés újabb 30 napig aktív.');
     await fetchSeekerAds();
+  }
+
+  async function handleSeekerFoundJob(id: string) {
+    if (!user) return;
+    const { data, error } = await supabase.from('job_seeker_ads')
+      .update({ status: 'found_job', found_job_at: new Date().toISOString() })
+      .eq('id', id).eq('user_id', user.id).select('id');
+    if (error || !data?.length) {
+      showToast('error', 'Még nem menthető', 'A sikerjelölés az adatbázis-frissítés után lesz elérhető.');
+      return;
+    }
+    showToast('success', 'Gratulálunk!', 'Munkát találtál jelölés megjelent a hirdetéseden.');
+    await fetchSeekerAds();
+    setSelectedSeekerAd((prev) => prev?.id === id ? { ...prev, status: 'found_job', found_job_at: new Date().toISOString() } : prev);
+  }
+
+  async function handleSaveSeekerSearch() {
+    if (!user) { navigate('/login?next=/jobs?tab=seekers'); return; }
+    if (savingSeekerSearch) return;
+    setSavingSeekerSearch(true);
+    const nameParts = [seekerCategory !== 'Összes' ? seekerCategory : '', seekerSkillFilter.trim(), seekerSettlementFilter.trim(), seekerSearch.trim()].filter(Boolean);
+    const { error } = await supabase.from('saved_searches').insert({
+      user_id: user.id,
+      name: `Álláskereső: ${nameParts.join(' · ') || 'minden álláskereső'}`.slice(0, 160),
+      query: [seekerSearch.trim(), seekerSkillFilter.trim()].filter(Boolean).join(' ').slice(0, 200),
+      category_slug: seekerCategory !== 'Összes' ? seekerCategory : null,
+      location: seekerSettlementFilter.trim() || null,
+      near_settlement: seekerSettlementFilter.trim() || null,
+      radius_km: 30,
+      listing_type: 'job_seeker',
+      notify: true,
+    });
+    setSavingSeekerSearch(false);
+    if (error) {
+      showToast('error', 'Még nem menthető', 'Az álláskereső-figyelés az adatbázis-frissítés után lesz elérhető.');
+      return;
+    }
+    showToast('success', 'Figyelés bekapcsolva', 'Új megfelelő álláskeresőről értesítést kapsz, ha engedélyezted az értesítéseket.');
   }
 
   // ── Job seeker ad CRUD ─────────────────────────────────────────────────────
@@ -1866,17 +1969,24 @@ export default function JobsPage() {
       category: d.category, type: d.type, location: d.location.trim(), remote: d.remote,
       expected_salary_min: d.salaryMin ? parseInt(d.salaryMin, 10) : null,
       expected_salary_max: d.salaryMax ? parseInt(d.salaryMax, 10) : null,
-      contact_email: d.contactEmail.trim(), contact_phone: d.contactPhone.trim(),
+      contact_email: '', contact_phone: '',
       experience: d.experience, status: 'active', expires_at: jobExpiryFromNow(),
     };
     const seekerExtra = {
       shift: d.shift || null, work_hours: d.workHours.trim() || null,
       suitable_for_student: d.suitableForStudent, suitable_for_retired: d.suitableForRetired,
+      skill_tags: parseTagList([...d.skills, ...parseTagList(d.customSkills)].join(',')),
+      languages: parseTagList(d.languages), certificates: parseTagList(d.certificates),
+      has_driving_licence: d.hasDrivingLicence, has_own_car: d.hasOwnCar,
+      available_immediately: d.availableImmediately,
+      available_from: d.availableImmediately ? null : (d.availableFrom || null),
+      travel_radius_km: d.travelRadiusKm ? Math.min(200, Math.max(0, parseInt(d.travelRadiusKm, 10) || 0)) : null,
+      preferred_settlements: parseTagList(d.preferredSettlements),
     };
     let { data: newSeeker, error } = await supabase.from('job_seeker_ads')
       .insert({ ...baseSeeker, ...seekerExtra, moderation_status: isHighTrust ? 'active' : 'pending' })
       .select().single();
-    if (error && /moderation_status|poster_trust_level|applications_count|successful_applicants_count|job_rating|shift|work_hours|suitable_for|column|schema cache/i.test(error.message || '')) {
+    if (error && /moderation_status|poster_trust_level|applications_count|successful_applicants_count|job_rating|shift|work_hours|suitable_for|skill_tags|languages|certificates|has_driving|has_own|available_|travel_|preferred_|column|schema cache/i.test(error.message || '')) {
       ({ data: newSeeker, error } = await supabase.from('job_seeker_ads').insert(baseSeeker).select().single());
     }
     if (error || !newSeeker) { showToast('error', 'Hiba', 'A hirdetés feladása sikertelen. Ellenőrizd az adatokat, és próbáld újra.'); return; }
@@ -1938,7 +2048,7 @@ export default function JobsPage() {
       category: d.category, type: d.type, location: d.location.trim(), remote: d.remote,
       expected_salary_min: d.salaryMin ? parseInt(d.salaryMin) : null,
       expected_salary_max: d.salaryMax ? parseInt(d.salaryMax) : null,
-      contact_email: d.contactEmail.trim(), contact_phone: d.contactPhone.trim(),
+      contact_email: '', contact_phone: '',
       experience: d.experience,
     };
     let { data: updatedSeeker, error } = await supabase.from('job_seeker_ads').update({
@@ -1947,8 +2057,15 @@ export default function JobsPage() {
       cover_url: coverUrl,
       shift: d.shift || null, work_hours: d.workHours.trim() || null,
       suitable_for_student: d.suitableForStudent, suitable_for_retired: d.suitableForRetired,
+      skill_tags: parseTagList([...d.skills, ...parseTagList(d.customSkills)].join(',')),
+      languages: parseTagList(d.languages), certificates: parseTagList(d.certificates),
+      has_driving_licence: d.hasDrivingLicence, has_own_car: d.hasOwnCar,
+      available_immediately: d.availableImmediately,
+      available_from: d.availableImmediately ? null : (d.availableFrom || null),
+      travel_radius_km: d.travelRadiusKm ? Math.min(200, Math.max(0, parseInt(d.travelRadiusKm, 10) || 0)) : null,
+      preferred_settlements: parseTagList(d.preferredSettlements),
     }).eq('id', editingSeekerAd.id).eq('user_id', user.id).select('id');
-    if (error && /photo_url|cover_url|shift|work_hours|suitable_for|column|schema cache/i.test(error.message || '')) {
+    if (error && /photo_url|cover_url|shift|work_hours|suitable_for|skill_tags|languages|certificates|has_driving|has_own|available_|travel_|preferred_|column|schema cache/i.test(error.message || '')) {
       ({ data: updatedSeeker, error } = await supabase.from('job_seeker_ads').update(seekerEditBase)
         .eq('id', editingSeekerAd.id).eq('user_id', user.id).select('id'));
     }
@@ -2083,8 +2200,11 @@ export default function JobsPage() {
     const emptySeekerAd: SeekerFormState = {
       title: '', description: '', category: 'Egyéb', type: 'teljes',
       location: '', remote: false, salaryMin: '', salaryMax: '',
-      contactEmail: '', contactPhone: '', experience: '',
+      experience: '',
       shift: '', workHours: '', suitableForStudent: false, suitableForRetired: false,
+      skills: [], customSkills: '', languages: '', certificates: '',
+      hasDrivingLicence: false, hasOwnCar: false,
+      availableImmediately: false, availableFrom: '', travelRadiusKm: '', preferredSettlements: '',
       photoPreview: null, coverPreview: null,
     };
     return (
@@ -2116,10 +2236,18 @@ export default function JobsPage() {
       location: editingSeekerAd.location, remote: editingSeekerAd.remote,
       salaryMin: editingSeekerAd.expected_salary_min?.toString() || '',
       salaryMax: editingSeekerAd.expected_salary_max?.toString() || '',
-      contactEmail: editingSeekerAd.contact_email, contactPhone: editingSeekerAd.contact_phone,
       experience: editingSeekerAd.experience,
       shift: editingSeekerAd.shift || '', workHours: editingSeekerAd.work_hours || '',
       suitableForStudent: !!editingSeekerAd.suitable_for_student, suitableForRetired: !!editingSeekerAd.suitable_for_retired,
+      skills: (editingSeekerAd.skill_tags || []).filter((skill) => (SEEKER_SKILL_OPTIONS as readonly string[]).includes(skill)),
+      customSkills: (editingSeekerAd.skill_tags || []).filter((skill) => !(SEEKER_SKILL_OPTIONS as readonly string[]).includes(skill)).join(', '),
+      languages: (editingSeekerAd.languages || []).join(', '),
+      certificates: (editingSeekerAd.certificates || []).join(', '),
+      hasDrivingLicence: !!editingSeekerAd.has_driving_licence, hasOwnCar: !!editingSeekerAd.has_own_car,
+      availableImmediately: !!editingSeekerAd.available_immediately,
+      availableFrom: editingSeekerAd.available_from || '',
+      travelRadiusKm: editingSeekerAd.travel_radius_km?.toString() || '',
+      preferredSettlements: (editingSeekerAd.preferred_settlements || []).join(', '),
       photoPreview: editingSeekerAd.photo_url ?? null, coverPreview: editingSeekerAd.cover_url ?? null,
     };
     return (
@@ -2311,10 +2439,10 @@ export default function JobsPage() {
                   return (
                     <div key={s.id} className="glass-bubble rounded-2xl p-4 space-y-2.5 border border-[#7a1f2b]/10 hover:border-[#7a1f2b]/25 transition-colors">
                       <div className="flex items-start gap-3">
-                        <SeekerAvatar photoUrl={s.photo_url} name={s.user?.full_name || s.user?.username || s.title} />
+                        <SeekerAvatar photoUrl={s.photo_url} name={seekerFirstName(s.user?.full_name)} />
                         <div className="flex-1 min-w-0">
                           <p className="font-semibold text-zinc-100 text-sm truncate">{s.title}</p>
-                          <p className="text-xs text-zinc-500">{s.user?.full_name || s.user?.username || 'Névtelen'}</p>
+                          <p className="text-xs text-zinc-500">{seekerFirstName(s.user?.full_name)}{seekerSettlement(s.location) ? ` · ${seekerSettlement(s.location)}` : ''}</p>
                         </div>
                         <span className={`text-[10px] px-2 py-0.5 rounded-lg border font-medium ${typeInfo.color}`}>{typeInfo.label}</span>
                       </div>
@@ -2401,6 +2529,11 @@ export default function JobsPage() {
           </button>
           {isOwn && (
             <div className="flex flex-wrap gap-2">
+              {selectedSeekerAd.status !== 'found_job' && (
+                <button onClick={() => handleSeekerFoundJob(selectedSeekerAd.id)} className="flex items-center gap-2 glass-pill min-h-[44px] px-3 sm:px-4 py-2 rounded-xl text-emerald-700 transition-colors text-sm font-semibold">
+                  <CheckCircle className="w-3.5 h-3.5" />Munkát találtam
+                </button>
+              )}
               <button onClick={() => handleSeekerRefresh(selectedSeekerAd.id)} className="flex items-center gap-2 glass-pill min-h-[44px] px-3 sm:px-4 py-2 rounded-xl text-zinc-400 hover:text-emerald-700 transition-colors text-sm">
                 <RefreshCw className="w-3.5 h-3.5" />Frissítem (+30 nap)
               </button>
@@ -2420,7 +2553,7 @@ export default function JobsPage() {
         </div>
         <div className="glass rounded-3xl p-6 md:p-8 space-y-6">
           <SeekerCoverBanner coverUrl={selectedSeekerAd.cover_url} photoUrl={selectedSeekerAd.photo_url}
-            name={selectedSeekerAd.user?.full_name || selectedSeekerAd.user?.username || selectedSeekerAd.title}
+            name={seekerFirstName(selectedSeekerAd.user?.full_name)}
             category={selectedSeekerAd.category} title={selectedSeekerAd.title} tall />
           <div className="flex flex-wrap items-center gap-3">
             <ShareButton target={{
@@ -2434,12 +2567,12 @@ export default function JobsPage() {
           </div>
           <div className="flex items-start gap-4">
             <SeekerAvatar photoUrl={selectedSeekerAd.photo_url}
-              name={selectedSeekerAd.user?.full_name || selectedSeekerAd.user?.username || selectedSeekerAd.title}
+              name={seekerFirstName(selectedSeekerAd.user?.full_name)}
               size="lg" />
             <div className="flex-1 min-w-0">
               <h1 className="text-xl font-bold text-zinc-100 leading-tight">{selectedSeekerAd.title}</h1>
               <p className="text-zinc-400 mt-1 text-sm">
-                {selectedSeekerAd.user?.full_name || selectedSeekerAd.user?.username || 'Felhasználó'}
+                {seekerFirstName(selectedSeekerAd.user?.full_name)}{seekerSettlement(selectedSeekerAd.location) ? ` · ${seekerSettlement(selectedSeekerAd.location)}` : ''}
               </p>
               <div className="flex flex-wrap gap-2 mt-2">
                 <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-medium ${typeInfo.color}`}>{typeInfo.label}</span>
@@ -2450,13 +2583,23 @@ export default function JobsPage() {
                 )}
                 <JobMetaBadges shift={selectedSeekerAd.shift} workHours={selectedSeekerAd.work_hours}
                   student={selectedSeekerAd.suitable_for_student} retired={selectedSeekerAd.suitable_for_retired} />
+                {selectedSeekerAd.status === 'found_job' && (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-bold text-emerald-700 bg-emerald-50 border-emerald-200">
+                    <CheckCircle className="w-3.5 h-3.5" />Munkát talált
+                  </span>
+                )}
+                {seekerAvailabilityLabel(selectedSeekerAd.available_immediately, selectedSeekerAd.available_from) && (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-zinc-500 glass-pill">
+                    {seekerAvailabilityLabel(selectedSeekerAd.available_immediately, selectedSeekerAd.available_from)}
+                  </span>
+                )}
               </div>
             </div>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
             <div className="glass-bubble rounded-xl p-3">
               <p className="text-xs text-zinc-500 mb-1">Helyszín</p>
-              <p className="text-sm text-zinc-200 flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5 text-[#7a1f2b]" />{selectedSeekerAd.location || '—'}</p>
+              <p className="text-sm text-zinc-200 flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5 text-[#7a1f2b]" />{seekerSettlement(selectedSeekerAd.location) || '—'}</p>
             </div>
             <div className="glass-bubble rounded-xl p-3">
               <p className="text-xs text-zinc-500 mb-1">Tapasztalat</p>
@@ -2470,7 +2613,25 @@ export default function JobsPage() {
               <p className="text-xs text-zinc-500 mb-1">Lejárat</p>
               <p className="text-sm text-zinc-200">{jobExpiryLabel(selectedSeekerAd.expires_at)}</p>
             </div>
+            {(selectedSeekerAd.travel_radius_km || selectedSeekerAd.preferred_settlements?.length) && (
+              <div className="glass-bubble rounded-xl p-3">
+                <p className="text-xs text-zinc-500 mb-1">Utazás</p>
+                <p className="text-sm text-zinc-200">
+                  {[selectedSeekerAd.travel_radius_km ? `${selectedSeekerAd.travel_radius_km} km-ig` : '', ...(selectedSeekerAd.preferred_settlements || [])].filter(Boolean).join(' · ')}
+                </p>
+              </div>
+            )}
           </div>
+          {seekerSkillBadges(selectedSeekerAd).length > 0 && (
+            <div>
+              <h2 className="font-semibold text-zinc-200 mb-3 text-sm">Készségek</h2>
+              <div className="flex flex-wrap gap-2">
+                {seekerSkillBadges(selectedSeekerAd).map((skill) => (
+                  <span key={skill} className="rounded-lg bg-[#7a1f2b]/10 px-2.5 py-1 text-xs font-semibold text-[#7a1f2b]">{skill}</span>
+                ))}
+              </div>
+            </div>
+          )}
           <div>
             <h2 className="font-semibold text-zinc-200 mb-3 text-sm">Bemutatkozás</h2>
             <div className="text-zinc-400 text-sm leading-relaxed whitespace-pre-wrap">{selectedSeekerAd.description}</div>
@@ -2487,29 +2648,6 @@ export default function JobsPage() {
               ) : (
                 <button onClick={() => navigate('/login?next=/jobs')} className="flex items-center gap-2 glass-pill-active text-white px-5 py-3 rounded-xl font-medium text-sm">
                   <Lock className="w-4 h-4" />Bejelentkezés a jelzéshez
-                </button>
-              )}
-            </div>
-          )}
-          {(selectedSeekerAd.contact_email || selectedSeekerAd.contact_phone) && !isOwn && (
-            <div className="border-t border-white/5 pt-5 space-y-3">
-              <h2 className="font-semibold text-zinc-200 text-sm">Közvetlen elérhetőség</h2>
-              {user ? (
-                <div className="flex flex-wrap gap-3">
-                  {selectedSeekerAd.contact_email && (
-                    <a href={`mailto:${selectedSeekerAd.contact_email}`} className="flex items-center gap-2 glass-pill px-4 py-2.5 rounded-xl text-sm text-[#7a1f2b] hover:text-[#7a1f2b] transition-colors font-medium">
-                      <Mail className="w-4 h-4" />{selectedSeekerAd.contact_email}
-                    </a>
-                  )}
-                  {selectedSeekerAd.contact_phone && (
-                    <a href={`tel:${selectedSeekerAd.contact_phone}`} className="flex items-center gap-2 glass-pill px-4 py-2.5 rounded-xl text-sm text-[#7a1f2b] hover:text-[#7a1f2b] transition-colors font-medium">
-                      <Phone className="w-4 h-4" />{selectedSeekerAd.contact_phone}
-                    </a>
-                  )}
-                </div>
-              ) : (
-                <button onClick={() => navigate('/login?next=/jobs')} className="flex items-center gap-2 text-sm text-zinc-500 hover:text-[#7a1f2b] transition-colors">
-                  <Lock className="w-4 h-4" /> Bejelentkezés az elérhetőség megtekintéséhez
                 </button>
               )}
             </div>
@@ -3033,9 +3171,17 @@ export default function JobsPage() {
                         className="text-sm font-medium text-zinc-200 hover:text-[#7a1f2b] transition-colors truncate block text-left">
                         {ad.title}
                       </button>
-                      <p className="text-xs text-zinc-600">{ad.category} · {jobExpiryLabel(ad.expires_at)}</p>
+                      <p className="text-xs text-zinc-600">
+                        {ad.category} · {ad.status === 'found_job' ? 'Munkát talált' : jobExpiryLabel(ad.expires_at)}
+                        {ad.status !== 'found_job' && seekerExpiryReminderDue(ad.expires_at) ? ' · Frissítsd, hamarosan lejár!' : ''}
+                      </p>
                     </div>
                     <div className="flex gap-1 flex-shrink-0">
+                      {ad.status !== 'found_job' && (
+                        <button aria-label="Munkát találtam" title="Munkát találtam" onClick={() => handleSeekerFoundJob(ad.id)} className="min-h-[44px] px-2 glass-pill rounded-lg text-emerald-700 text-xs font-semibold">
+                          Munkát találtam
+                        </button>
+                      )}
                       <button aria-label="Frissítés 30 nappal" onClick={() => handleSeekerRefresh(ad.id)} className="p-1.5 glass-pill rounded-lg text-zinc-500 hover:text-emerald-700 transition-colors">
                         <RefreshCw className="w-3.5 h-3.5" />
                       </button>
@@ -3107,7 +3253,24 @@ export default function JobsPage() {
                 <option value="student">Diáknak is jó</option>
                 <option value="retired">Nyugdíjasnak is jó</option>
               </select>
+              <select aria-label="Készség" value={seekerSkillFilter} onChange={(e) => setSeekerSkillFilter(e.target.value)}
+                className="w-full px-3 py-3 glass-input rounded-xl text-zinc-100 focus:outline-none text-sm appearance-none cursor-pointer">
+                <option value="">Minden készség</option>
+                {SEEKER_SKILL_OPTIONS.map((skill) => <option key={skill} value={skill}>{skill}</option>)}
+              </select>
+              <input type="text" value={seekerSettlementFilter} onChange={(e) => setSeekerSettlementFilter(e.target.value)}
+                placeholder="Település" aria-label="Település"
+                className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
+              <label className="flex min-h-[44px] items-center gap-2 text-sm text-zinc-300">
+                <input type="checkbox" checked={seekerImmediateOnly} onChange={(e) => setSeekerImmediateOnly(e.target.checked)} />
+                Azonnal tud kezdeni
+              </label>
+              <button type="button" disabled={savingSeekerSearch} onClick={handleSaveSeekerSearch}
+                className="min-h-[44px] rounded-xl bg-[#7a1f2b] px-4 py-3 text-sm font-bold text-white disabled:opacity-60">
+                {savingSeekerSearch ? 'Mentés…' : 'Figyelem az ilyen álláskeresőket'}
+              </button>
             </div>
+            <p className="text-xs text-zinc-500">Munkaadóként elmentheted a szűrést; új megfelelő álláskeresőről értesítés kerül a sorba.</p>
           </div>
 
           {/* Category chips */}
@@ -3151,7 +3314,7 @@ export default function JobsPage() {
                 <p className="text-zinc-600 text-sm mt-1">Próbáld lazítani a szűrőket, vagy nézd meg az állásajánlatokat.</p>
               </div>
               <div className="flex flex-wrap justify-center gap-2">
-                <button type="button" onClick={() => { setSeekerSearch(''); setSeekerCategory('Összes'); setSeekerRemoteOnly(false); setSeekerTypeFilter(''); setSeekerSalaryMinFilter(''); setSeekerShiftFilter(''); setSeekerAudienceFilter(''); }} className="min-h-[44px] rounded-xl border border-[#7a1f2b]/30 px-5 py-2.5 text-sm font-bold text-[#7a1f2b]">
+                <button type="button" onClick={() => { setSeekerSearch(''); setSeekerCategory('Összes'); setSeekerRemoteOnly(false); setSeekerTypeFilter(''); setSeekerSalaryMinFilter(''); setSeekerShiftFilter(''); setSeekerAudienceFilter(''); setSeekerSkillFilter(''); setSeekerSettlementFilter(''); setSeekerImmediateOnly(false); }} className="min-h-[44px] rounded-xl border border-[#7a1f2b]/30 px-5 py-2.5 text-sm font-bold text-[#7a1f2b]">
                   Szűrők törlése – minden álláskereső
                 </button>
                 <button type="button" onClick={() => setMainTab('offers')} className="min-h-[44px] rounded-xl border border-[#7a1f2b]/30 px-5 py-2.5 text-sm font-bold text-[#7a1f2b]">
@@ -3178,12 +3341,12 @@ export default function JobsPage() {
                 return (
                   <div key={ad.id} className={`glass rounded-2xl p-5 flex flex-col gap-4 group hover:bg-white/[0.03] border transition-all ${isRecommended ? 'border-[#7a1f2b]/20 hover:border-[#7a1f2b]/30' : 'border-transparent hover:border-[#7a1f2b]/15'}`}>
                     <SeekerCoverBanner coverUrl={ad.cover_url} photoUrl={ad.photo_url}
-                      name={ad.user?.full_name || ad.user?.username || ad.title}
+                      name={seekerFirstName(ad.user?.full_name)}
                       category={ad.category} title={ad.title} />
                     {/* Header */}
                     <div className="flex items-start gap-3">
                       <SeekerAvatar photoUrl={ad.photo_url}
-                        name={ad.user?.full_name || ad.user?.username || ad.title} />
+                        name={seekerFirstName(ad.user?.full_name)} />
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                           <p className="font-semibold text-zinc-100 leading-snug group-hover:text-[#7a1f2b] transition-colors line-clamp-1">{ad.title}</p>
@@ -3194,7 +3357,7 @@ export default function JobsPage() {
                           )}
                         </div>
                         <p className="text-zinc-500 text-xs mt-0.5 truncate">
-                          {ad.user?.full_name || ad.user?.username || 'Felhasználó'}
+                          {seekerFirstName(ad.user?.full_name)}{seekerSettlement(ad.location) ? ` · ${seekerSettlement(ad.location)}` : ''}
                         </p>
                       </div>
                       {isOwn && (
@@ -3216,6 +3379,14 @@ export default function JobsPage() {
                       )}
                       <JobMetaBadges shift={ad.shift} workHours={ad.work_hours}
                         student={ad.suitable_for_student} retired={ad.suitable_for_retired} />
+                      {seekerAvailabilityLabel(ad.available_immediately, ad.available_from) && (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-medium text-zinc-500 glass-pill">
+                          {seekerAvailabilityLabel(ad.available_immediately, ad.available_from)}
+                        </span>
+                      )}
+                      {seekerSkillBadges(ad).slice(0, 5).map((skill) => (
+                        <span key={skill} className="inline-flex items-center px-2.5 py-1 rounded-lg bg-[#7a1f2b]/10 text-[10px] font-semibold text-[#7a1f2b]">{skill}</span>
+                      ))}
                     </div>
 
                     {/* Description snippet */}
@@ -3223,7 +3394,7 @@ export default function JobsPage() {
 
                     {/* Footer */}
                     <div className="flex items-center justify-between text-xs text-zinc-600">
-                      {ad.location && <span className="flex items-center gap-1"><MapPin className="w-3 h-3" />{ad.location}</span>}
+                      {seekerSettlement(ad.location) && <span className="flex items-center gap-1"><MapPin className="w-3 h-3" />{seekerSettlement(ad.location)}</span>}
                       <span className="flex items-center gap-1 text-[#7a1f2b] font-semibold"><Banknote className="w-3 h-3" />{salary || 'Megegyezés szerint'}</span>
                       <span>{jobExpiryLabel(ad.expires_at)}</span>
                       <span className="flex items-center gap-1"><Clock className="w-3 h-3" />{formatRelativeTime(ad.created_at)}</span>

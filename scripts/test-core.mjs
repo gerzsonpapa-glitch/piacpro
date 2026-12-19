@@ -1501,7 +1501,7 @@ check('publicColumns: vendég állás/termelő/kategória lista kapcsolati mező
   assert.ok(publicColumns.jobColumns(true, true).includes('contact_email'));
   assert.ok(!publicColumns.jobColumns(true, false).includes('moderation_status'));
   assert.ok(!publicColumns.seekerColumns(false, true).includes('contact_'));
-  assert.ok(publicColumns.seekerColumns(true, false).includes('contact_phone'));
+  assert.ok(!publicColumns.seekerColumns(true, true).includes('contact_'), 'álláskereső kapcsolat sosem nyilvános');
   assert.ok(!publicColumns.seekerColumns(true, false).includes('moderation_status'));
   assert.equal(publicColumns.CATEGORY_COLUMNS, 'id,name,slug,icon,description,sort_order,parent_id');
   assert.ok(publicColumns.HOME_PRODUCER_COLUMNS.includes('review_count'));
@@ -2975,13 +2975,13 @@ check('jogi/útmutató: képes lépések, biztonsági oldal, kereshető GYIK', (
 });
 console.log(`\n${passed} teszt rendben (jogi/útmutató csomaggal).`);
 
-const registrationLib = await loadTs('src/lib/registration.ts');
+const registrationLibAdmin = await loadTs('src/lib/registration.ts');
 check('admin hibarészlet: ki, pontos ok, teljes/maszkolt e-mail, chunk frissítés', () => {
-  assert.equal(registrationLib.usernameProblem('ab').code, 'too_short');
-  assert.equal(registrationLib.usernameProblem('a'.repeat(31)).code, 'too_long');
-  assert.equal(registrationLib.usernameProblem('kovacs janos').code, 'space');
-  assert.equal(registrationLib.usernameProblem('kovács').suggestion, 'kovacs');
-  assert.equal(registrationLib.usernameProblem('janos!').code, 'invalid_char');
+  assert.equal(registrationLibAdmin.usernameProblem('ab').code, 'too_short');
+  assert.equal(registrationLibAdmin.usernameProblem('a'.repeat(31)).code, 'too_long');
+  assert.equal(registrationLibAdmin.usernameProblem('kovacs janos').code, 'space');
+  assert.equal(registrationLibAdmin.usernameProblem('kovács').suggestion, 'kovacs');
+  assert.equal(registrationLibAdmin.usernameProblem('janos!').code, 'invalid_char');
   const admin = readFileSync(join(root, 'src/pages/AdminPage.tsx'), 'utf8');
   for (const need of ['get_auth_failures', 'get_site_errors', 'Ki próbálkozott', 'Pontos ok',
     'moderátornak maszkolva', 'próbálkozás ezzel az e-maillel', 'Teljes üzenet', 'Művelet és útvonal'])
@@ -3008,7 +3008,6 @@ check('admin hibarészlet: ki, pontos ok, teljes/maszkolt e-mail, chunk frissít
 });
 
 console.log(`\n${passed} teszt rendben (admin hibarészlet csomaggal).`);
-
 
 const detailLib = await loadTs('src/lib/listingDetail.ts');
 check('részletező: lapozás, nagyítás, ártörténet, válaszidő, településszintű átvétel', () => {
@@ -3073,3 +3072,31 @@ check('vállalkozás árajánlat: mit/hol/mikor, szolgáltatás, fotóengedély,
   assert.ok(!sql.includes('grant update on public.business_quote_requests'), 'direkt állapotírás nincs');
 });
 console.log(`\n${passed} teszt rendben (vállalkozás árajánlat csomaggal).`);
+
+const jobSeekerLib = await loadTs('src/lib/jobSeeker.ts');
+check('álláskereső: készségek, kezdés, utazás, siker, csak keresztnév/település', () => {
+  assert.deepEqual(jobSeekerLib.parseTagList('Targoncavezető, raktáros, Targoncavezető'), ['Targoncavezető', 'raktáros']);
+  assert.equal(jobSeekerLib.seekerFirstName('Vörös Gergely'), 'Gergely');
+  assert.equal(jobSeekerLib.seekerSettlement('Kesztölc, Komárom-Esztergom'), 'Kesztölc');
+  assert.equal(jobSeekerLib.seekerAvailabilityLabel(true, null), 'Azonnal tud kezdeni');
+  assert.ok(jobSeekerLib.seekerExpiryReminderDue(new Date(Date.now() + 86400000).toISOString()));
+  assert.ok(jobSeekerLib.seekerSkillBadges({
+    skill_tags: ['Targoncavezető'], languages: ['angol'], certificates: ['OKJ'],
+    has_driving_licence: true, has_own_car: true,
+  }).includes('Saját autó'));
+  const page = readFileSync(join(root, 'src/pages/JobsPage.tsx'), 'utf8');
+  for (const need of ['Készségek és bizonyítványok', 'Azonnal tudok kezdeni',
+    'Utazási távolság (km)', 'Települések, ahová utaznál', 'Munkát találtam',
+    'Figyelem az ilyen álláskeresőket', "listing_type: 'job_seeker'",
+    'Nyilvánosan csak a keresztneved és a településed látszik'])
+    assert.ok(page.includes(need), need);
+  assert.ok(!page.includes('selectedSeekerAd.contact_email'), 'álláskereső e-mail nem jelenik meg');
+  assert.ok(!page.includes('selectedSeekerAd.contact_phone'), 'álláskereső telefon nem jelenik meg');
+  const sql = readFileSync(join(root, 'supabase/migrations/20261219253000_job_seeker_profile.sql'), 'utf8');
+  for (const need of ['skill_tags', 'available_immediately', 'travel_radius_km',
+    'found_job_at', 'clear_job_seeker_contact', 'notify_saved_job_seeker_search',
+    'enqueue_job_seeker_expiry_reminders', 'job_seeker_profile'])
+    assert.ok(sql.includes(need), need);
+  assert.ok(sql.includes('revoke select (contact_email, contact_phone)'));
+});
+console.log(`\n${passed} teszt rendben (álláskereső csomaggal).`);
