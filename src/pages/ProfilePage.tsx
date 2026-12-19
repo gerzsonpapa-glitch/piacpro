@@ -132,6 +132,7 @@ export default function ProfilePage() {
   const [editName, setEditName] = useState('');
   const [editUsername, setEditUsername] = useState('');
   const [editBio, setEditBio] = useState('');
+  const [bioExpanded, setBioExpanded] = useState(false);
   const [editLocation, setEditLocation] = useState('');
   const [editSettlement, setEditSettlement] = useState('');
   const [editSettlementVisible, setEditSettlementVisible] = useState(false);
@@ -151,6 +152,7 @@ export default function ProfilePage() {
     window.setTimeout(() => editNameRef.current?.focus({ preventScroll: true }), 350);
   }
   useEffect(() => { if (editing) scrollToEditForm(); }, [editing]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setBioExpanded(false); }, [profileId]);
 
   function keepBioVisible() {
     // iOS/Brave billentyűzet nyitása után a visualViewport mérete változik;
@@ -937,11 +939,11 @@ export default function ProfilePage() {
   });
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6 pb-4">
+    <div className="mx-auto w-full max-w-6xl space-y-6 pb-4 pt-2">
       {isOwnProfile && <OnboardingChecklist />}
 
       {/* ── PROFILE HEADER ─────────────────────────────────────────── */}
-      <div className="world-identity-card glass rounded-3xl overflow-hidden">
+      <div className="world-identity-card glass scroll-mt-[calc(var(--piac-sticky-header-h,120px)+16px)] rounded-3xl overflow-hidden">
         {/* Borító: elefántcsont alap, bordó kiemelés, vékony magyar minta */}
         <div className="relative h-32 sm:h-36" style={{ background: 'linear-gradient(135deg,#f3e7cf 0%,#f7f1e7 55%,rgba(122,31,43,.16) 100%)' }}>
           <div
@@ -1228,7 +1230,7 @@ export default function ProfilePage() {
               <>
                 <div className="flex items-start gap-3 flex-wrap">
                   <div className="flex-1 min-w-0">
-                    <h1 className="text-3xl font-bold text-[#211d1a] leading-tight" style={{fontFamily:"Georgia, 'Times New Roman', serif"}}>{displayName}</h1>
+                    <h1 className="pt-1 text-3xl font-bold text-[#211d1a] leading-[1.2] [overflow-wrap:anywhere]" style={{fontFamily:"Georgia, 'Times New Roman', serif"}}>{displayName}</h1>
                     {profile.username && profile.full_name && (
                       <p className="text-zinc-500 text-sm mt-0.5">@{profile.username}</p>
                     )}
@@ -1259,10 +1261,31 @@ export default function ProfilePage() {
                   </span>
                 </div>
 
-                {/* Bio */}
-                {profile.bio && (
-                  <p className="mt-3 max-w-xl whitespace-pre-line text-sm leading-relaxed text-zinc-300">{profile.bio}</p>
-                )}
+                {/* Bio: hosszú bemutatkozás alapból rövidítve, lenyitható */}
+                {profile.bio && (() => {
+                  const bioIsLong = profile.bio.trim().length > 280 || profile.bio.split('\n').length > 4;
+                  return (
+                    <div className="mt-3 max-w-xl">
+                      <p
+                        id="profile-bio-text"
+                        className={`whitespace-pre-line text-sm leading-relaxed text-zinc-300 [overflow-wrap:anywhere] ${bioIsLong && !bioExpanded ? 'line-clamp-4' : ''}`}
+                      >
+                        {profile.bio}
+                      </p>
+                      {bioIsLong && (
+                        <button
+                          type="button"
+                          onClick={() => setBioExpanded((v) => !v)}
+                          aria-expanded={bioExpanded}
+                          aria-controls="profile-bio-text"
+                          className="mt-1 inline-flex min-h-[44px] items-center rounded-lg px-1 text-sm font-semibold text-[#7a1f2b] underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]"
+                        >
+                          {bioExpanded ? 'Kevesebb' : 'Tovább olvasom'}
+                        </button>
+                      )}
+                    </div>
+                  );
+                })()}
 
                 {/* Meta chips */}
                 <div className="flex flex-wrap gap-2 mt-3">

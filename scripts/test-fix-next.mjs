@@ -26,4 +26,6 @@ const card=read('src/components/ListingCard.tsx');
 ok(card.includes('imageList[0]')&&card.includes('cardDate')&&!card.includes('formatRelativeTime(listing.created_at)'),'kártya kép/dátum fallback');
 const css=read('src/index.css');
 ok(css.includes('.piac-chat-launcher,.piac-floating-feedback,.piac-floating-bell'),'mobilon nem lebeg harang/ötlet/Üzenetek');
+ok(prof.includes('Tovább olvasom')&&prof.includes('Kevesebb')&&prof.includes('aria-expanded={bioExpanded}')&&prof.includes('line-clamp-4')&&prof.includes('whitespace-pre-line'),'hosszú bio lenyitható, bekezdések megmaradnak');
+ok(prof.includes('scroll-mt-[calc(var(--piac-sticky-header-h,120px)+16px)]')&&prof.includes('leading-[1.2]'),'profilnév nem vágódik sticky fejléc alatt');
 console.log(`test-fix-next: ${n} PASS`);
