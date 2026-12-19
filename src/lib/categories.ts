@@ -39,7 +39,24 @@ export async function fetchCategoriesResilient(): Promise<CategoriesResult> {
     CORE_CATEGORY_COLUMNS,
     MINIMAL_CATEGORY_COLUMNS,
   );
-  const rows = (result.data ?? []) as Partial<Category>[];
+  let rows = (result.data ?? []) as Partial<Category>[];
+  let finalError = result.error;
+  // Utolsó fokozat parent_id nélkül: ha az új oszlopra nincs SELECT jog
+  // (42501), a teljes/core/minimal fokozat is elhasal, mert mind kéri.
+  // Ilyenkor lapos lista is jobb az üres választónál.
+  if (result.error || rows.length === 0) {
+    const flat = await supabase.from('categories').select('id,name,slug,sort_order').order('sort_order');
+    if (!flat.error && flat.data && flat.data.length > 0) {
+      rows = flat.data as Partial<Category>[];
+      finalError = null;
+    } else {
+      const bare = await supabase.from('categories').select('id,name,slug');
+      if (!bare.error && bare.data && bare.data.length > 0) {
+        rows = bare.data as Partial<Category>[];
+        finalError = null;
+      }
+    }
+  }
   const categories = rows
     .filter((row) => row.id && row.name)
     .map((row) => ({
@@ -54,7 +71,7 @@ export async function fetchCategoriesResilient(): Promise<CategoriesResult> {
     .sort((a, b) => (a.sort_order - b.sort_order) || a.name.localeCompare(b.name, 'hu'));
   return {
     categories,
-    error: Boolean(result.error) || categories.length === 0,
-    errorCode: result.error?.code ?? null,
+    error: Boolean(finalError) || categories.length === 0,
+    errorCode: finalError?.code ?? null,
   };
 }
