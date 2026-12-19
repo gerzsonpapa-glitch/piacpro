@@ -96,7 +96,7 @@ export async function submitFeedback(input: {
   // hogy a felhasználó üzenete elveszne. A sor ilyenkor biztosan nem
   // került be, duplikátum nem keletkezik.
   const code = result.error.code || '';
-  if (input.userId && (code === '23503' || code === '42501')) {
+  if (input.userId && input.type !== 'idea' && (code === '23503' || code === '42501')) {
     return insertFeedbackVariants(feedbackPayloadVariants({ ...input, userId: null }));
   }
   return result;

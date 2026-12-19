@@ -68,7 +68,7 @@ export function intentsFor(kind: IntentContextKind): IntentDef[] {
         PHOTO,
       ];
     default:
-      return [SCHEDULE, PHOTO];
+      return [VIEW, OFFER, HOLD, SCHEDULE, PHOTO];
   }
 }
 
@@ -134,7 +134,9 @@ export function buildIntentDraft(conv: Conversation, intent: IntentId, f: Intent
         if (amount) lines.push(`Amit én keresek: ${amount}.`);
         lines.push('Mennyi a várható fizetés, és milyen műszakban lenne a munka?');
       } else {
-        lines.push(`Szia! A ${subject}${priceText} árajánlatot tennék${amount ? `: ${amount}` : ''}.`);
+        const amountNumber = amount ? Number(amount.replace(/[^0-9]/g,'')) : NaN;
+        const amountText = Number.isFinite(amountNumber) && amountNumber>0 ? `${amountNumber.toLocaleString('hu-HU')} Ft` : amount;
+        lines.push(`Szia! A ${subject}${priceText} árajánlatot tennék${amountText ? `: ${amountText}` : ''}.`);
         lines.push('Elfogadható neked ez az összeg? Ha igen, egyeztetünk az átvételről.');
       }
       break;

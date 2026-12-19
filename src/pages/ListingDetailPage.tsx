@@ -61,14 +61,14 @@ function RatingModal({ listingId, sellerId, sellerName, onClose, onSubmitted }: 
 }) {
   useEscapeClose(onClose);
   const { user } = useAuth();
-  const [score, setScore] = useState(5);
+  const [score, setScore] = useState(0);
   const [comment, setComment] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
   const [submitError, setSubmitError] = useState('');
 
   async function submit() {
-    if (!user || submitting) return;
+    if (!user || submitting || score < 1 || comment.trim().length < 3) return;
     setSubmitting(true);
     let error: { message?: string } | null = null;
     try {
@@ -117,7 +117,7 @@ function RatingModal({ listingId, sellerId, sellerName, onClose, onSubmitted }: 
                 </button>
               ))}
             </div>
-            <label htmlFor="rating-comment" className="block text-sm font-medium">Megjegyzés (nem kötelező)</label>
+            <label htmlFor="rating-comment" className="block text-sm font-medium">Megjegyzés (kötelező, legalább 3 karakter)</label>
             <textarea
               id="rating-comment"
               value={comment}
@@ -128,7 +128,7 @@ function RatingModal({ listingId, sellerId, sellerName, onClose, onSubmitted }: 
               className="w-full px-3 py-2.5 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none resize-none text-sm"
             />
             <div className="flex gap-2">
-              <button onClick={submit} disabled={submitting}
+              <button onClick={submit} disabled={submitting || score < 1 || comment.trim().length < 3}
                 className="flex-1 py-3 glass-pill-active text-white font-semibold rounded-xl transition-all hover:scale-[1.01] disabled:opacity-60 text-sm">
                 {submitting ? 'Küldés…' : 'Értékelés küldése'}
               </button>
@@ -322,6 +322,7 @@ export default function ListingDetailPage() {
 
   async function fetchListing() {
     setLoading(true); setLoadError(false);
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) { setListing(null); setLoading(false); return; }
     try {
     const sellerColumns = 'seller:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at)';
     // Kapcsolattartó adat csak az azonosítótól függ: a fő lekérdezéssel
@@ -515,7 +516,7 @@ export default function ListingDetailPage() {
     return (
       <div className="text-center py-20 px-4">
         <div className="mx-auto mb-4 flex justify-center"><PiacLogo variant="icon" alt="" className="h-16 w-16 rounded-2xl object-cover" /></div>
-        <p role={loadError ? 'alert' : undefined} className="text-lg font-medium">{loadError ? 'A hirdetés betöltése nem sikerült.' : 'Hirdetés nem található'}</p>
+        <p role={loadError ? 'alert' : undefined} className="text-lg font-medium">{loadError ? 'A hirdetés betöltése nem sikerült.' : '404 – A hirdetés nem található'}</p>
         <p className="mt-1 text-sm text-zinc-500">{loadError ? 'Ez betöltési hiba is lehet — próbáld újra.' : 'Lehet, hogy törölték vagy lejárt.'}</p>
         {loadError ? (
           <button type="button" onClick={fetchListing} className="mt-4 rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Újrapróbálom</button>

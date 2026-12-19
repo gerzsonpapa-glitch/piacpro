@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useEscapeClose } from '../hooks/useEscapeClose';
 import { supabase } from '../lib/supabase';
+import { meaningfulTextError, isMeaningfulText } from '../lib/meaningfulText';
 import { useRouter } from '../lib/router';
 import { useAuth } from '../contexts/AuthContext';
 import { useNotification } from '../contexts/NotificationContext';
@@ -679,6 +680,7 @@ function ProductModal({
     if (!user) { showToast('error', 'Bejelentkezés szükséges'); return; }
     if (saving) return;
     if (!form.name.trim()) { showToast('error', 'Add meg a termék nevét'); return; }
+    const descError = meaningfulTextError(form.description); if (descError) { showToast('error', descError); return; }
     const priceValue = form.price ? Number(form.price.replace(/\s/g, '').replace(',', '.')) : null;
     const stockValue = form.stock_quantity ? Number(form.stock_quantity.replace(/\s/g, '').replace(',', '.')) : null;
     if ((priceValue != null && (!Number.isFinite(priceValue) || priceValue < 0)) || (stockValue != null && (!Number.isFinite(stockValue) || stockValue < 0))) {
@@ -940,6 +942,7 @@ function ProfileEditModal({ producer, onClose, onSaved }: {
       showToast('error', 'Adj meg érvényes e-mail-címet, vagy hagyd üresen.');
       return;
     }
+    const bioError = meaningfulTextError(form.bio); if (bioError) { showToast('error', bioError); return; }
     setSaving(true);
 
     let avatar_url = producer.avatar_url;
@@ -1007,14 +1010,14 @@ function ProfileEditModal({ producer, onClose, onSaved }: {
           <button
             type="button"
             aria-label="Borítókép cseréje"
-            className="group relative block h-32 w-full overflow-hidden rounded-2xl bg-zinc-800"
+            className="group relative block h-32 w-full overflow-hidden rounded-2xl bg-[#f3e7cf]"
             onClick={() => coverRef.current?.click()}
           >
             {coverPreview
               ? <img src={coverPreview} alt="borítókép" className="w-full h-full object-cover" />
               : <div className="w-full h-full flex items-center justify-center"><Leaf className="w-10 h-10 text-zinc-600" /></div>
             }
-            <div className="absolute inset-0 bg-black/40 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100 transition-opacity flex items-center justify-center gap-2 text-white text-sm font-medium">
+            <div className="absolute inset-0 bg-[#7a1f2b]/75 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100 transition-opacity flex items-center justify-center gap-2 text-white text-sm font-medium">
               <Camera className="w-4 h-4" /> Borítókép csere
             </div>
           </button>
@@ -1378,12 +1381,12 @@ export default function ProducerProfilePage() {
 
       {/* ── Cover + header ── */}
       <div className="glass rounded-3xl overflow-hidden">
-        <div className="relative h-56 bg-gradient-to-br from-[#7a1f2b] to-zinc-900">
+        <div className="relative h-56 bg-gradient-to-br from-[#f7f1e7] to-[#e9dcc3]">
           {producer.cover_url
             ? <img src={producer.cover_url} alt={producer.name} className="w-full h-full object-cover" />
-            : <div className="w-full h-full flex items-center justify-center"><Leaf className="w-16 h-16 text-[#7a1f2b]/40" /></div>
+            : <div className="w-full h-full flex items-center justify-center"><Leaf className="w-16 h-16 text-[#7a1f2b]" /></div>
           }
-          <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#211d1a]/25 to-transparent" />
           <div className="absolute top-4 right-4 flex gap-2">
             {producer.is_verified && (
               <span className="text-xs px-3 py-1 rounded-full bg-[#7a1f2b]/90 text-white font-semibold flex items-center gap-1.5">
@@ -1456,7 +1459,7 @@ export default function ProducerProfilePage() {
             </div>
           </div>
 
-          {producer.bio && <p className="text-zinc-400 text-sm leading-relaxed max-w-2xl">{producer.bio}</p>}
+          <p className="text-zinc-400 text-sm leading-relaxed max-w-2xl">{isMeaningfulText(producer.bio) ? producer.bio : 'Helyi termelő a PiacPrón. Termékei és átvételi lehetőségei alább láthatók.'}</p>
           {(producer.availability_note || producer.pickup_info) && (
             <div className="flex flex-wrap gap-2">
               {producer.availability_note && (

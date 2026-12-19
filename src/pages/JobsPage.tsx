@@ -60,8 +60,8 @@ type JobUpdateResult = { data: Record<string, unknown>[] | null; error: JobWrite
 async function insertJobRow(table: 'jobs' | 'job_seeker_ads', payload: Record<string, unknown>): Promise<JobInsertResult> {
   const row = { ...payload };
   for (let attempt = 0; attempt < 12; attempt += 1) {
-    const { data, error } = await supabase.from(table).insert(row).select().single();
-    if (!error) return { data: data as Record<string, unknown>, error: null };
+    const { data, error } = await supabase.from(table).insert(row).select('id').single();
+    if (!error) return { data: { ...row, ...(data as Record<string, unknown>) }, error: null };
     const bad = badColumnFromError(error);
     if (!bad || !(bad in row)) return { data: null, error };
     delete row[bad];
@@ -1230,6 +1230,8 @@ export default function JobsPage() {
   const initialAudience = (value: string | null) => value === 'student' || value === 'retired' ? value : '';
 
   // Tab
+  const [view, setViewState] = useState<View>('list');
+  const setView = (v: View) => { setViewState(v); requestAnimationFrame(()=>window.scrollTo({top:0,behavior:'instant' as ScrollBehavior})); };
   const [mainTab, setMainTab] = useState<MainTab>(() => initialParams.get('tab') === 'seekers' ? 'seekers' : 'offers');
   const [reportUserId, setReportUserId] = useState<string | null>(null);
 
@@ -1259,7 +1261,6 @@ export default function JobsPage() {
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
   const [editingJob, setEditingJob] = useState<Job | null>(null);
   const [deletingJobId, setDeletingJobId] = useState<string | null>(null);
-  const [view, setView] = useState<View>('list');
   // Nem létező állás/álláskereső részletező: a listára irányításig is
   // noindex + értelmes cím, ne a lista indexelhető metája öröklődjön.
   const [detailMissing, setDetailMissing] = useState(false);
@@ -1932,7 +1933,7 @@ export default function JobsPage() {
       poster_trust_level: profile?.id === user.id ? profile.trust_level ?? 1 : 1,
     });
     const newJob = newJobRow as (Job & { logo_url?: string | null; cover_url?: string | null }) | null;
-    if (error || !newJob) { setUploadingLogo(false); showToast('error', 'Hiba', 'A hirdetés feladása sikertelen. Ellenőrizd az adatokat, és próbáld újra.'); return; }
+    if (error || !newJob) { setUploadingLogo(false); showToast('error', 'Álláshirdetés nem mentődött el', `${error?.message || 'Ismeretlen adatbázishiba'}${error?.code ? ` (${error.code})` : ''}`); return; }
     let logoUrl: string | null = newJob.logo_url ?? null;
     let coverUrl: string | null = newJob.cover_url ?? null;
     if (logoFile) {
@@ -2112,7 +2113,7 @@ export default function JobsPage() {
     const { data: newSeekerRow, error } = await insertJobRow('job_seeker_ads',
       { ...baseSeeker, ...seekerExtra, moderation_status: isHighTrust ? 'active' : 'pending' });
     const newSeeker = newSeekerRow as (JobSeekerAd & { photo_url?: string | null; cover_url?: string | null }) | null;
-    if (error || !newSeeker) { showToast('error', 'Hiba', 'A hirdetés feladása sikertelen. Ellenőrizd az adatokat, és próbáld újra.'); return; }
+    if (error || !newSeeker) { showToast('error', 'Álláskereső hirdetés nem mentődött el', `${error?.message || 'Ismeretlen adatbázishiba'}${error?.code ? ` (${error.code})` : ''}`); return; }
     let photoUrl: string | null = newSeeker.photo_url ?? null;
     let coverUrl: string | null = newSeeker.cover_url ?? null;
     const imageUpdates: { photo_url?: string; cover_url?: string } = {};

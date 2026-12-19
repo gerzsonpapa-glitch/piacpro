@@ -188,7 +188,7 @@ function ItemModal({ initial, onSave, onClose }: {
           <div>
             <label className="block text-xs text-zinc-500 mb-1.5">Megnevezés *</label>
             <input type="text" value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} maxLength={100}
-              placeholder="pl. Házi lekvár, Egyedi ékszer, Kőműves szolgáltatás"
+              placeholder="pl. Házi lekvár"
               className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
           </div>
           <div>
@@ -374,7 +374,7 @@ export default function BusinessProfilePage({ id }: { id: string }) {
   const [deletingItemId, setDeletingItemId] = useState<string | null>(null);
   const [itemSearch, setItemSearch] = useState('');
   const [reviews, setReviews] = useState<BusinessReview[]>([]);
-  const [myRating, setMyRating] = useState(5);
+  const [myRating, setMyRating] = useState(0);
   const [myComment, setMyComment] = useState('');
   const [reviewSending, setReviewSending] = useState(false);
 
@@ -439,7 +439,7 @@ export default function BusinessProfilePage({ id }: { id: string }) {
   }
 
   async function submitReview() {
-    if (!user || !business || user.id === business.owner_id || reviewSending) return;
+    if (!user || !business || user.id === business.owner_id || reviewSending || myRating < 1 || myComment.trim().length < 3) return;
     setReviewSending(true);
     const { error } = await supabase.from('business_reviews').upsert(
       { business_id: business.id, reviewer_id: user.id, rating: myRating, comment: myComment.trim().slice(0, 500) },
@@ -720,6 +720,11 @@ export default function BusinessProfilePage({ id }: { id: string }) {
                 <MessageCircle className="w-4 h-4" />Árajánlatot kérek
               </button>
             )}
+            {isOwner && user && (
+              <button type="button" onClick={() => setShowQuote(true)} className="flex min-h-[44px] items-center gap-2 glass-pill px-4 py-2 rounded-xl text-sm font-bold">
+                <MessageCircle className="w-4 h-4" />Árajánlat űrlap előnézete
+              </button>
+            )}
             {!isOwner && user && (
               <button
                 onClick={() => setShowQuote(true)}
@@ -812,8 +817,8 @@ export default function BusinessProfilePage({ id }: { id: string }) {
                 <button key={n} type="button" role="radio" aria-checked={myRating === n} aria-label={`${n} csillag`} onClick={() => setMyRating(n)} className={`text-2xl leading-none ${n <= myRating ? 'text-[#8a5a00]' : 'text-zinc-600'}`}>★</button>
               ))}
             </div>
-            <textarea value={myComment} onChange={(e) => setMyComment(e.target.value)} rows={2} maxLength={500} placeholder="Milyen volt vele dolgozni?" aria-label="Értékelés szövege" className="w-full px-4 py-3 glass-input rounded-xl text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none resize-none" />
-            <button type="button" onClick={submitReview} disabled={reviewSending} className="px-5 py-2.5 rounded-xl glass-pill-active text-white text-sm font-medium disabled:opacity-40">{reviewSending ? 'Mentés…' : 'Értékelés küldése'}</button>
+            <textarea value={myComment} onChange={(e) => setMyComment(e.target.value)} rows={2} maxLength={500} placeholder="Írj rövid véleményt (kötelező)" aria-label="Értékelés szövege" className="w-full px-4 py-3 glass-input rounded-xl text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none resize-none" />
+            <button type="button" onClick={submitReview} disabled={reviewSending || myRating < 1 || myComment.trim().length < 3} className="px-5 py-2.5 rounded-xl glass-pill-active text-white text-sm font-medium disabled:opacity-40">{reviewSending ? 'Mentés…' : 'Értékelés küldése'}</button>
           </div>
         )}
         {!user && <p className="text-xs text-zinc-600">Értékeléshez jelentkezz be.</p>}
@@ -882,8 +887,8 @@ export default function BusinessProfilePage({ id }: { id: string }) {
 
       {/* Modals */}
       {showContact && business && <ContactModal business={business} onClose={() => setShowContact(false)} />}
-      {showQuote && business && user && !isOwner && (
-        <BusinessQuoteModal business={business} userId={user.id} onClose={() => setShowQuote(false)}
+      {showQuote && business && user && (
+        <BusinessQuoteModal preview={isOwner} business={business} userId={user.id} onClose={() => setShowQuote(false)}
           onSent={() => setQuoteRefresh((v) => v + 1)} showToast={showToast} navigate={navigate} />
       )}
 

@@ -102,21 +102,9 @@ export default function ListingCard({ listing, priority = false, distanceKm }: {
         transition: 'border-color 0.15s ease, box-shadow 0.15s ease',
       }}
     >
-      <div ref={imageBoxRef} className="relative aspect-[16/10] overflow-hidden" style={{ background: '#e8dcc4' }}>
+      <div ref={imageBoxRef} className="relative aspect-[16/10] overflow-hidden" style={{ background: '#211d1a' }}>
         {imageUrl && !imageFailed ? (
           <>
-            {!imageLoaded && (
-              <div aria-hidden="true" className="absolute inset-0 flex items-center justify-center" style={{ background: '#f3e7cf' }}>
-                <svg className="w-10 h-10 text-[#c9b48c]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                </svg>
-              </div>
-            )}
-            {/* Elmosott háttér tölti ki a képterületet, fő kép vágás nélkül
-                látszik: álló képnél sincs nagy üres bézs felület. */}
-            <img key={`bg-${imageStage}-${imageSrc}`} src={imageSrc} alt="" aria-hidden="true"
-              loading={priority ? 'eager' : 'lazy'} decoding="async"
-              className="piac-card-img-bg absolute inset-0 block h-full w-full scale-125 object-cover blur-2xl saturate-150" />
             <img key={`${imageStage}-${imageSrc}`} ref={imageRef} src={imageSrc} srcSet={imageStage === 0 ? getImageSrcSet(imageUrl,[480,720]) : undefined} alt="" aria-hidden="true" width={640} height={400}
               loading={priority ? 'eager' : 'lazy'}
               decoding="async"
@@ -124,7 +112,7 @@ export default function ListingCard({ listing, priority = false, distanceKm }: {
               sizes="(max-width: 640px) 100vw, (max-width: 1024px) 33vw, 25vw"
               onLoad={() => setImageLoaded(true)}
               onError={advanceImageStage}
-              className={`piac-card-img-main absolute inset-0 block h-full w-full object-contain transition-opacity duration-150 ${imageLoaded || imageStage >= 2 ? (status ? 'opacity-55 grayscale-[50%]' : 'opacity-100') : 'opacity-0'}`} />
+              className={`piac-card-img-main absolute inset-0 block h-full w-full object-cover transition-opacity duration-150 ${imageLoaded || imageStage >= 2 ? (status ? 'opacity-55 grayscale-[50%]' : 'opacity-100') : 'opacity-0'}`} />
           </>
         ) : (
           <div className="w-full h-full flex items-center justify-center">

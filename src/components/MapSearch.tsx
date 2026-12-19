@@ -460,8 +460,8 @@ export default function MapSearch({
         </div>
 
         {/* Grafit oldalsáv: településválasztó + kiválasztott csoport */}
-        <aside className="px-5 pb-6 pt-5 text-white lg:max-h-[640px] lg:overflow-y-auto"
-          style={{ background: `linear-gradient(170deg, ${GRAPHITE}, #17140f)` }}
+        <aside className="px-5 pb-6 pt-5 lg:max-h-[640px] lg:overflow-y-auto"
+          style={{ background: 'linear-gradient(170deg,#fffdf8,#f3e7cf)', color: INK }}
           aria-label="Településválasztó és hirdetésrészletek">
           <label className="block">
             <span className="mb-2 block text-[11px] font-bold uppercase tracking-[0.2em]" style={{ color: GOLD }}>
@@ -471,12 +471,12 @@ export default function MapSearch({
               <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2" style={{ color: MUTED }} aria-hidden="true" />
               <input type="search" value={settlementQuery}
                 onChange={(e) => setSettlementQuery(e.target.value)}
-                placeholder="pl. Kesztölc, Dorog, Esztergom…"
+                placeholder="Település neve…"
                 aria-describedby="piacpro-map-search-help"
                 className="min-h-[48px] w-full rounded-2xl py-3 pl-10 pr-4 text-sm focus:outline-none focus:ring-2 focus:ring-[#c9a86a]"
-                style={{ background: IVORY, border: `1px solid ${LINE}`, color: INK }} />
+                style={{ background: IVORY, border: `1px solid ${LINE}`, color: INK, paddingLeft: '2.75rem' }} />
             </span>
-            <span id="piacpro-map-search-help" className="mt-1.5 block text-xs" style={{ color: '#cfc4ae' }}>
+            <span id="piacpro-map-search-help" className="mt-1.5 block text-xs" style={{ color: MUTED }}>
               Ékezet nélkül is működik. A távolság {center.name} központjától értendő.
             </span>
           </label>
@@ -492,7 +492,7 @@ export default function MapSearch({
                     className="flex min-h-[48px] w-full items-center gap-2.5 rounded-2xl px-3.5 py-2 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a86a]"
                     style={isCenter
                       ? { background: BURGUNDY, color: '#fff', border: `1px solid ${GOLD}` }
-                      : { background: 'rgba(255,253,248,0.06)', color: IVORY, border: '1px solid rgba(227,213,189,0.22)' }}>
+                      : { background: '#fffdf8', color: INK, border: `1px solid ${LINE}` }}>
                     <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" style={{ color: isCenter ? '#fff' : GOLD }} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-bold" style={{ fontFamily: SERIF }}>{settlement.name}</span>
@@ -570,7 +570,7 @@ export default function MapSearch({
             </div>
           )}
           {!activeCluster && clusters.length > 0 && (
-            <p className="mt-5 text-sm leading-relaxed" style={{ color: '#cfc4ae' }}>
+            <p className="mt-5 text-sm leading-relaxed" style={{ color: MUTED }}>
               Kattints egy bordó jelvényre a térképen, és itt listázzuk az ottani hirdetéseket.
               {labelByName.size < visibleSettlements.length
                 && ' A zsúfolt részeken néhány településnév a lista kedvéért elmarad a térképről.'}

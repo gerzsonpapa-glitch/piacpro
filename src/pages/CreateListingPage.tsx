@@ -128,6 +128,13 @@ export default function CreateListingPage() {
   const [phone, setPhone] = useState('');
   const [contactEmail, setContactEmail] = useState('');
   const [categories, setCategories] = useState<Category[]>([]);
+  useEffect(() => {
+    if (!profile) return;
+    setPhone((v) => v || profile.phone || '');
+    setContactEmail((v) => v || profile.contact_email || '');
+    setLocationCity((v) => v || profile.settlement || '');
+    setLocationCounty((v) => v || profile.location || '');
+  }, [profile]);
   const [categoriesError, setCategoriesError] = useState(false);
   const [imageUrls, setImageUrls] = useState<string[]>([]);
   const [videoUrl, setVideoUrl] = useState('');

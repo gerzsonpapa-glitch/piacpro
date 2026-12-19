@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import { Link } from '../lib/router';
 import { useSiteCustomization } from '../contexts/SiteCustomizationContext';
+import { useAuth } from '../contexts/AuthContext';
 import PiacEditable from './PiacEditable';
 import PiacLogo from './PiacLogo';
 import TikTokProfileLink from './TikTokProfileLink';
@@ -128,6 +129,7 @@ function GuideAccordion({ title, content }: { title: string; content: string }) 
 
 export default function Footer() {
   const { config } = useSiteCustomization();
+  const { user } = useAuth();
   const [showGuide, setShowGuide] = useState(false);
   const guideId = useId();
   // Navigációs linkre kattintva az útmutató bezárul (a Link maga navigál).
@@ -283,7 +285,7 @@ export default function Footer() {
                 { label: 'Helyi vállalkozások', path: '/helyi-vallalkozasok', icon: Store },
                 { label: 'Üzenetek', path: '/messages', icon: MessageCircle },
                 { label: 'Hirdetés feladása', path: '/create', icon: PlusCircle },
-                { label: 'Regisztráció', path: '/register', icon: Users },
+                user ? { label: 'Profilom', path: '/profile', icon: Users } : { label: 'Regisztráció', path: '/register', icon: Users },
               ].map((item) => (
                 <li key={item.path}>
                   <Link to={item.path} onClick={closeGuide}
@@ -358,7 +360,7 @@ export default function Footer() {
             <ul className="space-y-2.5">
               <li>
                 <p className="text-sm text-[#5c5145] leading-relaxed">
-                  Kérdés, panasz vagy bejelentés esetén használd a „Hiba vagy ötlet?” gombot vagy az Ötletfalat. Írd le röviden, miről van szó, hirdetésnél add meg a címét vagy linkjét is.
+                  <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('piacpro:open-feedback'))} className="mb-2 flex min-h-[44px] items-center gap-2 rounded-xl bg-[#7a1f2b] px-4 py-2 font-bold text-white">Hiba vagy ötlet?</button> Kérdés, panasz vagy bejelentés esetén használd ezt a gombot vagy az Ötletfalat. Írd le röviden, miről van szó, hirdetésnél add meg a címét vagy linkjét is.
                 </p>
               </li>
               <li className="pt-1">
@@ -389,8 +391,9 @@ export default function Footer() {
         </div>
 
         <div className="border-t border-[#e3d5bd] pt-6 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <p className="text-[#5c5145] text-xs">{`© ${new Date().getFullYear()} PiacPro. Minden jog fenntartva.`}</p>
-          <p className="text-[#5c5145] text-xs flex items-center gap-1">
+          <p className="text-[#5c5145] text-xs">{`© ${new Date().getFullYear()} PiacPro. Minden jog fenntartva.`} <span className="block sm:inline">Verzió: {__PIAC_BUILD_ID__.split('@').pop()}</span></p>
+          <p className="text-[#5c5145] text-xs flex items-center gap-1" title={`Build: ${__PIAC_BUILD_ID__}`}>
+            <span className="sr-only">Build: {__PIAC_BUILD_ID__}</span>
             Készült{' '}<Heart className="w-3 h-3 text-[#7a1f2b]" aria-hidden="true" />{' '}Magyarországon
           </p>
         </div>

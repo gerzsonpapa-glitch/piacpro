@@ -23,6 +23,7 @@ import { initialUrlParams, useUrlFilterSync } from '../lib/urlFilters';
 import GlobalSearchBox from '../components/GlobalSearchBox';
 import { expandSearchTerms, fetchGlobalSearch, groupGlobalSearchItems, type GlobalSearchItem } from '../lib/globalSearch';
 import MapSearch from '../components/MapSearch';
+import ModalPortal from '../components/ModalPortal';
 import {
   COMMUNITY_TYPES, listingPoint, loadNotificationPrefs, NOTIFICATION_PREFS_EVENT,
 } from '../lib/community';
@@ -44,7 +45,7 @@ const NEAR_FETCH_CHUNK = 500;
  *  fizetős hirdetést Ingyenes alatt vagy rossz státuszt/árat. */
 export function matchesListingFilters(
   listing: Listing,
-  filters: { typeFilter: string; statusFilter: string; minPrice: string; maxPrice: string; query: string },
+  filters: { typeFilter: string; statusFilter: string; minPrice: string; maxPrice: string; query: string; categoryIds?: string[] | null },
 ): boolean {
   const type = listing.listing_type || 'regular';
   if (filters.typeFilter === 'community') {
@@ -52,6 +53,7 @@ export function matchesListingFilters(
   } else if (filters.typeFilter) {
     if (type !== filters.typeFilter) return false;
   } else if (type !== 'regular' && !COMMUNITY_TYPES.some((t) => t.type === type)) return false;
+  if (filters.categoryIds && !filters.categoryIds.includes(listing.category_id ?? '')) return false;
   if (filters.statusFilter && listing.status !== filters.statusFilter) return false;
   const price = Number(listing.price);
   if (filters.minPrice && !(Number.isFinite(price) && price >= Number(filters.minPrice))) return false;
@@ -271,6 +273,8 @@ export default function SearchPage() {
   });
   const [viewMode, setViewMode] = useState<'list' | 'map'>(() => initialParams.get('view') === 'map' ? 'map' : 'list');
   const [saveMessage, setSaveMessage] = useState('');
+  const [saveConfirmOpen, setSaveConfirmOpen] = useState(false);
+  const [saveName, setSaveName] = useState('');
   const [categoriesLoaded, setCategoriesLoaded] = useState(false);
   const [dismissedAlerts, setDismissedAlerts] = useState<Set<string>>(new Set());
   const [alertsVersion, setAlertsVersion] = useState(0);
@@ -452,6 +456,7 @@ export default function SearchPage() {
         if (seq !== requestSeq.current) return;
       }
       const cat = cats.find((c) => c.slug === categorySlug);
+      categoryIds = [];
       if (cat) {
         categoryIds = [cat.id];
         for (let i = 0; i < categoryIds.length; i += 1) {
@@ -489,7 +494,7 @@ export default function SearchPage() {
       if (searchTerms.length > 0 && !minimal) {
         dbQuery = dbQuery.or(searchTerms.flatMap((t) => [`title.ilike.%${t}%`, `description.ilike.%${t}%`]).join(','));
       }
-      if (categoryIds && !minimal) dbQuery = dbQuery.in('category_id', categoryIds);
+      if (categoryIds && categoryIds.length && !minimal) dbQuery = dbQuery.in('category_id', categoryIds);
       if (locationFilter && !minimal) dbQuery = dbQuery.ilike('location', `%${locationFilter.replace(/[%_]/g, ' ')}%`);
       if (minPrice && !minimal) dbQuery = dbQuery.gte('price', minP);
       if (maxPrice && !minimal) dbQuery = dbQuery.lte('price', maxP);
@@ -519,7 +524,7 @@ export default function SearchPage() {
         }
         const chunk = ((data || []) as unknown as Listing[]).map(normalizeListingAuction)
           .filter((l) => isPubliclyVisibleListing(l)
-            && matchesListingFilters(l, { typeFilter, statusFilter, minPrice, maxPrice, query: minimalMode ? query : '' }));
+            && matchesListingFilters(l, { typeFilter, statusFilter, minPrice, maxPrice, query: minimalMode ? query : '', categoryIds }));
         all.push(...chunk);
         if (chunk.length < NEAR_FETCH_CHUNK) break;
       }
@@ -557,7 +562,7 @@ export default function SearchPage() {
     }
     const rows = ((data || []) as unknown as Listing[]).map(normalizeListingAuction)
       .filter((l) => isPubliclyVisibleListing(l)
-        && matchesListingFilters(l, { typeFilter, statusFilter, minPrice, maxPrice, query: minimalMode ? query : '' }));
+        && matchesListingFilters(l, { typeFilter, statusFilter, minPrice, maxPrice, query: minimalMode ? query : '', categoryIds }));
     setError('');
     setTotalCount(minimalMode ? (append ? listings.length + rows.length : rows.length) : (count ?? (append ? listings.length + rows.length : rows.length)));
     setListings((prev) => {
@@ -610,6 +615,7 @@ export default function SearchPage() {
     ? 'A mentett kategória már nem található, ezért a kategóriaszűrő nem aktív. Válassz kategóriát a listából.'
     : '';
 
+  function openSaveSearch() { setSaveName(query.trim() || categories.find(c=>c.slug===categorySlug)?.name || 'Mentett keresés'); setSaveConfirmOpen(true); }
   async function handleSaveSearch() {
     if (priceRangeError) {
       setSaveMessage(priceRangeError);
@@ -618,7 +624,7 @@ export default function SearchPage() {
     }
     const { synced, duplicate, persisted } = await addSavedSearch({
       query, categorySlug, location: locationFilter, nearSettlement, radiusKm,
-      minPrice, maxPrice, listingType: typeFilter, notify: true,
+      minPrice, maxPrice, listingType: typeFilter, notify: true, name: saveName.trim() || undefined,
     }, user?.id);
     if (!persisted) {
       setSaveMessage('A keresést nem sikerült elmenteni ezen az eszközön (a böngésző tárhelye nem elérhető).');
@@ -628,6 +634,9 @@ export default function SearchPage() {
         : 'Ez a keresés már el volt mentve ezen az eszközön; a jelzését visszakapcsoltuk.');
     } else {
       setSaveMessage(synced
+        ? 'Keresés elmentve a fiókodba és ezen az eszközön is. A harang ikon alatt találod.'
+        : 'Keresés elmentve ezen az eszközön; fiókszinkron most nem sikerült, később újrapróbáljuk. A harang ikon alatt találod.');
+      if (false) setSaveMessage(synced
         ? 'Keresés elmentve a fiókodba. A harang ikon alatt találod, ott kapcsolhatod ki a jelzését.'
         : 'Keresés elmentve ezen az eszközön. A harang ikon alatt találod, ott kapcsolhatod ki a jelzését.');
     }
@@ -758,7 +767,7 @@ export default function SearchPage() {
       </div>
 
       {/* Community type filter */}
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Hirdetéstípus">
+      <div className="flex flex-nowrap gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Hirdetéstípus">
         {TYPE_FILTERS.map(({ value, label }) => (
           <button
             key={value || 'all'}
@@ -791,7 +800,7 @@ export default function SearchPage() {
         </button>
         <button
           type="button"
-          onClick={handleSaveSearch}
+          onClick={openSaveSearch}
           aria-label="Aktuális keresés mentése jelzéssel"
           className="flex min-h-10 items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold glass-pill text-[#7a1f2b]"
         >
@@ -1123,7 +1132,7 @@ export default function SearchPage() {
               <button type="button" onClick={() => navigate('/producers')} className="min-h-[44px] rounded-full border border-[#7a1f2b]/30 px-5 py-2.5 text-sm font-bold text-[#7a1f2b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]">
                 Termelők
               </button>
-              <button type="button" onClick={handleSaveSearch} className="min-h-[44px] rounded-full border border-[#7a1f2b]/30 px-5 py-2.5 text-sm font-bold text-[#7a1f2b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]">
+              <button type="button" onClick={openSaveSearch} className="min-h-[44px] rounded-full border border-[#7a1f2b]/30 px-5 py-2.5 text-sm font-bold text-[#7a1f2b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]">
                 Keresés mentése jelzéssel
               </button>
             </div>
@@ -1147,6 +1156,21 @@ export default function SearchPage() {
           </div>
         )}
       </div>
+      {saveConfirmOpen && (
+        <ModalPortal><div className="piac-modal-overlay fixed inset-0 z-[130] flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-label="Keresés mentése">
+          <div className="w-full max-w-md rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-5 shadow-xl">
+            <h2 className="font-serif text-lg font-bold text-[#211d1a]">Keresés mentése</h2>
+            <p className="mt-1 text-sm text-[#6b5f52]">Adj nevet a keresésnek. Mentés után a harang ikon alatt találod, ott kapcsolhatod ki a jelzést.</p>
+            <label className="mt-4 block text-sm font-semibold text-[#211d1a]">Név
+              <input value={saveName} onChange={(e)=>setSaveName(e.target.value)} maxLength={160} className="mt-1 min-h-[48px] w-full rounded-xl border border-[#c9b896] bg-white px-3 py-2" placeholder="Pl. Kanapé Kesztölcön" />
+            </label>
+            <div className="mt-5 flex gap-2">
+              <button type="button" disabled={!saveName.trim()} onClick={async()=>{await handleSaveSearch(); setSaveConfirmOpen(false);}} className="min-h-[48px] flex-1 rounded-full bg-[#7a1f2b] px-5 py-3 font-bold text-white disabled:opacity-50">Mentem</button>
+              <button type="button" onClick={()=>setSaveConfirmOpen(false)} className="min-h-[48px] flex-1 rounded-full border border-[#e3d5bd] px-5 py-3 font-bold text-[#5c5145]">Mégsem</button>
+            </div>
+          </div>
+        </div></ModalPortal>
+      )}
     </div>
   );
 }

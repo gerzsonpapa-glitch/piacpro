@@ -151,7 +151,7 @@ export const CORE_BUSINESS_COLUMNS =
 // Kép és dátum a minimális fokozaton is kötelező: nélkülük a kártya
 // üres placeholdert és „Ismeretlen időpont”-ot mutatott (2026-12-19-i
 // mobil képernyőkép). Mindkettő nyilvános, grantolt oszlop.
-export const MINIMAL_LISTING_COLUMNS = 'id,title,price,status,listing_type,images,location,settlement,delivery_options,views,negotiable,created_at,updated_at';
+export const MINIMAL_LISTING_COLUMNS = 'id,category_id,title,price,status,listing_type,images,location,settlement,delivery_options,views,negotiable,created_at,updated_at';
 export const MINIMAL_AUCTION_COLUMNS = 'id,listing_id,current_price';
 export const MINIMAL_JOB_COLUMNS = 'id,title';
 export const MINIMAL_PRODUCER_COLUMNS = 'id,name';
@@ -161,9 +161,9 @@ export const CORE_SEEKER_COLUMNS =
 export const MINIMAL_SEEKER_COLUMNS = 'id,user_id,title,description,category,type,location,remote,status,created_at,updated_at';
 /** Részletoldal: core/minimal fokozaton is kell seller_id, kép, leírás, dátum. */
 export const CORE_LISTING_DETAIL_COLUMNS =
-  'id,seller_id,category_id,title,description,price,currency,condition,location,settlement,images,video_url,negotiable,views,status,listing_type,created_at,updated_at';
+  'id,seller_id,category_id,title,description,price,currency,condition,location,settlement,images,video_url,negotiable,views,status,listing_type,moderation_status,delivery_options,settlement,created_at,updated_at';
 export const MINIMAL_LISTING_DETAIL_COLUMNS =
-  'id,seller_id,title,description,price,images,location,status,listing_type,created_at,updated_at';
+  'id,seller_id,title,description,price,images,location,settlement,status,listing_type,moderation_status,delivery_options,created_at,updated_at';
 export const CORE_DONATION_COLUMNS =
   'id,creator_id,title,description,category,goal_amount,current_amount,images,location,is_verified,status,ends_at,created_at,updated_at';
 export const MINIMAL_DONATION_COLUMNS = 'id,creator_id,title,description,goal_amount,current_amount,images,location,status,created_at';

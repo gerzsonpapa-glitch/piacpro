@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef, useCallback, useMemo, useLayoutEffect, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { supabase } from '../lib/supabase';
-import { enrichConversations, enrichMessages, fetchIsConversationParticipant, isConversationParticipant } from '../lib/conversations';
+import { enrichConversations, enrichMessages, fetchBlockState, fetchIsConversationParticipant, isConversationParticipant } from '../lib/conversations';
 import { useAuth } from '../contexts/AuthContext';
 import { useSiteCustomization } from '../contexts/SiteCustomizationContext';
 import { useNotification } from '../contexts/NotificationContext';
@@ -12,7 +12,7 @@ import type { Conversation, Message } from '../lib/types';
 import { formatRelativeTime } from '../lib/utils';
 import { X, Send, ArrowLeft, ChevronDown, ChevronUp, MessageCircle, ExternalLink, CheckCheck } from 'lucide-react';
 import { isSafeMessageImageUrl, removeMessageImage, uploadMessageImage } from '../lib/messageImages';
-import { canAttachCv, removeCv, uploadCv, type UploadedCv } from '../lib/messageAttachments';
+import { canAttachCv, removeCv, sendMessageWithImage, uploadCv, type UploadedCv } from '../lib/messageAttachments';
 import MessageAttachmentControls, { CvAttachment } from './chat/MessageAttachmentControls';
 import MessageIntentBar from './chat/MessageIntentBar';
 import Avatar from './Avatar';
@@ -46,6 +46,7 @@ export default function ChatWidget() {
   const conversationsRef = useRef<Conversation[]>([]);
   conversationsRef.current = conversations;
   const [messagesLoading, setMessagesLoading] = useState(false);
+  const [blocked, setBlocked] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const activeConvRef = useRef<Conversation | null>(null);
 
@@ -94,6 +95,14 @@ export default function ChatWidget() {
   const scrollToBottom = useCallback(() => {
     setTimeout(() => messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 50);
   }, []);
+
+  useEffect(() => {
+    if (!user || !activeConv) { setBlocked(false); return; }
+    const otherId = user.id === activeConv.buyer_id ? activeConv.seller_id : activeConv.buyer_id;
+    let alive = true;
+    void fetchBlockState(user.id, otherId).then((s) => { if (alive) setBlocked(s.blockedByMe || s.blockedMe); });
+    return () => { alive = false; };
+  }, [user, activeConv]);
 
   const fetchConversations = useCallback(async () => {
     if (!user) return;
@@ -285,16 +294,14 @@ export default function ChatWidget() {
     if (pendingCv) uploadedCv = await uploadCv(activeConv.id, user.id, pendingCv);
     const isSwap = activeConv.listing?.listing_type === 'swap';
     const content = newMsg.trim() || (uploadedCv ? 'Önéletrajzot csatoltam.' : isSwap ? 'Csereajánlat képe' : 'Kép csatolva');
-    const { data, error } = await supabase
-      .from('messages')
-      .insert({ conversation_id: activeConv.id, sender_id: user.id, content,
-        ...(uploadedImageUrl ? { image_url: uploadedImageUrl } : {}),
-        ...(uploadedCv ? { attachment_path: uploadedCv.path, attachment_name: uploadedCv.name, attachment_size: uploadedCv.size } : {}) })
-      .select('*').single();
+    const { data, error } = uploadedImageUrl && !uploadedCv
+      ? await sendMessageWithImage(activeConv.id, content, uploadedImageUrl)
+      : await supabase.from('messages').insert({ conversation_id: activeConv.id, sender_id: user.id, content,
+        ...(uploadedCv ? { attachment_path: uploadedCv.path, attachment_name: uploadedCv.name, attachment_size: uploadedCv.size } : {}) }).select('*').single();
     if (error) {
       if (uploadedImageUrl) await removeMessageImage(uploadedImageUrl);
       if (uploadedCv) await removeCv(uploadedCv.path);
-      showToast('error', 'Üzenet küldése sikertelen', uploadedImageUrl ? 'A képüzenet nem mentődött el. Kép csak a partnered engedélyével küldhető.' : uploadedCv ? 'Az önéletrajz nem mentődött el. Csak álláschatben csatolható.' : 'Az üzenet nem mentődött el. Kérjük, próbáld újra.');
+      showToast('error', 'Üzenet küldése sikertelen', uploadedImageUrl ? (error.message || 'A képüzenet nem mentődött el.') : uploadedCv ? 'Az önéletrajz nem mentődött el. Csak álláschatben csatolható.' : 'Az üzenet nem mentődött el. Kérjük, próbáld újra.');
     }
     if (data) {
       setMessages((prev) => prev.some((m) => m.id === data.id) ? prev : [...prev, data]);
@@ -531,7 +538,7 @@ export default function ChatWidget() {
                     })}
                     <div ref={messagesEndRef} />
                   </div>
-                  {otherUser && (
+                  {otherUser && !blocked && (
                     <MessageIntentBar
                       compact
                       conversation={activeConv}
@@ -542,7 +549,7 @@ export default function ChatWidget() {
                       refreshKey={messages.length}
                     />
                   )}
-                  {otherUser && (
+                  {otherUser && !blocked && (
                     <MessageAttachmentControls
                       compact
                       conversation={activeConv}
@@ -558,7 +565,7 @@ export default function ChatWidget() {
                     />
                   )}
                   <form onSubmit={sendMessage} className="piac-chat-compose">
-                    <input
+                    <input disabled={blocked}
                       type="text"
                       value={newMsg}
                       onChange={(e) => setNewMsg(e.target.value)}

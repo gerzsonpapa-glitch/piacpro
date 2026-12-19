@@ -17,9 +17,9 @@ check('inline select bg transparent', /\.piac-inline-select\{[^}]*background:tra
 check('shell focus ring', css.includes('.piac-inline-select-shell:focus-within'));
 
 // 2) Kártyakép: blur háttér + contain fő kép, nincs üres bézs
-check('card blur bg img', card.includes('piac-card-img-bg') && card.includes('blur-2xl') && !card.includes('opacity-60'));
-check('card main contain', card.includes('piac-card-img-main') && card.includes('object-contain'));
-check('css main contain override', /\.piac-listing-card img\.piac-card-img-main\{[^}]*object-fit:contain!important/.test(css));
+check('card no beige blur layer', !card.includes('piac-card-img-bg'));
+check('card main cover', card.includes('piac-card-img-main') && card.includes('object-cover'));
+check('css main contain override', /\.piac-listing-card img\.piac-card-img-main\{[^}]*object-fit:cover!important/.test(css));
 check('css bg cover override', /\.piac-listing-card img\.piac-card-img-bg\{[^}]*object-fit:cover!important/.test(css));
 check('home auction blur+contain', home.includes('blur-2xl') && !home.includes('opacity-60') && home.includes('object-contain'));
 

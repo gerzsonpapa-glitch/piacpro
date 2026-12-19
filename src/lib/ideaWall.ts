@@ -98,6 +98,14 @@ export async function loadIdeas(userId: string | null): Promise<{ ideas: Idea[];
       break;
     } catch { /* következő fokozat */ }
   }
+  if (userId) {
+    const { data: own } = await supabase.from('feedback')
+      .select('id,message,status,votes,created_at,user_id,merged_into_id,category,type')
+      .eq('user_id', userId).eq('category', 'idea').eq('type', 'idea')
+      .is('merged_into_id', null).order('created_at', { ascending: false }).limit(50);
+    const seen = new Set(ideas.map((i) => i.id));
+    ideas = [...mapRows(own).filter((i) => !seen.has(i.id)), ...ideas];
+  }
   const myVotes = new Set<string>();
   if (userId && votingReady) {
     const { data, error } = await supabase.from('idea_votes')
@@ -129,4 +137,24 @@ export async function deleteIdea(ideaId: string): Promise<void> {
   const { data, error } = await supabase.rpc('delete_idea', { p_feedback_id: ideaId });
   if (error) throw error;
   if (Number(data ?? 0) !== 1) throw new Error('Az ötlet törlése nem igazolható.');
+}
+
+export async function updateOwnIdea(id: string, message: string): Promise<void> {
+  const { error } = await supabase.rpc('update_own_idea', { p_idea_id: id, p_message: message.trim() });
+  if (error) throw new Error(error.message || 'Az ötlet módosítása nem sikerült.');
+}
+
+export interface IdeaComment { id:string; feedback_id:string; user_id:string; message:string; created_at:string; author?:{full_name?:string|null;username?:string|null}|null }
+export async function loadIdeaComments(): Promise<IdeaComment[]> {
+  const { data, error } = await supabase.from('idea_comments')
+    .select('id,feedback_id,user_id,message,created_at,author:profiles(full_name,username)')
+    .order('created_at',{ascending:true}).limit(500);
+  if (error) return [];
+  return (data ?? []) as unknown as IdeaComment[];
+}
+export async function addIdeaComment(feedbackId:string,message:string): Promise<void> {
+  const { data:{user} } = await supabase.auth.getUser();
+  if (!user) throw new Error('Hozzászóláshoz jelentkezz be.');
+  const { error } = await supabase.from('idea_comments').insert({feedback_id:feedbackId,user_id:user.id,message:message.trim()});
+  if (error) throw new Error(/[áéíóöőüű]/i.test(error.message)?error.message:'A hozzászólás nem mentődött el. Próbáld újra.');
 }

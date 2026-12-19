@@ -12,7 +12,7 @@ import {
  * termelő, állás, álláskereső, közösségi). Enter = teljes keresés.
  */
 export default function GlobalSearchBox({
-  value, onChange, placeholder = 'Mit keresel? Pl. festő, autó, méz…',
+  value, onChange, placeholder = 'Mit keresel?',
   ariaLabel = 'Globális keresés mindenhol', autoFocus = false,
 }: {
   value: string;

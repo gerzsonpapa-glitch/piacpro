@@ -47,12 +47,11 @@ export default function ReportModal({ listingId, userId, onClose }: ReportModalP
 
     let err: { message?: string } | null = null;
     try {
-      ({ error: err } = await supabase.from('reports').insert({
-        reporter_id: user.id,
-        reported_listing_id: listingId || null,
-        reported_user_id: userId || null,
-        reason,
-        description: description.trim(),
+      ({ error: err } = await supabase.rpc('submit_report', {
+        p_listing_id: listingId || null,
+        p_user_id: userId || null,
+        p_reason: reason,
+        p_description: description.trim(),
       }));
     } catch {
       err = { message: 'network' };
@@ -63,7 +62,7 @@ export default function ReportModal({ listingId, userId, onClose }: ReportModalP
         ? 'Ezt már bejelentetted korábban.'
         : /rate|too many|spam/i.test(err.message || '')
           ? 'Túl sok bejelentés rövid idő alatt. Várj egy kicsit, majd próbáld újra.'
-          : 'Hiba a bejelentés küldésekor. Kérjük, próbáld újra.');
+          : /[áéíóöőüű]/i.test(err.message || '') ? err.message! : 'Hiba a bejelentés küldésekor. Kérjük, próbáld újra.');
     } else {
       setSuccess(true);
       setTimeout(onClose, 2000);

@@ -16,13 +16,14 @@ import ModalPortal from '../ModalPortal';
 
 const WHEN_OPTIONS = ['Minél előbb', 'Ezen a héten', '1–2 héten belül', 'Egy hónapon belül', 'Rugalmas vagyok'];
 
-export function BusinessQuoteModal({ business, userId, onClose, onSent, showToast, navigate }: {
+export function BusinessQuoteModal({ business, userId, onClose, onSent, showToast, navigate, preview = false }: {
   business: LocalBusiness;
   userId: string;
   onClose: () => void;
   onSent: () => void;
   showToast: (type: 'success' | 'error', title: string, message: string) => void;
   navigate: (path: string) => void;
+  preview?: boolean;
 }) {
   useEscapeClose(onClose);
   const serviceOptions = useMemo(() => {
@@ -45,6 +46,7 @@ export function BusinessQuoteModal({ business, userId, onClose, onSent, showToas
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (preview) { showToast('error','Előnézet','Saját vállalkozásodra nem küldhetsz árajánlatkérést. Teszteléshez másik fiókkal nyisd meg ezt a profilt.'); return; }
     if (validation || sending) return;
     setSending(true);
     const result = await createBusinessQuote({
@@ -101,7 +103,7 @@ export function BusinessQuoteModal({ business, userId, onClose, onSent, showToas
               </select>
             ) : (
               <input id="quote-service" value={input.serviceName} maxLength={120} onChange={(e) => setInput({ ...input, serviceName: e.target.value })}
-                placeholder="pl. Szobafestés, kerítésjavítás" className={fieldClass} />
+                placeholder="pl. Szobafestés" className={fieldClass} />
             )}
           </div>
 
@@ -109,7 +111,7 @@ export function BusinessQuoteModal({ business, userId, onClose, onSent, showToas
             <label htmlFor="quote-what" className="block text-xs text-zinc-500 mb-1.5">Mit kell elvégezni? *</label>
             <textarea id="quote-what" value={input.what} rows={4} maxLength={1000}
               onChange={(e) => setInput({ ...input, what: e.target.value })}
-              placeholder="Írd le a munkát, méretet, mennyiséget, jelenlegi állapotot…" className={`${fieldClass} resize-none`} />
+              placeholder="Írd le röviden a munkát…" className={`${fieldClass} resize-none`} />
           </div>
 
           <div className="grid sm:grid-cols-2 gap-3">
@@ -139,10 +141,10 @@ export function BusinessQuoteModal({ business, userId, onClose, onSent, showToas
           </label>
 
           {validation && input.what.length > 0 && <p role="alert" className="text-xs text-red-700">{validation}</p>}
-          <div className="flex gap-2">
+          <div className="piac-modal-footer sticky bottom-0 -mx-6 -mb-6 flex gap-2 border-t border-[#e3d5bd] bg-[#fffdf8] px-6 py-4">
             <button type="submit" disabled={Boolean(validation) || sending}
               className="flex-1 min-h-[44px] py-3 glass-pill-active text-white rounded-xl font-medium text-sm disabled:opacity-40 flex items-center justify-center gap-2">
-              <MessageCircle className="w-4 h-4" />{sending ? 'Küldés…' : 'Árajánlatkérés küldése'}
+              <MessageCircle className="w-4 h-4" />{preview ? 'Előnézet – saját vállalkozás' : sending ? 'Küldés…' : 'Árajánlatkérés küldése'}
             </button>
             <button type="button" onClick={onClose} className="min-h-[44px] px-5 py-3 glass-pill text-zinc-400 rounded-xl font-medium text-sm hover:text-zinc-200">Mégse</button>
           </div>

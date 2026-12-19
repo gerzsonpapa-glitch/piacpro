@@ -12,7 +12,7 @@ ok(onboarding.includes('disabled={saving || !acceptedTerms || !ageConfirmed}'), 
 const admin = read('src/pages/AdminPage.tsx');
 ok(admin.includes('const feedbackBugs = feedbackItems.filter((f) => isBugFeedback(f.category, f.type))'), 'egységes hibahalmaz');
 ok(admin.includes('badge: pendingBugCount || undefined'), 'jelvény csak függő hiba');
-ok(admin.includes('{bugReports.length + feedbackBugs.length} db'), 'fejléc/lista egy halmaz');
+ok(admin.includes('{pendingBugCount} függő · {totalBugCount} db összesen'), 'fejléc/lista egy halmaz');
 ok(admin.includes('nonBugFeedback.map'), 'feedback fül bug nélkül');
 const adminFeedback = read('src/lib/adminFeedback.ts');
 ok(adminFeedback.includes("[category, type].some"), 'bármelyik mező bug = bug');

@@ -198,6 +198,7 @@ export default function NotificationsPanel() {
   }
 
   // Csak az aktív jelzések számítanak: kikapcsolt keresés/figyelés nem növeli a számot.
+  useEffect(() => { const openPanel = () => setOpen(true); window.addEventListener('piacpro:open-notifications', openPanel); return () => window.removeEventListener('piacpro:open-notifications', openPanel); }, []);
   const badgeCount =
     searches.filter((s) => s.notify).length + alerts.filter((a) => a.active).length;
 

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { appendUniqueById, boundingBox, hasMorePages, ilikeOrFilter, pageRange, remainingCount, sanitizeSearchTerm } from '../lib/pagination';
 import { PRODUCER_CATEGORIES } from '../lib/categoryTree';
 import { supabase } from '../lib/supabase';
+import { meaningfulTextError, isMeaningfulText } from '../lib/meaningfulText';
 import { useRouter } from '../lib/router';
 import { useAuth } from '../contexts/AuthContext';
 import type { Producer } from '../lib/types';
@@ -59,7 +60,7 @@ function ProducerCard({ producer, onChat }: { producer: Producer; onChat: () => 
       {/* Cover */}
       <div className="relative h-36 rounded-t-2xl bg-gradient-to-br from-[#f7f1e7] to-[#e9dcc3]">
         {producer.cover_url ? (
-          <img src={producer.cover_url} alt="" className="w-full h-full rounded-t-2xl object-cover group-hover:scale-105 transition-transform duration-500" />
+          <img src={producer.cover_url} alt="" onError={(e)=>{e.currentTarget.style.display='none';}} className="w-full h-full rounded-t-2xl object-cover" />
         ) : (
           <div className="w-full h-full flex items-center justify-center">
             <Leaf className="w-12 h-12 text-[#7a1f2b]/50" />
@@ -100,7 +101,7 @@ function ProducerCard({ producer, onChat }: { producer: Producer; onChat: () => 
         <div>
           <h3 className="font-semibold text-zinc-100 text-sm leading-snug">{producer.name}</h3>
           <div className="flex items-center gap-1 mt-0.5 text-zinc-500 text-xs">
-            <MapPin className="w-3 h-3" /> {producer.location || 'Ismeretlen helyszín'}
+            <MapPin className="w-3 h-3" /> {producer.location ? producer.location.charAt(0).toUpperCase()+producer.location.slice(1) : 'Ismeretlen helyszín'}
           </div>
         </div>
         {producer.avg_rating != null && producer.avg_rating > 0 && <StarRow rating={producer.avg_rating} count={producer.review_count} />}

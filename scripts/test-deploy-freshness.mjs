@@ -18,7 +18,7 @@ check('lockup stays square inline', logo.includes("borderRadius: 0"));
 
 // Kártyakép: elmosott háttér nem vár a fő kép onLoad állapotára,
 // különben bézs felület marad a kép alatt/szélén.
-check('card bg always visible', card.includes('piac-card-img-bg absolute inset-0') && !/piac-card-img-bg[^`]*opacity-0/.test(card));
+check('card no beige bg layer', !card.includes('piac-card-img-bg'));
 check('card bg cover css', css.includes('.piac-listing-card img.piac-card-img-bg'));
 check('card main contain css', css.includes('.piac-listing-card img.piac-card-img-main'));
 

@@ -32,7 +32,7 @@ assert.ok(page.includes('StepIllustration'), 'lépésenkénti illusztráció kom
 
 // Lebegő gombok ne takarjanak tartalmat
 assert.ok(page.includes('pb-32'), 'alsó térköz a lebegő gomboknak');
-assert.ok(page.includes('max-[767px]:pr-16'), 'mobil jobb térköz a lebegő gomboknak');
+assert.ok(!page.includes('max-[767px]:pr-16'), 'mobil fülek nem szűkülnek lebegő gomb miatt');
 
 // Tartalom változatlanul elérhető: GYIK keresés + kategóriák + linkek
 assert.ok(page.includes('filterFaq'), 'GYIK keresés megmaradt');

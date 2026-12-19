@@ -22,7 +22,7 @@ import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
 import PiacChatBrand from '../components/chat/PiacChatBrand';
 import { logFailedOperation } from '../lib/siteErrorLog';
 import { isSafeMessageImageUrl, removeMessageImage, uploadMessageImage } from '../lib/messageImages';
-import { canAttachCv, removeCv, uploadCv, type UploadedCv } from '../lib/messageAttachments';
+import { canAttachCv, removeCv, sendMessageWithImage, uploadCv, type UploadedCv } from '../lib/messageAttachments';
 import MessageAttachmentControls, { CvAttachment } from '../components/chat/MessageAttachmentControls';
 import MessageIntentBar from '../components/chat/MessageIntentBar';
 import ModalPortal from '../components/ModalPortal';
@@ -56,12 +56,14 @@ function parseOrderMessage(content: string): OrderItem[] | null {
 function ConfirmOrderModal({
   conversationId,
   producerId,
+  orderId,
   parsedItems,
   onClose,
   onConfirmed,
 }: {
   conversationId: string;
   producerId: string;
+  orderId?: string | null;
   parsedItems: OrderItem[];
   onClose: () => void;
   onConfirmed: () => void;
@@ -141,19 +143,16 @@ function ConfirmOrderModal({
     let data: { success?: boolean; error?: string } | null = null;
     let error: { message?: string } | null = null;
     try {
-      ({ data, error } = await supabase.rpc('confirm_producer_order', {
-      p_conversation_id: conversationId,
-      p_producer_id: producerId,
-      p_items: items,
-      p_note: note.trim(),
-      }));
+      ({ data, error } = orderId
+        ? await supabase.rpc('accept_producer_order', { p_order_id: orderId, p_items: items, p_note: note.trim() })
+        : await supabase.rpc('confirm_producer_order', { p_conversation_id: conversationId, p_producer_id: producerId, p_items: items, p_note: note.trim() }));
     } catch {
       error = { message: 'network' };
     }
 
     setConfirming(false);
     if (error || data?.error || data?.success === false || data == null) {
-      showToast('error', 'Hiba', typeof data?.error === 'string' && /[áéíóöőüű]/i.test(data.error) ? data.error : 'A rendelés elfogadása sikertelen. Próbáld újra.');
+      showToast('error', 'Rendelés elfogadása sikertelen', data?.error || error?.message || 'Ismeretlen adatbázishiba');
       return;
     }
     showToast('success', 'Rendelés elfogadva!', 'A készlet automatikusan frissült.');
@@ -304,14 +303,14 @@ function ReviewModal({
   onSubmit: (review: { score: number; comment: string; recommended: boolean }) => Promise<void>;
 }) {
   useEscapeClose(onClose);
-  const [score, setScore] = useState(5);
+  const [score, setScore] = useState(0);
   const [comment, setComment] = useState('');
   const [recommended, setRecommended] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!comment.trim()) return;
+    if (!comment.trim() || score < 1) return;
     setSubmitting(true);
     try {
       await onSubmit({ score, comment: comment.trim(), recommended });
@@ -377,7 +376,7 @@ function ReviewModal({
               className="flex-1 min-h-[44px] py-3 glass-pill rounded-xl text-[#4a4239] hover:text-[#7a1f2b] text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
               Kihagyom most
             </button>
-            <button type="submit" disabled={!comment.trim() || submitting}
+            <button type="submit" disabled={!comment.trim() || score < 1 || submitting}
               className="flex-1 min-h-[44px] py-3 glass-pill-active text-white rounded-xl text-sm font-medium disabled:opacity-50 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
               {submitting ? 'Küldés…' : 'Értékelés elküldése'}
             </button>
@@ -514,7 +513,7 @@ export default function MessagesPage() {
     if (data && data.length > 0) {
       const withRelated = await enrichConversations(data as unknown as Record<string, unknown>[]);
       const enriched = await Promise.all(withRelated.map(async (c) => {
-        const [{ count }, { count: totalCount }] = await Promise.all([
+        const [{ count }, { count: totalCount }, { data: lastRows }] = await Promise.all([
           supabase
             .from('messages')
             .select('id', { count: 'exact', head: true })
@@ -525,8 +524,9 @@ export default function MessagesPage() {
             .from('messages')
             .select('id', { count: 'exact', head: true })
             .eq('conversation_id', c.id as string),
+          supabase.from('messages').select('content,sender_id,created_at,attachment_name,image_url').eq('conversation_id', c.id as string).order('created_at',{ascending:false}).limit(1),
         ]);
-        return { ...c, unread_count: count || 0, message_count: totalCount || 0 };
+        const last = (lastRows as Array<Record<string,unknown>>|null)?.[0]; const preview = last ? `${last.sender_id===user.id?'Te: ':''}${String(last.content||'').trim() || (last.attachment_name?String(last.attachment_name):'Csatolmány')}` : ''; return { ...c, unread_count: count || 0, message_count: totalCount || 0, last_message_preview: preview };
       }));
       setConversations(enriched as unknown as Conversation[]);
     } else {
@@ -859,18 +859,15 @@ export default function MessagesPage() {
     if (pendingCv) uploadedCv = await uploadCv(effectiveConversation.id, user.id, pendingCv);
     const isSwap = effectiveConversation.listing?.listing_type === 'swap';
     const content = newMessage.trim() || (uploadedCv ? 'Önéletrajzot csatoltam.' : isSwap ? 'Csereajánlat képe' : 'Kép csatolva');
-    const { data, error } = await supabase
-      .from('messages')
-      .insert({ conversation_id: effectiveConversation.id, sender_id: user.id, content,
-        ...(uploadedImageUrl ? { image_url: uploadedImageUrl } : {}),
-        ...(uploadedCv ? { attachment_path: uploadedCv.path, attachment_name: uploadedCv.name, attachment_size: uploadedCv.size } : {}) })
-      .select('*')
-      .single();
+    const { data, error } = uploadedImageUrl && !uploadedCv
+      ? await sendMessageWithImage(effectiveConversation.id, content, uploadedImageUrl)
+      : await supabase.from('messages').insert({ conversation_id: effectiveConversation.id, sender_id: user.id, content,
+        ...(uploadedCv ? { attachment_path: uploadedCv.path, attachment_name: uploadedCv.name, attachment_size: uploadedCv.size } : {}) }).select('*').single();
     if (error) {
       logFailedOperation('Üzenet küldése', error);
       if (uploadedImageUrl) await removeMessageImage(uploadedImageUrl);
       if (uploadedCv) await removeCv(uploadedCv.path);
-      showToast('error', 'Üzenet küldése sikertelen', uploadedImageUrl ? 'A képüzenet nem mentődött el. Kép csak a partnered engedélyével küldhető.' : uploadedCv ? 'Az önéletrajz nem mentődött el. Csak álláschatben csatolható.' : 'Az üzenet nem mentődött el, a szöveg megmaradt. Próbáld újra.');
+      showToast('error', 'Üzenet küldése sikertelen', uploadedImageUrl ? (error.message || 'A képüzenet nem mentődött el.') : uploadedCv ? 'Az önéletrajz nem mentődött el. Csak álláschatben csatolható.' : 'Az üzenet nem mentődött el, a szöveg megmaradt. Próbáld újra.');
     }
     if (data) {
       setMessages((prev) => prev.some((m) => m.id === data.id) ? prev : [...prev, data]);
@@ -968,9 +965,17 @@ export default function MessagesPage() {
     if (reviewModal.reviewedId === user.id) { showToast('error', 'Saját magadat nem értékelheted.'); return; }
     if (!Number.isInteger(score) || score < 1 || score > 5) { showToast('error', 'Adj 1–5 közötti értékelést.'); return; }
     let error: { message?: string } | null = null;
+    let transactionId = reviewModal.transactionId;
+    if (!transactionId && activeConversation) {
+      const { data: tx } = await supabase.from('transactions').select('id')
+        .eq('conversation_id', activeConversation.id).eq('buyer_id', user.id)
+        .order('created_at',{ascending:false}).limit(1).maybeSingle();
+      transactionId = tx?.id ?? '';
+    }
+    if (!transactionId) { showToast('error','Értékelés még nem elérhető','Előbb az eladónak le kell zárnia az eladást ebben a beszélgetésben.'); return; }
     try {
       ({ error } = await supabase.from('listing_reviews').insert({
-      transaction_id: reviewModal.transactionId,
+      transaction_id: transactionId,
       listing_id: reviewModal.listingId,
       reviewer_id: user.id,
       reviewed_id: reviewModal.reviewedId,
@@ -1021,7 +1026,7 @@ export default function MessagesPage() {
     ? { image: shopProduct.images?.[0] ?? null, title: shopProduct.name, price: shopProduct.price, subtitle: shopProduct.category_tag ?? null, isShop: true }
     : null;
 
-  const canReview = isSold && isBuyer && activeConversation?.transaction_id && !myReview;
+  const canReview = isSold && isBuyer && activeConversation?.listing_id && !myReview;
   // Meglévő üres szálak (üzenet nélkül létrejöttek) listában rejtve;
   // közvetlen URL-lel továbbra is megnyithatók.
   const visibleConversations = conversations.filter((c) => (c.message_count ?? 1) > 0);
@@ -1104,7 +1109,7 @@ export default function MessagesPage() {
                         <span className="text-xs text-[#6b5f52] flex-shrink-0 ml-1">{formatRelativeTime(conv.last_message_at)}</span>
                       )}
                     </div>
-                    <p className="text-xs text-[#6b5f52] truncate mt-0.5">{conv.listing?.title || conv.shop_product?.name || 'Üzenet'}</p>
+                    <p className="text-xs text-[#6b5f52] truncate mt-0.5">{(conv as unknown as {last_message_preview?:string}).last_message_preview || conv.listing?.title || conv.shop_product?.name || 'Még nincs üzenet'}</p>
                   </div>
                 </button>
               );
@@ -1368,7 +1373,7 @@ export default function MessagesPage() {
                     </div>
                     <button
                       onClick={() => setReviewModal({
-                        transactionId: activeConversation.transaction_id!,
+                        transactionId: activeConversation.transaction_id ?? '',
                         listingId: activeConversation.listing_id ?? '',
                         reviewedId: activeConversation.seller_id,
                         reviewedName: activeConversation.seller?.full_name || activeConversation.seller?.username || 'Eladó',
@@ -1425,7 +1430,7 @@ export default function MessagesPage() {
                       refreshKey={messages.length}
                     />
                   )}
-                  {otherUser && (
+                  {otherUser && !(blockState.blockedByMe || blockState.blockedMe) && (
                     <MessageAttachmentControls
                       conversation={activeConversation}
                       userId={user.id}
@@ -1440,7 +1445,7 @@ export default function MessagesPage() {
                     />
                   )}
                   <div className="flex gap-2">
-                    <input type="text" value={newMessage} onChange={(e) => setNewMessage(e.target.value)}
+                    <input disabled={blockState.blockedByMe || blockState.blockedMe} type="text" value={newMessage} onChange={(e) => setNewMessage(e.target.value)}
                       placeholder={listing?.listing_type === 'swap' ? 'Írd le, mire cserélnél…' : 'Írj üzenetet…'} aria-label="Üzenet szövege" maxLength={2000}
                       className="min-w-0 flex-1 min-h-[44px] px-3.5 py-2.5 glass-input rounded-xl text-[#211d1a] placeholder-[#6b5f52] focus:outline-none text-base sm:text-sm transition-all" />
                     <button type="submit" aria-label="Üzenet küldése" disabled={sending || (!newMessage.trim() && !pendingImage && !pendingCv)}
@@ -1594,19 +1599,12 @@ export default function MessagesPage() {
         <ConfirmOrderModal
           conversationId={activeConversation.id}
           producerId={confirmOrderModal.producerId}
+          orderId={producerOrder?.status === 'sent' ? producerOrder.id : null}
           parsedItems={parseOrderMessage(confirmOrderModal.message.content) ?? []}
           onClose={() => setConfirmOrderModal(null)}
           onConfirmed={async () => {
             setConfirmedOrderConversationIds((prev) => new Set(prev).add(activeConversation.id));
-            if (producerOrder && producerOrder.status === 'sent') {
-              try {
-                await supabase.rpc('set_producer_order_status', {
-                  p_order_id: producerOrder.id,
-                  p_status: 'accepted',
-                });
-                setProducerOrder({ ...producerOrder, status: 'accepted' });
-              } catch { /* állapot SQL nélkül a chatüzenet jelzi az elfogadást */ }
-            }
+if (producerOrder && producerOrder.status === 'sent') setProducerOrder({ ...producerOrder, status: 'accepted' });
             setConfirmOrderModal(null);
             // Send a confirmation message in the chat
             await supabase.from('messages').insert({

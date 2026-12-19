@@ -3884,7 +3884,7 @@ body{background:#f7f1e7!important;color:#211d1a!important}
 main{max-width:none!important;margin:0!important;padding:0!important}
 section{margin:0!important}
 button{padding:0}
-header{background:rgba(247,241,231,.97)!important;border-bottom:1px solid #e3d5bd!important}
+.piac-mobile-header{background:#f7f1e7!important;border-bottom:1px solid #e3d5bd!important}
 header input{border:none!important;background:transparent!important;color:#211d1a!important;box-shadow:none!important}
 form input{box-shadow:none!important}
 footer{background:#f1e8d8!important;border-top:1px solid #e3d5bd!important;padding:0!important}
@@ -4469,10 +4469,10 @@ html{scroll-padding-top:calc(var(--piac-sticky-header-h,6rem) + .75rem)}
 [id]{scroll-margin-top:calc(var(--piac-sticky-header-h,6rem) + .75rem)}
 /* Sötét hero-sáv elefántcsont címmel: garantált kontraszt (grafit alapon
    #f7f1e7 szöveg), függetlenül a mögötte lévő háttértől. */
-.piac-dark-hero{background:#211d1a;color:#f7f1e7;border:1px solid #3a332c;border-radius:1.25rem;padding:1.25rem 1rem}
-.piac-dark-hero h1,.piac-dark-hero h2{color:#f7f1e7!important}
-.piac-dark-hero p{color:#e3d5bd!important}
-.piac-dark-hero svg{color:#e8b4b8!important}
+.piac-dark-hero{background:#fffdf8;color:#211d1a;border:1px solid #e3d5bd;border-radius:1.25rem;padding:1.25rem 1rem}
+.piac-dark-hero h1,.piac-dark-hero h2{color:#211d1a!important}
+.piac-dark-hero p{color:#6b5f52!important}
+.piac-dark-hero svg{color:#7a1f2b!important}
 /* Egységes, nyugodt skeleton (nincs pulzálás/animáció). */
 .piac-skeleton{background:#f3e7cf;border:1px solid #e3d5bd;border-radius:1rem}
 /* Szekciónavigáció: görgethetőség jelzése szélső áttűnéssel. */
@@ -4595,5 +4595,9 @@ html{scroll-padding-top:calc(var(--piac-sticky-header-h,6rem) + .75rem)}
   object-fit:cover!important;background:transparent!important;
 }
 .piac-listing-card img.piac-card-img-main{
-  object-fit:contain!important;background:transparent!important;
+  object-fit:cover!important;background:transparent!important;
 }
+/* Élőteszt 2026-12-19: fejléc/dock tömör, nincs szellemszöveg. */
+.piac-mobile-header{background:#f7f1e7!important;backdrop-filter:none!important}
+.world-mobile-dock{background:#fffdf8!important;backdrop-filter:none!important}
+.piac-section-nav{scroll-padding-left:.5rem}

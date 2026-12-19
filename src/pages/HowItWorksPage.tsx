@@ -95,11 +95,11 @@ export default function HowItWorksPage() {
 
   return (
     /* pb-32 + mobil jobb térköz: a lebegő gombok nem takarnak tartalmat */
-    <div className="mx-auto w-full max-w-5xl space-y-8 px-4 pb-32 pt-2 max-[767px]:pr-16 sm:px-6">
+    <div className="mx-auto w-full max-w-5xl space-y-8 px-4 pb-32 pt-2 sm:px-6">
       <Breadcrumb items={[{ label: 'Főoldal', path: '/' }, { label: 'Hogyan működik?' }]} />
 
       {/* Fejléc: fotó + sötét bordó fátyol, elefántcsont cím — kontraszt garantált */}
-      <header className="relative overflow-hidden rounded-[2rem] shadow-xl" style={{ background: '#3d1119' }}>
+      <section className="relative overflow-hidden rounded-[2rem] shadow-xl" style={{ background: '#3d1119' }}>
         <img
           src={HERO_IMAGE}
           alt=""
@@ -129,7 +129,7 @@ export default function HowItWorksPage() {
             személyes átvétellel — a pénz sosem megy át a PiacPrón.
           </p>
         </div>
-      </header>
+      </section>
 
       {/* Témafülek: mobilon is egy sor, három egyenlő gomb, nincs túlcsordulás */}
       <div className="grid w-full grid-cols-3 gap-2" role="tablist" aria-label="Útmutató témák">
@@ -148,8 +148,8 @@ export default function HowItWorksPage() {
                 ? { background: '#7a1f2b', color: '#ffffff', border: '2px solid #7a1f2b' }
                 : { background: '#fffdf8', color: '#211d1a', border: '2px solid #e3d5bd' }}
             >
-              <Icon className="h-5 w-5 shrink-0" aria-hidden="true" style={{ color: selected ? '#ffffff' : '#7a1f2b' }} />
-              <span className="truncate">{TOPIC_SHORT[t.id]}</span>
+              <Icon className="hidden h-5 w-5 shrink-0 min-[390px]:block" aria-hidden="true" style={{ color: selected ? '#ffffff' : '#7a1f2b' }} />
+              <span className="whitespace-nowrap">{TOPIC_SHORT[t.id]}</span>
             </button>
           );
         })}

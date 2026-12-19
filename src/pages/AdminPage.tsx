@@ -31,7 +31,7 @@ import { SITE_ERROR_REASON_LABELS, SITE_ERROR_SOURCE_LABELS, type SiteErrorReaso
 import { AUDIT_ACTION_LABELS, deltaLabel, growthSeries, todayYesterdayBounds, toggleSelection } from '../lib/adminOverview';
 import { describeProducerAdminError, producerDeleteSummary, producerImagePaths, type ProducerDeleteResult } from '../lib/producerAdmin';
 import { isBugFeedback, isPendingAdminFeedback } from '../lib/adminFeedback';
-import { countPublicAuctions, countPublicBusinesses, countPublicJobs, countPublicProducers } from '../lib/publicCounts';
+import { countPublicBusinesses, countPublicProducers } from '../lib/publicCounts';
 import ModalPortal from '../components/ModalPortal';
 
 type Tab = 'stats' | 'auditlog' | 'authfailures' | 'siteerrors' | 'users' | 'listings' | 'auctions' | 'jobs' | 'seekers' | 'reports' | 'scam' | 'producers' | 'businesses' | 'moderation' | 'bugreports' | 'feedback' | 'developer';
@@ -405,7 +405,7 @@ function ScamTab({ reports, isAdmin, actionLoading, onModerate, onDelete, onBan 
 }
 
 // ── Auction type with listing join ────────────────────────────────────────────
-type AuctionAdmin = Auction & { listing?: { id: string; title: string; seller?: Pick<Profile, 'id' | 'username' | 'full_name'> }; winner_name?: string | null };
+type AuctionAdmin = Auction & { listing?: { id: string; title: string; status?: string; moderation_status?: string; seller_id?: string; seller?: Pick<Profile, 'id' | 'username' | 'full_name'> }; winner_name?: string | null };
 type JobAdmin = Job & { poster?: Pick<Profile, 'id' | 'username' | 'full_name'> };
 type SeekerAdmin = JobSeekerAd & { user?: Pick<Profile, 'id' | 'username' | 'full_name'> };
 type ProducerAdmin = {
@@ -599,19 +599,25 @@ export default function AdminPage() {
   }
 
   async function loadStats() {
+    // Admin dashboard = admin listák halmaza (függő aukció/állás is számít),
+    // nem a nyilvános számláló. Így dashboard és fülek nem mondanak ellent.
+    const [auctionTotal, jobTotal] = await Promise.all([
+      supabase.from('auctions').select('id', { count: 'exact', head: true }).neq('status', 'cancelled'),
+      supabase.from('jobs').select('id', { count: 'exact', head: true }).neq('status', 'deleted'),
+    ]);
     const rpc = await supabase.rpc('admin_stats');
     if (!rpc.error && rpc.data) {
       const d = (Array.isArray(rpc.data) ? rpc.data[0] : rpc.data) as Record<string, number> | undefined;
       if (d) {
-        setStats({ users: d.users ?? 0, listings: d.listings ?? 0, auctions: d.auctions ?? 0, jobs: d.jobs ?? 0, seekers: d.seekers ?? 0, reports: d.reports ?? 0, businesses: d.businesses ?? 0, producers: d.producers ?? 0 });
-        return false;
+        setStats({ users: d.users ?? 0, listings: d.listings ?? 0, auctions: auctionTotal.error ? (d.auctions ?? 0) : (auctionTotal.count ?? 0), jobs: jobTotal.error ? (d.jobs ?? 0) : (jobTotal.count ?? 0), seekers: d.seekers ?? 0, reports: d.reports ?? 0, businesses: d.businesses ?? 0, producers: d.producers ?? 0 });
+        return Boolean(auctionTotal.error || jobTotal.error);
       }
     }
     const [u, l, a, j, sk, r, s, pr] = await Promise.all([
       supabase.from('profiles').select('id', { count: 'exact', head: true }),
       supabase.from('listings').select('id', { count: 'exact', head: true }).neq('status', 'deleted'),
-      countPublicAuctions(),
-      countPublicJobs(),
+      Promise.resolve(auctionTotal.error ? null : auctionTotal.count ?? 0),
+      Promise.resolve(jobTotal.error ? null : jobTotal.count ?? 0),
       supabase.from('job_seeker_ads').select('id', { count: 'exact', head: true }).neq('status', 'deleted'),
       supabase.from('reports').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
       countPublicBusinesses(),
@@ -622,7 +628,13 @@ export default function AdminPage() {
   }
 
   async function loadUsers(): Promise<boolean> {
-    const rpc = await supabase.rpc('admin_list_profiles');
+    let rpc = await supabase.rpc('admin_list_profiles');
+    if (rpc.error) {
+      // Első betöltéskor előfordult átmeneti RPC/schema-cache hiba
+      // (admin_list_users néven jelent meg élesben): egyszer újrapróbáljuk.
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      rpc = await supabase.rpc('admin_list_profiles');
+    }
     if (!rpc.error && rpc.data) {
       setUsers(rpc.data as Profile[]);
       setUsersInternalKnown(true);
@@ -632,7 +644,7 @@ export default function AdminPage() {
     // NEM ismert — ezt jelezzük és a belső-mezős vezérlőket letiltjuk,
     // különben mindenki „Felhasználó”-nak látszana (csendes visszaállás).
     const { data } = await supabase.from('profiles')
-      .select('id,username,full_name,avatar_url,location,verified,created_at')
+      .select('id,username,full_name,avatar_url,location,settlement,phone,contact_email,verified,created_at')
       .order('created_at', { ascending: false }).limit(200);
     setUsers((data || []) as Profile[]);
     setUsersInternalKnown(false);
@@ -642,14 +654,33 @@ export default function AdminPage() {
     const { data, error } = await runResilient((select) => supabase.from('listings').select(select)
       .neq('status', 'deleted').order('created_at', { ascending: false }).limit(200),
       `${PUBLIC_LISTING_COLUMNS}, seller:profiles(id, username, full_name)`, PUBLIC_LISTING_COLUMNS, 'id,seller_id,title,price,status,created_at');
-    setListings((data || []) as unknown as Listing[]);
+    const rows = (data || []) as unknown as Listing[];
+    const sellerIds = [...new Set(rows.map((l) => l.seller_id).filter(Boolean))];
+    if (sellerIds.length) {
+      const { data: sellerRows } = await supabase.from('profiles')
+        .select('id,username,full_name,contact_email').in('id', sellerIds);
+      const byId = new Map((sellerRows || []).map((r: any) => [r.id, r]));
+      for (const row of rows) if (byId.has(row.seller_id)) row.seller = { ...(row.seller || {}), ...byId.get(row.seller_id) } as Listing['seller'];
+    }
+    setListings(rows);
     return Boolean(error);
   }
   async function loadAuctions() {
     const { data, error } = await runResilient((select) => supabase.from('auctions').select(select)
       .neq('status', 'cancelled').order('created_at', { ascending: false }).limit(200),
-      `${PUBLIC_AUCTION_COLUMNS}, listing:listings(id, title, seller:profiles(id, username, full_name))`, PUBLIC_AUCTION_COLUMNS, 'id,listing_id,current_price,status,ends_at,created_at');
+      `${PUBLIC_AUCTION_COLUMNS}, listing:listings(id, title, status, moderation_status, seller_id, seller:profiles(id, username, full_name))`, PUBLIC_AUCTION_COLUMNS, 'id,listing_id,current_price,status,ends_at,created_at');
     const rows = (data || []) as unknown as AuctionAdmin[];
+    if (rows.length) {
+      const listingIds = [...new Set(rows.map((r) => r.listing_id).filter(Boolean))];
+      const { data: listingRows } = await supabase.from('listings')
+        .select('id,title,status,moderation_status,seller_id').in('id', listingIds);
+      const sellerIds = [...new Set((listingRows || []).map((r: any) => r.seller_id).filter(Boolean))];
+      const { data: sellerRows } = sellerIds.length ? await supabase.from('profiles')
+        .select('id,username,full_name').in('id', sellerIds) : { data: [] as any[] };
+      const sellerById = new Map((sellerRows || []).map((r: any) => [r.id, r]));
+      const listingById = new Map((listingRows || []).map((r: any) => [r.id, { ...r, seller: sellerById.get(r.seller_id) }]));
+      for (const row of rows) if (listingById.has(row.listing_id)) row.listing = listingById.get(row.listing_id);
+    }
     if (rows.length) {
       const winners = await supabase.rpc('admin_list_auction_winners', {
         p_auction_ids: rows.map((row) => row.id),
@@ -1073,6 +1104,14 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
     } else {
       setPendingInternalKnown(true);
     }
+    const auctionPendingRes = await supabase.from('listings')
+      .select(`${PUBLIC_LISTING_COLUMNS}, seller:profiles(id, username, full_name)`)
+      .eq('listing_type', 'auction').eq('moderation_status', 'pending').neq('status', 'deleted')
+      .order('created_at', { ascending: false }).limit(200);
+    if (!auctionPendingRes.error && auctionPendingRes.data?.length) {
+      const known = new Set(pendingRows.map((l) => l.id));
+      for (const row of auctionPendingRes.data as unknown as Listing[]) if (!known.has(row.id)) pendingRows.push(row);
+    }
     setPendingListings(pendingRows);
     const urgencyRes = await supabase.from('listings')
       .select(`${PUBLIC_LISTING_COLUMNS},help_urgency_requested,help_urgency_status, seller:profiles(id, username, full_name)`)
@@ -1199,7 +1238,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
       return;
     }
     showToast('success', status === 'active' ? 'Hirdetés jóváhagyva' : status === 'rejected' ? 'Hirdetés elutasítva' : 'Hirdetés elrejtve');
-    await Promise.all([loadPendingModeration(), ...(isAdmin ? [loadListings()] : [])]);
+    await Promise.all([loadPendingModeration(), ...(isAdmin ? [loadListings(), loadAuctions()] : [])]);
   }
   async function moderateHelpUrgency(id: string, approve: boolean) {
     if (!requireModerator()) return;
@@ -1517,14 +1556,17 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
     return <div className="piac-page-content mx-auto max-w-3xl px-4 py-16"><div className="rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-8 text-center shadow-sm"><Shield className="mx-auto h-10 w-10 text-[#7a1f2b]" /><h1 className="mt-4 font-serif text-3xl text-[#211d1a]">Admin vezérlő</h1><p className="mx-auto mt-2 max-w-md text-sm text-[#6b5f52]">{user ? 'Ehhez az oldalhoz nincs hozzáférésed. Ha szerinted tévedés történt, jelezd a „Hiba vagy ötlet?” gombbal.' : 'Az admin felülethez be kell jelentkezned.'}</p><button type="button" onClick={() => navigate(user ? '/' : '/login')} className="mt-6 rounded-full bg-[#7a1f2b] px-6 py-3 font-bold text-white">{user ? 'Vissza a főoldalra' : 'Bejelentkezés'}</button></div></div>;
   }
 
+  const normalizeSearch = (value: unknown) => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const filteredUsers = users.filter((u) =>
-    !search || u.username?.toLowerCase().includes(search.toLowerCase()) || u.full_name?.toLowerCase().includes(search.toLowerCase())
+    !search || [u.username, u.full_name, u.contact_email, u.phone, u.location, u.settlement, u.id]
+      .some((field) => normalizeSearch(field).includes(normalizeSearch(search)))
   );
   const filteredListings = listings.filter((l) =>
     !search || l.title.toLowerCase().includes(search.toLowerCase())
   );
   const filteredAuctions = auctions.filter((a) =>
-    !search || a.listing?.title?.toLowerCase().includes(search.toLowerCase())
+    !search || [a.listing?.title, a.listing?.seller?.username, a.listing?.seller?.full_name, a.id, a.listing_id]
+      .some((field) => normalizeSearch(field).includes(normalizeSearch(search)))
   );
   const filteredJobs = jobs.filter((j) =>
     !search || j.title.toLowerCase().includes(search.toLowerCase()) || j.company.toLowerCase().includes(search.toLowerCase())
@@ -1555,6 +1597,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
   const nonBugFeedback = feedbackItems.filter((f) => !isBugFeedback(f.category, f.type));
   const pendingBugCount = bugReports.filter((r) => isPendingAdminFeedback(r.status)).length
     + feedbackBugs.filter((f) => isPendingAdminFeedback(f.status)).length;
+  const totalBugCount = bugReports.length + feedbackBugs.length;
   const pendingFeedbackCount = nonBugFeedback.filter((f) => isPendingAdminFeedback(f.status)).length;
 
   const tabs: { id: Tab; label: string; icon: React.ElementType; badge?: number }[] = [
@@ -1663,14 +1706,14 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
               <Bug className="w-3.5 h-3.5" />{siteErrorsToday} oldalhiba ma
             </button>
           )}
-          {bugReports.length > 0 && (
-            <button aria-label={`Hibajelentések: ${bugReports.length}`} onClick={() => selectTab('bugreports')}
+          {totalBugCount > 0 && (
+            <button aria-label={`Hibajelentések: ${pendingBugCount} függő, ${totalBugCount} összesen`} onClick={() => selectTab('bugreports')}
               className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/15 transition-colors">
-              <Bug className="w-3.5 h-3.5" />{bugReports.length} hiba
+              <Bug className="w-3.5 h-3.5" />{pendingBugCount} függő hiba / {totalBugCount} összesen
             </button>
           )}
           {loading && (<span className="text-xs font-semibold text-[#6b5f52]">Admin adatok betöltése…</span>)}
-          {!loading && pendingReports.length === 0 && pendingListings.length === 0 && pendingProducerApps.length === 0 && pendingBusinessApps.length === 0 && pendingJobs.length === 0 && pendingSeekers.length === 0 && bugReports.length === 0 && authFailuresToday === 0 && siteErrorsToday === 0 && (
+          {!loading && pendingReports.length === 0 && pendingListings.length === 0 && pendingProducerApps.length === 0 && pendingBusinessApps.length === 0 && pendingJobs.length === 0 && pendingSeekers.length === 0 && pendingBugCount === 0 && authFailuresToday === 0 && siteErrorsToday === 0 && (
             <span className="text-xs font-semibold text-[#6b5f52]">Minden rendben, nincs függő teendő.</span>
           )}
         </div>
@@ -1895,7 +1938,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                   <StatCard icon={Users} label="Felhasználók" value={stats.users} />
                   <StatCard icon={LayoutGrid} label="Nem törölt hirdetések" value={stats.listings} />
-                  <StatCard icon={Gavel} label="Aktív aukciók" value={stats.auctions} color="text-[#7a1f2b]" />
+                  <StatCard icon={Gavel} label="Aukciók (admin összesen)" value={stats.auctions} color="text-[#7a1f2b]" />
                   <StatCard icon={Building2} label="Jóváhagyott aktív vállalkozások" value={stats.businesses} color="text-[#7a1f2b]" />
                   <StatCard icon={Leaf} label="Aktív termelők" value={stats.producers} color="text-[#7a1f2b]" />
                   <StatCard icon={Briefcase} label="Aktív álláshirdetések" value={stats.jobs} color="text-[#7a1f2b]" />
@@ -2303,7 +2346,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                               a.status === 'active' ? 'bg-[#7a1f2b]/10 border-[#7a1f2b]/20 text-[#7a1f2b]' :
                               a.status === 'sold' ? 'bg-[#7a1f2b]/10 border-[#7a1f2b]/20 text-[#7a1f2b]' :
                               'bg-[#f7f1e7] border-[#e3d5bd] text-[#6b5f52]'
-                            }`}>{{ active: 'Aktív', sold: 'Eladva', ended: 'Lezárult', cancelled: 'Törölve' }[a.status] ?? translateStatus(a.status)}</span>
+                            }`}>{{ active: 'Aktív', sold: 'Eladva', ended: 'Lezárult', cancelled: 'Törölve' }[a.status] ?? translateStatus(a.status)}</span>{a.listing?.moderation_status && a.listing.moderation_status !== 'active' && <p className="mt-1 text-[10px] font-bold text-[#8a5a00]">Hirdetés: ellenőrzés alatt</p>}
                           </td>
                           <td className="px-4 py-3 text-[#6b5f52] text-xs">
                             {a.winner_name ? (
@@ -2316,6 +2359,8 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                           <td className="px-4 py-3 text-[#6b5f52] text-xs">{a.ends_at ? new Date(a.ends_at).toLocaleDateString('hu-HU') : '—'}</td>
                           <td className="px-4 py-3 text-right">
                             <div className="flex items-center justify-end gap-1">
+                              {a.listing?.moderation_status === 'pending' && <button aria-label="Aukció jóváhagyása" title="Aukció jóváhagyása" onClick={() => moderateListing(a.listing_id, 'active')} disabled={actionLoading === a.listing_id} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center glass-pill rounded-lg text-[#7a1f2b] disabled:opacity-50"><CheckCircle className="w-3.5 h-3.5" /></button>}
+                              {a.listing?.moderation_status === 'pending' && <button aria-label="Aukció elutasítása" title="Aukció elutasítása" onClick={() => moderateListing(a.listing_id, 'rejected')} disabled={actionLoading === a.listing_id} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center glass-pill rounded-lg text-[#7a1f2b] disabled:opacity-50"><XCircle className="w-3.5 h-3.5" /></button>}
                               {a.listing?.id && (
                                 <button aria-label="Megnyitás" onClick={() => navigate(`/auction/${a.listing!.id}`)}
                                   className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center glass-pill rounded-lg text-[#6b5f52] hover:text-[#7a1f2b] transition-colors">
@@ -2812,7 +2857,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                 <input type="text" value={search} onChange={(e) => setSearch(e.target.value)}
                   placeholder="Keresés cím alapján…"
                   className="flex-1 bg-transparent text-[#211d1a] placeholder-[#6b5f52] focus:outline-none text-sm" />
-                <span className="text-xs text-[#6b5f52] flex-shrink-0">{bugReports.length + feedbackBugs.length} db</span>
+                <span className="text-xs text-[#6b5f52] flex-shrink-0">{pendingBugCount} függő · {totalBugCount} db összesen</span>
               </div>
 
               {/* Open reports */}

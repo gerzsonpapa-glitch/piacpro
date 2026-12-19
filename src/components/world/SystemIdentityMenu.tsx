@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  User, Shield, LogOut, PlusCircle, ChevronDown, Home, HelpCircle,
+  User, Shield, LogOut, PlusCircle, ChevronDown, Home, HelpCircle, Bell,
 } from 'lucide-react';
 import { useRouter } from '../../lib/router';
 import { useAuth } from '../../contexts/AuthContext';
@@ -71,6 +71,7 @@ export default function SystemIdentityMenu({
                 { icon: Home, label: 'Főoldal', action: () => navigate('/') },
                 { icon: User, label: 'Profilom', action: () => navigate(profilePath) },
                 { icon: PlusCircle, label: 'Hirdetés feladása', action: () => navigate('/create') },
+                { icon: Bell, label: 'Értesítések', action: () => window.dispatchEvent(new CustomEvent('piacpro:open-notifications')) },
                 { icon: HelpCircle, label: 'Hogyan működik?', action: () => navigate('/hogyan-mukodik') },
                 ...(isAdmin ? [{ icon: Shield, label: 'Admin vezérlő', action: () => navigate('/admin'), badge: pendingApps }] : []),
               ].map((item) => (

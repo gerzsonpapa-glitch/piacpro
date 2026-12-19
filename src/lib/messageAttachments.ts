@@ -168,3 +168,10 @@ export async function cvDownloadUrl(path: string): Promise<string | null> {
   if (error || !data?.signedUrl) return null;
   return data.signedUrl;
 }
+
+/** Engedélyezett kép atomikus küldése: engedély+üzenet egy tranzakció. */
+export async function sendMessageWithImage(conversationId: string, content: string, imageUrl: string) {
+  return supabase.rpc('send_message_with_image', {
+    p_conversation_id: conversationId, p_content: content, p_image_url: imageUrl,
+  }).single();
+}

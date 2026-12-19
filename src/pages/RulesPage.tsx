@@ -255,7 +255,7 @@ export default function RulesPage() {
                 ? 'Ez a tájékoztató összefoglalja, milyen személyes adatokat kezel a PiacPro, milyen célból, és milyen jogaid vannak.'
                 : 'A PiacPro reklámmentes magyar közösségi piactér: hirdetések, aukciók, helyi vállalkozások, termelők, állások, üzenetek és ötletfal egy helyen. Kérjük, olvasd el az alábbi szabályokat.'}
             </p>
-            <p className="text-zinc-600 text-xs mt-3">Hatályos: {LEGAL_EFFECTIVE_FROM}</p>
+            <p className="text-zinc-600 text-xs mt-3">{`Hatályos: ${LEGAL_EFFECTIVE_FROM}`}</p>
           </div>
         </div>
       </div>

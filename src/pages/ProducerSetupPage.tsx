@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useConfirm } from '../components/ConfirmModal';
 import { PRODUCER_CATEGORIES } from '../lib/categoryTree';
 import { supabase } from '../lib/supabase';
+import { meaningfulTextError, isMeaningfulText } from '../lib/meaningfulText';
 import { useRouter } from '../lib/router';
 import { useAuth } from '../contexts/AuthContext';
 import { useNotification } from '../contexts/NotificationContext';
@@ -108,6 +109,7 @@ export default function ProducerSetupPage() {
     const approved = (profile?.id === user.id && profile?.is_producer_approved) || application?.status === 'approved';
     if (!hasProducer && !approved) { showToast('error', 'Termelői profil csak jóváhagyott kérelem után hozható létre.'); return; }
     if (saving) return;
+    const bioError = meaningfulTextError(form.bio); if (bioError) { showToast('error', bioError); return; }
     if (form.name.trim().length < 2) { showToast('error', 'Add meg a termelő nevét'); return; }
     if (form.contact_email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.contact_email.trim())) { showToast('error', 'Adj meg érvényes e-mail-címet, vagy hagyd üresen.'); return; }
     setSaving(true);

@@ -373,7 +373,7 @@ export default function LocalBusinessesPage() {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Keresés: név, leírás, kategória, helyszín…" aria-label="Keresés a vállalkozások között"
+              placeholder="Keresés vállalkozásra…" aria-label="Keresés a vállalkozások között"
               className="w-full pl-10 pr-4 py-3 glass-input rounded-2xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm"
             />
             {search && (

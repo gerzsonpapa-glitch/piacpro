@@ -32,6 +32,8 @@ const DELIVERY_OPTIONS = [
     price: 1490,
     Icon: Package,
   },
+  { id: 'courier', name: 'Futár', desc: 'Egyeztetett futárszolgálat', note: 'A díjat és a feladást az eladóval egyeztessétek.', price: 1990, Icon: Truck },
+  { id: 'parcel-locker', name: 'Csomagautomata', desc: 'Automata átvételi pont', note: 'Az automatát és a díjat az eladóval egyeztessétek.', price: 1290, Icon: Package },
   {
     id: 'personal',
     name: 'Személyes átvétel',

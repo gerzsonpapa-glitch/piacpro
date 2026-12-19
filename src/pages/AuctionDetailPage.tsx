@@ -7,7 +7,7 @@ import { useRouter } from '../lib/router';
 import type { Listing, AuctionBid, AuctionState } from '../lib/types';
 import { auctionFromListing, formatPrice, formatRelativeTime, getOnlineStatus, getOnlineLabel, normalizeListingAuction } from '../lib/utils';
 import { deliveryLabel, deliverySummary, isPersonalOnly } from '../lib/deliveryOptions';
-import { runResilient, CORE_AUCTION_COLUMNS, CORE_LISTING_COLUMNS, CORE_PROFILE_COLUMNS, MINIMAL_AUCTION_COLUMNS, MINIMAL_LISTING_COLUMNS } from '../lib/resilientQuery';
+import { runResilient, CORE_AUCTION_COLUMNS, CORE_LISTING_DETAIL_COLUMNS, CORE_PROFILE_COLUMNS, MINIMAL_AUCTION_COLUMNS, MINIMAL_LISTING_DETAIL_COLUMNS } from '../lib/resilientQuery';
 import { PUBLIC_PROFILE_COLUMNS } from '../lib/profileColumns';
 import ReportModal from '../components/ReportModal';
 import { resolveConversationOpenUrl } from '../lib/conversations';
@@ -146,7 +146,7 @@ export default function AuctionDetailPage() {
   const [auctionState, setAuctionState] = useState<AuctionState | null>(null);
   const [auctionStateMissing, setAuctionStateMissing] = useState(false);
   const [reviews, setReviews] = useState<Array<{ id: string; reviewer_id: string; reviewed_id: string; score: number; comment: string; created_at: string; reviewerName: string }>>([]);
-  const [reviewScore, setReviewScore] = useState(5);
+  const [reviewScore, setReviewScore] = useState(0);
   const [reviewComment, setReviewComment] = useState('');
   const [reviewBusy, setReviewBusy] = useState(false);
   const [fulfillmentBusy, setFulfillmentBusy] = useState(false);
@@ -168,8 +168,8 @@ export default function AuctionDetailPage() {
       const result = await runResilient(
         (select) => supabase.from('listings').select(select).eq('id', listingId).maybeSingle(),
         `${PUBLIC_LISTING_COLUMNS}, seller:profiles(${PUBLIC_PROFILE_COLUMNS}), auction:auctions(${PUBLIC_AUCTION_COLUMNS})`,
-        `${CORE_LISTING_COLUMNS}, seller:profiles(${CORE_PROFILE_COLUMNS}), auction:auctions(${CORE_AUCTION_COLUMNS})`,
-        MINIMAL_LISTING_COLUMNS,
+        `${CORE_LISTING_DETAIL_COLUMNS}, seller:profiles(${CORE_PROFILE_COLUMNS}), auction:auctions(${CORE_AUCTION_COLUMNS})`,
+        MINIMAL_LISTING_DETAIL_COLUMNS,
       );
       return result;
     };

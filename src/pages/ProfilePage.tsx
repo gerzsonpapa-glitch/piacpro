@@ -101,11 +101,36 @@ export default function ProfilePage() {
   const { params, navigate } = useRouter();
   const profileId = params.id || user?.id;
   const isOwnProfile = !!user && !!profileId && user.id === profileId;
+  async function submitProfileReview() {
+    if (!user) { navigate('/login'); return; }
+    if (!profileId || isOwnProfile || reviewScore < 1 || reviewBusy) return;
+    setReviewBusy(true);
+    const { data: tx } = await supabase.from('transactions').select('id,listing_id')
+      .eq('buyer_id', user.id).eq('seller_id', profileId).eq('status', 'completed')
+      .order('created_at', { ascending: false }).limit(10);
+    let target: { id: string; listing_id: string } | null = null;
+    for (const row of tx ?? []) {
+      const { data: existing } = await supabase.from('listing_reviews').select('id')
+        .eq('transaction_id', row.id).eq('reviewer_id', user.id).maybeSingle();
+      if (!existing) { target = row; break; }
+    }
+    if (!target) { setReviewBusy(false); showToast('error', 'Értékelés még nem elérhető', 'Értékelni lezárt vásárlás után lehet, tranzakciónként egyszer.'); return; }
+    const { error } = await supabase.from('listing_reviews').insert({
+      transaction_id: target.id, listing_id: target.listing_id, reviewer_id: user.id,
+      reviewed_id: profileId, score: reviewScore, comment: reviewComment.trim(), recommended: reviewScore >= 4,
+    });
+    setReviewBusy(false);
+    if (error) { showToast('error', 'Az értékelés nem mentődött el', /[áéíóöőüű]/i.test(error.message) ? error.message : 'Próbáld újra.'); return; }
+    showToast('success', 'Köszönjük az értékelést!'); setReviewScore(0); setReviewComment('');
+  }
 
   const [profile, setProfile] = useState<Profile | null>(null);
   const [listings, setListings] = useState<Listing[]>([]);
   const [badge, setBadge] = useState<SellerBadge | null>(null);
   const [ratings, setRatings] = useState<ListingRating[]>([]);
+  const [reviewScore, setReviewScore] = useState(0);
+  const [reviewComment, setReviewComment] = useState('');
+  const [reviewBusy, setReviewBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [loadError, setLoadError] = useState(false);
@@ -1212,7 +1237,7 @@ export default function ProfilePage() {
                 </div>
 
                 <p className="text-xs leading-relaxed text-zinc-600">
-                  A telefonszám és email csak akkor látható mások számára, ha azt a hirdetéseidben is megadod.
+                  Ez nem a belépési e-mail-címed. A kapcsolati e-mail opcionális: hirdetés feladásakor előtöltjük, és csak akkor látható másoknak, ha a hirdetésben is megadod. A telefonszámra ugyanez vonatkozik.
                 </p>
                 <div className="profile-edit-actions sticky bottom-3 z-30 flex gap-2 rounded-2xl border border-[#e3d5bd] bg-[#fffdf8]/95 p-2 shadow-xl backdrop-blur">
                   <button type="button" onClick={saveProfile} disabled={saving}
@@ -1326,7 +1351,7 @@ export default function ProfilePage() {
                       <Award className="w-3.5 h-3.5" />{rank.level}. rang · {rank.title}
                     </span>
                     <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#e3d5bd] bg-[#f7f1e7] text-xs text-[#4a4239]">
-                      <Package className="w-3 h-3" />{effectiveTotalSales} sikeres eladás
+                      <Package className="w-3 h-3" />{`${effectiveTotalSales} sikeres eladás`}
                     </span>
                     <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#e3d5bd] bg-[#f7f1e7] text-xs text-[#4a4239]">
                       <Star className="w-3 h-3" />{profile.total_reviews ?? 0} értékelés
@@ -1549,6 +1574,17 @@ export default function ProfilePage() {
               </div>
             )}
           </h2>
+          {!isOwnProfile && (
+            <div className="mb-4 rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-5">
+              <h3 className="font-bold text-[#211d1a]">Értékelem ezt a felhasználót</h3>
+              <p className="mt-1 text-sm text-[#6b5f52]">Értékelés lezárt vásárlás után küldhető, tranzakciónként egyszer.</p>
+              <div className="mt-3 flex gap-1" role="radiogroup" aria-label="Értékelés csillagokkal">
+                {[1,2,3,4,5].map((star)=>(<button key={star} type="button" role="radio" aria-checked={reviewScore===star} aria-label={`${star} csillag`} onClick={()=>setReviewScore(star)} className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg"><Star className={`h-7 w-7 ${star<=reviewScore?'fill-amber-400 text-amber-400':'text-[#c9b48c]'}`} /></button>))}
+              </div>
+              <textarea value={reviewComment} onChange={(e)=>setReviewComment(e.target.value)} rows={3} maxLength={1000} placeholder="Milyen volt a vásárlás és a kommunikáció?" aria-label="Értékelés szövege" className="mt-2 w-full rounded-xl border border-[#e3d5bd] bg-white p-3 text-base" />
+              <button type="button" disabled={reviewBusy || reviewScore<1} onClick={()=>void submitProfileReview()} className="mt-3 min-h-[44px] rounded-full bg-[#7a1f2b] px-5 py-2 text-sm font-bold text-white disabled:opacity-50">{reviewBusy?'Küldés…':user?'Értékelés elküldése':'Belépek és értékelek'}</button>
+            </div>
+          )}
           {ratings.length === 0 ? (
             <div className="rounded-3xl border border-dashed border-[#e3d5bd] bg-[#fffdf8] p-6 text-center">
               <Star className="mx-auto h-6 w-6 text-[#7a1f2b]" aria-hidden="true" />

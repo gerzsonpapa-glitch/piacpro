@@ -134,7 +134,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     const el = sectionNavRef.current;
     if (!el) return;
     try {
-      const saved = Number(sessionStorage.getItem('piac-section-nav-scroll') || 0);
+      const saved = 0; // mindig bal szélről induljon, ne vágott menüvel
       if (saved > 0) el.scrollLeft = saved;
     } catch { /* tároló nélkül nincs visszaállítás */ }
     const active = el.querySelector<HTMLElement>('[aria-current="page"]');
@@ -142,7 +142,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       const left = active.offsetLeft;
       const right = left + active.offsetWidth;
       if (left < el.scrollLeft) el.scrollLeft = left - 8;
-      else if (right > el.scrollLeft + el.clientWidth) el.scrollLeft = right - el.clientWidth + 8;
+      else if (right > el.scrollLeft + el.clientWidth) el.scrollLeft = Math.max(0,left - 8);
     }
     updateSectionNavFade();
   }, [path]);

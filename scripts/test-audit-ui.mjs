@@ -91,8 +91,8 @@ check('űrlapos oldalakon nincs lebegő gomb', () => {
 
 // ── 2) Sötét hero elefántcsont címmel ──
 check('sötét hero-sáv garantált kontraszttal minden érintett oldalon', () => {
-  has(css, '.piac-dark-hero{background:#211d1a;color:#f7f1e7');
-  has(css, '.piac-dark-hero h1,.piac-dark-hero h2{color:#f7f1e7!important}');
+  has(css, '.piac-dark-hero{background:#fffdf8');
+  has(css, '.piac-dark-hero h1,.piac-dark-hero h2{color:#211d1a!important}');
   for (const page of [
     'src/pages/LoginPage.tsx', 'src/pages/RegisterPage.tsx', 'src/pages/SafetyPage.tsx',
     'src/pages/ProducerSetupPage.tsx', 'src/pages/BusinessSetupPage.tsx',
@@ -163,7 +163,7 @@ check('alsó nav kezdőlapon is, Üzenetek nem triplázódik, szekciósor jelzet
   lacks(identity, "label: 'Üzenetek'", 'rendszermenüben nincs Üzenetek-duplikáció');
   has(layout, 'piac-section-nav-wrap');
   has(layout, 'data-can-scroll-right={sectionNavFade.right}');
-  has(layout, "sessionStorage.getItem('piac-section-nav-scroll')", 'szekciósor görgetése megmarad');
+  has(layout, 'const saved = 0', 'szekciósor bal szélről indul');
   has(layout, "background: '#f7f1e7'", 'fejléc tömör, nem áttetsző');
   lacks(layout, 'blur(48px)', 'nincs áttetsző ragadós fejléc');
   has(layout, 'min-h-[44px] shrink-0 items-center gap-1', 'szekciógomb 44px');
