@@ -57,11 +57,17 @@ export default function ShareButton({
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setOpen(false);
     };
+    const onFocus = (event: FocusEvent) => {
+      const node = event.target as Node;
+      if (!wrapRef.current?.contains(node) && !menuRef.current?.contains(node)) setOpen(false);
+    };
     document.addEventListener('mousedown', onClick);
     document.addEventListener('keydown', onKey);
+    document.addEventListener('focusin', onFocus);
     return () => {
       document.removeEventListener('mousedown', onClick);
       document.removeEventListener('keydown', onKey);
+      document.removeEventListener('focusin', onFocus);
       window.removeEventListener('resize', onMove);
       window.removeEventListener('scroll', onMove, true);
     };
@@ -69,8 +75,10 @@ export default function ShareButton({
 
   const itemClass = 'flex w-full min-h-[44px] items-center gap-3 px-4 py-2.5 text-left text-sm text-[#211d1a] transition-colors hover:bg-[#f7f1e7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#7a1f2b]';
 
+  // Nincs z-index a burkolón: a gomb nem emelkedhet modalok (z-50+) fölé.
+  // Csak a portálos menü kap magas réteget, nyitott állapotban.
   return (
-    <div className="relative z-[60] inline-block scroll-mb-36" ref={wrapRef}>
+    <div className="relative inline-block scroll-mb-36" ref={wrapRef}>
       <button
         ref={buttonRef}
         type="button"
