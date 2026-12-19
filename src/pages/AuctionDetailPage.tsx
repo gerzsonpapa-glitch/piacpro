@@ -6,12 +6,13 @@ import { useNotification } from '../contexts/NotificationContext';
 import { useRouter } from '../lib/router';
 import type { Listing, AuctionBid, AuctionState } from '../lib/types';
 import { auctionFromListing, formatPrice, formatRelativeTime, getOnlineStatus, getOnlineLabel, normalizeListingAuction } from '../lib/utils';
+import { deliveryLabel, deliverySummary, isPersonalOnly } from '../lib/deliveryOptions';
 import { runResilient, CORE_AUCTION_COLUMNS, CORE_LISTING_COLUMNS, CORE_PROFILE_COLUMNS, MINIMAL_AUCTION_COLUMNS, MINIMAL_LISTING_COLUMNS } from '../lib/resilientQuery';
 import { PUBLIC_PROFILE_COLUMNS } from '../lib/profileColumns';
 import ReportModal from '../components/ReportModal';
 import { resolveConversationOpenUrl } from '../lib/conversations';
 import {
-  Gavel, Timer, TrendingUp, MapPin, ArrowLeft,
+  Gavel, Timer, TrendingUp, MapPin, ArrowLeft, Truck,
   ChevronLeft, ChevronRight, Crown, AlertCircle, Tag, Clock,
   CheckCircle, XCircle, Zap, Flag, RefreshCw, Undo2, ShieldCheck, MessageCircle, Star
 } from 'lucide-react';
@@ -936,12 +937,31 @@ export default function AuctionDetailPage() {
                   <Tag className="w-3 h-3" />{conditionLabels[listing.condition] || listing.condition}
                 </span>
               )}
-              {listing.location && (
-                <span className="flex items-center gap-1 glass-pill px-3 py-1.5 rounded-xl text-zinc-400 text-xs">
-                  <MapPin className="w-3 h-3" />{listing.location}
-                </span>
-              )}
+              <span className="flex items-center gap-1 glass-pill px-3 py-1.5 rounded-xl text-zinc-200 text-xs font-semibold">
+                <MapPin className="w-3 h-3" />{listing.settlement || listing.location || 'Település nincs megadva'}
+              </span>
+              <span className={`flex items-center gap-1 glass-pill px-3 py-1.5 rounded-xl text-xs ${isPersonalOnly(listing.delivery_options) ? 'font-bold text-[#8a5a00]' : 'text-zinc-400'}`}>
+                <Truck className="w-3 h-3" />{deliverySummary(listing.delivery_options)}
+              </span>
             </div>
+          </div>
+
+          {/* Hol van + hogyan jut el a nyerteshez — licit előtt látszódjon */}
+          <div className="glass-subtle rounded-2xl p-4 space-y-2">
+            <p className="flex items-center gap-2 text-sm font-bold">
+              <MapPin className="w-4 h-4 text-[#7a1f2b]" />
+              {listing.settlement || listing.location || 'Település nincs megadva'}
+              {listing.settlement && listing.location && listing.location !== listing.settlement ? <span className="font-normal text-zinc-500">({listing.location})</span> : null}
+            </p>
+            <p className="flex items-start gap-2 text-sm">
+              <Truck className="w-4 h-4 mt-0.5 shrink-0 text-[#7a1f2b]" />
+              <span>
+                {isPersonalOnly(listing.delivery_options)
+                  ? <strong className="text-[#8a5a00]">Csak személyes átvétel</strong>
+                  : <>{(listing.delivery_options ?? []).length ? listing.delivery_options.map(deliveryLabel).join(' · ') : 'Átvétel: egyeztetés szerint'}</>}
+                <span className="block text-xs text-zinc-500 mt-0.5">Licitálás előtt számolj az átvétel vagy a szállítás költségével és idejével.</span>
+              </span>
+            </p>
           </div>
 
           {/* ── BID SECTION ── */}

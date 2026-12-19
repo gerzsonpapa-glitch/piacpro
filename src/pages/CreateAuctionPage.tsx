@@ -10,7 +10,11 @@ import { HUNGARIAN_COUNTIES } from '../lib/utils';
 import { hungarianCategoryLabel } from '../lib/categoryLabels';
 import { IMAGE_ACCEPT, validateImageFiles } from '../lib/uploadValidation';
 import { missingListingRequirements } from '../lib/listingRequirements';
-import { Upload, X, MapPin, Gavel, Tag, FileText, ImagePlus, Clock, TrendingUp } from 'lucide-react';
+import { Upload, X, MapPin, Gavel, Tag, FileText, ImagePlus, Clock, TrendingUp, Truck, Package, Handshake } from 'lucide-react';
+import { SETTLEMENTS, findSettlement } from '../lib/settlements';
+import { DELIVERY_OPTIONS } from '../lib/deliveryOptions';
+
+const DELIVERY_ICONS: Record<string, typeof Truck> = { personal: Handshake, 'magyar-posta': Package, gls: Truck, courier: Truck, 'parcel-locker': Package };
 
 const conditions = [
   { value: 'new', label: 'Új' },
@@ -35,6 +39,8 @@ export default function CreateAuctionPage() {
   const [categoryId, setCategoryId] = useState('');
   const [condition, setCondition] = useState('used');
   const [location, setLocation] = useState('');
+  const [settlement, setSettlement] = useState('');
+  const [selectedDelivery, setSelectedDelivery] = useState<string[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [imageUrls, setImageUrls] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
@@ -94,6 +100,14 @@ export default function CreateAuctionPage() {
       showToast('error', 'Érvénytelen minimálár', 'A minimálár egész forintösszeg legyen, és nem lehet a kikiáltási ár alatt.');
       return;
     }
+    if (!settlement.trim()) {
+      showToast('error', 'Hiányzó település', 'Add meg, melyik településen van a termék — így a licitálók látják, honnan kell átvenni vagy feladni.');
+      return;
+    }
+    if (!selectedDelivery.length) {
+      showToast('error', 'Hiányzó szállítási mód', 'Válaszd ki, hogyan juttatod el a terméket a nyertesnek: csak személyes átvétel, Posta, GLS, futár vagy csomagautomata.');
+      return;
+    }
     if (title.trim().length < 3 || !Number.isInteger(priceValue) || priceValue > 100_000_000 || missing.length > 0) {
       showToast('error', 'Hiányzó vagy hibás adat', `Add meg a termék nevét (legalább 3 karakter)${missing.length ? `, és töltsd ki ezt: ${missing.join(', ')}` : ' és egy egész forintösszegű kikiáltási árat'}.`);
       return;
@@ -114,7 +128,11 @@ export default function CreateAuctionPage() {
       price: priceValue,
       category_id: categoryId || null,
       condition,
-      location,
+      location: location || findSettlement(settlement.trim())?.county || '',
+      settlement: settlement.trim(),
+      lat: findSettlement(settlement.trim())?.lat ?? null,
+      lng: findSettlement(settlement.trim())?.lng ?? null,
+      delivery_options: selectedDelivery,
       images: imageUrls,
       listing_type: 'auction',
       status: 'active',
@@ -333,19 +351,61 @@ export default function CreateAuctionPage() {
           </div>
         </div>
 
-        {/* Location */}
-        <div>
-          <label htmlFor="auction-county" className="block text-sm font-medium text-zinc-300 mb-1.5">
-            <MapPin className="w-4 h-4 inline mr-1" />Megye (nem kötelező)
-          </label>
-          <select id="auction-county" value={location} onChange={(e) => setLocation(e.target.value)}
-            className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 focus:outline-none transition-all">
-            <option value="">Válassz megyét</option>
-            {HUNGARIAN_COUNTIES.map((c) => <option key={c} value={c}>{c}</option>)}
-          </select>
+        {/* Település + szállítás: kötelező, hogy a licitáló tudja, hol van
+            a termék és hogyan jut el hozzá (pl. Kesztölcről ne licitáljon
+            vakon egy csak személyesen átvehető debreceni órára). */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label htmlFor="auction-settlement" className="block text-sm font-medium text-zinc-300 mb-1.5">
+              <MapPin className="w-4 h-4 inline mr-1" />Település (kötelező)
+            </label>
+            <input id="auction-settlement" type="text" value={settlement} required maxLength={80}
+              list="piacpro-auction-settlements" autoComplete="off"
+              onChange={(e) => { setSettlement(e.target.value); const found = findSettlement(e.target.value.trim()); if (found) setLocation(found.county); }}
+              className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none transition-all"
+              placeholder="pl. Kesztölc" />
+            <datalist id="piacpro-auction-settlements">
+              {SETTLEMENTS.map((item) => <option key={item.name} value={item.name} />)}
+            </datalist>
+            <p className="text-xs text-zinc-500 mt-1.5">Itt van a termék — ez látszik majd az aukció kártyáján és oldalán is.</p>
+          </div>
+          <div>
+            <label htmlFor="auction-county" className="block text-sm font-medium text-zinc-300 mb-1.5">
+              Megye
+            </label>
+            <select id="auction-county" value={location} onChange={(e) => setLocation(e.target.value)}
+              className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 focus:outline-none transition-all">
+              <option value="">Válassz megyét</option>
+              {HUNGARIAN_COUNTIES.map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
+          </div>
         </div>
 
-        <button type="submit" disabled={loading || uploading || !title.trim() || !startingPrice}
+        <fieldset>
+          <legend className="block text-sm font-medium text-zinc-300 mb-2">
+            <Truck className="w-4 h-4 inline mr-1" />Hogyan juttatod el a nyertesnek? (kötelező, több is választható)
+          </legend>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            {DELIVERY_OPTIONS.map((opt) => {
+              const active = selectedDelivery.includes(opt.id);
+              const Icon = DELIVERY_ICONS[opt.id] ?? Truck;
+              return (
+                <button key={opt.id} type="button" aria-pressed={active}
+                  onClick={() => setSelectedDelivery(active ? selectedDelivery.filter((d) => d !== opt.id) : [...selectedDelivery, opt.id])}
+                  className={`flex min-h-[52px] items-center justify-center gap-2 rounded-2xl px-2 py-3 text-sm font-semibold transition-all ${active ? 'glass-pill-active text-white' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}>
+                  <Icon className="w-4 h-4 shrink-0" />{opt.name}
+                </button>
+              );
+            })}
+          </div>
+          <p className="text-xs text-zinc-500 mt-1.5">
+            {selectedDelivery.length === 1 && selectedDelivery[0] === 'personal'
+              ? 'Csak személyes átvétel — ezt külön kiemeljük a licitálóknak.'
+              : 'A szállítási díjat és a feladás részleteit a nyertessel egyeztetitek.'}
+          </p>
+        </fieldset>
+
+        <button type="submit" disabled={loading || uploading || !title.trim() || !startingPrice || !settlement.trim() || !selectedDelivery.length}
           className="w-full py-3 bg-[#7a1f2b] text-white font-semibold rounded-xl transition-all hover:bg-[#5f1620] disabled:opacity-50">
           {loading ? 'Aukció indítása…' : 'Aukció indítása'}
         </button>

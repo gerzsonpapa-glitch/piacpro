@@ -55,6 +55,20 @@ const DELIVERY_OPTIONS = [
     sellerNote: 'Ingyenes — egyeztetett helyen és időpontban veszi át a vevő.',
     Icon: Handshake,
   },
+  {
+    id: 'courier',
+    name: 'Futár',
+    price: 1990,
+    sellerNote: 'A futárcéget és a szállítási díjat a vevővel egyeztetitek; az összeg tájékoztató.',
+    Icon: Truck,
+  },
+  {
+    id: 'parcel-locker',
+    name: 'Csomagautomata',
+    price: 1290,
+    sellerNote: 'A csomagautomata-hálózatot és a díjat a vevővel egyeztetitek; az összeg tájékoztató.',
+    Icon: Package,
+  },
 ];
 
 const conditions = [

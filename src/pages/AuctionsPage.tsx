@@ -9,13 +9,15 @@ import type { Listing } from '../lib/types';
 import { auctionFromListing, formatPrice, normalizeListingAuction } from '../lib/utils';
 import {
   Gavel, Clock, TrendingUp, Plus, MapPin, Timer, Flame,
-  Search, SlidersHorizontal, ChevronDown, Users, Zap
+  Search, SlidersHorizontal, ChevronDown, Users, Zap, Truck
 } from 'lucide-react';
 import { useSEO, SEO_PAGES } from '../lib/seo';
 import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
 import PiacLogo from '../components/PiacLogo';
 import { closedAuctionOrFilter, closedCutoffIso, isRecentlyClosedAuction, publicListingOrFilter } from '../lib/closedVisibility';
-import { appendUniqueById, hasMorePages, ilikeOrFilter, pageRange, remainingCount } from '../lib/pagination';
+import { appendUniqueById, boundingBox, hasMorePages, ilikeOrFilter, pageRange, remainingCount } from '../lib/pagination';
+import { DELIVERY_OPTIONS, deliverySummary, isPersonalOnly } from '../lib/deliveryOptions';
+import { SETTLEMENTS, distanceKm, findSettlement } from '../lib/settlements';
 import { initialUrlParams, useUrlFilterSync } from '../lib/urlFilters';
 
 // Szerveroldali lapozás: az auctions tábla az elsődleges (így a státusz,
@@ -96,9 +98,13 @@ function AuctionCard({ listing, featured }: { listing: Listing; featured?: boole
             </div>
           )}
           <div className="absolute bottom-0 left-0 right-0 p-4">
-            <h3 className="font-bold text-white text-lg leading-tight mb-2 transition-colors">
+            <h3 className="font-bold text-white text-lg leading-tight mb-1 transition-colors">
               {listing.title}
             </h3>
+            <p className="text-[#f3e7cf] text-xs mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="flex items-center gap-1"><MapPin className="w-3 h-3" />{listing.settlement || listing.location || 'Település nincs megadva'}</span>
+              <span className="flex items-center gap-1"><Truck className="w-3 h-3" />{deliverySummary(listing.delivery_options)}</span>
+            </p>
             <div className="flex items-end justify-between">
               <div>
                 <p className="text-[#f3e7cf] text-xs mb-0.5">{bidCount > 0 ? 'Jelenlegi ajánlat' : 'Kikiáltási ár'}</p>
@@ -206,11 +212,12 @@ function AuctionCard({ listing, featured }: { listing: Listing; featured?: boole
         {auction?.duration_hours && auction.duration_hours <= 6 && (
           <p className="text-[10px] text-zinc-600 mt-1">Villámlicit · {auction.duration_hours} óra</p>
         )}
-        {listing.location && (
-          <p className="text-[10px] text-zinc-600 mt-1.5 flex items-center gap-1">
-            <MapPin className="w-3 h-3" /> {listing.location}
-          </p>
-        )}
+        <p className="text-xs font-semibold text-zinc-300 mt-2 flex items-center gap-1">
+          <MapPin className="w-3.5 h-3.5 shrink-0 text-[#7a1f2b]" /> {listing.settlement || listing.location || 'Település nincs megadva'}
+        </p>
+        <p className={`text-xs mt-1 flex items-center gap-1 ${isPersonalOnly(listing.delivery_options) ? 'font-bold text-[#8a5a00]' : 'text-zinc-500'}`}>
+          <Truck className="w-3.5 h-3.5 shrink-0" /> {deliverySummary(listing.delivery_options)}
+        </p>
         {(auction?.status === 'ended' || auction?.status === 'sold') && auction?.ends_at && (
           <p className="text-[10px] text-zinc-600 mt-1 flex items-center gap-1">
             <Clock className="w-3 h-3" /> {`Lezárult: ${new Date(auction.ends_at).toLocaleDateString('hu-HU')}`}
@@ -235,6 +242,9 @@ export default function AuctionsPage() {
   const [initialParams] = useState(initialUrlParams);
   const [tab, setTab] = useState<'active' | 'ended'>(() => initialParams.get('tab') === 'ended' ? 'ended' : 'active');
   const [search, setSearch] = useState(() => initialParams.get('q') || '');
+  const [place, setPlace] = useState(() => initialParams.get('place') || '');
+  const [delivery, setDelivery] = useState(() => initialParams.get('delivery') || '');
+  const [radiusKm, setRadiusKm] = useState(() => { const r = Number(initialParams.get('radius') || 0); return [10, 25, 50, 100].includes(r) ? r : 0; });
   const [sortBy, setSortBy] = useState<'newest' | 'ending_soon' | 'most_bids' | 'lowest_price'>(() => {
     const sort = initialParams.get('sort');
     return sort === 'newest' || sort === 'most_bids' || sort === 'lowest_price' ? sort : 'ending_soon';
@@ -243,6 +253,9 @@ export default function AuctionsPage() {
   useUrlFilterSync('/auctions', {
     tab: tab !== 'active' ? tab : undefined,
     q: search.trim() || undefined,
+    place: place.trim() || undefined,
+    delivery: delivery || undefined,
+    radius: radiusKm || undefined,
     sort: sortBy !== 'ending_soon' ? sortBy : undefined,
   });
   const [showSort, setShowSort] = useState(false);
@@ -260,8 +273,8 @@ export default function AuctionsPage() {
   const sortRef = useRef<HTMLDivElement>(null);
   const requestSeq = useRef(0);
   // A 30 mp-es háttérfrissítés a legfrissebb szűrőket használja.
-  const filtersRef = useRef({ tab, search, sortBy });
-  filtersRef.current = { tab, search, sortBy };
+  const filtersRef = useRef({ tab, search, sortBy, place, delivery, radiusKm });
+  filtersRef.current = { tab, search, sortBy, place, delivery, radiusKm };
   const loadedRef = useRef(0);
   loadedRef.current = auctions.length;
 
@@ -282,7 +295,7 @@ export default function AuctionsPage() {
       : q.or(closedAuctionOrFilter(Date.parse(nowIso)))) as T;
   }
 
-  function buildQuery(forTab: 'active' | 'ended', term: string, sort: SortKey, nowIso: string, select: string, core: boolean, minimal = false) {
+  function buildQuery(forTab: 'active' | 'ended', term: string, sort: SortKey, nowIso: string, select: string, core: boolean, minimal = false, placeFilter = '', deliveryFilter = '', radiusFilter = 0) {
     let query = minimal
       ? supabase.from('auctions').select(select)
       : supabase.from('auctions').select(select, { count: 'exact' });
@@ -293,8 +306,22 @@ export default function AuctionsPage() {
     if (!minimal) query = core
       ? (forTab === 'active' ? query.eq('status', 'active') : query.eq('status', 'ended').gte('ends_at', closedCutoffIso(Date.parse(nowIso))))
       : tabFilter(query, forTab, nowIso);
-    const searchFilter = core ? null : ilikeOrFilter(['title', 'location', 'description'], term);
+    const searchFilter = core ? null : ilikeOrFilter(['title', 'location', 'settlement', 'description'], term);
     if (searchFilter) query = query.or(searchFilter, { referencedTable: 'listing' });
+    if (!minimal && placeFilter.trim()) {
+      const center = radiusFilter > 0 ? findSettlement(placeFilter.trim()) : undefined;
+      // Sugárnál a távolság szűr, nem a településnév.
+      if (!center) {
+        const placeOr = ilikeOrFilter(['settlement', 'location'], placeFilter.trim());
+        if (placeOr) query = query.or(placeOr, { referencedTable: 'listing' });
+      }
+      if (center) {
+        const box = boundingBox(center.lat, center.lng, radiusFilter);
+        query = query.gte('listing.lat', box.minLat).lte('listing.lat', box.maxLat)
+          .gte('listing.lng', box.minLng).lte('listing.lng', box.maxLng);
+      }
+    }
+    if (!minimal && deliveryFilter) query = query.contains('listing.delivery_options', [deliveryFilter]);
     if (minimal) return query; // nincs szűrő/rendezés-oszlop függés
     switch (sort) {
       case 'ending_soon':
@@ -324,13 +351,13 @@ export default function AuctionsPage() {
   const fetchPage = useCallback(async (offset: number, replaceCount = PAGE_SIZE) => {
     const seq = ++requestSeq.current;
     const append = offset > 0;
-    const { tab: forTab, search: term, sortBy: sort } = filtersRef.current;
+    const { tab: forTab, search: term, sortBy: sort, place: placeFilter, delivery: deliveryFilter, radiusKm: radiusFilter } = filtersRef.current;
     if (append) { setLoadingMore(true); setLoadMoreError(false); }
     else setLoading(true);
     const { from, to } = pageRange(offset, append ? PAGE_SIZE : replaceCount);
     let data, error, count;
     try {
-      ({ data, error, count } = await runResilient((s, core, minimal) => buildQuery(forTab, term, sort, new Date().toISOString(), s, core, minimal).range(from, to), `${PUBLIC_AUCTION_COLUMNS}, listing:listings!inner(${PUBLIC_LISTING_COLUMNS}, seller:profiles(${PUBLIC_PROFILE_COLUMNS}))`, `${CORE_AUCTION_COLUMNS}, listing:listings!inner(${CORE_LISTING_COLUMNS}, seller:profiles(${CORE_PROFILE_COLUMNS}))`, MINIMAL_AUCTION_COLUMNS));
+      ({ data, error, count } = await runResilient((s, core, minimal) => buildQuery(forTab, term, sort, new Date().toISOString(), s, core, minimal, placeFilter, deliveryFilter, radiusFilter).range(from, to), `${PUBLIC_AUCTION_COLUMNS}, listing:listings!inner(${PUBLIC_LISTING_COLUMNS}, seller:profiles(${PUBLIC_PROFILE_COLUMNS}))`, `${CORE_AUCTION_COLUMNS}, listing:listings!inner(${CORE_LISTING_COLUMNS}, seller:profiles(${CORE_PROFILE_COLUMNS}))`, MINIMAL_AUCTION_COLUMNS));
     } catch {
       // Hálózati reject esetén se maradjon beragadt loading.
       if (seq !== requestSeq.current) return;
@@ -350,8 +377,17 @@ export default function AuctionsPage() {
             let q = supabase.from('listings').select(s, { count: 'exact' })
               .eq('listing_type', 'auction');
             q = forTab === 'active' ? q.eq('status', 'active') : q.or(publicListingOrFilter()).in('status', ['sold', 'ended']);
-            const searchFilter = ilikeOrFilter(['title', 'location', 'description'], term);
+            const searchFilter = ilikeOrFilter(['title', 'location', 'settlement', 'description'], term);
             if (searchFilter) q = q.or(searchFilter);
+            if (placeFilter.trim()) {
+              const center = radiusFilter > 0 ? findSettlement(placeFilter.trim()) : undefined;
+              if (!center) {
+                const placeOr = ilikeOrFilter(['settlement', 'location'], placeFilter.trim());
+                if (placeOr) q = q.or(placeOr);
+              }
+              if (center) { const box = boundingBox(center.lat, center.lng, radiusFilter); q = q.gte('lat', box.minLat).lte('lat', box.maxLat).gte('lng', box.minLng).lte('lng', box.maxLng); }
+            }
+            if (deliveryFilter) q = q.contains('delivery_options', [deliveryFilter]);
             return q.order(minimal ? 'id' : 'created_at', { ascending: false }).range(from, to);
           }, `${PUBLIC_LISTING_COLUMNS}, seller:profiles(${PUBLIC_PROFILE_COLUMNS})`,
             `${CORE_LISTING_COLUMNS}, seller:profiles(${CORE_PROFILE_COLUMNS})`,
@@ -391,6 +427,12 @@ export default function AuctionsPage() {
       }
     }
     let rows = (rawRows as (Record<string, unknown> & { listing: Listing })[]).map(toListing);
+    // Pontos távolság: a befoglaló téglalap sarkai kiesnek.
+    const radiusCenter = radiusFilter > 0 ? findSettlement(placeFilter.trim()) : undefined;
+    if (radiusCenter) rows = rows.filter((l) => {
+      const point = l.lat != null && l.lng != null ? { lat: l.lat, lng: l.lng } : findSettlement(l.settlement ?? '');
+      return point ? distanceKm(radiusCenter, point) <= radiusFilter : false;
+    });
     if (forTab === 'ended') rows = rows.filter((l) => !l.auction || isRecentlyClosedAuction(l.auction));
     const total = count;
     if (seq !== requestSeq.current) return;
@@ -467,7 +509,7 @@ export default function AuctionsPage() {
     setLoading(true);
     const t = setTimeout(() => fetchPage(0), search ? 300 : 0);
     return () => clearTimeout(t);
-  }, [tab, search, sortBy, fetchPage]);
+  }, [tab, search, sortBy, place, delivery, radiusKm, fetchPage]);
 
   useEffect(() => {
     fetchCountsAndFeatured();
@@ -571,6 +613,34 @@ export default function AuctionsPage() {
         </div>
       </div>
 
+      {/* Település / távolság / szállítás szűrő */}
+      <div className="flex flex-col sm:flex-row gap-3">
+        <div className="relative min-w-0 flex-1">
+          <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
+          <input type="text" value={place} onChange={(e) => setPlace(e.target.value)}
+            list="piacpro-auction-filter-settlements" autoComplete="off"
+            placeholder="Település, pl. Kesztölc" aria-label="Szűrés település szerint"
+            className="w-full pl-10 pr-4 py-3 glass-input rounded-2xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm transition-all" />
+          <datalist id="piacpro-auction-filter-settlements">
+            {SETTLEMENTS.map((item) => <option key={item.name} value={item.name} />)}
+          </datalist>
+        </div>
+        <select value={radiusKm} onChange={(e) => setRadiusKm(Number(e.target.value))} aria-label="Távolság a településtől"
+          disabled={!findSettlement(place.trim())}
+          className="glass-pill px-4 py-3 rounded-2xl text-zinc-300 text-sm disabled:opacity-50">
+          <option value={0}>Csak ez a település</option>
+          <option value={10}>10 km-en belül</option>
+          <option value={25}>25 km-en belül</option>
+          <option value={50}>50 km-en belül</option>
+          <option value={100}>100 km-en belül</option>
+        </select>
+        <select value={delivery} onChange={(e) => setDelivery(e.target.value)} aria-label="Szűrés szállítási mód szerint"
+          className="glass-pill px-4 py-3 rounded-2xl text-zinc-300 text-sm">
+          <option value="">Minden átvételi mód</option>
+          {DELIVERY_OPTIONS.map((opt) => <option key={opt.id} value={opt.id}>{opt.name}</option>)}
+        </select>
+      </div>
+
       {/* Tabs */}
       <div className="flex gap-2">
         <button type="button" aria-pressed={tab === 'active'}
@@ -631,14 +701,14 @@ export default function AuctionsPage() {
         <div className="text-center py-20 glass rounded-3xl">
           <div className="mx-auto mb-3 flex justify-center"><PiacLogo variant="icon" className="h-14 w-14 rounded-2xl object-cover" /></div>
           <p className="text-zinc-400 text-lg font-medium">
-            {search ? 'Nincs találat a keresésre' : tab === 'active' ? 'Nincs aktív aukció' : 'Nincs lezárult aukció'}
+            {search || place || delivery ? 'Nincs találat a szűrésre' : tab === 'active' ? 'Nincs aktív aukció' : 'Nincs lezárult aukció'}
           </p>
           <p className="text-zinc-600 text-sm mt-1">
             {search ? 'Próbálj más keresési kifejezést' : tab === 'active' ? (user ? 'Légy az első, aki aukciót indít.' : 'Bejelentkezés után te is indíthatsz aukciót.') : 'A lezárult aukciók eredménye itt jelenik meg.'}
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-2 px-4">
-            {(search || tab !== 'active') && (
-              <button type="button" onClick={() => { setSearch(''); setTab('active'); }} className="min-h-[44px] rounded-xl border border-[#7a1f2b]/30 px-5 py-2.5 text-sm font-bold text-[#7a1f2b]">
+            {(search || place || delivery || tab !== 'active') && (
+              <button type="button" onClick={() => { setSearch(''); setPlace(''); setDelivery(''); setRadiusKm(0); setTab('active'); }} className="min-h-[44px] rounded-xl border border-[#7a1f2b]/30 px-5 py-2.5 text-sm font-bold text-[#7a1f2b]">
                 Minden aktív aukció
               </button>
             )}

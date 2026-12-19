@@ -1632,7 +1632,7 @@ check('vendég minimal gyors eszkaláció és számláló zárás', () => {
 
 check('vendég minimal: id/title/price/status/type, mobil lebegő', () => {
   const helper = readFileSync(join(root, 'src/lib/resilientQuery.ts'), 'utf8');
-  assert.ok(helper.includes("MINIMAL_LISTING_COLUMNS = 'id,title,price,status,listing_type,images,location,views,negotiable,created_at,updated_at'"), 'minimális fokozaton is van kép és dátum');
+  assert.ok(helper.includes("MINIMAL_LISTING_COLUMNS = 'id,title,price,status,listing_type,images,location,settlement,delivery_options,views,negotiable,created_at,updated_at'"), 'minimális fokozaton is van kép és dátum');
   assert.ok(helper.includes("MINIMAL_PRODUCER_COLUMNS = 'id,name'"));
   assert.ok(helper.includes('minimal: minimalMode'));
   const search = readFileSync(join(root, 'src/pages/SearchPage.tsx'), 'utf8');
