@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 
 export const SITE_NAME = 'PiacPro';
 export const BASE_URL = 'https://piacpro.hu';
-const DEFAULT_IMAGE = '/zones/hub.jpg';
+const DEFAULT_IMAGE = '/og-image.jpg?v=20261219';
 /** Az index.html alapértékeivel egyeznie kell (cím, leírás, kép, képaláírás). */
 const DEFAULT_IMAGE_ALT = 'PiacPro – A magyarok piactere';
 const DEFAULT_DESC =

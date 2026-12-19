@@ -26,11 +26,11 @@
   "name": "vite-react-typescript-starter",
   "private": true,
   "scripts": {
-    "build": "node scripts/generate-icons.mjs && node scripts/generate-hero.mjs && vite build",
+    "build": "node scripts/generate-icons.mjs && node scripts/generate-hero.mjs && node scripts/generate-og.mjs && vite build",
     "dev": "vite",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test": "node scripts/test-core.mjs && node scripts/test-guide.mjs && node scripts/test-icons.mjs && node scripts/test-chat-mobile.mjs && node scripts/test-pwa.mjs && node scripts/test-acceptance.mjs && node scripts/test-permissions.mjs && node scripts/test-audit-seo.mjs && node scripts/test-audit-sec.mjs && node scripts/test-audit-proc.mjs && node scripts/test-audit-ui.mjs && node scripts/test-fix5.mjs && node scripts/test-fix5-admin.mjs && node scripts/test-fix-next.mjs && node scripts/test-cache-recovery.mjs && node scripts/test-fallback-audit.mjs && node scripts/test-perf.mjs && node scripts/test-share-layer.mjs && node scripts/test-idea-delete.mjs && node scripts/test-search-box.mjs && node scripts/test-lightbox.mjs",
+    "test": "node scripts/test-core.mjs && node scripts/test-guide.mjs && node scripts/test-icons.mjs && node scripts/test-chat-mobile.mjs && node scripts/test-pwa.mjs && node scripts/test-acceptance.mjs && node scripts/test-permissions.mjs && node scripts/test-audit-seo.mjs && node scripts/test-audit-sec.mjs && node scripts/test-audit-proc.mjs && node scripts/test-audit-ui.mjs && node scripts/test-fix5.mjs && node scripts/test-fix5-admin.mjs && node scripts/test-fix-next.mjs && node scripts/test-cache-recovery.mjs && node scripts/test-fallback-audit.mjs && node scripts/test-perf.mjs && node scripts/test-share-layer.mjs && node scripts/test-idea-delete.mjs && node scripts/test-search-box.mjs && node scripts/test-lightbox.mjs && node scripts/test-og-image.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.app.json"
   },
   "type": "module",
