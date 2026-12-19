@@ -913,6 +913,9 @@ export default function JobsPage() {
 
   useEffect(() => {
     const sp = new URLSearchParams(window.location.search);
+    // Globális keresőből érkező kulcsszó: állások és álláskeresők is szűrődnek.
+    const q = sp.get('q');
+    if (q) { setSearch(q); setSeekerSearch(q); }
     if ((sp.get('create') === '1' || sp.get('create') === 'seeker') && !authLoading && !user) {
       navigate(`/login?next=${encodeURIComponent(`/jobs?create=${sp.get('create')}`)}`);
     } else if (sp.get('create') === '1' && user) {

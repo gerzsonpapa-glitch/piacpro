@@ -2,7 +2,7 @@ import { HERO_IMAGE } from '../../lib/heroImage';
 import { useEffect, useState } from 'react';
 import {
   ArrowRight, BadgeCheck, Briefcase, Gavel, Leaf, MapPin,
-  MessageCircle, Search, Store, Tag,
+  MessageCircle, Store, Tag,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { PUBLIC_AUCTION_COLUMNS, PUBLIC_LISTING_COLUMNS } from '../../lib/listingColumns';
@@ -15,6 +15,7 @@ import { useRouter } from '../../lib/router';
 import { useSEO, SEO_PAGES } from '../../lib/seo';
 import PiacLogo from '../../components/PiacLogo';
 import MapSearch from '../../components/MapSearch';
+import GlobalSearchBox from '../../components/GlobalSearchBox';
 import TikTokProfileLink from '../../components/TikTokProfileLink';
 import { COMMUNITY_TYPES } from '../../lib/community';
 import { isPubliclyVisibleListing, publicListingOrFilter, isRecentlyClosedAuction } from '../../lib/closedVisibility';
@@ -238,15 +239,9 @@ export default function HomePageClean() {
           </p>
 
           <form onSubmit={submitSearch}
-            className="mt-7 flex max-w-2xl flex-col gap-2 rounded-[28px] p-2 focus-within:ring-2 focus-within:ring-[#7a1f2b]/40 sm:flex-row sm:items-center sm:rounded-full sm:p-1.5"
+            className="relative z-30 mt-7 flex max-w-2xl flex-col gap-2 rounded-[28px] p-2 focus-within:ring-2 focus-within:ring-[#7a1f2b]/40 sm:flex-row sm:items-center sm:rounded-full sm:p-1.5"
             style={{ background: '#fffdf8', border: `1px solid ${LINE}`, boxShadow: '0 14px 36px rgba(90,60,30,.10)' }}>
-            <label className="flex min-w-0 flex-1 items-center gap-2 px-3">
-              <Search className="h-5 w-5 shrink-0" style={{ color: BURGUNDY }} />
-              <input value={query} onChange={(e) => setQuery(e.target.value)}
-                placeholder="Mit keresel?" aria-label="Mit keresel?" type="search"
-                className="min-h-[44px] min-w-0 flex-1 bg-transparent py-2.5 text-[15px] outline-none"
-                style={{ border: 'none', background: 'transparent' }} />
-            </label>
+            <GlobalSearchBox value={query} onChange={setQuery} />
             <label className="flex items-center gap-2 px-3 sm:border-l" style={{ borderColor: LINE }}>
               <MapPin className="h-5 w-5 shrink-0" style={{ color: BURGUNDY }} />
               <input value={near} onChange={(e) => setNear(e.target.value)}

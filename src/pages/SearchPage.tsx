@@ -11,7 +11,7 @@ import { HUNGARIAN_COUNTIES, normalizeListingAuction } from '../lib/utils';
 import { useRouter } from '../lib/router';
 import { useAuth } from '../contexts/AuthContext';
 import {
-  Search, SlidersHorizontal, X, MapPin, ChevronDown, Plus,
+  SlidersHorizontal, X, MapPin, ChevronDown, Plus,
   Tag, Package, Navigation, BookmarkPlus, BellRing, Map as MapIcon, LayoutGrid
 } from 'lucide-react';
 import { useSEO, SEO_PAGES } from '../lib/seo';
@@ -19,6 +19,8 @@ import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
 import { SETTLEMENTS, distanceKm, findSettlement } from '../lib/settlements';
 import { hungarianCategoryLabel } from '../lib/categoryLabels';
 import PiacLogo from '../components/PiacLogo';
+import GlobalSearchBox from '../components/GlobalSearchBox';
+import { expandSearchTerms, fetchGlobalSearch, groupGlobalSearchItems, type GlobalSearchItem } from '../lib/globalSearch';
 import MapSearch from '../components/MapSearch';
 import {
   COMMUNITY_TYPES, listingPoint, loadNotificationPrefs, NOTIFICATION_PREFS_EVENT,
@@ -232,6 +234,7 @@ export default function SearchPage() {
   const [categoriesLoaded, setCategoriesLoaded] = useState(false);
   const [dismissedAlerts, setDismissedAlerts] = useState<Set<string>>(new Set());
   const [alertsVersion, setAlertsVersion] = useState(0);
+  const [globalItems, setGlobalItems] = useState<GlobalSearchItem[]>([]);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadMoreError, setLoadMoreError] = useState('');
@@ -287,6 +290,20 @@ export default function SearchPage() {
 
   useEffect(() => { setVisibleCount(PAGE_SIZE); setLoadMoreError(''); }, [query, categorySlug, locationFilter, nearSettlement, radiusKm, minPrice, maxPrice, sortBy, statusFilter, typeFilter]);
   useEffect(() => { const t=setTimeout(() => fetchListings(0),350); return ()=>clearTimeout(t); }, [query, categorySlug, locationFilter, nearSettlement, radiusKm, minPrice, maxPrice, sortBy, statusFilter, typeFilter]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Globális találatok a hirdetések mellé: vállalkozás, termelő,
+  // termék, állás, álláskereső — csoportosítva, szinonimákkal.
+  useEffect(() => {
+    const q = query.trim();
+    if (q.length < 2) { setGlobalItems([]); return; }
+    let alive = true;
+    const t = setTimeout(() => {
+      fetchGlobalSearch(q, 8)
+        .then((items) => { if (alive) setGlobalItems(items); })
+        .catch(() => { if (alive) setGlobalItems([]); });
+    }, 350);
+    return () => { alive = false; clearTimeout(t); };
+  }, [query]);
 
   /**
    * offset=0: új keresés (első oldal). offset>0: következő oldal
@@ -353,8 +370,13 @@ export default function SearchPage() {
         dbQuery = dbQuery.in('listing_type', ['regular', ...COMMUNITY_TYPES.map((t) => t.type)]);
       }
       if (statusFilter && !minimal) dbQuery = dbQuery.eq('status', statusFilter);
-      const safeQuery = query.trim().replace(/[%_,()*\\]/g, ' ');
-      if (safeQuery && !minimal) dbQuery = dbQuery.or(`title.ilike.%${safeQuery}%,description.ilike.%${safeQuery}%`);
+      // Szinonima-bővítés: „festő” a szobafestőt, „autó” az autószerelőt
+      // és ékezet nélküli bevitelnél az ékezetes alakot is megtalálja.
+      const searchTerms = expandSearchTerms(query)
+        .map((t) => t.replace(/[%_,()*\\]/g, ' ').trim()).filter(Boolean);
+      if (searchTerms.length > 0 && !minimal) {
+        dbQuery = dbQuery.or(searchTerms.flatMap((t) => [`title.ilike.%${t}%`, `description.ilike.%${t}%`]).join(','));
+      }
       if (categoryIds && !minimal) dbQuery = dbQuery.in('category_id', categoryIds);
       if (locationFilter && !minimal) dbQuery = dbQuery.ilike('location', `%${locationFilter.replace(/[%_]/g, ' ')}%`);
       if (minPrice && !minimal) dbQuery = dbQuery.gte('price', minP);
@@ -600,17 +622,9 @@ export default function SearchPage() {
       />
 
       {/* Search bar */}
-      <div className="flex gap-3">
-        <div className="relative min-w-0 flex-1">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-500" />
-          <input
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Keresés címben és leírásban…"
-            aria-label="Keresés címben és leírásban"
-            className="w-full pl-12 pr-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none transition-all"
-          />
+      <div className="relative z-30 flex gap-3">
+        <div className="relative min-w-0 flex-1 glass-input rounded-xl px-1">
+          <GlobalSearchBox value={query} onChange={setQuery} />
         </div>
         <button
           type="button"
@@ -878,6 +892,38 @@ export default function SearchPage() {
           onBrowseAll={() => { setNearSettlement(''); setViewMode('list'); }}
         />
       )}
+
+      {/* Globális találatok csoportosítva (hirdetésen kívül minden) */}
+      {query.trim().length >= 2 && (() => {
+        const groups = groupGlobalSearchItems(globalItems)
+          .filter((g) => !['keyword', 'listing', 'community'].includes(g.group));
+        if (groups.length === 0) return null;
+        return (
+          <section aria-label={`Találatok mindenhol: ${query.trim()}`} className="glass rounded-3xl p-5">
+            <h2 className="text-lg font-bold" style={{ color: '#211d1a' }}>
+              Találatok mindenhol: „{query.trim()}”
+            </h2>
+            <div className="mt-4 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+              {groups.map((group) => (
+                <div key={group.group}>
+                  <h3 className="text-[11px] font-bold uppercase tracking-wider" style={{ color: '#7a1f2b' }}>{group.label}</h3>
+                  <ul className="mt-2 space-y-1">
+                    {group.items.map((item) => (
+                      <li key={item.id}>
+                        <button type="button" onClick={() => navigate(item.href)}
+                          className="flex min-h-[44px] w-full flex-col items-start justify-center rounded-xl px-3 py-2 text-left hover:bg-[#7a1f2b]/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]">
+                          <span className="font-semibold" style={{ color: '#211d1a' }}>{item.title}</span>
+                          {item.subtitle && <span className="line-clamp-1 text-sm text-zinc-500">{item.subtitle}</span>}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </section>
+        );
+      })()}
 
       {/* Results */}
       <div>

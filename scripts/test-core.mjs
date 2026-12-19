@@ -2356,4 +2356,34 @@ check('vállalkozás: joghoz kötött, termelőtől külön, referencia+szolgál
   assert.ok(sql.includes('Vállalkozói jogosultság szükséges'), 'szerver oldali kapu');
 });
 
+const globalSearch = await loadTs('src/lib/globalSearch.ts');
+check('globális kereső: szinonima, ékezet nélkül, félig beírt szó, csoportosítás', () => {
+  assert.equal(globalSearch.normalizeHu('Festő'), 'festo');
+  const festo = globalSearch.expandSearchTerms('festo');
+  assert.ok(festo.includes('szobafestő') && festo.includes('festő'), 'festő ékezet nélkül bővül');
+  const auto = globalSearch.expandSearchTerms('autó');
+  assert.ok(auto.includes('autószerelő') && auto.includes('jármű'), 'autó → autószerelő/jármű');
+  const partial = globalSearch.expandSearchTerms('fes');
+  assert.ok(partial.includes('szobafestő'), 'félig beírt szó is bővül');
+  assert.ok(globalSearch.matchesSearch('Szobafestő vállalkozás', 'festo'), 'ékezet nélküli egyezés');
+  assert.ok(globalSearch.matchesSearch('Autószerelő műhely', 'auto'), 'autó egyezés autószerelőre');
+  const kw = globalSearch.keywordSuggestions('fes');
+  assert.ok(kw.some((k) => k.title === 'festő'), 'élő kulcsszó javaslat félig beírt szóra');
+  const groups = globalSearch.groupGlobalSearchItems([
+    { id: '1', group: 'job', title: 'Festő állás', subtitle: '', href: '/jobs/1' },
+    { id: '2', group: 'business', title: 'Festő Bt', subtitle: '', href: '/helyi-vallalkozasok/2' },
+  ]);
+  assert.deepEqual(groups.map((g) => g.group), ['business', 'job'], 'csoportosított sorrend');
+  const box = readFileSync(join(root, 'src/components/GlobalSearchBox.tsx'), 'utf8');
+  assert.ok(box.includes('fetchGlobalSearch') && box.includes('keywordSuggestions'), 'élő javaslatok gépelés közben');
+  const home = readFileSync(join(root, 'src/pages/home/HomePageClean.tsx'), 'utf8');
+  assert.ok(home.includes('GlobalSearchBox'), 'főoldali globális kereső');
+  const search = readFileSync(join(root, 'src/pages/SearchPage.tsx'), 'utf8');
+  assert.ok(search.includes('Találatok mindenhol') && search.includes('expandSearchTerms'), 'keresőoldal csoportos globális találatok');
+  const lib = readFileSync(join(root, 'src/lib/globalSearch.ts'), 'utf8');
+  for (const table of ['listings', 'producers', 'producer_products', 'local_businesses', 'jobs', 'job_seeker_ads']) {
+    assert.ok(lib.includes(`from('${table}')`), `globális kereső lefedi: ${table}`);
+  }
+});
+
 console.log(`\n${passed} teszt rendben.`);
