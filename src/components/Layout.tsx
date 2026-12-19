@@ -78,6 +78,14 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const showInlineQuickNav = user && !hideChrome;
   const wideNavCenter = isHome || showInlineQuickNav;
 
+  const mainSections = [
+    { label: 'Hirdetések', path: '/search', match: path === '/search' || path.startsWith('/listing/') },
+    { label: 'Aukciók', path: '/auctions', match: path === '/auctions' || path.startsWith('/auctions/') },
+    { label: 'Állások', path: '/jobs', match: path === '/jobs' || path.startsWith('/jobs/') },
+    { label: 'Helyi vállalkozások', path: '/helyi-vallalkozasok', match: path === '/helyi-vallalkozasok' || path.startsWith('/helyi-vallalkozasok/') },
+    { label: 'Termelők', path: '/producers', match: path === '/producers' || path.startsWith('/producers/') || path.startsWith('/producer/') },
+  ];
+
   function handleSearch(e: React.FormEvent) {
     e.preventDefault();
     navigate(searchQ.trim() ? `/search?q=${encodeURIComponent(searchQ.trim())}` : '/search');
@@ -230,6 +238,31 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           <div className="lg:hidden px-3 pb-2">
             <HomeHeaderQuickNav compact />
           </div>
+        )}
+
+        {/* Fő szekciók — minden oldalon fent marad */}
+        {!hideChrome && (
+          <nav aria-label="Fő szekciók" className="px-3 sm:px-4 lg:px-10 xl:px-14 2xl:px-20 pb-2">
+            <div className="flex gap-1.5 overflow-x-auto scrollbar-none max-w-full py-0.5" role="list">
+              {mainSections.map((item) => (
+                <button
+                  key={item.path}
+                  type="button"
+                  role="listitem"
+                  onClick={() => navigate(item.path)}
+                  aria-current={item.match ? 'page' : undefined}
+                  className="flex min-h-[44px] shrink-0 items-center whitespace-nowrap rounded-[14px] px-4 py-2 text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]"
+                  style={{
+                    background: item.match ? '#7a1f2b' : '#fffaf0',
+                    color: item.match ? '#ffffff' : '#211d1a',
+                    boxShadow: item.match ? 'inset 0 0 0 1px #7a1f2b' : 'inset 0 0 0 1px rgba(227,213,189,0.55)',
+                  }}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          </nav>
         )}
 
         {/* Mobil kereső — nem a főoldalon */}
