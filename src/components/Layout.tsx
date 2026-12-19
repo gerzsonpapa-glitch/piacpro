@@ -170,6 +170,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
   const navTransparent = (isHome && !scrolled) || isImmersiveHome;
   const hideChrome = path === '/login' || path === '/register' || path === '/onboarding' || path === '/reset-password';
+  // Admin felületen a lebegő gombok (hiba/ötlet, értesítés, PWA) a füleket
+  // és műveleteket takarták; ott saját hibajelentés/visszajelzés fül van.
+  const hideFloating = hideChrome || path === '/admin' || path.startsWith('/admin/');
   const zoneAsset = hideChrome ? null : getZoneAssetForPath(path);
   const showZoneScreen = false;
   const showInlineQuickNav = user && !hideChrome;
@@ -522,9 +525,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       {!hideChrome && !(isHome && isImmersiveHome) && <WorldMobileDock onOpenSecondary={() => undefined} />}
 
       {showDevStudio && <ErrorBoundary fallback={null}><Suspense fallback={null}><InlineDevEditor /></Suspense></ErrorBoundary>}
-          {!hideChrome && <ErrorBoundary fallback={null}><Suspense fallback={null}><FeedbackButton /></Suspense></ErrorBoundary>}
-      {!hideChrome && <ErrorBoundary fallback={null}><Suspense fallback={null}><NotificationsPanel /></Suspense></ErrorBoundary>}
-      {!hideChrome && <ErrorBoundary fallback={null}><Suspense fallback={null}><PwaInstallPrompt /></Suspense></ErrorBoundary>}
+          {!hideFloating && <ErrorBoundary fallback={null}><Suspense fallback={null}><FeedbackButton /></Suspense></ErrorBoundary>}
+      {!hideFloating && <ErrorBoundary fallback={null}><Suspense fallback={null}><NotificationsPanel /></Suspense></ErrorBoundary>}
+      {!hideFloating && <ErrorBoundary fallback={null}><Suspense fallback={null}><PwaInstallPrompt /></Suspense></ErrorBoundary>}
     </div>
   );
 }

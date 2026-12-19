@@ -488,6 +488,7 @@ export default function AdminPage() {
   const [selectedReports, setSelectedReports] = useState<Set<string>>(new Set());
   const [loadError, setLoadError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [tabLoading, setTabLoading] = useState(false);
   const [search, setSearch] = useState('');
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [pendingConfirm, setPendingConfirm] = useState<AdminConfirmRequest | null>(null);
@@ -551,9 +552,14 @@ export default function AdminPage() {
   useEffect(() => {
     if (!isAdmin || authLoading || !user || !ownProfile) return;
     const sections = tabSections(tab);
-    if (!sections.length || loadedTabsRef.current.has(tab)) return;
+    if (!sections.length) return;
+    // Minden fülbelépéskor frissítünk: korábban az egyszer betöltött
+    // (akkor még üres) moderátor napló / felhasználólista döntés után is
+    // üresnek látszott, mert a betöltött-jelölés sosem érvénytelenedett.
     loadedTabsRef.current.add(tab);
-    void Promise.all(sections.map(async ([, fn]) => { try { await fn(); } catch { /* hiba a listában látszik */ } }));
+    setTabLoading(true);
+    void Promise.all(sections.map(async ([, fn]) => { try { await fn(); } catch { /* hiba a listában látszik */ } }))
+      .finally(() => setTabLoading(false));
   }, [tab, isAdmin, authLoading, user, ownProfile]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function loadAll() {
@@ -1560,7 +1566,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
         <div>
           <h1 className="font-serif text-2xl font-bold text-[#211d1a]">Admin vezérlő</h1>
           <p className="mt-1 text-sm text-[#6b5f52]">
-            Moderáció, tartalom és rendszer egy helyen · {stats.users.toLocaleString('hu-HU')} regisztrált felhasználó
+            Moderáció, tartalom és rendszer egy helyen · {loading ? '…' : stats.users.toLocaleString('hu-HU')} regisztrált felhasználó
           </p>
         </div>
         <button
@@ -1639,14 +1645,15 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
               <Bug className="w-3.5 h-3.5" />{bugReports.length} hiba
             </button>
           )}
-          {pendingReports.length === 0 && pendingListings.length === 0 && pendingProducerApps.length === 0 && pendingBusinessApps.length === 0 && pendingJobs.length === 0 && pendingSeekers.length === 0 && bugReports.length === 0 && authFailuresToday === 0 && siteErrorsToday === 0 && (
+          {loading && (<span className="text-xs font-semibold text-[#6b5f52]">Admin adatok betöltése…</span>)}
+          {!loading && pendingReports.length === 0 && pendingListings.length === 0 && pendingProducerApps.length === 0 && pendingBusinessApps.length === 0 && pendingJobs.length === 0 && pendingSeekers.length === 0 && bugReports.length === 0 && authFailuresToday === 0 && siteErrorsToday === 0 && (
             <span className="text-xs font-semibold text-[#6b5f52]">Minden rendben, nincs függő teendő.</span>
           )}
         </div>
       </div>
 
       {/* ── Tab navigation (scrollable pill row) ────────────────────── */}
-      <div className="glass rounded-2xl p-1.5 overflow-x-auto">
+      <div className="glass sticky top-[calc(env(safe-area-inset-top,0px)+4.5rem)] z-30 rounded-2xl p-1.5 overflow-x-auto shadow-sm">
         <div className="flex items-center gap-1 min-w-max" role="tablist" aria-label="Admin fülek">
           {visibleTabs.map((t) => (
             <button
@@ -1694,6 +1701,9 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
         )}
 
       {loadError && !loading && (<div role="alert" className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-[#7a1f2b]/40 bg-[#fffdf8] p-4 text-sm text-[#7a1f2b]"><span className="flex-1">{loadError}</span><button type="button" onClick={loadAll} className="rounded-full bg-[#7a1f2b] px-4 py-2 font-bold text-white">Újrapróbálom</button></div>)}
+      {tabLoading && !loading && (
+        <p role="status" aria-live="polite" className="mb-3 text-xs font-semibold text-[#6b5f52]">Fül adatainak frissítése…</p>
+      )}
       {loading ? (
         <div role="status" aria-live="polite" aria-label="Admin adatok betöltése" className="grid grid-cols-2 gap-3 animate-pulse">
           {Array.from({ length: 4 }).map((_, i) => <div key={i} className="glass-bubble rounded-2xl h-24" />)}
@@ -1743,7 +1753,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                               </summary>
                               <dl className="mt-2 grid gap-2 rounded-xl bg-[#f7f1e7] p-3 text-xs sm:grid-cols-2">
                                 <div><dt className="font-bold">Ki próbálkozott</dt><dd>{f.attempted_full_name || 'Név nincs naplózva'}{f.attempted_username ? ` (@${f.attempted_username})` : ''}</dd></div>
-                                <div><dt className="font-bold">E-mail</dt><dd className="break-all">{f.email_full || `${f.email_masked} (moderátornak maszkolva)`}</dd></div>
+                                <div><dt className="font-bold">E-mail</dt><dd className="break-all">{f.email_full || (isAdmin ? `${f.email_masked} (régi bejegyzés, teljes cím nem tárolódott)` : `${f.email_masked} (moderátornak maszkolva)`)}</dd></div>
                                 <div><dt className="font-bold">Pontos ok</dt><dd>{f.detail || AUTH_FAILURE_REASON_LABELS[f.reason] || f.reason}{f.error_code ? ` · Hibakód: ${f.error_code}` : ''}</dd></div>
                                 <div><dt className="font-bold">Idő, eszköz, ismétlődés</dt><dd>{new Date(f.created_at).toLocaleString('hu-HU')} · {f.device || 'eszköz nincs naplózva'} · {f.repeat_count ?? 1} próbálkozás ezzel az e-maillel</dd></div>
                               </dl>
@@ -1828,6 +1838,8 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                 <div role="alert" className="rounded-2xl border border-[#7a1f2b]/40 bg-[#fffdf8] p-4 text-sm text-[#7a1f2b]">
                   A napló tábla még nincs élesítve a Supabase-ben. Futtatni kell a 20261219190000_admin_overview_audit.sql migrációt, utána minden moderációs döntés itt látszik.
                 </div>
+              ) : auditLog.length === 0 && tabLoading ? (
+                <div role="status" className="glass-bubble rounded-2xl p-8 text-center text-[#6b5f52] text-sm">Moderátor napló betöltése…</div>
               ) : auditLog.length === 0 ? (
                 <div className="glass-bubble rounded-2xl p-8 text-center text-[#6b5f52] text-sm">Még nincs naplózott moderációs döntés.</div>
               ) : (
@@ -3059,11 +3071,11 @@ function UserRow({ u, currentUserId, isSuperAdmin, actionLoading, onBan, onVerif
   return (
     <div className={`px-4 py-3 flex items-center gap-3 flex-wrap transition-colors ${u.is_banned ? 'bg-[#7a1f2b]/3' : 'hover:bg-[#f7f1e7]'}`}>
       {/* Identity — clickable to profile */}
-      <div className="flex-1 min-w-[160px]">
+      <div className="flex-1 min-w-0 basis-full sm:basis-auto">
         <div className="flex items-center gap-1.5 flex-wrap mb-0.5">
           <button
             onClick={() => navigate(`/profile/${u.id}`)}
-            className="font-semibold text-[#211d1a] text-sm hover:text-[#5f1620] transition-colors text-left"
+            className="min-h-[44px] break-words font-semibold text-[#211d1a] text-sm hover:text-[#5f1620] transition-colors text-left"
           >
             {u.full_name || u.username || 'Névtelen'}
           </button>
@@ -3074,8 +3086,8 @@ function UserRow({ u, currentUserId, isSuperAdmin, actionLoading, onBan, onVerif
           {u.verified && <span className="text-[9px] font-bold text-[#7a1f2b] bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 px-1.5 py-0.5 rounded-md flex items-center gap-0.5"><CheckCircle className="w-2.5 h-2.5" />Ellenőrzött</span>}
           {isCurrentUser && <span className="text-[9px] text-[#6b5f52] px-1.5 py-0.5 rounded-md bg-[#f7f1e7]">te</span>}
         </div>
-        <div className="flex items-center gap-2">
-          {u.username && <p className="text-[11px] text-[#6b5f52]">@{u.username}</p>}
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+          {u.username && <p className="break-all text-[11px] text-[#6b5f52]">@{u.username}</p>}
           <p className="text-[10px] text-[#6b5f52]">{formatRelativeTime(u.created_at)} · {u.total_sales ?? 0} eladás · {u.total_reviews ?? 0} értékelés{u.location ? ` · ${u.location}` : ''}</p>
         </div>
       </div>
@@ -3090,17 +3102,17 @@ function UserRow({ u, currentUserId, isSuperAdmin, actionLoading, onBan, onVerif
 
       {/* Actions */}
       {canModify && (
-        <div className="flex items-center gap-1 flex-wrap">
+        <div className="flex w-full flex-wrap items-center gap-1 sm:w-auto">
           {isSuperAdmin && (
-            <select aria-label="Szerepkör" value={profileRole(u)} disabled={actionLoading === u.id} onChange={(e) => onRole(u.id, e.target.value as PiacRole)} className="min-h-[36px] rounded-lg border border-[#e3d5bd] bg-white px-2 text-xs font-semibold text-[#211d1a]">
+            <select aria-label="Szerepkör" value={profileRole(u)} disabled={actionLoading === u.id} onChange={(e) => onRole(u.id, e.target.value as PiacRole)} className="min-h-[44px] max-w-full rounded-lg border border-[#e3d5bd] bg-white px-2 text-xs font-semibold text-[#211d1a]">
               <option value="user">Felhasználó</option>
               <option value="moderator">PiacPro Moderátor</option>
               <option value="admin">PiacPro Admin</option>
             </select>
           )}
-          <button onClick={() => onAiAccess(u.id, !u.ai_access)} disabled={actionLoading === u.id + '-ai'} title="AI jog" className="p-1.5 rounded-lg bg-[#f7f1e7] text-[#6b5f52] disabled:opacity-40"><Wifi className="w-3.5 h-3.5" /></button>
-          <button onClick={() => onVerify(u.id, !u.verified)} disabled={actionLoading === u.id} title="Ellenőrzött" className="p-1.5 rounded-lg bg-[#f7f1e7] text-[#6b5f52] disabled:opacity-40"><CheckCircle className="w-3.5 h-3.5" /></button>
-          <button onClick={() => onBan(u.id, !u.is_banned)} disabled={actionLoading === u.id} title="Tiltás" className="p-1.5 rounded-lg bg-[#f7f1e7] text-[#7a1f2b] disabled:opacity-40"><Ban className="w-3.5 h-3.5" /></button>
+          <button onClick={() => onAiAccess(u.id, !u.ai_access)} disabled={actionLoading === u.id + '-ai'} title="AI jog" aria-label="AI jog" className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg bg-[#f7f1e7] text-[#6b5f52] disabled:opacity-40"><Wifi className="w-3.5 h-3.5" /></button>
+          <button onClick={() => onVerify(u.id, !u.verified)} disabled={actionLoading === u.id} title="Ellenőrzött" aria-label="Ellenőrzött" className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg bg-[#f7f1e7] text-[#6b5f52] disabled:opacity-40"><CheckCircle className="w-3.5 h-3.5" /></button>
+          <button onClick={() => onBan(u.id, !u.is_banned)} disabled={actionLoading === u.id} title="Tiltás" aria-label="Tiltás" className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg bg-[#f7f1e7] text-[#7a1f2b] disabled:opacity-40"><Ban className="w-3.5 h-3.5" /></button>
         </div>
       )}
     </div>

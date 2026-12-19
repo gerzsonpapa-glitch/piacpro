@@ -1,0 +1,48 @@
+#!/usr/bin/env node
+/** Admin 5 hibás csomag regresszió: hamis betöltés, napló frissítés,
+ * maszkolás szöveg, felhasználósor túlcsordulás, lebegő gomb admin takarás. */
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const read = (p) => readFileSync(join(root, p), 'utf8');
+let passed = 0;
+function check(name, fn) {
+  try { fn(); passed += 1; console.log(`ok - ${name}`); }
+  catch (e) { console.error(`FAIL - ${name}\n  ${e.message}`); process.exitCode = 1; }
+}
+const admin = read('src/pages/AdminPage.tsx');
+const layout = read('src/components/Layout.tsx');
+const sql = read('supabase/migrations/20261219360000_admin_audit_log_extra.sql');
+
+check('betöltés alatt nincs hamis 0 / minden rendben', () => {
+  assert.ok(admin.includes("loading ? '…' : stats.users"));
+  assert.ok(admin.includes('Admin adatok betöltése…'));
+  assert.ok(admin.includes('!loading && pendingReports.length === 0'));
+});
+check('fülbelépéskor napló/lista frissül, nem marad üres', () => {
+  assert.ok(!admin.includes('loadedTabsRef.current.has(tab)) return'));
+  assert.ok(admin.includes('setTabLoading(true)'));
+  assert.ok(admin.includes('Moderátor napló betöltése…'));
+});
+check('maszkolás szöveg néző szerint', () => {
+  assert.ok(admin.includes('régi bejegyzés, teljes cím nem tárolódott'));
+  assert.ok(admin.includes('isAdmin ?'));
+});
+check('felhasználósor nem csordul túl, művelet 44px', () => {
+  assert.ok(admin.includes('min-w-0 basis-full sm:basis-auto'));
+  assert.ok(admin.includes('break-all text-[11px]'));
+  assert.ok((admin.match(/min-h-\[44px\] min-w-\[44px\]/g) || []).length >= 3);
+});
+check('adminon nincs lebegő gomb, fül ragadós', () => {
+  assert.ok(layout.includes("path === '/admin'"));
+  assert.ok(layout.includes('hideFloating'));
+  assert.ok(admin.includes('sticky top-[calc(env(safe-area-inset-top'));
+});
+check('napló SQL hibajelentés/feedback döntésre', () => {
+  assert.ok(sql.includes('log_admin_decision_extra'));
+  assert.ok(sql.includes('admin_audit_log_extra = 4'));
+  assert.ok(read('src/lib/adminOverview.ts').includes('feedback_deleted'));
+});
+console.log(`${passed} PASS`);

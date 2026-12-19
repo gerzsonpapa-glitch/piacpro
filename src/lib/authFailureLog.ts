@@ -3,7 +3,7 @@ import { basicDeviceInfo } from './siteErrorLog';
 
 /**
  * Sikertelen regisztráció / jelszó-visszaállítás naplózása adminnak.
- * Adatvédelem: jelszó SOHA nem kerül naplóba, e-mail csak maszkolva
+ * Adatvédelem: jelszó SOHA nem kerül naplóba, e-mail maszkolva, teljes cím csak tulajdonos/admin RPC-válaszban
  * (pl. g***@gmail.com) és SHA-256 hash-ként (ismétlődés felismerésére).
  */
 
@@ -49,7 +49,7 @@ export const AUTH_FAILURE_ACTION_LABELS: Record<AuthFailureAction, string> = {
   password_reset: 'Jelszó-visszaállítás',
 };
 
-/** E-mail maszkolása: g***@gmail.com — a teljes cím nem tárolódik. */
+/** E-mail maszkolása: g***@gmail.com — moderátor csak ezt látja; teljes cím csak tulajdonos/admin RPC-válaszban. */
 export function maskEmail(email: string): string {
   const trimmed = (email || '').trim().toLowerCase();
   const at = trimmed.lastIndexOf('@');

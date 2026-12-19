@@ -99,4 +99,8 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   user_banned: 'Felhasználó letiltva',
   user_unbanned: 'Tiltás feloldva',
   role_changed: 'Szerepkör módosítva',
+  bug_report_status: 'Hibajelentés állapota módosítva',
+  bug_report_deleted: 'Hibajelentés törölve',
+  feedback_status: 'Visszajelzés/ötlet állapota módosítva',
+  feedback_deleted: 'Visszajelzés/ötlet törölve',
 };
