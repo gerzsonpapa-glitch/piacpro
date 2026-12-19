@@ -32,10 +32,11 @@ export default function HomeHeaderQuickNav({ compact = false }: { compact?: bool
 
   return (
     <nav
-      className={`home-header-quick-nav flex items-center gap-1 flex-shrink-0 ${
+      className={`home-header-quick-nav flex items-center gap-2.5 flex-shrink-0 ${
         compact ? 'overflow-x-auto scrollbar-none max-w-full py-0.5' : 'hidden xl:flex'
       }`}
       aria-label="Gyors navigáció"
+      style={{ background: 'transparent', border: 'none', boxShadow: 'none' }}
     >
       {items.map((item) => {
         const Icon = item.icon;

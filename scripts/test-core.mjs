@@ -2248,6 +2248,9 @@ check('fejléc gyorsgombok: Üzenetek-stílus, aktív bordó fehér szöveggel',
   assert.ok(layout.includes('aria-label="Fő területek"') && layout.includes("label: 'Ötletfal'") && layout.includes('Icon: Tag'), 'ikonos fő navigáció a Layoutban, minden oldalon');
   assert.ok(!home.includes('aria-label="Fő területek"') && !home.includes('const NAV'), 'főoldalon nincs duplikált navigációs sor');
   assert.ok(!layout.includes('aria-label="Fő szekciók"'), 'felső duplikált szöveges sor törölve');
+  assert.ok(css.includes('header .home-header-quick-nav{background:transparent!important;border:0!important;box-shadow:none!important}'), 'szülő nav nem olvasztja egy kockává a gombokat');
+  assert.ok(nav.includes('gap-2.5') && nav.includes("background: 'transparent'"), 'külön pill gombok hézaggal, átlátszó tartályban');
+  assert.ok(layout.includes('canAdmin(profile) && isSiteDeveloper(user)'), 'fejlesztői mód csak tulajdonos/admin fejlesztőnek, látogatónak nem');
 });
 
 check('PiacPro logó: erős prémium kontraszt, nem halvány', () => {

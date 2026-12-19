@@ -11,6 +11,7 @@ import NotificationsPanel from './NotificationsPanel';
 import PwaInstallPrompt from './PwaInstallPrompt';
 import { useSiteCustomization } from '../contexts/SiteCustomizationContext';
 import { isSiteDeveloper } from '../lib/developer';
+import { canAdmin } from '../lib/roles';
 import { isImmersiveHomeVariant, normalizeHomeVariant } from '../lib/homeVariants';
 import ZoneScreenBackdrop from './world/ZoneScreenBackdrop';
 import { getZoneAssetForPath } from '../lib/zoneAssets';
@@ -30,14 +31,15 @@ import { getZoneForPath } from '../lib/worldZones';
 export default function Layout({ children }: { children: React.ReactNode }) {
   const { user, profile, unreadCount } = useAuth();
   const { navigate, path } = useRouter();
-  const { config, canEdit } = useSiteCustomization();
+  const { config } = useSiteCustomization();
   const homeVariant = normalizeHomeVariant(config.home?.variant);
   const isHome = path === '/';
   // Ezeken az oldalakon saját, célzott kereső van: fejlécben nem duplikáljuk.
   const hasOwnSearch = isHome || ['/search','/auctions','/jobs','/producers','/helyi-vallalkozasok','/kozosseg','/admin'].includes(path) || path.startsWith('/helyi-vallalkozasok/') || path.startsWith('/admin/');
   const isImmersiveHome = isHome && isImmersiveHomeVariant(homeVariant);
   const activeZone = getZoneForPath(path);
-  const showDevStudio = canEdit && isSiteDeveloper(user);
+  // Fejlesztői mód felirat csak tulajdonos/admin fejlesztői fióknak; látogatónak és sima felhasználónak sosem.
+  const showDevStudio = !!user && profile?.id === user.id && canAdmin(profile) && isSiteDeveloper(user);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [pendingApps, setPendingApps] = useState(0);
   const [scrolled, setScrolled] = useState(false);
