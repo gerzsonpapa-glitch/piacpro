@@ -10,9 +10,10 @@ import { ensureChatMount, syncChatViewportOffset, computeChatBottomPx } from '..
 import { useIsMobile } from '../hooks/useMediaQuery';
 import type { Conversation, Message } from '../lib/types';
 import { formatRelativeTime } from '../lib/utils';
-import { X, Send, ArrowLeft, ChevronDown, ChevronUp, MessageCircle, ExternalLink, CheckCheck, ImagePlus, Repeat2 } from 'lucide-react';
-import { IMAGE_ACCEPT, validateImageFile } from '../lib/uploadValidation';
-import { isSafeMessageImageUrl, removeMessageImage, uploadMessageImage, MESSAGE_IMAGE_MAX_BYTES } from '../lib/messageImages';
+import { X, Send, ArrowLeft, ChevronDown, ChevronUp, MessageCircle, ExternalLink, CheckCheck } from 'lucide-react';
+import { isSafeMessageImageUrl, removeMessageImage, uploadMessageImage } from '../lib/messageImages';
+import { canAttachCv, removeCv, uploadCv, type UploadedCv } from '../lib/messageAttachments';
+import MessageAttachmentControls, { CvAttachment } from './chat/MessageAttachmentControls';
 import Avatar from './Avatar';
 import PiacChatBrand from './chat/PiacChatBrand';
 import PiacLogo from './PiacLogo';
@@ -40,7 +41,7 @@ export default function ChatWidget() {
   const [clearingUnread, setClearingUnread] = useState(false);
   const [pendingImage, setPendingImage] = useState<File | null>(null);
   const [pendingImageUrl, setPendingImageUrl] = useState('');
-  const imageInputRef = useRef<HTMLInputElement>(null);
+  const [pendingCv, setPendingCv] = useState<File | null>(null);
   const conversationsRef = useRef<Conversation[]>([]);
   conversationsRef.current = conversations;
   const [messagesLoading, setMessagesLoading] = useState(false);
@@ -230,45 +231,48 @@ export default function ChatWidget() {
 
   async function sendMessage(e: React.FormEvent) {
     e.preventDefault();
-    if (sending || (!newMsg.trim() && !pendingImage) || !activeConv || !user) return;
+    if (sending || (!newMsg.trim() && !pendingImage && !pendingCv) || !activeConv || !user) return;
     if (activeConv.buyer_id !== user.id && activeConv.seller_id !== user.id) return;
     if (newMsg.trim().length > 2000) { showToast('error', 'Az üzenet legfeljebb 2000 karakter lehet.'); return; }
     if (/https?:\/\/|www\./i.test(newMsg)) { showToast('error', 'Biztonsági okból http://, https:// vagy www. kezdetű link nem küldhető.'); return; }
     setSending(true);
     let uploadedImageUrl = '';
+    let uploadedCv: UploadedCv | null = null;
     try {
+    if (pendingCv && !canAttachCv(activeConv)) {
+      showToast('error', 'Önéletrajz csak álláschatben csatolható');
+      return;
+    }
     if (pendingImage) uploadedImageUrl = await uploadMessageImage(user.id, activeConv.id, pendingImage);
+    if (pendingCv) uploadedCv = await uploadCv(activeConv.id, user.id, pendingCv);
     const isSwap = activeConv.listing?.listing_type === 'swap';
-    const content = newMsg.trim() || (isSwap ? 'Csereajánlat képe' : 'Kép csatolva');
+    const content = newMsg.trim() || (uploadedCv ? 'Önéletrajzot csatoltam.' : isSwap ? 'Csereajánlat képe' : 'Kép csatolva');
     const { data, error } = await supabase
       .from('messages')
-      .insert({ conversation_id: activeConv.id, sender_id: user.id, content, ...(uploadedImageUrl ? { image_url: uploadedImageUrl } : {}) })
+      .insert({ conversation_id: activeConv.id, sender_id: user.id, content,
+        ...(uploadedImageUrl ? { image_url: uploadedImageUrl } : {}),
+        ...(uploadedCv ? { attachment_path: uploadedCv.path, attachment_name: uploadedCv.name, attachment_size: uploadedCv.size } : {}) })
       .select('*').single();
     if (error) {
       if (uploadedImageUrl) await removeMessageImage(uploadedImageUrl);
-      showToast('error', 'Üzenet küldése sikertelen', uploadedImageUrl ? 'A képüzenet nem mentődött el. Lehet, hogy az adatbázis képmezője még nincs élesítve.' : 'Az üzenet nem mentődött el. Kérjük, próbáld újra.');
+      if (uploadedCv) await removeCv(uploadedCv.path);
+      showToast('error', 'Üzenet küldése sikertelen', uploadedImageUrl ? 'A képüzenet nem mentődött el. Kép csak a partnered engedélyével küldhető.' : uploadedCv ? 'Az önéletrajz nem mentődött el. Csak álláschatben csatolható.' : 'Az üzenet nem mentődött el. Kérjük, próbáld újra.');
     }
     if (data) {
       setMessages((prev) => prev.some((m) => m.id === data.id) ? prev : [...prev, data]);
-      setNewMsg(''); setPendingImage(null); setPendingImageUrl('');
+      setNewMsg(''); setPendingImage(null); setPendingImageUrl(''); setPendingCv(null);
       await supabase.from('conversations').update({ last_message_at: new Date().toISOString() }).eq('id', activeConv.id);
       scrollToBottom();
     }
     } catch (err) {
       if (uploadedImageUrl) await removeMessageImage(uploadedImageUrl);
+      if (uploadedCv) await removeCv(uploadedCv.path);
       showToast('error', 'Üzenet küldése sikertelen', err instanceof Error ? err.message : 'Az üzenet nem mentődött el. Kérjük, próbáld újra.');
     } finally {
       setSending(false);
     }
   }
 
-  function chooseMessageImage(file: File | undefined) {
-    if (!file) return;
-    const error = validateImageFile(file, { maxSizeBytes: MESSAGE_IMAGE_MAX_BYTES });
-    if (error) { showToast('error', 'Kép nem küldhető', error); return; }
-    setPendingImage(file); setPendingImageUrl(URL.createObjectURL(file));
-    if (activeConv?.listing?.listing_type === 'swap' && !newMsg.trim()) setNewMsg('Ezt tudnám cserébe adni:');
-  }
 
   async function clearUnreadBadge() {
     if (clearingUnread || unreadCount === 0) return;
@@ -467,6 +471,9 @@ export default function ChatWidget() {
                                 <img src={msg.image_url} alt="Csatolt kép" loading="lazy" decoding="async" className="max-h-64 w-full min-w-44 object-cover" />
                               </a>
                             )}
+                            {!msg.deleted_at && msg.attachment_path && (
+                              <CvAttachment path={msg.attachment_path} name={msg.attachment_name} size={msg.attachment_size} />
+                            )}
                             <p className="text-sm leading-snug whitespace-pre-wrap break-words">{msg.content}</p>
                             <time className="piac-chat-bubble__time">{formatRelativeTime(msg.created_at)}</time>
                           </div>
@@ -475,29 +482,22 @@ export default function ChatWidget() {
                     })}
                     <div ref={messagesEndRef} />
                   </div>
-                  {activeConv.listing?.listing_type === 'swap' && (
-                    <button type="button" disabled={sending} onClick={() => imageInputRef.current?.click()}
-                      className="mx-3 mb-2 flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#7a1f2b]/30 bg-[#7a1f2b]/10 px-3 py-2 text-sm font-bold text-[#7a1f2b] disabled:opacity-50">
-                      <Repeat2 aria-hidden="true" className="h-5 w-5" /> Kép küldése arról, mire cserélnél
-                    </button>
-                  )}
-                  {pendingImage && pendingImageUrl && (
-                    <div className="mx-3 mb-2 flex items-center gap-3 rounded-xl border border-[#e3d5bd] bg-[#fffdf8] p-2">
-                      <img src={pendingImageUrl} alt="Küldendő kép előnézete" className="h-14 w-14 rounded-lg object-cover" />
-                      <p className="min-w-0 flex-1 truncate text-xs text-[#6b5f52]">{pendingImage.name}</p>
-                      <button type="button" aria-label="Csatolt kép eltávolítása" disabled={sending}
-                        onClick={() => { setPendingImage(null); setPendingImageUrl(''); }}
-                        className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-[#7a1f2b] disabled:opacity-50"><X aria-hidden="true" className="h-5 w-5" /></button>
-                    </div>
+                  {otherUser && (
+                    <MessageAttachmentControls
+                      compact
+                      conversation={activeConv}
+                      userId={user.id}
+                      otherId={otherUser.id}
+                      sending={sending}
+                      pendingImage={pendingImage}
+                      pendingImageUrl={pendingImageUrl}
+                      onPendingImage={(file, url) => { setPendingImage(file); setPendingImageUrl(url); if (file && activeConv.listing?.listing_type === 'swap' && !newMsg.trim()) setNewMsg('Ezt tudnám cserébe adni:'); }}
+                      pendingCv={pendingCv}
+                      onPendingCv={setPendingCv}
+                      showToast={showToast}
+                    />
                   )}
                   <form onSubmit={sendMessage} className="piac-chat-compose">
-                    <input ref={imageInputRef} type="file" accept={IMAGE_ACCEPT} className="sr-only" aria-label="Kép kiválasztása üzenethez"
-                      onChange={(e) => { chooseMessageImage(e.target.files?.[0]); e.target.value = ''; }} />
-                    <button type="button" aria-label="Kép csatolása" title="Kép csatolása" disabled={sending}
-                      onClick={() => imageInputRef.current?.click()}
-                      className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl text-[#7a1f2b] disabled:opacity-50">
-                      <ImagePlus aria-hidden="true" className="h-5 w-5" />
-                    </button>
                     <input
                       type="text"
                       value={newMsg}
@@ -505,7 +505,7 @@ export default function ChatWidget() {
                       placeholder={activeConv.listing?.listing_type === 'swap' ? 'Írd le, mire cserélnél…' : 'Írj üzenetet…'} aria-label="Üzenet szövege" maxLength={2000}
                       className="piac-chat-compose__input"
                     />
-                    <button type="submit" disabled={sending || (!newMsg.trim() && !pendingImage)} className="piac-chat-compose__send" aria-label="Küldés">
+                    <button type="submit" disabled={sending || (!newMsg.trim() && !pendingImage && !pendingCv)} className="piac-chat-compose__send" aria-label="Küldés">
                       <Send className="w-4 h-4" />
                     </button>
                   </form>

@@ -2469,3 +2469,42 @@ check('sikertelen regisztráció napló: maszkolás és ok besorolás', () => {
   assert.ok(hu.includes('e-mail küldési keret átmenetileg betelt'), 'órás keret külön üzenet');
 });
 console.log(`\n${passed} teszt rendben (auth naplóval).`);
+
+const attach = await loadTs('src/lib/messageAttachments.ts');
+check('kép csak engedély után, önéletrajz csak álláschatben', () => {
+  assert.equal(attach.canAttachCv({ context_key: 'job:123' }), true);
+  assert.equal(attach.canAttachCv({ context_key: 'seeker:123' }), true);
+  assert.equal(attach.canAttachCv({ context_key: 'general:profile' }), false);
+  assert.equal(attach.canAttachCv({ context_key: 'producer:123' }), false);
+  assert.equal(attach.canAttachCv({ context_key: null }), false);
+  assert.equal(attach.canAttachCv(null), false);
+  assert.equal(attach.validateCvFile({ name: 'cv.pdf', type: 'application/pdf', size: 1000 }), null);
+  assert.equal(attach.validateCvFile({ name: 'cv.docx', type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', size: 1000 }), null);
+  assert.match(attach.validateCvFile({ name: 'cv.jpg', type: 'image/jpeg', size: 1000 }), /PDF/);
+  assert.match(attach.validateCvFile({ name: 'cv.pdf', type: 'application/pdf', size: 9 * 1024 * 1024 }), /8 MB/);
+  const req = (status, requester_id='a', recipient_id='b', created_at='2026-12-19T10:00:00Z') =>
+    ({ id: status+created_at, conversation_id: 'c', requester_id, recipient_id, status, created_at, decided_at: null });
+  assert.equal(attach.canSendImageNow(null), false);
+  assert.equal(attach.canSendImageNow(req('pending')), false);
+  assert.equal(attach.canSendImageNow(req('rejected')), false);
+  assert.equal(attach.canSendImageNow(req('used')), false);
+  assert.equal(attach.canSendImageNow(req('approved')), true);
+  const latest = attach.latestRequest([req('approved','a','b','2026-12-19T09:00:00Z'), req('pending','a','b','2026-12-19T11:00:00Z'), req('approved','b','a','2026-12-19T12:00:00Z')], 'a', 'b');
+  assert.equal(latest.status, 'pending', 'irány és legutóbbi dönt');
+  const mig = readFileSync(join(root, 'supabase/migrations/20261219140000_message_image_permission_cv.sql'), 'utf8');
+  for (const need of ['message_image_requests','guard_message_attachments','message-cvs','public = false',"context_key like 'job:%'","context_key like 'seeker:%'",'Kép csak a partnered engedélyével'])
+    assert.ok(mig.includes(need), need);
+  for (const page of ['src/pages/MessagesPage.tsx','src/components/ChatWidget.tsx']) {
+    const src = readFileSync(join(root, page), 'utf8');
+    assert.ok(src.includes('MessageAttachmentControls'), page + ' közös csatolmány-vezérlés');
+    assert.ok(src.includes('CvAttachment'), page + ' önéletrajz megjelenítés');
+    assert.ok(!src.includes('Kép csatolása'), page + ' nincs közvetlen képküldő gomb');
+  }
+  const profile = readFileSync(join(root, 'src/pages/ProfilePage.tsx'), 'utf8');
+  assert.ok(profile.includes('findOrCreateConversation') && profile.includes("navigate(`/chat/${id}`)"), 'profilról valódi beszélgetés nyílik');
+  assert.ok(!profile.includes("navigate('/messages')"), 'profilgomb nem üres üzenetoldalra visz');
+  const rules = readFileSync(join(root, 'src/pages/RulesPage.tsx'), 'utf8');
+  assert.ok(rules.includes('Képet chatben csak a partnered engedélyével'), 'szabályzat képengedély');
+  assert.ok(rules.includes('Önéletrajzot (PDF, DOC vagy DOCX'), 'szabályzat önéletrajz');
+});
+console.log(`\n${passed} teszt rendben (üzenet csatolmányokkal).`);

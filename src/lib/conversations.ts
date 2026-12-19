@@ -480,7 +480,7 @@ export async function editOwnMessage(messageId: string, senderId: string, conten
 
 export async function recallOwnMessage(messageId: string, senderId: string): Promise<{ error: string | null }> {
   const { data, error } = await supabase.from('messages')
-    .update({ content: 'Ezt az üzenetet visszavonták.', image_url: null, deleted_at: new Date().toISOString() })
+    .update({ content: 'Ezt az üzenetet visszavonták.', image_url: null, attachment_path: null, attachment_name: null, attachment_size: null, deleted_at: new Date().toISOString() })
     .eq('id', messageId).eq('sender_id', senderId).is('deleted_at', null).select('id');
   if (error || !data?.length) return { error: 'Az üzenet visszavonása nem sikerült. Lehet, hogy az adatbázis-frissítés még nincs élesítve.' };
   return { error: null };

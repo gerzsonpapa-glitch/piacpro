@@ -93,6 +93,8 @@ const sections = [
       'Az új üzenetek az Üzenetek oldalon és a lebegő üzenetpanelben jelennek meg.',
       'Az olvasott/olvasatlan státusz nyomon követhető.',
       'Zaklatás, sértő üzenetek küldése szigorúan tilos és fiókfelfüggesztéssel jár.',
+      'Képet chatben csak a partnered engedélyével küldhetsz: előbb fotóküldési kérést küldesz (pl. cserefelajánláshoz), és a partnered engedélyezi vagy elutasítja. Egy engedély egy képre szól.',
+      'Önéletrajzot (PDF, DOC vagy DOCX, legfeljebb 8 MB) csak álláshirdetésnél vagy álláskeresésnél indított beszélgetésben csatolhatsz. Az önéletrajz nem nyilvános: csak a beszélgetés résztvevői érhetik el.',
     ],
   },
   {

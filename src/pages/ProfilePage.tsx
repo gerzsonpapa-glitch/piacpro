@@ -28,6 +28,7 @@ import { User, MapPin, Calendar, Save, X, Phone, Mail, Star, ShieldCheck, Award,
 import OnboardingChecklist from '../components/onboarding/OnboardingChecklist';
 import PiacLogo from '../components/PiacLogo';
 import { IMAGE_ACCEPT, MB, imageExtension, validateImageFile } from '../lib/uploadValidation';
+import { findOrCreateConversation } from '../lib/conversations';
 
 // ─── helpers ────────────────────────────────────────────────────────────────
 
@@ -109,6 +110,7 @@ export default function ProfilePage() {
   // Részleges saját profil (kontaktmezők nélkül töltött be): mentéskor
   // a nem ismert mezőket nem írjuk felül üres értékkel.
   const [profilePartial, setProfilePartial] = useState(false);
+  const [openingChat, setOpeningChat] = useState(false);
   const fetchSeqRef = useRef(0);
 
   // edit state
@@ -763,6 +765,19 @@ export default function ProfilePage() {
   const auctionListings  = listings.filter((l) => l.listing_type === 'auction' && l.status === 'active');
   // Elkelt/lezárt 24 óráig nyilvános; utána csak a tulajdonosnak
   // marad meg piszkozatként a saját profilján.
+  // Profilról üzenet: valódi beszélgetést nyitunk (korábban csak az üres
+  // Üzenetek oldalra vitt, ahol nem volt hova írni).
+  async function openProfileChat() {
+    if (!user || !profileId || isOwnProfile || openingChat) return;
+    setOpeningChat(true);
+    const { id, error } = await findOrCreateConversation({
+      buyerId: user.id, sellerId: profileId, context: { kind: 'general', tag: 'profile' },
+    });
+    setOpeningChat(false);
+    if (id) navigate(`/chat/${id}`);
+    else showToast('error', 'A beszélgetés megnyitása nem sikerült', error ?? 'Próbáld újra.');
+  }
+
   const soldListings     = listings.filter((l) => l.status === 'sold' && (isOwnProfile || isPubliclyVisibleListing(l)));
   const draftListings    = isOwnProfile
     ? listings.filter((l) => (l.status === 'sold' || l.status === 'ended') && !isPubliclyVisibleListing(l))
@@ -907,9 +922,9 @@ export default function ProfilePage() {
                   </button>
                 )
               ) : user && (
-                <button onClick={() => navigate('/messages')}
-                  className="flex items-center gap-1.5 min-h-[44px] px-4 py-2 glass-pill text-zinc-300 text-sm font-medium rounded-xl hover:bg-white/10 transition-colors">
-                  <MessageCircle className="w-4 h-4 text-[#7a1f2b]" />Üzenetek megnyitása
+                <button onClick={() => void openProfileChat()} disabled={openingChat}
+                  className="flex items-center gap-1.5 min-h-[44px] px-4 py-2 glass-pill text-zinc-300 text-sm font-medium rounded-xl hover:bg-white/10 transition-colors disabled:opacity-60">
+                  <MessageCircle className="w-4 h-4 text-[#7a1f2b]" />{openingChat ? 'Megnyitás…' : 'Üzenetküldés'}
                 </button>
               )}
             </div>
