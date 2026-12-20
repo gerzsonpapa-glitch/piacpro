@@ -114,8 +114,8 @@ export function useSEO({ title, description, image, path, type = 'website', noin
     setMeta('og:image:alt', alt, 'property');
     if (img === `${BASE_URL}${DEFAULT_IMAGE}`) {
       // Csak az alapértelmezett megosztókép mérete ismert biztosan.
-      setMeta('og:image:width', '1920', 'property');
-      setMeta('og:image:height', '1280', 'property');
+      setMeta('og:image:width', '1200', 'property');
+      setMeta('og:image:height', '630', 'property');
       setMeta('og:image:type', 'image/jpeg', 'property');
     } else {
       // Más képnél az index.html-ből maradt méret/típus félrevezető lenne.

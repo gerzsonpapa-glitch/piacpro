@@ -23,6 +23,36 @@
   ],
   "rewrites": [
     {
+      "source": "/listing/:id",
+      "has": [{ "type": "header", "key": "user-agent", "value": ".*(facebookexternalhit|Facebot|Twitterbot|WhatsApp|TelegramBot|LinkedInBot|Discordbot|Slackbot|Googlebot|bingbot|Pinterest|Applebot).*" }],
+      "destination": "/api/og-preview?path=/listing/:id"
+    },
+    {
+      "source": "/auction/:id",
+      "has": [{ "type": "header", "key": "user-agent", "value": ".*(facebookexternalhit|Facebot|Twitterbot|WhatsApp|TelegramBot|LinkedInBot|Discordbot|Slackbot|Googlebot|bingbot|Pinterest|Applebot).*" }],
+      "destination": "/api/og-preview?path=/auction/:id"
+    },
+    {
+      "source": "/jobs/seeker/:id",
+      "has": [{ "type": "header", "key": "user-agent", "value": ".*(facebookexternalhit|Facebot|Twitterbot|WhatsApp|TelegramBot|LinkedInBot|Discordbot|Slackbot|Googlebot|bingbot|Pinterest|Applebot).*" }],
+      "destination": "/api/og-preview?path=/jobs/seeker/:id"
+    },
+    {
+      "source": "/jobs/:id",
+      "has": [{ "type": "header", "key": "user-agent", "value": ".*(facebookexternalhit|Facebot|Twitterbot|WhatsApp|TelegramBot|LinkedInBot|Discordbot|Slackbot|Googlebot|bingbot|Pinterest|Applebot).*" }],
+      "destination": "/api/og-preview?path=/jobs/:id"
+    },
+    {
+      "source": "/producers/:id",
+      "has": [{ "type": "header", "key": "user-agent", "value": ".*(facebookexternalhit|Facebot|Twitterbot|WhatsApp|TelegramBot|LinkedInBot|Discordbot|Slackbot|Googlebot|bingbot|Pinterest|Applebot).*" }],
+      "destination": "/api/og-preview?path=/producers/:id"
+    },
+    {
+      "source": "/helyi-vallalkozasok/:id",
+      "has": [{ "type": "header", "key": "user-agent", "value": ".*(facebookexternalhit|Facebot|Twitterbot|WhatsApp|TelegramBot|LinkedInBot|Discordbot|Slackbot|Googlebot|bingbot|Pinterest|Applebot).*" }],
+      "destination": "/api/og-preview?path=/helyi-vallalkozasok/:id"
+    },
+    {
       "source": "/((?!assets/).*)",
       "destination": "/index.html"
     }
