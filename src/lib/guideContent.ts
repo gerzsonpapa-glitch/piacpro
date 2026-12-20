@@ -1,5 +1,5 @@
 /** Képes útmutató és kereshető GYIK tartalma egyetlen forrásból. */
-export type GuideTopic = 'hirdetes' | 'allas' | 'termelo';
+export type GuideTopic = 'hirdetes' | 'aukcio' | 'allas' | 'termelo' | 'vallalkozas' | 'kozosseg';
 export interface GuideStep { title: string; text: string; }
 export const GUIDE_TOPICS: { id: GuideTopic; title: string; intro: string; cta: string; path: string; steps: GuideStep[] }[] = [
   { id: 'hirdetes', title: 'Hirdetés feladása és vásárlás', intro: 'Fotó, ár, üzenet, személyes átvétel. Pénz nem megy át a PiacPrón.', cta: 'Hirdetés feladása', path: '/create', steps: [
@@ -22,6 +22,27 @@ export const GUIDE_TOPICS: { id: GuideTopic; title: string; intro: string; cta: 
     { title: 'A vevő kosárból rendel', text: 'A rendelés üzenetben érkezik. Elfogadáskor a készlet csökken.' },
     { title: 'Adjátok át személyesen', text: 'Állapot látszik mindkét oldalon: elküldve, elfogadva, átadva.' },
     { title: 'Oszd meg a profilodat', text: 'Megosztás és QR kód segít, hogy saját vevőid is megtaláljanak.' },
+  ]},
+  { id: 'aukcio', title: 'Aukció és licitálás', intro: 'Település és átvételi mód előre látszik, hogy csak arra licitálj, amit át is tudsz venni.', cta: 'Aukciók megnyitása', path: '/auctions', steps: [
+    { title: 'Nézd meg, hol van a termék', text: 'Minden aukción látszik a település és az átvételi mód: személyes átvétel, posta, futár vagy csomagautomata.' },
+    { title: 'Szűrj távolságra és átvételre', text: 'Település, távolság és átvételi mód szerint is szűrhetsz, így nem licitálsz véletlenül távoli, csak személyesen átvehető termékre.' },
+    { title: 'Licitálj', text: 'Az első licit indítja a visszaszámlálást. Maximumot is megadhatsz, a rendszer csak a vezetéshez szükséges lépést teszi meg.' },
+    { title: 'Figyeld a lezárást', text: 'Utolsó percekben érkező licit hosszabbíthatja a határidőt. A lezárult aukciók külön fülön látszanak.' },
+    { title: 'Egyeztess a nyertessel', text: 'Lezárás után üzenetben egyeztetitek az átadást. A pénz nem megy át a PiacPrón.' },
+  ]},
+  { id: 'vallalkozas', title: 'Vállalkozás és szakember', intro: 'Helyi szolgáltatók bemutatkozása referenciával, reklám nélkül.', cta: 'Vállalkozások megnyitása', path: '/helyi-vallalkozasok', steps: [
+    { title: 'Kérj vállalkozói jogot', text: 'A profil jóváhagyás után jelenik meg, a termelői jogtól külön.' },
+    { title: 'Mutasd be a szolgáltatásod', text: 'Szolgáltatás, referencia, nyitvatartás és weboldal is megadható a profilon.' },
+    { title: 'Légy megtalálható helyben', text: 'A környékbeliek település és kategória szerint kereshetnek szakembert.' },
+    { title: 'Beszéljetek üzenetben', text: 'Az érdeklődő üzenetben kérhet részleteket és egyeztethet veled.' },
+    { title: 'Gyűjts értékelést', text: 'Az elvégzett munka utáni értékelés bizalmat épít a következő ügyfélnek.' },
+  ]},
+  { id: 'kozosseg', title: 'Közösség és segítség', intro: 'Ingyen elvihető, csere, keresek és segítség — nem csak adásvétel.', cta: 'Közösség megnyitása', path: '/kozosseg', steps: [
+    { title: 'Válaszd ki a típust', text: 'Ingyen elvihető, csere, keresek, segítségkérés, elveszett–talált vagy helyi esemény is feladható.' },
+    { title: 'Írd le röviden és őszintén', text: 'Településsel és valódi fotóval könnyebben találnak rád a környékbeliek.' },
+    { title: 'Beszéljetek üzenetben', text: 'Átvételt és időpontot üzenetben egyeztetitek, személyesen.' },
+    { title: 'Zárd le sikerrel', text: 'Egy gombbal jelezheted: elvitték, elcseréltük, megtaláltam vagy megoldódott.' },
+    { title: 'Mondd el az ötleted', text: 'Az Ötletfalon elmondhatod, mit fejlesszünk, és szavazhatsz a jó ötletekre.' },
   ]},
 ];
 export type FaqCategory = 'Hirdetés' | 'Állás' | 'Termelő és vállalkozás' | 'Üzenet és biztonság' | 'Fiók';

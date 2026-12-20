@@ -6,7 +6,7 @@ const DEFAULT_IMAGE = '/og-image.jpg?v=20261219';
 /** Az index.html alapértékeivel egyeznie kell (cím, leírás, kép, képaláírás). */
 const DEFAULT_IMAGE_ALT = 'PiacPro – A magyarok piactere';
 const DEFAULT_DESC =
-  'PiacPro – reklámmentes magyar közösségi piactér. Adj el, vegyél, licitálj, keress munkát, találj helyi termelőt a közeledben. Ingyenes hirdetésfeladás.';
+  'PiacPro – reklámmentes magyar közösségi piactér. Adj el, vegyél, licitálj, keress munkát, találj helyi termelőt, szakembert és közösségi segítséget a közeledben. Ingyenes hirdetésfeladás.';
 
 export interface SEOOptions {
   title?: string;

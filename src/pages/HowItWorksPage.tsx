@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import {
   ShoppingBag, Briefcase, Leaf, Search, Shield, Camera, Tag, MessagesSquare,
   Handshake, Star, Wallet, FileText, Eye, BadgeCheck, Sprout, Egg,
-  ShoppingBasket, PackageCheck, QrCode, type LucideIcon,
+  ShoppingBasket, PackageCheck, QrCode, Gavel, Store, Users, MapPin, Timer, HeartHandshake, Lightbulb, type LucideIcon,
 } from 'lucide-react';
 import { Link } from '../lib/router';
 import { SEO_PAGES, useSEO } from '../lib/seo';
@@ -16,11 +16,14 @@ import { GUIDE_TOPICS, FAQ_ITEMS, filterFaq, type GuideTopic } from '../lib/guid
    címe sötét alapon sötét és üres keret látszott. Minden lépés
    saját jelenetet kap (ikon + felirat + tónus), témánként eltérőt. */
 
-const TOPIC_ICONS = { hirdetes: ShoppingBag, allas: Briefcase, termelo: Leaf } as const;
+const TOPIC_ICONS = { hirdetes: ShoppingBag, aukcio: Gavel, allas: Briefcase, termelo: Leaf, vallalkozas: Store, kozosseg: Users } as const;
 const TOPIC_SHORT: Record<GuideTopic, string> = {
   hirdetes: 'Hirdetés',
+  aukcio: 'Aukció',
   allas: 'Állás',
   termelo: 'Termelő',
+  vallalkozas: 'Vállalkozás',
+  kozosseg: 'Közösség',
 };
 
 interface StepScene { icon: LucideIcon; chip: string; tone: string; ring: string }
@@ -45,6 +48,27 @@ const STEP_SCENES: Record<GuideTopic, StepScene[]> = {
     { icon: ShoppingBasket, chip: 'Kosár és rendelés', tone: 'linear-gradient(135deg,#f7e8e4,#eecfc4)', ring: '#7a1f2b' },
     { icon: PackageCheck, chip: 'Átadás személyesen', tone: 'linear-gradient(135deg,#efe6d8,#ddcdb2)', ring: '#5f1620' },
     { icon: QrCode, chip: 'Megosztás, QR kód', tone: 'linear-gradient(135deg,#ece7db,#d8cfba)', ring: '#4a4239' },
+  ],
+  aukcio: [
+    { icon: MapPin, chip: 'Település látszik', tone: 'linear-gradient(135deg,#f3e7cf,#e8d5ae)', ring: '#a9824b' },
+    { icon: Search, chip: 'Távolság szűrő', tone: 'linear-gradient(135deg,#ece7db,#d8cfba)', ring: '#4a4239' },
+    { icon: Gavel, chip: 'Licit', tone: 'linear-gradient(135deg,#f7e8e4,#eecfc4)', ring: '#7a1f2b' },
+    { icon: Timer, chip: 'Visszaszámlálás', tone: 'linear-gradient(135deg,#efe6d8,#ddcdb2)', ring: '#5f1620' },
+    { icon: Handshake, chip: 'Átadás egyeztetve', tone: 'linear-gradient(135deg,#f3e7cf,#e2cfa4)', ring: '#8a6d3b' },
+  ],
+  vallalkozas: [
+    { icon: BadgeCheck, chip: 'Jóváhagyott profil', tone: 'linear-gradient(135deg,#ece7db,#d8cfba)', ring: '#4a4239' },
+    { icon: Store, chip: 'Szolgáltatás', tone: 'linear-gradient(135deg,#f3e7cf,#e8d5ae)', ring: '#a9824b' },
+    { icon: MapPin, chip: 'Helyben kereshető', tone: 'linear-gradient(135deg,#f7e8e4,#eecfc4)', ring: '#7a1f2b' },
+    { icon: MessagesSquare, chip: 'Üzenetben egyeztetés', tone: 'linear-gradient(135deg,#efe6d8,#ddcdb2)', ring: '#5f1620' },
+    { icon: Star, chip: 'Értékelés', tone: 'linear-gradient(135deg,#f3e7cf,#e2cfa4)', ring: '#8a6d3b' },
+  ],
+  kozosseg: [
+    { icon: HeartHandshake, chip: 'Segítség helyben', tone: 'linear-gradient(135deg,#f7e8e4,#eecfc4)', ring: '#7a1f2b' },
+    { icon: Camera, chip: 'Valódi fotó', tone: 'linear-gradient(135deg,#f3e7cf,#e8d5ae)', ring: '#a9824b' },
+    { icon: MessagesSquare, chip: 'Üzenetben egyeztetés', tone: 'linear-gradient(135deg,#efe6d8,#ddcdb2)', ring: '#5f1620' },
+    { icon: PackageCheck, chip: 'Sikeres lezárás', tone: 'linear-gradient(135deg,#eef0e2,#d9dfc2)', ring: '#5c6b3c' },
+    { icon: Lightbulb, chip: 'Ötletfal', tone: 'linear-gradient(135deg,#ece7db,#d8cfba)', ring: '#4a4239' },
   ],
 };
 
@@ -125,13 +149,13 @@ export default function HowItWorksPage() {
             Hogyan működik a PiacPro?
           </h1>
           <p className="max-w-lg text-sm leading-relaxed sm:text-base" style={{ color: '#f0e3cb' }}>
-            Lépésenként: hirdetés, állás és termelő. Reklám nélkül, jó szándékkal,
+            Lépésenként: hirdetés, aukció, állás, termelő, vállalkozás és közösség. Reklám nélkül, jó szándékkal,
             személyes átvétellel — a pénz sosem megy át a PiacPrón.
           </p>
         </div>
       </section>
 
-      {/* Témafülek: mobilon is egy sor, három egyenlő gomb, nincs túlcsordulás */}
+      {/* Témafülek: mobilon két sor, soronként három egyenlő gomb */}
       <div className="grid w-full grid-cols-3 gap-2" role="tablist" aria-label="Útmutató témák">
         {GUIDE_TOPICS.map((t) => {
           const Icon = TOPIC_ICONS[t.id];

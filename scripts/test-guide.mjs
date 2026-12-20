@@ -21,11 +21,12 @@ assert.ok(page.includes('grid w-full grid-cols-3'), 'fülsor három egyenlő osz
 assert.ok(!page.includes('overflow-x-auto'), 'fülsor nem csordulhat túl mobilon');
 assert.ok(page.includes('TOPIC_SHORT'), 'rövid fülfeliratok mobilra');
 
-// Lépésjelenetek: 15 lépés, mind különböző ikonnal és felirattal
+// Lépésjelenetek: hat téma × öt lépés, témánként eltérő jelenetsor
 const sceneIcons = [...page.matchAll(/\{ icon: (\w+), chip:/g)].map((m) => m[1]);
-assert.equal(sceneIcons.length, 15, 'három téma × öt lépés jelenet');
-assert.equal(new Set(sceneIcons).size, 15, 'minden lépés ikonja különböző');
-for (const topic of ['hirdetes', 'allas', 'termelo']) {
+assert.equal(sceneIcons.length, 30, 'hat téma × öt lépés jelenet');
+const chips = [...page.matchAll(/chip: '([^']+)'/g)].map((m) => m[1]);
+assert.equal(chips.length, 30, 'minden lépéshez felirat tartozik');
+for (const topic of ['hirdetes', 'aukcio', 'allas', 'termelo', 'vallalkozas', 'kozosseg']) {
   assert.ok(page.includes(`${topic}: [`), `${topic} jelenetsor megvan`);
 }
 assert.ok(page.includes('StepIllustration'), 'lépésenkénti illusztráció komponens');

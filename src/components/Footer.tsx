@@ -26,7 +26,6 @@ const FEATURES = [
       'Keresés szűrőkkel: kategória, hely, ár, állapot',
       'Kedvencek lista — mentsd el a neked tetsző hirdetéseket',
       'Hirdetés frissítése naponta egyszer, hogy újra előrébb kerüljön',
-      'AI-hirdetésgenerálás: kép + rövid leírás alapján kitölti a mezőket (rangtól függő heti kerettel: Megbízható heti 1, Profi heti 10, Kiemelt/Partner heti 30)',
     ],
   },
   {
@@ -39,6 +38,7 @@ const FEATURES = [
       'Automatikus időhosszabbítás az utolsó percekben',
       'Új ajánlatról értesítés jelenhet meg az oldalon',
       'Minimálajánlat és kikiáltási ár beállítható',
+      'Település és átvételi mód minden aukción látszik, távolságra is szűrhetsz',
     ],
   },
   {
@@ -50,7 +50,8 @@ const FEATURES = [
       'Munkakeresési hirdetések — mutasd meg magad a munkáltatóknak',
       'Kategóriák: fizikai munka, IT, egészségügy, oktatás, stb.',
       'Helyszín, fizetési sáv, foglalkoztatás típusa megadható',
-      'A hirdető által megadott elérhetőség a hirdetésben megjelenhet',
+      'Jelentkezés állapota követhető, önéletrajz az állásos beszélgetésben csatolható',
+      'Álláskeresői bemutatkozás készségekkel és kezdési idővel',
     ],
   },
   {
@@ -60,7 +61,8 @@ const FEATURES = [
     points: [
       'Helyi termelők és kézművesek számára dedikált profil',
       'Termékek kategorizálása (bioélelmiszer, tejtermék, zöldség stb.)',
-      'Rendelés leadása közvetlenül üzenetben',
+      'Kosár és rendelés állapotkövetéssel: elküldve, elfogadva, átadva',
+      'Készlet, szezon és átvételi idő a profilon',
       'Termelő profil megtekinthető bejelentkezés nélkül',
       'A termelő által megadott elérhetőség a profilon megjelenhet',
     ],
@@ -74,6 +76,30 @@ const FEATURES = [
       'Új üzenet jelzése az oldalon',
       'Hirdetéshez és vállalkozáshoz kötött beszélgetés',
       'Olvasott visszaigazolás',
+      'Kép csak a partnered engedélyével küldhető, egy engedély egy képre szól',
+      'Szándék gombok: megnézném, ajánlatot teszek, időpontot javaslok',
+    ],
+  },
+  {
+    icon: Store,
+    title: 'Vállalkozások',
+    color: 'text-[#7a1f2b]',
+    points: [
+      'Helyi vállalkozók és szakemberek jóváhagyott profilja',
+      'Szolgáltatás, referencia, nyitvatartás és weboldal a profilon',
+      'Település és kategória szerint kereshető szakember',
+      'Egyeztetés üzenetben, értékelés elvégzett munka után',
+    ],
+  },
+  {
+    icon: Users,
+    title: 'Közösség',
+    color: 'text-[#7a1f2b]',
+    points: [
+      'Ingyen elvihető, csere, keresek és segítségkérés',
+      'Elveszett–talált és helyi esemény',
+      'Sikeres lezárás egy gombbal: elvitték, megoldódott, megkerült',
+      'Ötletfal: mondd el, mit fejlesszünk, és szavazz',
     ],
   },
 ];
@@ -93,7 +119,7 @@ const GUIDE_SECTIONS = [
   },
   {
     title: 'Mikor érhető el az AI hirdetéssegítő?',
-    content: 'Az AI hirdetéssegítő rangtól függő heti kerettel érhető el: Újonc ranggal még nem, Megbízható eladóként heti 1, Profi eladóként heti 10, Kiemelt eladóként és PiacPro Partnerként heti 30 alkalommal, adminnak és tulajdonosnak korlátlanul. Kép és rövid leírás alapján javaslatot ad a címre, leírásra, kategóriára és árra; közzététel előtt mindent átnézhetsz és javíthatsz.',
+    content: 'Az AI hirdetéssegítő élesítés alatt áll, ezért most még nem ígérjük kész funkcióként. Tervezetten rangtól függő heti kerettel érkezik, és kép meg rövid leírás alapján ad javaslatot címre, leírásra, kategóriára és árra; közzététel előtt mindent átnézhetsz majd.',
   },
   {
     title: 'Hogyan leszek Termelő?',
@@ -222,8 +248,7 @@ export default function Footer() {
               <div className="min-w-0 flex-1 basis-56">
                 <h3 className="font-semibold text-[#211d1a] text-sm mb-1">AI-hirdetésasszisztens</h3>
                 <p className="text-[#6b5f52] text-xs leading-relaxed">
-                  Tölts fel képeket vagy írj pár szót a termékről — az AI automatikusan megírja a hirdetés szövegét, becsüli az árat és ajánl kategóriát.
-                  Rangtól függő <span className="text-[#7a1f2b] font-medium">heti kerettel</span> érhető el (Megbízható: heti 1, Profi: heti 10, Kiemelt/Partner: heti 30).
+                  Élesítés alatt: kép és pár szó alapján javaslatot ad majd címre, leírásra, kategóriára és árra, tervezetten rangtól függő heti kerettel. Amíg nem él, nem ígérjük késznek.
                 </p>
               </div>
               <div className="flex-shrink-0 flex items-center gap-1.5 px-3 py-1.5 bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 rounded-xl">
