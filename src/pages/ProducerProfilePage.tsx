@@ -6,7 +6,7 @@ import { useRouter } from '../lib/router';
 import { useAuth } from '../contexts/AuthContext';
 import { useNotification } from '../contexts/NotificationContext';
 import type { Producer, ProducerProduct } from '../lib/types';
-import { MapPin, Star, CheckCircle2, Leaf, MessageCircle, Phone, Mail, Award, Clock, Package, Plus, Trash2, X, Save, ToggleLeft, ToggleRight, Sprout, Sun, Apple, Egg, Beef, MilkOff, FlaskConical, UtensilsCrossed, Tag, User, Camera, ImagePlus, CreditCard as Edit2, ChevronRight, ChevronLeft as ChevLeft, ShoppingCart, Minus, Send, Search, Loader2, Lock } from 'lucide-react';
+import { MapPin, Star, CheckCircle2, Leaf, MessageCircle, Phone, Mail, Award, Clock, Package, Plus, Trash2, X, Save, ToggleLeft, ToggleRight, Sprout, Sun, Apple, Egg, Beef, MilkOff, FlaskConical, UtensilsCrossed, Tag, User, Camera, ImagePlus, CreditCard as Edit2, ChevronRight, ChevronLeft as ChevLeft, ShoppingCart, Minus, Send, Search, Loader2, Lock, Flag } from 'lucide-react';
 import PiacLogo from '../components/PiacLogo';
 import { useConfirm } from '../components/ConfirmModal';
 import { useSEO } from '../lib/seo';
@@ -21,6 +21,7 @@ import { runResilient, badColumnFromError, CORE_PRODUCER_COLUMNS, CORE_PROFILE_C
 import ShareButton from '../components/ShareButton';
 import FollowButton from '../components/profile/FollowButton';
 import ModalPortal from '../components/ModalPortal';
+import ReportModal from '../components/ReportModal';
 import { roundCoordinate } from '../lib/coordinates';
 import { userStorageKey } from '../lib/userStorage';
 import { PRODUCER_CATEGORIES } from '../lib/categoryTree';
@@ -359,9 +360,9 @@ function ImageGallery({ images, alt }: { images: string[]; alt: string }) {
 }
 
 // ── Product card (view mode) ───────────────────────────────────────────────────
-function ProductCard({ product, producerId, producerName, isOwner, onEdit, onDelete, cartQty, onAddToCart, onChangeQty }: {
+function ProductCard({ product, producerId, producerName, isOwner, onEdit, onDelete, onReport, cartQty, onAddToCart, onChangeQty }: {
   product: ProducerProduct; producerId: string; producerName: string; isOwner: boolean;
-  onEdit: () => void; onDelete: () => void;
+  onEdit: () => void; onDelete: () => void; onReport?: () => void;
   cartQty: number;
   onAddToCart: () => void;
   onChangeQty: (delta: number) => void;
@@ -376,6 +377,11 @@ function ProductCard({ product, producerId, producerName, isOwner, onEdit, onDel
       <div className="p-4 flex flex-col gap-2 flex-1">
         <div className="flex items-start justify-between gap-2">
           <p className="font-semibold text-zinc-100 text-sm leading-snug">{product.name}</p>
+          {!isOwner && onReport && (
+            <button aria-label="Termék jelentése" title="Termék jelentése" onClick={onReport} className="p-1 rounded-lg glass text-zinc-400 hover:text-[#b42318] transition-colors flex-shrink-0">
+              <Flag className="w-3.5 h-3.5" />
+            </button>
+          )}
           {isOwner && (
             <div className="flex gap-1 flex-shrink-0 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
               <button aria-label="Szerkesztés" onClick={onEdit} className="p-1 rounded-lg glass text-zinc-400 hover:text-[#7a1f2b] transition-colors">
@@ -1163,6 +1169,7 @@ export default function ProducerProfilePage() {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [showOrderModal, setShowOrderModal] = useState(false);
   const [chatBusy, setChatBusy] = useState(false);
+  const [reportProduct, setReportProduct] = useState<ProducerProduct | null>(null);
   const cartHydratedRef = useRef(false);
 
   const isOwner = !!user && !!producer?.user_id && user.id === producer.user_id;
@@ -1589,6 +1596,7 @@ export default function ProducerProfilePage() {
                 isOwner={isOwner}
                 onEdit={() => { setEditingProduct(p); setShowProductModal(true); }}
                 onDelete={() => deleteProduct(p.id)}
+                onReport={() => setReportProduct(p)}
                 cartQty={getCartQty(p.id)}
                 onAddToCart={() => addToCart(p)}
                 onChangeQty={(delta) => changeQty(p.id, delta)}
@@ -1639,6 +1647,13 @@ export default function ProducerProfilePage() {
         </div>
       )}
 
+      {reportProduct && producer && (
+        <ReportModal
+          userId={producer.user_id}
+          initialDescription={`Termelői termék jelentése: ${reportProduct.name} (${producer.name})`}
+          onClose={() => setReportProduct(null)}
+        />
+      )}
       {/* ── Modals ── */}
       {showEditProfile && (
         <ProfileEditModal

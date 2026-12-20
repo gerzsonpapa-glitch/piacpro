@@ -8,6 +8,7 @@ import ModalPortal from './ModalPortal';
 interface ReportModalProps {
   listingId?: string;
   userId?: string;
+  initialDescription?: string;
   onClose: () => void;
 }
 
@@ -20,11 +21,11 @@ const REASONS = [
   { value: 'other', label: 'Egyéb' },
 ];
 
-export default function ReportModal({ listingId, userId, onClose }: ReportModalProps) {
+export default function ReportModal({ listingId, userId, initialDescription, onClose }: ReportModalProps) {
   const { user } = useAuth();
   const { navigate } = useRouter();
   const [reason, setReason] = useState('');
-  const [description, setDescription] = useState('');
+  const [description, setDescription] = useState(initialDescription ?? '');
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState('');

@@ -153,6 +153,17 @@ export default function ProfilePage() {
   const [listingStats, setListingStats] = useState<ListingStat[] | null>(null);
   const fetchSeqRef = useRef(0);
 
+  // Eladott számláló: hook feltétel nélkül, korai return előtt (React #310 ellen).
+  useEffect(() => {
+    if (!profileId) return;
+    let cancelled = false;
+    void supabase.rpc('get_profile_sold_count', { p_profile_id: profileId }).then(({ data, error }) => {
+      if (!cancelled && !error && typeof data === 'number') setSoldCount(data);
+    });
+    return () => { cancelled = true; };
+  }, [profileId]);
+
+
   // edit state
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -910,15 +921,6 @@ export default function ProfilePage() {
     if (url) navigate(url);
     else showToast('error', 'A beszélgetés megnyitása nem sikerült', error ?? 'Próbáld újra.');
   }
-
-  useEffect(() => {
-    if (!profileId) return;
-    let cancelled = false;
-    void supabase.rpc('get_profile_sold_count', { p_profile_id: profileId }).then(({ data, error }) => {
-      if (!cancelled && !error && typeof data === 'number') setSoldCount(data);
-    });
-    return () => { cancelled = true; };
-  }, [profileId]);
 
   const soldListings     = listings.filter((l) => l.status === 'sold' && (isOwnProfile || isPubliclyVisibleListing(l)));
   const draftListings    = isOwnProfile

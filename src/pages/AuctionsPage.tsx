@@ -292,7 +292,7 @@ export default function AuctionsPage() {
   type AuctionTabQuery = {
     eq: (column: string, value: string) => AuctionTabQuery;
     in: (column: string, values: string[]) => AuctionTabQuery;
-    or: (filter: string) => AuctionTabQuery;
+    or: (filter: string, options?: { referencedTable: string }) => AuctionTabQuery;
   };
   function tabFilter<T>(query: T, forTab: 'active' | 'ended', nowIso: string): T {
     const q = query as AuctionTabQuery;
@@ -305,7 +305,13 @@ export default function AuctionsPage() {
     q = forTab === 'active'
       ? q.eq('listing.status', 'active')
       : q.in('listing.status', ['active', 'sold', 'ended']);
-    if (withModeration) q = q.eq('listing.moderation_status', 'active');
+    if (withModeration) {
+      // Nyilvánosan csak jóváhagyott; a feladó saját függő aukciója
+      // SAJÁT kártyaként látszik, és a számláló is ugyanezt számolja.
+      q = user?.id
+        ? q.or(`moderation_status.eq.active,seller_id.eq.${user.id}`, { referencedTable: 'listing' })
+        : q.eq('listing.moderation_status', 'active');
+    }
     return q as T;
   }
 
@@ -488,6 +494,7 @@ export default function AuctionsPage() {
           .select('id', { count: 'exact', head: true })
           .eq('listing_type', 'auction');
         q = forTab === 'active' ? q.eq('status', 'active') : q.or(publicListingOrFilter()).in('status', ['sold', 'ended']);
+        if (forTab === 'active') q = user?.id ? q.or(`moderation_status.eq.active,seller_id.eq.${user.id}`) : q.eq('moderation_status', 'active');
         const { count, error } = await q;
         if (!error) return count ?? 0;
       } catch { /* 0-val zárunk */ }
