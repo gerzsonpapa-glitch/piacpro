@@ -481,7 +481,7 @@ async function sendPush(
   const payload = new TextEncoder().encode(JSON.stringify({
     title: row.title,
     body: row.body,
-    url: row.url_path ? `${siteUrl}${row.url_path}` : siteUrl,
+    url_path: row.url_path && row.url_path.startsWith("/") && !row.url_path.startsWith("//") ? row.url_path : "/",
   }));
 
   let delivered = 0;

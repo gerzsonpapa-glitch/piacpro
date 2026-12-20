@@ -1,0 +1,12 @@
+import fs from "node:fs";
+const read=p=>fs.readFileSync(p,"utf8"); let n=0; const ok=(c,m)=>{if(!c)throw new Error(m);n++};
+const sender=read("supabase/functions/notification-sender/index.ts");
+ok(sender.includes("url_path: row.url_path"),"push payload url_path");
+ok(!sender.includes("url: row.url_path ?"),"no absolute url payload");
+const panel=read("src/components/NotificationsPanel.tsx");
+ok(panel.includes("saved_search,price_drop,messages,community,email_digest"),"server prefs load");
+ok(panel.includes("saveNotificationPrefs(serverPrefs"),"server prefs cache");
+const ai=read("supabase/functions/ai-listing-assistant/index.ts");
+ok(ai.includes("trial"),"ai trial");
+ok(read("docs/ai-ertesites-aktivalas-4-8.md").includes("VITE_VAPID_PUBLIC_KEY"),"activation checklist");
+console.log(`test-ai-notification-activation: ${n} PASS`);

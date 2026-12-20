@@ -96,11 +96,11 @@ export default function NotificationsPanel() {
       Promise.all([
         supabase
           .from('notification_preferences')
-          .select('push_enabled')
+          .select('push_enabled,saved_search,price_drop,messages,community,email_digest')
           .eq('user_id', user.id)
           .maybeSingle(),
         hasDevicePushSubscription(),
-      ]).then(([{ data }, subscribed]) => setPushOn(Boolean(data?.push_enabled) && subscribed), () => undefined);
+      ]).then(([{ data }, subscribed]) => { setPushOn(Boolean(data?.push_enabled) && subscribed); if (data) { const serverPrefs = { savedSearch: data.saved_search !== false, priceDrop: data.price_drop !== false, messages: data.messages !== false, community: data.community === true, emailDigest: data.email_digest === 'daily' || data.email_digest === 'weekly' ? data.email_digest : 'off' } as NotificationPrefs; setPrefs(serverPrefs); saveNotificationPrefs(serverPrefs, user.id); } }, () => undefined);
     } else {
       setPushOn(false);
     }
