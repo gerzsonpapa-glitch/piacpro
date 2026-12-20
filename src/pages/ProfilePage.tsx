@@ -1386,7 +1386,7 @@ export default function ProfilePage() {
                         ? 'korlátlan (admin/tulajdonos)'
                         : aiQuotaForProfile(profile).eligible
                           ? `heti ${aiQuotaForProfile(profile).quota} alkalom a rangoddal`
-                          : 'Újoncként egy ingyen AI próba jár az első hirdetésre, utána Megbízható eladó rangtól heti 1 alkalom'}.
+                          : 'Újoncként egy ingyen AI próba jár az első hirdetésre, utána Aktív PiacPro tag rangtól heti 1 alkalom'}.
                       {' '}{aiQuotaTableText()}
                     </p>
                   )}

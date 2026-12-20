@@ -116,7 +116,7 @@ const sections = [
     title: 'Rangrendszer és szintek',
     color: 'text-[#7a1f2b]',
     items: [
-      'A rangok: Újonc → Megbízható eladó → Profi eladó → Kiemelt eladó → PiacPro Partner.',
+      'A rangok: Újonc → Aktív PiacPro tag → Megbízható PiacPro tag → Profi PiacPro tag → Kiemelt PiacPro tag.',
       'A rang a sikeres eladások és az értékelések alapján emelkedik; a pontos küszöbök a profilodon láthatók.',
       'A rang tájékoztató jelzés, önmagában nem garantálja egy eladó megbízhatóságát.',
       'A rang manipulálása (pl. fiktív tranzakciók) tiltott és fiókfelfüggesztéssel jár.',

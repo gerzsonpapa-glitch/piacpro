@@ -115,7 +115,7 @@ const GUIDE_SECTIONS = [
   },
   {
     title: 'Mi a rangrendszer?',
-    content: 'A rang automatikusan emelkedik a sikeres eladások és értékelések alapján: Újonc → Megbízható eladó (5 eladás + 5 értékelés) → Profi eladó (25 eladás) → Kiemelt eladó (50 eladás) → PiacPro Partner (50 eladás és legalább 90% pozitív értékelés).',
+    content: 'A rang automatikusan emelkedik a sikeres eladások és értékelések alapján: Újonc → Aktív PiacPro tag (5 eladás + 5 értékelés) → Megbízható PiacPro tag (25 eladás) → Profi PiacPro tag (50 eladás) → Kiemelt PiacPro tag (50 eladás és legalább 90% pozitív értékelés).',
   },
   {
     title: 'Mikor érhető el az AI hirdetéssegítő?',

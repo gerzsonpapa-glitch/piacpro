@@ -316,7 +316,7 @@ export interface VerifiedInfo {
 /**
  * Jelvény csak valós jel alapján jár: admin által ellenőrzött profil
  * (verified), jóváhagyott termelő, magas trust_level, vagy a rangrendszer
- * (rank.ts) szerint legalább „Megbízható eladó” szint. Új felhasználó
+ * (rank.ts) szerint legalább „Aktív PiacPro tag” szint. Új felhasználó
  * nem kap jelvényt — a hiányát nem is tüntetjük fel negatívumként.
  */
 export function resolveVerified(profile: VerifiedProfileLike | null | undefined): VerifiedInfo | null {

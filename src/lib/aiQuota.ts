@@ -5,7 +5,7 @@ import { RANK_LEVELS, resolveRank, type RankInfo, type RankProfileLike } from '.
  * A régi 90 napos fiókkor-szabály megszűnt.
  *   Újonc: egy ingyen próba az első hirdetésre, utána rangkeret
  *   Megbízható: heti 1 · Profi: heti 10
- *   Kiemelt / PiacPro Partner: heti 30 · Admin/tulajdonos: korlátlan
+ *   Kiemelt / Kiemelt PiacPro tag: heti 30 · Admin/tulajdonos: korlátlan
  * A számlálás gördülő 7 napos ablakban történik, szerveroldalon
  * (ai-listing-assistant Edge Function + ai_usage tábla).
  */

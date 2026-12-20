@@ -635,7 +635,7 @@ export default function CreateListingPage() {
             <p className="text-zinc-100 font-semibold text-sm">Az ingyen AI próbádat már felhasználtad</p>
             <p className="text-zinc-500 text-xs mt-1">
               Jelenlegi rangod: <strong>{aiQuota.rank.title}</strong>. Újoncként egy ingyen AI próba jár az első
-              hirdetésre, utána Megbízható eladó rangtól (5 sikeres eladás és 5 értékelés) heti 1 alkalom.
+              hirdetésre, utána Aktív PiacPro tag rangtól (5 sikeres eladás és 5 értékelés) heti 1 alkalom.
             </p>
           </div>
           <div className="px-4 py-3 bg-[#f7f1e7] border border-[#e3d5bd] rounded-xl text-sm" style={{ color: '#5c554d' }}>
@@ -665,7 +665,7 @@ export default function CreateListingPage() {
               {aiQuota.unlimited
                 ? <>Rangod: <strong>{aiQuota.rank.title}</strong> · AI kereted: <strong>korlátlan</strong> (admin/tulajdonos).</>
                 : !aiQuota.eligible
-                  ? <>Rangod: <strong>{aiQuota.rank.title}</strong> · <strong>Egy ingyen AI próbád van</strong> az első hirdetésedre. Utána rangkeret jár: Megbízható eladótól heti 1.</>
+                  ? <>Rangod: <strong>{aiQuota.rank.title}</strong> · <strong>Egy ingyen AI próbád van</strong> az első hirdetésedre. Utána rangkeret jár: Aktív PiacPro tagtól heti 1.</>
                   : <>Rangod: <strong>{aiQuota.rank.title}</strong> · Heti AI kereted: <strong>{aiQuota.quota}</strong>
                     {aiUsedWeek != null && <> · Felhasználva az elmúlt 7 napban: <strong>{aiUsedWeek}</strong> · Maradék: <strong>{Math.max(0, (aiQuota.quota ?? 0) - aiUsedWeek)}</strong></>}
                   </>}

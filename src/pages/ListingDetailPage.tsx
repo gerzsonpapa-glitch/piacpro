@@ -157,7 +157,7 @@ const statusConfig: Record<string, { label: string; className: string; icon: Rea
 
 function BadgeDisplay({ badge }: { badge: SellerBadge }) {
   const config = {
-    reliable: { label: 'Megbízható eladó', color: 'text-[#7a1f2b]', bg: 'bg-[#7a1f2b]/10 border-[#7a1f2b]/20', icon: '⭐' },
+    reliable: { label: 'Aktív PiacPro tag', color: 'text-[#7a1f2b]', bg: 'bg-[#7a1f2b]/10 border-[#7a1f2b]/20', icon: '⭐' },
     neutral: { label: 'Semleges', color: 'text-zinc-400', bg: 'bg-zinc-500/10 border-zinc-500/20', icon: '🔘' },
     low_reliability: { label: 'Alacsony megbízhatóság', color: 'text-[#b42318]', bg: 'bg-red-500/10 border-red-500/20', icon: '⚠️' },
   }[badge.badge_type];
