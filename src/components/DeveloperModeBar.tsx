@@ -236,7 +236,7 @@ export default function DeveloperModeBar() {
 
   if (collapsed) {
     return (
-      <div className="piac-dev-top-bar piac-dev-top-bar--collapsed fixed right-2 top-[calc(108px+env(safe-area-inset-top,0px))] z-[220] sm:right-3 lg:top-[84px]">
+      <div className="piac-dev-top-bar piac-dev-top-bar--collapsed relative z-[60] flex justify-end px-2 py-1 sm:px-3">
         <button type="button" aria-expanded={false} aria-label="Fejlesztői mód megnyitása" title="Fejlesztői mód" onClick={() => setCollapsed(false)} className="flex min-h-[44px] min-w-[44px] opacity-90 hover:opacity-100 items-center justify-center gap-2 rounded-full px-2 py-1.5 text-[10px] font-semibold shadow-sm sm:min-h-[36px] sm:px-3" style={{ color: BURGUNDY, border: `1px solid ${BORDER}`, background: 'rgba(255,253,248,0.95)' }}>
           <Code2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
           <span className="hidden sm:inline">Fejlesztői mód {devModeActive ? '· szerkesztés aktív' : ''} · {doneCount}/{DEV_CHECK_ITEMS.length} ellenőrizve</span>
@@ -260,7 +260,7 @@ export default function DeveloperModeBar() {
 
   return (
     <>
-      <div className="piac-dev-top-bar sticky top-[52px] z-[220] space-y-1.5 px-2 pb-2 sm:px-3">
+      <div className="piac-dev-top-bar relative z-[60] max-h-[70dvh] overflow-y-auto space-y-1.5 px-2 pb-2 sm:px-3">
         {devModeActive && !hintHidden && (
           <div className="flex items-start gap-2 rounded-xl px-3 py-2 text-[11px] leading-snug" style={{ background: BURGUNDY, color: '#fff' }}>
             <MousePointer2 className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />

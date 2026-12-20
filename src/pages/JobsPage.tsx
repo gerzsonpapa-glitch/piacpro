@@ -613,6 +613,7 @@ function JobApplicationsPanel({ job, onStatsChange }: { job: Job; onStatsChange?
   const { showToast } = useNotification();
   const [applications, setApplications] = useState<JobApplication[]>([]);
   const [applicantCount, setApplicantCount] = useState(job.applications_count ?? 0);
+  const [applicationsError, setApplicationsError] = useState(false);
   const [reviews, setReviews] = useState<JobReview[]>([]);
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState('');
@@ -624,9 +625,17 @@ function JobApplicationsPanel({ job, onStatsChange }: { job: Job; onStatsChange?
   const load = useCallback(async () => {
     const [appsRes, reviewsRes, countRes] = await Promise.allSettled([
       user
-        ? supabase.from('job_applications')
-            .select('id,job_id,applicant_id,employer_id,message,status,created_at,updated_at, applicant:profiles(id,username,full_name,avatar_url,verified)')
-            .eq('job_id', job.id).order('created_at', { ascending: false }).limit(50)
+        ? (async () => {
+            // A profiles join/verified oszlop hibája korábban az egész
+            // listát elnyelte, miközben a count 1-et mutatott.
+            const joined = await supabase.from('job_applications')
+              .select('id,job_id,applicant_id,employer_id,message,status,created_at,updated_at, applicant:profiles(id,username,full_name,avatar_url)')
+              .eq('job_id', job.id).neq('status', 'withdrawn').order('created_at', { ascending: false }).limit(50);
+            if (!joined.error) return joined;
+            return supabase.from('job_applications')
+              .select('id,job_id,applicant_id,employer_id,message,status,created_at,updated_at')
+              .eq('job_id', job.id).neq('status', 'withdrawn').order('created_at', { ascending: false }).limit(50);
+          })()
         : Promise.resolve({ data: [], error: null }),
       supabase.from('job_reviews')
         .select('id,job_id,reviewer_id,employer_id,rating,comment,created_at, reviewer:profiles(id,username,full_name,avatar_url)')
@@ -634,8 +643,9 @@ function JobApplicationsPanel({ job, onStatsChange }: { job: Job; onStatsChange?
       user ? supabase.from('job_applications').select('id', { count: 'exact', head: true }).eq('job_id', job.id).neq('status', 'withdrawn') : Promise.resolve({ count: job.applications_count ?? 0, error: null }),
     ]);
     if (appsRes.status === 'fulfilled' && !appsRes.value.error) {
+      setApplicationsError(false);
       setApplications((appsRes.value.data || []) as unknown as JobApplication[]);
-    }
+    } else if (user) setApplicationsError(true);
     if (countRes.status === 'fulfilled' && !countRes.value.error && typeof countRes.value.count === 'number') { setApplicantCount(countRes.value.count); onStatsChange?.(countRes.value.count); }
     if (reviewsRes.status === 'fulfilled' && !reviewsRes.value.error) {
       const rows = (reviewsRes.value.data || []) as unknown as JobReview[];
@@ -705,7 +715,7 @@ function JobApplicationsPanel({ job, onStatsChange }: { job: Job; onStatsChange?
             <Users className="w-4 h-4 text-[#7a1f2b]" />Jelentkezők ({applicantCount})
           </h2>
           <p className="text-xs text-zinc-500">Elfogadáskor a hirdetés nem tűnik el: több embert is felvehetsz. Csak akkor zárd le a „Lezárom” gombbal, ha betelt a pozíció.</p>
-          {applications.length === 0 && <p className="text-sm text-zinc-500">Még nincs jelentkező.</p>}
+          {applicationsError ? <p role="alert" className="text-sm text-[#7a1f2b]">A jelentkezők listája nem tölthető be, a számláló ettől még lehet helyes. Frissítsd az oldalt.</p> : applications.length === 0 && <p className="text-sm text-zinc-500">Még nincs jelentkező.</p>}
           {applications.map((app) => (
             <div key={app.id} className="glass-bubble rounded-2xl p-4 space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">

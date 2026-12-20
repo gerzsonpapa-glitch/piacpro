@@ -597,6 +597,9 @@ export default function SearchPage() {
   }
 
   const shownCount = Math.min(visibleCount, listings.length);
+  const globalNonListingCount = query.trim().length >= 2
+    ? globalItems.filter((item) => item.group !== 'listing').length : 0;
+  const allResultCount = totalCount + globalNonListingCount;
   const hasMore = shownCount < totalCount;
   function loadMore() {
     if (loadingMore) return;
@@ -741,7 +744,7 @@ export default function SearchPage() {
       <WorldZonePageHeader
         zoneId="marketplace"
         title="Hirdetések"
-        meta={[{ label: totalCount > shownCount ? 'első találat' : 'találat', value: loading ? '…' : shownCount }]}
+        meta={[{ label: globalNonListingCount ? 'összes találat (hirdetés + egyéb)' : totalCount > shownCount ? 'hirdetés összesen' : 'hirdetés', value: loading || globalLoading ? '…' : allResultCount }]}
         showLiveCount={false}
         actions={
           user ? (
@@ -1081,7 +1084,7 @@ export default function SearchPage() {
       {/* Results */}
       <div>
         <p role={error ? 'alert' : 'status'} className="text-sm text-zinc-500 mb-4">
-          {error || categoryWarning || (nearSettlement && !findSettlement(nearSettlement) ? `„${nearSettlement}” település nem található a listában, ezért a távolságszűrő nem aktív. Válassz települést a listából.` : loading ? 'Keresés…' : totalCount > shownCount ? `Első ${shownCount} találat (összesen ${totalCount})` : `${totalCount} hirdetés`)}
+          {error || categoryWarning || (nearSettlement && !findSettlement(nearSettlement) ? `„${nearSettlement}” település nem található a listában, ezért a távolságszűrő nem aktív. Válassz települést a listából.` : loading ? 'Keresés…' : totalCount > shownCount ? `Első ${shownCount} hirdetés (összesen ${totalCount} hirdetés${globalNonListingCount ? ` + ${globalNonListingCount} egyéb találat` : ''})` : `${totalCount} hirdetés${globalNonListingCount ? ` + ${globalNonListingCount} egyéb találat` : ''}`)}
         </p>
         {error && !loading ? (
           <div className="text-center py-16 glass rounded-3xl px-4">

@@ -358,7 +358,7 @@ export default function ProfilePage() {
 
     // Merge both rating sources, deduplicate by id, sort by date
     const legacyRatings = ((ratingsRes.data || []) as ListingRating[]).map((r) => ({ ...r, _source: 'legacy' as const }));
-    const newReviews = ((reviewsRes.data || []) as import('../lib/types').ListingReview[]).map((r) => ({
+    const newReviews = ((reviewsRes.data || []) as unknown as import('../lib/types').ListingReview[]).map((r) => ({
       id: r.id,
       listing_id: r.listing_id || '',
       rater_id: r.reviewer_id,
@@ -928,13 +928,15 @@ export default function ProfilePage() {
   const draftListings    = isOwnProfile
     ? listings.filter((l) => (l.status === 'sold' || l.status === 'ended') && !isPubliclyVisibleListing(l))
     : [];
+  const allListings = [...activeListings, ...auctionListings, ...soldListings,
+    ...(isOwnProfile ? draftListings.filter((l) => !soldListings.some((x) => x.id === l.id)) : [])];
   const displayedListings =
     listingTab === 'active'    ? activeListings :
     listingTab === 'sold'      ? soldListings :
     listingTab === 'auctions'  ? auctionListings :
     listingTab === 'drafts'    ? draftListings :
     listingTab === 'favorites' ? favorites :
-    isOwnProfile ? listings : listings.filter((l) => isPubliclyVisibleListing(l));
+    allListings;
 
   const effectiveTotalSales = Math.max(profile.total_sales ?? 0, soldListings.length);
   const rank = resolveRank({ ...profile, total_sales: effectiveTotalSales });
@@ -1469,7 +1471,7 @@ export default function ProfilePage() {
               { key: 'auctions', label: 'Aukciók',    count: auctionListings.length },
               { key: 'sold',     label: 'Eladott',    count: soldCount ?? soldListings.length },
               ...(isOwnProfile ? [{ key: 'drafts' as const, label: 'Piszkozatok', count: draftListings.length }] : []),
-              { key: 'all',      label: 'Mind',       count: listings.length },
+              { key: 'all',      label: 'Mind',       count: allListings.length },
               ...(isOwnProfile ? [{ key: 'favorites', label: 'Kedvencek', count: favorites.length }] : []),
             ] as { key: ListingTab; label: string; count: number }[]).map(({ key, label, count }) => (
               <button key={key} type="button" aria-pressed={listingTab === key} onClick={() => setListingTab(key)}

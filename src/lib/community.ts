@@ -392,21 +392,30 @@ function validPoint(lat: unknown, lng: unknown): GeoPoint | null {
 export function listingPoint(listing: ListingPointLike): GeoPoint | null {
   const stored = validPoint(listing.latitude ?? listing.lat, listing.longitude ?? listing.lng);
   if (stored) return stored;
-  const bySettlement = listing.settlement ? findSettlement(listing.settlement) : undefined;
+  const settlementName = listingSettlementName(listing);
+  const bySettlement = settlementName ? findSettlement(settlementName) : undefined;
   if (bySettlement) return { lat: bySettlement.lat, lng: bySettlement.lng };
-  if (listing.location) {
-    // A location formátuma jellemzően „Település, Megye”.
-    const first = listing.location.split(',')[0]?.trim();
-    const byLocation = first ? findSettlement(first) : undefined;
-    if (byLocation) return { lat: byLocation.lat, lng: byLocation.lng };
-  }
   return null;
 }
 
 export function listingSettlementName(listing: ListingPointLike): string | null {
-  if (listing.settlement?.trim()) return listing.settlement.trim();
-  const first = listing.location?.split(',')[0]?.trim();
-  return first && findSettlement(first) ? first : null;
+  if (listing.settlement?.trim()) {
+    const known = findSettlement(listing.settlement.trim());
+    if (known) return known.name;
+  }
+  const location = listing.location?.trim();
+  if (!location) return listing.settlement?.trim() || null;
+  // „Komárom-Esztergom, Esztergom”, „Esztergom környéke” stb. is
+  // településhez köthető; korábban csak az első vessző előtti rész számított.
+  const parts = location.split(/[,;/|]/).map((x) => x.trim()).filter(Boolean);
+  for (const part of parts) {
+    const known = findSettlement(part.replace(/\s+(környéke|környékén|város)$/i, ''));
+    if (known) return known.name;
+  }
+  const lower = location.toLocaleLowerCase('hu-HU').replace(/komárom-esztergom/g, '');
+  const contained = SETTLEMENTS.find((settlement) =>
+    lower.includes(settlement.name.toLocaleLowerCase('hu-HU')));
+  return contained?.name ?? listing.settlement?.trim() ?? null;
 }
 
 export function nearestSettlement(point: GeoPoint): { settlement: Settlement; km: number } | null {

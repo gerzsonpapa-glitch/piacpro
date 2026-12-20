@@ -577,7 +577,7 @@ export default function AdminPage() {
       // állások, munkakeresők, termelők, vállalkozások, napló) fülre
       // kattintáskor töltődnek, egyszer (lásd tabLoaders lentebb).
       const sections: [string, () => Promise<boolean>][] = isAdmin ? [
-        ['statisztika', loadStats],
+        ['statisztika', loadStats], ['felhasználók', loadUsers],
         ['bejelentések', loadReports], ['termelői kérelmek', loadProducerApps],
         ['vállalkozói kérelmek', loadBusinessApps],
         ['moderálás', loadPendingModeration], ['hibajelentések', loadBugReports], ['visszajelzések', loadFeedback], ['regisztrációs hibák', loadAuthFailures], ['oldalhibák', loadSiteErrors], ['napi összefoglaló', loadDailyOverview],
@@ -645,7 +645,7 @@ export default function AdminPage() {
     // NEM ismert — ezt jelezzük és a belső-mezős vezérlőket letiltjuk,
     // különben mindenki „Felhasználó”-nak látszana (csendes visszaállás).
     const { data } = await supabase.from('profiles')
-      .select('id,username,full_name,avatar_url,location,settlement,phone,contact_email,verified,created_at')
+      .select('id,username,full_name,avatar_url,location,settlement,phone,contact_email,verified,created_at,total_sales,total_reviews,is_business_owner,is_business_approved')
       .order('created_at', { ascending: false }).limit(200);
     setUsers((data || []) as Profile[]);
     setUsersInternalKnown(false);
@@ -2050,7 +2050,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
 
               {/* Automatikus eladói rangok (nem kézzel állítható) */}
               <div className="glass rounded-2xl p-5">
-                <SectionTitle>Eladói rangok (automatikus, eladások és értékelések alapján)</SectionTitle>
+                <SectionTitle>PiacPro tag rangok (automatikus, eladások és értékelések alapján)</SectionTitle>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
                   {RANK_LEVELS.map((rank) => {
                     const count = users.filter((u) => resolveRank(u).level === rank.level).length;
