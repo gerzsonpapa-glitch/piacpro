@@ -1423,7 +1423,7 @@ export default function ProfilePage() {
         totalSales={effectiveTotalSales}
         totalReviews={Math.max(profile.total_reviews ?? 0, ratings.length)}
         positiveRatio={profile.positive_ratio ?? 0}
-        avgRating={Number(profile.avg_rating ?? badge?.avg_score ?? (ratings.length ? ratings.reduce((a,r)=>a+Number(r.score||0),0)/ratings.length : 0))}
+        avgRating={Number(profile.avg_rating) > 0 ? Number(profile.avg_rating) : Number(badge?.avg_score) > 0 ? Number(badge?.avg_score) : ratings.length ? ratings.reduce((a,r)=>a+Number(r.score||0),0)/ratings.length : 0}
         locationLabel={locationLabel}
         ownLocationDetail={ownLocationDetail}
         settlementVisible={profile.settlement_visible === true}
