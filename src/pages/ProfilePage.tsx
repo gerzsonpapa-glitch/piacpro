@@ -938,7 +938,7 @@ export default function ProfilePage() {
 
   const effectiveTotalSales = Math.max(profile.total_sales ?? 0, soldListings.length);
   const rank = resolveRank({ ...profile, total_sales: effectiveTotalSales });
-  const rankHint = nextRankHint(profile);
+  const rankHint = nextRankHint({ ...profile, total_sales: effectiveTotalSales, total_reviews: Math.max(profile.total_reviews ?? 0, ratings.length) });
   const onlineStatus = getOnlineStatus(profile.last_seen);
   const displayName = formatPersonName(profile.full_name) || profile.username || 'Névtelen felhasználó';
   // Nyilvános helyszín: település csak látható beállításnál (az RPC is így adja).
@@ -1423,7 +1423,7 @@ export default function ProfilePage() {
         totalSales={effectiveTotalSales}
         totalReviews={Math.max(profile.total_reviews ?? 0, ratings.length)}
         positiveRatio={profile.positive_ratio ?? 0}
-        avgRating={Number(profile.avg_rating ?? badge?.avg_score ?? 0)}
+        avgRating={Number(profile.avg_rating ?? badge?.avg_score ?? (ratings.length ? ratings.reduce((a,r)=>a+Number(r.score||0),0)/ratings.length : 0))}
         locationLabel={locationLabel}
         ownLocationDetail={ownLocationDetail}
         settlementVisible={profile.settlement_visible === true}
