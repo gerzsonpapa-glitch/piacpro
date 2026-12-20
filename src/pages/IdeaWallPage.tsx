@@ -112,8 +112,9 @@ export default function IdeaWallPage() {
     finally { setSavingEdit(false); }
   }
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
-      <header className="relative overflow-hidden rounded-3xl border border-[#e3d5bd] bg-gradient-to-br from-[#fffdf8] via-[#faf3e6] to-[#f3e7d3] p-5 shadow-sm sm:p-7">
+    <div className="mx-auto w-full max-w-[680px] space-y-4">
+      <header className="relative overflow-hidden rounded-3xl border border-[#e3d5bd] bg-gradient-to-br from-[#fffdf8] via-[#faf3e6] to-[#f3e7d3] p-5 shadow-[0_18px_45px_rgba(90,60,30,0.10)] sm:p-7">
+        <div className="piac-folk-divider absolute inset-x-0 top-0" aria-hidden="true" />
         <div className="relative">
           <h1 className="flex items-center gap-3 font-serif text-2xl font-bold text-[#211d1a] sm:text-3xl"><PiacLogo variant="icon" alt="" className="h-11 w-11 shrink-0 rounded-xl object-cover shadow-sm" /> Ötletfal</h1>
           <p className="mt-4 flex items-start gap-2 font-serif text-xl font-bold leading-snug text-[#7a1f2b] sm:text-2xl">

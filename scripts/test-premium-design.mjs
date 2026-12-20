@@ -4,7 +4,8 @@ let pass=0; const ok=(c,m)=>{if(!c)throw new Error(m);pass++;};
 const css=read('src/index.css'), home=read('src/pages/home/HomePageClean.tsx'),
  layout=read('src/components/Layout.tsx'), dock=read('src/components/world/WorldMobileDock.tsx'),
  card=read('src/components/ListingCard.tsx'), tw=read('tailwind.config.js'),
- auction=read('src/pages/AuctionDetailPage.tsx'), jobs=read('src/pages/JobsPage.tsx');
+ auction=read('src/pages/AuctionDetailPage.tsx'), jobs=read('src/pages/JobsPage.tsx'),
+ idea=read('src/pages/IdeaWallPage.tsx');
 ok(css.includes('--piac-ivory:#f7f1e7')&&css.includes('--piac-burgundy:#7a1f2b'),'tokens');
 ok(css.includes('.piac-folk-pattern')&&css.includes('.piac-folk-divider'),'folk pattern');
 ok(tw.includes("burgundy: '#7a1f2b'")&&tw.includes("serif:"),'tailwind tokens');
@@ -19,4 +20,5 @@ ok(card.includes("background: '#f3e7cf'")&&card.includes('p-4 sm:p-5'),'card pre
 ok(auction.includes("bg-[#7a1f2b] hover:bg-[#5f1620]"),'bid burgundy');
 ok(!auction.includes('text-amber-300')&&!jobs.includes('bg-emerald-50'),'contrast remnants');
 ok(css.includes('.glass-pill-active{background:var(--piac-burgundy)!important;color:#fff!important'),'active pill');
+ok(idea.includes('mx-auto w-full max-w-[680px]')&&idea.includes('piac-folk-divider'),'idea wall centered narrow pc');
 console.log(`test-premium-design: ${pass} PASS`);
