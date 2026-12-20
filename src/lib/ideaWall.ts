@@ -66,7 +66,7 @@ function mapRows(data: unknown): Idea[] {
  * SQL előtt is működik: ha az új oszlopok/tábla még hiányoznak, a régi
  * lekérdezésre esik vissza, szavazni ilyenkor nem lehet, de a fal látszik.
  */
-export async function loadIdeas(userId: string | null): Promise<{ ideas: Idea[]; myVotes: Set<string>; votingReady: boolean }> {
+export async function loadIdeas(userId: string | null): Promise<{ ideas: Idea[]; myVotes: Set<string>; votingReady: boolean; ownLoadFailed: boolean }> {
   const tiers = [
     () => supabase.from('feedback')
       .select('id,message,status,votes,created_at,user_id,merged_into_id,category,type')
@@ -98,11 +98,13 @@ export async function loadIdeas(userId: string | null): Promise<{ ideas: Idea[];
       break;
     } catch { /* következő fokozat */ }
   }
+  let ownLoadFailed = false;
   if (userId) {
-    const { data: own } = await supabase.from('feedback')
+    const { data: own, error: ownError } = await supabase.from('feedback')
       .select('id,message,status,votes,created_at,user_id,merged_into_id,category,type')
       .eq('user_id', userId).eq('category', 'idea').eq('type', 'idea')
       .is('merged_into_id', null).order('created_at', { ascending: false }).limit(50);
+    ownLoadFailed = Boolean(ownError);
     const seen = new Set(ideas.map((i) => i.id));
     ideas = [...mapRows(own).filter((i) => !seen.has(i.id)), ...ideas];
   }
@@ -113,7 +115,7 @@ export async function loadIdeas(userId: string | null): Promise<{ ideas: Idea[];
     if (!error) (data ?? []).forEach((row: { feedback_id: string }) => myVotes.add(row.feedback_id));
     else votingReady = false;
   }
-  return { ideas, myVotes, votingReady };
+  return { ideas, myVotes, votingReady, ownLoadFailed };
 }
 
 export async function toggleIdeaVote(ideaId: string): Promise<{ votes: number; voted: boolean }> {

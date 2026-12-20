@@ -23,6 +23,7 @@ import FollowButton from '../components/profile/FollowButton';
 import ModalPortal from '../components/ModalPortal';
 import { roundCoordinate } from '../lib/coordinates';
 import { userStorageKey } from '../lib/userStorage';
+import { PRODUCER_CATEGORIES } from '../lib/categoryTree';
 
 // ── Hungarian counties ─────────────────────────────────────────────────────────
 const HU_COUNTIES = [
@@ -283,10 +284,7 @@ function maxOrderQty(product: ProducerProduct, currentQty: number) {
   return Math.max(0, product.stock_quantity - currentQty);
 }
 
-const CAT_LABELS: Record<string, string> = {
-  vegetable: 'Zöldség', fruit: 'Gyümölcs', honey: 'Méz', egg: 'Tojás',
-  meat: 'Hús', dairy: 'Tejtermék', bio: 'Bio', homemade: 'Házi készítmény',
-};
+const CAT_LABELS: Record<string, string> = Object.fromEntries(PRODUCER_CATEGORIES.map((c) => [c.key, c.label]));
 const CAT_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   vegetable: Sprout, fruit: Apple, honey: Sun, egg: Egg,
   meat: Beef, dairy: MilkOff, bio: FlaskConical, homemade: UtensilsCrossed,

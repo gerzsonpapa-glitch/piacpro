@@ -97,7 +97,7 @@ export default function MessageAttachmentControls({
     onPendingCv(file);
   }
 
-  const btn = 'flex min-h-[36px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-[#7a1f2b]/30 bg-[#7a1f2b]/10 px-3 py-1.5 text-[13px] font-bold text-[#7a1f2b] disabled:opacity-50';
+  const btn = 'flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-[#7a1f2b]/30 bg-[#7a1f2b]/10 px-3 py-1.5 text-[13px] font-bold text-[#7a1f2b] disabled:opacity-50';
 
   return (
     <div className={compact ? 'mx-3 mb-2 space-y-2' : 'mb-2 space-y-2'}>
@@ -123,7 +123,7 @@ export default function MessageAttachmentControls({
         <p className="text-xs text-[#6b5f52]">A partnered fotóküldési kérését elutasítottad.</p>
       )}
 
-      <div className="flex flex-nowrap gap-1.5 overflow-x-auto overscroll-x-contain pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="flex flex-wrap gap-1.5 pb-0.5">
         {imageAllowed ? (
           <button type="button" disabled={sending} onClick={() => imageInputRef.current?.click()} className={btn}>
             <ImagePlus aria-hidden="true" className="h-4 w-4" /> Fotó csatolása

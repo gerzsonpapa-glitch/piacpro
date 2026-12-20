@@ -156,7 +156,7 @@ export default function AuctionDetailPage() {
   const prevLeadingRef = useRef<boolean | null>(null);
   const winnerToastRef = useRef<string | null>(null);
   const listingRef = useRef<Listing | null>(null);
-  const viewCountedRef = useRef(false);
+  const viewCountedRef = useRef(new Set<string>());
   listingRef.current = listing;
 
   const id = params.id;
@@ -205,11 +205,12 @@ export default function AuctionDetailPage() {
       // Lezárt aukciónál a kapcsolattartási adat nem kerül a felületre;
       // a nyertes–eladó üzenet a felületen belül marad (20261217210000).
       setListing(normalizeListingAuction(sanitizeListingContact(listingData, user?.id) as unknown as Listing));
-      if (listingData.status === 'active' && !viewCountedRef.current) {
-        viewCountedRef.current = true;
+      const viewKey = `${user?.id ?? 'anon'}:${listingData.id}`;
+      if (listingData.status === 'active' && !viewCountedRef.current.has(viewKey)) {
+        viewCountedRef.current.add(viewKey);
         // Nézőnként/naponta egyszer (listingViews.ts); saját aukciót a
         // szerver sem számol.
-        void countListingView(listingData.id);
+        void countListingView(listingData.id, user?.id ?? 'anon').then((views) => { if (typeof views === 'number') setListing((prev) => prev && prev.id === listingData.id ? { ...prev, views } : prev); });
       }
     }
     } catch {
@@ -390,6 +391,8 @@ export default function AuctionDetailPage() {
       : effectiveCount > 0
         ? effectivePrice + listing.auction.min_bid_increment
         : listing.auction.starting_price;
+    const maxAllowed = Math.min(listing.auction.starting_price * 100, 100_000_000);
+    if (amount > maxAllowed) { setBidError(`A legnagyobb megadható maximum ${formatPrice(maxAllowed)}.`); return; }
     if (amount < minRequired) {
       setBidError(auctionState?.is_leading
         ? 'A maximumod csak a jelenlegi maximumodnál magasabb lehet.'
@@ -600,9 +603,10 @@ export default function AuctionDetailPage() {
   const effectiveCurrentPrice = Math.max(auction.current_price, bids[0]?.amount ?? 0);
   const hasBids = effectiveBidCount > 0;
   const minNextBid = auctionState?.is_leading && auctionState.my_max !== null
-    ? auctionState.my_max + auction.min_bid_increment
+    ? auctionState.my_max + 1
     : hasBids ? effectiveCurrentPrice + auction.min_bid_increment : auction.starting_price;
 
+  const maxBid = Math.min(auction.starting_price * 100, 100_000_000);
   const quickBids = [
     { label: 'Minimum maximum', amount: minNextBid },
     { label: '+' + formatPrice(auction.min_bid_increment * 2), amount: minNextBid + auction.min_bid_increment * 2 },
@@ -998,6 +1002,7 @@ export default function AuctionDetailPage() {
                 <div className="grid grid-cols-2 gap-2">
                   {quickBids.map(({ label, amount }, i) => (
                     <button key={i} type="button"
+                      disabled={amount > maxBid}
                       onClick={() => setBidAmount(String(amount))}
                       className={`py-2.5 px-3 rounded-xl text-sm font-medium transition-all border ${
                         bidAmount === String(amount)
@@ -1023,6 +1028,7 @@ export default function AuctionDetailPage() {
                         onChange={(e) => setBidAmount(e.target.value)}
                         placeholder={String(minNextBid)}
                         min={minNextBid}
+                        max={maxBid}
                         step={1}
                         className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-600 focus:outline-none transition-all font-semibold pr-10"
                       />

@@ -1,6 +1,6 @@
 import { supabase } from './supabase';
 import { COMMUNITY_TYPES } from './community';
-import { CATEGORY_TREE } from './categoryTree';
+import { CATEGORY_TREE, producerCategoryLabel } from './categoryTree';
 import { JOB_CATEGORIES } from './utils';
 import { publicListingOrFilter } from './closedVisibility';
 import { applyPublicJobCriteria } from './publicCounts';
@@ -253,7 +253,7 @@ export async function fetchGlobalSearch(query: string, perGroup = 6): Promise<Gl
     items.push({
       id: `product-${str(row, 'id')}`, group: 'product',
       title: str(row, 'name'),
-      subtitle: [Number.isFinite(price) && price > 0 ? `${price.toLocaleString('hu-HU')} Ft${str(row, 'unit') ? ` / ${str(row, 'unit')}` : ''}` : '', str(row, 'category_tag')].filter(Boolean).join(' · '),
+      subtitle: [Number.isFinite(price) && price > 0 ? `${price.toLocaleString('hu-HU')} Ft${str(row, 'unit') ? ` / ${str(row, 'unit')}` : ''}` : '', producerCategoryLabel(str(row, 'category_tag'))].filter(Boolean).join(' · '),
       href: `/producers/${str(row, 'producer_id')}`,
     });
   }

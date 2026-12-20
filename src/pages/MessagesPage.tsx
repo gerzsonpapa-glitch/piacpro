@@ -496,6 +496,7 @@ export default function MessagesPage() {
   const [orderCheckDoneIds, setOrderCheckDoneIds] = useState<Set<string>>(new Set());
   const [blockStateConvId, setBlockStateConvId] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const messagesScrollRef = useRef<HTMLDivElement>(null);
   const activeConvRef = useRef<Conversation | null>(null);
   const conversationsRef = useRef<Conversation[]>([]);
   conversationsRef.current = conversations;
@@ -514,8 +515,13 @@ export default function MessagesPage() {
     return () => document.body.classList.remove('piac-chat-conversation-open');
   }, [activeConversation]);
 
-  const scrollToBottom = useCallback(() => {
-    setTimeout(() => messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 50);
+  const scrollToBottom = useCallback((force = false) => {
+    setTimeout(() => {
+      const el = messagesScrollRef.current;
+      if (!el) return;
+      const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 160;
+      if (force || nearBottom) el.scrollTo({ top: el.scrollHeight, behavior: force ? 'auto' : 'smooth' });
+    }, 50);
   }, []);
 
   const fetchConversations = useCallback(async () => {
@@ -816,7 +822,7 @@ export default function MessagesPage() {
     setConversations((prev) => prev.map((c) => c.id === conv.id ? { ...c, unread_count: 0 } : c));
     await fetchMessages(conv.id);
     await fetchMyReview(conv);
-    scrollToBottom();
+    scrollToBottom(true);
   }
 
   async function changeProducerOrderStatus(order: ProducerOrder, status: ProducerOrderStatus, chatText: string) {
@@ -914,7 +920,7 @@ export default function MessagesPage() {
       setNewMessage('');
       setPendingImage(null); setPendingImageUrl(''); setPendingCv(null);
       await supabase.from('conversations').update({ last_message_at: new Date().toISOString() }).eq('id', effectiveConversation.id);
-      scrollToBottom();
+      scrollToBottom(true);
       void fetchConversations();
     }
     } catch (err) {
@@ -1219,10 +1225,10 @@ export default function MessagesPage() {
               </div>
             </div>
 
-            <div className="flex flex-1 overflow-hidden">
+            <div className="flex min-h-0 flex-1 overflow-hidden">
               {/* Messages column */}
-              <div className="flex flex-col flex-1 overflow-hidden">
-                <div role="log" aria-live="polite" aria-label="Üzenetek" className="flex-1 overflow-y-auto overscroll-contain px-2.5 py-2 sm:p-4 space-y-2 sm:space-y-3">
+              <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+                <div ref={messagesScrollRef} role="log" aria-live="polite" aria-label="Üzenetek" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2.5 py-2 sm:p-4 space-y-2 sm:space-y-3">
                   {messagesLoading ? (
                     <p role="status" className="text-center text-[#6b5f52] text-sm py-8">Üzenetek betöltése…</p>
                   ) : messagesError ? (
@@ -1463,7 +1469,7 @@ export default function MessagesPage() {
                     {blockState.blockedByMe ? 'Blokkoltad ezt a felhasználót. Üzenetküldéshez oldd fel a blokkolást fent.' : 'Ennek a felhasználónak nem küldhetsz üzenetet.'}
                   </div>
                 )}
-                <form onSubmit={sendMessage} className="sticky bottom-0 z-10 bg-[#fffdf8] px-2.5 pt-2 sm:p-4 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] sm:pb-4 border-t border-[#e3d5bd] flex-shrink-0">
+                <form onSubmit={sendMessage} className="sticky bottom-0 z-10 max-h-[55dvh] overflow-y-auto bg-[#fffdf8] px-2.5 pt-2 sm:p-4 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] sm:pb-4 border-t border-[#e3d5bd] flex-shrink-0">
                   {otherUser && !(blockState.blockedByMe || blockState.blockedMe) && (
                     <MessageIntentBar
                       conversation={activeConversation}
@@ -1472,6 +1478,18 @@ export default function MessagesPage() {
                       onDraft={setNewMessage}
                       showToast={showToast}
                       refreshKey={messages.length}
+                      onStructuredChange={() => { void fetchMessages(activeConversation.id); scrollToBottom(true); }}
+                      onEnsureConversation={async () => {
+                        if (!isDraftConversationId(activeConversation.id)) return activeConversation;
+                        const target = draftTargetRef.current;
+                        if (!target) return null;
+                        const { id: realId } = await findOrCreateConversation(target);
+                        if (!realId) return null;
+                        const effective = { ...activeConversation, id: realId };
+                        draftTargetRef.current = null; draftOpenedRef.current = null;
+                        setActiveConversation(effective); navigate(`/chat/${realId}`, { replace: true });
+                        return effective;
+                      }}
                     />
                   )}
                   {otherUser && !(blockState.blockedByMe || blockState.blockedMe) && (
@@ -1489,9 +1507,9 @@ export default function MessagesPage() {
                     />
                   )}
                   <div className="flex gap-2">
-                    <input disabled={blockState.blockedByMe || blockState.blockedMe} type="text" value={newMessage} onChange={(e) => setNewMessage(e.target.value)}
+                    <textarea rows={1} disabled={blockState.blockedByMe || blockState.blockedMe} value={newMessage} onChange={(e) => setNewMessage(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && window.innerWidth >= 768) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }}
                       placeholder={listing?.listing_type === 'swap' ? 'Írd le, mire cserélnél…' : 'Írj üzenetet…'} aria-label="Üzenet szövege" maxLength={2000}
-                      className="min-w-0 flex-1 min-h-[44px] px-3.5 py-2.5 glass-input rounded-xl text-[#211d1a] placeholder-[#6b5f52] focus:outline-none text-base sm:text-sm transition-all" />
+                      className="min-w-0 flex-1 min-h-[44px] max-h-32 resize-none overflow-y-auto px-3.5 py-2.5 glass-input rounded-xl text-[#211d1a] placeholder-[#6b5f52] focus:outline-none text-base sm:text-sm transition-all" />
                     <button type="submit" aria-label="Üzenet küldése" disabled={sending || (!newMessage.trim() && !pendingImage && !pendingCv)}
                       className="flex min-h-[44px] min-w-[44px] flex-shrink-0 items-center justify-center px-3.5 py-2.5 bg-[#7a1f2b] text-white rounded-xl transition-all disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
                       <Send aria-hidden="true" className="w-5 h-5" />

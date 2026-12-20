@@ -96,20 +96,26 @@ export default function CreateAuctionPage() {
     const missing = missingListingRequirements({
       type: 'auction', price: startingPrice, imageCount: imageUrls.length, categoryId,
     });
-    if (reserveValue !== null && (!Number.isInteger(reserveValue) || reserveValue < priceValue || reserveValue > Math.min(priceValue * 100, 100_000_000))) {
-      showToast('error', 'Érvénytelen minimálár', 'A minimálár egész forintösszeg legyen, és nem lehet a kikiáltási ár alatt.');
+    if (title.trim().length < 3 || !Number.isInteger(priceValue) || priceValue < 1 || priceValue > 100_000_000 || missing.length > 0) {
+      showToast('error', 'Hiányzó vagy hibás adat', `Add meg a termék nevét (legalább 3 karakter)${missing.length ? `, és töltsd ki ezt: ${missing.join(', ')}` : ' és egy egész forintösszegű kikiáltási árat'}.`);
       return;
     }
-    if (!settlement.trim()) {
-      showToast('error', 'Hiányzó település', 'Add meg, melyik településen van a termék — így a licitálók látják, honnan kell átvenni vagy feladni.');
+    const maxBid = Math.min(priceValue * 100, 100_000_000);
+    if (reserveValue !== null && (!Number.isInteger(reserveValue) || reserveValue < priceValue || reserveValue > maxBid)) {
+      showToast('error', 'Érvénytelen minimálár', `A minimálár egész forintösszeg legyen ${priceValue.toLocaleString('hu-HU')} és ${maxBid.toLocaleString('hu-HU')} Ft között.`);
+      return;
+    }
+    if (priceValue + minIncrement > maxBid) {
+      showToast('error', 'Túl nagy licitlépés', 'Ehhez a kikiáltási árhoz kisebb licitlépést válassz, különben nem lehet túllicitálni.');
+      return;
+    }
+    const knownSettlement = findSettlement(settlement.trim());
+    if (!settlement.trim() || (!knownSettlement && (!location.trim() || !/^[\p{L}][\p{L} .'-]{1,79}$/u.test(settlement.trim())))) {
+      showToast('error', 'Hiányzó település vagy megye', 'Add meg a települést; ha nem szerepel a listában, a megyét is add meg.');
       return;
     }
     if (!selectedDelivery.length) {
       showToast('error', 'Hiányzó szállítási mód', 'Válaszd ki, hogyan juttatod el a terméket a nyertesnek: csak személyes átvétel, Posta, GLS, futár vagy csomagautomata.');
-      return;
-    }
-    if (title.trim().length < 3 || !Number.isInteger(priceValue) || priceValue > 100_000_000 || missing.length > 0) {
-      showToast('error', 'Hiányzó vagy hibás adat', `Add meg a termék nevét (legalább 3 karakter)${missing.length ? `, és töltsd ki ezt: ${missing.join(', ')}` : ' és egy egész forintösszegű kikiáltási árat'}.`);
       return;
     }
     setLoading(true);
@@ -128,15 +134,15 @@ export default function CreateAuctionPage() {
       price: priceValue,
       category_id: categoryId || null,
       condition,
-      location: location || findSettlement(settlement.trim())?.county || '',
-      settlement: settlement.trim(),
-      lat: findSettlement(settlement.trim())?.lat ?? null,
-      lng: findSettlement(settlement.trim())?.lng ?? null,
+      location: knownSettlement?.county || location.trim(),
+      settlement: knownSettlement?.name || settlement.trim(),
+      lat: knownSettlement?.lat ?? null,
+      lng: knownSettlement?.lng ?? null,
       delivery_options: selectedDelivery,
       images: imageUrls,
       listing_type: 'auction',
-      status: 'active',
-      moderation_status: 'active',
+      status: 'pending',
+      moderation_status: 'pending',
       currency: 'HUF',
     };
     let { data: listing, error: listingError } = await supabase
@@ -178,12 +184,15 @@ export default function CreateAuctionPage() {
 
     if (auctionError) {
       // Clean up orphan listing if auction creation failed
-      await supabase.from('listings').update({ status: 'deleted' }).eq('id', listing.id).eq('seller_id', user.id);
+      const { error: cleanupError } = await supabase.from('listings').update({ status: 'deleted' }).eq('id', listing.id).eq('seller_id', user.id);
+      if (cleanupError) showToast('error', 'Takarítás nem sikerült', 'A félkész aukciót admin felületen ellenőrizni kell.');
       const needsDbUpdate = reserveValue !== null || ![24, 48].includes(durationHours);
       showToast('error', 'Nem sikerült elindítani', needsDbUpdate
         ? 'A villámlicit és a minimálár az adatbázis-frissítés után lesz elérhető. Addig 24 vagy 48 órás, minimálár nélküli aukció indítható.'
         : 'Kérjük, próbáld újra pár perc múlva.');
     } else {
+      const { error: activateError } = await supabase.from('listings').update({ status: 'active', moderation_status: 'active' }).eq('id', listing.id).eq('seller_id', user.id);
+      if (activateError) { showToast('error', 'Aktiválás nem sikerült', 'Az aukció elkészült, de nem lett nyilvános. Próbáld újra vagy jelezd hibaként.'); setLoading(false); return; }
       navigate(`/auction/${listing.id}?share=1`);
     }
     } catch {

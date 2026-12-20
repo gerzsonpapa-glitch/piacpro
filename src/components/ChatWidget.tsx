@@ -48,6 +48,7 @@ export default function ChatWidget() {
   const [messagesLoading, setMessagesLoading] = useState(false);
   const [blocked, setBlocked] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const messagesScrollRef = useRef<HTMLDivElement>(null);
   const activeConvRef = useRef<Conversation | null>(null);
 
   activeConvRef.current = activeConv;
@@ -92,8 +93,13 @@ export default function ChatWidget() {
     [],
   );
 
-  const scrollToBottom = useCallback(() => {
-    setTimeout(() => messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 50);
+  const scrollToBottom = useCallback((force = false) => {
+    setTimeout(() => {
+      const el = messagesScrollRef.current;
+      if (!el) return;
+      const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 160;
+      if (force || nearBottom) el.scrollTo({ top: el.scrollHeight, behavior: force ? 'auto' : 'smooth' });
+    }, 50);
   }, []);
 
   useEffect(() => {
@@ -181,7 +187,6 @@ export default function ChatWidget() {
         table: 'messages',
       }, async (payload) => {
         const msg = payload.new as Message;
-        if (msg.sender_id === user.id) return;
 
         if (open && activeConvRef.current && msg.conversation_id === activeConvRef.current.id) {
           const { data: full } = await supabase
@@ -195,8 +200,7 @@ export default function ChatWidget() {
               return [...prev, full];
             });
             scrollToBottom();
-            await supabase.from('messages').update({ is_read: true, seen_at: new Date().toISOString() }).eq('id', msg.id);
-            await refreshUnread();
+            if (msg.sender_id !== user.id) { await supabase.from('messages').update({ is_read: true, seen_at: new Date().toISOString() }).eq('id', msg.id); await refreshUnread(); }
           }
         } else {
           // Adminnál mások üzenete is megérkezhet: csak saját
@@ -273,7 +277,7 @@ export default function ChatWidget() {
     if (!isConversationParticipant(conv, user?.id)) return;
     setActiveConv(conv);
     await fetchMessages(conv.id);
-    scrollToBottom();
+    scrollToBottom(true);
   }
 
   async function sendMessage(e: React.FormEvent) {
@@ -307,7 +311,7 @@ export default function ChatWidget() {
       setMessages((prev) => prev.some((m) => m.id === data.id) ? prev : [...prev, data]);
       setNewMsg(''); setPendingImage(null); setPendingImageUrl(''); setPendingCv(null);
       await supabase.from('conversations').update({ last_message_at: new Date().toISOString() }).eq('id', activeConv.id);
-      scrollToBottom();
+      scrollToBottom(true);
     }
     } catch (err) {
       if (uploadedImageUrl) await removeMessageImage(uploadedImageUrl);
@@ -488,7 +492,7 @@ export default function ChatWidget() {
                       <p className="text-xs text-zinc-300 truncate mt-0.5">{activeConv.listing.title}</p>
                     </div>
                   )}
-                  <div className="piac-chat-messages">
+                  <div ref={messagesScrollRef} className="piac-chat-messages">
                     {messagesLoading ? (
                       <p role="status" className="text-center text-zinc-500 text-xs py-8 px-4">Üzenetek betöltése…</p>
                     ) : messagesError ? (
@@ -547,6 +551,7 @@ export default function ChatWidget() {
                       onDraft={setNewMsg}
                       showToast={showToast}
                       refreshKey={messages.length}
+                      onStructuredChange={() => { void fetchMessages(activeConv.id); scrollToBottom(true); }}
                     />
                   )}
                   {otherUser && !blocked && (
@@ -565,10 +570,9 @@ export default function ChatWidget() {
                     />
                   )}
                   <form onSubmit={sendMessage} className="piac-chat-compose">
-                    <input disabled={blocked}
-                      type="text"
+                    <textarea rows={1} disabled={blocked}
                       value={newMsg}
-                      onChange={(e) => setNewMsg(e.target.value)}
+                      onChange={(e) => setNewMsg(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && window.innerWidth >= 768) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }}
                       placeholder={activeConv.listing?.listing_type === 'swap' ? 'Írd le, mire cserélnél…' : 'Írj üzenetet…'} aria-label="Üzenet szövege" maxLength={2000}
                       className="piac-chat-compose__input"
                     />

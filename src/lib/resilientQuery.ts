@@ -139,7 +139,7 @@ export const CORE_PROFILE_COLUMNS = 'id,username,full_name,avatar_url,location,v
 export const CORE_AUCTION_COLUMNS =
   'id,listing_id,seller_id,starting_price,current_price,ends_at,timer_started,ended_at,status,created_at,updated_at';
 export const CORE_JOB_COLUMNS =
-  'id,poster_id,title,company,description,category,type,location,salary_min,salary_max,salary_currency,remote,status,moderation_status,expires_at,created_at,updated_at';
+  'id,poster_id,title,company,description,category,type,location,salary_min,salary_max,salary_currency,remote,status,moderation_status,applications_count,successful_applicants_count,job_rating_avg,job_rating_count,expires_at,created_at,updated_at';
 export const CORE_PRODUCER_COLUMNS =
   'id,user_id,name,bio,avatar_url,location,lat,lng,created_at';
 // local_businesses: a létrehozó migrációban nincs settlement oszlop, ezért
@@ -158,7 +158,7 @@ export const MINIMAL_AUCTION_COLUMNS = 'id,listing_id,current_price';
 // különben tartalék módban „Ismeretlen állapot/időpont” és üres oszlopok
 // látszottak. Mind nyilvános, grantolt oszlop (lásd jobs grant migráció).
 export const MINIMAL_JOB_COLUMNS =
-  'id,poster_id,title,company,category,type,location,remote,salary_min,salary_max,salary_currency,status,moderation_status,expires_at,created_at,updated_at';
+  'id,poster_id,title,company,category,type,location,remote,salary_min,salary_max,salary_currency,status,moderation_status,applications_count,successful_applicants_count,job_rating_avg,job_rating_count,expires_at,created_at,updated_at';
 export const MINIMAL_PRODUCER_COLUMNS = 'id,name';
 export const MINIMAL_BUSINESS_COLUMNS = 'id,name,business_type,is_active,location';
 export const CORE_SEEKER_COLUMNS =

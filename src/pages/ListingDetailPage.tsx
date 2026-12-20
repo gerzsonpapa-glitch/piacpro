@@ -209,7 +209,7 @@ export default function ListingDetailPage() {
   const [showRatingModal, setShowRatingModal] = useState(false);
   const [alreadyRated, setAlreadyRated] = useState(false);
   const [showReport, setShowReport] = useState(false);
-  const viewCountedRef = useRef(false);
+  const viewCountedRef = useRef(new Set<string>());
   const [priceAlert, setPriceAlert] = useState<PriceAlert | null>(null);
   const [targetPriceInput, setTargetPriceInput] = useState('');
   const [priceAlertMessage, setPriceAlertMessage] = useState('');
@@ -353,9 +353,10 @@ export default function ListingDetailPage() {
       // párhuzamosan, háttérben töltődik, nem tartja vissza az oldalt.
       setLoading(false);
       markChecklistItem('browsedListings');
-      if (listingData.status === 'active' && listingData.seller_id !== user?.id && !viewCountedRef.current) {
-        viewCountedRef.current = true;
-        void countListingView(id);
+      const viewKey = `${user?.id ?? 'anon'}:${id}`;
+      if (listingData.status === 'active' && listingData.seller_id !== user?.id && !viewCountedRef.current.has(viewKey)) {
+        viewCountedRef.current.add(viewKey);
+        void countListingView(id, user?.id ?? 'anon').then((views) => { if (typeof views === 'number') setListing((prev) => prev && prev.id === id ? { ...prev, views } : prev); });
       }
       void Promise.allSettled([
         supabase.from('seller_badges').select(SELLER_BADGE_COLUMNS)

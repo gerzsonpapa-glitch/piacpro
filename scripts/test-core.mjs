@@ -29,8 +29,8 @@ function chain(table, op, payload) {
 }
 export const supabase = {
   from: (table) => ({
-    insert: async (payload) => { calls.push({ table, op: 'insert', payload }); return { error: null }; },
-    upsert: async (payload) => { calls.push({ table, op: 'upsert', payload }); return { error: null }; },
+    insert: async (payload) => { calls.push({ table, op: 'insert', payload }); return { data: 7, error: null }; },
+    upsert: async (payload) => { calls.push({ table, op: 'upsert', payload }); return { data: 7, error: null }; },
     update: (payload) => chain(table, 'update', payload),
     delete: () => chain(table, 'delete'),
   }),
@@ -938,7 +938,7 @@ check('describeListingPublishError: mezőpontos magyar üzenet hibakóddal', () 
   const client = { from: () => ({ insert: async (payload) => {
     seen.push({ ...payload });
     if ('lat' in payload) return { error: { code: 'PGRST204', message: "Could not find the 'lat' column of 'listings' in the schema cache" } };
-    return { error: null };
+    return { data: 7, error: null };
   } }) };
   const result = await listingPublish.publishListing(publishInput, client);
   check('publishListing: hiányzó lat oszlopnál oszlop nélkül sikerül', () => {
@@ -1048,13 +1048,13 @@ check('viewDayKey / shouldCountView: naponta egyszer, másnap újra', () => {
   const day1 = new Date(2026, 11, 17, 23, 59);
   const day2 = new Date(2026, 11, 18, 0, 1);
   assert.equal(listingViews.viewDayKey(day1), '2026-12-17');
-  assert.equal(listingViews.shouldCountView('listing-1', session, day1), true);
-  listingViews.markViewCounted('listing-1', session, day1);
-  assert.equal(listingViews.shouldCountView('listing-1', session, day1), false);
-  assert.equal(listingViews.shouldCountView('listing-2', session, day1), true);
-  assert.equal(listingViews.shouldCountView('listing-1', session, day2), true);
-  assert.equal(listingViews.shouldCountView('', session, day1), false);
-  assert.equal(listingViews.shouldCountView('listing-1', null, day1), true);
+  assert.equal(listingViews.shouldCountView('listing-1', 'user-a', session, day1), true);
+  listingViews.markViewCounted('listing-1', 'user-a', session, day1);
+  assert.equal(listingViews.shouldCountView('listing-1', 'user-a', session, day1), false);
+  assert.equal(listingViews.shouldCountView('listing-2', 'user-a', session, day1), true);
+  assert.equal(listingViews.shouldCountView('listing-1', 'user-a', session, day2), true);
+  assert.equal(listingViews.shouldCountView('', 'user-a', session, day1), false);
+  assert.equal(listingViews.shouldCountView('listing-1', 'user-b', session, day1), true);
 });
 check('viewer token: stabil, érvényes formátumú, sérült érték cserélődik', () => {
   const local = memoryStorage();
@@ -1072,14 +1072,14 @@ check('viewer token: stabil, érvényes formátumú, sérült érték cserélőd
 {
   // countListingView: tokenes RPC, session-dedupe, migráció előtti fallback.
   const calls = [];
-  const client = { rpc: async (fn, args) => { calls.push([fn, args]); return { error: null }; } };
+  const client = { rpc: async (fn, args) => { calls.push([fn, args]); return { data: 7, error: null }; } };
   const session = memoryStorage();
   const local = memoryStorage();
-  const first = await listingViews.countListingView('listing-9', client, session, local);
-  const second = await listingViews.countListingView('listing-9', client, session, local);
+  const first = await listingViews.countListingView('listing-9', 'user-a', client, session, local);
+  const second = await listingViews.countListingView('listing-9', 'user-a', client, session, local);
   check('countListingView: egyszer hív RPC-t tokennel, ismétlés dedupe-olva', () => {
-    assert.equal(first, true);
-    assert.equal(second, false);
+    assert.equal(first, 7);
+    assert.equal(second, null);
     assert.equal(calls.length, 1);
     assert.equal(calls[0][0], 'increment_listing_views');
     assert.equal(calls[0][1].p_listing_id, 'listing-9');
@@ -1092,7 +1092,7 @@ check('viewer token: stabil, érvényes formátumú, sérült érték cserélőd
       return { error: 'p_viewer_token' in args ? { message: 'unknown arg' } : null };
     },
   };
-  await listingViews.countListingView('listing-10', oldClient, memoryStorage(), memoryStorage());
+  await listingViews.countListingView('listing-10', 'anon', oldClient, memoryStorage(), memoryStorage());
   check('countListingView: migráció előtt token nélküli hívásra esik vissza', () => {
     assert.equal(fallbackCalls.length, 2);
     assert.deepEqual(fallbackCalls[1], { p_listing_id: 'listing-10' });
@@ -1376,7 +1376,7 @@ check('errorColumn: check-constraint és enum hibából is mezőt olvas', () => 
     if ('moderation_status' in payload) {
       return { error: { code: '23514', message: 'new row for relation "listings" violates check constraint "listings_moderation_status_check"' } };
     }
-    return { error: null };
+    return { data: 7, error: null };
   } }) };
   const result = await listingPublish.publishListing(publishInput, client);
   check('publishListing: moderation_status check hibánál mező nélkül sikerül, lényeg megmarad', () => {
@@ -1396,7 +1396,7 @@ check('errorColumn: check-constraint és enum hibából is mezőt olvas', () => 
     if (payload.condition === 'like-new') {
       return { error: { code: '22P02', message: 'invalid input value for enum listing_condition: "like-new"' } };
     }
-    return { error: null };
+    return { data: 7, error: null };
   } }) };
   const result = await listingPublish.publishListing({ ...publishInput, condition: 'like-new' }, client);
   check('publishListing: condition enum hibánál used értékkel sikerül', () => {

@@ -29,8 +29,9 @@ const SEEKER_BASE_COLUMNS =
 export function jobColumns(includeContact: boolean, withModeration = true): string {
   return [
     JOB_BASE_COLUMNS,
+    'applications_count,successful_applicants_count,job_rating_avg,job_rating_count',
     includeContact ? 'contact_email,contact_phone' : '',
-    withModeration ? 'cover_url,moderation_status,poster_trust_level,applications_count,successful_applicants_count,job_rating_avg,job_rating_count,shift,work_hours,suitable_for_student,suitable_for_retired' : '',
+    withModeration ? 'cover_url,moderation_status,poster_trust_level,shift,work_hours,suitable_for_student,suitable_for_retired' : '',
   ].filter(Boolean).join(',');
 }
 

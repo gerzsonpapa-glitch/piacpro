@@ -81,12 +81,13 @@ export function viewDayKey(now: Date = new Date()): string {
  */
 export function shouldCountView(
   listingId: string,
+  viewerKey = 'anon',
   storage: StorageLike | null = safeStorage('sessionStorage'),
   now: Date = new Date(),
 ): boolean {
   if (!listingId) return false;
   try {
-    return storage?.getItem(VIEWED_PREFIX + listingId) !== viewDayKey(now);
+    return storage?.getItem(`${VIEWED_PREFIX}${viewerKey}:${listingId}`) !== viewDayKey(now);
   } catch {
     return true;
   }
@@ -94,18 +95,19 @@ export function shouldCountView(
 
 export function markViewCounted(
   listingId: string,
+  viewerKey = 'anon',
   storage: StorageLike | null = safeStorage('sessionStorage'),
   now: Date = new Date(),
 ): void {
   try {
-    storage?.setItem(VIEWED_PREFIX + listingId, viewDayKey(now));
+    storage?.setItem(`${VIEWED_PREFIX}${viewerKey}:${listingId}`, viewDayKey(now));
   } catch {
     // Tárhely nélkül a szerver oldali dedupe még véd.
   }
 }
 
 type RpcClient = {
-  rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<{ error: unknown }>;
+  rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<{ data?: unknown; error: unknown }>;
 };
 
 /**
@@ -114,24 +116,27 @@ type RpcClient = {
  */
 export async function countListingView(
   listingId: string,
+  viewerKey = 'anon',
   client: RpcClient = supabase as unknown as RpcClient,
   session: StorageLike | null = safeStorage('sessionStorage'),
   local: StorageLike | null = safeStorage('localStorage'),
-): Promise<boolean> {
-  if (!shouldCountView(listingId, session)) return false;
-  markViewCounted(listingId, session);
+): Promise<number | null> {
+  if (!shouldCountView(listingId, viewerKey, session)) return null;
+  markViewCounted(listingId, viewerKey, session);
   try {
     const token = getOrCreateViewerToken(local);
-    const { error } = await client.rpc('increment_listing_views', {
+    const { data, error } = await client.rpc('increment_listing_views', {
       p_listing_id: listingId,
       p_viewer_token: token,
     });
     if (error) {
       // Migráció előtti állapot: a régi RPC nem ismeri a token paramétert.
-      await client.rpc('increment_listing_views', { p_listing_id: listingId });
+      const retry = await client.rpc('increment_listing_views', { p_listing_id: listingId });
+      return typeof retry.data === 'number' ? retry.data : null;
     }
+    return typeof data === 'number' ? data : null;
   } catch {
     // Tűz-és-felejtsd: a megtekintésszám tájékoztató jellegű.
   }
-  return true;
+  return null;
 }

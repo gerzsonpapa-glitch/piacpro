@@ -273,3 +273,52 @@ export function pickupProposalLabel(p: PickupProposal): string {
     default: return `Időpont-javaslat: ${when}, ${p.place}`;
   }
 }
+
+export function parseOfferAmount(value: string | undefined): number | null {
+  const cleaned = (value ?? '').replace(/[\s\u00a0]/g, '').replace(/ft$/i, '');
+  if (!/^\d+$/.test(cleaned)) return null;
+  const amount = Number(cleaned);
+  return Number.isSafeInteger(amount) && amount > 0 && amount <= 100_000_000 ? amount : null;
+}
+
+export function toLocalDateTimeInput(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+export interface PriceOffer {
+  id: string; conversation_id: string; proposer_id: string; amount_ft: number;
+  note: string | null; status: 'pending' | 'accepted' | 'declined' | 'countered' | 'superseded';
+  decided_by: string | null; decided_at: string | null; created_at: string;
+}
+export async function fetchPriceOffers(conversationId: string): Promise<PriceOffer[]> {
+  if (!/^[0-9a-f-]{36}$/i.test(conversationId)) return [];
+  const { data, error } = await supabase.from('message_price_offers')
+    .select('id,conversation_id,proposer_id,amount_ft,note,status,decided_by,decided_at,created_at')
+    .eq('conversation_id', conversationId).order('created_at', { ascending: false }).limit(5);
+  return error || !data ? [] : data as PriceOffer[];
+}
+export async function createPriceOffer(conversationId: string, amountFt: number, note?: string): Promise<{ error: string | null; unavailable?: boolean }> {
+  const { data, error } = await supabase.rpc('create_price_offer', { p_conversation_id: conversationId, p_amount_ft: amountFt, p_note: note?.trim() || null });
+  if (error) {
+    const unavailable = /could not find|schema cache|does not exist|PGRST202/i.test(`${error.code ?? ''} ${error.message ?? ''}`);
+    return { error: unavailable ? 'Az árajánlat még nem éles az adatbázisban, az üzenetet szövegként készítettem elő.' : 'Az árajánlat nem mentődött el. Próbáld újra.', unavailable };
+  }
+  const result = data as { success?: boolean; error?: string } | null;
+  return result?.success === false ? { error: result.error || 'Az árajánlat nem mentődött el.' } : { error: null };
+}
+export async function decidePriceOffer(offerId: string, accept: boolean): Promise<{ error: string | null }> {
+  const { data, error } = await supabase.rpc('decide_price_offer', { p_offer_id: offerId, p_accept: accept });
+  if (error) return { error: 'A válasz nem mentődött el. Próbáld újra.' };
+  const result = data as { success?: boolean; error?: string } | null;
+  return result?.success === false ? { error: result.error || 'A válasz nem mentődött el.' } : { error: null };
+}
+export function priceOfferLabel(offer: PriceOffer): string {
+  const amount = formatFt(offer.amount_ft);
+  return offer.status === 'accepted' ? `Árajánlat elfogadva: ${amount}`
+    : offer.status === 'declined' ? `Árajánlat elutasítva: ${amount}`
+    : offer.status === 'countered' ? `Ellenajánlat érkezett: ${amount}`
+    : offer.status === 'superseded' ? `Korábbi árajánlat: ${amount}` : `Árajánlat: ${amount}`;
+}

@@ -1,4 +1,5 @@
 -- Élő teszt javítás: vendég lezárult aukció + ötletfal láthatóság
+-- FONTOS: nincs public.ideas tábla; az ötletek a public.feedback táblában vannak (category='idea', type='idea').
 begin;
 alter table public.auctions enable row level security;
 drop policy if exists piacpro_auctions_select on public.auctions;
@@ -25,7 +26,15 @@ begin
     execute format('grant select (%s) on public.auctions to anon, authenticated', cols);
   end if;
 end $$;
+-- Ötlet-oszlopok biztosítása, ha régebbi DB-n még hiányoznának.
+alter table public.feedback add column if not exists category text;
+alter table public.feedback add column if not exists type text;
+alter table public.feedback add column if not exists votes integer not null default 0;
+alter table public.feedback add column if not exists merged_into_id uuid references public.feedback(id) on delete set null;
+alter table public.feedback enable row level security;
 drop policy if exists "feedback_read_ideas" on public.feedback;
+drop policy if exists piacpro_feedback_select on public.feedback;
+drop policy if exists feedback_admin_read on public.feedback;
 create policy "feedback_read_ideas" on public.feedback
   for select to anon, authenticated
   using (
@@ -33,6 +42,7 @@ create policy "feedback_read_ideas" on public.feedback
     or user_id = (select auth.uid())
     or (merged_into_id is null and category='idea' and type='idea' and status in ('planned','done'))
   );
+grant select (id, category, type, message, status, votes, created_at, user_id, merged_into_id) on public.feedback to anon, authenticated;
 notify pgrst, 'reload schema';
 commit;
 select

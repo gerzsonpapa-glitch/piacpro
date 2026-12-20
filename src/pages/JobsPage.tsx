@@ -608,10 +608,11 @@ function JobStatsBadges({ job }: { job: Job }) {
   );
 }
 
-function JobApplicationsPanel({ job }: { job: Job }) {
+function JobApplicationsPanel({ job, onStatsChange }: { job: Job; onStatsChange?: (count: number) => void }) {
   const { user } = useAuth();
   const { showToast } = useNotification();
   const [applications, setApplications] = useState<JobApplication[]>([]);
+  const [applicantCount, setApplicantCount] = useState(job.applications_count ?? 0);
   const [reviews, setReviews] = useState<JobReview[]>([]);
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState('');
@@ -621,7 +622,7 @@ function JobApplicationsPanel({ job }: { job: Job }) {
   const myReview = user ? reviews.find((r) => r.reviewer_id === user.id) : undefined;
 
   const load = useCallback(async () => {
-    const [appsRes, reviewsRes] = await Promise.allSettled([
+    const [appsRes, reviewsRes, countRes] = await Promise.allSettled([
       user
         ? supabase.from('job_applications')
             .select('id,job_id,applicant_id,employer_id,message,status,created_at,updated_at, applicant:profiles(id,username,full_name,avatar_url,verified)')
@@ -630,10 +631,12 @@ function JobApplicationsPanel({ job }: { job: Job }) {
       supabase.from('job_reviews')
         .select('id,job_id,reviewer_id,employer_id,rating,comment,created_at, reviewer:profiles(id,username,full_name,avatar_url)')
         .eq('job_id', job.id).order('created_at', { ascending: false }).limit(50),
+      user ? supabase.from('job_applications').select('id', { count: 'exact', head: true }).eq('job_id', job.id).neq('status', 'withdrawn') : Promise.resolve({ count: job.applications_count ?? 0, error: null }),
     ]);
     if (appsRes.status === 'fulfilled' && !appsRes.value.error) {
       setApplications((appsRes.value.data || []) as unknown as JobApplication[]);
     }
+    if (countRes.status === 'fulfilled' && !countRes.value.error && typeof countRes.value.count === 'number') { setApplicantCount(countRes.value.count); onStatsChange?.(countRes.value.count); }
     if (reviewsRes.status === 'fulfilled' && !reviewsRes.value.error) {
       const rows = (reviewsRes.value.data || []) as unknown as JobReview[];
       setReviews(rows);
@@ -695,11 +698,11 @@ function JobApplicationsPanel({ job }: { job: Job }) {
 
   return (
     <div className="border-t border-white/5 pt-5 space-y-4">
-      <JobStatsBadges job={job} />
+      <JobStatsBadges job={{ ...job, applications_count: applicantCount }} />
       {isOwn && (
         <div className="space-y-3">
           <h2 className="font-semibold text-zinc-200 text-sm flex items-center gap-2">
-            <Users className="w-4 h-4 text-[#7a1f2b]" />Jelentkezők ({applications.filter((a) => a.status !== 'withdrawn').length})
+            <Users className="w-4 h-4 text-[#7a1f2b]" />Jelentkezők ({applicantCount})
           </h2>
           <p className="text-xs text-zinc-500">Elfogadáskor a hirdetés nem tűnik el: több embert is felvehetsz. Csak akkor zárd le a „Lezárom” gombbal, ha betelt a pozíció.</p>
           {applications.length === 0 && <p className="text-sm text-zinc-500">Még nincs jelentkező.</p>}
@@ -2553,7 +2556,7 @@ export default function JobsPage() {
               )}
             </div>
           )}
-          <JobApplicationsPanel job={selectedJob} />
+          <JobApplicationsPanel job={selectedJob} onStatsChange={(count) => { setSelectedJob((prev) => prev && prev.id === selectedJob.id ? { ...prev, applications_count: count } : prev); setJobs((prev) => prev.map((j) => j.id === selectedJob.id ? { ...j, applications_count: count } : j)); setOwnJobs((prev) => prev.map((j) => j.id === selectedJob.id ? { ...j, applications_count: count } : j)); }} />
           {(selectedJob.contact_email || selectedJob.contact_phone) && (
             <div className="border-t border-white/5 pt-5 space-y-3">
               <h2 className="font-semibold text-zinc-200 text-sm">Kapcsolat</h2>

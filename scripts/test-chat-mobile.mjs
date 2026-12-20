@@ -62,14 +62,14 @@ check('üzenetműveletek koppintós menüben, nem mindig látszanak', () => {
   assert.ok(page.indexOf('Visszavonás', menuAt) > menuAt);
 });
 
-check('szándék chipek egy sorban, kompaktak', () => {
-  assert.ok(intent.includes('flex flex-nowrap gap-1.5 overflow-x-auto'));
-  assert.ok(intent.includes('min-h-[36px]'));
-  assert.ok(!intent.includes("chip = 'flex min-h-[44px]"), 'régi nagy chip megszűnt');
+check('szándék chipek tördelnek, 44px érintési cél', () => {
+  assert.ok(intent.includes('flex flex-wrap gap-1.5'));
+  assert.ok(intent.includes('min-h-[44px]'));
+  assert.ok(intent.includes("chip = 'flex min-h-[44px]"));
 });
 
-check('csatolás chipek egy sorban, rövid felirattal, funkció megmarad', () => {
-  assert.ok(attach.includes('flex flex-nowrap gap-1.5 overflow-x-auto'));
+check('csatolás chipek tördelnek, rövid felirattal, funkció megmarad', () => {
+  assert.ok(attach.includes('flex flex-wrap gap-1.5'));
   assert.ok(attach.includes("'Fotót szeretnék küldeni'"));
   assert.ok(!attach.includes('Fotót szeretnék küldeni (cserefelajánláshoz)'));
   assert.ok(attach.includes('requestImagePermission'), 'képengedély-kérés funkció megmarad');
@@ -77,7 +77,7 @@ check('csatolás chipek egy sorban, rövid felirattal, funkció megmarad', () =>
 });
 
 check('composer ragadós, billentyűzetbiztos, 16px input', () => {
-  assert.ok(page.includes('sticky bottom-0 z-10 bg-[#fffdf8]'));
+  assert.ok(page.includes('sticky bottom-0 z-10 max-h-[55dvh] overflow-y-auto bg-[#fffdf8]'));
   assert.ok(page.includes('text-base sm:text-sm'), 'iOS zoom ellen 16px mobilon');
   assert.ok(page.includes('env(safe-area-inset-bottom'), 'safe-area padding megmarad');
 });

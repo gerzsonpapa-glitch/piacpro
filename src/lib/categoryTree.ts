@@ -141,3 +141,8 @@ export const PRODUCER_CATEGORIES = [
   { key: 'mushroom', label: 'Gomba' },
   { key: 'other', label: 'Egyéb termelői' },
 ] as const;
+
+export function producerCategoryLabel(tag: string | null | undefined): string {
+  if (!tag) return '';
+  return PRODUCER_CATEGORIES.find((c) => c.key === tag)?.label ?? tag;
+}

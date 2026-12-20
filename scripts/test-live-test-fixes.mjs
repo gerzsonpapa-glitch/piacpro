@@ -8,4 +8,8 @@ ok(read('src/pages/AdminPage.tsx').includes('businesses: publicBusinesses'),'bus
 ok(read('src/pages/ProfilePage.tsx').includes('setFavoritesError(Boolean(favRes.error))'),'profile fav error separate');
 ok(read('src/contexts/AuthContext.tsx').includes('5 * 60 * 1000'),'proactive refresh');
 ok(read('supabase/migrations/20261220090000_live_test_guest_auction_idea.sql').includes('piacpro_auctions_select'),'auction policy');
+const mig=read('supabase/migrations/20261220090000_live_test_guest_auction_idea.sql');
+ok(!/public\.ideas\b/.test(mig.replace(/--[^\n]*/g,'')),'no public.ideas table reference');
+ok(mig.includes('create policy "feedback_read_ideas" on public.feedback'),'idea policy on feedback table');
+ok(mig.includes("category='idea' and type='idea'"),'idea rows filtered in feedback');
 console.log(`test-live-test-fixes: ${pass} PASS`);

@@ -12,8 +12,8 @@ const create = read('src/pages/CreateAuctionPage.tsx');
 ok(create.includes('Település (kötelező)'), 'settlement required label');
 ok(create.includes('Hogyan juttatod el a nyertesnek? (kötelező'), 'delivery required label');
 ok(create.includes('!settlement.trim()') && create.includes('!selectedDelivery.length'), 'submit gated');
-ok(create.includes('settlement: settlement.trim()') && create.includes('delivery_options: selectedDelivery'), 'payload fields');
-ok(create.includes('lat: findSettlement') && create.includes('lng: findSettlement'), 'coords for distance');
+ok(create.includes('settlement: knownSettlement?.name') && create.includes('delivery_options: selectedDelivery'), 'payload fields');
+ok(create.includes('lat: knownSettlement?.lat') && create.includes('lng: knownSettlement?.lng'), 'coords for distance');
 
 const list = read('src/pages/AuctionsPage.tsx');
 ok(list.includes('listing.settlement || listing.location'), 'card settlement');

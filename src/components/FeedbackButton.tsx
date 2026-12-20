@@ -77,6 +77,7 @@ export default function FeedbackButton() {
       }
       return;
     }
+    window.dispatchEvent(new CustomEvent('piacpro:feedback-submitted', { detail: { type } }));
     setStatus('sent');
     setCooldown(30);
     setMessage('');

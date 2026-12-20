@@ -39,7 +39,7 @@ export default function IdeaWallPage() {
       setMyVotes(result.myVotes);
       setVotingReady(result.votingReady);
       setComments(await loadIdeaComments());
-      setError('');
+      setError(result.ownLoadFailed ? 'Saját ötleteid betöltése nem sikerült, próbáld újra.' : '');
     } catch {
       setError('Az ötletek most nem tölthetők be. Próbáld újra később.');
     } finally {
@@ -47,8 +47,17 @@ export default function IdeaWallPage() {
     }
   }, [user?.id]);
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    const onSubmitted = (event: Event) => { if ((event as CustomEvent<{ type?: string }>).detail?.type === 'idea') void load(); };
+    window.addEventListener('piacpro:feedback-submitted', onSubmitted);
+    return () => window.removeEventListener('piacpro:feedback-submitted', onSubmitted);
+  }, [load]);
 
-  const sorted = useMemo(() => sortIdeas(ideas, sort), [ideas, sort]);
+  const sorted = useMemo(() => {
+    const ownPending = ideas.filter((idea) => user && idea.user_id === user.id && !['reviewed','reviewing','planned','done'].includes(idea.status));
+    const rest = ideas.filter((idea) => !ownPending.some((own) => own.id === idea.id));
+    return [...ownPending, ...sortIdeas(rest, sort)];
+  }, [ideas, sort, user]);
   const best = useMemo(() => monthlyBestIdea(ideas), [ideas]);
   const openIdeaForm = () => {
     window.dispatchEvent(new CustomEvent('piacpro:open-feedback', { detail: { type: 'idea' } }));
