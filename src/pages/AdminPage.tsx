@@ -601,17 +601,17 @@ export default function AdminPage() {
   async function loadStats() {
     // Állásszámláló mindenhol a nyilvános lista halmaza; függő/lezárt
     // admin sor nem növeli az „Aktív álláshirdetések” értéket.
-    const [auctionTotal, publicJobs, publicSeekers] = await Promise.all([
+    const [auctionTotal, publicJobs, publicSeekers, publicBusinesses, publicProducers] = await Promise.all([
       supabase.from('auctions').select('id', { count: 'exact', head: true }).neq('status', 'cancelled'),
-      countPublicJobs(), countPublicJobSeekers(),
+      countPublicJobs(), countPublicJobSeekers(), countPublicBusinesses(), countPublicProducers(),
     ]);
     const jobTotal = { count: publicJobs, error: publicJobs === null };
     const rpc = await supabase.rpc('admin_stats');
     if (!rpc.error && rpc.data) {
       const d = (Array.isArray(rpc.data) ? rpc.data[0] : rpc.data) as Record<string, number> | undefined;
       if (d) {
-        setStats({ users: d.users ?? 0, listings: d.listings ?? 0, auctions: auctionTotal.error ? (d.auctions ?? 0) : (auctionTotal.count ?? 0), jobs: jobTotal.error ? (d.jobs ?? 0) : (jobTotal.count ?? 0), seekers: publicSeekers ?? d.seekers ?? 0, reports: d.reports ?? 0, businesses: d.businesses ?? 0, producers: d.producers ?? 0 });
-        return Boolean(auctionTotal.error || jobTotal.error || publicSeekers === null);
+        setStats({ users: d.users ?? 0, listings: d.listings ?? 0, auctions: auctionTotal.error ? (d.auctions ?? 0) : (auctionTotal.count ?? 0), jobs: jobTotal.error ? (d.jobs ?? 0) : (jobTotal.count ?? 0), seekers: publicSeekers ?? d.seekers ?? 0, reports: d.reports ?? 0, businesses: publicBusinesses ?? d.businesses ?? 0, producers: publicProducers ?? d.producers ?? 0 });
+        return Boolean(auctionTotal.error || jobTotal.error || publicSeekers === null || publicBusinesses === null || publicProducers === null);
       }
     }
     const [u, l, a, j, sk, r, s, pr] = await Promise.all([
@@ -1730,7 +1730,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
           {(pendingJobs.length + pendingSeekers.length) > 0 && (
             <button aria-label={`Függő állás és munkakereső: ${pendingJobs.length + pendingSeekers.length}`} onClick={() => selectTab('moderation')}
               className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/15 transition-colors">
-              <Briefcase className="w-3.5 h-3.5" />{pendingJobs.length + pendingSeekers.length} állás ellenőrzésre vár
+              <Briefcase className="w-3.5 h-3.5" />{pendingJobs.length} állás + {pendingSeekers.length} munkakereső ellenőrzésre vár
             </button>
           )}
           {authFailuresToday > 0 && (

@@ -141,6 +141,7 @@ export default function ProfilePage() {
   const [priceAlerts, setPriceAlerts] = useState<PriceAlert[]>([]);
   const [savedSynced, setSavedSynced] = useState(false);
   const [listingsError, setListingsError] = useState(false);
+  const [favoritesError, setFavoritesError] = useState(false);
   const [relistingId, setRelistingId] = useState<string | null>(null);
   // Részleges saját profil (kontaktmezők nélkül töltött be): mentéskor
   // a nem ismert mezőket nem írjuk felül üres értékkel.
@@ -310,7 +311,7 @@ export default function ProfilePage() {
       setSavedSearches(savedRes.searches);
       setPriceAlerts(alertsRes.alerts);
       setSavedSynced(savedRes.synced && alertsRes.synced);
-      if (favRes.error) setListingsError(true);
+      setFavoritesError(Boolean(favRes.error));
       const favRowsMeta = ((favRes.data || []) as Array<{ listing_id: string | null; created_at: string }>)
         .filter((d): d is { listing_id: string; created_at: string } => Boolean(d.listing_id));
       setFavoriteDates(Object.fromEntries(
@@ -323,7 +324,7 @@ export default function ProfilePage() {
           .select(`${PUBLIC_LISTING_COLUMNS}, seller:profiles(${PUBLIC_PROFILE_COLUMNS})`)
           .in('id', favIds).neq('status', 'deleted'), empty);
         if (seq !== fetchSeqRef.current) return;
-        if (favListings.error) setListingsError(true);
+        if (favListings.error) setFavoritesError(true);
         const byId = new Map(((favListings.data || []) as unknown as Listing[]).map((l) => [l.id, l]));
         setFavorites(
           favIds
@@ -1470,9 +1471,12 @@ export default function ProfilePage() {
 
         {listingsError && (
           <div role="alert" className="mb-4 rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-4 text-sm text-[#7a1f2b]">
-            A hirdetések vagy kedvencek betöltése nem sikerült.{' '}
+            A hirdetések betöltése nem sikerült.{' '}
             <button type="button" onClick={() => { setLoading(true); fetchAll(); }} className="inline-flex min-h-[44px] items-center px-2 font-bold underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">Újrapróbálom</button>
           </div>
+        )}
+        {favoritesError && isOwnProfile && listingTab === 'favorites' && (
+          <div role="alert" className="mb-4 rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-4 text-sm text-[#7a1f2b]">A kedvencek betöltése nem sikerült. <button type="button" onClick={() => { setLoading(true); fetchAll(); }} className="inline-flex min-h-[44px] items-center px-2 font-bold underline">Újrapróbálom</button></div>
         )}
         {listingTab === 'drafts' && (
           <p className="mb-4 rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-4 text-sm text-[#6b5f52]">

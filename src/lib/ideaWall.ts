@@ -25,8 +25,8 @@ export const IDEA_STATUS_LABEL: Record<string, string> = {
   rejected: 'Elutasítva',
 };
 
-// Csak jóváhagyott ötlet nyilvános; elutasított/új csak a beküldőnek látszik.
-export const PUBLIC_IDEA_STATUSES = ['reviewed', 'reviewing', 'planned', 'done'];
+// Csak tervezett/megvalósult ötlet nyilvános; vizsgálat alatt álló, új és elutasított csak a beküldőnek látszik.
+export const PUBLIC_IDEA_STATUSES = ['planned', 'done'];
 
 export function sortIdeas(ideas: Idea[], sort: IdeaSort): Idea[] {
   return [...ideas].sort((a, b) => sort === 'votes'

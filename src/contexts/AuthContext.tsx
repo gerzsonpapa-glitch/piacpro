@@ -277,7 +277,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!session?.expires_at) return;
     let cancelled = false;
     const check = async () => {
-      if (cancelled || !isSessionExpired(session)) return;
+      if (cancelled || (session.expires_at ?? 0) * 1000 - Date.now() > 5 * 60 * 1000) return;
       const { data } = await supabase.auth.getSession().catch(() => ({ data: { session: null } }));
       if (cancelled) return;
       if (data.session && !isSessionExpired(data.session)) {
@@ -285,7 +285,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(data.session.user);
         return;
       }
-      if (!data.session || isSessionExpired(data.session)) {
+      if (!data.session || (data.session.expires_at ?? 0) * 1000 - Date.now() <= 5 * 60 * 1000) {
         // Az onAuthStateChange/applySession kezeli a frissítést és a
         // figyelmeztetést; itt csak kiváltjuk az ellenőrzést.
         const { data: refreshed, error } = await supabase.auth.refreshSession().catch(
@@ -311,7 +311,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       }
     };
-    const ms = Math.min(Math.max(session.expires_at * 1000 - Date.now() + 1000, 0), 2_147_000_000);
+    const ms = Math.min(Math.max(session.expires_at * 1000 - Date.now() - 5 * 60 * 1000, 0), 2_147_000_000);
     const timer = setTimeout(() => void check(), ms);
     const onVisible = () => { if (!document.hidden) void check(); };
     window.addEventListener('focus', onVisible);

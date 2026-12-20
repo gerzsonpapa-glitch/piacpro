@@ -62,7 +62,7 @@ check(!/feedback_read_ideas[\s\S]{0,400}'rejected'/.test(sql),
   'elutasított ötlet nem nyilvános RLS-ben');
 check(sql.includes("new.category := 'question'"), 'ismeretlen kategória nem lesz ötlet');
 const ideaWall = read('src/lib/ideaWall.ts');
-check(ideaWall.includes("PUBLIC_IDEA_STATUSES = ['reviewed', 'reviewing', 'planned', 'done']"),
+check(ideaWall.includes("PUBLIC_IDEA_STATUSES = ['planned', 'done']"),
   'frontend szűrő: elutasított nem nyilvános');
 const ideaPage = read('src/pages/IdeaWallPage.tsx');
 check(ideaPage.includes('error && ideas.length === 0') && ideaPage.includes('error && ideas.length > 0'),

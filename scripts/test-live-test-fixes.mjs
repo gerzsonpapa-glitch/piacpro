@@ -1,0 +1,11 @@
+import fs from 'node:fs';
+const read=(p)=>fs.readFileSync(p,'utf8');
+let pass=0; const ok=(c,m)=>{if(!c) throw new Error(m); pass++;};
+ok(read('src/lib/publicColumns.ts').includes('status,moderation_status,expires_at'),'home job columns');
+ok(read('src/lib/ideaWall.ts').includes("PUBLIC_IDEA_STATUSES = ['planned', 'done']"),'idea public');
+ok(read('src/pages/AdminPage.tsx').includes('állás + {pendingSeekers.length} munkakereső'),'admin label');
+ok(read('src/pages/AdminPage.tsx').includes('businesses: publicBusinesses'),'business count');
+ok(read('src/pages/ProfilePage.tsx').includes('setFavoritesError(Boolean(favRes.error))'),'profile fav error separate');
+ok(read('src/contexts/AuthContext.tsx').includes('5 * 60 * 1000'),'proactive refresh');
+ok(read('supabase/migrations/20261220090000_live_test_guest_auction_idea.sql').includes('piacpro_auctions_select'),'auction policy');
+console.log(`test-live-test-fixes: ${pass} PASS`);

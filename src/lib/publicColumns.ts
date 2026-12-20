@@ -16,7 +16,7 @@
 export const CATEGORY_COLUMNS = 'id,name,slug,icon,description,sort_order,parent_id';
 
 export const HOME_JOB_COLUMNS =
-  'id,title,company,location,remote,salary_min,salary_max,salary_currency,created_at';
+  'id,title,company,location,remote,salary_min,salary_max,salary_currency,status,moderation_status,expires_at,created_at';
 
 export const HOME_PRODUCER_COLUMNS = 'id,name,location,bio,is_verified,avg_rating,review_count,is_active';
 
