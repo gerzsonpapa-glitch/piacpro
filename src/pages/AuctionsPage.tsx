@@ -523,7 +523,7 @@ export default function AuctionsPage() {
       setFeatured((rows as (Record<string, unknown> & { listing: Listing })[]).map(toListing)
         .filter((l) => !l.auction?.status || isActiveAuction(l.auction)));
     } else setFeatured([]);
-  }, []);
+  }, [user?.id]);
 
   const refresh = useCallback(() => {
     // Háttérfrissítés: a már kibontott lista nem csukódik össze.

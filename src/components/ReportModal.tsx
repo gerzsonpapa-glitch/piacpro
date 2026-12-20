@@ -63,7 +63,7 @@ export default function ReportModal({ listingId, userId, initialDescription, onC
         ? 'Ezt már bejelentetted korábban.'
         : /rate|too many|spam/i.test(err.message || '')
           ? 'Túl sok bejelentés rövid idő alatt. Várj egy kicsit, majd próbáld újra.'
-          : /[áéíóöőüű]/i.test(err.message || '') ? err.message! : 'Hiba a bejelentés küldésekor. Kérjük, próbáld újra.');
+          : /[áéíóöőüű]/i.test(err.message || '') ? err.message! : 'Hiba a bejelentés küldésekor. Kérjük, próbáld újra.'); console.error('[submit_report]', err);
     } else {
       setSuccess(true);
       setTimeout(onClose, 2000);

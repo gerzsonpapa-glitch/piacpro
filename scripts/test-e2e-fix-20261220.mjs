@@ -32,10 +32,10 @@ check('4 értékelés hiba toast, gomb csillag nélkül tiltott, számláló gua
   assert.ok(sql.includes('piacpro.system_counters'));
   assert.ok(sql.includes("- 'rank_level' - 'rank_title'"));
 });
-check('5 eladó név backfill és minimal join, strip keret fokozatonként', () => {
+check('5 eladó név backfill, minimal join nélkül, strip keret fokozatonként', () => {
   assert.ok(read('src/pages/ListingDetailPage.tsx').includes('listingData.seller = seller'));
   const rq = read('src/lib/resilientQuery.ts');
-  assert.ok(rq.includes('seller:profiles(id,username,full_name,avatar_url,location,verified)'));
+  assert.ok(rq.includes('MINIMAL_LISTING_DETAIL_COLUMNS')); assert.ok(!rq.split('MINIMAL_LISTING_DETAIL_COLUMNS')[1].split(';')[0].includes('seller:profiles')); assert.ok(rq.includes('stripJoins(minimal)'));
   assert.ok((rq.match(/strips = 0;/g) || []).length >= 2);
 });
 check('6 Eladott számláló RPC termelői rendeléssel', () => {

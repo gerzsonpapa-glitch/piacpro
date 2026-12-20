@@ -232,7 +232,7 @@ export async function createPickupProposal(options: {
       p_note: options.note?.trim() || null,
     });
     if (error) {
-      const unavailable = /could not find|schema cache|does not exist|PGRST202/i.test(`${error.code ?? ''} ${error.message ?? ''}`);
+      const unavailable = error.code === 'PGRST202'; if (!unavailable) console.error('[messageIntents]', error.code, error.message, (error as {details?:string}).details, (error as {hint?:string}).hint);
       return {
         error: unavailable
           ? 'Az időpont-javaslat még nem éles az adatbázisban, az üzenetet szövegként készítettem elő.'
@@ -308,7 +308,7 @@ export async function createPriceOffer(conversationId: string, amountFt: number,
     // Pontos backend kód a konzolba: PGRST202 = PostgREST schema cache /
     // függvény-aláírás eltérés, nem találgatásból mondjuk „nem éles”-nek.
     console.error('[price-offer]', error.code, error.message, error.details, error.hint);
-    const unavailable = /could not find|schema cache|does not exist|PGRST202/i.test(`${error.code ?? ''} ${error.message ?? ''}`);
+    const unavailable = error.code === 'PGRST202'; if (!unavailable) console.error('[messageIntents]', error.code, error.message, (error as {details?:string}).details, (error as {hint?:string}).hint);
     return { error: unavailable ? 'Az árajánlat még nem éles az adatbázisban, az üzenetet szövegként készítettem elő.' : 'Az árajánlat nem mentődött el. Próbáld újra.', unavailable };
   }
   const result = data as { success?: boolean; error?: string } | null;
