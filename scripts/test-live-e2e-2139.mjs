@@ -20,7 +20,7 @@ ok(r('src/pages/IdeaWallPage.tsx').includes('updateOwnIdea'),'idea edit');
 ok(r('src/lib/meaningfulText.ts').includes('dsadas'),'meaningful');
 ok(r('src/components/world/SystemIdentityMenu.tsx').includes('Értesítések'),'notification menu');
 ok(r('src/pages/MessagesPage.tsx').includes('accept_producer_order'),'producer atomic');
-ok(r('src/pages/AdminPage.tsx').includes('Admin dashboard = admin listák halmaza'),'admin stats totals');
+ok(r('src/pages/AdminPage.tsx').includes('Állásszámláló mindenhol a nyilvános lista halmaza'),'admin stats totals');
 ok(r('src/pages/AdminPage.tsx').includes('u.contact_email, u.phone'),'admin user search fields');
 ok(r('src/pages/AdminPage.tsx').includes('normalizeSearch'),'admin accent search');
 ok(r('src/pages/AdminPage.tsx').includes('auctionPendingRes'),'moderation pending auction');
@@ -40,4 +40,9 @@ ok(r('supabase/migrations/20261219420000_admin_users_email_jobs_cv.sql').include
 ok(r('src/pages/JobsPage.tsx').includes('expires_at.is.null'),'jobs null expiry count');
 ok(r('src/pages/JobsPage.tsx').includes('Önéletrajz csatolása (opcionális'),'apply cv field');
 ok(r('src/pages/JobsPage.tsx').includes('uploadCv(conversationId'),'apply cv upload');
+ok(r('src/lib/publicCounts.ts').includes('countPublicJobSeekers'),'canonical seeker count');
+ok((r('src/lib/publicCounts.ts').match(/expires_at\.is\.null/g)||[]).length>=2,'null expiry public counts');
+ok(r('src/pages/JobsPage.tsx').includes('countPublicJobs()'),'jobs header canonical');
+ok(r('src/pages/AdminPage.tsx').includes('countPublicJobs()'),'admin jobs canonical');
+ok(r('src/lib/listingVisibility.ts').includes('nyertes és az eladó üzenhet'),'auction winner banner');
 console.log(`test-live-e2e-2139: ${n} PASS`);

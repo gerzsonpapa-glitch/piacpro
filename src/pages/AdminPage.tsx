@@ -31,7 +31,7 @@ import { SITE_ERROR_REASON_LABELS, SITE_ERROR_SOURCE_LABELS, type SiteErrorReaso
 import { AUDIT_ACTION_LABELS, deltaLabel, growthSeries, todayYesterdayBounds, toggleSelection } from '../lib/adminOverview';
 import { describeProducerAdminError, producerDeleteSummary, producerImagePaths, type ProducerDeleteResult } from '../lib/producerAdmin';
 import { isBugFeedback, isPendingAdminFeedback } from '../lib/adminFeedback';
-import { countPublicBusinesses, countPublicProducers } from '../lib/publicCounts';
+import { countPublicBusinesses, countPublicJobSeekers, countPublicJobs, countPublicProducers } from '../lib/publicCounts';
 import ModalPortal from '../components/ModalPortal';
 
 type Tab = 'stats' | 'auditlog' | 'authfailures' | 'siteerrors' | 'users' | 'listings' | 'auctions' | 'jobs' | 'seekers' | 'reports' | 'scam' | 'producers' | 'businesses' | 'moderation' | 'bugreports' | 'feedback' | 'developer';
@@ -599,18 +599,19 @@ export default function AdminPage() {
   }
 
   async function loadStats() {
-    // Admin dashboard = admin listák halmaza (függő aukció/állás is számít),
-    // nem a nyilvános számláló. Így dashboard és fülek nem mondanak ellent.
-    const [auctionTotal, jobTotal] = await Promise.all([
+    // Állásszámláló mindenhol a nyilvános lista halmaza; függő/lezárt
+    // admin sor nem növeli az „Aktív álláshirdetések” értéket.
+    const [auctionTotal, publicJobs, publicSeekers] = await Promise.all([
       supabase.from('auctions').select('id', { count: 'exact', head: true }).neq('status', 'cancelled'),
-      supabase.from('jobs').select('id', { count: 'exact', head: true }).neq('status', 'deleted'),
+      countPublicJobs(), countPublicJobSeekers(),
     ]);
+    const jobTotal = { count: publicJobs, error: publicJobs === null };
     const rpc = await supabase.rpc('admin_stats');
     if (!rpc.error && rpc.data) {
       const d = (Array.isArray(rpc.data) ? rpc.data[0] : rpc.data) as Record<string, number> | undefined;
       if (d) {
-        setStats({ users: d.users ?? 0, listings: d.listings ?? 0, auctions: auctionTotal.error ? (d.auctions ?? 0) : (auctionTotal.count ?? 0), jobs: jobTotal.error ? (d.jobs ?? 0) : (jobTotal.count ?? 0), seekers: d.seekers ?? 0, reports: d.reports ?? 0, businesses: d.businesses ?? 0, producers: d.producers ?? 0 });
-        return Boolean(auctionTotal.error || jobTotal.error);
+        setStats({ users: d.users ?? 0, listings: d.listings ?? 0, auctions: auctionTotal.error ? (d.auctions ?? 0) : (auctionTotal.count ?? 0), jobs: jobTotal.error ? (d.jobs ?? 0) : (jobTotal.count ?? 0), seekers: publicSeekers ?? d.seekers ?? 0, reports: d.reports ?? 0, businesses: d.businesses ?? 0, producers: d.producers ?? 0 });
+        return Boolean(auctionTotal.error || jobTotal.error || publicSeekers === null);
       }
     }
     const [u, l, a, j, sk, r, s, pr] = await Promise.all([
@@ -618,7 +619,7 @@ export default function AdminPage() {
       supabase.from('listings').select('id', { count: 'exact', head: true }).neq('status', 'deleted'),
       Promise.resolve(auctionTotal.error ? null : auctionTotal.count ?? 0),
       Promise.resolve(jobTotal.error ? null : jobTotal.count ?? 0),
-      supabase.from('job_seeker_ads').select('id', { count: 'exact', head: true }).neq('status', 'deleted'),
+      Promise.resolve({ count: publicSeekers, error: publicSeekers === null }),
       supabase.from('reports').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
       countPublicBusinesses(),
       countPublicProducers(),

@@ -11,7 +11,7 @@ ok(detail.includes("loadError ? 'A hirdetés betöltése nem sikerült.' : '404 
 const jobs=read('src/pages/JobsPage.tsx');
 ok(jobs.includes('MINIMAL_SEEKER_COLUMNS'),'álláskereső lista minimális fokozat');
 ok((jobs.match(/runResilient\(/g)||[]).length>=4,'állás lista+részletek resilient');
-ok(jobs.includes('Számlálóhiba nem mutathat hamis 0-t'),'számláló fallback');
+ok(jobs.includes('countPublicJobs()')&&jobs.includes('countPublicJobSeekers()'),'számláló fallback');
 for (const f of ['FavoritesPage','EditListingPage','DonationsPage','ShopsPage','ShopDetailPage','DonationDetailPage','OfferDetailPage']) {
   ok(read(`src/pages/${f}.tsx`).includes('runResilient'),`${f} resilient`);
 }

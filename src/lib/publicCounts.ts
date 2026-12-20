@@ -19,7 +19,8 @@ export async function countPublicAuctions(nowIso = new Date().toISOString()): Pr
 export async function countPublicJobs(nowIso = new Date().toISOString()): Promise<number | null> {
   const { count, error } = await supabase.from('jobs')
     .select('id', { count: 'exact', head: true })
-    .eq('status', 'active').eq('moderation_status', 'active').gt('expires_at', nowIso);
+    .eq('status', 'active').eq('moderation_status', 'active')
+    .or(`expires_at.is.null,expires_at.gt.${nowIso}`);
   return error ? null : count ?? 0;
 }
 
@@ -34,5 +35,13 @@ export async function countPublicProducers(): Promise<number | null> {
   const { count, error } = await supabase.from('producers')
     .select('id', { count: 'exact', head: true })
     .eq('is_active', true);
+  return error ? null : count ?? 0;
+}
+
+export async function countPublicJobSeekers(nowIso = new Date().toISOString()): Promise<number | null> {
+  const { count, error } = await supabase.from('job_seeker_ads')
+    .select('id', { count: 'exact', head: true })
+    .eq('status', 'active').eq('moderation_status', 'active')
+    .or(`expires_at.is.null,expires_at.gt.${nowIso}`);
   return error ? null : count ?? 0;
 }

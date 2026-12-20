@@ -29,7 +29,7 @@ ok(sql.includes('as fix5_package'), 'SQL ellenőrző érték');
 // 3 számlálók
 const counts = read('src/lib/publicCounts.ts');
 for (const frag of ["timer_started.eq.false,timer_started.is.null,ends_at.is.null,and(timer_started.eq.true,ends_at.gt.", ".eq('listing.moderation_status', 'active')",
-  ".eq('moderation_status', 'active').gt('expires_at'", ".eq('is_active', true).eq('is_approved', true)",
+  "expires_at.is.null,expires_at.gt.", ".eq('is_active', true).eq('is_approved', true)",
   "from('producers')"]) ok(counts.includes(frag), `kanonikus számláló: ${frag}`);
 ok(!admin.includes('Math.max(prev.businesses'), 'admin stat felülírás megszűnt');
 ok(read('src/hooks/useLiveWorldStats.ts').includes('countPublicAuctions()'), 'élő stat kanonikus aukció');

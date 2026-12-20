@@ -30,12 +30,13 @@ export function isActiveListingStatus(status: ListingStatusLike): boolean {
 export function closedListingBanner(
   listingStatus: ListingStatusLike,
   auctionStatus?: ListingStatusLike,
+  canMessageWinner = false,
 ): string | null {
   if (listingStatus === 'sold' || auctionStatus === 'sold') {
-    return 'Ez a termék már elkelt. Üzenet, vásárlás és licit már nem lehetséges.';
+    return canMessageWinner ? 'Ez a termék már elkelt. Licit már nem lehetséges; a nyertes és az eladó üzenhet egymásnak.' : 'Ez a termék már elkelt. Üzenet, vásárlás és licit már nem lehetséges.';
   }
   if (listingStatus === 'ended' || auctionStatus === 'ended') {
-    return 'Ez a hirdetés lezárult. Üzenet, vásárlás és licit már nem lehetséges.';
+    return canMessageWinner ? 'Ez az aukció lezárult. Licit már nem lehetséges; a nyertes és az eladó üzenhet egymásnak.' : 'Ez a hirdetés lezárult. Üzenet, vásárlás és licit már nem lehetséges.';
   }
   if (auctionStatus === 'cancelled') {
     return 'Ez az aukció visszavonásra került. Licit már nem lehetséges.';

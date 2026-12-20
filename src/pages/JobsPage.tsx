@@ -31,6 +31,7 @@ import ShareButton from '../components/ShareButton';
 import { initialUrlParams, useUrlFilterSync } from '../lib/urlFilters';
 import { SEEKER_SKILL_OPTIONS, parseTagList, seekerAvailabilityLabel, seekerExpiryReminderDue, seekerFirstName, seekerSettlement, seekerSkillBadges } from '../lib/jobSeeker';
 import ModalPortal from '../components/ModalPortal';
+import { countPublicJobs, countPublicJobSeekers } from '../lib/publicCounts';
 
 const DEFAULT_JOB_CATEGORY = 'Egyéb';
 
@@ -1768,24 +1769,11 @@ export default function JobsPage() {
     setSeekersLoading(false); setLoadingMoreSeekers(false);
   }
 
-  // Fejléc/fül számlálók: szűrőtől független összes, head counttal.
+  // Fejléc/fül számlálók: kanonikus nyilvános lista-kritérium mindenhol.
   async function fetchCounts() {
-    const [jobsSettled, seekersSettled] = await Promise.allSettled([
-      runWithModeration((withModeration) => jobsBaseQuery(withModeration, 'id', true, true)),
-      runWithModeration((withModeration) => seekersBaseQuery(withModeration, 'id', true, true)),
-    ]);
-    let jobsRes = jobsSettled.status === 'fulfilled' ? jobsSettled.value : null;
-    let seekersRes = seekersSettled.status === 'fulfilled' ? seekersSettled.value : null;
-    // Számlálóhiba nem mutathat hamis 0-t: moderáció/lejárat szűrő nélkül
-    // is megpróbáljuk, csak státusz alapján.
-    if (!jobsRes || jobsRes.error) {
-      jobsRes = await supabase.from('jobs').select('id', { count: 'exact', head: true }).eq('status', 'active');
-    }
-    if (!seekersRes || seekersRes.error) {
-      seekersRes = await supabase.from('job_seeker_ads').select('id', { count: 'exact', head: true }).eq('status', 'active');
-    }
-    if (jobsRes && !jobsRes.error) setJobsAllTotal(jobsRes.count ?? 0);
-    if (seekersRes && !seekersRes.error) setSeekersAllTotal(seekersRes.count ?? 0);
+    const [jobs, seekers] = await Promise.all([countPublicJobs(), countPublicJobSeekers()]);
+    if (jobs !== null) setJobsAllTotal(jobs);
+    if (seekers !== null) setSeekersAllTotal(seekers);
   }
 
   async function fetchOwnAds() {

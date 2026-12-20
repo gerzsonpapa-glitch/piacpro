@@ -660,10 +660,10 @@ export default function AuctionDetailPage() {
 
       {/* Lezárt aukció: egyértelmű Elkelt/Lezárult állapot felül is,
           licit már nem adható le (a nyertes–eladó üzenet megmarad). */}
-      {closedListingBanner(listing.status, auction.status) && (
+      {closedListingBanner(listing.status, timerExpired && auction.status === 'active' ? 'ended' : auction.status, !!auctionState?.winner_id && (isOwner || auctionState.is_winner)) && (
         <div role="status" className="rounded-2xl px-5 py-3 flex items-center gap-3 border border-[#7a1f2b]/30 bg-[#7a1f2b]/10 text-[#7a1f2b]">
           <XCircle className="w-5 h-5 flex-shrink-0" />
-          <p className="text-sm font-medium">{closedListingBanner(listing.status, auction.status)}</p>
+          <p className="text-sm font-medium">{closedListingBanner(listing.status, timerExpired && auction.status === 'active' ? 'ended' : auction.status, !!auctionState?.winner_id && (isOwner || auctionState.is_winner))}</p>
         </div>
       )}
 
