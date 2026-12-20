@@ -396,6 +396,7 @@ export default function AuctionsPage() {
             let q = supabase.from('listings').select(s, { count: 'exact' })
               .eq('listing_type', 'auction');
             q = forTab === 'active' ? q.eq('status', 'active') : q.or(publicListingOrFilter()).in('status', ['sold', 'ended']);
+            q = user?.id ? q.or(`moderation_status.eq.active,seller_id.eq.${user.id}`) : q.eq('moderation_status', 'active');
             const searchFilter = ilikeOrFilter(['title', 'location', 'settlement', 'description'], term);
             if (searchFilter) q = q.or(searchFilter);
             if (placeFilter.trim()) {
@@ -440,7 +441,7 @@ export default function AuctionsPage() {
       const byId = new Map(((listingRows || []) as unknown as Listing[]).map((l) => [l.id, l]));
       rawRows = rawRows
         .map((r) => ({ ...r, listing: byId.get(r.listing_id as string) }))
-        .filter((r) => r.listing && r.listing.status !== 'deleted');
+        .filter((r) => r.listing && r.listing.status !== 'deleted' && (r.listing.moderation_status === 'active' || (!!user?.id && r.listing.seller_id === user.id)));
       if (term.trim()) {
         const t = term.trim().toLowerCase();
         rawRows = rawRows.filter((r) => `${r.listing?.title ?? ''} ${r.listing?.location ?? ''}`.toLowerCase().includes(t));

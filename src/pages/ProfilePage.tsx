@@ -1457,7 +1457,7 @@ export default function ProfilePage() {
               {isOwnProfile ? 'Hirdetéseim és kedvenceim' : 'Hirdetések'}
             </h2>
             <p className="mt-0.5 text-sm text-[#6b5f52]">
-              {activeListings.length} aktív · {auctionListings.length} aukció · {soldListings.length} eladott
+              {activeListings.length} aktív · {auctionListings.length} aukció · {soldCount ?? soldListings.length} eladott/teljesített
               {isOwnProfile ? ` · ${draftListings.length} piszkozat · ${favorites.length} kedvenc` : ''}
             </p>
           </div>
@@ -1465,7 +1465,7 @@ export default function ProfilePage() {
             {([
               { key: 'active',   label: 'Aktív',      count: activeListings.length },
               { key: 'auctions', label: 'Aukciók',    count: auctionListings.length },
-              { key: 'sold',     label: 'Eladott',    count: soldListings.length },
+              { key: 'sold',     label: 'Eladott',    count: soldCount ?? soldListings.length },
               ...(isOwnProfile ? [{ key: 'drafts' as const, label: 'Piszkozatok', count: draftListings.length }] : []),
               { key: 'all',      label: 'Mind',       count: listings.length },
               ...(isOwnProfile ? [{ key: 'favorites', label: 'Kedvencek', count: favorites.length }] : []),
