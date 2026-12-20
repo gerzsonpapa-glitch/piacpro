@@ -302,8 +302,10 @@ export default function ProfilePage() {
       timed(supabase.from('seller_badges').select('*').eq('seller_id', profileId).maybeSingle(), empty),
       timed(supabase.from('listing_ratings').select('*, rater:profiles(id, username, full_name, avatar_url)')
         .eq('rated_id', profileId).order('created_at', { ascending: false }).limit(20), empty),
-      timed(supabase.from('listing_reviews').select('*, reviewer:profiles(id, username, full_name, avatar_url), listing:listings(id, title)')
-        .eq('reviewed_id', profileId).order('created_at', { ascending: false }).limit(30), empty),
+      runResilient((select) => supabase.from('listing_reviews').select(select)
+        .eq('reviewed_id', profileId).order('created_at', { ascending: false }).limit(30),
+        '*, reviewer:profiles(id, username, full_name, avatar_url), listing:listings(id, title)',
+        '*', 'id, reviewer_id, reviewed_id, score, comment, created_at'),
     ]);
     if (seq !== fetchSeqRef.current) return;
     setListings(((listingsRes.data || []) as unknown as Listing[]));
