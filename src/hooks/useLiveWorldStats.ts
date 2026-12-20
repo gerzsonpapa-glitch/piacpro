@@ -68,15 +68,15 @@ export function useLiveWorldStatsPolling(pollMs = 5 * 60 * 1000, enabled = true)
         recentListings,
         recentJobs,
       ] = await Promise.all([
-        supabase.from('listings').select('id', { count: 'exact', head: true }).eq('status', 'active').in('listing_type', ['regular', ...COMMUNITY_TYPES.map((t) => t.type)]),
+        supabase.from('listings').select('id', { count: 'exact', head: true }).eq('status', 'active').eq('moderation_status', 'active').in('listing_type', ['regular', ...COMMUNITY_TYPES.map((t) => t.type)]),
         countPublicAuctions(),
         countPublicJobs(),
-        supabase.from('donations').select('id', { count: 'exact', head: true }).eq('status', 'active'),
+        supabase.from('donations').select('id', { count: 'exact', head: true }).eq('status', 'active').eq('moderation_status', 'active'),
         supabase.from('shops').select('id', { count: 'exact', head: true }).eq('is_active', true),
         supabase.from('producers').select('id', { count: 'exact', head: true }).eq('is_active', true),
-        supabase.from('listings').select('id', { count: 'exact', head: true }).eq('status', 'active').gte('created_at', today),
+        supabase.from('listings').select('id', { count: 'exact', head: true }).eq('status', 'active').eq('moderation_status', 'active').gte('created_at', today),
         applyPublicJobCriteria(supabase.from('jobs').select('id', { count: 'exact', head: true })).gte('created_at', today),
-        supabase.from('listings').select('id, title, created_at, listing_type').eq('status', 'active').order('created_at', { ascending: false }).limit(4),
+        supabase.from('listings').select('id, title, created_at, listing_type').eq('status', 'active').eq('moderation_status', 'active').order('created_at', { ascending: false }).limit(4),
         applyPublicJobCriteria(supabase.from('jobs').select('id, title, created_at')).order('created_at', { ascending: false }).limit(2),
       ]);
 
@@ -86,7 +86,7 @@ export function useLiveWorldStatsPolling(pollMs = 5 * 60 * 1000, enabled = true)
       const auctionsCount = auctionsRes;
       const jobsCount = jobsRes;
       if (listingsCount === null) {
-        const retry = await supabase.from('listings').select('id', { count: 'exact', head: true }).eq('status', 'active');
+        const retry = await supabase.from('listings').select('id', { count: 'exact', head: true }).eq('status', 'active').eq('moderation_status', 'active');
         if (!retry.error) listingsCount = retry.count;
       }
       // Aukció/állás számláló hibánál unavailable, nem tágított tartalék.

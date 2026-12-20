@@ -1518,7 +1518,7 @@ export default function ProfilePage() {
             <div className="mx-auto mb-3 flex justify-center"><PiacLogo variant="icon" alt="" className="h-16 w-16 rounded-2xl object-cover" /></div>
             <p className="text-[#6b5f52] text-sm">
               {listingTab === 'active'    ? 'Nincs aktív hirdetés' :
-               listingTab === 'sold'      ? 'Nincs eladott hirdetés' :
+               listingTab === 'sold'      ? ((soldCount ?? 0) > soldListings.length ? `${(soldCount ?? 0) - soldListings.length} teljesített termelői rendelés a Sikereim alatt látható, eladott hirdetés nincs.` : 'Nincs eladott hirdetés') :
                listingTab === 'auctions'  ? 'Nincs aukció' :
                listingTab === 'drafts'    ? 'Nincs piszkozat — a 24 óránál régebben elkelt/lezárt posztjaid itt maradnak meg' :
                listingTab === 'favorites' ? 'Még nincs kedvenc hirdetés' :
