@@ -28,7 +28,8 @@ create policy message_price_offers_select on public.message_price_offers
 revoke all on public.message_price_offers from public, anon, authenticated;
 grant select on public.message_price_offers to authenticated;
 
-create or replace function public.create_price_offer(
+drop function if exists public.create_price_offer(uuid, bigint, text);
+create function public.create_price_offer(
   p_conversation_id uuid, p_amount_ft bigint, p_note text
 ) returns jsonb language plpgsql security definer set search_path = public as $$
 declare conv record; offer_id uuid; amount_text text;
@@ -66,7 +67,9 @@ end $$;
 revoke all on function public.create_price_offer(uuid, bigint, text) from public, anon;
 grant execute on function public.create_price_offer(uuid, bigint, text) to authenticated;
 
-create or replace function public.decide_price_offer(
+drop function if exists public.decide_price_offer(uuid, boolean);
+drop function if exists public.respond_price_offer(uuid, boolean);
+create function public.decide_price_offer(
   p_offer_id uuid, p_accept boolean
 ) returns jsonb language plpgsql security definer set search_path = public as $$
 declare prop record; conv record; amount_text text;
