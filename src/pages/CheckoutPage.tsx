@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useNotification } from '../contexts/NotificationContext';
 import { findOrCreateConversation, sendConversationMessage } from '../lib/conversations';
+import { runResilient, CORE_LISTING_DETAIL_COLUMNS, MINIMAL_LISTING_DETAIL_COLUMNS, CORE_PROFILE_COLUMNS } from '../lib/resilientQuery';
 import Breadcrumb from '../components/navigation/Breadcrumb';
 import FlowInfoBar from '../components/navigation/FlowInfoBar';
 import Avatar from '../components/Avatar';
@@ -58,20 +59,44 @@ export default function CheckoutPage() {
   const [done, setDone] = useState(false);
   const [convId, setConvId] = useState<string | null>(null);
   const [unavailable, setUnavailable] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     if (authLoading) return;
     if (!user) { navigate(`/login?next=${encodeURIComponent(`/checkout/${id}`)}`); return; }
-    if (!id) { setUnavailable(true); return; }
-    supabase.from('listings').select(`${PUBLIC_LISTING_COLUMNS}, seller:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at)`).eq('id', id).maybeSingle()
-      .then(async ({ data, error }) => {
-        if (error || !data || data.status !== 'active') { setUnavailable(true); return; }
-        if (data.seller_id === user.id) { navigate(`/listing/${id}`); return; }
-        const { contact } = await fetchListingContact(supabase, data.id);
-        setListing(mergeListingContact(data, contact) as unknown as Listing);
-        setMessage(`Szia! Érdeklődöm a(z) "${data.title}" hirdetésed iránt. Megvan még?`);
-      }, () => setUnavailable(true));
-  }, [user, authLoading, id]);
+    if (!id || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) { setUnavailable(true); return; }
+    let cancelled = false;
+    setLoadError(false);
+    // Ugyanaz az ellenálló fokozat, mint a hirdetés-részletezőn: teljes ->
+    // core (egyszerű eladó-join) -> minimális (join nélkül). Korábban egyetlen
+    // teljes lekérdezés futott, így egyetlen hiányzó/nem grantolt oszlop
+    // (pl. eladó-profil mező) az egész oldalt „nem elérhető”-vé tette, pedig
+    // a hirdetés részletezője megnyílt. Lekérdezési hiba != nem létező
+    // hirdetés: hibánál újrapróbálás jár, nem „már nem elérhető”.
+    const sellerColumns = 'seller:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at)';
+    runResilient(
+      (select) => supabase.from('listings').select(select).eq('id', id).maybeSingle(),
+      `${PUBLIC_LISTING_COLUMNS}, ${sellerColumns}`,
+      `${CORE_LISTING_DETAIL_COLUMNS}, seller:profiles(${CORE_PROFILE_COLUMNS})`,
+      MINIMAL_LISTING_DETAIL_COLUMNS,
+    ).then(async ({ data, error }) => {
+      if (cancelled) return;
+      if (error) { setLoadError(true); return; }
+      const row = data as { id: string; seller_id: string; status: string; moderation_status?: string | null; title: string } | null;
+      // Függő moderációjú hirdetésre közvetlen /checkout URL-lel sem lehet
+      // átvételt egyeztetni (a részletező gombja is tiltja).
+      if (!row || row.status !== 'active' || (row.moderation_status != null && row.moderation_status !== 'active')) {
+        setUnavailable(true); return;
+      }
+      if (row.seller_id === user.id) { navigate(`/listing/${id}`); return; }
+      const { contact } = await fetchListingContact(supabase, row.id);
+      if (cancelled) return;
+      setListing(mergeListingContact(row, contact) as unknown as Listing);
+      setMessage(`Szia! Érdeklődöm a(z) "${row.title}" hirdetésed iránt. Megvan még?`);
+    }, () => { if (!cancelled) setLoadError(true); });
+    return () => { cancelled = true; };
+  }, [user, authLoading, id, reloadKey]);
 
   const availableDelivery = listing?.delivery_options?.length
     ? DELIVERY_OPTIONS.filter((d) => listing.delivery_options.includes(d.id))
@@ -149,6 +174,7 @@ export default function CheckoutPage() {
     );
   }
 
+  if (loadError) return <div className="text-center py-20"><p className="text-lg font-bold text-[#211d1a]">A hirdetést most nem sikerült betölteni.</p><p className="mt-2 text-sm text-[#6b5f52]">Ez betöltési hiba, nem azt jelenti, hogy a hirdetés megszűnt.</p><div className="mt-5 flex flex-wrap justify-center gap-3"><button type="button" onClick={() => setReloadKey((k) => k + 1)} className="rounded-full bg-[#7a1f2b] px-6 py-3 font-bold text-white">Újrapróbálom</button><button type="button" onClick={() => navigate(`/listing/${id}`)} className="rounded-full px-6 py-3 font-bold text-[#7a1f2b]" style={{ border: '1px solid #e3d5bd', background: '#fffdf8' }}>Vissza a hirdetéshez</button></div></div>;
   if (unavailable) return <div className="text-center py-20"><p className="text-lg font-bold text-[#211d1a]">Ez a hirdetés már nem elérhető.</p><button type="button" onClick={() => navigate('/search')} className="mt-5 rounded-full bg-[#7a1f2b] px-6 py-3 font-bold text-white">Hirdetések böngészése</button></div>;
   if (!listing) {
     return <div className="text-center py-20 text-zinc-500">Betöltés…</div>;
