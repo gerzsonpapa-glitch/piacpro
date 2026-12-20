@@ -235,17 +235,17 @@ export function isPublicJob(row, now = Date.now()) {
 const QUERIES = {
   listing: (id) => ({
     table: 'listings',
-    select: 'id,title,description,price,location,images,status,moderation_status,listing_type,expires_at',
+    select: 'id,title,description,price,location,images,status,moderation_status,listing_type',
     filter: `id=eq.${encodeURIComponent(id)}`,
   }),
   job: (id) => ({
     table: 'jobs',
-    select: 'id,title,company,description,location,salary_min,salary_max,logo_url,cover_url,status,moderation_status,expires_at',
+    select: 'id,title,company,description,location,salary_min,salary_max,logo_url,cover_url,status,moderation_status',
     filter: `id=eq.${encodeURIComponent(id)}`,
   }),
   seeker: (id) => ({
     table: 'job_seeker_ads',
-    select: 'id,title,description,location,photo_url,cover_url,status,moderation_status,expires_at',
+    select: 'id,title,description,location,photo_url,cover_url,status,moderation_status',
     filter: `id=eq.${encodeURIComponent(id)}`,
   }),
   producer: (id) => ({
