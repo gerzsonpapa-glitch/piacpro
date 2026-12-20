@@ -1,0 +1,18 @@
+import fs from 'node:fs';
+const read=(p)=>fs.readFileSync(p,'utf8');
+let n=0; const ok=(c,m)=>{if(!c)throw new Error(m);n++;};
+const btn=read('src/components/GoogleSignInButton.tsx');
+const lib=read('src/lib/googleIdentity.ts');
+const vercel=read('vercel.json');
+const doc=read('docs/google-branding-gis.md');
+ok(btn.includes('signInWithIdToken'),'GIS ID token út');
+ok(btn.includes("navigate('/onboarding?auth=google'"),'onboarding megőrizve');
+ok(btn.includes('signInWithOAuth'),'OAuth tartalék megmarad');
+ok(lib.includes('VITE_GOOGLE_CLIENT_ID'),'nyilvános client id env');
+ok(lib.includes("crypto.subtle.digest('SHA-256'"),'nonce hash');
+ok(lib.includes('https://accounts.google.com/gsi/client'),'GIS script');
+ok(!lib.includes('CLIENT_SECRET')&&!btn.includes('client_secret'),'nincs secret frontendben');
+ok(vercel.includes("script-src 'self' https://accounts.google.com"),'CSP script');
+ok(vercel.includes('frame-src https://accounts.google.com'),'CSP frame');
+ok(doc.includes('Verify branding')&&doc.includes('0 Ft'),'branding lépések és költség');
+console.log(`test-google-gis: ${n} PASS`);

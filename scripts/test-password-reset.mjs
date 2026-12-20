@@ -1,0 +1,14 @@
+import { readFileSync } from 'node:fs';
+const login = readFileSync('src/pages/LoginPage.tsx', 'utf8');
+const hu = readFileSync('src/lib/hu.ts', 'utf8');
+let pass = 0; const ok = (c, n) => { if (!c) { console.error('FAIL', n); process.exit(1); } pass++; };
+ok(login.includes('resetPasswordForEmail'), 'reset hívás');
+ok(login.includes('/reset-password'), 'redirect');
+ok(!login.includes("más hibánál nem áruljuk"), 'nincs hamis elküldve hibánál');
+ok(login.includes('minden tényleges hiba infrastrukturális'), 'őszinte hiba');
+ok(login.includes('Nem érkezett meg – újraküldés'), 'újraküldés gomb');
+ok(login.includes('suggestedResetEmail'), 'elgépelés javaslat');
+ok(login.includes('Google-fiókkal regisztráltál'), 'google útmutatás');
+ok(hu.includes('levelezőrendszer hibája'), 'smtp fordítás');
+ok(hu.includes('visszaállító link címe nincs engedélyezve'), 'redirect fordítás');
+console.log(`test-password-reset: ${pass} PASS`);

@@ -24,6 +24,8 @@ const PARTIAL_PATTERNS: [RegExp, string][] = [
   [/only request this once every 60|60 seconds/i, 'Biztonsági okokból csak 60 másodpercenként kérhető újra. Várj egy percet, majd próbáld újra egyszer.'],
   [/over_request_rate_limit|rate limit|too many requests|429/i, 'Túl sok kísérlet rövid idő alatt. Várj legalább 60 másodpercet, majd próbáld újra egyszer.'],
   [/captcha/i, 'A biztonsági ellenőrzés nem sikerült. Frissítsd az oldalt, és próbáld újra.'],
+  [/error sending (recovery|confirmation|magic link|email)|smtp|mail.*(failed|error)|email.*send.*fail/i, 'A levél küldése most nem sikerült a levelezőrendszer hibája miatt. Próbáld újra később; ha továbbra sem megy, jelezd az üzemeltetőnek a weboldalon.'],
+  [/redirect.*(not allowed|invalid)|invalid.*redirect/i, 'A visszaállító link címe nincs engedélyezve a rendszerben. Jelezd az üzemeltetőnek a weboldalon.'],
   [/signups? (are )?disabled|signup_disabled/i, 'A regisztráció átmenetileg szünetel. Próbáld újra később.'],
   [/user.*banned|banned/i, 'Ez a fiók le van tiltva. Ha szerinted tévedés, vedd fel a kapcsolatot az üzemeltetővel.'],
   [/otp.*(expired|invalid)|token.*(expired|invalid)|link.*(expired|invalid)|invalid.*link/i, 'A link lejárt vagy érvénytelen. Kérj új linket a bejelentkezés oldalon.'],

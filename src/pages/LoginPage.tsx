@@ -25,6 +25,7 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [cooldown, setCooldown] = useState(0);
   const suggestedEmail = emailSuggestion(email);
+  const suggestedResetEmail = emailSuggestion(resetEmail);
   useEffect(() => { if (cooldown <= 0) return; const t = setInterval(() => setCooldown((c) => Math.max(0, c - 1)), 1000); return () => clearInterval(t); }, [cooldown > 0]);
 
   async function handleSubmit(e: React.FormEvent) {
@@ -70,15 +71,14 @@ export default function LoginPage() {
       return;
     }
     setLoading(false);
-    // Rate-limitnél pontos visszajelzés + cooldown; más hibánál nem áruljuk
-    // el, létezik-e fiók a címhez (fiók-felderítés ellen), ezért ugyanaz a
-    // „ha van fiók, küldtük” képernyő jelenik meg.
+    // A Supabase nem létező fiókra is sikert ad vissza (fiók-felderítés
+    // ellen), ezért minden tényleges hiba infrastrukturális (SMTP,
+    // redirect, captcha, rate-limit): azt őszintén meg kell mutatni,
+    // különben „elküldve” képernyő jelenik meg levél nélkül.
     if (error) {
       void logAuthFailure({ action: 'password_reset', email: resetEmail, errorCode: (error as { code?: string }).code || null, errorMessage: error.message });
-    }
-    if (error && /rate|too many|429|60 seconds/i.test(`${(error as { code?: string }).code || ''} ${error.message}`)) {
       setCooldown(60);
-      setError(translateMessage(error.message));
+      setError(translateMessage((error as { code?: string }).code || error.message));
       return;
     }
     setCooldown(60);
@@ -102,9 +102,20 @@ export default function LoginPage() {
               Ha a címhez tartozik fiók, elküldtük a visszaállítási linket erre a címre:
             </p>
             <p className="text-[#7a1f2b] font-medium text-sm break-all">{resetEmail}</p>
-            <p className="text-zinc-500 text-xs">Ellenőrizd a levélszemét-mappát is.</p>
+            <p className="text-zinc-500 text-xs">Ellenőrizd a levélszemét-mappát is. Ha Google-fiókkal regisztráltál, jelszavad nincs: a „Bejelentkezés Google-fiókkal” gombbal lépj be.</p>
+            {error && (
+              <div role="alert" className="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-xl">{error}</div>
+            )}
             <button
-              onClick={() => { setView('login'); setResetEmail(''); }}
+              type="button"
+              disabled={loading || cooldown > 0}
+              onClick={(e) => void handleForgotSubmit(e as unknown as React.FormEvent)}
+              className="w-full py-3 border border-[#7a1f2b] text-[#7a1f2b] font-semibold rounded-xl transition-all disabled:opacity-50"
+            >
+              {loading ? 'Küldés…' : cooldown > 0 ? `Újraküldés ${cooldown} mp múlva` : 'Nem érkezett meg – újraküldés'}
+            </button>
+            <button
+              onClick={() => { setView('login'); setResetEmail(''); setError(''); }}
               className="w-full py-3 bg-[#7a1f2b] hover:bg-[#5f1620] text-white font-semibold rounded-xl transition-all hover:scale-[1.01] mt-2"
             >
               Vissza a bejelentkezéshez
@@ -143,6 +154,14 @@ export default function LoginPage() {
                   placeholder="te@email.hu"
                 />
               </div>
+              {suggestedResetEmail && (
+                <p className="mt-2 text-xs text-[#6b5f52]">
+                  Nem erre gondoltál?{' '}
+                  <button type="button" onClick={() => setResetEmail(suggestedResetEmail)} className="font-semibold text-[#7a1f2b] hover:underline">
+                    {suggestedResetEmail}
+                  </button>
+                </p>
+              )}
             </div>
 
             {error && (
