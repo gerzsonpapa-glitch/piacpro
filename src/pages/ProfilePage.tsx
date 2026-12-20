@@ -1370,7 +1370,7 @@ export default function ProfilePage() {
                       <Package className="w-3 h-3" />{`${effectiveTotalSales} sikeres eladás`}
                     </span>
                     <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#e3d5bd] bg-[#f7f1e7] text-xs text-[#4a4239]">
-                      <Star className="w-3 h-3" />{profile.total_reviews ?? 0} értékelés
+                      <Star className="w-3 h-3" />{Math.max(profile.total_reviews ?? 0, ratings.length)} értékelés
                     </span>
                     {(profile.positive_ratio ?? 0) > 0 && (
                       <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#e3d5bd] bg-[#f7f1e7] text-xs text-[#4a4239]">
@@ -1421,7 +1421,7 @@ export default function ProfilePage() {
         rank={rank}
         rankHint={rankHint}
         totalSales={effectiveTotalSales}
-        totalReviews={profile.total_reviews ?? ratings.length}
+        totalReviews={Math.max(profile.total_reviews ?? 0, ratings.length)}
         positiveRatio={profile.positive_ratio ?? 0}
         avgRating={Number(profile.avg_rating ?? badge?.avg_score ?? 0)}
         locationLabel={locationLabel}
