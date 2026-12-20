@@ -235,7 +235,7 @@ export function isPublicJob(row, now = Date.now()) {
 const QUERIES = {
   listing: (id) => ({
     table: 'listings',
-    select: 'id,title,description,price,settlement,location,images,status,moderation_status,listing_type,delivery_options,expires_at',
+    select: 'id,title,description,price,location,images,status,moderation_status,listing_type,expires_at',
     filter: `id=eq.${encodeURIComponent(id)}`,
   }),
   job: (id) => ({
