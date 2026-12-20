@@ -2816,6 +2816,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                           </div>
                         </div>
                         <div className="flex gap-2 flex-shrink-0">
+                          <button onClick={() => navigate(`/jobs/${j.id}`)} className="flex items-center gap-1 px-3 py-1.5 rounded-xl border border-[#e3d5bd] text-xs font-semibold">Megnyitás</button>
                           <button
                             onClick={() => moderateJob(j.id, 'active')}
                             disabled={actionLoading === j.id}
@@ -2866,6 +2867,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                           </div>
                         </div>
                         <div className="flex gap-2 flex-shrink-0">
+                          <button onClick={() => navigate(`/jobs/seeker/${s.id}`)} className="flex items-center gap-1 px-3 py-1.5 rounded-xl border border-[#e3d5bd] text-xs font-semibold">Megnyitás</button>
                           <button
                             onClick={() => moderateSeekerAd(s.id, 'active')}
                             disabled={actionLoading === s.id}
@@ -2977,6 +2979,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                     <span className="text-[#6b5f52]">{formatRelativeTime(f.created_at)}{(f.page_url || f.page_path) ? ` • ${f.page_url || f.page_path}` : ''}{f.category === 'idea' && f.type === 'idea' ? ` • ${f.votes ?? 0} szavazat` : ''}{f.merged_into_id ? ' • összevonva' : ''}</span>
                   </div>
                   <p className="text-sm text-[#211d1a]">{f.message}</p>
+                  {f.category === 'idea' && f.type === 'idea' && <p className="text-xs text-[#6b5f52]">Nyilvános: Tervezve / Megvalósult. Új / Vizsgáljuk / Elutasítva: csak a beküldő és az admin látja.</p>}
                   <div className="flex flex-wrap gap-1.5">
                     {[['new','Új'],['reviewed','Vizsgáljuk'],['planned','Tervezve'],['done','Megvalósult'],['rejected','Elutasítva']].map(([value,label]) => (
                       <button key={value} type="button" aria-pressed={f.status === value} onClick={() => setFeedbackStatus(f.id, value)} className={f.status === value ? 'rounded-full bg-[#7a1f2b] px-3 py-1.5 text-xs font-bold text-white' : 'glass-pill rounded-full px-3 py-1.5 text-xs text-[#6b5f52]'}>{label}</button>

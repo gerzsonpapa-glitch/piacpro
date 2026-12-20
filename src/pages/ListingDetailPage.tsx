@@ -346,7 +346,13 @@ export default function ListingDetailPage() {
 
     if (error) setLoadError(true);
     if (data) {
-      const listingData = data;
+      const listingData = data as typeof data & { seller?: unknown };
+      if (!listingData.seller && listingData.seller_id) {
+        const { data: seller } = await supabase.from('profiles')
+          .select('id,username,full_name,avatar_url,location,verified')
+          .eq('id', listingData.seller_id).maybeSingle();
+        if (seller) listingData.seller = seller;
+      }
       const { contact } = await contactPromise;
       setListing(sanitizeListingContact(mergeListingContact(listingData, contact), user?.id) as unknown as Listing);
       // Tartalom azonnal látszik; jelvény/ártörténet/válaszidő/kedvenc

@@ -168,7 +168,7 @@ export default function ProfileOverview(props: ProfileOverviewProps) {
     },
     {
       key: 'sold', label: 'Eladott', value: String(counts.sold),
-      detail: 'lezárt hirdetés', Icon: CheckCircle,
+      detail: 'eladott hirdetés + átadott rendelés', Icon: CheckCircle,
       onClick: () => { onSelectListingTab('sold'); scrollToId('profile-listings'); },
     },
     ...(isOwnProfile ? [

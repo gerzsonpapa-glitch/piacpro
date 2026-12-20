@@ -105,9 +105,10 @@ export default function ProfilePage() {
     if (!user) { navigate('/login'); return; }
     if (!profileId || isOwnProfile || reviewScore < 1 || reviewBusy) return;
     setReviewBusy(true);
-    const { data: tx } = await supabase.from('transactions').select('id,listing_id')
+    const { data: tx, error: txError } = await supabase.from('transactions').select('id,listing_id')
       .eq('buyer_id', user.id).eq('seller_id', profileId).eq('status', 'completed')
       .order('created_at', { ascending: false }).limit(10);
+    if (txError) { setReviewBusy(false); showToast('error', 'Az értékelhetőség ellenőrzése sikertelen', 'Próbáld újra később.'); return; }
     let target: { id: string; listing_id: string } | null = null;
     for (const row of tx ?? []) {
       const { data: existing } = await supabase.from('listing_reviews').select('id')
@@ -128,6 +129,7 @@ export default function ProfilePage() {
   const [listings, setListings] = useState<Listing[]>([]);
   const [badge, setBadge] = useState<SellerBadge | null>(null);
   const [ratings, setRatings] = useState<ListingRating[]>([]);
+  const [soldCount, setSoldCount] = useState<number | null>(null);
   const [reviewScore, setReviewScore] = useState(0);
   const [reviewComment, setReviewComment] = useState('');
   const [reviewBusy, setReviewBusy] = useState(false);
@@ -909,6 +911,15 @@ export default function ProfilePage() {
     else showToast('error', 'A beszélgetés megnyitása nem sikerült', error ?? 'Próbáld újra.');
   }
 
+  useEffect(() => {
+    if (!profileId) return;
+    let cancelled = false;
+    void supabase.rpc('get_profile_sold_count', { p_profile_id: profileId }).then(({ data, error }) => {
+      if (!cancelled && !error && typeof data === 'number') setSoldCount(data);
+    });
+    return () => { cancelled = true; };
+  }, [profileId]);
+
   const soldListings     = listings.filter((l) => l.status === 'sold' && (isOwnProfile || isPubliclyVisibleListing(l)));
   const draftListings    = isOwnProfile
     ? listings.filter((l) => (l.status === 'sold' || l.status === 'ended') && !isPubliclyVisibleListing(l))
@@ -1399,7 +1410,7 @@ export default function ProfilePage() {
         counts={{
           active: activeListings.length,
           auctions: auctionListings.length,
-          sold: soldListings.length,
+          sold: soldCount ?? soldListings.length,
           favorites: favorites.length,
           ratings: ratings.length,
         }}

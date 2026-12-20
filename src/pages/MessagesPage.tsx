@@ -161,7 +161,7 @@ function ConfirmOrderModal({
     }
 
     let data: { success?: boolean; error?: string } | null = null;
-    let error: { message?: string } | null = null;
+    let error: { message?: string; code?: string; details?: string } | null = null;
     try {
       ({ data, error } = orderId
         ? await supabase.rpc('accept_producer_order', { p_order_id: orderId, p_items: items, p_note: note.trim() })
@@ -173,6 +173,7 @@ function ConfirmOrderModal({
     confirmingRef.current = false;
       setConfirming(false);
     if (error || data?.error || data?.success === false || data == null) {
+      if (error) console.error('accept_producer_order hiba', error.code, error.details, error.message);
       showToast('error', 'Rendelés elfogadása sikertelen', data?.error || error?.message || 'Ismeretlen adatbázishiba');
       return;
     }
@@ -1477,7 +1478,7 @@ export default function MessagesPage() {
                       otherId={otherUser.id}
                       onDraft={setNewMessage}
                       showToast={showToast}
-                      refreshKey={messages.length}
+                      refreshKey={`${messages.length}:${messages[messages.length - 1]?.id ?? ''}`}
                       onStructuredChange={() => { void fetchMessages(activeConversation.id); scrollToBottom(true); }}
                       onEnsureConversation={async () => {
                         if (!isDraftConversationId(activeConversation.id)) return activeConversation;

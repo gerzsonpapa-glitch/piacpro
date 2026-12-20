@@ -42,7 +42,7 @@ export const GUIDE_TOPICS: { id: GuideTopic; title: string; intro: string; cta: 
     { title: 'Írd le röviden és őszintén', text: 'Településsel és valódi fotóval könnyebben találnak rád a környékbeliek.' },
     { title: 'Beszéljetek üzenetben', text: 'Átvételt és időpontot üzenetben egyeztetitek, személyesen.' },
     { title: 'Zárd le sikerrel', text: 'Egy gombbal jelezheted: elvitték, elcseréltük, megtaláltam vagy megoldódott.' },
-    { title: 'Mondd el az ötleted', text: 'Az Ötletfalon elmondhatod, mit fejlesszünk, és szavazhatsz a jó ötletekre.' },
+    { title: 'Mondd el az ötleted', text: 'Az Ötletfalon elmondhatod, mit fejlesszünk, és szavazhatsz a jó ötletekre. Ötleted „Új”/„Vizsgáljuk” állapotban csak te látod, „Tervezve” állapotban lesz nyilvános.' },
   ]},
 ];
 export type FaqCategory = 'Hirdetés' | 'Állás' | 'Termelő és vállalkozás' | 'Üzenet és biztonság' | 'Fiók';

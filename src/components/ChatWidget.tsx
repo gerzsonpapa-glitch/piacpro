@@ -550,7 +550,7 @@ export default function ChatWidget() {
                       otherId={otherUser.id}
                       onDraft={setNewMsg}
                       showToast={showToast}
-                      refreshKey={messages.length}
+                      refreshKey={`${messages.length}:${messages[messages.length - 1]?.id ?? ''}`}
                       onStructuredChange={() => { void fetchMessages(activeConv.id); scrollToBottom(true); }}
                     />
                   )}

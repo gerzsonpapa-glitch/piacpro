@@ -58,12 +58,14 @@ export function intentsFor(kind: IntentContextKind): IntentDef[] {
     case 'producer':
       return [
         { id: 'weekend_order', label: 'Rendelnék a hétvégére', fields: ['what', 'when', 'place'] },
+        OFFER,
         { id: 'schedule', label: 'Átvételi időpontot javaslok', fields: ['when', 'place', 'note'] },
         PHOTO,
       ];
     case 'business':
       return [
         { id: 'quote', label: 'Árajánlatot kérek', fields: ['what', 'where', 'byWhen'] },
+        OFFER,
         SCHEDULE,
         PHOTO,
       ];
@@ -197,7 +199,7 @@ export interface PickupProposal {
 }
 
 /** SQL élesítés előtt a tábla hiányzik: üres lista, a felület nem törik el. */
-export async function fetchPickupProposals(conversationId: string): Promise<PickupProposal[]> {
+export async function fetchPickupProposals(conversationId: string): Promise<{ items: PickupProposal[]; error: boolean }> {
   try {
     const { data, error } = await supabase
       .from('message_pickup_proposals')
@@ -205,10 +207,10 @@ export async function fetchPickupProposals(conversationId: string): Promise<Pick
       .eq('conversation_id', conversationId)
       .order('created_at', { ascending: false })
       .limit(5);
-    if (error || !data) return [];
-    return data as PickupProposal[];
+    if (error || !data) return { items: [], error: true };
+    return { items: data as PickupProposal[], error: false };
   } catch {
-    return [];
+    return { items: [], error: true };
   }
 }
 
@@ -293,12 +295,12 @@ export interface PriceOffer {
   note: string | null; status: 'pending' | 'accepted' | 'declined' | 'countered' | 'superseded';
   decided_by: string | null; decided_at: string | null; created_at: string;
 }
-export async function fetchPriceOffers(conversationId: string): Promise<PriceOffer[]> {
-  if (!/^[0-9a-f-]{36}$/i.test(conversationId)) return [];
+export async function fetchPriceOffers(conversationId: string): Promise<{ items: PriceOffer[]; error: boolean }> {
+  if (!/^[0-9a-f-]{36}$/i.test(conversationId)) return { items: [], error: false };
   const { data, error } = await supabase.from('message_price_offers')
     .select('id,conversation_id,proposer_id,amount_ft,note,status,decided_by,decided_at,created_at')
     .eq('conversation_id', conversationId).order('created_at', { ascending: false }).limit(5);
-  return error || !data ? [] : data as PriceOffer[];
+  return error || !data ? { items: [], error: true } : { items: data as PriceOffer[], error: false };
 }
 export async function createPriceOffer(conversationId: string, amountFt: number, note?: string): Promise<{ error: string | null; unavailable?: boolean }> {
   const { data, error } = await supabase.rpc('create_price_offer', { p_conversation_id: conversationId, p_amount_ft: amountFt, p_note: note?.trim() || null });

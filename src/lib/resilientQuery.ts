@@ -120,12 +120,14 @@ export async function runResilient<T>(
     if (!core && coreSelect && coreSelect !== select) {
       core = true;
       select = coreSelect;
+      strips = 0;
       continue;
     }
     if (!minimalMode && minimal && minimal !== select) {
       core = true;
       minimalMode = true;
       select = minimal;
+      strips = 0;
       continue;
     }
     return last;
@@ -168,7 +170,7 @@ export const MINIMAL_SEEKER_COLUMNS = 'id,user_id,title,description,category,typ
 export const CORE_LISTING_DETAIL_COLUMNS =
   'id,seller_id,category_id,title,description,price,currency,condition,location,settlement,images,video_url,negotiable,views,status,listing_type,moderation_status,delivery_options,settlement,created_at,updated_at';
 export const MINIMAL_LISTING_DETAIL_COLUMNS =
-  'id,seller_id,title,description,price,images,location,settlement,status,listing_type,moderation_status,delivery_options,created_at,updated_at';
+  'id,seller_id,title,description,price,images,location,settlement,status,listing_type,moderation_status,delivery_options,created_at,updated_at,seller:profiles(id,username,full_name,avatar_url,location,verified)';
 export const CORE_DONATION_COLUMNS =
   'id,creator_id,title,description,category,goal_amount,current_amount,images,location,is_verified,status,ends_at,created_at,updated_at';
 export const MINIMAL_DONATION_COLUMNS = 'id,creator_id,title,description,goal_amount,current_amount,images,location,status,created_at';

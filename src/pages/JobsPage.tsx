@@ -1496,10 +1496,16 @@ export default function JobsPage() {
         return query.maybeSingle();
       }, `${jobColumns(Boolean(user), true)}, poster:profiles(${JOB_POSTER_COLUMNS})`,
       `${CORE_JOB_COLUMNS}, poster:profiles(${CORE_PROFILE_COLUMNS})`, MINIMAL_JOB_COLUMNS);
+      let jobData: unknown = data;
+      if (!jobData && !error && user) {
+        // Függő állás előnézete feladónak/adminnak: RLS dönt, idegennek üres.
+        const fb = await supabase.from('jobs').select(MINIMAL_JOB_COLUMNS).eq('id', jobId).maybeSingle();
+        if (!cancelled && fb.data) jobData = fb.data;
+      }
       if (cancelled) return;
-      if (data) {
+      if (jobData) {
         setDetailMissing(false);
-        setSelectedJob(data as Job);
+        setSelectedJob(jobData as Job);
         setView('detail');
         setMainTab('offers');
       } else if (error) {
@@ -1540,10 +1546,15 @@ export default function JobsPage() {
         return query.maybeSingle();
       }, `${seekerColumns(Boolean(user), true)}, user:profiles(${SEEKER_USER_COLUMNS})`,
       `${CORE_SEEKER_COLUMNS}, user:profiles(${CORE_PROFILE_COLUMNS})`, MINIMAL_SEEKER_COLUMNS);
+      let seekerData: unknown = data;
+      if (!seekerData && !error && user) {
+        const fb = await supabase.from('job_seeker_ads').select(MINIMAL_SEEKER_COLUMNS).eq('id', seekerId).maybeSingle();
+        if (!cancelled && fb.data) seekerData = fb.data;
+      }
       if (cancelled) return;
-      if (data) {
+      if (seekerData) {
         setDetailMissing(false);
-        setSelectedSeekerAd(data as JobSeekerAd);
+        setSelectedSeekerAd(seekerData as JobSeekerAd);
         setView('seeker-detail');
         setMainTab('seekers');
       } else if (error) {
@@ -2447,6 +2458,7 @@ export default function JobsPage() {
     const typeInfo = JOB_TYPES[selectedJob.type] ?? JOB_TYPES.teljes;
     const salary = formatSalary(selectedJob.salary_min, selectedJob.salary_max, selectedJob.salary_currency);
     const isOwn = !!user && user.id === selectedJob.poster_id;
+    const isPublicJob = selectedJob.status === 'active' && selectedJob.moderation_status === 'active';
     return (
       <div className="max-w-3xl mx-auto">
         {reportUserId && (
@@ -2483,10 +2495,11 @@ export default function JobsPage() {
             </button>
           )}
         </div>
+        {!isPublicJob && <div role="status" className="mb-4 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm font-semibold text-amber-900">Ez az álláshirdetés még nem nyilvános (jóváhagyásra vár vagy elutasított). Csak a feladó és az admin látja, jelentkezni és megosztani nem lehet.</div>}
         <div className="glass rounded-3xl p-6 md:p-8 space-y-6">
           <JobCoverBanner coverUrl={selectedJob.cover_url} logoUrl={selectedJob.logo_url}
             company={selectedJob.company} category={selectedJob.category} title={selectedJob.title} tall />
-          <div className="flex flex-wrap items-center gap-3">
+          {isPublicJob && <div className="flex flex-wrap items-center gap-3">
             <ShareButton target={{
               path: `/jobs/${selectedJob.id}`,
               title: `${selectedJob.title} – ${selectedJob.company}`,
@@ -2495,7 +2508,7 @@ export default function JobsPage() {
             {isOwn && new URLSearchParams(window.location.search).get('share') === '1' && (
               <p className="text-sm font-semibold text-[#7a1f2b]">Álláshirdetésed megjelent! Megosztod Facebook csoportba is?</p>
             )}
-          </div>
+          </div>}
           <div className="flex items-start gap-4">
             <CompanyLogo src={selectedJob.logo_url} name={selectedJob.company} size="lg" />
             <div className="flex-1 min-w-0">
@@ -2536,7 +2549,7 @@ export default function JobsPage() {
             <h2 className="font-semibold text-zinc-200 mb-3 text-sm">Leírás</h2>
             <div className="text-zinc-400 text-sm leading-relaxed whitespace-pre-wrap">{selectedJob.description}</div>
           </div>
-          {!isOwn && (
+          {!isOwn && isPublicJob && (
             <div className="border-t border-white/5 pt-5 space-y-4">
               <FlowInfoBar variant="job" />
               {user ? (

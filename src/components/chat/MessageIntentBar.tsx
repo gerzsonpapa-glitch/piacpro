@@ -17,7 +17,7 @@ interface Props {
   onDraft: (text: string) => void;
   showToast: (type: 'success' | 'error', title: string, description?: string) => void;
   /** Üzenetlista változásakor a javaslatok újratöltődnek. */
-  refreshKey?: number;
+  refreshKey?: number | string;
   compact?: boolean;
   onEnsureConversation?: () => Promise<Conversation | null>;
   onStructuredChange?: () => void;
@@ -51,13 +51,20 @@ export default function MessageIntentBar({
   const [busy, setBusy] = useState(false);
   const [proposals, setProposals] = useState<PickupProposal[]>([]);
   const [offers, setOffers] = useState<PriceOffer[]>([]);
+  const [loadError, setLoadError] = useState(false);
 
-  const reloadProposals = useCallback(async () => {
-    const [nextProposals, nextOffers] = await Promise.all([fetchPickupProposals(conversation.id), fetchPriceOffers(conversation.id)]);
-    setProposals(nextProposals); setOffers(nextOffers);
+  const reloadProposals = useCallback(async (conversationId = conversation.id) => {
+    const [nextProposals, nextOffers] = await Promise.all([fetchPickupProposals(conversationId), fetchPriceOffers(conversationId)]);
+    setProposals(nextProposals.items); setOffers(nextOffers.items);
+    setLoadError(nextProposals.error || nextOffers.error);
   }, [conversation.id]);
 
   useEffect(() => { void reloadProposals(); }, [reloadProposals, refreshKey]);
+  useEffect(() => {
+    const onFocus = () => { void reloadProposals(); };
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
+  }, [reloadProposals]);
 
   const latest = proposals[0] ?? null;
   const pendingMine = latest?.status === 'pending' && latest.proposer_id === userId;
@@ -73,7 +80,7 @@ export default function MessageIntentBar({
 
   async function submitIntent() {
     if (!active || busy) return;
-    const structuredKind = ['listing', 'shop_product', 'producer'].includes(kind);
+    const structuredKind = kind !== 'job';
     if (active.id === 'schedule' && structuredKind && (!fields.when || !fields.place?.trim())) {
       showToast('error', 'Add meg az átvétel napját, óráját és helyét.'); return;
     }
@@ -102,19 +109,19 @@ export default function MessageIntentBar({
         const { error, unavailable } = await createPriceOffer(effective.id, offerAmount, fields.note);
         if (!error) {
           showToast('success', 'Árajánlat elküldve', 'A partnered elfogadhatja, elutasíthatja vagy ellenajánlatot tehet.');
-          setActive(null); await reloadProposals(); onStructuredChange?.(); return;
+          setActive(null); await reloadProposals(effective.id); onStructuredChange?.(); return;
         }
         if (!unavailable) { showToast('error', error); return; }
-        showToast('error', error);
+        showToast('error', 'Az árajánlat nem strukturáltan mentődik', 'A szöveges üzenetben nem lesz Elfogadom gomb.');
       }
       if (active.id === 'schedule' && structuredKind) {
         const { error, unavailable } = await createPickupProposal({ conversationId: effective.id, place: fields.place!, startsAt: fields.when!, note: fields.note });
         if (!error) {
           showToast('success', 'Időpont-javaslat elküldve', 'A partnered elfogadhatja vagy módosíthatja.');
-          setActive(null); await reloadProposals(); onStructuredChange?.(); return;
+          setActive(null); await reloadProposals(effective.id); onStructuredChange?.(); return;
         }
         if (!unavailable) { showToast('error', error); return; }
-        showToast('error', error);
+        showToast('error', 'Az időpont nem strukturáltan mentődik', 'A szöveges üzenetben nem lesz Elfogadom gomb.');
       }
       onDraft(buildIntentDraft(effective, active.id, fields));
       setActive(null);
@@ -160,6 +167,12 @@ export default function MessageIntentBar({
 
   return (
     <div className={compact ? 'mx-3 mb-2 space-y-2' : 'mb-2 space-y-2'}>
+      {loadError && (
+        <div role="alert" className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+          <span className="min-w-0 flex-1 break-words">Az árajánlat/átvételi kártya most nem töltődött be, ezért az elfogadógombok sem látszanak.</span>
+          <button type="button" onClick={() => void reloadProposals()} className="min-h-[44px] rounded-xl border border-amber-400 px-3 font-bold">Újrapróbálom</button>
+        </div>
+      )}
       {latest && latest.status !== 'superseded' && (
         <div
           role="status"
@@ -169,9 +182,9 @@ export default function MessageIntentBar({
               : 'border-[#e3d5bd] bg-[#fffdf8] text-[#211d1a]'
           }`}
         >
-          <p className="flex items-center gap-2 font-semibold">
-            <CalendarClock aria-hidden="true" className="h-4 w-4 shrink-0 text-[#7a1f2b]" />
-            {pickupProposalLabel(latest)}
+          <p className="flex items-start gap-2 font-semibold">
+            <CalendarClock aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-[#7a1f2b]" />
+            <span className="min-w-0 break-words [overflow-wrap:anywhere]">{pickupProposalLabel(latest)}</span>
           </p>
           {latest.note && <p className="mt-1 text-xs text-[#6b5f52]">{latest.note}</p>}
           {pendingMine && (
@@ -202,7 +215,7 @@ export default function MessageIntentBar({
 
       {latestOffer && latestOffer.status !== 'superseded' && (
         <div role="status" className="rounded-xl border border-[#e3d5bd] bg-[#fffdf8] p-3 text-sm text-[#211d1a]">
-          <p className="font-semibold">{priceOfferLabel(latestOffer)}</p>
+          <p className="min-w-0 break-words [overflow-wrap:anywhere] font-semibold">{priceOfferLabel(latestOffer)}</p>
           {latestOffer.note && <p className="mt-1 text-xs text-[#6b5f52]">{latestOffer.note}</p>}
           {offerMine && <p className="mt-1 text-xs text-[#6b5f52]">Válaszra vár a partnered részéről.</p>}
           <div className="mt-2 grid grid-cols-2 gap-2">
@@ -256,7 +269,7 @@ export default function MessageIntentBar({
           <div className="flex gap-2">
             <button type="button" disabled={busy} onClick={() => void submitIntent()}
               className="min-h-[44px] flex-1 rounded-xl bg-[#7a1f2b] px-3 text-sm font-bold text-white disabled:opacity-50">
-              {active.id === 'schedule' && ['listing','shop_product','producer'].includes(kind) ? 'Időpont-javaslat küldése' : active.id === 'offer' && kind !== 'job' ? 'Árajánlat küldése' : 'Üzenetbe teszem (átírható)'}
+              {active.id === 'schedule' && kind !== 'job' ? 'Időpont-javaslat küldése' : active.id === 'offer' && kind !== 'job' ? 'Árajánlat küldése' : 'Üzenetbe teszem (átírható)'}
             </button>
             <button type="button" disabled={busy} onClick={() => setActive(null)}
               className="min-h-[44px] rounded-xl border border-[#e3d5bd] px-3 text-sm font-semibold disabled:opacity-50">

@@ -520,7 +520,9 @@ export default function AuctionDetailPage() {
         p_comment: reviewComment.trim(),
       });
       if (error || !data?.success) {
-        setBidError(typeof data?.error === 'string' ? data.error : 'Az értékelés mentése sikertelen.');
+        const msg = typeof data?.error === 'string' ? data.error : 'Az értékelés mentése sikertelen. Próbáld újra.';
+        setBidError(msg);
+        showToast('error', 'Az értékelés nem mentődött el', msg);
       } else {
         showToast('success', 'Értékelés elmentve');
         await fetchAuctionState(listing.auction.id);
@@ -528,6 +530,7 @@ export default function AuctionDetailPage() {
       }
     } catch {
       setBidError('Az értékelés mentése sikertelen. Ellenőrizd a kapcsolatot.');
+      showToast('error', 'Az értékelés nem mentődött el', 'Ellenőrizd a kapcsolatot, majd próbáld újra.');
     }
     setReviewBusy(false);
   }
@@ -870,12 +873,13 @@ export default function AuctionDetailPage() {
                         </button>
                       ))}
                     </div>
+                    {bidError && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm font-semibold text-red-800">{bidError}</p>}
                     <label htmlFor="auction-review-comment" className="block text-xs text-zinc-500">Szöveges értékelés (nem kötelező)</label>
                     <textarea id="auction-review-comment" value={reviewComment}
                       onChange={(e) => setReviewComment(e.target.value)} rows={2} maxLength={1000}
                       className="w-full rounded-xl border border-[#e3d5bd] bg-white px-3 py-2 text-sm text-[#211d1a]"
                       placeholder="Milyen volt az átadás?" />
-                    <button type="button" disabled={reviewBusy} onClick={submitReview}
+                    <button type="button" disabled={reviewBusy || reviewScore < 1} onClick={submitReview}
                       className="min-h-[44px] rounded-full bg-[#7a1f2b] px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
                       {auctionState.my_review ? 'Értékelés módosítása' : 'Értékelés elküldése'}
                     </button>
