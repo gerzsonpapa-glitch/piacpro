@@ -16,11 +16,57 @@ export async function countPublicAuctions(nowIso = new Date().toISOString()): Pr
   return error ? null : count ?? 0;
 }
 
+/**
+ * Nyilvános állás/álláskereső láthatóság egyetlen kanonikus kritériuma.
+ * A valós mezők: status='active' ÉS moderation_status='active' ÉS
+ * (expires_at IS NULL VAGY jövőbeli). A lista, fejléc, admin aktív
+ * számláló, kereső és élő stat mind ezt használja; a tartalék
+ * (core/minimal) lekérdezés sem tágíthatja (különben a tulajdonos/admin
+ * RLS-kivételével a függő moderációjú saját sor is nyilvánosnak látszik,
+ * miközben a számláló helyesen 0-t mutat).
+ */
+export const PUBLIC_JOB_CRITERIA = {
+  status: 'active',
+  moderationStatus: 'active',
+} as const;
+
+export function publicJobExpiryOrFilter(nowIso = new Date().toISOString()): string {
+  return `expires_at.is.null,expires_at.gt.${nowIso}`;
+}
+
+/** Supabase query builderre alkalmazza a kanonikus nyilvános szűrőt. */
+export function applyPublicJobCriteria<T>(query: T, nowIso = new Date().toISOString()): T {
+  // Supabase builder generikus típusa láncoláskor túl mélyre instanciálódik;
+  // a hívási helyek típusa megmarad, belül szűk strukturális nézetet használunk.
+  const builder = query as {
+    eq: (column: string, value: string) => typeof builder;
+    or: (filters: string) => typeof builder;
+  };
+  return builder
+    .eq('status', PUBLIC_JOB_CRITERIA.status)
+    .eq('moderation_status', PUBLIC_JOB_CRITERIA.moderationStatus)
+    .or(publicJobExpiryOrFilter(nowIso)) as T;
+}
+
+export interface PublicJobVisibilityRow {
+  status?: string | null;
+  moderation_status?: string | null;
+  expires_at?: string | null;
+}
+
+/** Kliensoldali második védelmi vonal tartalék lekérdezés eredményére. */
+export function isPublicJobRow(row: PublicJobVisibilityRow, now = Date.now()): boolean {
+  if (row.status !== PUBLIC_JOB_CRITERIA.status) return false;
+  if (row.moderation_status !== PUBLIC_JOB_CRITERIA.moderationStatus) return false;
+  if (!row.expires_at) return true;
+  const expiry = Date.parse(row.expires_at);
+  return Number.isFinite(expiry) && expiry > now;
+}
+
 export async function countPublicJobs(nowIso = new Date().toISOString()): Promise<number | null> {
-  const { count, error } = await supabase.from('jobs')
-    .select('id', { count: 'exact', head: true })
-    .eq('status', 'active').eq('moderation_status', 'active')
-    .or(`expires_at.is.null,expires_at.gt.${nowIso}`);
+  const { count, error } = await applyPublicJobCriteria(
+    supabase.from('jobs').select('id', { count: 'exact', head: true }), nowIso,
+  );
   return error ? null : count ?? 0;
 }
 
@@ -39,9 +85,8 @@ export async function countPublicProducers(): Promise<number | null> {
 }
 
 export async function countPublicJobSeekers(nowIso = new Date().toISOString()): Promise<number | null> {
-  const { count, error } = await supabase.from('job_seeker_ads')
-    .select('id', { count: 'exact', head: true })
-    .eq('status', 'active').eq('moderation_status', 'active')
-    .or(`expires_at.is.null,expires_at.gt.${nowIso}`);
+  const { count, error } = await applyPublicJobCriteria(
+    supabase.from('job_seeker_ads').select('id', { count: 'exact', head: true }), nowIso,
+  );
   return error ? null : count ?? 0;
 }

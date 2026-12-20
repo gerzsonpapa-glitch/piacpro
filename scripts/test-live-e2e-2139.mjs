@@ -41,7 +41,7 @@ ok(r('src/pages/JobsPage.tsx').includes('expires_at.is.null'),'jobs null expiry 
 ok(r('src/pages/JobsPage.tsx').includes('Önéletrajz csatolása (opcionális'),'apply cv field');
 ok(r('src/pages/JobsPage.tsx').includes('uploadCv(conversationId'),'apply cv upload');
 ok(r('src/lib/publicCounts.ts').includes('countPublicJobSeekers'),'canonical seeker count');
-ok((r('src/lib/publicCounts.ts').match(/expires_at\.is\.null/g)||[]).length>=2,'null expiry public counts');
+ok(r('src/lib/publicCounts.ts').includes('applyPublicJobCriteria') && r('src/lib/publicCounts.ts').includes('expires_at.is.null'),'null expiry public counts');
 ok(r('src/pages/JobsPage.tsx').includes('countPublicJobs()'),'jobs header canonical');
 ok(r('src/pages/AdminPage.tsx').includes('countPublicJobs()'),'admin jobs canonical');
 ok(r('src/lib/listingVisibility.ts').includes('nyertes és az eladó üzenhet'),'auction winner banner');

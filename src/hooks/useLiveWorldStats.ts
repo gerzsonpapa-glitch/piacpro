@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback, createContext, useContext } from 'react';
 import { supabase } from '../lib/supabase';
 import { COMMUNITY_TYPES } from '../lib/community';
-import { countPublicAuctions, countPublicJobs } from '../lib/publicCounts';
+import { applyPublicJobCriteria, countPublicAuctions, countPublicJobs } from '../lib/publicCounts';
 
 export interface LiveWorldStats {
   listings: number;
@@ -75,9 +75,9 @@ export function useLiveWorldStatsPolling(pollMs = 5 * 60 * 1000, enabled = true)
         supabase.from('shops').select('id', { count: 'exact', head: true }).eq('is_active', true),
         supabase.from('producers').select('id', { count: 'exact', head: true }).eq('is_active', true),
         supabase.from('listings').select('id', { count: 'exact', head: true }).eq('status', 'active').gte('created_at', today),
-        supabase.from('jobs').select('id', { count: 'exact', head: true }).eq('status', 'active').eq('moderation_status', 'active').gt('expires_at', new Date().toISOString()).gte('created_at', today),
+        applyPublicJobCriteria(supabase.from('jobs').select('id', { count: 'exact', head: true })).gte('created_at', today),
         supabase.from('listings').select('id, title, created_at, listing_type').eq('status', 'active').order('created_at', { ascending: false }).limit(4),
-        supabase.from('jobs').select('id, title, created_at').eq('status', 'active').eq('moderation_status', 'active').gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }).limit(2),
+        applyPublicJobCriteria(supabase.from('jobs').select('id, title, created_at')).order('created_at', { ascending: false }).limit(2),
       ]);
 
       // Fallback: ha szűrőoszlop (listing_type/status) joga hiányzik,

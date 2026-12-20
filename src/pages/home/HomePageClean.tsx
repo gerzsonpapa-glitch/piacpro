@@ -19,6 +19,7 @@ import TikTokProfileLink from '../../components/TikTokProfileLink';
 import MonthlyBestIdea from '../../components/MonthlyBestIdea';
 import { COMMUNITY_TYPES, sortCommunityHome } from '../../lib/community';
 import { isPubliclyVisibleListing, publicListingOrFilter, isRecentlyClosedAuction } from '../../lib/closedVisibility';
+import { applyPublicJobCriteria, isPublicJobRow } from '../../lib/publicCounts';
 import { runResilient, CORE_LISTING_COLUMNS, CORE_PROFILE_COLUMNS, CORE_AUCTION_COLUMNS, CORE_JOB_COLUMNS, CORE_PRODUCER_COLUMNS, MINIMAL_LISTING_COLUMNS, MINIMAL_JOB_COLUMNS, MINIMAL_PRODUCER_COLUMNS } from '../../lib/resilientQuery';
 
 /*
@@ -191,13 +192,12 @@ export default function HomePageClean() {
       .catch(() => { if (alive) setAuctionError(true); });
 
     void runResilient((s, core, minimal) => {
-      let q = supabase.from('jobs').select(s).eq('status', 'active');
-      if (!core) q = q.eq('moderation_status', 'active').gt('expires_at', new Date().toISOString());
-      return minimal ? q.limit(3) : q.order('created_at', { ascending: false }).limit(3);
+      const q = applyPublicJobCriteria(supabase.from('jobs').select(s));
+      return q.order('created_at', { ascending: false }).limit(3);
     }, HOME_JOB_COLUMNS, CORE_JOB_COLUMNS, MINIMAL_JOB_COLUMNS)
       .then((jobRows) => {
         if (!alive) return;
-        const rows = (jobRows?.data as unknown as Job[]) || [];
+        const rows = ((jobRows?.data as unknown as Job[]) || []).filter((row) => isPublicJobRow(row));
         setJobsError(!jobRows || Boolean(jobRows.error));
         setJobs(rows);
         if (!jobRows?.error) cachePatch({ jobs: rows });

@@ -31,7 +31,7 @@ import ShareButton from '../components/ShareButton';
 import { initialUrlParams, useUrlFilterSync } from '../lib/urlFilters';
 import { SEEKER_SKILL_OPTIONS, parseTagList, seekerAvailabilityLabel, seekerExpiryReminderDue, seekerFirstName, seekerSettlement, seekerSkillBadges } from '../lib/jobSeeker';
 import ModalPortal from '../components/ModalPortal';
-import { countPublicJobs, countPublicJobSeekers } from '../lib/publicCounts';
+import { applyPublicJobCriteria, countPublicJobs, countPublicJobSeekers, isPublicJobRow } from '../lib/publicCounts';
 
 const DEFAULT_JOB_CATEGORY = 'Egyéb';
 
@@ -1488,7 +1488,7 @@ export default function JobsPage() {
         if (!minimal) query = query.eq('status', 'active');
         if (!core && !minimal) {
           query = query.eq('moderation_status', 'active')
-            .or(`expires_at.gt.${new Date().toISOString()},status.eq.found_job`);
+            .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`);
         }
         return query.maybeSingle();
       }, `${jobColumns(Boolean(user), true)}, poster:profiles(${JOB_POSTER_COLUMNS})`,
@@ -1532,7 +1532,7 @@ export default function JobsPage() {
         if (!minimal) query = query.in('status', ['active', 'found_job']);
         if (!core && !minimal) {
           query = query.eq('moderation_status', 'active')
-            .gt('expires_at', new Date().toISOString());
+            .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`);
         }
         return query.maybeSingle();
       }, `${seekerColumns(Boolean(user), true)}, user:profiles(${SEEKER_USER_COLUMNS})`,
@@ -1640,20 +1640,18 @@ export default function JobsPage() {
     return result;
   }
 
-  function jobsBaseQuery(withModeration: boolean, select: string, countExact = false, head = false) {
-    let query = supabase.from('jobs')
-      .select(select, countExact ? { count: 'exact', head } : undefined)
-      .eq('status', 'active');
-    if (withModeration) query = query.eq('moderation_status', 'active');
-    return query.or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`);
+  // Nyilvános lista minden fokozaton (full/core/minimal) ugyanazt a
+  // kanonikus kritériumot használja, mint a fejléc/admin számláló.
+  // A withModeration paraméter történeti: nyilvános listán sosem tágítunk,
+  // különben RLS tulajdonos/admin kivétellel függő sor is megjelenne.
+  function jobsBaseQuery(_withModeration: boolean, select: string, countExact = false, head = false) {
+    return applyPublicJobCriteria(supabase.from('jobs')
+      .select(select, countExact ? { count: 'exact', head } : undefined));
   }
 
-  function seekersBaseQuery(withModeration: boolean, select: string, countExact = false, head = false) {
-    let query = supabase.from('job_seeker_ads')
-      .select(select, countExact ? { count: 'exact', head } : undefined)
-      .eq('status', 'active');
-    if (withModeration) query = query.eq('moderation_status', 'active');
-    return query.or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`);
+  function seekersBaseQuery(_withModeration: boolean, select: string, countExact = false, head = false) {
+    return applyPublicJobCriteria(supabase.from('job_seeker_ads')
+      .select(select, countExact ? { count: 'exact', head } : undefined));
   }
 
   /** offset=0: első oldal (szűrőváltás); offset>0: következő oldal hozzáfűzése. */
@@ -1666,12 +1664,9 @@ export default function JobsPage() {
     let data, error, count;
     try {
       ({ data, error, count } = await runResilient((select, core, minimal) => {
-        let query = minimal
-          ? supabase.from('jobs').select(select)
-          : core
-            ? supabase.from('jobs').select(select, { count: 'exact' }).eq('status', 'active')
-            : jobsBaseQuery(true, select, true);
-        if (!minimal) {
+        let query = jobsBaseQuery(true, select, true);
+        {
+
           const searchFilter = ilikeOrFilter(['title', 'company', 'description', 'location', 'category'], search);
           if (searchFilter) query = query.or(searchFilter);
           if (category !== 'Összes') query = query.eq('category', category);
@@ -1687,8 +1682,7 @@ export default function JobsPage() {
             if (audienceFilter === 'retired') query = query.eq('suitable_for_retired', true);
           }
         }
-        return minimal ? query.range(from, to)
-          : query.order('created_at', { ascending: false }).order('id', { ascending: true }).range(from, to);
+        return query.order('created_at', { ascending: false }).order('id', { ascending: true }).range(from, to);
       }, `${jobColumns(Boolean(user), true)}, poster:profiles(${JOB_POSTER_COLUMNS})`, `${CORE_JOB_COLUMNS}, poster:profiles(${CORE_PROFILE_COLUMNS})`, MINIMAL_JOB_COLUMNS));
     } catch {
       if (seq !== jobsSeq.current) return;
@@ -1704,7 +1698,7 @@ export default function JobsPage() {
       setJobsLoading(false); setLoadingMoreJobs(false);
       return;
     }
-    const rows = (data || []) as unknown as Job[];
+    const rows = ((data || []) as unknown as Job[]).filter((row) => isPublicJobRow(row));
     setJobsError(false);
     setJobsTotal(count ?? offset + rows.length);
     setFetchedJobs(offset + rows.length);
@@ -1721,11 +1715,7 @@ export default function JobsPage() {
     let data, error, count;
     try {
       ({ data, error, count } = await runResilient((select, core, minimal) => {
-        let query = minimal
-          ? supabase.from('job_seeker_ads').select(select).eq('status', 'active')
-          : core
-            ? supabase.from('job_seeker_ads').select(select, { count: 'exact' }).eq('status', 'active')
-            : seekersBaseQuery(true, select, true);
+        let query = seekersBaseQuery(true, select, true);
         const withModeration = !core && !minimal;
       const searchFilter = ilikeOrFilter(['title', 'description', 'location', 'category'], seekerSearch);
       if (searchFilter) query = query.or(searchFilter);
@@ -1761,7 +1751,7 @@ export default function JobsPage() {
       setSeekersLoading(false); setLoadingMoreSeekers(false);
       return;
     }
-    const rows = (data || []) as unknown as JobSeekerAd[];
+    const rows = ((data || []) as unknown as JobSeekerAd[]).filter((row) => isPublicJobRow(row));
     setSeekersError(false);
     setSeekersTotal(count ?? offset + rows.length);
     setFetchedSeekers(offset + rows.length);

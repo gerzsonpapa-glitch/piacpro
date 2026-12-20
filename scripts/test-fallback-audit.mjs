@@ -21,5 +21,5 @@ ok(!don.includes(".select('*, creator:profiles"),'kampány lista nincs select *'
 ok(!read('src/pages/ShopsPage.tsx').includes(".select('*', { count: 'exact' })"),'bolt lista nincs select *');
 ok(!read('src/pages/OfferDetailPage.tsx').includes("claimer:profiles!support_offers_claimed_by_fkey(*)"),'felajánlás részlet nincs join *');
 const disc=read('src/pages/DiscoverPage.tsx');
-ok((disc.match(/if \(result\.error\) result = await build\(false\)/g)||[]).length===2,'felfedező moderáció fallback');
+ok((disc.match(/if \(result\.error\) result = await build\(false\)/g)||[]).length===1 && disc.includes('applyPublicJobCriteria'),'felfedező állás nem tágít moderációt');
 console.log(`test-fallback-audit: ${n} PASS`);

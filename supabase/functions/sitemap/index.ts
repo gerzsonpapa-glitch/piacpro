@@ -71,7 +71,7 @@ Deno.serve(async () => {
         .select('id, updated_at')
         .eq('status', 'active')
         .eq('moderation_status', 'active')
-        .gt('expires_at', nowIso)
+        .or(`expires_at.is.null,expires_at.gt.${nowIso}`)
         .order('updated_at', { ascending: false })
         .limit(2000),
       supabase
@@ -79,7 +79,7 @@ Deno.serve(async () => {
         .select('id, updated_at')
         .eq('status', 'active')
         .eq('moderation_status', 'active')
-        .gt('expires_at', nowIso)
+        .or(`expires_at.is.null,expires_at.gt.${nowIso}`)
         .order('updated_at', { ascending: false })
         .limit(2000),
       // A producers táblán nincs is_active / updated_at oszlop sem.

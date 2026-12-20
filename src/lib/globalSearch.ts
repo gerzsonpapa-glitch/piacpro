@@ -3,6 +3,7 @@ import { COMMUNITY_TYPES } from './community';
 import { CATEGORY_TREE } from './categoryTree';
 import { JOB_CATEGORIES } from './utils';
 import { publicListingOrFilter } from './closedVisibility';
+import { applyPublicJobCriteria } from './publicCounts';
 
 /**
  * Globális kereső (2026-12-19, Vörös kérése):
@@ -198,14 +199,12 @@ export async function fetchGlobalSearch(query: string, perGroup = 6): Promise<Gl
     .select('id,name,slug,tagline,description,location,business_type,categories,services')
     .eq('is_active', true)
     .limit(200);
-  const jobsQ = supabase.from('jobs')
-    .select('id,title,company,location,category')
-    .eq('status', 'active').eq('moderation_status', 'active').gt('expires_at', nowIso)
+  const jobsQ = applyPublicJobCriteria(supabase.from('jobs')
+    .select('id,title,company,location,category'), nowIso)
     .or(orIlike(['title', 'company', 'description', 'location', 'category'], terms))
     .order('created_at', { ascending: false }).limit(perGroup);
-  const seekersQ = supabase.from('job_seeker_ads')
-    .select('id,title,location,category')
-    .eq('status', 'active').eq('moderation_status', 'active').gt('expires_at', nowIso)
+  const seekersQ = applyPublicJobCriteria(supabase.from('job_seeker_ads')
+    .select('id,title,location,category'), nowIso)
     .or(orIlike(['title', 'description', 'location', 'category'], terms))
     .order('created_at', { ascending: false }).limit(perGroup);
 

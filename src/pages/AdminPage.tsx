@@ -22,7 +22,7 @@ import {
 } from 'lucide-react';
 import { useSEO, SEO_PAGES } from '../lib/seo';
 import { isSiteDeveloper } from '../lib/developer';
-import { runResilient, MINIMAL_JOB_COLUMNS } from '../lib/resilientQuery';
+import { runResilient, MINIMAL_JOB_COLUMNS, MINIMAL_SEEKER_COLUMNS } from '../lib/resilientQuery';
 import { jobColumns, seekerColumns } from '../lib/publicColumns';
 import DeveloperStudioTab from './DeveloperStudioTab';
 import { assessListingRisk } from '../lib/listingRisk';
@@ -707,14 +707,32 @@ export default function AdminPage() {
     const { data, error } = await runResilient((select) => supabase.from('jobs').select(select)
       .neq('status', 'deleted').order('created_at', { ascending: false }).limit(200),
       `${jobColumns(true)}, poster:profiles(id, username, full_name)`, jobColumns(false), MINIMAL_JOB_COLUMNS);
-    setJobs((data || []) as unknown as JobAdmin[]);
+    const rows = (data || []) as unknown as JobAdmin[];
+    // Join-hiba/tartalék fokozaton is legyen hirdető: külön profil lekérdezés
+    // poster_id alapján (mint hirdetéseknél/aukcióknál).
+    const posterIds = [...new Set(rows.map((j) => j.poster_id).filter(Boolean))];
+    if (posterIds.length) {
+      const { data: posterRows } = await supabase.from('profiles')
+        .select('id,username,full_name').in('id', posterIds);
+      const byId = new Map((posterRows || []).map((r: any) => [r.id, r]));
+      for (const row of rows) if (byId.has(row.poster_id)) row.poster = { ...(row.poster || {}), ...byId.get(row.poster_id) };
+    }
+    setJobs(rows);
     return Boolean(error);
   }
   async function loadSeekers() {
     const { data, error } = await runResilient((select) => supabase.from('job_seeker_ads').select(select)
       .neq('status', 'deleted').order('created_at', { ascending: false }).limit(200),
-      `${seekerColumns(true)}, user:profiles(id, username, full_name)`, seekerColumns(false), 'id,user_id,title,status,created_at');
-    setSeekers((data || []) as unknown as SeekerAdmin[]);
+      `${seekerColumns(true)}, user:profiles(id, username, full_name)`, seekerColumns(false), MINIMAL_SEEKER_COLUMNS);
+    const rows = (data || []) as unknown as SeekerAdmin[];
+    const userIds = [...new Set(rows.map((r) => r.user_id).filter(Boolean))];
+    if (userIds.length) {
+      const { data: userRows } = await supabase.from('profiles')
+        .select('id,username,full_name').in('id', userIds);
+      const byId = new Map((userRows || []).map((r: any) => [r.id, r]));
+      for (const row of rows) if (byId.has(row.user_id)) row.user = { ...(row.user || {}), ...byId.get(row.user_id) };
+    }
+    setSeekers(rows);
     return Boolean(error);
   }
   async function loadReports() {
@@ -1589,7 +1607,8 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
       .some((field) => normalizeSearch(field).includes(normalizeSearch(search)))
   );
   const filteredJobs = jobs.filter((j) =>
-    !search || j.title.toLowerCase().includes(search.toLowerCase()) || j.company.toLowerCase().includes(search.toLowerCase())
+    !search || [j.title, j.company, j.category, j.location, j.poster?.full_name, j.poster?.username]
+      .some((field) => normalizeSearch(field).includes(normalizeSearch(search)))
   );
   const filteredSeekers = seekers.filter((s) =>
     !search || s.title.toLowerCase().includes(search.toLowerCase())
@@ -2437,11 +2456,11 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                             <p className="font-medium text-[#211d1a] text-xs truncate max-w-[180px]">{j.title}</p>
                             <div className="flex items-center gap-1 mt-0.5">
                               <Building2 className="w-2.5 h-2.5 text-[#6b5f52]" />
-                              <p className="text-[10px] text-[#6b5f52] truncate max-w-[160px]">{j.company}</p>
+                              <p className="text-[10px] text-[#6b5f52] truncate max-w-[160px]">{j.company || '—'}</p>
                             </div>
                           </td>
                           <td className="px-4 py-3 text-[#6b5f52] text-xs">{j.poster?.full_name || j.poster?.username || '—'}</td>
-                          <td className="px-4 py-3 text-[#6b5f52] text-xs">{j.category}</td>
+                          <td className="px-4 py-3 text-[#6b5f52] text-xs">{j.category || '—'}</td>
                           <td className="px-4 py-3">
                             <div className="flex items-center gap-1 text-[#6b5f52] text-xs">
                               {j.remote ? <Wifi className="w-3 h-3 text-[#7a1f2b]" /> : <MapPin className="w-3 h-3" />}
@@ -2453,7 +2472,8 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                               j.status === 'active' ? 'bg-[#7a1f2b]/10 border-[#7a1f2b]/20 text-[#7a1f2b]' :
                               j.status === 'closed' ? 'bg-[#f7f1e7] border-[#e3d5bd] text-[#6b5f52]' :
                               'bg-[#7a1f2b]/10 border-[#7a1f2b]/20 text-[#7a1f2b]'
-                            }`}>{{ active: 'Aktív', closed: 'Lezárva', deleted: 'Törölve', expired: 'Lejárt' }[j.status] ?? translateStatus(j.status)}</span>
+                            }`}>{j.moderation_status === 'pending' ? 'Ellenőrzésre vár' : j.moderation_status === 'rejected' ? 'Elutasítva' : j.moderation_status === 'hidden' ? 'Elrejtve' : ({ active: 'Aktív', closed: 'Lezárva', deleted: 'Törölve', expired: 'Lejárt' } as Record<string, string>)[j.status] ?? translateStatus(j.status)}</span>
+                            {j.moderation_status && j.moderation_status !== 'active' && <p className="mt-1 text-[10px] text-[#6b5f52]">Státusz: {translateStatus(j.status)}</p>}
                           </td>
                           <td className="px-4 py-3 text-[#6b5f52] text-xs">{formatRelativeTime(j.created_at)}</td>
                           <td className="px-4 py-3 text-right">

@@ -11,6 +11,7 @@ import {
 import { useSEO, SEO_PAGES } from '../lib/seo';
 import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
 import SearchKeywordHelper from '../components/SearchKeywordHelper';
+import { applyPublicJobCriteria } from '../lib/publicCounts';
 
 // ── Unified result type ───────────────────────────────────────────────────────
 interface UnifiedResult {
@@ -182,18 +183,14 @@ export default function DiscoverPage() {
     if (want('job')) {
       promises.push(
         (async () => {
-          const build = (withModeration: boolean) => {
-            let query = supabase.from('jobs')
-              .select('id, title, company, description, location, salary_min, created_at')
-              .eq('status', 'active');
-            if (withModeration) query = query.eq('moderation_status', 'active');
+          const build = (_withModeration: boolean) => {
+            const query = applyPublicJobCriteria(supabase.from('jobs')
+              .select('id, title, company, description, location, salary_min, created_at'));
             return query
               .or(q ? `title.ilike.%${q}%,description.ilike.%${q}%,company.ilike.%${q}%` : 'id.neq.00000000-0000-0000-0000-000000000000')
               .limit(15);
           };
-          let result = await build(true);
-          if (result.error) result = await build(false);
-          return result;
+          return build(true);
         })()
           .then(({ data }) => {
             for (const r of data || []) {

@@ -139,7 +139,7 @@ export const CORE_PROFILE_COLUMNS = 'id,username,full_name,avatar_url,location,v
 export const CORE_AUCTION_COLUMNS =
   'id,listing_id,seller_id,starting_price,current_price,ends_at,timer_started,ended_at,status,created_at,updated_at';
 export const CORE_JOB_COLUMNS =
-  'id,poster_id,title,company,description,category,type,location,salary_min,salary_max,salary_currency,remote,status,created_at,updated_at';
+  'id,poster_id,title,company,description,category,type,location,salary_min,salary_max,salary_currency,remote,status,moderation_status,expires_at,created_at,updated_at';
 export const CORE_PRODUCER_COLUMNS =
   'id,user_id,name,bio,avatar_url,location,lat,lng,created_at';
 // local_businesses: a létrehozó migrációban nincs settlement oszlop, ezért
@@ -153,12 +153,17 @@ export const CORE_BUSINESS_COLUMNS =
 // mobil képernyőkép). Mindkettő nyilvános, grantolt oszlop.
 export const MINIMAL_LISTING_COLUMNS = 'id,category_id,title,price,status,listing_type,images,location,settlement,delivery_options,views,negotiable,created_at,updated_at';
 export const MINIMAL_AUCTION_COLUMNS = 'id,listing_id,current_price';
-export const MINIMAL_JOB_COLUMNS = 'id,title';
+// Állás minimális fokozat: admin/lista minden megjelenített mezője benne
+// van (hirdető, cég, kategória, helyszín, státusz, moderáció, dátum),
+// különben tartalék módban „Ismeretlen állapot/időpont” és üres oszlopok
+// látszottak. Mind nyilvános, grantolt oszlop (lásd jobs grant migráció).
+export const MINIMAL_JOB_COLUMNS =
+  'id,poster_id,title,company,category,type,location,remote,salary_min,salary_max,salary_currency,status,moderation_status,expires_at,created_at,updated_at';
 export const MINIMAL_PRODUCER_COLUMNS = 'id,name';
 export const MINIMAL_BUSINESS_COLUMNS = 'id,name,business_type,is_active,location';
 export const CORE_SEEKER_COLUMNS =
   'id,user_id,title,description,category,type,location,remote,expected_salary_min,expected_salary_max,salary_currency,experience,status,expires_at,created_at,updated_at';
-export const MINIMAL_SEEKER_COLUMNS = 'id,user_id,title,description,category,type,location,remote,status,created_at,updated_at';
+export const MINIMAL_SEEKER_COLUMNS = 'id,user_id,title,description,category,type,location,remote,status,moderation_status,expires_at,created_at,updated_at';
 /** Részletoldal: core/minimal fokozaton is kell seller_id, kép, leírás, dátum. */
 export const CORE_LISTING_DETAIL_COLUMNS =
   'id,seller_id,category_id,title,description,price,currency,condition,location,settlement,images,video_url,negotiable,views,status,listing_type,moderation_status,delivery_options,settlement,created_at,updated_at';

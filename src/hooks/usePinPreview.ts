@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import type { CityBuilding } from '../lib/cityMapBuildings';
+import { applyPublicJobCriteria } from '../lib/publicCounts';
 
 export interface PinPreviewItem {
   id: string;
@@ -53,17 +54,16 @@ async function fetchPreviewForBuilding(building: CityBuilding): Promise<PinPrevi
         path: `/auction/${l.id}`,
       }));
     } else if (building.countKey === 'job') {
-      const { data } = await supabase
+      const { data } = await applyPublicJobCriteria(supabase
         .from('jobs')
-        .select('id, title, salary_min, salary_max, currency')
-        .eq('status', 'active')
+        .select('id, title, salary_min, salary_max, salary_currency'))
         .order('created_at', { ascending: false })
         .limit(3);
       items = (data ?? []).map((j) => ({
         id: j.id,
         title: j.title,
         price: j.salary_min ?? j.salary_max ?? undefined,
-        currency: j.currency ?? 'Ft',
+        currency: j.salary_currency ?? 'Ft',
         path: `/jobs/${j.id}`,
       }));
     } else if (building.countKey === 'donations') {
