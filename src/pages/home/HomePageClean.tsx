@@ -252,14 +252,14 @@ export default function HomePageClean() {
 
   return (
     <div style={{ background: CREAM, color: INK }}>
-      <section className="grid w-full items-center gap-10 px-4 pb-14 pt-10 xl:gap-14 sm:px-6 lg:grid-cols-[0.92fr_1.08fr] lg:px-10 lg:pt-10 xl:px-14 2xl:px-20"
+      <section className="piac-premium-hero grid w-full items-center gap-10 px-4 pb-16 pt-8 xl:gap-14 sm:px-6 lg:grid-cols-[0.92fr_1.08fr] lg:px-10 lg:pb-20 lg:pt-12 xl:px-14 2xl:px-20"
        >
         <div>
           <p className="flex items-center gap-3 text-[11px] font-bold uppercase sm:text-[13px]" style={{ color: BURGUNDY, letterSpacing: '0.18em' }}>
             <span className="shrink-0" style={{ height: 1, width: 34, background: BURGUNDY, display: 'inline-block' }} />
             PiacPro — Magyarország piactere
           </p>
-          <h1 style={{ fontFamily: SERIF, fontSize: 'clamp(3.1rem,5.8vw,6.4rem)', lineHeight: 1.04, fontWeight: 600, marginTop: 18 }}>
+          <h1 style={{ fontFamily: SERIF, fontSize: 'clamp(2.65rem,5.8vw,6.4rem)', lineHeight: 1.04, fontWeight: 600, marginTop: 18 }}>
             A magyarok{' '}
             <em style={{ color: BURGUNDY, fontStyle: 'italic' }}>piactere</em>
           </h1>
@@ -354,7 +354,7 @@ export default function HomePageClean() {
         </div>
       </section>
 
-      <section className="w-full px-4 pb-4 pt-10 sm:px-6 lg:px-10 xl:px-14 2xl:px-20">
+      <section className="w-full px-4 pb-6 pt-14 sm:px-6 lg:px-10 lg:pt-16 xl:px-14 2xl:px-20">
         <SectionTitle action="Összes hirdetés megtekintése" onAction={() => navigate('/search')}>
           Friss hirdetések
         </SectionTitle>
@@ -362,11 +362,11 @@ export default function HomePageClean() {
           <p className="-mt-3 mb-4 text-sm" style={{ color: '#6b5f52' }}>{listingsTotal.toLocaleString('hu-HU')} hirdetés (az elkelt 24 óráig látszik)</p>
         )}
         {loading ? (
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6" role="status" aria-label="Hirdetések betöltése">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4 xl:gap-6" role="status" aria-label="Hirdetések betöltése">
             {[0,1,2,3].map((i) => <ListingSkeleton key={i} />)}
           </div>
         ) : listings.length ? (
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4 xl:gap-6">
             {listings.map((listing, i) => <ListingCard key={listing.id} listing={listing} priority={i < 4} />)}
           </div>
         ) : (
@@ -387,7 +387,7 @@ export default function HomePageClean() {
         )}
       </section>
 
-      <section className="grid w-full gap-5 px-4 pb-4 pt-10 sm:px-6 lg:px-10 xl:px-14 2xl:px-20 lg:grid-cols-3">
+      <section className="grid w-full gap-5 px-4 pb-6 pt-14 sm:px-6 lg:px-10 lg:pt-16 xl:px-14 2xl:px-20 lg:grid-cols-3">
         <div className="rounded-3xl p-5" style={{ background: '#fffdf8', border: `1px solid ${LINE}` }}>
           <div className="mb-4 flex items-start justify-between gap-3">
             <div>
@@ -486,15 +486,9 @@ export default function HomePageClean() {
 
         <div className="overflow-hidden rounded-3xl" style={{ background: '#fffdf8', border: `1px solid ${LINE}` }}>
           <div className="relative">
-            {heroOk ? (
-              <img src={HERO_IMAGE} width={1600} height={700} alt="Akácméz és magyar kerámia" loading="lazy" decoding="async"
-                className="h-48 w-full object-cover" style={{ objectPosition: '78% 50%' }}
-                onError={() => setHeroOk(false)} />
-            ) : (
-              <div className="flex h-48 items-center justify-center" style={{ background: 'linear-gradient(150deg,#f3e7cf,#e7d3ac)' }}>
-                <FolkMark size={40} />
-              </div>
-            )}
+            <div className="piac-folk-pattern flex h-48 items-center justify-center" aria-hidden="true">
+              <FolkMark size={52} />
+            </div>
             <span className="absolute left-4 top-4 rounded-full px-3 py-1 text-xs font-bold text-white" style={{ background: BURGUNDY }}>
               Termelők a PiacPrón
             </span>
@@ -515,7 +509,7 @@ export default function HomePageClean() {
           </div>
         </div>
       </section>
-      <section className="w-full px-4 pb-4 pt-10 sm:px-6 lg:px-10 xl:px-14 2xl:px-20" aria-label="Közösségi hirdetések">
+      <section className="w-full px-4 pb-6 pt-14 sm:px-6 lg:px-10 lg:pt-16 xl:px-14 2xl:px-20" aria-label="Közösségi hirdetések">
         <SectionTitle action="Összes közösségi hirdetés" onAction={() => navigate('/search?type=community')}>
           Közösség a környéken
         </SectionTitle>
@@ -546,7 +540,7 @@ export default function HomePageClean() {
             </button>
           </div>
         )}
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
           {COMMUNITY_TYPES.map((meta) => (
             <div key={meta.type} className="flex flex-col rounded-3xl p-4" style={{ background: '#fffdf8', border: `1px solid ${LINE}` }}>
               <span className="font-bold" style={{ fontFamily: SERIF, color: INK }}>{meta.label}</span>

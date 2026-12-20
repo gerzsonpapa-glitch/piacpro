@@ -300,12 +300,13 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             {!hideChrome && (
               <>
                 <button type="button" onClick={() => navigate(user ? '/messages' : '/login')}
+                  aria-current={path.startsWith('/messages') || path.startsWith('/chat') ? 'page' : undefined}
                   aria-label={unreadCount > 0 ? `Üzenetek, ${unreadCount} olvasatlan` : 'Üzenetek'}
                   className="relative hidden min-h-[44px] shrink-0 whitespace-nowrap md:inline-flex items-center gap-2 rounded-[14px] text-sm font-semibold px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]"
-                  style={{ color: '#211d1a', background: '#fffaf0', border: 'none', boxShadow: 'none' }}>
-                  <Mail aria-hidden="true" className="w-5 h-5" style={{ color: '#7a1f2b' }} /> Üzenetek
+                  style={{ color: path.startsWith('/messages') || path.startsWith('/chat') ? '#ffffff' : '#211d1a', background: path.startsWith('/messages') || path.startsWith('/chat') ? '#7a1f2b' : '#fffaf0', border: 'none', boxShadow: 'none' }}>
+                  <Mail aria-hidden="true" className="w-5 h-5" style={{ color: path.startsWith('/messages') || path.startsWith('/chat') ? '#ffffff' : '#7a1f2b' }} /> Üzenetek
                   {unreadCount > 0 && (
-                    <span aria-hidden="true" className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-black text-white">
+                    <span aria-hidden="true" className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#7a1f2b] px-1 text-[10px] font-black text-white">
                       {unreadCount > 9 ? '9+' : unreadCount}
                     </span>
                   )}
@@ -327,9 +328,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 {user && (
                   <button type="button" onClick={() => navigate('/messages')}
                     aria-label={unreadCount > 0 ? `Üzenetek, ${unreadCount} olvasatlan` : 'Üzenetek'}
-                    className="relative inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl text-[#7a1f2b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] md:hidden">
+                    className="relative inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-[14px] text-[#7a1f2b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] md:hidden">
                     <Mail aria-hidden="true" className="h-5 w-5" />
-                    {unreadCount > 0 && <span aria-hidden="true" className="absolute right-0.5 top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-black text-white">{unreadCount > 9 ? '9+' : unreadCount}</span>}
+                    {unreadCount > 0 && <span aria-hidden="true" className="absolute right-0.5 top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#7a1f2b] px-1 text-[10px] font-black text-white">{unreadCount > 9 ? '9+' : unreadCount}</span>}
                   </button>
                 )}
               </>
@@ -389,17 +390,17 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 aria-current={item.match ? 'page' : undefined}
                 className="inline-flex min-h-[44px] shrink-0 items-center gap-1 whitespace-nowrap text-[13px] lg:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] sm:gap-2 sm:text-[15px]"
                 style={{
-                  color: item.match ? '#7a1f2b' : '#211d1a',
+                  color: item.match ? '#ffffff' : '#211d1a',
                   fontWeight: item.match ? 700 : 500,
-                  background: 'transparent',
-                  padding: '0.35rem 0.55rem',
+                  background: item.match ? '#7a1f2b' : 'transparent',
+                  padding: '0.35rem 0.7rem',
                   border: 'none',
                   borderRight: i < mainSections.length - 1 ? '1px solid #e3d5bd' : 'none',
-                  borderRadius: 0,
+                  borderRadius: 14,
                   boxShadow: 'none',
                 }}
               >
-                <item.Icon aria-hidden="true" className="h-4 w-4 lg:h-[18px] lg:w-[18px]" style={{ color: '#7a1f2b' }} />
+                <item.Icon aria-hidden="true" className="h-4 w-4 lg:h-[18px] lg:w-[18px]" style={{ color: item.match ? '#ffffff' : '#7a1f2b' }} />
                 {item.label}
               </button>
             ))}
@@ -444,7 +445,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                     <item.Icon aria-hidden="true" className="h-5 w-5 shrink-0 text-[#7a1f2b]" />
                     <span className="min-w-0 flex-1">{item.label}</span>
                     {item.badge > 0 && (
-                      <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-black text-white">
+                      <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#7a1f2b] px-1 text-[10px] font-black text-white">
                         {item.badge > 9 ? '9+' : item.badge}
                       </span>
                     )}

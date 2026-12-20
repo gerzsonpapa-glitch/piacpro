@@ -84,13 +84,13 @@ function UndoTimer({ seconds, onUndo }: { seconds: number; onUndo: () => void })
   }, []);
   if (left <= 0) return null;
   return (
-    <div className="flex items-center justify-between bg-amber-500/10 border border-amber-500/25 text-amber-300 px-4 py-3 rounded-2xl">
+    <div className="flex items-center justify-between bg-amber-500/10 border border-amber-500/25 text-[#8a5a00] px-4 py-3 rounded-2xl">
       <div className="flex items-center gap-2 text-sm">
         <Undo2 className="w-4 h-4" />
         <span>Visszavonható: <strong>{left}s</strong></span>
       </div>
       <button onClick={onUndo}
-        className="text-xs bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/30 text-amber-300 px-3 py-1.5 rounded-xl font-medium transition-colors">
+        className="text-xs bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/30 text-[#8a5a00] px-3 py-1.5 rounded-xl font-medium transition-colors">
         Visszavon
       </button>
     </div>
@@ -803,7 +803,7 @@ export default function AuctionDetailPage() {
 
             {/* Winner banner — shown when auction ended and this user won */}
             {isClosed && auctionState?.is_winner && (
-              <div className="bg-amber-500/15 border border-amber-500/30 text-amber-300 px-4 py-3 rounded-xl text-sm font-semibold flex items-center gap-2">
+              <div className="bg-amber-500/15 border border-amber-500/30 text-[#8a5a00] px-4 py-3 rounded-xl text-sm font-semibold flex items-center gap-2">
                 <Crown className="w-4 h-4" />Gratulálunk! Te nyerted az aukciót!
               </div>
             )}
@@ -986,7 +986,7 @@ export default function AuctionDetailPage() {
                 </p>
               )}
               {!hasBids && (
-                <div className="flex items-start gap-2 bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs px-3 py-2.5 rounded-xl">
+                <div className="flex items-start gap-2 bg-amber-500/10 border border-amber-500/20 text-[#8a5a00] text-xs px-3 py-2.5 rounded-xl">
                   <Clock className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
                   Az első licit elindítja az aukciót. Ezután {auction.duration_hours} óra van lezárásig. Utolsó 2 percben új licit 2 perccel hosszabbít.
                 </div>
@@ -1001,7 +1001,7 @@ export default function AuctionDetailPage() {
                       onClick={() => setBidAmount(String(amount))}
                       className={`py-2.5 px-3 rounded-xl text-sm font-medium transition-all border ${
                         bidAmount === String(amount)
-                          ? 'bg-amber-500/20 border-amber-500/40 text-amber-300'
+                          ? 'bg-amber-500/20 border-amber-500/40 text-[#8a5a00]'
                           : 'glass-pill border-transparent text-zinc-300 hover:border-zinc-600'
                       }`}>
                       <span className="block text-[10px] text-zinc-500 font-normal">{label}</span>
@@ -1031,7 +1031,7 @@ export default function AuctionDetailPage() {
                     <button aria-label="Licitálok"
                       type="submit"
                       disabled={bidLoading || !bidAmount}
-                      className="px-5 py-3 bg-amber-500 hover:bg-amber-400 disabled:bg-amber-500/30 disabled:text-amber-600 text-black font-bold rounded-xl transition-all flex items-center gap-1.5 text-sm whitespace-nowrap">
+                      className="px-5 py-3 bg-[#7a1f2b] hover:bg-[#5f1620] disabled:bg-[#e3d5bd] disabled:text-[#6b5f52] text-white font-bold rounded-xl transition-all flex items-center gap-1.5 text-sm whitespace-nowrap">
                       {bidLoading
                         ? <RefreshCw className="w-4 h-4 animate-spin text-amber-800" />
                         : <><Zap className="w-4 h-4" />Licitálok</>}

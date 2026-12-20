@@ -4606,3 +4606,60 @@ html{scroll-padding-top:calc(var(--piac-sticky-header-h,6rem) + .75rem)}
 .piac-mobile-header{background:#f7f1e7!important;backdrop-filter:none!important}
 .world-mobile-dock{background:#fffdf8!important;backdrop-filter:none!important}
 .piac-section-nav{scroll-padding-left:.5rem}
+
+/* ═══ 6/8 Prémium dizájn kör (2026-12-20) ═══
+   Kötelező referencia: elefántcsont, grafit, bordó, finom magyar
+   geometrikus minta, mézes hero, nagy levegő. Jóváhagyott elemek
+   változatlanok: logó keret nélkül, Üzenetek 14px lekerekítés,
+   aktív bordó/fehér halvány keret nélkül, kompakt mobil fejléc,
+   modal középen, hirdetésleírás korán. */
+:root{
+  --piac-ivory:#f7f1e7;--piac-paper:#fffdf8;--piac-honey:#f3e7cf;
+  --piac-line:#e3d5bd;--piac-graphite:#211d1a;--piac-muted:#6b5f52;
+  --piac-burgundy:#7a1f2b;--piac-burgundy-dark:#5f1620;
+  --piac-warning:#8a5a00;--piac-danger:#b42318;
+  --piac-radius:18px;--piac-radius-lg:24px;
+  --piac-shadow:0 10px 30px rgba(90,60,30,.08);
+  --piac-shadow-lg:0 24px 60px rgba(90,60,30,.14);
+  --piac-accent:#7a1f2b;--piac-accent-2:#5f1620;
+  --piac-bg:#f7f1e7;--piac-surface:#fffdf8;--piac-glass:rgba(255,253,248,.96);
+}
+body{background:var(--piac-ivory);color:var(--piac-graphite)}
+body::before{background:radial-gradient(ellipse 90% 55% at 50% -10%,rgba(122,31,43,.055),transparent 60%)}
+body::after{background-image:none}
+h1,h2,h3{font-family:Georgia,'Times New Roman',serif;color:var(--piac-graphite);letter-spacing:-.01em}
+.piac-folk-pattern{
+  background:
+    linear-gradient(45deg,transparent 48%,rgba(122,31,43,.14) 49%,rgba(122,31,43,.14) 51%,transparent 52%),
+    linear-gradient(-45deg,transparent 48%,rgba(122,31,43,.14) 49%,rgba(122,31,43,.14) 51%,transparent 52%),
+    linear-gradient(150deg,#f3e7cf,#e7d3ac);
+  background-size:34px 34px,34px 34px,100% 100%;
+}
+.piac-folk-divider{height:14px;background:
+  linear-gradient(45deg,transparent 47%,rgba(122,31,43,.35) 48%,rgba(122,31,43,.35) 52%,transparent 53%),
+  linear-gradient(-45deg,transparent 47%,rgba(122,31,43,.35) 48%,rgba(122,31,43,.35) 52%,transparent 53%);
+  background-size:18px 14px;background-repeat:repeat-x;background-position:center}
+.piac-premium-card{background:var(--piac-paper);border:1px solid var(--piac-line);
+  border-radius:var(--piac-radius-lg);box-shadow:var(--piac-shadow)}
+.piac-listing-card{border-radius:var(--piac-radius)!important;box-shadow:var(--piac-shadow)!important}
+.piac-listing-card:hover{border-color:rgba(122,31,43,.38)!important;box-shadow:var(--piac-shadow-lg)!important}
+.glass,.glass-strong,.glass-subtle,.glass-bubble{
+  background:var(--piac-paper)!important;color:var(--piac-graphite)!important;
+  border:1px solid var(--piac-line)!important;box-shadow:var(--piac-shadow)!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.glass-input{background:var(--piac-paper)!important;color:var(--piac-graphite)!important;
+  border:1px solid var(--piac-line)!important;backdrop-filter:none!important}
+.glass-input:focus{border-color:var(--piac-burgundy)!important;
+  box-shadow:0 0 0 3px rgba(122,31,43,.14)!important}
+.glass-pill{background:var(--piac-paper)!important;color:var(--piac-graphite)!important;
+  border:1px solid var(--piac-line)!important;backdrop-filter:none!important}
+.glass-pill-active{background:var(--piac-burgundy)!important;color:#fff!important;
+  border:none!important;box-shadow:none!important;backdrop-filter:none!important}
+[class*="bg-zinc-700"]{background-color:#d8c8ab!important}
+[class*="text-zinc-400"],[class*="text-zinc-500"]{color:var(--piac-muted)!important}
+.world-dock-item-active{margin:.35rem .2rem}
+@media(max-width:767px){
+  .piac-premium-hero{padding-bottom:4.5rem}
+  .piac-section-nav{gap:.25rem}
+}
+@media(prefers-reduced-motion:reduce){.piac-listing-card{transition:none!important}}

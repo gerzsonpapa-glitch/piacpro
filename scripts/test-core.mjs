@@ -1545,7 +1545,8 @@ check('vendég oldalak: nincs select(*), egy kereső, álláslista teljes széle
   assert.ok(!producers.includes(".select('*')") && !producers.includes(".select('*,"));
   assert.ok(!producerProfile.includes(".select('*')") && !producerProfile.includes('producer_products(*)'));
   assert.ok(producerProfile.includes('PUBLIC_PROFILE_COLUMNS'));
-  for (const src of [home, search, auctions]) {
+  assert.ok(home.includes('lg:grid-cols-4 xl:gap-6'), 'főoldal referenciarács: négy prémium kártya, nagy levegő');
+  for (const src of [search, auctions]) {
     assert.ok(src.includes('xl:grid-cols-5 2xl:grid-cols-6'), 'széles PC-n több oszlop, nem nyújtott kártya');
   }
 });

@@ -23,12 +23,13 @@ export default function WorldMobileDock(_props: {
               type="button"
               onClick={() => navigate(zone.path)}
               className={`world-dock-item flex-1 flex flex-col items-center justify-center gap-0.5 min-w-0 px-0.5 min-h-[44px] ${active ? 'world-dock-item-active' : ''}`}
-              style={active ? { color: '#7a1f2b' } : undefined}
+              style={active ? { color: '#ffffff', background: '#7a1f2b', borderRadius: 14 } : undefined}
+              aria-current={active ? 'page' : undefined}
               aria-label={zone.label}
             >
               <Icon
                 className="w-[1.15rem] h-[1.15rem] flex-shrink-0"
-                style={active ? { filter: `drop-shadow(0 0 8px ${zone.glow})` } : undefined}
+                style={active ? { color: '#ffffff' } : undefined}
               />
               <span className="text-[9px] sm:text-[10px] font-semibold truncate max-w-full leading-tight">{zone.label}</span>
             </button>

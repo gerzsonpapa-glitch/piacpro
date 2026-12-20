@@ -102,7 +102,7 @@ export default function ListingCard({ listing, priority = false, distanceKm }: {
         transition: 'border-color 0.15s ease, box-shadow 0.15s ease',
       }}
     >
-      <div ref={imageBoxRef} className="relative aspect-[16/10] overflow-hidden" style={{ background: '#211d1a' }}>
+      <div ref={imageBoxRef} className="relative aspect-[16/10] overflow-hidden" style={{ background: '#f3e7cf' }}>
         {imageUrl && !imageFailed ? (
           <>
             <img key={`${imageStage}-${imageSrc}`} ref={imageRef} src={imageSrc} srcSet={imageStage === 0 ? getImageSrcSet(imageUrl,[480,720]) : undefined} alt="" aria-hidden="true" width={640} height={400}
@@ -129,7 +129,7 @@ export default function ListingCard({ listing, priority = false, distanceKm }: {
         {/* Status overlay */}
         {status && (
           <div className="absolute inset-0 flex items-center justify-center" style={{ backdropFilter: 'blur(2px)', background: 'rgba(247,241,231,0.55)' }}>
-            <span className={`text-sm font-bold px-4 py-1.5 rounded-2xl border shadow-xl ${status.cls} -rotate-6`}>
+            <span className={`text-sm font-bold px-4 py-1.5 rounded-2xl border shadow-xl ${status.cls} `}>
               {status.text}
             </span>
           </div>
@@ -168,14 +168,14 @@ export default function ListingCard({ listing, priority = false, distanceKm }: {
 
         {/* Views badge — bottom right on hover */}
         {listing.views > 0 && (
-          <div className="absolute bottom-2 right-2 flex items-center gap-1 px-1.5 py-0.5 rounded-lg text-[11px] font-medium text-[#6b5f52] opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity"
+          <div className="absolute bottom-2 right-2 flex items-center gap-1 px-1.5 py-0.5 rounded-lg text-xs font-medium text-[#6b5f52] opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity"
             style={{ background: 'rgba(255,253,248,0.92)', backdropFilter: 'blur(8px)' }}>
             <Eye className="w-2.5 h-2.5" />{listing.views}
           </div>
         )}
       </div>
 
-      <div className="p-3.5 sm:p-4">
+      <div className="p-4 sm:p-5">
         <h3 className="font-semibold line-clamp-2 min-h-[2.6em] text-[15px] leading-snug transition-colors duration-200 [overflow-wrap:anywhere]"
           style={{ textShadow: 'none', fontFamily: "Georgia, 'Times New Roman', serif", color: '#211d1a' }}
           onMouseEnter={e => (e.currentTarget.style.color = '#7a1f2b')}
@@ -188,7 +188,7 @@ export default function ListingCard({ listing, priority = false, distanceKm }: {
             {priceText}
           </p>
           {isAuction && listing.auction && listing.auction.bid_count > 0 && (
-            <span className="text-[11px] text-[#6b5f52] font-medium">{listing.auction.bid_count} licit</span>
+            <span className="text-xs text-[#6b5f52] font-medium">{listing.auction.bid_count} licit</span>
           )}
           {listing.negotiable && !isAuction && !isCommunity && (
             <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md"
@@ -197,7 +197,7 @@ export default function ListingCard({ listing, priority = false, distanceKm }: {
             </span>
           )}
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 mt-2.5 text-[#6b5f52] text-[11px]">
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 mt-2.5 text-[#6b5f52] text-xs">
           {listing.location && (
             <span className="flex items-center gap-1 mr-2 min-w-0">
               <MapPin aria-hidden="true" className="w-3 h-3 flex-shrink-0 text-[#7a1f2b]" />
@@ -210,7 +210,7 @@ export default function ListingCard({ listing, priority = false, distanceKm }: {
           {cardDate && <span className="flex-shrink-0 ml-auto text-[#6b5f52]">{formatRelativeTime(cardDate)}</span>}
         </div>
         {(eventLabel || listing.event_place || urgencyLabel) && (
-          <p className="mt-2 text-[11px] font-semibold leading-snug" style={{ color: isApprovedUrgentHelp(listing) ? '#7a1f2b' : '#5c554d' }}>
+          <p className="mt-2 text-xs font-semibold leading-snug" style={{ color: isApprovedUrgentHelp(listing) ? '#7a1f2b' : '#5c554d' }}>
             {urgencyLabel}
             {eventLabel ? `${urgencyLabel ? ' · ' : ''}${eventLabel}` : ''}
             {listing.event_place ? ` · ${listing.event_place}` : ''}
@@ -218,7 +218,7 @@ export default function ListingCard({ listing, priority = false, distanceKm }: {
         )}
         {listing.seller && (
           <div className="mt-2 flex min-w-0 items-center gap-2">
-            <span className="min-w-0 truncate text-[11px] font-semibold text-[#4a4239]">
+            <span className="min-w-0 truncate text-xs font-semibold text-[#4a4239]">
               {formatPersonName(listing.seller.full_name) || listing.seller.username || 'PiacPro-tag'}
             </span>
             <VerifiedBadge profile={listing.seller} className="shrink-0" />

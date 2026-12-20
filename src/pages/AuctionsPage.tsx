@@ -122,11 +122,11 @@ function AuctionCard({ listing, featured }: { listing: Listing; featured?: boole
                 {countdown.waiting ? (
                   <span className="text-[#f3e7cf] text-sm font-medium">Első licit indítja a visszaszámlálást</span>
                 ) : countdown.done ? (
-                  <span className="text-red-400 text-sm font-semibold">Lezárult</span>
+                  <span className="text-[#b42318] text-sm font-semibold">Lezárult</span>
                 ) : (
                   <div className="flex items-center gap-1.5 glass-strong px-3 py-1.5 rounded-xl">
-                    <Timer className={`w-4 h-4 ${isLastHour ? 'text-red-400' : 'text-amber-400'}`} />
-                    <span className={`font-mono font-bold text-lg ${isLastHour ? 'text-red-300' : 'text-amber-300'}`}>
+                    <Timer className={`w-4 h-4 ${isLastHour ? 'text-[#b42318]' : 'text-[#8a5a00]'}`} />
+                    <span className={`font-mono font-bold text-lg ${isLastHour ? 'text-[#b42318]' : 'text-[#8a5a00]'}`}>
                       {String(countdown.h).padStart(2, '0')}:{String(countdown.m).padStart(2, '0')}:{String(countdown.s).padStart(2, '0')}
                     </span>
                   </div>
@@ -166,13 +166,13 @@ function AuctionCard({ listing, featured }: { listing: Listing; featured?: boole
         )}
         {auction?.status === 'active' && (
           <div className="absolute bottom-2 left-2 right-2 flex items-center justify-center gap-1.5 glass-strong rounded-xl px-2 py-1.5">
-            <Timer className={`w-3 h-3 ${isLastHour ? 'text-red-400' : 'text-amber-400'}`} />
+            <Timer className={`w-3 h-3 ${isLastHour ? 'text-[#b42318]' : 'text-[#8a5a00]'}`} />
             {countdown.waiting ? (
               <span className="text-xs text-zinc-400">Első licit indítja a visszaszámlálást</span>
             ) : countdown.done ? (
-              <span className="text-xs text-red-400">Lezárult</span>
+              <span className="text-xs text-[#b42318]">Lezárult</span>
             ) : (
-              <span className={`text-xs font-mono font-bold ${isLastHour ? 'text-red-300' : 'text-amber-300'}`}>
+              <span className={`text-xs font-mono font-bold ${isLastHour ? 'text-[#b42318]' : 'text-[#8a5a00]'}`}>
                 {String(countdown.h).padStart(2, '0')}:{String(countdown.m).padStart(2, '0')}:{String(countdown.s).padStart(2, '0')}
               </span>
             )}
@@ -587,7 +587,7 @@ export default function AuctionsPage() {
       {!loading && featured.length > 0 && (
         <section>
           <div className="flex items-center gap-2 mb-4">
-            <Flame className="w-5 h-5 text-amber-400" />
+            <Flame className="w-5 h-5 text-[#8a5a00]" />
             <h2 className="text-lg font-bold">Legtöbb licitet kapott aukciók</h2>
           </div>
           <div className={`grid gap-4 ${featured.length === 1 ? 'grid-cols-1 max-w-2xl' : 'grid-cols-1 md:grid-cols-2'}`}>

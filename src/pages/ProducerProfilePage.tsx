@@ -314,7 +314,7 @@ function StarRow({ rating, count }: { rating: number; count: number }) {
   return (
     <div className="flex items-center gap-1">
       {[1, 2, 3, 4, 5].map((i) => (
-        <Star key={i} className={`w-3.5 h-3.5 ${i <= Math.round(rating) ? 'text-amber-400 fill-amber-400' : 'text-zinc-600'}`} />
+        <Star key={i} className={`w-3.5 h-3.5 ${i <= Math.round(rating) ? 'text-[#8a5a00] fill-amber-400' : 'text-zinc-600'}`} />
       ))}
       <span className="text-sm text-zinc-500 ml-1">{rating.toFixed(1)} ({count} értékelés)</span>
     </div>
@@ -383,7 +383,7 @@ function ProductCard({ product, producerId, producerName, isOwner, onEdit, onDel
               <button aria-label="Szerkesztés" onClick={onEdit} className="p-1 rounded-lg glass text-zinc-400 hover:text-[#7a1f2b] transition-colors">
                 <Edit2 className="w-3.5 h-3.5" />
               </button>
-              <button aria-label="Törlés" onClick={onDelete} className="p-1 rounded-lg glass text-zinc-400 hover:text-red-400 transition-colors">
+              <button aria-label="Törlés" onClick={onDelete} className="p-1 rounded-lg glass text-zinc-400 hover:text-[#b42318] transition-colors">
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -408,7 +408,7 @@ function ProductCard({ product, producerId, producerName, isOwner, onEdit, onDel
             <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-green-500/15 text-green-400 border border-green-500/20">Frissen szüretelt</span>
           )}
           {product.is_seasonal && (
-            <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-400 border border-amber-500/20">Szezonális</span>
+            <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-amber-500/15 text-[#8a5a00] border border-amber-500/20">Szezonális</span>
           )}
           {!product.is_available && (
             <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-zinc-700/50 text-zinc-500">Nem elérhető</span>
@@ -416,7 +416,7 @@ function ProductCard({ product, producerId, producerName, isOwner, onEdit, onDel
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           {product.stock_quantity != null && (
-            <span className={`text-xs font-medium px-2 py-0.5 rounded-lg ${product.stock_quantity <= 0 ? 'bg-red-500/15 text-red-400' : product.stock_quantity <= 5 ? 'bg-amber-500/15 text-amber-400' : 'bg-zinc-700/50 text-zinc-400'}`}>
+            <span className={`text-xs font-medium px-2 py-0.5 rounded-lg ${product.stock_quantity <= 0 ? 'bg-red-500/15 text-[#b42318]' : product.stock_quantity <= 5 ? 'bg-amber-500/15 text-[#8a5a00]' : 'bg-zinc-700/50 text-zinc-400'}`}>
               {product.stock_quantity <= 0 ? 'Elfogyott' : `${product.stock_quantity} ${product.unit} készleten`}
             </span>
           )}
@@ -452,7 +452,7 @@ function ProductCard({ product, producerId, producerName, isOwner, onEdit, onDel
               <div className="flex items-center gap-2">
                 <button aria-label="Mennyiség csökkentése"
                   onClick={() => onChangeQty(-1)}
-                  className="w-8 h-8 rounded-xl glass flex items-center justify-center text-zinc-400 hover:text-red-400 transition-colors flex-shrink-0"
+                  className="w-8 h-8 rounded-xl glass flex items-center justify-center text-zinc-400 hover:text-[#b42318] transition-colors flex-shrink-0"
                 >
                   <Minus className="w-3.5 h-3.5" />
                 </button>
@@ -1611,7 +1611,7 @@ export default function ProducerProfilePage() {
               <div key={review.id} className="glass rounded-2xl p-4 space-y-1.5">
                 <p aria-label={`${review.rating} csillag`} className="flex gap-0.5">
                   {[1, 2, 3, 4, 5].map((star) => (
-                    <Star key={star} className={`h-4 w-4 ${star <= review.rating ? 'fill-amber-400 text-amber-400' : 'text-zinc-600'}`} aria-hidden="true" />
+                    <Star key={star} className={`h-4 w-4 ${star <= review.rating ? 'fill-amber-400 text-[#8a5a00]' : 'text-zinc-600'}`} aria-hidden="true" />
                   ))}
                 </p>
                 {review.comment && <p className="text-sm text-zinc-400">{review.comment}</p>}
