@@ -16,7 +16,7 @@ const BENEFITS = [
   {
     icon: Zap,
     title: 'Minden egy helyen',
-    text: 'Hirdetés, licit, állás, adomány, termelők és helyi boltok — nem kell tíz külön oldal.',
+    text: 'Hirdetés, licit, állás, termelők és helyi vállalkozások — nem kell tíz külön oldal.',
     color: '#d4af37',
   },
   {
@@ -40,7 +40,7 @@ const BENEFITS = [
   {
     icon: CheckCircle2,
     title: 'Modern élmény',
-    text: 'Élő statisztikák, azonnali üzenet, PiacAI asszisztens — nem egy unalmas hirdetőoldal.',
+    text: 'Élő statisztikák és azonnali üzenet — nem egy unalmas hirdetőoldal.',
     color: '#8a6d3b',
   },
 ];

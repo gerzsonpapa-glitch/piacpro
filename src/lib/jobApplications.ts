@@ -98,3 +98,32 @@ export const JOB_EXPIRY_DAYS = 30;
 export function jobExpiryFromNow(now = Date.now()): string {
   return new Date(now + JOB_EXPIRY_DAYS * 86400000).toISOString();
 }
+
+/**
+ * Jelentkezés állapotátmenetei (DB guarddal egyezően):
+ * a munkaadó döntése újrajelentkezéssel nem törölhető, elfogadott
+ * jelentkezés zárolt, csak visszavont indítható újra.
+ */
+export function canEmployerTransition(
+  from: JobApplicationStatus,
+  to: JobApplicationStatus,
+): boolean {
+  if (from === to) return true;
+  switch (from) {
+    case 'applied': return ['viewed', 'replied', 'accepted', 'rejected'].includes(to);
+    case 'viewed': return ['replied', 'accepted', 'rejected'].includes(to);
+    case 'replied': return ['accepted', 'rejected'].includes(to);
+    case 'rejected': return to === 'accepted';
+    default: return false; // accepted / withdrawn zárolt a munkaadónak
+  }
+}
+
+export function canApplicantTransition(
+  from: JobApplicationStatus,
+  to: JobApplicationStatus,
+): boolean {
+  if (from === 'accepted') return to === 'accepted';
+  if (to === 'withdrawn') return true;
+  if (from === 'withdrawn') return to === 'applied';
+  return from === to && from === 'applied';
+}

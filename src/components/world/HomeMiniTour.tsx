@@ -6,7 +6,7 @@ const STEPS = [
   {
     icon: Map,
     title: 'Ez a digitális városod',
-    text: 'A térképen minden épület egy funkció: hirdetések, állások, boltok, termelők.',
+    text: 'A térképen minden épület egy funkció: hirdetések, állások, vállalkozások, termelők.',
   },
   {
     icon: LayoutGrid,

@@ -21,6 +21,7 @@ import { useSEO } from '../lib/seo';
 import ShareButton from '../components/ShareButton';
 import PiacLogo from '../components/PiacLogo';
 import { closedListingBanner, sanitizeListingContact } from '../lib/listingVisibility';
+import { isAuctionTimerExpired } from '../lib/closedVisibility';
 import { countListingView } from '../lib/listingViews';
 
 
@@ -336,8 +337,8 @@ export default function AuctionDetailPage() {
   useEffect(() => {
     if (!listing?.auction?.id) return;
     const a = listing.auction;
-    if (a.status !== 'active' || !a.ends_at) return;
-    if (new Date(a.ends_at) > new Date()) return;
+    // El nem indult időzítőnél az ends_at helykitöltő: nem jár le, nem zárjuk.
+    if (a.status !== 'active' || !isAuctionTimerExpired(a)) return;
     void supabase.rpc('finalize_auction_if_expired', { p_auction_id: a.id }).then(() => {
       void fetchListing();
       void fetchBids(a.id);
@@ -347,6 +348,7 @@ export default function AuctionDetailPage() {
     listing?.auction?.id,
     listing?.auction?.status,
     listing?.auction?.ends_at,
+    listing?.auction?.timer_started,
     fetchListing,
     fetchBids,
     fetchAuctionState,
@@ -378,7 +380,7 @@ export default function AuctionDetailPage() {
     setBidError('');
     if (listing.seller_id === user.id) { setBidError('Saját aukciódra nem licitálhatsz.'); return; }
     if (listing.auction.status !== 'active' || listing.status !== 'active') { setBidError('Az aukció már lezárult.'); return; }
-    if (new Date(listing.auction.ends_at) <= new Date()) { setBidError('Az aukció lejárt.'); return; }
+    if (isAuctionTimerExpired(listing.auction)) { setBidError('Az aukció lejárt.'); return; }
     if (!Number.isFinite(amount) || amount <= 0 || !Number.isInteger(amount)) { setBidError('Adj meg érvényes, egész forintösszeget.'); return; }
 
     const effectiveCount = Math.max(listing.auction.bid_count ?? 0, bids.length);
@@ -590,7 +592,7 @@ export default function AuctionDetailPage() {
   const { auction } = listing;
   const images = listing.images?.length ? listing.images : [];
   const isOwner = !!user && user.id === listing.seller_id;
-  const timerExpired = new Date(auction.ends_at) <= new Date();
+  const timerExpired = isAuctionTimerExpired(auction);
   // Üres auction.id = áthidaló megjelenítés (auctions nem olvasható):
   // licitálni ilyenkor nem lehet, kitalált azonosítóval nem próbálkozunk.
   const canBid = auction.status === 'active' && listing.status === 'active' && listing.moderation_status === 'active' && !isOwner && !!user && !timerExpired && Boolean(auction.id);
@@ -616,8 +618,8 @@ export default function AuctionDetailPage() {
     handed_over: 'Átadva',
     not_collected: 'Nem vette át',
   }[fulfillmentStatus];
-  const isClosed = auction.status === 'ended' || auction.status === 'sold';
-  const canRelist = isOwner && isClosed && !auctionStateMissing
+  const isClosed = auction.status === 'ended' || auction.status === 'sold' || timerExpired;
+  const canRelist = isOwner && (auction.status === 'ended' || auction.status === 'sold') && !auctionStateMissing
     && (!auctionState?.winner_id || fulfillmentStatus === 'not_collected');
 
   const sc = statusConfig[auction.status] || statusConfig.active;

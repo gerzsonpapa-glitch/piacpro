@@ -16,7 +16,6 @@ const COUNT_LABELS: Record<string, string> = {
   job: 'nyitott állás',
   donations: 'adomány kampány',
   producers: 'termelő',
-  shops: 'bolt',
 };
 
 function getMapStage(el: HTMLElement | null): HTMLElement | null {

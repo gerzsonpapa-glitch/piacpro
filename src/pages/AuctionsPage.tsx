@@ -14,7 +14,7 @@ import {
 import { useSEO, SEO_PAGES } from '../lib/seo';
 import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
 import PiacLogo from '../components/PiacLogo';
-import { closedAuctionOrFilter, closedCutoffIso, isRecentlyClosedAuction, publicListingOrFilter } from '../lib/closedVisibility';
+import { activeAuctionOrFilter, auctionClosedAt, closedAuctionOrFilter, isActiveAuction, isAuctionClosed, isRecentlyClosedAuction, publicListingOrFilter } from '../lib/closedVisibility';
 import { appendUniqueById, boundingBox, hasMorePages, ilikeOrFilter, pageRange, remainingCount } from '../lib/pagination';
 import { DELIVERY_OPTIONS, deliverySummary, isPersonalOnly } from '../lib/deliveryOptions';
 import { SETTLEMENTS, distanceKm, findSettlement } from '../lib/settlements';
@@ -62,6 +62,8 @@ function AuctionCard({ listing, featured }: { listing: Listing; featured?: boole
   const isLastHour = !countdown.waiting && !countdown.done && countdown.total < 3600000;
   const isLastFiveMin = !countdown.waiting && !countdown.done && countdown.total < 300000;
   const bidCount = auction?.bid_count ?? 0;
+  const isClosed = auction ? isAuctionClosed(auction) : false;
+  const closedAt = auction ? auctionClosedAt(auction) : null;
   const priceRise = auction && auction.starting_price > 0 && auction.current_price > auction.starting_price
     ? Math.round(((auction.current_price - auction.starting_price) / auction.starting_price) * 100)
     : 0;
@@ -176,7 +178,7 @@ function AuctionCard({ listing, featured }: { listing: Listing; featured?: boole
             )}
           </div>
         )}
-        {(auction?.status === 'ended' || auction?.status === 'sold') && (
+        {isClosed && (
           <div className="absolute inset-0 bg-[#211d1a]/45 flex items-center justify-center">
             <span className="font-semibold px-4 py-2 rounded-xl text-sm text-white" style={{ background: '#7a1f2b' }}>Lezárult</span>
           </div>
@@ -188,7 +190,7 @@ function AuctionCard({ listing, featured }: { listing: Listing; featured?: boole
         </h3>
         <div className="flex items-center justify-between mt-2">
           <div>
-            <p className="text-[10px] text-zinc-500">{auction?.status === 'ended' || auction?.status === 'sold' ? (bidCount > 0 ? 'Záró ajánlat' : 'Kikiáltási ár') : (bidCount > 0 ? 'Jelenlegi ajánlat' : 'Kikiáltási ár')}</p>
+            <p className="text-[10px] text-zinc-500">{isClosed ? (bidCount > 0 ? 'Záró ajánlat' : 'Kikiáltási ár') : (bidCount > 0 ? 'Jelenlegi ajánlat' : 'Kikiáltási ár')}</p>
             <p className="text-[#7a1f2b] font-bold">{formatPrice(auction?.current_price ?? listing.price)}</p>
           </div>
           <div className="text-right">
@@ -218,9 +220,9 @@ function AuctionCard({ listing, featured }: { listing: Listing; featured?: boole
         <p className={`text-xs mt-1 flex items-center gap-1 ${isPersonalOnly(listing.delivery_options) ? 'font-bold text-[#8a5a00]' : 'text-zinc-500'}`}>
           <Truck className="w-3.5 h-3.5 shrink-0" /> {deliverySummary(listing.delivery_options)}
         </p>
-        {(auction?.status === 'ended' || auction?.status === 'sold') && auction?.ends_at && (
+        {isClosed && closedAt && (
           <p className="text-[10px] text-zinc-600 mt-1 flex items-center gap-1">
-            <Clock className="w-3 h-3" /> {`Lezárult: ${new Date(auction.ends_at).toLocaleDateString('hu-HU')}`}
+            <Clock className="w-3 h-3" /> {`Lezárult: ${new Date(closedAt).toLocaleDateString('hu-HU')}`}
           </p>
         )}
         {auction?.status === 'active' && auction?.timer_started && auction?.ends_at && !countdown.done && (
@@ -280,32 +282,43 @@ export default function AuctionsPage() {
 
   type SortKey = 'newest' | 'ending_soon' | 'most_bids' | 'lowest_price';
 
-  // Aktív = status active és nem járt le (az időzítő csak az első licittel
-  // indul, ezért timer_started=false esetén nincs lejárat). Lezárult =
-  // ended/sold, vagy aktív státuszú, de már lejárt időzítőjű.
+  // Aktív = status active és nem járt le az ELINDULT időzítő (az óra csak
+  // az első licittel indul, timer_started=false/null esetén az ends_at
+  // helykitöltő, nincs lejárat). Lezárult = ended/sold, vagy aktív
+  // státuszú, de elindult és lejárt időzítőjű — a zárástól 24 óráig.
+  // A hirdetés státusza fülönként eltér: lezárult aukciónál a hirdetés
+  // sold/ended, ezért ott nem szűrhetünk listing.status='active'-ra
+  // (ez korábban üresre szűrte a Lezárult fület és a számlálóját).
   type AuctionTabQuery = {
     eq: (column: string, value: string) => AuctionTabQuery;
+    in: (column: string, values: string[]) => AuctionTabQuery;
     or: (filter: string) => AuctionTabQuery;
   };
   function tabFilter<T>(query: T, forTab: 'active' | 'ended', nowIso: string): T {
     const q = query as AuctionTabQuery;
-    return (forTab === 'active'
-      ? q.eq('status', 'active').or(`timer_started.eq.false,ends_at.gt.${nowIso}`)
-      // Lezárult fül: csak a zárástól számított 24 órán belül.
-      : q.or(closedAuctionOrFilter(Date.parse(nowIso)))) as T;
+    return q.or(forTab === 'active'
+      ? activeAuctionOrFilter(Date.parse(nowIso))
+      : closedAuctionOrFilter(Date.parse(nowIso))) as T;
+  }
+  function listingTabFilter<T>(query: T, forTab: 'active' | 'ended', withModeration: boolean): T {
+    let q = query as AuctionTabQuery;
+    q = forTab === 'active'
+      ? q.eq('listing.status', 'active')
+      : q.in('listing.status', ['active', 'sold', 'ended']);
+    if (withModeration) q = q.eq('listing.moderation_status', 'active');
+    return q as T;
   }
 
   function buildQuery(forTab: 'active' | 'ended', term: string, sort: SortKey, nowIso: string, select: string, core: boolean, minimal = false, placeFilter = '', deliveryFilter = '', radiusFilter = 0) {
     let query = minimal
       ? supabase.from('auctions').select(select)
       : supabase.from('auctions').select(select, { count: 'exact' });
-    // Join-szűrő csak teljes módban: core/minimal join nélkül is fusson.
+    // Join-szűrő teljes és core módban (core-ban moderációs oszlop nélkül);
+    // minimal módban join nincs, de a fül-szemantika ott is érvényes.
     // A listing_type nem feltétel: az auctions sor léte az irányadó,
     // régi/eltérő típusjelölésű hirdetés se essen ki a listából.
-    if (!core) query = query.eq('listing.status', 'active').eq('listing.moderation_status', 'active');
-    if (!minimal) query = core
-      ? (forTab === 'active' ? query.eq('status', 'active') : query.eq('status', 'ended').gte('ends_at', closedCutoffIso(Date.parse(nowIso))))
-      : tabFilter(query, forTab, nowIso);
+    if (!minimal) query = listingTabFilter(query, forTab, !core);
+    query = tabFilter(query, forTab, nowIso);
     const searchFilter = core ? null : ilikeOrFilter(['title', 'location', 'settlement', 'description'], term);
     if (searchFilter) query = query.or(searchFilter, { referencedTable: 'listing' });
     if (!minimal && placeFilter.trim()) {
@@ -322,21 +335,21 @@ export default function AuctionsPage() {
       }
     }
     if (!minimal && deliveryFilter) query = query.contains('listing.delivery_options', [deliveryFilter]);
-    if (minimal) return query; // nincs szűrő/rendezés-oszlop függés
+    if (minimal) return query; // rendezés-oszlop függés nélkül, fül-szűrővel
     switch (sort) {
       case 'ending_soon':
         query = core ? query.order('ends_at', { ascending: true })
           : query.order('timer_started', { ascending: false }).order('ends_at', { ascending: true });
         break;
       case 'most_bids':
-        query = core ? query.order(minimal ? 'id' : 'created_at', { ascending: false })
+        query = core ? query.order('created_at', { ascending: false })
           : query.order('bid_count', { ascending: false }).order('created_at', { ascending: false });
         break;
       case 'lowest_price':
         query = query.order('current_price', { ascending: true }).order('created_at', { ascending: false });
         break;
       default:
-        query = query.order(minimal ? 'id' : 'created_at', { ascending: false });
+        query = query.order('created_at', { ascending: false });
     }
     // Másodlagos rendezés: oldalak között ne duplikálódjon/maradjon ki sor.
     return query.order('id', { ascending: true });
@@ -394,7 +407,8 @@ export default function AuctionsPage() {
             MINIMAL_LISTING_COLUMNS);
           if (seq !== requestSeq.current) return;
           if (!fallback.error && fallback.data) {
-            const rows = (fallback.data as unknown as Listing[]).map((l) => auctionFromListing(l));
+            const rows = (fallback.data as unknown as Listing[]).map((l) => auctionFromListing(l))
+              .filter((l) => forTab !== 'ended' || !l.auction || isRecentlyClosedAuction(l.auction));
             setLoadError(false);
             setTotalCount(fallback.count ?? rows.length);
             setFetchedCount(offset + rows.length);
@@ -433,7 +447,9 @@ export default function AuctionsPage() {
       const point = l.lat != null && l.lng != null ? { lat: l.lat, lng: l.lng } : findSettlement(l.settlement ?? '');
       return point ? distanceKm(radiusCenter, point) <= radiusFilter : false;
     });
-    if (forTab === 'ended') rows = rows.filter((l) => !l.auction || isRecentlyClosedAuction(l.auction));
+    // Státusz nélküli (minimal) sornál a szerveroldali fül-szűrő döntött.
+    rows = rows.filter((l) => !l.auction?.status
+      || (forTab === 'ended' ? isRecentlyClosedAuction(l.auction) : isActiveAuction(l.auction)));
     const total = count;
     if (seq !== requestSeq.current) return;
     setLoadError(false);
@@ -456,9 +472,11 @@ export default function AuctionsPage() {
       // különben a szám és a látható lista szétcsúszik.
       try {
         const joined = await tabFilter(
-          supabase.from('auctions')
-            .select('id, listing:listings!inner(id)', { count: 'exact', head: true })
-            .eq('listing.status', 'active').eq('listing.moderation_status', 'active'),
+          listingTabFilter(
+            supabase.from('auctions')
+              .select('id, listing:listings!inner(id)', { count: 'exact', head: true }),
+            forTab, true,
+          ),
           forTab, nowIso,
         );
         if (!joined.error) return joined.count ?? 0;
@@ -480,8 +498,9 @@ export default function AuctionsPage() {
       countFor('ended'),
       runResilient((s, core, minimal) => {
         let q = supabase.from('auctions').select(s);
-        if (!core) q = q.eq('listing.status', 'active').eq('listing.moderation_status', 'active').gt('bid_count', 0);
-        if (!minimal) q = q.eq('status', 'active');
+        if (!minimal) q = listingTabFilter(q, 'active', !core);
+        if (!core) q = q.gt('bid_count', 0);
+        q = tabFilter(q, 'active', nowIso);
         return minimal ? q.limit(2) : q.order('created_at', { ascending: false }).limit(2);
       }, `${PUBLIC_AUCTION_COLUMNS}, listing:listings!inner(${PUBLIC_LISTING_COLUMNS}, seller:profiles(${PUBLIC_PROFILE_COLUMNS}))`,
         `${CORE_AUCTION_COLUMNS}, listing:listings!inner(${CORE_LISTING_COLUMNS}, seller:profiles(${CORE_PROFILE_COLUMNS}))`,
@@ -494,7 +513,8 @@ export default function AuctionsPage() {
     if (featuredRes && !featuredRes.error) {
       const rows = ((featuredRes.data || []) as unknown as (Record<string, unknown> & { listing?: Listing })[])
         .filter((r) => r.listing);
-      setFeatured((rows as (Record<string, unknown> & { listing: Listing })[]).map(toListing));
+      setFeatured((rows as (Record<string, unknown> & { listing: Listing })[]).map(toListing)
+        .filter((l) => !l.auction?.status || isActiveAuction(l.auction)));
     } else setFeatured([]);
   }, []);
 

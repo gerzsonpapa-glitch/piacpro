@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { userStorageKey } from './userStorage';
 import { distanceKm, findSettlement } from './settlements';
 import { hungarianCategoryLabel } from './categoryLabels';
 import {
@@ -9,7 +10,8 @@ import {
 /**
  * Mentett keresések és áralertek.
  *
- * Elsődleges tároló a localStorage (vendégként is működik), bejelentkezve
+ * Elsődleges tároló a localStorage fiókonkénti névtérben (vendégként
+ * külön névtérben működik, fiókváltáskor nem keveredik), bejelentkezve
  * best-effort szinkron a Supabase `saved_searches` / `price_alerts`
  * táblákba — ha a migráció még nem futott le, a szinkron csendben
  * kimarad, a helyi mentés akkor is érvényes. A `synced` mező jelzi a
@@ -19,7 +21,8 @@ import {
 
 export type NotificationFrequency = 'immediate' | 'daily' | 'off';
 export const NOTIFICATION_FREQUENCY_LABELS: Record<NotificationFrequency, string> = {
-  immediate: 'Azonnal', daily: 'Napi összefoglaló', off: 'Ki',
+  // Őszinte címkék: e-mail/push küldés még nincs, a jelzés felületi.
+  immediate: 'Felületi jelzés', daily: 'Napi összefoglaló (előkészítés)', off: 'Ki',
 };
 export function normalizeFrequency(value: unknown): NotificationFrequency {
   return value === 'daily' || value === 'off' ? value : 'immediate';
@@ -210,8 +213,8 @@ const byNewest = <T extends { createdAt: string }>(a: T, b: T) =>
 
 // ── Mentett keresések ────────────────────────────────────────────────────────
 
-export function listSavedSearches(): SavedSearch[] {
-  return readList(SEARCHES_KEY, sanitizeSavedSearch).sort(byNewest);
+export function listSavedSearches(userId?: string | null): SavedSearch[] {
+  return readList(userStorageKey(SEARCHES_KEY, userId), sanitizeSavedSearch).sort(byNewest);
 }
 
 /** Supabase-sor (snake_case) → SavedSearch; érvénytelen sorból null. */
@@ -257,7 +260,7 @@ export function mergeSavedSearches(local: SavedSearch[], remote: SavedSearch[]):
 export async function loadSavedSearches(
   userId?: string | null,
 ): Promise<{ searches: SavedSearch[]; synced: boolean }> {
-  const local = listSavedSearches();
+  const local = listSavedSearches(userId);
   if (!userId) return { searches: local, synced: false };
   try {
     const { data, error } = await supabase
@@ -271,7 +274,7 @@ export async function loadSavedSearches(
       .map(savedSearchFromRow)
       .filter((search): search is SavedSearch => search != null);
     const merged = mergeSavedSearches(local, remote);
-    writeList(SEARCHES_KEY, merged);
+    writeList(userStorageKey(SEARCHES_KEY, userId), merged);
     return { searches: merged, synced: true };
   } catch {
     return { searches: local, synced: false };
@@ -337,7 +340,7 @@ export async function addSavedSearch(
   userId?: string | null,
 ): Promise<{ search: SavedSearch } & Omit<SaveResult<SavedSearch>, 'item'>> {
   const normalized = normalizeSearchInput(input);
-  const existing = listSavedSearches();
+  const existing = listSavedSearches(userId);
   // Ugyanaz a keresés ne szerepeljen kétszer (ékezet/kisbetű sem számít).
   const duplicate = existing.find(
     (s) =>
@@ -357,7 +360,7 @@ export async function addSavedSearch(
       : duplicate;
     const persisted = search === duplicate
       ? true
-      : writeList(SEARCHES_KEY, existing.map((s) => (s.id === search.id ? search : s)));
+      : writeList(userStorageKey(SEARCHES_KEY, userId), existing.map((s) => (s.id === search.id ? search : s)));
     const synced = await syncSavedSearch(search, userId);
     return { search, synced, duplicate: true, persisted };
   }
@@ -368,7 +371,7 @@ export async function addSavedSearch(
     name: cleanText(input.name, 160) || describeSavedSearch(normalized),
     createdAt: new Date().toISOString(),
   };
-  const persisted = writeList(SEARCHES_KEY, [search, ...existing].slice(0, MAX_ITEMS));
+  const persisted = writeList(userStorageKey(SEARCHES_KEY, userId), [search, ...existing].slice(0, MAX_ITEMS));
   const synced = await syncSavedSearch(search, userId);
   return { search, synced, duplicate: false, persisted };
 }
@@ -378,7 +381,7 @@ export async function toggleSavedSearchNotify(
   notify: boolean,
   userId?: string | null,
 ): Promise<{ search: SavedSearch | null; synced: boolean; persisted: boolean }> {
-  const existing = listSavedSearches();
+  const existing = listSavedSearches(userId);
   const current = existing.find((s) => s.id === id);
   if (!current) return { search: null, synced: false, persisted: false };
   // Visszakapcsoláskor a szünet is feloldódik, különben a DB-ben
@@ -388,7 +391,7 @@ export async function toggleSavedSearchNotify(
     paused: notify ? false : current.paused,
     frequency: notify ? (current.frequency === 'off' ? 'immediate' as const : current.frequency) : 'off' as const,
   };
-  const persisted = writeList(SEARCHES_KEY, existing.map((s) => (s.id === id ? search : s)));
+  const persisted = writeList(userStorageKey(SEARCHES_KEY, userId), existing.map((s) => (s.id === id ? search : s)));
   let synced = false;
   if (userId) {
     const { data, error } = await supabase
@@ -410,7 +413,7 @@ export async function updateSavedSearch(
   patch: Partial<Omit<SavedSearch, 'id' | 'createdAt'>>,
   userId?: string | null,
 ): Promise<{ search: SavedSearch | null; synced: boolean; persisted: boolean }> {
-  const existing = listSavedSearches();
+  const existing = listSavedSearches(userId);
   const current = existing.find((s) => s.id === id);
   if (!current) return { search: null, synced: false, persisted: false };
   const merged = { ...current, ...patch };
@@ -419,7 +422,7 @@ export async function updateSavedSearch(
     ...merged, ...normalized,
     name: cleanText(patch.name ?? current.name, 160) || describeSavedSearch(normalized),
   };
-  const persisted = writeList(SEARCHES_KEY, existing.map((s) => (s.id === id ? search : s)));
+  const persisted = writeList(userStorageKey(SEARCHES_KEY, userId), existing.map((s) => (s.id === id ? search : s)));
   const synced = await syncSavedSearch(search, userId);
   return { search, synced, persisted };
 }
@@ -428,7 +431,7 @@ export async function removeSavedSearch(
   id: string,
   userId?: string | null,
 ): Promise<{ synced: boolean; persisted: boolean }> {
-  const persisted = writeList(SEARCHES_KEY, listSavedSearches().filter((s) => s.id !== id));
+  const persisted = writeList(userStorageKey(SEARCHES_KEY, userId), listSavedSearches(userId).filter((s) => s.id !== id));
   if (!userId) return { synced: false, persisted };
   const { error } = await supabase
     .from('saved_searches')
@@ -531,12 +534,12 @@ export function matchesSavedSearch(listing: MatchableListing, search: SavedSearc
 
 // ── Áralertek ────────────────────────────────────────────────────────────────
 
-export function listPriceAlerts(): PriceAlert[] {
-  return readList(ALERTS_KEY, sanitizePriceAlert).sort(byNewest);
+export function listPriceAlerts(userId?: string | null): PriceAlert[] {
+  return readList(userStorageKey(ALERTS_KEY, userId), sanitizePriceAlert).sort(byNewest);
 }
 
-export function findPriceAlertForListing(listingId: string): PriceAlert | null {
-  return listPriceAlerts().find((alert) => alert.listingId === listingId) ?? null;
+export function findPriceAlertForListing(listingId: string, userId?: string | null): PriceAlert | null {
+  return listPriceAlerts(userId).find((alert) => alert.listingId === listingId) ?? null;
 }
 
 /** Supabase-sor (snake_case) → PriceAlert; érvénytelen sorból null. */
@@ -572,7 +575,7 @@ export function mergePriceAlerts(local: PriceAlert[], remote: PriceAlert[]): Pri
 export async function loadPriceAlerts(
   userId?: string | null,
 ): Promise<{ alerts: PriceAlert[]; synced: boolean }> {
-  const local = listPriceAlerts();
+  const local = listPriceAlerts(userId);
   if (!userId) return { alerts: local, synced: false };
   try {
     const { data, error } = await supabase
@@ -586,7 +589,7 @@ export async function loadPriceAlerts(
       .map(priceAlertFromRow)
       .filter((alert): alert is PriceAlert => alert != null);
     const merged = mergePriceAlerts(local, remote);
-    writeList(ALERTS_KEY, merged);
+    writeList(userStorageKey(ALERTS_KEY, userId), merged);
     return { alerts: merged, synced: true };
   } catch {
     return { alerts: local, synced: false };
@@ -643,7 +646,7 @@ export async function addPriceAlert(
     frequency: normalizeFrequency(input.frequency),
   };
 
-  const existing = listPriceAlerts();
+  const existing = listPriceAlerts(userId);
   // Egy hirdetésre / egy keresőszóra egy figyelés: újramentés frissít és
   // újraaktivál, nem hoz létre duplikátumot.
   const duplicate = existing.find((alert) =>
@@ -654,7 +657,7 @@ export async function addPriceAlert(
   if (duplicate) {
     const alert: PriceAlert = { ...duplicate, ...fields };
     const persisted = writeList(
-      ALERTS_KEY,
+      userStorageKey(ALERTS_KEY, userId),
       existing.map((a) => (a.id === alert.id ? alert : a)),
     );
     const synced = await syncPriceAlert(alert, userId);
@@ -662,7 +665,7 @@ export async function addPriceAlert(
   }
 
   const alert: PriceAlert = { ...fields, id: newId(), createdAt: new Date().toISOString() };
-  const persisted = writeList(ALERTS_KEY, [alert, ...existing].slice(0, MAX_ITEMS));
+  const persisted = writeList(userStorageKey(ALERTS_KEY, userId), [alert, ...existing].slice(0, MAX_ITEMS));
   const synced = await syncPriceAlert(alert, userId);
   return { alert, synced, duplicate: false, persisted };
 }
@@ -672,11 +675,11 @@ export async function togglePriceAlertActive(
   active: boolean,
   userId?: string | null,
 ): Promise<{ alert: PriceAlert | null; synced: boolean; persisted: boolean }> {
-  const existing = listPriceAlerts();
+  const existing = listPriceAlerts(userId);
   const current = existing.find((a) => a.id === id);
   if (!current) return { alert: null, synced: false, persisted: false };
   const alert = { ...current, active };
-  const persisted = writeList(ALERTS_KEY, existing.map((a) => (a.id === id ? alert : a)));
+  const persisted = writeList(userStorageKey(ALERTS_KEY, userId), existing.map((a) => (a.id === id ? alert : a)));
   let synced = false;
   if (userId) {
     const { data, error } = await supabase
@@ -697,7 +700,7 @@ export async function updatePriceAlert(
   patch: Partial<Pick<PriceAlert, 'title' | 'targetPrice' | 'active' | 'frequency'>>,
   userId?: string | null,
 ): Promise<{ alert: PriceAlert | null; synced: boolean; persisted: boolean }> {
-  const existing = listPriceAlerts();
+  const existing = listPriceAlerts(userId);
   const current = existing.find((a) => a.id === id);
   if (!current) return { alert: null, synced: false, persisted: false };
   const target = Math.round(Number(patch.targetPrice ?? current.targetPrice));
@@ -707,7 +710,7 @@ export async function updatePriceAlert(
     title: cleanText(patch.title ?? current.title, 200) || current.title,
     frequency: normalizeFrequency(patch.frequency ?? current.frequency),
   };
-  const persisted = writeList(ALERTS_KEY, existing.map((a) => (a.id === id ? alert : a)));
+  const persisted = writeList(userStorageKey(ALERTS_KEY, userId), existing.map((a) => (a.id === id ? alert : a)));
   const synced = await syncPriceAlert(alert, userId);
   return { alert, synced, persisted };
 }
@@ -716,7 +719,7 @@ export async function removePriceAlert(
   id: string,
   userId?: string | null,
 ): Promise<{ synced: boolean; persisted: boolean }> {
-  const persisted = writeList(ALERTS_KEY, listPriceAlerts().filter((a) => a.id !== id));
+  const persisted = writeList(userStorageKey(ALERTS_KEY, userId), listPriceAlerts(userId).filter((a) => a.id !== id));
   if (!userId) return { synced: false, persisted };
   const { error } = await supabase
     .from('price_alerts')
@@ -736,7 +739,7 @@ export interface TriggeredAlert {
 /** Melyik áralert teljesül a megadott (frissen betöltött) hirdetések alapján. */
 export function checkPriceAlerts(
   listings: Array<MatchableListing & { id: string }>,
-  alerts: PriceAlert[] = listPriceAlerts(),
+  alerts: PriceAlert[] = listPriceAlerts(), /* aktív fiók névtere */
 ): TriggeredAlert[] {
   const triggered: TriggeredAlert[] = [];
   for (const alert of alerts) {

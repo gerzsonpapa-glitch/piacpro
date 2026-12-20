@@ -18,7 +18,7 @@ import {
   RefreshCw, BarChart3, ChevronDown, X,
   AlertTriangle, ShieldAlert, Plus, ShieldCheck, ShieldOff,
   Gavel, Briefcase, UserSearch, MapPin, Wifi, Building2, Leaf,
-  MessageCircle, Bug, ChevronUp, Code2, ScrollText
+  MessageCircle, Bug, ChevronUp, Code2, ScrollText, Star
 } from 'lucide-react';
 import { useSEO, SEO_PAGES } from '../lib/seo';
 import { isSiteDeveloper } from '../lib/developer';
@@ -653,7 +653,7 @@ export default function AdminPage() {
   async function loadListings() {
     const { data, error } = await runResilient((select) => supabase.from('listings').select(select)
       .neq('status', 'deleted').order('created_at', { ascending: false }).limit(200),
-      `${PUBLIC_LISTING_COLUMNS}, seller:profiles(id, username, full_name)`, PUBLIC_LISTING_COLUMNS, 'id,seller_id,title,price,status,created_at');
+      `${PUBLIC_LISTING_COLUMNS},featured_until, seller:profiles(id, username, full_name)`, PUBLIC_LISTING_COLUMNS, 'id,seller_id,title,price,status,created_at');
     const rows = (data || []) as unknown as Listing[];
     const sellerIds = [...new Set(rows.map((l) => l.seller_id).filter(Boolean))];
     if (sellerIds.length) {
@@ -1239,6 +1239,25 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
     }
     showToast('success', status === 'active' ? 'Hirdetés jóváhagyva' : status === 'rejected' ? 'Hirdetés elutasítva' : 'Hirdetés elrejtve');
     await Promise.all([loadPendingModeration(), ...(isAdmin ? [loadListings(), loadAuctions()] : [])]);
+  }
+  async function toggleListingFeatured(l: Listing) {
+    if (!isAdmin) return;
+    const active = l.is_featured && (!l.featured_until || Date.parse(l.featured_until) > Date.now());
+    setActionLoading(l.id);
+    const { data, error } = await supabase.rpc('admin_set_listing_featured', {
+      p_listing_id: l.id, p_featured: !active, p_days: 7,
+    });
+    setActionLoading(null);
+    const result = data as { success?: boolean; featured_until?: string | null } | null;
+    if (error || !result?.success) {
+      showToast('error', 'Kiemelés nem sikerült',
+        'Kiemelést csak admin állíthat, és az adatbázis-frissítés után érhető el.');
+      return;
+    }
+    setListings((prev) => prev.map((row) => row.id === l.id
+      ? { ...row, is_featured: !active, featured_until: result.featured_until ?? null }
+      : row));
+    showToast('success', active ? 'Kiemelés levéve' : 'Hirdetés kiemelve 7 napra');
   }
   async function moderateHelpUrgency(id: string, approve: boolean) {
     if (!requireModerator()) return;
@@ -2234,6 +2253,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                           <td className="px-4 py-3 text-right">
                             <div className="flex items-center justify-end gap-1">
                               <button aria-label="Megnyitás" onClick={() => navigate(`/listing/${l.id}`)} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center glass-pill rounded-lg text-[#6b5f52] hover:text-[#7a1f2b] transition-colors"><Eye className="w-3.5 h-3.5" /></button>
+                              {isAdmin && <button aria-label={l.is_featured ? 'Kiemelés levétele' : 'Kiemelés 7 napra'} title={l.is_featured ? 'Kiemelés levétele' : 'Kiemelés 7 napra'} onClick={() => toggleListingFeatured(l)} disabled={actionLoading === l.id} className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center glass-pill rounded-lg disabled:opacity-50 ${l.is_featured ? 'text-[#7a1f2b]' : 'text-[#6b5f52] hover:text-[#7a1f2b]'}`}><Star className={`w-3.5 h-3.5 ${l.is_featured ? 'fill-[#7a1f2b]' : ''}`} /></button>}
                               {l.moderation_status === 'pending' && <button aria-label="Jóváhagyás" title="Jóváhagyás" onClick={() => moderateListing(l.id, 'active')} disabled={actionLoading === l.id} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center glass-pill rounded-lg text-[#7a1f2b] disabled:opacity-50"><CheckCircle className="w-3.5 h-3.5" /></button>}
                               {l.moderation_status !== 'rejected' && <button aria-label="Elutasítás" title="Elutasítás" onClick={() => moderateListing(l.id, 'rejected')} disabled={actionLoading === l.id} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center glass-pill rounded-lg text-[#7a1f2b] disabled:opacity-50"><XCircle className="w-3.5 h-3.5" /></button>}
                               <button aria-label="Eladó tiltása" title="Eladó tiltása" onClick={() => banUser(l.seller_id, true)} disabled={actionLoading === l.seller_id} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center glass-pill rounded-lg text-[#7a1f2b] disabled:opacity-50"><Ban className="w-3.5 h-3.5" /></button>

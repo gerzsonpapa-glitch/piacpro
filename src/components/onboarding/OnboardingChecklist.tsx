@@ -6,6 +6,7 @@ import {
   type OnboardingState,
 } from '../../lib/userOnboarding';
 import { useEffect, useState } from 'react';
+import { ACTIVE_USER_STORAGE_EVENT } from '../../lib/userStorage';
 
 const ITEMS = [
   { key: 'browsedListings' as const, label: 'Böngéssz hirdetéseket', path: '/search' },
@@ -21,7 +22,11 @@ export default function OnboardingChecklist() {
     setState(getOnboardingState());
     const onStorage = () => setState(getOnboardingState());
     window.addEventListener('storage', onStorage);
-    return () => window.removeEventListener('storage', onStorage);
+    window.addEventListener(ACTIVE_USER_STORAGE_EVENT, onStorage);
+    return () => {
+      window.removeEventListener('storage', onStorage);
+      window.removeEventListener(ACTIVE_USER_STORAGE_EVENT, onStorage);
+    };
   }, []);
 
   if (!state || !state.intent) return null;

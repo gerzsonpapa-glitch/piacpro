@@ -26,15 +26,6 @@ const OPTIONS: { id: UserIntent; label: string; desc: string; icon: typeof Shopp
 
 type Step = 'loading' | 'acceptance' | 'profile' | 'intent' | 'done';
 
-function isGoogleUser(user: { app_metadata?: Record<string, unknown>; identities?: { provider?: string }[] } | null): boolean {
-  if (!user) return false;
-  const provider = user.app_metadata?.provider;
-  const providers = user.app_metadata?.providers;
-  return provider === 'google'
-    || (Array.isArray(providers) && providers.includes('google'))
-    || (user.identities || []).some((identity) => identity.provider === 'google');
-}
-
 export default function OnboardingPage() {
   const { navigate } = useRouter();
   const { user, profile, loading: authLoading, refreshProfile } = useAuth();
@@ -57,14 +48,16 @@ export default function OnboardingPage() {
     if (!user) { setStep('intent'); return; }
     let cancelled = false;
     (async () => {
-      // Elfogadás állapota; SQL előtt a lekérdezés hibázhat, ilyenkor
-      // Google-felhasználónál az elfogadó lépést mutatjuk, mentésnél
-      // pedig érthető hibát adunk, a felület nem törik el.
+      // Elfogadás-kapu minden providerre (e-mail, Google, jövőbeli OAuth):
+      // fail-closed — csak bizonyítottan rögzített mindhárom elfogadás
+      // enged tovább. RPC-hiba, hiányzó profil vagy részleges elfogadás
+      // esetén az elfogadó lépés jön, nem a profilvarázsló.
       const { data, error: stateError } = await supabase.rpc('get_registration_state');
       if (cancelled) return;
       const row = Array.isArray(data) ? data[0] : data;
-      const accepted = !stateError && row?.terms_accepted_at && row?.age_confirmed_at;
-      if (isGoogleUser(user) && !accepted) setStep('acceptance');
+      const accepted = !stateError && row?.terms_accepted_at
+        && row?.privacy_acknowledged_at && row?.age_confirmed_at;
+      if (!accepted) setStep('acceptance');
       else setStep('profile');
     })();
     return () => { cancelled = true; };
@@ -110,7 +103,7 @@ export default function OnboardingPage() {
         `record_registration_acceptance hiba [${rpcError.code || 'ismeretlen'}]: ${rpcError.message || ''}`,
         'manual',
       );
-      setError(`Az elfogadás mentése most nem sikerült (hibakód: ${rpcError.code || 'ismeretlen'}). Próbáld újra pár perc múlva; addig e-mailes belépéssel is használhatod a PiacPrót.`);
+      setError(`Az elfogadás mentése most nem sikerült (hibakód: ${rpcError.code || 'ismeretlen'}). Próbáld újra pár perc múlva; az elfogadás rögzítéséig nem tudsz továbbmenni.`);
       return;
     }
     setStep('profile');

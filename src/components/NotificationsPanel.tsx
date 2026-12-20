@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Bell, BellOff, Bookmark, Pause, Play, Trash2, X } from 'lucide-react';
 import {
   loadNotificationPrefs, saveNotificationPrefs, NOTIFICATION_PREFS_EVENT,
+  NOTIFICATION_DELIVERY_NOTICE,
   type NotificationPrefs,
 } from '../lib/community';
 import {
@@ -13,7 +14,8 @@ import { formatPrice } from '../lib/utils';
 import { useRouter } from '../lib/router';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
-import { disablePush, enablePush, pushReadiness } from '../lib/pushClient';
+import { disablePush, enablePush, hasDevicePushSubscription, pushReadiness } from '../lib/pushClient';
+import { ACTIVE_USER_STORAGE_EVENT } from '../lib/userStorage';
 
 const BURGUNDY = '#7a1f2b';
 const INK = '#211d1a';
@@ -63,32 +65,42 @@ export default function NotificationsPanel() {
   const [pushOn, setPushOn] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
 
-  function refresh() {
-    setSearches(listSavedSearches());
-    setAlerts(listPriceAlerts());
-  }
+  const refresh = useCallback(() => {
+    // Mindig az aktuális fiók névteréből olvasunk.
+    setSearches(listSavedSearches(user?.id));
+    setAlerts(listPriceAlerts(user?.id));
+  }, [user?.id]);
 
   useEffect(() => {
     refresh();
-    const onPrefs = () => setPrefs(loadNotificationPrefs());
+    const onPrefs = () => setPrefs(loadNotificationPrefs(user?.id));
+    // Fiókváltáskor a panel azonnal az új fiók adatait mutatja.
+    const onUserChange = () => { refresh(); onPrefs(); setPushOn(false); };
     window.addEventListener(SAVED_SEARCH_EVENT, refresh);
     window.addEventListener(NOTIFICATION_PREFS_EVENT, onPrefs);
+    window.addEventListener(ACTIVE_USER_STORAGE_EVENT, onUserChange);
     return () => {
       window.removeEventListener(SAVED_SEARCH_EVENT, refresh);
       window.removeEventListener(NOTIFICATION_PREFS_EVENT, onPrefs);
+      window.removeEventListener(ACTIVE_USER_STORAGE_EVENT, onUserChange);
     };
-  }, []);
+  }, [refresh, user?.id]);
 
   useEffect(() => {
     if (!open) return;
     refresh();
     if (user) {
-      supabase
-        .from('notification_preferences')
-        .select('push_enabled')
-        .eq('user_id', user.id)
-        .maybeSingle()
-        .then(({ data }) => setPushOn(Boolean(data?.push_enabled)), () => undefined);
+      // Őszinte állapot: csak akkor „bekapcsolva”, ha a beállítás és
+      // ezen az eszközön élő feliratkozás is van (kijelentkezéskor a
+      // feliratkozást visszavonjuk, a beállítás önmagában nem elég).
+      Promise.all([
+        supabase
+          .from('notification_preferences')
+          .select('push_enabled')
+          .eq('user_id', user.id)
+          .maybeSingle(),
+        hasDevicePushSubscription(),
+      ]).then(([{ data }, subscribed]) => setPushOn(Boolean(data?.push_enabled) && subscribed), () => undefined);
     } else {
       setPushOn(false);
     }
@@ -97,11 +109,11 @@ export default function NotificationsPanel() {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [open, user]);
+  }, [open, user, refresh]);
 
   async function updatePrefs(next: NotificationPrefs) {
     setPrefs(next);
-    const persisted = saveNotificationPrefs(next);
+    const persisted = saveNotificationPrefs(next, user?.id);
     if (!persisted) {
       setMessage('A beállítást nem sikerült tartósan elmenteni ezen az eszközön.');
       return;
@@ -276,7 +288,7 @@ export default function NotificationsPanel() {
             <div className="rounded-2xl px-4 py-3" style={{ background: CREAM, border: `1px solid ${LINE}` }}>
               <label htmlFor="notification-email-digest" className="block text-sm font-bold">E-mail összefoglaló</label>
               <span className="mb-2 block text-xs" style={{ color: MUTED }}>
-                Előkészítés: e-mailt még nem küldünk. Ha elindul, csak az itt bekapcsolt összefoglalót kapod.
+                Előkészítés: összefoglaló e-mailt jelenleg nem küldünk, a választásodat csak eltároljuk. Ha elindul, csak az itt bekapcsolt összefoglalót kapod.
               </span>
               <select
                 id="notification-email-digest"
@@ -455,7 +467,7 @@ export default function NotificationsPanel() {
 
           <p className="mt-4 text-xs leading-relaxed" style={{ color: MUTED }}>
             A beállítások és mentések ezen az eszközön tárolódnak{user ? ', bejelentkezve a fiókodba is szinkronizáljuk őket' : ''}.
-            A jelzés egyelőre a felületen jelenik meg; e-mailt és push értesítést még nem küldünk. Reklámot sosem küldünk.
+            {NOTIFICATION_DELIVERY_NOTICE}
           </p>
         </div>
       )}

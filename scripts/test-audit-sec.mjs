@@ -44,7 +44,7 @@ check(sql.includes("v_result->>'reason' = 'duplicate'"),
   'welcome csak valódi sorba állításkor kész');
 const app = read('src/App.tsx');
 check(app.includes('AcceptanceGuard') && app.includes("navigate('/onboarding'"),
-  'globális Google elfogadás-őr');
+  'globális elfogadás-őr minden providerre');
 const auth = read('src/contexts/AuthContext.tsx');
 check(auth.includes("supabase.rpc('record_registration_acceptance'"),
   'e-mailes session elfogadás RPC');

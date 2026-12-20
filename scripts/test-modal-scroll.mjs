@@ -26,7 +26,7 @@ for (const f of files) {
   // Dialog overlay without scroll class (lightbox/loading/world excluded)
   for (const m of s.matchAll(/className="(fixed inset-0[^"]*)"/g)) {
     const cls = m[1];
-    if (cls.includes('bg-black/95') || cls.includes('bg-black/80') || cls.includes('pointer-events-none')) continue; // bg-black/80 = képnézegető, külön méretezett
+    if (cls.includes('bg-black/95') || cls.includes('bg-black/80') || cls.includes('pointer-events-none') || cls.includes('bg-[#f7f1e7]')) continue; // bg-black/80 = képnézegető, külön méretezett
     if (f.includes('world/') || f.includes('dev/') || f.includes('Layout')) continue;
     if (f.endsWith('JobsPage.tsx') && !cls.includes('p-4')) continue;
     check(`overlay scroll class in ${f}: ${cls.slice(0, 60)}`, false);

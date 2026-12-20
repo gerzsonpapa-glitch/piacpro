@@ -26,12 +26,14 @@ import { canAttachCv, removeCv, sendMessageWithImage, uploadCv, type UploadedCv 
 import MessageAttachmentControls, { CvAttachment } from '../components/chat/MessageAttachmentControls';
 import MessageIntentBar from '../components/chat/MessageIntentBar';
 import ModalPortal from '../components/ModalPortal';
+import { pairOrdersWithMessages, PRODUCER_ORDER_STATUS_LABEL } from '../lib/producerOrders';
 
 // ── Parsed order item ─────────────────────────────────────────────────────────
 interface OrderItem {
   name: string;
   quantity: number;
   unit: string;
+  productId?: string | null;
 }
 
 function parseOrderMessage(content: string): OrderItem[] | null {
@@ -76,8 +78,9 @@ function ConfirmOrderModal({
   );
   const [note, setNote] = useState('');
   const [confirming, setConfirming] = useState(false);
+  const confirmingRef = useRef(false);
   // Products with IDs — load from DB
-  const [products, setProducts] = useState<{ id: string; name: string; unit: string; stock_quantity: number | null }[]>([]);
+  const [products, setProducts] = useState<{ id: string; name: string; unit: string; stock_quantity: number | null; is_available?: boolean }[]>([]);
   const [loadingProducts, setLoadingProducts] = useState(true);
   const [productsError, setProductsError] = useState(false);
 
@@ -86,7 +89,7 @@ function ConfirmOrderModal({
       try {
         const { data, error } = await supabase
           .from('producer_products')
-          .select('id, name, unit, stock_quantity')
+          .select('id, name, unit, stock_quantity, is_available')
           .eq('producer_id', producerId)
           .limit(500);
         setProductsError(Boolean(error));
@@ -102,6 +105,8 @@ function ConfirmOrderModal({
   const [manualProductIds, setManualProductIds] = useState<Record<number, string>>({});
   const normalizeName = (value: string) => value.toLocaleLowerCase('hu-HU').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
   function matchProduct(itemName: string, index?: number) {
+    const knownId = index != null ? parsedItems[index]?.productId : null;
+    if (knownId) return products.find((p) => p.id === knownId);
     if (index != null && manualProductIds[index]) return products.find((p) => p.id === manualProductIds[index]);
     const wanted = normalizeName(itemName);
     return products.find((p) => normalizeName(p.name) === wanted)
@@ -110,12 +115,14 @@ function ConfirmOrderModal({
   }
 
   async function confirm() {
-    if (!user) return;
+    if (!user || confirmingRef.current) return;
+    confirmingRef.current = true;
     setConfirming(true);
 
     const parsedQuantities = parsedItems.map((item, i) => parseFloat(String(quantities[i]).replace(',', '.')));
     if (parsedQuantities.some((q) => !Number.isFinite(q) || q <= 0)) {
       showToast('error', 'Hiba', 'Minden mennyiségnek 0-nál nagyobb számnak kell lennie.');
+      confirmingRef.current = false;
       setConfirming(false);
       return;
     }
@@ -131,11 +138,24 @@ function ConfirmOrderModal({
 
     if (items.length === 0) {
       showToast('error', 'Hiba', 'Nem sikerült azonosítani a rendelt termékeket.');
+      confirmingRef.current = false;
+      setConfirming(false);
+      return;
+    }
+    const blockedItem = items.find((it) => {
+      const prod = products.find((p) => p.id === it.product_id);
+      return prod && (prod.is_available === false
+        || (prod.stock_quantity != null && prod.stock_quantity < it.quantity));
+    });
+    if (blockedItem) {
+      showToast('error', 'Nem fogadható el', `A(z) ${blockedItem.product_name} nem elérhető vagy nincs belőle elég készlet.`);
+      confirmingRef.current = false;
       setConfirming(false);
       return;
     }
     if (items.length < parsedItems.length) {
       showToast('error', 'Hiba', 'Nem minden rendelt termék azonosítható, ezért a rendelést nem fogadtuk el részlegesen. Egyeztesd a vevővel üzenetben.');
+      confirmingRef.current = false;
       setConfirming(false);
       return;
     }
@@ -150,7 +170,8 @@ function ConfirmOrderModal({
       error = { message: 'network' };
     }
 
-    setConfirming(false);
+    confirmingRef.current = false;
+      setConfirming(false);
     if (error || data?.error || data?.success === false || data == null) {
       showToast('error', 'Rendelés elfogadása sikertelen', data?.error || error?.message || 'Ismeretlen adatbázishiba');
       return;
@@ -454,7 +475,7 @@ export default function MessagesPage() {
   const [closingSale, setClosingSale] = useState(false);
   const [reviewModal, setReviewModal] = useState<{ transactionId: string; listingId: string; reviewedId: string; reviewedName: string; listingTitle: string } | null>(null);
   const [myReview, setMyReview] = useState<ListingReview | null>(null);
-  const [confirmOrderModal, setConfirmOrderModal] = useState<{ message: Message; producerId: string } | null>(null);
+  const [confirmOrderModal, setConfirmOrderModal] = useState<{ message: Message; producerId: string; order: ProducerOrder | null } | null>(null);
   const [myProducerId, setMyProducerId] = useState<string | null>(null);
   const [clearingUnread, setClearingUnread] = useState(false);
   const [pendingImage, setPendingImage] = useState<File | null>(null);
@@ -466,12 +487,12 @@ export default function MessagesPage() {
   const [openMessageMenuId, setOpenMessageMenuId] = useState<string | null>(null);
   const [blockState, setBlockState] = useState<{ blockedByMe: boolean; blockedMe: boolean; available: boolean }>({ blockedByMe: false, blockedMe: false, available: true });
   const [blockBusy, setBlockBusy] = useState(false);
-  const [confirmedOrderConversationIds, setConfirmedOrderConversationIds] = useState<Set<string>>(new Set());
-  const [producerOrder, setProducerOrder] = useState<ProducerOrder | null>(null);
-  const [orderActionBusy, setOrderActionBusy] = useState(false);
-  const [producerReviewRating, setProducerReviewRating] = useState(0);
-  const [producerReviewComment, setProducerReviewComment] = useState('');
-  const [producerReviewDone, setProducerReviewDone] = useState(false);
+  const [legacyConfirmedConversationIds, setLegacyConfirmedConversationIds] = useState<Set<string>>(new Set());
+  // Rendelésenkénti állapot: egy beszélgetésben több rendelés is lehet.
+  const [producerOrders, setProducerOrders] = useState<ProducerOrder[]>([]);
+  const [orderActionBusyId, setOrderActionBusyId] = useState<string | null>(null);
+  const [producerReviewDrafts, setProducerReviewDrafts] = useState<Record<string, { rating: number; comment: string }>>({});
+  const [producerReviewDoneIds, setProducerReviewDoneIds] = useState<Set<string>>(new Set());
   const [orderCheckDoneIds, setOrderCheckDoneIds] = useState<Set<string>>(new Set());
   const [blockStateConvId, setBlockStateConvId] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -745,51 +766,69 @@ export default function MessagesPage() {
       setBlockState(state);
       setBlockStateConvId(conv.id);
     });
-    setProducerOrder(null);
-    setProducerReviewDone(false);
-    setProducerReviewRating(0);
-    setProducerReviewComment('');
-    void supabase.from('producer_orders')
-      .select('id,conversation_id,producer_id,buyer_id,producer_user_id,items,total,note,status,created_at,updated_at')
-      .eq('conversation_id', conv.id)
-      .order('created_at', { ascending: false })
-      .limit(1)
-      .maybeSingle()
-      .then(({ data }) => {
-        if (activeConvRef.current?.id !== conv.id) return;
-        const order = (data as ProducerOrder | null) ?? null;
-        setProducerOrder(order);
-        if (order && user) {
-          void supabase.from('producer_reviews').select('id')
-            .eq('order_id', order.id).eq('reviewer_id', user.id).maybeSingle()
-            .then(({ data: review }) => {
-              if (activeConvRef.current?.id === conv.id && review) setProducerReviewDone(true);
-            }, () => undefined);
+    setProducerOrders([]);
+    setProducerReviewDoneIds(new Set());
+    setProducerReviewDrafts({});
+    void (async () => {
+      // Minden rendelés betöltése: állapotuk rendelésenként jelenik meg.
+      const withMessage = await supabase.from('producer_orders')
+        .select('id,conversation_id,message_id,producer_id,buyer_id,producer_user_id,items,total,note,status,created_at,updated_at')
+        .eq('conversation_id', conv.id)
+        .order('created_at', { ascending: true })
+        .limit(50);
+      let rows = withMessage.data as ProducerOrder[] | null;
+      if (withMessage.error) {
+        const fallback = await supabase.from('producer_orders')
+          .select('id,conversation_id,producer_id,buyer_id,producer_user_id,items,total,note,status,created_at,updated_at')
+          .eq('conversation_id', conv.id)
+          .order('created_at', { ascending: true })
+          .limit(50);
+        rows = fallback.data as ProducerOrder[] | null;
+      }
+      if (activeConvRef.current?.id !== conv.id) return;
+      const orders = rows ?? [];
+      setProducerOrders(orders);
+      const deliveredIds = orders.filter((o) => o.status === 'delivered').map((o) => o.id);
+      if (deliveredIds.length > 0) {
+        const { data: reviews } = await supabase.from('producer_reviews')
+          .select('order_id').in('order_id', deliveredIds).eq('reviewer_id', user.id);
+        if (activeConvRef.current?.id === conv.id && reviews) {
+          setProducerReviewDoneIds(new Set(reviews.map((r) => r.order_id as string)));
         }
-      }, () => undefined);
-    void supabase.from('producer_order_confirmations').select('conversation_id').eq('conversation_id', conv.id).maybeSingle()
-      .then(({ data }) => {
-        if (data) setConfirmedOrderConversationIds((prev) => new Set(prev).add(conv.id));
-        setOrderCheckDoneIds((prev) => new Set(prev).add(conv.id));
-      }, () => {
-        setOrderCheckDoneIds((prev) => new Set(prev).add(conv.id));
-      });
+      }
+    })().catch(() => undefined);
+    void (async () => {
+      // Régi, rendeléssor nélküli megerősítés (order_id null) külön jelzés;
+      // rendelésenkénti megerősítés nem zárja le a többi rendelést.
+      const withOrder = await supabase.from('producer_order_confirmations')
+        .select('conversation_id,order_id').eq('conversation_id', conv.id).limit(50);
+      let legacy = false;
+      if (!withOrder.error && withOrder.data) {
+        legacy = withOrder.data.some((r) => !(r as { order_id?: string | null }).order_id);
+      } else {
+        const fallback = await supabase.from('producer_order_confirmations')
+          .select('conversation_id').eq('conversation_id', conv.id).limit(1);
+        legacy = Boolean(fallback.data?.length);
+      }
+      if (legacy) setLegacyConfirmedConversationIds((prev) => new Set(prev).add(conv.id));
+      setOrderCheckDoneIds((prev) => new Set(prev).add(conv.id));
+    })().catch(() => setOrderCheckDoneIds((prev) => new Set(prev).add(conv.id)));
     setConversations((prev) => prev.map((c) => c.id === conv.id ? { ...c, unread_count: 0 } : c));
     await fetchMessages(conv.id);
     await fetchMyReview(conv);
     scrollToBottom();
   }
 
-  async function changeProducerOrderStatus(status: ProducerOrderStatus, chatText: string) {
-    if (!producerOrder || !activeConversation || !user || orderActionBusy) return;
-    setOrderActionBusy(true);
+  async function changeProducerOrderStatus(order: ProducerOrder, status: ProducerOrderStatus, chatText: string) {
+    if (!activeConversation || !user || orderActionBusyId) return;
+    setOrderActionBusyId(order.id);
     try {
       const { error } = await supabase.rpc('set_producer_order_status', {
-        p_order_id: producerOrder.id,
+        p_order_id: order.id,
         p_status: status,
       });
       if (error) throw error;
-      setProducerOrder({ ...producerOrder, status });
+      setProducerOrders((prev) => prev.map((o) => (o.id === order.id ? { ...o, status } : o)));
       await supabase.from('messages').insert({
         conversation_id: activeConversation.id,
         sender_id: user.id,
@@ -800,26 +839,27 @@ export default function MessagesPage() {
     } catch {
       showToast('error', 'Az állapot módosítása nem sikerült', 'Próbáld újra. Ha az adatbázis-frissítés még nem futott le, az üzenetben egyeztessetek.');
     } finally {
-      setOrderActionBusy(false);
+      setOrderActionBusyId(null);
     }
   }
 
-  async function submitProducerReview() {
-    if (!producerOrder || producerReviewRating < 1 || orderActionBusy) return;
-    setOrderActionBusy(true);
+  async function submitProducerReview(order: ProducerOrder) {
+    const draft = producerReviewDrafts[order.id] ?? { rating: 0, comment: '' };
+    if (draft.rating < 1 || orderActionBusyId) return;
+    setOrderActionBusyId(order.id);
     try {
       const { error } = await supabase.rpc('submit_producer_review', {
-        p_order_id: producerOrder.id,
-        p_rating: producerReviewRating,
-        p_comment: producerReviewComment.trim(),
+        p_order_id: order.id,
+        p_rating: draft.rating,
+        p_comment: draft.comment.trim(),
       });
       if (error) throw error;
-      setProducerReviewDone(true);
+      setProducerReviewDoneIds((prev) => new Set(prev).add(order.id));
       showToast('success', 'Köszönjük az értékelést!');
     } catch {
       showToast('error', 'Az értékelés nem mentődött el', 'Próbáld újra.');
     } finally {
-      setOrderActionBusy(false);
+      setOrderActionBusyId(null);
     }
   }
 
@@ -1015,6 +1055,7 @@ export default function MessagesPage() {
     : null;
 
   const isSeller = activeConversation ? user.id === activeConversation.seller_id : false;
+  const ordersByMessage = pairOrdersWithMessages(messages, producerOrders);
   const isBuyer = activeConversation ? user.id === activeConversation.buyer_id : false;
   const isSold = activeConversation?.sold_status === 'sold' || activeConversation?.listing?.status === 'sold';
   const listing = activeConversation?.listing;
@@ -1202,9 +1243,12 @@ export default function MessagesPage() {
                     const showSeen = isOwn && isLast && !!msg.seen_at;
                     const orderItems = parseOrderMessage(msg.content);
                     const isOrderMsg = orderItems !== null && orderItems.length > 0;
-                    const orderConfirmed = confirmedOrderConversationIds.has(activeConversation?.id ?? '')
-                      || messages.some((m) => m.created_at >= msg.created_at && m.content.startsWith('Rendelésedet elfogadtam!'));
-                    const canConfirmOrder = isOrderMsg && !isOwn && myProducerId && isSeller && !orderConfirmed && producerOrder?.status !== 'rejected' && producerOrder?.status !== 'delivered' && orderCheckDoneIds.has(activeConversation?.id ?? '');
+                    const pairedOrder = ordersByMessage.get(msg.id) ?? null;
+                    const legacyConfirmed = !pairedOrder
+                      && legacyConfirmedConversationIds.has(activeConversation?.id ?? '');
+                    const canConfirmOrder = isOrderMsg && !isOwn && myProducerId && isSeller
+                      && orderCheckDoneIds.has(activeConversation?.id ?? '')
+                      && (pairedOrder ? pairedOrder.status === 'sent' : !legacyConfirmed);
 
                     if (isOrderMsg) {
                       return (
@@ -1238,62 +1282,62 @@ export default function MessagesPage() {
                                 )}
                               </div>
                               {(() => {
-                                const status = producerOrder?.status
-                                  ?? (orderConfirmed ? 'accepted' : 'sent');
-                                const statusLabel = {
-                                  sent: 'Rendelés elküldve – válaszra vár',
-                                  accepted: 'Rendelés elfogadva',
-                                  delivered: 'Rendelés átadva',
-                                  rejected: 'Rendelés elutasítva',
-                                }[status];
-                                const iAmProducer = !!producerOrder && producerOrder.producer_user_id === user.id;
-                                const iAmBuyer = !!producerOrder && producerOrder.buyer_id === user.id;
+                                const status = pairedOrder?.status
+                                  ?? (legacyConfirmed ? 'accepted' : 'sent');
+                                const statusLabel = PRODUCER_ORDER_STATUS_LABEL[status];
+                                const iAmProducer = !!pairedOrder && pairedOrder.producer_user_id === user.id;
+                                const iAmBuyer = !!pairedOrder && pairedOrder.buyer_id === user.id;
+                                const reviewDraft = pairedOrder
+                                  ? (producerReviewDrafts[pairedOrder.id] ?? { rating: 0, comment: '' })
+                                  : { rating: 0, comment: '' };
+                                const reviewDone = !!pairedOrder && producerReviewDoneIds.has(pairedOrder.id);
+                                const busy = !!pairedOrder && orderActionBusyId === pairedOrder.id;
                                 return (
                                   <div className="space-y-2 px-4 pb-3">
                                     <p role="status" className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#7a1f2b]/30 bg-[#7a1f2b]/10 px-3 text-xs font-bold text-[#7a1f2b]">
                                       <CheckCircle2 aria-hidden="true" className="h-4 w-4" /> {statusLabel}
                                     </p>
-                                    {producerOrder && iAmProducer && status === 'sent' && (
-                                      <button type="button" disabled={orderActionBusy}
-                                        onClick={() => void changeProducerOrderStatus('rejected', 'Sajnos ezt a rendelést most nem tudom vállalni. Írj nyugodtan, egyeztetünk másik időpontot vagy mennyiséget.')}
+                                    {pairedOrder && iAmProducer && status === 'sent' && (
+                                      <button type="button" disabled={busy}
+                                        onClick={() => void changeProducerOrderStatus(pairedOrder, 'rejected', 'Sajnos ezt a rendelést most nem tudom vállalni. Írj nyugodtan, egyeztetünk másik időpontot vagy mennyiséget.')}
                                         className="min-h-[44px] w-full rounded-xl border border-[#e3d5bd] bg-white px-3 text-xs font-semibold text-[#7a1f2b] disabled:opacity-50">
                                         Nem tudom vállalni
                                       </button>
                                     )}
-                                    {producerOrder && (iAmProducer || iAmBuyer) && status === 'accepted' && (
-                                      <button type="button" disabled={orderActionBusy}
-                                        onClick={() => void changeProducerOrderStatus('delivered', 'A rendelést átadtuk. Köszönjük a vásárlást!')}
+                                    {pairedOrder && (iAmProducer || iAmBuyer) && status === 'accepted' && (
+                                      <button type="button" disabled={busy}
+                                        onClick={() => void changeProducerOrderStatus(pairedOrder, 'delivered', 'A rendelést átadtuk. Köszönjük a vásárlást!')}
                                         className="min-h-[44px] w-full rounded-xl bg-[#7a1f2b] px-3 text-xs font-bold text-white disabled:opacity-50">
                                         Átadás megtörtént
                                       </button>
                                     )}
-                                    {producerOrder && iAmBuyer && status === 'delivered' && !producerReviewDone && (
+                                    {pairedOrder && iAmBuyer && status === 'delivered' && !reviewDone && (
                                       <div className="space-y-2 rounded-xl border border-[#e3d5bd] bg-white p-3">
                                         <p className="text-xs font-bold text-[#211d1a]">Értékeld a termelőt</p>
                                         <div className="flex gap-1" role="radiogroup" aria-label="Értékelés csillagokkal">
                                           {[1, 2, 3, 4, 5].map((star) => (
                                             <button key={star} type="button" role="radio"
-                                              aria-checked={producerReviewRating === star}
+                                              aria-checked={reviewDraft.rating === star}
                                               aria-label={`${star} csillag`}
-                                              onClick={() => setProducerReviewRating(star)}
+                                              onClick={() => setProducerReviewDrafts((prev) => ({ ...prev, [pairedOrder.id]: { ...reviewDraft, rating: star } }))}
                                               className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]">
-                                              <Star className={`h-6 w-6 ${star <= producerReviewRating ? 'fill-amber-400 text-amber-400' : 'text-[#c9b48c]'}`} aria-hidden="true" />
+                                              <Star className={`h-6 w-6 ${star <= reviewDraft.rating ? 'fill-amber-400 text-amber-400' : 'text-[#c9b48c]'}`} aria-hidden="true" />
                                             </button>
                                           ))}
                                         </div>
-                                        <textarea value={producerReviewComment}
-                                          onChange={(e) => setProducerReviewComment(e.target.value)}
+                                        <textarea value={reviewDraft.comment}
+                                          onChange={(e) => setProducerReviewDrafts((prev) => ({ ...prev, [pairedOrder.id]: { ...reviewDraft, comment: e.target.value } }))}
                                           placeholder="Milyen volt a termék és az átvétel? (opcionális)"
                                           aria-label="Értékelés szövege" rows={2} maxLength={1000}
                                           className="w-full rounded-xl border border-[#e3d5bd] px-3 py-2 text-sm text-[#211d1a] focus:outline-none focus:ring-2 focus:ring-[#7a1f2b]" />
-                                        <button type="button" disabled={producerReviewRating < 1 || orderActionBusy}
-                                          onClick={() => void submitProducerReview()}
+                                        <button type="button" disabled={reviewDraft.rating < 1 || busy}
+                                          onClick={() => void submitProducerReview(pairedOrder)}
                                           className="min-h-[44px] w-full rounded-xl bg-[#7a1f2b] px-3 text-xs font-bold text-white disabled:opacity-50">
                                           Értékelés elküldése
                                         </button>
                                       </div>
                                     )}
-                                    {producerReviewDone && (
+                                    {reviewDone && (
                                       <p className="text-center text-xs font-semibold text-[#7a1f2b]">Köszönjük, értékelted a termelőt.</p>
                                     )}
                                   </div>
@@ -1303,7 +1347,7 @@ export default function MessagesPage() {
                                 <div className="px-4 pb-3">
                                   <button
                                     type="button"
-                                    onClick={() => setConfirmOrderModal({ message: msg, producerId: myProducerId! })}
+                                    onClick={() => setConfirmOrderModal({ message: msg, producerId: myProducerId!, order: pairedOrder })}
                                     className="w-full min-h-[44px] py-2 rounded-xl bg-[#7a1f2b]/10 hover:bg-[#7a1f2b]/20 border border-[#7a1f2b]/30 text-[#7a1f2b] text-xs font-semibold transition-all flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2"
                                   >
                                     <CheckCircle2 className="w-3.5 h-3.5" /> Rendelés elfogadása és készletcsökkentés
@@ -1599,12 +1643,23 @@ export default function MessagesPage() {
         <ConfirmOrderModal
           conversationId={activeConversation.id}
           producerId={confirmOrderModal.producerId}
-          orderId={producerOrder?.status === 'sent' ? producerOrder.id : null}
-          parsedItems={parseOrderMessage(confirmOrderModal.message.content) ?? []}
+          orderId={confirmOrderModal.order?.status === 'sent' ? confirmOrderModal.order.id : null}
+          parsedItems={confirmOrderModal.order
+            ? confirmOrderModal.order.items.map((it) => ({
+                name: it.product_name ?? it.name ?? 'Termék',
+                quantity: it.quantity,
+                unit: it.unit,
+                productId: it.product_id ?? null,
+              }))
+            : parseOrderMessage(confirmOrderModal.message.content) ?? []}
           onClose={() => setConfirmOrderModal(null)}
           onConfirmed={async () => {
-            setConfirmedOrderConversationIds((prev) => new Set(prev).add(activeConversation.id));
-if (producerOrder && producerOrder.status === 'sent') setProducerOrder({ ...producerOrder, status: 'accepted' });
+            if (confirmOrderModal.order) {
+              const acceptedId = confirmOrderModal.order.id;
+              setProducerOrders((prev) => prev.map((o) => (o.id === acceptedId ? { ...o, status: 'accepted' as const } : o)));
+            } else {
+              setLegacyConfirmedConversationIds((prev) => new Set(prev).add(activeConversation.id));
+            }
             setConfirmOrderModal(null);
             // Send a confirmation message in the chat
             await supabase.from('messages').insert({

@@ -8,6 +8,7 @@ import { DEFAULT_CITY_MAP_DEFAULTS } from './cityMapPages';
 import { resolveCityIcon } from './cityMapIcons';
 import { colorGlow } from './cityMapCardStyles';
 import { HUB_HOTSPOT_DEFAULTS } from './hubHotspotsDefaults';
+import { canonicalAppPath, isDeadModulePath } from './routes';
 
 export interface CityBuilding {
   id: string;
@@ -118,9 +119,11 @@ export const CITY_BUILDINGS: CityBuilding[] = applyHubDefaults([
   },
   {
     id: 'boltok',
-    label: 'Boltok',
-    sublabel: 'Webshopok · Érdeklődés üzenetben',
-    path: '/shops',
+    // A bolt modul nem élő: a pin az élő helyi vállalkozásokra mutat,
+    // és azt is ígéri, ami ott van.
+    label: 'Helyi vállalkozások',
+    sublabel: 'Boltok és szolgáltatók · Érdeklődés üzenetben',
+    path: '/helyi-vallalkozasok',
     icon: Store,
     iconId: 'store',
     color: '#F97316',
@@ -130,14 +133,14 @@ export const CITY_BUILDINGS: CityBuilding[] = applyHubDefaults([
     imageTop: '58%',
     imageLeft: '83%',
     tier: 'primary',
-    countKey: 'shops',
     cardStyle: 'glass',
   },
   {
     id: 'kozossegi',
-    label: 'Fórum',
-    sublabel: 'Beszélgetések · Közösség',
-    path: '/forum',
+    // A fórum nem élő: a pin az élő ötletfalra mutat, őszinte címkével.
+    label: 'Ötletfal',
+    sublabel: 'Ötletek és hibajelzések · Közösség',
+    path: '/otletfal',
     icon: Users,
     iconId: 'users',
     color: '#35a37c',
@@ -237,11 +240,14 @@ export function mergeCityBuildingPreview(
   building: CityBuilding,
   patch: CityMapHotspotOverride,
 ): CityBuilding {
+  // Mentett régi felülírás se vigyen halott bolt/fórum/AI oldalra:
+  // ilyenkor a címke is az alapértelmezett őszinte címke marad.
+  const dead = Boolean(patch.path && isDeadModulePath(patch.path));
   return {
     ...building,
-    ...(patch.label !== undefined && { label: patch.label }),
-    ...(patch.sublabel !== undefined && { sublabel: patch.sublabel }),
-    ...(patch.path && { path: patch.path }),
+    ...(!dead && patch.label !== undefined && { label: patch.label }),
+    ...(!dead && patch.sublabel !== undefined && { sublabel: patch.sublabel }),
+    ...(patch.path && { path: canonicalAppPath(patch.path) }),
     ...(patch.top && { top: patch.top }),
     ...(patch.left && { left: patch.left }),
     ...(patch.imageTop && { imageTop: patch.imageTop }),
@@ -283,11 +289,12 @@ export function applyCityMapOverrides(
       const o = byId.get(b.id);
       if (o?.hidden) return null;
       if (!o) return b;
+      const dead = Boolean(o.path && isDeadModulePath(o.path));
       return {
         ...b,
-        ...(o.label && { label: o.label }),
-        ...(o.sublabel && { sublabel: o.sublabel }),
-        ...(o.path && { path: o.path }),
+        ...(!dead && o.label && { label: o.label }),
+        ...(!dead && o.sublabel && { sublabel: o.sublabel }),
+        ...(o.path && { path: canonicalAppPath(o.path) }),
         ...(o.top && { top: o.top }),
         ...(o.left && { left: o.left }),
         ...(o.color && { color: o.color, glow: colorGlow(o.color, 0.55) }),
@@ -307,11 +314,12 @@ export function applyCityMapOverrides(
     if (o.hidden) continue;
     if (merged.some((b) => b.id === o.id)) continue;
     if (!o.top || !o.left || !o.path) continue;
+    const dead = isDeadModulePath(o.path);
     merged.push({
       id: o.id,
-      label: o.label || 'Új épület',
-      sublabel: o.sublabel || o.path,
-      path: o.path,
+      label: dead ? 'PiacPro' : (o.label || 'Új épület'),
+      sublabel: dead ? 'Élő oldal megnyitása' : (o.sublabel || o.path),
+      path: canonicalAppPath(o.path),
       icon: resolveCityIcon(o.iconId, Store),
       iconId: o.iconId,
       cardStyle: o.cardStyle || 'glass',

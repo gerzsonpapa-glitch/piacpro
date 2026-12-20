@@ -14,6 +14,7 @@ import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
 import { producerColumns } from '../lib/publicColumns';
 import { runResilient, CORE_PRODUCER_COLUMNS, MINIMAL_PRODUCER_COLUMNS } from '../lib/resilientQuery';
 import { initialUrlParams, useUrlFilterSync } from '../lib/urlFilters';
+import { roundedPoint } from '../lib/coordinates';
 
 type GeoState = 'idle' | 'loading' | 'granted' | 'denied' | 'unsupported';
 
@@ -175,11 +176,11 @@ export default function ProducersPage() {
     setGeoState('loading');
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        setUserCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        setUserCoords(roundedPoint(pos.coords.latitude, pos.coords.longitude));
         setGeoState('granted');
       },
       () => setGeoState('denied'),
-      { timeout: 10000, enableHighAccuracy: true }
+      { timeout: 10000, enableHighAccuracy: false }
     );
   }
 
@@ -626,7 +627,7 @@ export default function ProducersPage() {
                           <p className="text-xs text-zinc-500 truncate">{p.location}</p>
                         </div>
                         <div className="flex flex-col items-end gap-1 flex-shrink-0">
-                          <span className="text-sm font-bold text-[#7a1f2b]">{p.distKm < 1 ? `${Math.round(p.distKm * 1000)} m` : `${p.distKm.toFixed(1).replace('.', ',')} km`}</span>
+                          <span className="text-sm font-bold text-[#7a1f2b]">{p.distKm < 1 ? 'kb. 1 km' : `kb. ${p.distKm.toFixed(1).replace('.', ',')} km`}</span>
                           {p.is_available_today && (
                             <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-[#7a1f2b]/10 text-[#7a1f2b] border border-[#7a1f2b]/25">Ma elérhető</span>
                           )}

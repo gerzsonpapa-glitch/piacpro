@@ -9,6 +9,7 @@ import type { Category, Listing } from '../lib/types';
 import { HUNGARIAN_COUNTIES } from '../lib/utils';
 import { hungarianCategoryLabel } from '../lib/categoryLabels';
 import { findSettlement } from '../lib/settlements';
+import { roundCoordinate } from '../lib/coordinates';
 import { validateCommunityListing } from '../lib/community';
 import { listingRequirements, missingListingRequirements } from '../lib/listingRequirements';
 import { IMAGE_ACCEPT, VIDEO_ACCEPT, validateImageFiles, validateVideoDuration, validateVideoFile, videoExtension } from '../lib/uploadValidation';
@@ -260,8 +261,8 @@ export default function EditListingPage() {
         negotiable: fields.showNegotiable ? negotiable : false,
         delivery_options: fields.showDelivery ? selectedDelivery : ['personal'],
         settlement: settlement?.name ?? (locationCity.trim() || null),
-        lat: settlement?.lat ?? null,
-        lng: settlement?.lng ?? null,
+        lat: roundCoordinate(settlement?.lat ?? null),
+        lng: roundCoordinate(settlement?.lng ?? null),
         updated_at: new Date().toISOString(),
     };
     let { data: updatedRows, error: updateError } = await supabase.from('listings').update(payload).eq('id', listing.id).eq('seller_id', user.id).select('id');

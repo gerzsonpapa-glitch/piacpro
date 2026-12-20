@@ -10,7 +10,7 @@ export async function countPublicAuctions(nowIso = new Date().toISOString()): Pr
   const { count, error } = await supabase.from('auctions')
     .select('id, listing:listings!inner(id)', { count: 'exact', head: true })
     .eq('status', 'active')
-    .or(`timer_started.eq.false,ends_at.gt.${nowIso}`)
+    .or(`timer_started.eq.false,timer_started.is.null,ends_at.is.null,and(timer_started.eq.true,ends_at.gt.${nowIso})`)
     .eq('listing.status', 'active')
     .eq('listing.moderation_status', 'active');
   return error ? null : count ?? 0;

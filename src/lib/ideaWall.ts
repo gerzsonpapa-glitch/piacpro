@@ -140,7 +140,7 @@ export async function deleteIdea(ideaId: string): Promise<void> {
 }
 
 export async function updateOwnIdea(id: string, message: string): Promise<void> {
-  const { error } = await supabase.rpc('update_own_idea', { p_idea_id: id, p_message: message.trim() });
+  const { error } = await supabase.rpc('update_own_idea', { p_feedback_id: id, p_message: message.trim() });
   if (error) throw new Error(error.message || 'Az ötlet módosítása nem sikerült.');
 }
 

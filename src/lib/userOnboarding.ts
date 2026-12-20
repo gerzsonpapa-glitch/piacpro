@@ -1,3 +1,5 @@
+import { userStorageKey } from './userStorage';
+
 export type UserIntent = 'buy' | 'sell' | 'job' | 'business';
 
 export interface OnboardingChecklist {
@@ -27,7 +29,7 @@ const DEFAULT_STATE: OnboardingState = {
 
 function readState(): OnboardingState {
   try {
-    const raw = localStorage.getItem(ONBOARDING_KEY);
+    const raw = localStorage.getItem(userStorageKey(ONBOARDING_KEY));
     if (!raw) return { ...DEFAULT_STATE, checklist: { ...DEFAULT_STATE.checklist } };
     const parsed = JSON.parse(raw) as Partial<OnboardingState>;
     return {
@@ -41,7 +43,7 @@ function readState(): OnboardingState {
 }
 
 function writeState(state: OnboardingState) {
-  localStorage.setItem(ONBOARDING_KEY, JSON.stringify(state));
+  localStorage.setItem(userStorageKey(ONBOARDING_KEY), JSON.stringify(state));
 }
 
 export function getOnboardingState(): OnboardingState {
@@ -81,11 +83,11 @@ export function getIntentPath(intent: UserIntent): string {
 }
 
 export function isHomeTourDone(): boolean {
-  return localStorage.getItem(TOUR_KEY) === '1';
+  try { return localStorage.getItem(userStorageKey(TOUR_KEY)) === '1'; } catch { return false; }
 }
 
 export function markHomeTourDone() {
-  localStorage.setItem(TOUR_KEY, '1');
+  try { localStorage.setItem(userStorageKey(TOUR_KEY), '1'); } catch { /* privát mód */ }
 }
 
 export function checklistProgress(state: OnboardingState): number {

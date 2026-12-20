@@ -4,6 +4,8 @@ import { translateMessage } from '../lib/hu';
 import { logAuthFailure } from '../lib/authFailureLog';
 import { runResilient, withTimeout, CORE_PROFILE_COLUMNS } from '../lib/resilientQuery';
 import { PUBLIC_PROFILE_COLUMNS } from '../lib/profileColumns';
+import { setActiveStorageUser } from '../lib/userStorage';
+import { revokeDevicePushSubscription } from '../lib/pushClient';
 import type { Profile } from '../lib/types';
 import type { User, Session } from '@supabase/supabase-js';
 
@@ -195,6 +197,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       } catch { /* frissítés nem sikerült: lejáratként kezeljük */ }
       if (!active) return;
+      // Lejárt munkamenet: az eszköz push-feliratkozása se maradjon az
+      // előző fiókhoz kötve, a helyi névtér vendégre vált.
+      void revokeDevicePushSubscription();
+      setActiveStorageUser(null);
       currentUserId = null;
       profileRequestRef.current += 1;
       setProfile(null);
@@ -222,6 +228,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       if (event === 'SIGNED_OUT') hadUserRef.current = false;
       const nextUserId = session?.user?.id ?? null;
+      // Helyi adatok névtere az aktív fiókhoz igazodik; közvetlen
+      // fiókváltásnál (kijelentkezés nélkül) az előző fiók eszköz-
+      // push-feliratkozását is visszavonjuk, hogy az ő értesítései
+      // ne érkezzenek erre az eszközre.
+      if (currentUserId && currentUserId !== nextUserId) {
+        void revokeDevicePushSubscription();
+      }
+      setActiveStorageUser(nextUserId);
       // Tokenfrissítés / azonos fiók: a profil és a loading állapot marad,
       // különben óránként villogna az admin/profil felület.
       if (nextUserId && nextUserId === currentUserId && event !== 'SIGNED_IN') {
@@ -284,6 +298,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           return;
         }
         if (error || !refreshed.session || isSessionExpired(refreshed.session)) {
+          void revokeDevicePushSubscription();
+          setActiveStorageUser(null);
           profileRequestRef.current += 1;
           setProfile(null);
           setSession(null);
@@ -408,6 +424,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function signOut() {
+    // Előbb az eszköz push-feliratkozását vonjuk vissza (még érvényes
+    // munkamenettel a saját sor is jelölhető), csak utána jelentkezünk
+    // ki. Időkorlátos és hibabiztos: a kijelentkezést nem tartja fel.
+    await revokeDevicePushSubscription(user?.id ?? null);
+    setActiveStorageUser(null);
     manualSignOutRef.current = true;
     hadUserRef.current = false;
     setSessionExpired(false);

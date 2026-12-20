@@ -91,19 +91,6 @@ async function fetchPreviewForBuilding(building: CityBuilding): Promise<PinPrevi
         image: p.logo_url ?? undefined,
         path: `/producers/${p.id}`,
       }));
-    } else if (building.countKey === 'shops') {
-      const { data } = await supabase
-        .from('shops')
-        .select('id, name, logo_url, slug')
-        .eq('is_active', true)
-        .order('created_at', { ascending: false })
-        .limit(3);
-      items = (data ?? []).map((s) => ({
-        id: s.id,
-        title: s.name,
-        image: s.logo_url ?? undefined,
-        path: `/shops/${s.slug || s.id}`,
-      }));
     }
   } catch {
     items = [];

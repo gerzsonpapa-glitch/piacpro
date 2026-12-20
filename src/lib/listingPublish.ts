@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { roundCoordinate } from './coordinates';
 
 export interface ListingPublishError {
   message?: string;
@@ -165,14 +166,14 @@ export function listingPayloadVariants(input: ListingPublishInput): Payload[] {
     ...base,
     ...communityFields,
     settlement: input.settlement,
-    lat: input.lat,
-    lng: input.lng,
+    lat: roundCoordinate(input.lat),
+    lng: roundCoordinate(input.lng),
   };
   const withLatitude = {
     ...base,
     settlement: input.settlement,
-    latitude: input.lat,
-    longitude: input.lng,
+    latitude: roundCoordinate(input.lat),
+    longitude: roundCoordinate(input.lng),
   };
   const minimal: Payload = { ...base };
   delete minimal.status;

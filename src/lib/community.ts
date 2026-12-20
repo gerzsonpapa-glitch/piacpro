@@ -1,5 +1,7 @@
 import { SETTLEMENTS, distanceKm, findSettlement, type Settlement } from './settlements';
 import { resolveRank, type RankProfileLike } from './rank';
+import { userStorageKey } from './userStorage';
+import { roundedPoint } from './coordinates';
 
 /**
  * Közösségi bővítések közös logikája: hirdetéstípusok, ellenőrzött jelvény,
@@ -382,14 +384,8 @@ export interface ListingPointLike {
 }
 
 function validPoint(lat: unknown, lng: unknown): GeoPoint | null {
-  if (lat == null || lng == null || lat === '' || lng === '') return null;
-  const la = Number(lat);
-  const ln = Number(lng);
-  // A (0, 0) jellemzően hiányzó koordináta, nem valós hely.
-  if (!Number.isFinite(la) || !Number.isFinite(ln)) return null;
-  if (la < -90 || la > 90 || ln < -180 || ln > 180) return null;
-  if (la === 0 && ln === 0) return null;
-  return { lat: la, lng: ln };
+  // Tárolt koordináta is csak kerekítve használható (régi, pontos soroknál is).
+  return roundedPoint(lat as number | string | null, lng as number | string | null);
 }
 
 /** Hirdetés településszintű pontja: tárolt koordináta, különben településnév. */
@@ -450,7 +446,7 @@ export function requestGeolocation(): Promise<GeoPoint> {
       return;
     }
     navigator.geolocation.getCurrentPosition(
-      (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+      (pos) => { const p = roundedPoint(pos.coords.latitude, pos.coords.longitude); if (p) resolve(p); else reject(new Error('Nem sikerült meghatározni a helyzetedet. Válassz települést a listából.')); },
       (err) => {
         const message =
           err.code === err.PERMISSION_DENIED
@@ -482,6 +478,16 @@ export const DEFAULT_NOTIFICATION_PREFS: NotificationPrefs = {
 };
 
 const PREFS_KEY = 'piacpro:notification-prefs:v1';
+
+/**
+ * Őszinte kézbesítési állapot minden értesítési felületen: tranzakciós
+ * e-mailt (regisztráció, jelszó-visszaállítás) küldünk, értesítési
+ * e-mailt/összefoglalót és push értesítést viszont jelenleg nem —
+ * a jelzés csak a PiacPro felületén jelenik meg. A digest/push
+ * kapcsolók előkészítésként mentik a választást, küldést nem indítanak.
+ */
+export const NOTIFICATION_DELIVERY_NOTICE =
+  'Értesítési e-mailt (összefoglalót) és push értesítést jelenleg nem küldünk: a jelzés csak itt, a PiacPro felületén jelenik meg. Regisztrációs és jelszó-visszaállító e-mailt továbbra is küldünk. Reklámot sosem küldünk.';
 export const NOTIFICATION_PREFS_EVENT = 'piacpro:notification-prefs-changed';
 
 /** Sérült / részleges tárolt beállításból is biztonságos értékkészlet. */
@@ -496,9 +502,9 @@ export function normalizeNotificationPrefs(input: unknown): NotificationPrefs {
   };
 }
 
-export function loadNotificationPrefs(): NotificationPrefs {
+export function loadNotificationPrefs(userId?: string | null): NotificationPrefs {
   try {
-    const raw = localStorage.getItem(PREFS_KEY);
+    const raw = localStorage.getItem(userStorageKey(PREFS_KEY, userId));
     if (!raw) return { ...DEFAULT_NOTIFICATION_PREFS };
     return normalizeNotificationPrefs(JSON.parse(raw));
   } catch {
@@ -507,10 +513,10 @@ export function loadNotificationPrefs(): NotificationPrefs {
 }
 
 /** Visszaadja, sikerült-e tartósan elmenteni (privát módban nem feltétlenül). */
-export function saveNotificationPrefs(prefs: NotificationPrefs): boolean {
+export function saveNotificationPrefs(prefs: NotificationPrefs, userId?: string | null): boolean {
   const normalized = normalizeNotificationPrefs(prefs);
   try {
-    localStorage.setItem(PREFS_KEY, JSON.stringify(normalized));
+    localStorage.setItem(userStorageKey(PREFS_KEY, userId), JSON.stringify(normalized));
     window.dispatchEvent(new CustomEvent(NOTIFICATION_PREFS_EVENT, { detail: normalized }));
     return true;
   } catch {

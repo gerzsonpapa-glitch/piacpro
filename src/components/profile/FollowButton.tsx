@@ -67,7 +67,7 @@ export default function FollowButton({
       'success',
       nextFollowing ? `Mostantól követed: ${targetName}` : `Nem követed tovább: ${targetName}`,
       nextFollowing
-        ? 'Új hirdetésnél vagy terméknél jelzünk, ha engedélyezted az értesítéseket.'
+        ? 'Új hirdetésnél vagy terméknél a felületen jelzünk, ha engedélyezted az értesítéseket. E-mailt és push értesítést még nem küldünk.'
         : undefined,
     );
   }

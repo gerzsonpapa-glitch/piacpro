@@ -44,6 +44,8 @@ globalThis.localStorage = {
   setItem: (key, value) => storage.set(key, String(value)),
   removeItem: (key) => storage.delete(key),
   clear: () => storage.clear(),
+  key: (i) => [...storage.keys()][i] ?? null,
+  get length() { return storage.size; },
 };
 if (typeof globalThis.CustomEvent === 'undefined') {
   globalThis.CustomEvent = class CustomEvent extends Event {
@@ -237,7 +239,7 @@ check('notification prefs normalizálás sérült tárolt értéknél', () => {
   assert.deepEqual(community.normalizeNotificationPrefs(null), community.DEFAULT_NOTIFICATION_PREFS);
   assert.equal(community.normalizeNotificationPrefs({ emailDigest: 'hourly' }).emailDigest, 'off');
   assert.equal(community.normalizeNotificationPrefs({ community: 'igen' }).community, false);
-  globalThis.localStorage.setItem('piacpro:notification-prefs:v1', '{sérült');
+  globalThis.localStorage.setItem('piacpro:notification-prefs:v1:guest', '{sérült');
   assert.deepEqual(community.loadNotificationPrefs(), community.DEFAULT_NOTIFICATION_PREFS);
   assert.equal(community.saveNotificationPrefs({ ...community.DEFAULT_NOTIFICATION_PREFS, emailDigest: 'weekly' }), true);
   assert.equal(community.loadNotificationPrefs().emailDigest, 'weekly');
@@ -314,7 +316,7 @@ await checkAsync('mentett keresés: duplikátum frissít, kapcsoló és törlés
   const again = await saved.addSavedSearch({ ...baseSearch, query: 'bicikli' }, 'user-1');
   assert.equal(again.duplicate, true);
   assert.equal(again.search.id, first.search.id);
-  assert.equal(saved.listSavedSearches().length, 1);
+  assert.equal(saved.listSavedSearches('user-1').length, 1);
 
   const off = await saved.toggleSavedSearchNotify(first.search.id, false, 'user-1');
   assert.equal(off.search.notify, false);
@@ -323,11 +325,11 @@ await checkAsync('mentett keresés: duplikátum frissít, kapcsoló és törlés
   // Újramentés visszakapcsolja a jelzést, továbbra is egy példányban.
   const reSaved = await saved.addSavedSearch({ ...baseSearch, query: 'bicikli' }, 'user-1');
   assert.equal(reSaved.search.notify, true);
-  assert.equal(saved.listSavedSearches().length, 1);
+  assert.equal(saved.listSavedSearches('user-1').length, 1);
 
   const removed = await saved.removeSavedSearch(first.search.id, 'user-1');
   assert.equal(removed.synced, true);
-  assert.equal(saved.listSavedSearches().length, 0);
+  assert.equal(saved.listSavedSearches('user-1').length, 0);
   assert.ok(stub.calls.some((c) => c.table === 'saved_searches' && c.op === 'delete'));
 });
 
@@ -338,7 +340,7 @@ await checkAsync('árfigyelés: duplikátum célárat frissít és újraaktivál
   );
   assert.equal(first.duplicate, false);
   await saved.togglePriceAlertActive(first.alert.id, false, 'user-1');
-  assert.equal(saved.findPriceAlertForListing('listing-1').active, false);
+  assert.equal(saved.findPriceAlertForListing('listing-1', 'user-1').active, false);
   const updated = await saved.addPriceAlert(
     { listingId: 'listing-1', title: 'Bicikli', targetPrice: 35000, lastSeenPrice: 48000 }, 'user-1',
   );
@@ -346,13 +348,13 @@ await checkAsync('árfigyelés: duplikátum célárat frissít és újraaktivál
   assert.equal(updated.alert.id, first.alert.id);
   assert.equal(updated.alert.targetPrice, 35000);
   assert.equal(updated.alert.active, true);
-  assert.equal(saved.listPriceAlerts().length, 1);
+  assert.equal(saved.listPriceAlerts('user-1').length, 1);
 
-  const byQuery = await saved.addPriceAlert({ title: 'x', query: 'Kanapé', targetPrice: 20000 });
-  const byQueryAgain = await saved.addPriceAlert({ title: 'y', query: 'kanape', targetPrice: 15000 });
+  const byQuery = await saved.addPriceAlert({ title: 'x', query: 'Kanapé', targetPrice: 20000 }, 'user-1');
+  const byQueryAgain = await saved.addPriceAlert({ title: 'y', query: 'kanape', targetPrice: 15000 }, 'user-1');
   assert.equal(byQueryAgain.duplicate, true);
   assert.equal(byQueryAgain.alert.id, byQuery.alert.id);
-  assert.equal(saved.listPriceAlerts().length, 2);
+  assert.equal(saved.listPriceAlerts('user-1').length, 2);
 
   await assert.rejects(() => saved.addPriceAlert({ title: 'x', targetPrice: 1000 }), /keresőszó/);
   await assert.rejects(() => saved.addPriceAlert({ title: 'x', query: 'a', targetPrice: 0 }), /célárat/);
@@ -360,7 +362,7 @@ await checkAsync('árfigyelés: duplikátum célárat frissít és újraaktivál
 
   const removed = await saved.removePriceAlert(first.alert.id, 'user-1');
   assert.equal(removed.synced, true);
-  assert.equal(saved.findPriceAlertForListing('listing-1'), null);
+  assert.equal(saved.findPriceAlertForListing('listing-1', 'user-1'), null);
 });
 
 check('checkPriceAlerts: legolcsóbb találat, leírásban is keres, inaktív kimarad', () => {
@@ -387,13 +389,13 @@ check('checkPriceAlerts: legolcsóbb találat, leírásban is keres, inaktív ki
 });
 
 check('sérült localStorage tartalom nem töri a listázást', () => {
-  globalThis.localStorage.setItem('piacpro:saved-searches:v1', JSON.stringify([
+  globalThis.localStorage.setItem('piacpro:saved-searches:v1:guest', JSON.stringify([
     null, { id: 5 }, { id: 'ok', query: 'asztal', notify: 'igen', createdAt: 'nem-dátum' },
   ]));
   const searches = saved.listSavedSearches();
   assert.equal(searches.length, 1);
   assert.equal(searches[0].notify, true);
-  globalThis.localStorage.setItem('piacpro:price-alerts:v1', JSON.stringify([
+  globalThis.localStorage.setItem('piacpro:price-alerts:v1:guest', JSON.stringify([
     { id: 'rossz', targetPrice: 'sok' },
     { id: 'ures', targetPrice: 1000 },
     { id: 'jo', listingId: 'l1', title: 'Asztal', targetPrice: 9000, active: false },
@@ -918,8 +920,8 @@ check('listingPayloadVariants: üres elérhetőség üres szöveg, nem null; lat
   assert.equal(variants[0].phone, '');
   assert.equal(variants[0].contact_email, '');
   assert.equal(variants[0].video_url, '');
-  assert.equal(variants[0].lat, 47.7167);
-  assert.equal(variants[1].latitude, 47.7167);
+  assert.equal(variants[0].lat, 47.717); // koordináta 3 tizedesre kerekítve
+  assert.equal(variants[1].latitude, 47.717);
   assert.ok(!('lat' in variants[1]));
   assert.ok(!('settlement' in variants[2]));
   assert.ok(!('status' in variants[3]));
@@ -2155,8 +2157,8 @@ check('blokk insert és elfogadott rendelés állapota', () => {
   assert.ok(!conv.includes("from('user_blocks').upsert"), 'blokk nem igényel update jogot');
   assert.ok(conv.includes("result.error?.code === '23505'"), 'már blokkolt állapot sikeres');
   const messages = readFileSync(join(root, 'src/pages/MessagesPage.tsx'), 'utf8');
-  assert.ok(messages.includes('producer_order_confirmations') && messages.includes('confirmedOrderConversationIds'), 'elfogadott rendelés visszaolvasva');
-  assert.ok(messages.includes("accepted: 'Rendelés elfogadva'") && messages.includes('canConfirmOrder'), 'elfogadás után állapotjelzés és nem ismételt elfogadás');
+  assert.ok(messages.includes('producer_order_confirmations') && messages.includes('legacyConfirmedConversationIds') && messages.includes('pairOrdersWithMessages'), 'elfogadott rendelés rendelésenként visszaolvasva');
+  assert.ok(messages.includes('PRODUCER_ORDER_STATUS_LABEL') && messages.includes('canConfirmOrder'), 'elfogadás után állapotjelzés és nem ismételt elfogadás');
   const sql = readFileSync(join(root, 'supabase/migrations/20261218233000_block_insert_order_state.sql'), 'utf8');
   assert.ok(sql.includes('grant select, insert, delete on public.user_blocks to authenticated'));
   assert.ok(sql.includes('producer_order_confirmations'));
@@ -2649,8 +2651,11 @@ check('termelő: szezon, átvétel, rendelésállapot, értékelés, outbox', ()
   for (const need of ['availability_note', 'pickup_info', 'Most van méz, tojás pénteken', 'Átvételi idők és hely', 'create_producer_order', 'producer_reviews'])
     assert.ok(profile.includes(need), need);
   const messages = readFileSync(join(root, 'src/pages/MessagesPage.tsx'), 'utf8');
-  for (const need of ['producer_orders', 'set_producer_order_status', 'submit_producer_review', 'Rendelés elküldve', 'Rendelés elfogadva', 'Rendelés átadva', 'Rendelés elutasítva', 'Értékeld a termelőt'])
+  for (const need of ['producer_orders', 'set_producer_order_status', 'submit_producer_review', 'Értékeld a termelőt'])
     assert.ok(messages.includes(need), need);
+  const orderLib = readFileSync(join(root, 'src/lib/producerOrders.ts'), 'utf8');
+  for (const need of ['Rendelés elküldve', 'Rendelés elfogadva', 'Rendelés átadva', 'Rendelés elutasítva'])
+    assert.ok(orderLib.includes(need), need);
   const sql = readFileSync(join(root, 'supabase/migrations/20261219170000_producer_share_search.sql'), 'utf8');
   for (const need of [
     'producer_share_search = 11',
@@ -2936,9 +2941,9 @@ check('Google belépés gomb regisztráción és bejelentkezésen, titok nélkü
   for (const need of ['terms_accepted_at', 'privacy_acknowledged_at', 'age_confirmed_at'])
     assert.ok(auth.includes(need), need);
 });
-check('onboarding: Google elfogadás és profilvarázsló kihagyható lépésekkel', () => {
+check('onboarding: elfogadás minden providerre és profilvarázsló kihagyható lépésekkel', () => {
   const page = readFileSync(join(root, 'src/pages/OnboardingPage.tsx'), 'utf8');
-  for (const need of ['record_registration_acceptance', 'get_registration_state', 'isGoogleUser',
+  for (const need of ['record_registration_acceptance', 'get_registration_state', 'privacy_acknowledged_at',
     'elmúltam 18 éves', 'Profil teljessége', 'Kihagyom ezt a lépést', 'searchSettlements',
     'validateImageFile', 'settlement_visible: false'])
     assert.ok(page.includes(need), need);

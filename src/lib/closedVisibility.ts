@@ -47,12 +47,33 @@ export function publicListingOrFilter(now = Date.now()): string {
 type AuctionLike = {
   status?: string | null;
   ends_at?: string | null;
+  ended_at?: string | null;
   updated_at?: string | null;
   timer_started?: boolean | null;
 };
 
+/**
+ * Időzítő-szemantika egy helyen: az óra csak az első licittel indul.
+ * timer_started=false/null esetén az ends_at csak helykitöltő (létrehozáskor
+ * beírt jövőbeli időpont), lejáratot nem jelent — az aukció aktív és
+ * licitálható, akárhány nap telt el. Lejárt csak elindult időzítővel lehet.
+ */
+export function isAuctionTimerExpired(a: AuctionLike, now = Date.now()): boolean {
+  return Boolean(a.timer_started)
+    && a.ends_at !== null && a.ends_at !== undefined
+    && Date.parse(a.ends_at) <= now;
+}
+
+export function isActiveAuction(a: AuctionLike, now = Date.now()): boolean {
+  return a.status === 'active' && !isAuctionTimerExpired(a, now);
+}
+
 export function auctionClosedAt(a: AuctionLike): number | null {
-  for (const v of [a.ends_at, a.updated_at]) {
+  // Valódi zárási idő: ended_at; elindult időzítőnél az ends_at a lejárat.
+  // El nem indult időzítőnél az ends_at helykitöltő, nem zárási idő —
+  // ilyenkor az updated_at (a lezáráskor frissül) az irányadó.
+  const candidates = [a.ended_at, a.timer_started ? a.ends_at : null, a.updated_at];
+  for (const v of candidates) {
     const t = v ? Date.parse(v) : NaN;
     if (Number.isFinite(t)) return t;
   }
@@ -61,9 +82,7 @@ export function auctionClosedAt(a: AuctionLike): number | null {
 
 export function isAuctionClosed(a: AuctionLike, now = Date.now()): boolean {
   if (a.status === 'ended' || a.status === 'sold') return true;
-  return a.status === 'active' && Boolean(a.timer_started)
-    && a.ends_at !== null && a.ends_at !== undefined
-    && Date.parse(a.ends_at) <= now;
+  return a.status === 'active' && isAuctionTimerExpired(a, now);
 }
 
 /** Lezárt aukció listában: csak a zárástól számított 24 órán belül. */
@@ -73,13 +92,27 @@ export function isRecentlyClosedAuction(a: AuctionLike, now = Date.now()): boole
   return closedAt !== null && closedAt >= now - CLOSED_VISIBLE_MS;
 }
 
+/** PostgREST or-szűrő auctions „aktív” fülhöz (időzítő-szemantikával). */
+export function activeAuctionOrFilter(now = Date.now()): string {
+  const nowIso = new Date(now).toISOString();
+  return [
+    'and(status.eq.active,timer_started.eq.false)',
+    'and(status.eq.active,timer_started.is.null)',
+    'and(status.eq.active,ends_at.is.null)',
+    `and(status.eq.active,timer_started.eq.true,ends_at.gt.${nowIso})`,
+  ].join(',');
+}
+
 /** PostgREST or-szűrő auctions „lezárult” fülhöz (24 órás ablak). */
 export function closedAuctionOrFilter(now = Date.now()): string {
   const c = closedCutoffIso(now);
   const nowIso = new Date(now).toISOString();
   return [
-    `and(status.in.(ended,sold),ends_at.gte.${c})`,
-    `and(status.in.(ended,sold),ends_at.is.null,updated_at.gte.${c})`,
+    `and(status.in.(ended,sold),ended_at.gte.${c})`,
+    `and(status.in.(ended,sold),ended_at.is.null,timer_started.eq.true,ends_at.gte.${c})`,
+    `and(status.in.(ended,sold),ended_at.is.null,timer_started.eq.false,updated_at.gte.${c})`,
+    `and(status.in.(ended,sold),ended_at.is.null,timer_started.is.null,updated_at.gte.${c})`,
+    `and(status.in.(ended,sold),ended_at.is.null,ends_at.is.null,updated_at.gte.${c})`,
     `and(status.eq.active,timer_started.eq.true,ends_at.lte.${nowIso},ends_at.gte.${c})`,
   ].join(',');
 }

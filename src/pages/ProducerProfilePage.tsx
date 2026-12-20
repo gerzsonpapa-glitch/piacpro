@@ -10,7 +10,7 @@ import { MapPin, Star, CheckCircle2, Leaf, MessageCircle, Phone, Mail, Award, Cl
 import PiacLogo from '../components/PiacLogo';
 import { useConfirm } from '../components/ConfirmModal';
 import { useSEO } from '../lib/seo';
-import { openConversationWithMessage, resolveConversationOpenUrl } from '../lib/conversations';
+import { openConversationWithMessage, resolveConversationOpenUrl, isRpcFallbackError } from '../lib/conversations';
 import Breadcrumb from '../components/navigation/Breadcrumb';
 import FlowInfoBar from '../components/navigation/FlowInfoBar';
 import { IMAGE_ACCEPT, validateImageFile, validateImageFiles } from '../lib/uploadValidation';
@@ -21,6 +21,8 @@ import { runResilient, badColumnFromError, CORE_PRODUCER_COLUMNS, CORE_PROFILE_C
 import ShareButton from '../components/ShareButton';
 import FollowButton from '../components/profile/FollowButton';
 import ModalPortal from '../components/ModalPortal';
+import { roundCoordinate } from '../lib/coordinates';
+import { userStorageKey } from '../lib/userStorage';
 
 // ── Hungarian counties ─────────────────────────────────────────────────────────
 const HU_COUNTIES = [
@@ -71,8 +73,9 @@ function LocationPicker({ value, onChange }: {
       onChange({
         county, city, street, housenumber,
         display: displayParts.join(', '),
-        lat: hit ? parseFloat(hit.lat) : null,
-        lng: hit ? parseFloat(hit.lon) : null,
+        // Pontos cím koordinátája nem tárolható: ~100 m-es rácsra kerekítve.
+        lat: hit ? roundCoordinate(parseFloat(hit.lat)) : null,
+        lng: hit ? roundCoordinate(parseFloat(hit.lon)) : null,
       });
     } catch {
       onChange({ ...value, county, city, street, housenumber, display: [city, county].filter(Boolean).join(', ') });
@@ -120,7 +123,7 @@ function LocationPicker({ value, onChange }: {
         Helyszín
         {geocoding && <Loader2 className="w-3 h-3 animate-spin text-zinc-500 ml-1" />}
         {value.lat && value.lng && !geocoding && (
-          <span className="text-[#7a1f2b] text-[10px]">· Helyszín rögzítve ({value.lat.toFixed(4)}, {value.lng.toFixed(4)})</span>
+          <span className="text-[#7a1f2b] text-[10px]">· Helyszín rögzítve, kerekített koordinátával ({value.lat.toFixed(3)}, {value.lng.toFixed(3)})</span>
         )}
       </p>
 
@@ -237,7 +240,8 @@ interface StoredCartItem {
 }
 
 function cartStorageKey(producerId: string) {
-  return `piacpro_producer_cart_${producerId}`;
+  // Fiókonkénti névtér: közös eszközön a kosár nem öröklődik át.
+  return userStorageKey(`piacpro_producer_cart_${producerId}`);
 }
 
 function loadStoredCart(producerId: string): StoredCartItem[] {
@@ -481,74 +485,96 @@ function OrderModal({ cart, producer, onClose, onSent }: {
   const { showToast } = useNotification();
   const [note, setNote] = useState('');
   const [sending, setSending] = useState(false);
+  const sendingRef = useRef(false);
+  // Idempotencia-kulcs: ugyanebből a modalból minden újrapróbálás ugyanazt
+  // a rendelést jelenti, dupla kattintás/hálózati retry nem duplikál.
+  const clientRequestIdRef = useRef<string>(
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+          const r = Math.floor(Math.random() * 16);
+          return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
+        }),
+  );
 
   const total = cart.reduce((sum, item) =>
     sum + (item.product.price != null ? item.product.price * item.quantity : 0), 0);
 
   async function send() {
-    if (!user || sending || user.id === producer.user_id || cart.length === 0) return;
+    if (!user || sendingRef.current || user.id === producer.user_id || cart.length === 0) return;
+    const unavailable = cart.find((item) => !item.product.is_available
+      || (item.product.stock_quantity != null && item.product.stock_quantity < item.quantity));
+    if (unavailable) {
+      showToast('error', 'Nem rendelhető tétel',
+        `A(z) ${unavailable.product.name} jelenleg nem elérhető vagy nincs belőle elég készlet. Frissítsd a kosarat.`);
+      return;
+    }
+    sendingRef.current = true;
     setSending(true);
-
-    // Build message text
-    const lines = cart.map((item) => {
-      const price = item.product.price != null
-        ? ` — ${new Intl.NumberFormat('hu-HU').format(item.product.price * item.quantity)} Ft`
-        : '';
-      return `• ${item.product.name}: ${item.quantity} ${item.product.unit}${price}`;
-    });
-    const totalLine = total > 0 ? `\n\nBecsült összeg: ${new Intl.NumberFormat('hu-HU').format(total)} Ft` : '';
-    const noteText = note.trim() ? `\n\nMegjegyzés: ${note.trim()}` : '';
-    const msgText = `Szia! Szeretnék rendelni:\n\n${lines.join('\n')}${totalLine}${noteText}`;
-
-    let conversationId: string | null = null;
-    let error: string | null = null;
+    const items = cart.map((item) => ({ product_id: item.product.id, quantity: item.quantity }));
     try {
-      ({ conversationId, error } = await openConversationWithMessage({
-      buyerId: user.id,
-      sellerId: producer.user_id,
-      context: { kind: 'producer', producerId: producer.id },
-      message: msgText,
-      }));
-    } catch {
-      error = 'Nem sikerült elküldeni a megrendelést. Ellenőrizd a kapcsolatot, és próbáld újra.';
-    }
-    // Rendelésállapot sor: ha nem rögzül, őszintén jelezzük — az üzenet
-    // elment, de rendelésként nem szerepel, siker-toast nem jár.
-    let orderError: { message?: string } | null = null;
-    if (!error && conversationId) {
-      try {
-        ({ error: orderError } = await supabase.rpc('create_producer_order', {
-          p_conversation_id: conversationId,
-          p_producer_id: producer.id,
-          p_items: cart.map((item) => ({
-            product_id: item.product.id,
-            product_name: item.product.name,
-            quantity: item.quantity,
-            unit: item.product.unit,
-            price: item.product.price,
-          })),
-          p_total: total > 0 ? total : null,
-          p_note: note.trim() || null,
-        }));
-      } catch {
-        orderError = { message: 'network' };
+      // Atomi út: beszélgetés + üzenet + rendeléssor egy tranzakcióban,
+      // szerveroldali ár/készlet/aktív ellenőrzéssel.
+      const { data, error } = await supabase.rpc('place_producer_order', {
+        p_producer_id: producer.id,
+        p_items: items,
+        p_note: note.trim() || null,
+        p_client_request_id: clientRequestIdRef.current,
+      });
+      const result = data as { success?: boolean; conversation_id?: string; already_exists?: boolean } | null;
+      if (!error && result?.success && result.conversation_id) {
+        showToast('success', result.already_exists ? 'A rendelés már elküldve' : 'Megrendelés elküldve!',
+          'A termelő hamarosan válaszol.');
+        onSent(result.conversation_id);
+        return;
       }
-    }
-    setSending(false);
-    if (error || !conversationId) {
-      showToast('error', 'Hiba', error ?? 'Nem sikerült elküldeni a megrendelést');
-      return;
-    }
-    if (orderError) {
-      showToast('error', 'Az üzenet elment, a rendelés nem rögzült',
-        'A termelő az üzenetet megkapja, de rendelésállapot nem jött létre. Egyeztessetek a beszélgetésben, és ne küldd el újra ugyanazt.');
+      if (error && !isRpcFallbackError(error)) {
+        showToast('error', 'A megrendelés nem mentődött el',
+          /[áéíóöőüű]/i.test(error.message ?? '') ? error.message : 'Ellenőrizd a kapcsolatot, és próbáld újra. Duplikátum nem jött létre.');
+        return;
+      }
+      // Tartalék út csak addig, amíg az atomi RPC SQL-je nem futott le.
+      const lines = cart.map((item) => {
+        const price = item.product.price != null
+          ? ` — ${new Intl.NumberFormat('hu-HU').format(item.product.price * item.quantity)} Ft`
+          : '';
+        return `• ${item.product.name}: ${item.quantity} ${item.product.unit}${price}`;
+      });
+      const totalLine = total > 0 ? `\n\nBecsült összeg: ${new Intl.NumberFormat('hu-HU').format(total)} Ft` : '';
+      const noteText = note.trim() ? `\n\nMegjegyzés: ${note.trim()}` : '';
+      const { conversationId, error: convError } = await openConversationWithMessage({
+        buyerId: user.id,
+        sellerId: producer.user_id,
+        context: { kind: 'producer', producerId: producer.id },
+        message: `Szia! Szeretnék rendelni:\n\n${lines.join('\n')}${totalLine}${noteText}`,
+      });
+      if (convError || !conversationId) {
+        showToast('error', 'Hiba', convError ?? 'Nem sikerült elküldeni a megrendelést');
+        return;
+      }
+      const { error: orderError } = await supabase.rpc('create_producer_order', {
+        p_conversation_id: conversationId,
+        p_producer_id: producer.id,
+        p_items: items,
+        p_total: total > 0 ? total : null,
+        p_note: note.trim() || null,
+      });
+      if (orderError) {
+        showToast('error', 'Az üzenet elment, a rendelés nem rögzült',
+          'A termelő az üzenetet megkapja, de rendelésállapot nem jött létre. Egyeztessetek a beszélgetésben, és ne küldd el újra ugyanazt.');
+        onSent(conversationId);
+        return;
+      }
+      showToast('success', 'Megrendelés elküldve!', 'A termelő hamarosan válaszol.');
       onSent(conversationId);
-      return;
+    } catch {
+      showToast('error', 'A megrendelés nem mentődött el',
+        'Ellenőrizd a kapcsolatot, és próbáld újra. Ugyanaz a rendelés nem duplikálódik.');
+    } finally {
+      setSending(false);
+      sendingRef.current = false;
     }
-    showToast('success', 'Megrendelés elküldve!', 'A termelő hamarosan válaszol.');
-    onSent(conversationId);
   }
-
   return (
     <ModalPortal><div className="piac-modal-overlay fixed inset-0 z-50 flex overflow-y-auto overscroll-contain p-0 sm:p-4 bg-black/70 backdrop-blur-sm" onClick={onClose}>
       <div className="relative m-auto w-full sm:max-w-md glass rounded-t-3xl sm:rounded-3xl p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
@@ -968,8 +994,8 @@ function ProfileEditModal({ producer, onClose, onSaved }: {
       name: form.name.trim(),
       bio: form.bio.trim(),
       location: locationVal.display || locationVal.city || producer.location,
-      lat: locationVal.lat ?? producer.lat,
-      lng: locationVal.lng ?? producer.lng,
+      lat: roundCoordinate(locationVal.lat ?? producer.lat),
+      lng: roundCoordinate(locationVal.lng ?? producer.lng),
       contact_phone: form.contact_phone.trim() || null,
       contact_email: form.contact_email.trim() || null,
       categories: form.categories,
@@ -1190,14 +1216,17 @@ export default function ProducerProfilePage() {
   }, [producerId, user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
+    // Fiókváltáskor is: az előző fiók kosara nem maradhat a felületen,
+    // és nem íródhat át az új fiók névterébe.
     cartHydratedRef.current = false;
-  }, [producerId]);
+    setCart([]);
+  }, [producerId, user?.id]);
 
   useEffect(() => {
     if (!producerId || isOwner || products.length === 0 || cartHydratedRef.current) return;
     cartHydratedRef.current = true;
     const stored = loadStoredCart(producerId);
-    if (stored.length === 0) return;
+    if (stored.length === 0) { setCart([]); return; }
     const hydrated: CartItem[] = [];
     for (const row of stored) {
       const product = products.find((p) => p.id === row.productId);
@@ -1207,7 +1236,7 @@ export default function ProducerProfilePage() {
       if (quantity > 0) hydrated.push({ product, quantity });
     }
     setCart(hydrated);
-  }, [producerId, isOwner, products]);
+  }, [producerId, isOwner, products, user?.id]);
 
   useEffect(() => {
     if (!producerId || isOwner || !cartHydratedRef.current) return;

@@ -151,7 +151,7 @@ export default function ListingCard({ listing, priority = false, distanceKm }: {
         )}
 
         {/* Featured badge */}
-        {listing.is_featured && !status && !isAuction && !isCommunity && (
+        {listing.is_featured && (!listing.featured_until || Date.parse(listing.featured_until) > Date.now()) && !status && !isAuction && !isCommunity && (
           <span className="absolute top-2.5 left-2.5 flex items-center gap-1 px-2.5 py-1 rounded-xl text-[10px] font-bold"
             style={{ background: '#7a1f2b', color: '#fff' }}>
             Kiemelt

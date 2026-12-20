@@ -121,6 +121,13 @@ export async function enablePush(userId: string): Promise<{ ok: boolean; message
       userVisibleOnly: true,
       applicationServerKey: urlBase64ToUint8Array(vapidPublicKey()) as BufferSource,
     });
+    // Fiókváltás közben a feliratkozás nem kerülhet az előző fiókhoz:
+    // mentés előtt ellenőrizzük, hogy még ugyanaz a fiók aktív.
+    const { data: { user: currentUser } } = await supabase.auth.getUser();
+    if (currentUser?.id !== userId) {
+      await subscription.unsubscribe().catch(() => undefined);
+      return { ok: false, message: 'Fiókváltás történt, a push nem kapcsolódott be. Próbáld újra.' };
+    }
     const row = subscriptionToRow(
       userId,
       subscription.toJSON(),
@@ -172,4 +179,57 @@ export async function disablePush(userId: string): Promise<{ ok: boolean; messag
   } catch {
     return { ok: false, message: 'A push kikapcsolása nem sikerült. Próbáld újra.' };
   }
+}
+
+/** Van-e ezen az eszközön élő push-feliratkozás (nem csak beállítás)? */
+export async function hasDevicePushSubscription(): Promise<boolean> {
+  try {
+    if (!isPushSupported()) return false;
+    const registration = await navigator.serviceWorker.getRegistration('/');
+    const subscription = await registration?.pushManager.getSubscription();
+    return Boolean(subscription);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Eszköz push-feliratkozásának visszavonása kijelentkezéskor /
+ * fiókváltáskor / munkamenet-lejáratkor.
+ *
+ * Közös eszközön az előző fiók feliratkozása nem maradhat élő:
+ * különben az ő értesítései érkeznének erre az eszközre akkor is,
+ * ha már más van bejelentkezve. A böngésző-feliratkozást minden
+ * esetben megszüntetjük; ha még az előző fiók munkamenete aktív
+ * (kijelentkezés előtt), a saját sorát is visszavontnak jelöljük.
+ * A felhasználó globális push-beállítását nem kapcsoljuk ki: az
+ * más eszközein továbbra is érvényes lehet — ezen az eszközön a
+ * felület a tényleges feliratkozás alapján mutat állapotot.
+ * Sosem dob hibát, és időkorlátos, hogy a kijelentkezést ne tartsa fel.
+ */
+export async function revokeDevicePushSubscription(
+  previousUserId?: string | null,
+): Promise<void> {
+  const work = (async () => {
+    try {
+      if (!isPushSupported()) return;
+      const registration = await navigator.serviceWorker.getRegistration('/');
+      const subscription = await registration?.pushManager.getSubscription();
+      if (!subscription) return;
+      if (previousUserId) {
+        try {
+          await supabase
+            .from('push_subscriptions')
+            .update({ revoked_at: new Date().toISOString() })
+            .eq('endpoint', subscription.endpoint)
+            .eq('user_id', previousUserId);
+        } catch { /* a böngésző-oldali visszavonás akkor is megtörténik */ }
+      }
+      await subscription.unsubscribe().catch(() => undefined);
+    } catch { /* best effort: kijelentkezés ettől nem akadhat el */ }
+  })();
+  await Promise.race([
+    work,
+    new Promise<void>((resolve) => { setTimeout(resolve, 2500); }),
+  ]);
 }

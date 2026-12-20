@@ -23,10 +23,11 @@ import {
 import Avatar from '../components/Avatar';
 import ReportModal from '../components/ReportModal';
 import { useSEO } from '../lib/seo';
-import { resolveConversationOpenUrl } from '../lib/conversations';
+import { resolveConversationOpenUrl, isRpcFallbackError } from '../lib/conversations';
 import Breadcrumb from '../components/navigation/Breadcrumb';
 import FlowInfoBar from '../components/navigation/FlowInfoBar';
 import { markChecklistItem } from '../lib/userOnboarding';
+import { userStorageKey, ACTIVE_USER_STORAGE_EVENT } from '../lib/userStorage';
 import PiacLogo from '../components/PiacLogo';
 import {
   communityCloseAction, communityPriceLabel, communityResolutionLabel, eventDateLabel,
@@ -47,10 +48,10 @@ const MAX_RECENTLY_VIEWED = 10;
 
 function addToRecentlyViewed(id: string) {
   try {
-    const existing: string[] = JSON.parse(localStorage.getItem(RECENTLY_VIEWED_KEY) || '[]');
+    const existing: string[] = JSON.parse(localStorage.getItem(userStorageKey(RECENTLY_VIEWED_KEY)) || '[]');
     const filtered = existing.filter((x) => x !== id);
     const updated = [id, ...filtered].slice(0, MAX_RECENTLY_VIEWED);
-    localStorage.setItem(RECENTLY_VIEWED_KEY, JSON.stringify(updated));
+    localStorage.setItem(userStorageKey(RECENTLY_VIEWED_KEY), JSON.stringify(updated));
   } catch {
     // ignore storage errors
   }
@@ -226,11 +227,15 @@ export default function ListingDetailPage() {
   // Árfigyelés állapota ezen az eszközön (a harang panelből is módosítható).
   useEffect(() => {
     if (!params.id) return;
-    const refresh = () => setPriceAlert(findPriceAlertForListing(params.id));
+    const refresh = () => setPriceAlert(findPriceAlertForListing(params.id, user?.id));
     refresh();
     window.addEventListener(SAVED_SEARCH_EVENT, refresh);
-    return () => window.removeEventListener(SAVED_SEARCH_EVENT, refresh);
-  }, [params.id]);
+    window.addEventListener(ACTIVE_USER_STORAGE_EVENT, refresh);
+    return () => {
+      window.removeEventListener(SAVED_SEARCH_EVENT, refresh);
+      window.removeEventListener(ACTIVE_USER_STORAGE_EVENT, refresh);
+    };
+  }, [params.id, user?.id]);
 
   useEffect(() => {
     if (!listing) return;
@@ -383,38 +388,53 @@ export default function ListingDetailPage() {
 
   async function bumpListing() {
     if (!listing || !user || bumping) return;
-    const lastBump = listing.bumped_at ? new Date(listing.bumped_at) : null;
-    const now = new Date();
-    if (lastBump) {
-      const hoursSince = (now.getTime() - lastBump.getTime()) / 3600000;
-      if (hoursSince < 24) {
-        const hoursLeft = Math.ceil(24 - hoursSince);
-        setBumpMessage(`Következő frissítés ${hoursLeft} óra múlva lehetséges`);
-        setTimeout(() => setBumpMessage(''), 3000);
-        return;
-      }
+    // 24 órás korlát a feladás és az utolsó frissítés közül a későbbitől;
+    // a szerver (bump_listing RPC + guard trigger) ugyanezt kényszeríti ki.
+    const lastActivity = Math.max(
+      Date.parse(listing.created_at) || 0,
+      listing.bumped_at ? Date.parse(listing.bumped_at) || 0 : 0,
+    );
+    const hoursSince = (Date.now() - lastActivity) / 3600000;
+    if (hoursSince < 24) {
+      setBumpMessage(`Következő frissítés ${Math.ceil(24 - hoursSince)} óra múlva lehetséges`);
+      setTimeout(() => setBumpMessage(''), 4000);
+      return;
     }
     setBumping(true);
-    let updated: unknown = null;
     try {
-      ({ data: updated } = await supabase
-      .from('listings')
-      .update({ bumped_at: now.toISOString(), created_at: now.toISOString() })
-      .eq('id', listing.id)
-      .eq('seller_id', user.id)
-      .select('id')
-      .maybeSingle());
+      const { data, error } = await supabase.rpc('bump_listing', { p_listing_id: listing.id });
+      const result = data as { success?: boolean; bumped_at?: string } | null;
+      if (!error && result?.success && result.bumped_at) {
+        const bumpedAt = result.bumped_at;
+        setListing((prev) => prev ? { ...prev, bumped_at: bumpedAt } : prev);
+        setBumpMessage('A hirdetés frissült, és a legújabbak között jelenhet meg.');
+        return;
+      }
+      if (error && !isRpcFallbackError(error)) {
+        setBumpMessage(/[áéíóöőüű]/i.test(error.message ?? '')
+          ? error.message
+          : 'A frissítés nem sikerült. Kérjük, próbáld újra.');
+        return;
+      }
+      // Tartalék út az SQL lefutásáig: csak bumped_at, created_at sosem
+      // íródik felül (a hirdetés kora nem hamisítható).
+      const nowIso = new Date().toISOString();
+      const { data: updated } = await supabase.from('listings')
+        .update({ bumped_at: nowIso })
+        .eq('id', listing.id).eq('seller_id', user.id).eq('status', 'active')
+        .select('id,bumped_at').maybeSingle();
+      if (updated) {
+        setListing((prev) => prev ? { ...prev, bumped_at: nowIso } : prev);
+        setBumpMessage('A hirdetés frissült, és a legújabbak között jelenhet meg.');
+      } else {
+        setBumpMessage('A frissítés nem sikerült. Kérjük, próbáld újra.');
+      }
     } catch {
-      updated = null;
-    }
-    if (updated) {
-      setListing((prev) => prev ? { ...prev, bumped_at: now.toISOString(), created_at: now.toISOString() } : prev);
-      setBumpMessage('A hirdetés frissült, és a legújabbak között jelenhet meg.');
-    } else {
       setBumpMessage('A frissítés nem sikerült. Kérjük, próbáld újra.');
+    } finally {
+      setBumping(false);
+      setTimeout(() => setBumpMessage(''), 4000);
     }
-    setBumping(false);
-    setTimeout(() => setBumpMessage(''), 3000);
   }
 
   const [favBusy, setFavBusy] = useState(false);

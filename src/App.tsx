@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useRef } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { NotificationProvider } from './contexts/NotificationContext';
 import { SiteCustomizationProvider } from './contexts/SiteCustomizationContext';
@@ -170,40 +170,72 @@ function NotFoundPage() {
 
 
 /**
- * Globális elfogadás-őr: Google-felhasználó szabályzat + 18+ elfogadás
- * nélkül nem kerülheti meg az onboardingot közvetlen URL-lel. Jogi oldalak
- * és az onboarding elérhetők; RPC-hibánál (SQL-sor előtt) nem zárjuk ki a
- * felhasználót, csak bizonyítottan hiányzó elfogadásnál irányítunk át.
+ * Globális elfogadás-őr minden providerre (e-mail, Google, jövőbeli
+ * OAuth): szabályzat + adatvédelem + 18+ elfogadás nélkül az onboarding
+ * közvetlen URL-lel sem kerülhető meg. Fail-closed: RPC-hiba, időtúllépés,
+ * hiányzó profil vagy részleges elfogadás is az onboardingra irányít, és
+ * az ellenőrzés ideje alatt az oldal nem használható. Csak a jogi oldalak,
+ * a be-/regisztráció és maga az onboarding érhető el elfogadás nélkül.
  */
+const ACCEPTANCE_ALLOWED_PATHS = ['/onboarding', '/rules', '/adatvedelem',
+  '/aszf', '/szabalyzat', '/adatvedelmi-tajekoztato',
+  '/login', '/register', '/reset-password'];
+
 function AcceptanceGuard() {
   const { user, loading } = useAuth();
   const { path, navigate } = useRouter();
   const acceptedForRef = useRef<string | null>(null);
+  const [gate, setGate] = useState<{ userId: string; status: 'checking' | 'accepted' | 'blocked' } | null>(null);
+  const allowedPath = ACCEPTANCE_ALLOWED_PATHS.includes(path);
   useEffect(() => {
-    if (loading || !user) return;
-    const provider = user.app_metadata?.provider;
-    const providers = user.app_metadata?.providers;
-    const isGoogle = provider === 'google'
-      || (Array.isArray(providers) && providers.includes('google'))
-      || (user.identities || []).some((identity) => identity.provider === 'google');
-    if (!isGoogle) return;
-    if (['/onboarding', '/rules', '/adatvedelem', '/login', '/register',
-         '/reset-password'].includes(path)) return;
-    if (acceptedForRef.current === user.id) return;
+    if (loading || !user || allowedPath) return;
+    if (acceptedForRef.current === user.id) {
+      setGate((prev) => (prev?.userId === user.id && prev.status === 'accepted'
+        ? prev : { userId: user.id, status: 'accepted' }));
+      return;
+    }
     let cancelled = false;
+    setGate({ userId: user.id, status: 'checking' });
     (async () => {
-      const { data, error } = await supabase.rpc('get_registration_state');
-      if (cancelled || error) return;
-      const row = Array.isArray(data) ? data[0] : data;
-      if (row?.terms_accepted_at && row?.age_confirmed_at) {
+      let accepted = false;
+      try {
+        const result = await Promise.race([
+          supabase.rpc('get_registration_state'),
+          new Promise<never>((_, reject) => setTimeout(() => reject(new Error('timeout')), 8000)),
+        ]);
+        const row = Array.isArray(result.data) ? result.data[0] : result.data;
+        accepted = !result.error && Boolean(row?.terms_accepted_at
+          && row?.privacy_acknowledged_at && row?.age_confirmed_at);
+      } catch {
+        accepted = false;
+      }
+      if (cancelled) return;
+      if (accepted) {
         acceptedForRef.current = user.id;
+        setGate({ userId: user.id, status: 'accepted' });
       } else {
+        setGate({ userId: user.id, status: 'blocked' });
         navigate('/onboarding', { replace: true });
       }
     })();
     return () => { cancelled = true; };
-  }, [loading, user, path, navigate]);
-  return null;
+  }, [loading, user, allowedPath, navigate]);
+  const gateClosed = Boolean(user) && !allowedPath
+    && !(gate?.userId === user?.id && gate?.status === 'accepted')
+    && acceptedForRef.current !== user?.id;
+  // A lebegő chat a body-n, maximális z-indexszel él: kapu alatt rejtjük,
+  // különben az ellenőrzés ideje alatt üzenet küldhető lenne.
+  useEffect(() => {
+    document.body.classList.toggle('piac-acceptance-gate', gateClosed);
+    return () => document.body.classList.remove('piac-acceptance-gate');
+  }, [gateClosed]);
+  if (!gateClosed) return null;
+  return (
+    <div role="status" aria-live="polite" aria-label="Elfogadás ellenőrzése…"
+      className="fixed inset-0 z-[130] flex items-center justify-center bg-[#f7f1e7] px-4">
+      <p className="text-sm font-semibold text-[#6b5f52]">Elfogadás ellenőrzése…</p>
+    </div>
+  );
 }
 
 /** Tiltott fiók: őszinte jelzés minden oldalon, kijelentkezési lehetőséggel. */

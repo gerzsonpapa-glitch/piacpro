@@ -45,6 +45,7 @@ export function auctionFromListing(listing: Listing): Listing {
       min_bid_increment: 500,
       duration_hours: 24,
       ends_at: listing.created_at,
+      ended_at: listing.ended_at ?? listing.sold_at ?? null,
       timer_started: false,
       timer_started_at: null,
       extension_count: 0,

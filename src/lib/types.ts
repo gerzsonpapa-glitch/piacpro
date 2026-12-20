@@ -122,6 +122,8 @@ export type ProducerOrderStatus = 'sent' | 'accepted' | 'delivered' | 'rejected'
 export interface ProducerOrder {
   id: string;
   conversation_id: string;
+  message_id?: string | null;
+  client_request_id?: string | null;
   producer_id: string | null;
   producer_display_name?: string | null;
   buyer_id: string;
@@ -235,6 +237,8 @@ export interface Listing {
   negotiable: boolean;
   bumped_at: string | null;
   is_featured: boolean;
+  featured_until?: string | null;
+  effective_at?: string | null;
   views: number;
   status: 'active' | 'sold' | 'ended' | 'deleted';
   listing_type: ListingType;

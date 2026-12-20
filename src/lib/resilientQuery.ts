@@ -137,7 +137,7 @@ export const CORE_LISTING_COLUMNS =
   'id,seller_id,category_id,title,description,price,currency,condition,location,settlement,lat,lng,images,negotiable,views,status,listing_type,delivery_options,created_at,updated_at';
 export const CORE_PROFILE_COLUMNS = 'id,username,full_name,avatar_url,location,verified';
 export const CORE_AUCTION_COLUMNS =
-  'id,listing_id,seller_id,starting_price,current_price,ends_at,status,created_at,updated_at';
+  'id,listing_id,seller_id,starting_price,current_price,ends_at,timer_started,ended_at,status,created_at,updated_at';
 export const CORE_JOB_COLUMNS =
   'id,poster_id,title,company,description,category,type,location,salary_min,salary_max,salary_currency,remote,status,created_at,updated_at';
 export const CORE_PRODUCER_COLUMNS =

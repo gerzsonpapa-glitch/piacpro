@@ -28,6 +28,7 @@ import SystemIdentityMenu from './world/SystemIdentityMenu';
 import WorldMobileDock from './world/WorldMobileDock';
 import HomeHeaderQuickNav from './world/HomeHeaderQuickNav';
 import { getZoneForPath } from '../lib/worldZones';
+import { canonicalAppPath } from '../lib/routes';
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   const { user, profile, unreadCount, signOut } = useAuth();
@@ -490,7 +491,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           }}
         >
           {config.announcement.link && !config.announcement.link.startsWith('//') && (config.announcement.link.startsWith('/') || /^https?:\/\//i.test(config.announcement.link)) ? (
-            <a href={config.announcement.link} className="underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]">
+            <a href={config.announcement.link.startsWith('/') ? canonicalAppPath(config.announcement.link) : config.announcement.link} className="underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]">
               <PiacEditable editKey="announcement.text" as="span">{config.announcement.text}</PiacEditable>
             </a>
           ) : (

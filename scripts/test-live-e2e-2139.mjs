@@ -36,4 +36,8 @@ ok(r('src/lib/messageIntents.ts').includes('return [VIEW, OFFER, HOLD, SCHEDULE,
 ok(r('src/pages/MessagesPage.tsx').includes('!(blockState.blockedByMe || blockState.blockedMe) && (\n                    <MessageAttachmentControls'),'blocked attachment hidden');
 ok(r('src/components/ChatWidget.tsx').includes('!blocked &&'),'widget blocked hidden');
 ok(r('src/pages/BusinessProfilePage.tsx').includes('Árajánlat űrlap előnézete'),'business quote preview');
+ok(r('supabase/migrations/20261219420000_admin_users_email_jobs_cv.sql').includes('auth.users'),'admin auth email');
+ok(r('src/pages/JobsPage.tsx').includes('expires_at.is.null'),'jobs null expiry count');
+ok(r('src/pages/JobsPage.tsx').includes('Önéletrajz csatolása (opcionális'),'apply cv field');
+ok(r('src/pages/JobsPage.tsx').includes('uploadCv(conversationId'),'apply cv upload');
 console.log(`test-live-e2e-2139: ${n} PASS`);

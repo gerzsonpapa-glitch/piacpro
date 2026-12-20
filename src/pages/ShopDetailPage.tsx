@@ -17,6 +17,7 @@ import {
   MessageCircle, Percent as PercentIcon, Plus, Minus, Send, ShoppingCart,
 } from 'lucide-react';
 import ModalPortal from '../components/ModalPortal';
+import { userStorageKey } from '../lib/userStorage';
 
 const CAT_LABELS: Record<string, string> = {
   electronics: 'Elektronika', fashion: 'Ruha / Divat', food: 'Élelmiszer',
@@ -36,7 +37,7 @@ interface StoredShopCartItem {
 }
 
 function shopCartStorageKey(shopId: string) {
-  return `piacpro_shop_cart_${shopId}`;
+  return userStorageKey(`piacpro_shop_cart_${shopId}`);
 }
 
 function loadStoredShopCart(shopId: string): StoredShopCartItem[] {

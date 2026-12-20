@@ -7,6 +7,7 @@ import {
 import { supabase } from '../../lib/supabase';
 import {
   loadNotificationPrefs, saveNotificationPrefs, NOTIFICATION_PREFS_EVENT,
+  NOTIFICATION_DELIVERY_NOTICE,
   type NotificationPrefs,
 } from '../../lib/community';
 import { RANK_LEVELS, type RankInfo } from '../../lib/rank';
@@ -93,7 +94,7 @@ export default function ProfileOverview(props: ProfileOverviewProps) {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [showAllSearches, setShowAllSearches] = useState(false);
   const [showAllAlerts, setShowAllAlerts] = useState(false);
-  const [prefs, setPrefs] = useState<NotificationPrefs>(() => loadNotificationPrefs());
+  const [prefs, setPrefs] = useState<NotificationPrefs>(() => loadNotificationPrefs(userId));
   const [prefsMessage, setPrefsMessage] = useState('');
   // Beállítások és gyorslinkek alapból összecsukva, hogy ne foglaljon
   // sok helyet mobilon és PC-n; kattintásra nyílik, tartalom megmarad.
@@ -102,10 +103,11 @@ export default function ProfileOverview(props: ProfileOverviewProps) {
   const [editDraft, setEditDraft] = useState({ name: '', query: '', location: '', minPrice: '', maxPrice: '' });
 
   useEffect(() => {
-    const onPrefs = () => setPrefs(loadNotificationPrefs());
+    const onPrefs = () => setPrefs(loadNotificationPrefs(userId));
+    onPrefs();
     window.addEventListener(NOTIFICATION_PREFS_EVENT, onPrefs);
     return () => window.removeEventListener(NOTIFICATION_PREFS_EVENT, onPrefs);
-  }, []);
+  }, [userId]);
 
   async function runBusy(id: string, action: () => Promise<void>) {
     if (busyId) return;
@@ -119,7 +121,7 @@ export default function ProfileOverview(props: ProfileOverviewProps) {
 
   async function updatePrefs(next: NotificationPrefs) {
     setPrefs(next);
-    if (!saveNotificationPrefs(next)) {
+    if (!saveNotificationPrefs(next, userId)) {
       setPrefsMessage('A beállítást nem sikerült tartósan elmenteni ezen az eszközön.');
       return;
     }
@@ -293,7 +295,7 @@ export default function ProfileOverview(props: ProfileOverviewProps) {
                             <select aria-label={`Értesítés gyakorisága: ${search.name}`} value={search.frequency}
                               onChange={(e) => void runBusy(search.id, () => onUpdateSavedSearch(search, { frequency: e.target.value as NotificationFrequency, notify: e.target.value !== 'off' }))}
                               className={`ml-2 min-h-[44px] rounded-xl border border-[#e3d5bd] bg-[#fffdf8] px-2 text-sm ${FOCUS}`}>
-                              <option value="immediate">Azonnal</option><option value="daily">Napi összefoglaló</option><option value="off">Ki</option>
+                              <option value="immediate">Felületi jelzés</option><option value="daily">Napi összefoglaló (előkészítés)</option><option value="off">Ki</option>
                             </select></label>
                           <button type="button" onClick={() => void runBusy(search.id, () => onUpdateSavedSearch(search, { paused: !search.paused }))}
                             className={`min-h-[44px] rounded-full px-3 text-sm font-bold text-[#7a1f2b] underline ${FOCUS}`}>{search.paused ? 'Folytatás' : 'Szüneteltetés'}</button>
@@ -393,7 +395,7 @@ export default function ProfileOverview(props: ProfileOverviewProps) {
                           <select aria-label={`Árfigyelés gyakorisága: ${alert.title}`} value={alert.frequency}
                             onChange={(e) => void runBusy(alert.id, () => onUpdatePriceAlert(alert, { frequency: e.target.value as NotificationFrequency }))}
                             className={`ml-2 min-h-[44px] rounded-xl border border-[#e3d5bd] bg-[#fffdf8] px-2 text-sm ${FOCUS}`}>
-                            <option value="immediate">Azonnal</option><option value="daily">Napi összefoglaló</option><option value="off">Ki</option>
+                            <option value="immediate">Felületi jelzés</option><option value="daily">Napi összefoglaló (előkészítés)</option><option value="off">Ki</option>
                           </select></label>
                       </li>
                     ))}
@@ -598,6 +600,7 @@ export default function ProfileOverview(props: ProfileOverviewProps) {
               </div>
 
               <h3 className="mt-5 text-sm font-bold uppercase tracking-widest text-[#6b5f52]">Értesítések</h3>
+              <p className={`mt-1 text-xs ${MUTED}`}>{NOTIFICATION_DELIVERY_NOTICE}</p>
               <div className="mt-2 space-y-2">
                 {PREF_ROWS.map(({ key, label }) => (
                   <button
@@ -627,7 +630,7 @@ export default function ProfileOverview(props: ProfileOverviewProps) {
                     E-mail összefoglaló
                   </label>
                   <span className={`mb-2 block text-xs ${MUTED}`}>
-                    Új találat és árcsökkenés alapból azonnal jelezhető, mentett keresésenként napi összefoglalóra vagy kikapcsolásra állítható. E-mail/push csak külön hozzájárulással megy, reklám sosem.
+                    Előkészítés: összefoglaló e-mailt jelenleg nem küldünk, a választásodat csak eltároljuk. A jelzés addig csak a felületen jelenik meg; reklámot sosem küldünk.
                   </span>
                   <select
                     id="profile-email-digest"

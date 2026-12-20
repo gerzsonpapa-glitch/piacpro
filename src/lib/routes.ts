@@ -107,3 +107,36 @@ export function isKnownAppPath(path: string): boolean {
     return prefix === '/producers/' && /^[^/]+\/edit$/.test(rest);
   });
 }
+
+/**
+ * Belső hivatkozás kanonikus célja: régi/rejtett modul útvonala
+ * (bolt, fórum, PiacAI chat…) helyett közvetlenül az élő oldalra
+ * mutatunk, átirányítási kör és zsákutca nélkül. Külső könyvjelzőkre
+ * a LEGACY_REDIRECTS/App átirányítás továbbra is érvényes — a modulok
+ * sorsáról ez nem dönt, csak a belső hivatkozás nem ígér halott oldalt.
+ */
+export function canonicalAppPath(path: string): string {
+  const [pathname, ...rest] = path.split(/(?=[?#])/);
+  const suffix = rest.join('');
+  const normalized = normalize(pathname);
+  const exact = LEGACY_REDIRECTS[normalized];
+  if (exact) return exact.includes('?') ? exact : `${exact}${suffix}`;
+  if (normalized.startsWith('/shops/')) {
+    return `/helyi-vallalkozasok/${normalized.slice('/shops/'.length)}${suffix}`;
+  }
+  if (normalized.startsWith('/forum/')) return `/otletfal${suffix}`;
+  if (normalized.startsWith('/piac-ai/') || normalized.startsWith('/ai-assistant/')) {
+    return `/${suffix}`;
+  }
+  return path;
+}
+
+/** Halott modulra mutató útvonal-e (bolt/fórum/AI-chat)? */
+export function isDeadModulePath(path: string): boolean {
+  const normalized = normalize(path);
+  return normalized === '/shops' || normalized.startsWith('/shops/')
+    || normalized === '/my-shop'
+    || normalized === '/forum' || normalized.startsWith('/forum/')
+    || normalized === '/piac-ai' || normalized.startsWith('/piac-ai/')
+    || normalized === '/ai-assistant' || normalized.startsWith('/ai-assistant/');
+}

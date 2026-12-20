@@ -31,6 +31,7 @@ import {
   addPriceAlert, addSavedSearch, checkPriceAlerts, listSavedSearches,
   matchesSavedSearch, SAVED_SEARCH_EVENT,
 } from '../lib/savedSearch';
+import { ACTIVE_USER_STORAGE_EVENT } from '../lib/userStorage';
 
 // Szerveroldali lapozás: egy oldalnyi találat töltődik, a "További
 // hirdetések" gomb range()-dzsel kéri a következőt — nincs kemény
@@ -346,9 +347,14 @@ export default function SearchPage() {
     };
     window.addEventListener(SAVED_SEARCH_EVENT, onSavedChange);
     window.addEventListener(NOTIFICATION_PREFS_EVENT, onPrefsChange);
+    // Fiókváltás: beállítás és mentett keresések az új névtérből.
+    window.addEventListener(ACTIVE_USER_STORAGE_EVENT, onPrefsChange);
+    window.addEventListener(ACTIVE_USER_STORAGE_EVENT, onSavedChange);
     return () => {
       window.removeEventListener(SAVED_SEARCH_EVENT, onSavedChange);
       window.removeEventListener(NOTIFICATION_PREFS_EVENT, onPrefsChange);
+      window.removeEventListener(ACTIVE_USER_STORAGE_EVENT, onPrefsChange);
+      window.removeEventListener(ACTIVE_USER_STORAGE_EVENT, onSavedChange);
     };
   }, []);
 
@@ -503,7 +509,14 @@ export default function SearchPage() {
         case 'price-asc': dbQuery = dbQuery.order('price', { ascending: true }); break;
         case 'price-desc': dbQuery = dbQuery.order('price', { ascending: false }); break;
         case 'popular': dbQuery = core ? dbQuery.order('created_at', { ascending: false }) : dbQuery.order('views', { ascending: false, nullsFirst: false }); break;
-        default: dbQuery = dbQuery.order('created_at', { ascending: false });
+        default:
+          // Kiemelt (lejárattal) elöl, utána bump/created_at szerinti
+          // effective_at; core/minimal fokozaton created_at marad.
+          dbQuery = core
+            ? dbQuery.order('created_at', { ascending: false })
+            : dbQuery.order('featured_until', { ascending: false, nullsFirst: false })
+                .order('effective_at', { ascending: false });
+          break;
       }
       // Másodlagos rendezés: azonos ár/dátum/megtekintés esetén se
       // duplikálódjon vagy maradjon ki sor két oldal között.
@@ -634,8 +647,8 @@ export default function SearchPage() {
         : 'Ez a keresés már el volt mentve ezen az eszközön; a jelzését visszakapcsoltuk.');
     } else {
       setSaveMessage(synced
-        ? 'Keresés elmentve a fiókodba és ezen az eszközön is. A harang ikon alatt találod.'
-        : 'Keresés elmentve ezen az eszközön; fiókszinkron most nem sikerült, később újrapróbáljuk. A harang ikon alatt találod.');
+        ? 'Keresés elmentve a fiókodba és ezen az eszközön is. A harang ikon alatt találod. Jelzés csak a felületen jelenik meg; e-mailt és push értesítést még nem küldünk.'
+        : 'Keresés elmentve ezen az eszközön; fiókszinkron most nem sikerült, később újrapróbáljuk. A harang ikon alatt találod. Jelzés csak a felületen jelenik meg; e-mailt és push értesítést még nem küldünk.');
       if (false) setSaveMessage(synced
         ? 'Keresés elmentve a fiókodba. A harang ikon alatt találod, ott kapcsolhatod ki a jelzését.'
         : 'Keresés elmentve ezen az eszközön. A harang ikon alatt találod, ott kapcsolhatod ki a jelzését.');
@@ -667,8 +680,8 @@ export default function SearchPage() {
           : 'Erre a keresőszóra már volt árfigyelésed ezen az eszközön; a célárat frissítettük.');
       } else {
         setSaveMessage(synced
-          ? 'Árfigyelés beállítva a fiókodban. A harang ikon alatt szüneteltetheted.'
-          : 'Árfigyelés beállítva ezen az eszközön. A harang ikon alatt szüneteltetheted.');
+          ? 'Árfigyelés beállítva a fiókodban. A harang ikon alatt szüneteltetheted. Jelzés csak a felületen jelenik meg; e-mailt és push értesítést még nem küldünk.'
+          : 'Árfigyelés beállítva ezen az eszközön. A harang ikon alatt szüneteltetheted. Jelzés csak a felületen jelenik meg; e-mailt és push értesítést még nem küldünk.');
       }
     } catch (err) {
       setSaveMessage(err instanceof Error ? err.message : 'Az árfigyelés beállítása nem sikerült.');
@@ -700,7 +713,7 @@ export default function SearchPage() {
       };
     });
     const hits: Array<{ searchId: string; searchName: string; listingId: string; listingTitle: string }> = [];
-    for (const search of listSavedSearches()) {
+    for (const search of listSavedSearches(user?.id)) {
       if (!search.notify) continue;
       const hit = enriched.find(
         (listing) => matchesSavedSearch(listing, search)

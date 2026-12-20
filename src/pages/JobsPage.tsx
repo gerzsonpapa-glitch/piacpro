@@ -5,7 +5,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useNotification } from '../contexts/NotificationContext';
 import { useRouter } from '../lib/router';
 import type { Job, JobSeekerAd, JobApplication, JobReview } from '../lib/types';
-import { jobSuccessLabel, jobRatingLabel, canReviewJob, JOB_APPLICATION_STATUS_LABEL, JOB_SHIFT_OPTIONS, jobShiftLabel, normalizeJobShift, suspiciousJobReasons, jobExpiryLabel, jobExpiryFromNow } from '../lib/jobApplications';
+import { jobSuccessLabel, jobRatingLabel, canReviewJob, JOB_APPLICATION_STATUS_LABEL, JOB_SHIFT_OPTIONS, jobShiftLabel, normalizeJobShift, suspiciousJobReasons, jobExpiryLabel, jobExpiryFromNow, canEmployerTransition } from '../lib/jobApplications';
 import { SETTLEMENTS, findSettlement, distanceKm } from '../lib/settlements';
 import { formatRelativeTime, HUNGARIAN_COUNTIES, JOB_CATEGORIES, JOB_CATEGORY_GROUPS } from '../lib/utils';
 import {
@@ -15,7 +15,8 @@ import {
   UserSearch, Send, User, GraduationCap, MessageCircle, Lock, Sparkles, TrendingUp, Flag, Star, Users, BadgeCheck, ShieldAlert, RefreshCw
 } from 'lucide-react';
 import { useSEO, SEO_PAGES } from '../lib/seo';
-import { openConversationWithMessage } from '../lib/conversations';
+import { findOrCreateConversation, openConversationWithMessage, isRpcFallbackError } from '../lib/conversations';
+import { CV_ACCEPT, formatFileSize, removeCv, uploadCv, validateCvFile } from '../lib/messageAttachments';
 import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
 import Breadcrumb from '../components/navigation/Breadcrumb';
 import FlowInfoBar from '../components/navigation/FlowInfoBar';
@@ -427,55 +428,108 @@ function ApplyJobModal({ job, onClose }: { job: Job; onClose: () => void }) {
     `Szia! Érdekel a(z) "${job.title}" állásajánlatod (${job.company}). Szeretnék jelentkezni.`
   );
   const [sending, setSending] = useState(false);
+  const sendingRef = useRef(false);
+  const [cvFile, setCvFile] = useState<File | null>(null);
+  // Ha a jelentkezés rögzült, de az üzenet nem ment el, újrapróbáláskor
+  // csak az üzenetet küldjük — a jelentkezés állapota nem íródik felül.
+  const applicationRecordedRef = useRef(false);
 
   async function handleApply() {
-    if (!user || !message.trim() || sending || user.id === job.poster_id) return;
+    if (!user || !message.trim() || sendingRef.current || user.id === job.poster_id) return;
+    sendingRef.current = true;
     setSending(true);
-
     const fullMsg = `Jelentkezés az állásra: "${job.title}" (${job.company})\n\n${message.trim()}`;
-
-    // Jelentkezés rögzítése: ettől lesz látszat (sikerült X embernek),
-    // és ez jogosít értékelésre. Elfogadáskor a hirdetés aktív marad.
-    // A jelentkezés sora a folyamat része (állapot, értékelési jog): ha
-    // nem mentődik, nem küldünk üzenetet és nem mutatunk hamis sikert.
-    let applicationError: { message?: string } | null = null;
     try {
-      ({ error: applicationError } = await supabase.from('job_applications').upsert(
-        { job_id: job.id, applicant_id: user.id, employer_id: job.poster_id, message: message.trim(), status: 'applied' },
-        { onConflict: 'job_id,applicant_id' },
-      ));
-    } catch {
-      applicationError = { message: 'network' };
-    }
-    if (applicationError) {
-      setSending(false);
-      showToast('error', 'A jelentkezés nem mentődött el', 'Az üzenetet nem küldtük el. Ellenőrizd a kapcsolatot, majd próbáld újra.');
-      return;
-    }
+      if (!applicationRecordedRef.current) {
+        // Döntésmegőrző jelentkezés: meglévő döntés (megnézte/válaszolt/
+        // elfogadta/elutasította) újraküldéssel nem törlődik.
+        const { data, error } = await supabase.rpc('apply_to_job', {
+          p_job_id: job.id, p_message: message.trim(),
+        });
+        const result = data as { success?: boolean; already_applied?: boolean; status?: string } | null;
+        if (!error && result?.success) {
+          if (result.already_applied) {
+            const label = JOB_APPLICATION_STATUS_LABEL[result.status as keyof typeof JOB_APPLICATION_STATUS_LABEL]
+              ?? 'Jelentkezés már rögzítve';
+            showToast('success', 'Már jelentkeztél erre az állásra',
+              `${label}. Új üzenetet nem küldtünk, a korábbi jelentkezésed állapota megmaradt.`);
+            onClose();
+            return;
+          }
+          applicationRecordedRef.current = true;
+        } else if (error && isRpcFallbackError(error)) {
+          // Tartalék út az SQL lefutásáig: meglévő állapotot előbb megnézzük,
+          // upsert csak új vagy visszavont jelentkezésnél fut.
+          const { data: existing } = await supabase.from('job_applications')
+            .select('id,status').eq('job_id', job.id).eq('applicant_id', user.id).maybeSingle();
+          if (existing && existing.status !== 'withdrawn') {
+            showToast('success', 'Már jelentkeztél erre az állásra',
+              'A korábbi jelentkezésed állapota megmaradt, új üzenetet nem küldtünk.');
+            onClose();
+            return;
+          }
+          const { error: applicationError } = await supabase.from('job_applications').upsert(
+            { job_id: job.id, applicant_id: user.id, employer_id: job.poster_id, message: message.trim(), status: 'applied' },
+            { onConflict: 'job_id,applicant_id' },
+          );
+          if (applicationError) {
+            showToast('error', 'A jelentkezés nem mentődött el', 'Az üzenetet nem küldtük el. Ellenőrizd a kapcsolatot, majd próbáld újra.');
+            return;
+          }
+          applicationRecordedRef.current = true;
+        } else {
+          showToast('error', 'A jelentkezés nem mentődött el',
+            error && /[áéíóöőüű]/i.test(error.message ?? '') ? error.message
+              : 'Az üzenetet nem küldtük el. Ellenőrizd a kapcsolatot, majd próbáld újra.');
+          return;
+        }
+      }
 
-    let conversationId: string | null = null;
-    let error: string | null = null;
-    try {
-      ({ conversationId, error } = await openConversationWithMessage({
-        buyerId: user.id,
-        sellerId: job.poster_id,
-        context: { kind: 'job', jobId: job.id },
-        message: fullMsg,
-      }));
-    } catch {
-      error = 'A jelentkezés elküldése sikertelen. Ellenőrizd a kapcsolatot, majd próbáld újra.';
+      let conversationId: string | null = null;
+      let error: string | null = null;
+      let uploadedCvPath: string | null = null;
+      try {
+        if (cvFile) {
+          const created = await findOrCreateConversation({
+            buyerId: user.id, sellerId: job.poster_id, context: { kind: 'job', jobId: job.id },
+          });
+          conversationId = created.id;
+          if (!conversationId) error = created.error ?? 'Beszélgetés létrehozása sikertelen.';
+          else {
+            const uploadedCv = await uploadCv(conversationId, user.id, cvFile);
+            uploadedCvPath = uploadedCv.path;
+            const { error: msgError } = await supabase.from('messages').insert({
+              conversation_id: conversationId, sender_id: user.id, content: fullMsg,
+              attachment_path: uploadedCv.path, attachment_name: uploadedCv.name, attachment_size: uploadedCv.size,
+            });
+            if (msgError) throw new Error('Az önéletrajz nem mentődött el. Csak álláschatben csatolható.');
+            await supabase.from('conversations').update({ last_message_at: new Date().toISOString() }).eq('id', conversationId);
+          }
+        } else {
+          ({ conversationId, error } = await openConversationWithMessage({
+            buyerId: user.id,
+            sellerId: job.poster_id,
+            context: { kind: 'job', jobId: job.id },
+            message: fullMsg,
+          }));
+        }
+      } catch (err) {
+        if (uploadedCvPath) await removeCv(uploadedCvPath);
+        error = err instanceof Error ? err.message : 'A jelentkezés elküldése sikertelen. Ellenőrizd a kapcsolatot, majd próbáld újra.';
+      }
+      if (error || !conversationId) {
+        showToast('error', 'A jelentkezés rögzült, az üzenet nem ment el',
+          `${error ?? 'Próbáld újra.'} Újrapróbáláskor csak az üzenetet küldjük el.`);
+        return;
+      }
+      showToast('success', 'Jelentkezés elküldve', 'A válasz a beszélgetésben jelenik meg.');
+      onClose();
+      navigate(`/chat/${conversationId}`);
     } finally {
       setSending(false);
+      sendingRef.current = false;
     }
-    if (error || !conversationId) {
-      showToast('error', 'Hiba', error ?? 'A jelentkezés elküldése sikertelen.');
-      return;
-    }
-    showToast('success', 'Jelentkezés elküldve', 'A válasz a beszélgetésben jelenik meg.');
-    onClose();
-    navigate(`/chat/${conversationId}`);
   }
-
   return (
     <ModalPortal><div className="piac-modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
       <div className="glass rounded-3xl p-6 w-full max-w-md space-y-4">
@@ -501,6 +555,13 @@ function ApplyJobModal({ job, onClose }: { job: Job; onClose: () => void }) {
             placeholder="Írd le röviden, miért érdekel ez az állás, és mi a tapasztalatod…"
             className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none resize-none text-sm leading-relaxed"
           />
+        </div>
+        <div>
+          <label className="block text-xs text-zinc-500 mb-1.5">Önéletrajz csatolása (opcionális, PDF/DOC/DOCX, max. 5 MB)</label>
+          <input type="file" accept={CV_ACCEPT} aria-label="Önéletrajz kiválasztása jelentkezéshez"
+            onChange={(e) => { const file=e.target.files?.[0] ?? null; const err=file ? validateCvFile(file) : null; if (err) { showToast('error','Önéletrajz nem csatolható',err); e.target.value=''; setCvFile(null); } else setCvFile(file); }}
+            className="w-full px-4 py-3 glass-input rounded-xl text-sm text-zinc-100 file:mr-3 file:rounded-full file:border-0 file:bg-[#7a1f2b] file:px-3 file:py-1.5 file:font-bold file:text-white" />
+          {cvFile && <p className="mt-1.5 text-xs text-zinc-500">{cvFile.name} ({formatFileSize(cvFile.size)}) — az álláschatben küldjük el.</p>}
         </div>
         <div className="flex gap-2">
           <button
@@ -596,10 +657,17 @@ function JobApplicationsPanel({ job }: { job: Job }) {
   }, [isOwn, applications.length]);
 
   async function decide(app: JobApplication, status: 'accepted' | 'rejected' | 'replied') {
-    if (busy) return;
+    if (busy || !canEmployerTransition(app.status, status)) return;
     setBusy(true);
-    const { error } = await supabase.from('job_applications')
-      .update({ status }).eq('id', app.id).eq('employer_id', user!.id);
+    const { data: updated, error } = await supabase.from('job_applications')
+      .update({ status }).eq('id', app.id).eq('employer_id', user!.id)
+      .eq('status', app.status).select('id,status');
+    if (!error && (!updated?.length || updated[0].status !== status)) {
+      setBusy(false);
+      showToast('error', 'Az állapot közben megváltozott', 'Frissítettük a listát, nézd meg az aktuális állapotot.');
+      await load();
+      return;
+    }
     setBusy(false);
     if (error) { showToast('error', 'Hiba', 'A döntés mentése sikertelen.'); return; }
     showToast('success', status === 'accepted' ? 'Elfogadva' : status === 'replied' ? 'Válasz jelezve' : 'Elutasítva',
@@ -643,16 +711,16 @@ function JobApplicationsPanel({ job }: { job: Job }) {
               {app.message && <p className="text-sm text-zinc-400 whitespace-pre-wrap">{app.message}</p>}
               {app.status !== 'withdrawn' && (
                 <div className="flex gap-2">
-                  <button type="button" disabled={busy || app.status === 'accepted'} onClick={() => decide(app, 'accepted')}
+                  <button type="button" disabled={busy || !canEmployerTransition(app.status, 'accepted')} onClick={() => decide(app, 'accepted')}
                     className="min-h-[44px] px-4 rounded-xl bg-emerald-600 text-white text-sm font-semibold disabled:opacity-50">
                     {app.status === 'accepted' ? 'Elfogadva' : 'Elfogadom'}
                   </button>
-                  <button type="button" disabled={busy || app.status === 'rejected'} onClick={() => decide(app, 'rejected')}
+                  <button type="button" disabled={busy || !canEmployerTransition(app.status, 'rejected')} onClick={() => decide(app, 'rejected')}
                     className="min-h-[44px] px-4 rounded-xl glass-pill text-sm font-semibold text-zinc-400 disabled:opacity-50">
                     Elutasítom
                   </button>
                   {app.status !== 'accepted' && app.status !== 'rejected' && (
-                    <button type="button" disabled={busy || app.status === 'replied'} onClick={() => decide(app, 'replied')}
+                    <button type="button" disabled={busy || !canEmployerTransition(app.status, 'replied')} onClick={() => decide(app, 'replied')}
                       className="min-h-[44px] px-4 rounded-xl glass-pill text-sm font-semibold text-zinc-400 disabled:opacity-50">
                       {app.status === 'replied' ? 'Válaszoltam' : 'Válaszoltam neki'}
                     </button>
@@ -1576,7 +1644,7 @@ export default function JobsPage() {
       .select(select, countExact ? { count: 'exact', head } : undefined)
       .eq('status', 'active');
     if (withModeration) query = query.eq('moderation_status', 'active');
-    return query.gt('expires_at', new Date().toISOString());
+    return query.or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`);
   }
 
   function seekersBaseQuery(withModeration: boolean, select: string, countExact = false, head = false) {
@@ -1584,7 +1652,7 @@ export default function JobsPage() {
       .select(select, countExact ? { count: 'exact', head } : undefined)
       .eq('status', 'active');
     if (withModeration) query = query.eq('moderation_status', 'active');
-    return query.gt('expires_at', new Date().toISOString());
+    return query.or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`);
   }
 
   /** offset=0: első oldal (szűrőváltás); offset>0: következő oldal hozzáfűzése. */
@@ -1996,7 +2064,9 @@ export default function JobsPage() {
     }, [['id', editingJob.id], ['poster_id', user.id]]);
     setUploadingLogo(false);
     if (error || !updated?.length) { showToast('error', 'Hiba', 'Mentés sikertelen: a hirdetés nem található vagy nem a tiéd.'); return; }
-    showToast('success', 'Mentve', 'Hirdetés frissítve.');
+    showToast('success', 'Mentve', isHighTrustUser()
+      ? 'Hirdetés frissítve.'
+      : 'Hirdetés frissítve. Érdemi módosítás után moderációra kerülhet, addig nem nyilvános.');
     await fetchJobs();
     setView('list'); setEditingJob(null);
   }
@@ -2022,9 +2092,16 @@ export default function JobsPage() {
     if (!user) return;
     const { data, error } = await supabase.from('jobs')
       .update({ status: 'active', expires_at: jobExpiryFromNow() })
-      .eq('id', id).eq('poster_id', user.id).select('id');
+      .eq('id', id).eq('poster_id', user.id).select('id,status,moderation_status');
     if (error || !data?.length) { showToast('error', 'Hiba', 'A frissítés sikertelen.'); return; }
-    showToast('success', 'Frissítve', 'A hirdetés újabb 30 napig aktív.');
+    if (data[0].moderation_status === 'rejected' || data[0].moderation_status === 'hidden') {
+      showToast('error', 'Nem élesíthető frissítéssel',
+        'Ez a hirdetés moderáció miatt nem nyilvános. Szerkeszd a tartalmát, akkor újra elbírálásra kerül.');
+    } else if (data[0].moderation_status === 'pending') {
+      showToast('success', 'Frissítve', 'A hirdetés moderációra vár, jóváhagyás után jelenik meg.');
+    } else {
+      showToast('success', 'Frissítve', 'A hirdetés újabb 30 napig aktív.');
+    }
     await fetchJobs();
   }
 
@@ -2032,14 +2109,22 @@ export default function JobsPage() {
     if (!user) return;
     let { data, error } = await supabase.from('job_seeker_ads')
       .update({ status: 'active', expires_at: jobExpiryFromNow(), found_job_at: null })
-      .eq('id', id).eq('user_id', user.id).select('id');
-    if (error && /found_job_at|column|schema cache/i.test(error.message || '')) {
+      .eq('id', id).eq('user_id', user.id).select('id,status,moderation_status');
+    if (error && /found_job_at|moderation_status|column|schema cache/i.test(error.message || '')) {
       ({ data, error } = await supabase.from('job_seeker_ads')
         .update({ status: 'active', expires_at: jobExpiryFromNow() })
         .eq('id', id).eq('user_id', user.id).select('id'));
     }
     if (error || !data?.length) { showToast('error', 'Hiba', 'A frissítés sikertelen.'); return; }
-    showToast('success', 'Frissítve', 'A hirdetés újabb 30 napig aktív.');
+    const moderation = (data[0] as { moderation_status?: string }).moderation_status;
+    if (moderation === 'rejected' || moderation === 'hidden') {
+      showToast('error', 'Nem élesíthető frissítéssel',
+        'Ez a hirdetés moderáció miatt nem nyilvános. Szerkeszd a tartalmát, akkor újra elbírálásra kerül.');
+    } else if (moderation === 'pending') {
+      showToast('success', 'Frissítve', 'A hirdetés moderációra vár, jóváhagyás után jelenik meg.');
+    } else {
+      showToast('success', 'Frissítve', 'A hirdetés újabb 30 napig aktív.');
+    }
     await fetchSeekerAds();
   }
 
@@ -2191,7 +2276,9 @@ export default function JobsPage() {
     }, [['id', editingSeekerAd.id], ['user_id', user.id]]);
     setUploadingLogo(false);
     if (error || !updatedSeeker?.length) { showToast('error', 'Hiba', 'Mentés sikertelen: a hirdetés nem található vagy nem a tiéd.'); return; }
-    showToast('success', 'Mentve', 'Hirdetés frissítve.');
+    showToast('success', 'Mentve', isHighTrustUser()
+      ? 'Hirdetés frissítve.'
+      : 'Hirdetés frissítve. Érdemi módosítás után moderációra kerülhet, addig nem nyilvános.');
     await fetchSeekerAds();
     setView('list'); setEditingSeekerAd(null);
   }
@@ -3382,7 +3469,7 @@ export default function JobsPage() {
                 {savingSeekerSearch ? 'Mentés…' : 'Figyelem az ilyen álláskeresőket'}
               </button>
             </div>
-            <p className="text-xs text-zinc-500">Munkaadóként elmentheted a szűrést; új megfelelő álláskeresőről értesítés kerül a sorba.</p>
+            <p className="text-xs text-zinc-500">Munkaadóként elmentheted a szűrést; új megfelelő álláskeresőt a felületen jelzünk. E-mailt és push értesítést még nem küldünk.</p>
           </div>
 
           {/* Category chips */}

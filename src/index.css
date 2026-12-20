@@ -2101,6 +2101,11 @@ body.piac-dev-edit-active .piac-chat-anchor {
   bottom: 5.75rem !important;
 }
 
+/* Elfogadás-kapu alatt a lebegő chat sem használható. */
+body.piac-acceptance-gate #piac-chat-mount {
+  display: none !important;
+}
+
 /* Lebegő chat — viewport sarok; mount a body-n, filter nélkül */
 #piac-chat-mount {
   position: fixed !important;
