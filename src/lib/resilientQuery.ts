@@ -134,7 +134,7 @@ export async function runResilient<T>(
 }
 
 export const CORE_LISTING_COLUMNS =
-  'id,seller_id,category_id,title,description,price,currency,condition,location,settlement,lat,lng,images,negotiable,views,status,listing_type,delivery_options,created_at,updated_at';
+  'id,seller_id,category_id,title,description,price,currency,condition,location,settlement,lat,lng,images,negotiable,views,status,listing_type,moderation_status,delivery_options,sold_at,ended_at,created_at,updated_at';
 export const CORE_PROFILE_COLUMNS = 'id,username,full_name,avatar_url,location,verified';
 export const CORE_AUCTION_COLUMNS =
   'id,listing_id,seller_id,starting_price,current_price,ends_at,timer_started,ended_at,status,created_at,updated_at';
@@ -151,7 +151,7 @@ export const CORE_BUSINESS_COLUMNS =
 // Kép és dátum a minimális fokozaton is kötelező: nélkülük a kártya
 // üres placeholdert és „Ismeretlen időpont”-ot mutatott (2026-12-19-i
 // mobil képernyőkép). Mindkettő nyilvános, grantolt oszlop.
-export const MINIMAL_LISTING_COLUMNS = 'id,category_id,title,price,status,listing_type,images,location,settlement,delivery_options,views,negotiable,created_at,updated_at';
+export const MINIMAL_LISTING_COLUMNS = 'id,category_id,title,price,status,listing_type,moderation_status,images,location,settlement,delivery_options,views,negotiable,sold_at,ended_at,created_at,updated_at';
 export const MINIMAL_AUCTION_COLUMNS = 'id,listing_id,current_price';
 // Állás minimális fokozat: admin/lista minden megjelenített mezője benne
 // van (hirdető, cég, kategória, helyszín, státusz, moderáció, dátum),

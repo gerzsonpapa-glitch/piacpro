@@ -9,6 +9,7 @@ export function closedCutoffIso(now = Date.now()): string {
 
 type ListingLike = {
   status?: string | null;
+  moderation_status?: string | null;
   sold_at?: string | null;
   ended_at?: string | null;
   updated_at?: string | null;
@@ -24,6 +25,11 @@ export function listingClosedAt(l: ListingLike): number | null {
 
 /** Nyilvános listában mutatható-e: aktív, vagy 24 órán belül kelt el/zárult. */
 export function isPubliclyVisibleListing(l: ListingLike, now = Date.now()): boolean {
+  // Moderáció: függő/rejtett/elutasított hirdetés sosem nyilvános, akkor
+  // sem, ha az RLS tulajdonosnak/adminnak visszaadja a listalekérdezésben.
+  // Enélkül a vendég függő hirdetése megjelent a nyilvános listában, a
+  // részletezője viszont másnak/vendégnek „nem található” volt.
+  if (l.moderation_status && l.moderation_status !== 'active') return false;
   if (!l.status || l.status === 'active') return true;
   if (l.status !== 'sold' && l.status !== 'ended') return false;
   const closedAt = listingClosedAt(l);
@@ -36,11 +42,12 @@ export function isPubliclyVisibleListing(l: ListingLike, now = Date.now()): bool
  */
 export function publicListingOrFilter(now = Date.now()): string {
   const c = closedCutoffIso(now);
+  const moderation = 'or(moderation_status.is.null,moderation_status.eq.active)';
   return [
-    'status.eq.active',
-    `and(status.in.(sold,ended),sold_at.gte.${c})`,
-    `and(status.in.(sold,ended),sold_at.is.null,ended_at.gte.${c})`,
-    `and(status.in.(sold,ended),sold_at.is.null,ended_at.is.null,updated_at.gte.${c})`,
+    `and(${moderation},status.eq.active)`,
+    `and(${moderation},status.in.(sold,ended),sold_at.gte.${c})`,
+    `and(${moderation},status.in.(sold,ended),sold_at.is.null,ended_at.gte.${c})`,
+    `and(${moderation},status.in.(sold,ended),sold_at.is.null,ended_at.is.null,updated_at.gte.${c})`,
   ].join(',');
 }
 

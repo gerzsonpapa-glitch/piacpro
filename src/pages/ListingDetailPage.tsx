@@ -557,7 +557,8 @@ export default function ListingDetailPage() {
   const StatusIcon = status.icon;
   const eventLabel = listing.listing_type === 'event' ? eventDateLabel(listing) : null;
   const urgencyLabel = helpUrgencyLabel(listing);
-  const canBuy = !isOwner && listing.status === 'active' && user;
+  const moderationPending = Boolean(listing.moderation_status && listing.moderation_status !== 'active');
+  const canBuy = !isOwner && listing.status === 'active' && !moderationPending && user;
 
   function openLightbox(index: number) {
     setLightboxIndex(index);
@@ -684,6 +685,11 @@ export default function ListingDetailPage() {
 
   return (
     <div className="max-w-5xl mx-auto">
+      {moderationPending && (
+        <div role="status" className="mb-4 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900">
+          Ez a hirdetés még ellenőrzésre vár, ezért nem nyilvános: csak a feladó és a moderálásra jogosultak látják. Jóváhagyás után mindenki számára elérhető lesz.
+        </div>
+      )}
       {showReport && (
         <ReportModal
           listingId={listing.id}
