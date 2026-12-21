@@ -64,7 +64,20 @@ export default function MessageIntentBar({
   useEffect(() => {
     if (!active) return;
     const frame = requestAnimationFrame(() => {
-      panelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+      const panel = panelRef.current;
+      if (!panel) return;
+      // Csak a chat üzenetlistáját görgetjük, ne az egész oldalt:
+      // telefonon a scrollIntoView a külső oldalt is elmozdíthatja,
+      // amitől a panel elválik az üzenetektől.
+      let scroller: HTMLElement | null = panel.parentElement;
+      while (scroller && !/(auto|scroll)/.test(getComputedStyle(scroller).overflowY)) {
+        scroller = scroller.parentElement;
+      }
+      if (!scroller) return;
+      const panelRect = panel.getBoundingClientRect();
+      const scrollerRect = scroller.getBoundingClientRect();
+      const target = scroller.scrollTop + (panelRect.bottom - scrollerRect.bottom) + 8;
+      scroller.scrollTo({ top: Math.max(0, target), behavior: 'smooth' });
     });
     return () => cancelAnimationFrame(frame);
   }, [active]);
@@ -169,8 +182,12 @@ export default function MessageIntentBar({
     });
   }
 
-  const chip = 'flex min-h-[44px] shrink-0 items-center whitespace-nowrap rounded-full border border-[#7a1f2b]/30 bg-[#fffdf8] px-3 py-1.5 text-[13px] font-bold text-[#7a1f2b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2';
-  const chipActive = 'bg-[#7a1f2b] text-white border-[#7a1f2b]';
+  // Az aktív/inaktív színek kizáró osztályok: ha a világos háttér és a
+  // bordó háttér egyszerre szerepel, a CSS-sorrend dönt, és fehér szöveg
+  // maradhat világos alapon (olvashatatlan aktív gomb telefonon).
+  const chip = 'flex min-h-[44px] max-w-full shrink items-center justify-center whitespace-normal break-words rounded-full border px-3 py-1.5 text-center text-[13px] font-bold leading-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2';
+  const chipInactive = 'border-[#7a1f2b]/30 bg-[#fffdf8] text-[#7a1f2b]';
+  const chipActive = 'border-[#7a1f2b] bg-[#7a1f2b] text-white';
   const input = 'block min-h-[44px] w-full min-w-0 max-w-full box-border appearance-none rounded-xl border border-[#e3d5bd] bg-white px-3 py-2 text-base sm:text-sm text-[#211d1a] focus:outline-none focus:ring-2 focus:ring-[#7a1f2b]';
 
   return (
@@ -242,8 +259,9 @@ export default function MessageIntentBar({
             key={intent.id}
             type="button"
             aria-expanded={active?.id === intent.id}
+            aria-pressed={active?.id === intent.id}
             onClick={() => openIntent(intent)}
-            className={`${chip} ${active?.id === intent.id ? chipActive : ''}`}
+            className={`${chip} ${active?.id === intent.id ? chipActive : chipInactive}`}
           >
             {intent.label}
           </button>
@@ -276,7 +294,7 @@ export default function MessageIntentBar({
           )}
           <div className="flex min-w-0 flex-wrap gap-2">
             <button type="button" disabled={busy} onClick={() => void submitIntent()}
-              className="min-h-[44px] min-w-0 flex-1 rounded-xl bg-[#7a1f2b] px-3 text-sm font-bold text-white disabled:opacity-50">
+              className="min-h-[44px] min-w-0 flex-1 basis-44 whitespace-normal break-words rounded-xl bg-[#7a1f2b] px-3 py-2 text-sm font-bold leading-tight text-white disabled:opacity-50">
               {active.id === 'schedule' && kind !== 'job' ? 'Időpont-javaslat küldése' : active.id === 'offer' && kind !== 'job' ? 'Árajánlat küldése' : 'Üzenetbe teszem (átírható)'}
             </button>
             <button type="button" disabled={busy} onClick={() => setActive(null)}

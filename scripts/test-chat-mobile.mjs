@@ -69,6 +69,27 @@ check('szándék chipek tördelnek, 44px érintési cél', () => {
   assert.ok(intent.includes("chip = 'flex min-h-[44px]"));
 });
 
+check('aktív szándék gomb olvasható: kizáró háttér/szöveg osztályok', () => {
+  // Regresszió: világos és bordó háttér egyszerre -> CSS-sorrend döntött,
+  // fehér felirat maradt világos alapon telefonon.
+  const chipLine = intent.split('\n').find((l) => l.includes("const chip = '"));
+  assert.ok(chipLine && !chipLine.includes('bg-[') && !chipLine.includes('text-[#') && !chipLine.includes('text-white'),
+    'chip alaposztály nem tartalmazhat háttér/szöveg színt');
+  assert.ok(intent.includes("chipInactive = 'border-[#7a1f2b]/30 bg-[#fffdf8] text-[#7a1f2b]'"));
+  assert.ok(intent.includes("chipActive = 'border-[#7a1f2b] bg-[#7a1f2b] text-white'"));
+  assert.ok(intent.includes('active?.id === intent.id ? chipActive : chipInactive'));
+  assert.ok(intent.includes('aria-pressed={active?.id === intent.id}'));
+});
+
+check('390px telefon: chip és panelgomb nem lóg ki', () => {
+  // 390px - oldalpadding (2x10) - panelpadding (2x12) = ~346px hasznos.
+  assert.ok(intent.includes('max-w-full shrink items-center'), 'chip zsugorodhat, nem lóg ki');
+  assert.ok(intent.includes('whitespace-normal break-words'), 'chip felirat tördelhető');
+  assert.ok(!intent.includes('shrink-0 items-center whitespace-nowrap'), 'nincs kilógó nowrap chip');
+  assert.ok(intent.includes('basis-44 whitespace-normal break-words'), 'panel küldőgomb tördelhető');
+  assert.ok(intent.includes('min-w-0 max-w-full space-y-2'), 'intent sáv nem szélesebb a chatnél');
+});
+
 check('csatolás chipek tördelnek, rövid felirattal, funkció megmarad', () => {
   assert.ok(attach.includes('flex flex-wrap gap-1.5'));
   assert.ok(attach.includes("'Fotót szeretnék küldeni'"));
@@ -92,7 +113,10 @@ check('egy görgetési terület: ajánlat/időpont panel üzenetfolyamban, compo
 });
 
 check('panel megnyitáskor láthatóvá görög, input nem lóg ki iOS-on', () => {
-  assert.ok(intent.includes("scrollIntoView({ behavior: 'smooth', block: 'end' })"));
+  // Csak a chat belső görgetési területe mozog, az oldal nem.
+  assert.ok(!intent.includes('.scrollIntoView('), 'nincs oldalt is görgető scrollIntoView');
+  assert.ok(intent.includes('scroller.scrollTo({ top: Math.max(0, target), behavior:'));
+  assert.ok(intent.includes('getComputedStyle(scroller).overflowY'));
   assert.ok(intent.includes('min-w-0 max-w-full box-border appearance-none'), 'datetime-local intrinsic szélesség féken');
   assert.ok(intent.includes('text-base sm:text-sm'), 'iOS zoom ellen 16px mobilon');
 });
