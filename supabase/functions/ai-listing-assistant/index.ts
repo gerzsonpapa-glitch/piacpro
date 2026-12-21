@@ -17,6 +17,42 @@ interface AIListingResult {
   scamReasons?: string[];
 }
 
+// A felhasználó szövegében kifejezetten megadott forintár. Méret/darabszám
+// (pl. 200x100 cm, 2 db) sosem ár: csak Ft/forint/ár környezet számít.
+function parseExplicitHufPrice(text: string): number | null {
+  const normalized = text.replace(/\u00a0/g, " ");
+  const ezer = normalized.match(/(\d+(?:[.,]\d+)?)\s*ezer\s*(?:ft|forint)\b/i)
+    ?? normalized.match(/(?:ár|ara|áron|kikiáltási ár)\s*[:=]?\s*(\d+(?:[.,]\d+)?)\s*ezer\b/i);
+  if (ezer) {
+    const value = Math.round(Number(ezer[1].replace(",", ".")) * 1000);
+    if (value > 0 && value <= 100_000_000) return value;
+  }
+  const patterns = [
+    /(\d{1,3}(?:[ .]\d{3})+|\d+)\s*(?:ft|forint)\b/i,
+    /(?:ár|ara|áron|kikiáltási ár)\s*[:=]?\s*(\d{1,3}(?:[ .]\d{3})+|\d+)/i,
+  ];
+  for (const pattern of patterns) {
+    const match = normalized.match(pattern);
+    if (!match) continue;
+    const value = Number(match[1].replace(/[ .]/g, ""));
+    if (Number.isInteger(value) && value > 0 && value <= 100_000_000) return value;
+  }
+  return null;
+}
+
+// Kitalált ár elleni determinisztikus zár, nem csak prompt: generate módban
+// csak a felhasználó által kifejezetten megadott ár mehet vissza, pontosan
+// azzal az értékkel. Becsült árat kizárólag kifejezett price_estimate kérés
+// adhat; minden más esetben suggestedPrice null, akármit is ír a modell.
+function resolveSuggestedPrice(mode: string, userText: string, modelPrice: unknown): number | null {
+  const explicit = parseExplicitHufPrice(userText);
+  if (explicit) return explicit;
+  if (mode !== "price_estimate") return null;
+  return typeof modelPrice === "number" && Number.isFinite(modelPrice) && modelPrice > 0 && modelPrice <= 100_000_000
+    ? Math.round(modelPrice)
+    : null;
+}
+
 const ALLOWED_ORIGINS = new Set(["https://piacpro.hu", "https://www.piacpro.hu", "http://localhost:5173"]);
 function corsFor(req: Request) {
   const origin = req.headers.get("Origin") ?? "";
@@ -200,7 +236,8 @@ FONTOS SZABÁLYOK:
 - A leírás legyen részletes, őszinte, legalább 3-4 mondatos
 - A kategória az alábbiak egyike legyen: ${HUNGARIAN_CATEGORIES.join(", ")}
 - A tagek legyenek releváns magyar szavak (max 8 db)
-- Az ajánlott ár Ft-ban legyen, reális piaci értéken (ha nem tudod, null legyen)
+- ÁRAT SOSE TALÁLJ KI: suggestedPrice csak akkor lehet szám, ha a felhasználó a szövegében kifejezetten megadta az árat Ft-ban/forintban, és ilyenkor pontosan azt az értéket add vissza változtatás nélkül. Ha a felhasználó nem adott meg árat, suggestedPrice kötelezően null — akkor is, ha a termék piaci értékét meg tudnád becsülni, és akkor is, ha kép alapján egyértelműnek tűnik. Becsült árat a leírásba se írj bele.
+- TÉNYET SE TALÁLJ KI: állapotot, hibát, kopást, nyomot, karcot, tartozékot, garanciát, kort, márkát, típust csak akkor írj, ha a felhasználó megadta vagy a képen egyértelműen látszik. Amit nem tudsz, hagyd ki; ne írj helyette feltételezést (pl. „nyomokkal”, „hibátlan”, „garanciális”).
 - Az SEO szöveg max 160 karakter, tartalmazza a főbb kulcsszavakat
 
 Válaszolj KIZÁRÓLAG valid JSON-ban, így:
@@ -209,7 +246,7 @@ Válaszolj KIZÁRÓLAG valid JSON-ban, így:
   "description": "...",
   "category": "...",
   "tags": ["tag1", "tag2"],
-  "suggestedPrice": 12000,
+  "suggestedPrice": null,
   "seoText": "..."
 }`;
 
@@ -297,10 +334,7 @@ Válaszolj KIZÁRÓLAG valid JSON-ban, így:
       description: String(result.description ?? "").slice(0, 4000),
       category: HUNGARIAN_CATEGORIES.includes(result.category) ? result.category : "Egyéb",
       tags: Array.isArray(result.tags) ? result.tags.filter((x) => typeof x === "string").slice(0, 8).map((x) => x.slice(0, 40)) : [],
-      suggestedPrice:
-        typeof result.suggestedPrice === "number" && Number.isFinite(result.suggestedPrice) && result.suggestedPrice > 0 && result.suggestedPrice <= 100_000_000
-          ? Math.round(result.suggestedPrice)
-          : null,
+      suggestedPrice: resolveSuggestedPrice(mode ?? "generate", userText, result.suggestedPrice),
       seoText: String(result.seoText ?? "").slice(0, 160),
       scamRisk: ["low", "medium", "high"].includes(result.scamRisk ?? "") ? result.scamRisk : undefined,
       scamReasons: Array.isArray(result.scamReasons) ? result.scamReasons.filter((x) => typeof x === "string").slice(0, 8).map((x) => x.slice(0, 200)) : undefined,

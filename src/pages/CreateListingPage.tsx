@@ -419,11 +419,11 @@ export default function CreateListingPage() {
       // Felhasználó által írt címet/leírást/árat AI nem ír felül.
       if (r.title && !title.trim()) setTitle(String(r.title).slice(0, 100));
       if (r.description && !description.trim()) setDescription(String(r.description));
-      // A szövegben megadott ár (pl. 1100 Ft) az irányadó: az AI
-      // javaslata (pl. 1086) csak akkor tölt, ha nincs megadott ár.
+      // Csak a szövegben kifejezetten megadott ár (pl. 1100 Ft) töltheti
+      // az ármezőt. AI által becsült/kitalált ár sosem kerül be automatikusan:
+      // az eladó ára az eladó döntése, nem a modellé.
       const explicitPrice = parseExplicitHufPrice(aiShortText);
       if (explicitPrice && !price.trim()) setPrice(String(explicitPrice));
-      else if (typeof r.suggestedPrice === 'number' && r.suggestedPrice > 0 && !price.trim()) setPrice(String(Math.round(r.suggestedPrice)));
       const catId = matchCategoryId(String(r.category || aiShortText || title || ''));
       if (catId && !categoryId) setCategoryId(catId);
       const hint = `${aiShortText} ${r.description || ''}`.toLowerCase();
