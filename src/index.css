@@ -625,13 +625,6 @@ html[data-piac-grid='1'] body::after {
 }
 
 /* Fejlesztői inline szerkesztés */
-.scrollbar-none {
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-.scrollbar-none::-webkit-scrollbar {
-  display: none;
-}
 
 body.piac-dev-edit-active [data-piac-edit].piac-editable {
   cursor: pointer;
@@ -3872,15 +3865,14 @@ h2{font-size:clamp(1.8rem,3vw,2.6rem);line-height:1.1;font-weight:800}
 h3{font-size:1.25rem;font-weight:750}
 p{line-height:1.65}
 button{padding:.8rem 1.2rem}
-main{max-width:1280px;margin:0 auto;padding:2rem 1.25rem}
+/* main méretet a végleges alap szabályozza lentebb */
 .glass,.glass-strong{border-radius:1.75rem!important;padding:1.5rem}
 img{border-radius:1.25rem}
 *{border-color:#e2ddd2!important}
 body{background:#f7f3ec!important;color:#1c1c1e!important}
 header a,header button{color:#1c1c1e!important}
-section{margin:3rem 0}
 footer{padding:4rem 1.25rem}
-@media(max-width:768px){h1{font-size:2.4rem}main{padding:1rem}}
+@media(max-width:768px){h1{font-size:2.4rem}}
 input[type="search"]{border-radius:999px!important;padding:1rem 1.25rem}
 .glass:hover{transform:translateY(-2px);transition:.2s}
 
