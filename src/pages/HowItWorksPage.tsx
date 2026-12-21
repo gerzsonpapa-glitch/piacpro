@@ -150,7 +150,7 @@ export default function HowItWorksPage() {
           </h1>
           <p className="max-w-lg text-sm leading-relaxed sm:text-base" style={{ color: '#f0e3cb' }}>
             Lépésenként: hirdetés, aukció, állás, termelő, vállalkozás és közösség. Reklám nélkül, jó szándékkal,
-            személyes átvétellel — a pénz sosem megy át a PiacPrón.
+            átvétellel és feladással egymás között — a pénz sosem megy át a PiacPrón, futárt sem rendelünk senki helyett.
           </p>
         </div>
       </section>

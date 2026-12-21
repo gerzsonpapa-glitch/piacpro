@@ -273,7 +273,7 @@ export default function RulesPage() {
             'Adataidat a Profil oldalon letöltheted, fiókodat törölheted.',
           ] : [
             'Csak valódi hirdetést tegyél fel, pontos leírással és saját fotóval.',
-            'A PiacPrón nincs online fizetés: átvétel és fizetés személyesen, egymás között.',
+            'A PiacPrón nincs online fizetés és futárrendelés: az átvétel, a csomag feladása és a fizetés egymás között történik — szállításnál az eladó adja fel maga a csomagot.',
             'Ismeretlennek ne utalj előre, kódot és jelszót senkinek ne adj meg.',
             'Kép chatben csak engedéllyel, önéletrajz csak állásos beszélgetésben küldhető.',
             'Gyanús tartalmat jelents a Jelentés gombbal; ember dönt, nem automatikus törlés.',

@@ -12,7 +12,7 @@ import { IMAGE_ACCEPT, validateImageFiles } from '../lib/uploadValidation';
 import { missingListingRequirements } from '../lib/listingRequirements';
 import { Upload, X, MapPin, Gavel, Tag, FileText, ImagePlus, Clock, TrendingUp, Truck, Package, Handshake } from 'lucide-react';
 import { SETTLEMENTS, findSettlement } from '../lib/settlements';
-import { DELIVERY_OPTIONS } from '../lib/deliveryOptions';
+import { DELIVERY_OPTIONS, DELIVERY_CLARIFICATION_SHORT } from '../lib/deliveryOptions';
 
 const DELIVERY_ICONS: Record<string, typeof Truck> = { personal: Handshake, 'magyar-posta': Package, gls: Truck, courier: Truck, 'parcel-locker': Package };
 
@@ -410,7 +410,7 @@ export default function CreateAuctionPage() {
           <p className="text-xs text-zinc-500 mt-1.5">
             {selectedDelivery.length === 1 && selectedDelivery[0] === 'personal'
               ? 'Csak személyes átvétel — ezt külön kiemeljük a licitálóknak.'
-              : 'A szállítási díjat és a feladás részleteit a nyertessel egyeztetitek.'}
+              : `${DELIVERY_CLARIFICATION_SHORT} A feladás részleteit a nyertessel egyeztetitek.`}
           </p>
         </fieldset>
 

@@ -32,41 +32,42 @@ import {
   loadLocalDraft, saveLocalDraft, MAX_LISTING_IMAGES, type ListingDraft,
 } from '../lib/listingDraft';
 import { formatHuf, priceBand, priceTip, titleTips } from '../lib/listingHints';
+import { DELIVERY_CLARIFICATION } from '../lib/deliveryOptions';
 
 const DELIVERY_OPTIONS = [
   {
     id: 'gls',
     name: 'GLS futár',
-    price: 1790,
-    sellerNote: 'A szállítási díjat és a feladás módját a vevővel egyeztetitek; az összeg tájékoztató.',
+    feeLabel: 'Díját a vevővel egyeztetitek',
+    sellerNote: 'Te adod fel magad a GLS-nél — a PiacPro nem rendeli meg helyetted. A díjat és ki fizeti, a vevővel egyeztetitek.',
     Icon: Truck,
   },
   {
     id: 'magyar-posta',
     name: 'Magyar Posta',
-    price: 1490,
-    sellerNote: 'A feladást és a szállítási díj fizetőjét a vevővel egyeztetitek; az összeg tájékoztató.',
+    feeLabel: 'Díját a vevővel egyeztetitek',
+    sellerNote: 'Te adod fel magad a Postán — a PiacPro nem intézi helyetted. A díjat és ki fizeti, a vevővel egyeztetitek.',
     Icon: Package,
   },
   {
     id: 'personal',
     name: 'Személyes átvétel',
-    price: 0,
-    sellerNote: 'Ingyenes — egyeztetett helyen és időpontban veszi át a vevő.',
+    feeLabel: 'Nincs szállítási díj',
+    sellerNote: 'Nincs szállítási díj — egyeztetett helyen és időpontban veszi át a vevő.',
     Icon: Handshake,
   },
   {
     id: 'courier',
     name: 'Futár',
-    price: 1990,
-    sellerNote: 'A futárcéget és a szállítási díjat a vevővel egyeztetitek; az összeg tájékoztató.',
+    feeLabel: 'Díját a vevővel egyeztetitek',
+    sellerNote: 'Te rendeled és adod fel magad a választott futárnál — a PiacPro nem rendel futárt. A céget, a díjat és ki fizeti, a vevővel egyeztetitek.',
     Icon: Truck,
   },
   {
     id: 'parcel-locker',
     name: 'Csomagautomata',
-    price: 1290,
-    sellerNote: 'A csomagautomata-hálózatot és a díjat a vevővel egyeztetitek; az összeg tájékoztató.',
+    feeLabel: 'Díját a vevővel egyeztetitek',
+    sellerNote: 'Te adod fel magad a csomagautomatában — a PiacPro nem intézi helyetted. A hálózatot, a díjat és ki fizeti, a vevővel egyeztetitek.',
     Icon: Package,
   },
 ];
@@ -1051,7 +1052,8 @@ export default function CreateListingPage() {
                 <span className="mb-1 block text-sm font-semibold text-[#211d1a]">
                   {listingType === 'regular' ? 'Átadás / Szállítás' : 'Átadás módja'}
                 </span>
-                <p className="mb-3 text-xs text-[#6b5f52]">Válaszd ki, melyeket ajánlod a másik félnek. Legalább egyet kötelező.</p>
+                <p className="mb-2 text-xs text-[#6b5f52]">Válaszd ki, melyeket ajánlod a másik félnek. Legalább egyet kötelező.</p>
+                <p className="mb-3 rounded-xl px-3.5 py-2.5 text-xs leading-relaxed text-[#5c554d]" style={{ background: '#fffaf0', border: '1px solid #e3d5bd' }}>{DELIVERY_CLARIFICATION}</p>
                 <div className="flex flex-wrap gap-2">
                   {DELIVERY_OPTIONS.map((opt) => {
                     const Icon = opt.Icon;
@@ -1078,7 +1080,7 @@ export default function CreateListingPage() {
                         <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-[#7a1f2b]' : 'text-[#6b5f52]'}`} />
                         <span>
                           <span className={`block text-sm font-semibold ${active ? 'text-[#5f1620]' : 'text-[#211d1a]'}`}>{opt.name}</span>
-                          <span className="block text-xs text-[#6b5f52]">{opt.price === 0 ? 'Ingyenes' : `tájékoztató díj: kb. ${opt.price.toLocaleString('hu-HU')} Ft`}</span>
+                          <span className="block text-xs text-[#6b5f52]">{opt.feeLabel}</span>
                         </span>
                       </button>
                     );

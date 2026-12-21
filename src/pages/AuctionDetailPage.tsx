@@ -6,7 +6,7 @@ import { useNotification } from '../contexts/NotificationContext';
 import { useRouter } from '../lib/router';
 import type { Listing, AuctionBid, AuctionState } from '../lib/types';
 import { auctionFromListing, formatPrice, formatRelativeTime, getOnlineStatus, getOnlineLabel, normalizeListingAuction } from '../lib/utils';
-import { deliveryLabel, deliverySummary, isPersonalOnly } from '../lib/deliveryOptions';
+import { deliveryLabel, deliverySummary, isPersonalOnly, DELIVERY_CLARIFICATION_SHORT } from '../lib/deliveryOptions';
 import { runResilient, CORE_AUCTION_COLUMNS, CORE_LISTING_DETAIL_COLUMNS, CORE_PROFILE_COLUMNS, MINIMAL_AUCTION_COLUMNS, MINIMAL_LISTING_DETAIL_COLUMNS } from '../lib/resilientQuery';
 import { PUBLIC_PROFILE_COLUMNS } from '../lib/profileColumns';
 import ReportModal from '../components/ReportModal';
@@ -973,7 +973,7 @@ export default function AuctionDetailPage() {
                 {isPersonalOnly(listing.delivery_options)
                   ? <strong className="text-[#8a5a00]">Csak személyes átvétel</strong>
                   : <>{(listing.delivery_options ?? []).length ? listing.delivery_options.map(deliveryLabel).join(' · ') : 'Átvétel: egyeztetés szerint'}</>}
-                <span className="block text-xs text-zinc-500 mt-0.5">Licitálás előtt számolj az átvétel vagy a szállítás költségével és idejével.</span>
+                <span className="block text-xs text-zinc-500 mt-0.5">Licitálás előtt számolj az átvétel vagy a szállítás költségével és idejével. {DELIVERY_CLARIFICATION_SHORT}</span>
               </span>
             </p>
           </div>

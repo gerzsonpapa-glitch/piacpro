@@ -15,32 +15,33 @@ import { runResilient, CORE_LISTING_DETAIL_COLUMNS, MINIMAL_LISTING_DETAIL_COLUM
 import Breadcrumb from '../components/navigation/Breadcrumb';
 import FlowInfoBar from '../components/navigation/FlowInfoBar';
 import Avatar from '../components/Avatar';
+import { DELIVERY_CLARIFICATION } from '../lib/deliveryOptions';
 
 const DELIVERY_OPTIONS = [
   {
     id: 'gls',
     name: 'GLS futár',
-    desc: '1–2 munkanap',
-    note: 'A feladást és a szállítási díj fizetőjét az eladóval egyeztessétek.',
-    price: 1790,
+    desc: 'Az eladó adja fel GLS-nél',
+    feeLabel: 'Díj: egyeztetés szerint',
+    note: 'Az eladó adja fel maga a GLS-nél — a PiacPro nem rendel futárt. A díjat és ki fizeti, az eladóval egyeztessétek.',
     Icon: Truck,
   },
   {
     id: 'magyar-posta',
     name: 'Magyar Posta',
-    desc: '2–4 munkanap',
-    note: 'A feladást és a szállítási díj fizetőjét az eladóval egyeztessétek.',
-    price: 1490,
+    desc: 'Az eladó adja fel a Postán',
+    feeLabel: 'Díj: egyeztetés szerint',
+    note: 'Az eladó adja fel maga a Postán — a PiacPro nem intézi a szállítást. A díjat és ki fizeti, az eladóval egyeztessétek.',
     Icon: Package,
   },
-  { id: 'courier', name: 'Futár', desc: 'Egyeztetett futárszolgálat', note: 'A díjat és a feladást az eladóval egyeztessétek.', price: 1990, Icon: Truck },
-  { id: 'parcel-locker', name: 'Csomagautomata', desc: 'Automata átvételi pont', note: 'Az automatát és a díjat az eladóval egyeztessétek.', price: 1290, Icon: Package },
+  { id: 'courier', name: 'Futár', desc: 'Az eladó rendeli a futárt', feeLabel: 'Díj: egyeztetés szerint', note: 'Az eladó rendeli és adja fel maga a futárnál — a PiacPro nem rendel futárt. A díjat és ki fizeti, az eladóval egyeztessétek.', Icon: Truck },
+  { id: 'parcel-locker', name: 'Csomagautomata', desc: 'Az eladó adja fel automatában', feeLabel: 'Díj: egyeztetés szerint', note: 'Az eladó adja fel maga a csomagautomatában — a PiacPro nem intézi a szállítást. Az automatát, a díjat és ki fizeti, az eladóval egyeztessétek.', Icon: Package },
   {
     id: 'personal',
     name: 'Személyes átvétel',
-    desc: 'Egyeztetett időpontban, ingyenes',
+    desc: 'Egyeztetett helyen és időpontban',
+    feeLabel: 'Nincs szállítási díj',
     note: 'Az eladóval egyeztetett helyen és időpontban veszed át személyesen.',
-    price: 0,
     Icon: Handshake,
   },
 ];
@@ -123,7 +124,7 @@ export default function CheckoutPage() {
 
     const deliveryInfo = selectedDelivery === 'personal'
       ? 'Személyes átvételt szeretnék.'
-      : `Szállítást kérek: ${deliveryOption?.name}${deliveryAddress ? ` — Cím: ${deliveryAddress}` : ''}.`;
+      : `Szállítást kérek: ${deliveryOption?.name}${deliveryAddress ? ` — Cím: ${deliveryAddress}` : ''}. A feladást kérlek te intézd, a PiacPro nem rendel futárt; a díjat és ki fizeti, itt egyeztessük.`;
 
     const fullMessage = `${message}\n\n${deliveryInfo}`;
 
@@ -199,8 +200,9 @@ export default function CheckoutPage() {
           {/* Delivery selection */}
           <div className="glass rounded-3xl p-6 space-y-4">
             <h2 className="font-semibold flex items-center gap-2 text-zinc-100">
-              <Truck className="w-5 h-5 text-[#7a1f2b]" />Átvétel vagy szállítás
+              <Truck className="w-5 h-5 text-[#7a1f2b]" />Hogyan jut el hozzád?
             </h2>
+            <p className="rounded-xl px-3.5 py-2.5 text-xs leading-relaxed text-[#5c554d]" style={{ background: '#fffaf0', border: '1px solid #e3d5bd' }}>{DELIVERY_CLARIFICATION}</p>
             <div className="space-y-2">
               {availableDelivery.map((opt) => {
                 const Icon = opt.Icon;
@@ -221,7 +223,7 @@ export default function CheckoutPage() {
                         <p className="text-xs text-zinc-500 mt-0.5">{opt.desc}</p>
                       </div>
                       <span className={`font-semibold text-sm flex-shrink-0 ${active ? 'text-[#7a1f2b]' : 'text-zinc-400'}`}>
-                        {opt.price === 0 ? 'Ingyenes' : `kb. ${formatPrice(opt.price)}`}
+                        {opt.feeLabel}
                       </span>
                     </button>
                     {active && (
@@ -255,7 +257,7 @@ export default function CheckoutPage() {
             <textarea id="checkout-message" aria-label="Üzenet az eladónak" value={message} onChange={(e) => setMessage(e.target.value)}
               rows={4} placeholder="Írj üzenetet az eladónak…"
               className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none resize-none text-sm leading-relaxed" />
-            <p className="text-xs text-zinc-600">Az átvételi mód és a megadott cím bekerül az üzenetbe, az eladó látni fogja.</p>
+            <p className="text-xs text-zinc-600">Az átvételi mód és a megadott cím csak az eladónak szóló üzenetbe kerül be — futárnak a PiacPro nem továbbítja, a feladást az eladó intézi maga.</p>
           </div>
 
           {/* Submit */}
@@ -333,14 +335,10 @@ export default function CheckoutPage() {
                 </div>
                 <div className="flex justify-between text-zinc-400">
                   <span>Szállítás</span>
-                  <span>{deliveryOption.price === 0 ? 'Ingyenes' : `kb. ${formatPrice(deliveryOption.price)}`}</span>
-                </div>
-                <div className="flex justify-between font-bold text-zinc-100 pt-1.5 border-t border-white/5">
-                  <span>Tájékoztató összeg</span>
-                  <span className="text-[#7a1f2b]">{formatPrice(listing.price + deliveryOption.price)}</span>
+                  <span>{deliveryOption.feeLabel}</span>
                 </div>
                 <p className="text-xs text-[#6b5f52] leading-relaxed">
-                  A szállítási díj tájékoztató jellegű. A pontos árat, a szállítási díj fizetőjét és a fizetési módot az eladóval egyezteted az üzenetekben.
+                  Szállítási díjat nem írunk ki, mert csomagonként eltérhet, és nem a PiacPrónak fizetendő. A PiacPro nem rendel futárt: a feladást az eladó intézi, a pontos díjat, ki fizeti és a fizetési módot vele egyezteted az üzenetekben.
                 </p>
               </div>
             )}

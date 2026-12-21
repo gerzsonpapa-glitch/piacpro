@@ -6,7 +6,7 @@ import { PIACPRO_FEELING_LINE } from '../lib/motto';
 
 const TIPS = [
   { icon: Banknote, title: 'Ne utalj előre ismeretlennek', text: 'Ha valaki előreutalást, foglalót, regisztrációs díjat, kriptót vagy ajándékkártyát kér, állj meg. Ez csalás jele lehet.' },
-  { icon: Link2, title: 'Ne kattints külső linkre', text: 'Fizetési vagy szállítási linket a PiacPro nem küld üzenetben. A beszélgetés maradjon az oldalon.' },
+  { icon: Link2, title: 'Ne kattints külső linkre', text: 'Fizetési vagy futár-/szállítási linket a PiacPro nem küld üzenetben, és futárt sem rendel senki helyett. Aki ilyet küld, az nem a PiacPro — a beszélgetés maradjon az oldalon.' },
   { icon: KeyRound, title: 'Kódot soha ne adj meg', text: 'SMS, e-mail vagy banki kódot, jelszót senkinek ne küldj. A PiacPro ilyet nem kér.' },
   { icon: MapPin, title: 'Személyes átvétel nyilvános helyen', text: 'Találkozzatok forgalmas, nyilvános helyen, nézd meg a terméket, és csak utána fizess.' },
   { icon: Flag, title: 'Használd a Jelentés gombot', text: 'Gyanús hirdetést, állást vagy üzenetet jelents. A csalásfigyelő is jelöl, de ember dönt.' },
@@ -24,7 +24,7 @@ export default function SafetyPage() {
           <Shield className="w-7 h-7 text-[#7a1f2b]" aria-hidden="true" />
         </div>
         <h1 className="text-2xl md:text-3xl font-black" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>Biztonsági tippek csalás ellen</h1>
-        <p className="text-sm text-zinc-400 leading-relaxed max-w-lg mx-auto">A PiacPrón nincs online fizetés és pénzt nem kezelünk. A legbiztonságosabb a személyes átvétel és a beszélgetés az oldalon belül.</p>
+        <p className="text-sm text-zinc-400 leading-relaxed max-w-lg mx-auto">A PiacPrón nincs online fizetés, pénzt nem kezelünk és futárt sem rendelünk: szállításnál az eladó adja fel maga a csomagot. A legbiztonságosabb a személyes átvétel és a beszélgetés az oldalon belül.</p>
         <p className="text-xs text-zinc-400 leading-relaxed max-w-lg mx-auto">{PIACPRO_FEELING_LINE}</p>
       </div>
       <section className="grid grid-cols-1 sm:grid-cols-2 gap-3" aria-label="Biztonsági tippek">
