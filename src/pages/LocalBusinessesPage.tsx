@@ -344,27 +344,6 @@ export default function LocalBusinessesPage() {
         }
       />
 
-      {(allCount ?? 0) > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {ALL_TYPES.map((t) => {
-            const Icon = TYPE_ICONS[t];
-            const count = typeCounts[t] ?? 0;
-            if (count === 0) return null;
-            return (
-              <button
-                key={t}
-                type="button"
-                aria-pressed={typeFilter === t}
-                onClick={() => setTypeFilter(typeFilter === t ? 'all' : t)}
-                className={`inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-xl border font-medium ${TYPE_COLORS[t]} ${typeFilter === t ? 'ring-2 ring-[#7a1f2b]/40' : ''}`}
-              >
-                <Icon className="w-3.5 h-3.5" />
-                {BUSINESS_TYPE_LABELS[t]} <span className="opacity-60">({count})</span>
-              </button>
-            );
-          })}
-        </div>
-      )}
 
       {/* ── Search & Filters ── */}
       <div className="space-y-3">
@@ -411,7 +390,7 @@ export default function LocalBusinessesPage() {
                 onClick={() => setTypeFilter(typeFilter === t ? 'all' : t)}
                 className={`flex-shrink-0 px-3.5 py-2 rounded-xl text-xs font-medium transition-all flex items-center gap-1.5 ${typeFilter === t ? 'glass-pill-active text-white' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}
               >
-                <Icon className="w-3.5 h-3.5" />{BUSINESS_TYPE_LABELS[t]}
+                <Icon className="w-3.5 h-3.5" />{BUSINESS_TYPE_LABELS[t]}{(typeCounts[t] ?? 0) > 0 && <span className="opacity-60">({typeCounts[t]})</span>}
               </button>
             );
           })}

@@ -2974,6 +2974,15 @@ export default function JobsPage() {
       <WorldZonePageHeader
         zoneId="jobs"
         title="Állások"
+        subtitle="Valódi munkaadók és álláskeresők, reklám nélkül"
+        actions={
+          <button type="button"
+            onClick={() => { if (user) setView(mainTab === 'offers' ? 'create' : 'seeker-create'); else navigate('/login?next=/jobs'); }}
+            className="glass-pill-active text-white px-4 py-2.5 rounded-xl text-sm font-medium hover:scale-[1.02] transition-all flex items-center gap-2 whitespace-nowrap">
+            <PlusCircle className="w-4 h-4" />
+            {mainTab === 'offers' ? 'Álláshirdetés feladása' : 'Munkát keresek – feladás'}
+          </button>
+        }
         meta={[
           { label: 'állásajánlat', value: jobsAllTotal ?? '…' },
           { label: 'álláskereső hirdetés', value: seekersAllTotal ?? '…' },
@@ -2981,46 +2990,6 @@ export default function JobsPage() {
         showLiveCount={false}
       />
 
-      {/* CTA cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <button type="button"
-          onClick={() => { setMainTab('offers'); if (user) setView('create'); else navigate('/login?next=/jobs'); }}
-          className="group text-left glass-bubble rounded-2xl p-5 border border-[#7a1f2b]/20 hover:border-[#7a1f2b]/40 hover:bg-[#7a1f2b]/5 transition-all hover:scale-[1.02]"
-        >
-          <div className="w-12 h-12 bg-[#7a1f2b]/15 border border-[#7a1f2b]/25 rounded-2xl flex items-center justify-center mb-4 group-hover:bg-[#7a1f2b]/25 transition-colors">
-            <Briefcase className="w-6 h-6 text-[#7a1f2b]" />
-          </div>
-          <h2 className="text-lg font-bold text-zinc-100 group-hover:text-[#7a1f2b] transition-colors mb-1">Munkát hirdetek</h2>
-          <p className="text-zinc-500 text-sm leading-relaxed mb-4">
-            Állásajánlatot adok fel, hogy a legjobb jelöltek megtaláljanak.
-          </p>
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-zinc-600">{jobsAllTotal === null ? 'Betöltés…' : `${jobsAllTotal} aktív hirdetés`}</span>
-            <span className="flex items-center gap-1 text-[#7a1f2b] text-xs font-semibold group-hover:gap-2 transition-all">
-              Hirdetés feladása <ChevronRight className="w-3.5 h-3.5" />
-            </span>
-          </div>
-        </button>
-
-        <button type="button"
-          onClick={() => { setMainTab('seekers'); if (user) setView('seeker-create'); else navigate('/login?next=/jobs'); }}
-          className="group text-left glass-bubble rounded-2xl p-5 border border-[#7a1f2b]/20 hover:border-[#7a1f2b]/40 hover:bg-[#7a1f2b]/5 transition-all hover:scale-[1.02]"
-        >
-          <div className="w-12 h-12 bg-[#7a1f2b]/15 border border-[#7a1f2b]/25 rounded-2xl flex items-center justify-center mb-4 group-hover:bg-[#7a1f2b]/25 transition-colors">
-            <UserSearch className="w-6 h-6 text-[#7a1f2b]" />
-          </div>
-          <h2 className="text-lg font-bold text-zinc-100 group-hover:text-[#7a1f2b] transition-colors mb-1">Munkát keresek</h2>
-          <p className="text-zinc-500 text-sm leading-relaxed mb-4">
-            Bemutatkozom, és várom, hogy a megfelelő munkáltató megtaláljon.
-          </p>
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-zinc-600">{seekersAllTotal === null ? 'Betöltés…' : `${seekersAllTotal} álláskeresési hirdetés`}</span>
-            <span className="flex items-center gap-1 text-[#7a1f2b] text-xs font-semibold group-hover:gap-2 transition-all">
-              Hirdetés feladása <ChevronRight className="w-3.5 h-3.5" />
-            </span>
-          </div>
-        </button>
-      </div>
 
       {/* ── MAIN TABS ── */}
       <div className="glass rounded-2xl p-1.5 flex gap-1">
@@ -3101,12 +3070,6 @@ export default function JobsPage() {
               className={`flex items-center gap-2 px-4 py-3 rounded-2xl font-medium text-sm transition-all ${showFilters ? 'glass-pill-active text-white' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}>
               <SlidersHorizontal className="w-4 h-4" /><span className="hidden sm:inline">Szűrők</span>
             </button>
-            {user && (
-              <button onClick={() => setView('create')}
-                className="flex items-center gap-2 px-4 py-3 glass-pill-active text-white rounded-2xl font-medium text-sm hover:scale-[1.02] transition-all whitespace-nowrap">
-                <PlusCircle className="w-4 h-4" /><span className="hidden sm:inline">Feladás</span>
-              </button>
-            )}
           </div>
 
           {/* Filters panel */}
@@ -3430,12 +3393,6 @@ export default function JobsPage() {
               </span>
               <span className="text-xs text-zinc-400 whitespace-nowrap hidden sm:block">Távmunka</span>
             </button>
-            {user && (
-              <button onClick={() => setView('seeker-create')}
-                className="flex items-center gap-2 px-4 py-3 bg-[#7a1f2b]/15 border border-[#7a1f2b]/25 text-[#7a1f2b] rounded-2xl font-medium text-sm hover:scale-[1.02] transition-all whitespace-nowrap">
-                <PlusCircle className="w-4 h-4" /><span className="hidden sm:inline">Hirdetés</span>
-              </button>
-            )}
           </div>
 
           <div className="glass rounded-2xl p-5 space-y-3">

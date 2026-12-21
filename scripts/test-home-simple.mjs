@@ -8,4 +8,5 @@ check('aukció elérhető mobil menüben',layout.includes("label: 'Aukciók'"));
 check('4 fő kártya',home.includes('aria-label="Fő kártyák"')&&home.includes("label: 'Vállalkozások'"));
 check('bizalmi sáv',home.includes('aria-label="Bizalom"'));
 check('dupla hero gomb ki',!home.includes('Hirdetések felfedezése'));
+check('hero kép kisebb és élesebb arányban',home.includes('max-w-[720px]')&&home.includes('aspect-[16/11]')&&!home.includes('lg:aspect-[4/3]'));
 process.exit(fail?1:0);

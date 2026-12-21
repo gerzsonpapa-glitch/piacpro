@@ -71,7 +71,7 @@ function ProducerCard({ producer, onChat }: { producer: Producer; onChat: () => 
         <div className="absolute top-2 left-2 flex flex-wrap gap-1">
           {producer.is_verified && (
             <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#7a1f2b]/90 text-white font-semibold flex items-center gap-1">
-              <CheckCircle2 className="w-2.5 h-2.5" /> Admin által jóváhagyott
+              <CheckCircle2 className="w-2.5 h-2.5" /> Csak jóváhagyottak
             </span>
           )}
           {producer.is_local_favorite && (
@@ -417,28 +417,6 @@ export default function ProducersPage() {
         }
       />
 
-      {/* Category filters */}
-      <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
-        <button
-          type="button" aria-pressed={activeCategory === null}
-          onClick={() => setActiveCategory(null)}
-          className={`flex-shrink-0 px-4 py-2 rounded-xl text-sm font-medium transition-all ${activeCategory === null ? 'glass-pill-active text-white' : 'glass-bubble text-zinc-400 hover:text-zinc-200'}`}
-        >
-          Összes
-        </button>
-        {PRODUCER_CATEGORIES.map(({ key, label }) => { const Icon = Sprout; return (
-          <button
-            key={key}
-            type="button" aria-pressed={activeCategory === key}
-            onClick={() => setActiveCategory(activeCategory === key ? null : key)}
-            className={`flex-shrink-0 flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium transition-all ${activeCategory === key ? 'glass-pill-active text-white' : 'glass-bubble text-zinc-400 hover:text-zinc-200'}`}
-          >
-            <Icon className="w-3.5 h-3.5" />
-            {label}
-          </button>
-        );})}
-      </div>
-
       {/* Search + toolbar */}
       <div className="flex gap-3 flex-wrap">
         <div className="relative flex-1 min-w-48">
@@ -463,7 +441,7 @@ export default function ProducersPage() {
           onClick={() => setFilterVerified(!filterVerified)}
           className={`flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${filterVerified ? 'glass-pill-active text-white' : 'glass-bubble text-zinc-400 hover:text-zinc-200'}`}
         >
-          <CheckCircle2 className="w-3.5 h-3.5" /> Admin által jóváhagyott
+          <CheckCircle2 className="w-3.5 h-3.5" /> Csak jóváhagyottak
         </button>
         <div className="flex rounded-xl overflow-hidden glass-bubble">
           <button
@@ -479,6 +457,28 @@ export default function ProducersPage() {
             <Map className="w-4 h-4" />
           </button>
         </div>
+      </div>
+
+      {/* Category filters */}
+      <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
+        <button
+          type="button" aria-pressed={activeCategory === null}
+          onClick={() => setActiveCategory(null)}
+          className={`flex-shrink-0 px-4 py-2 rounded-xl text-sm font-medium transition-all ${activeCategory === null ? 'glass-pill-active text-white' : 'glass-bubble text-zinc-400 hover:text-zinc-200'}`}
+        >
+          Összes
+        </button>
+        {PRODUCER_CATEGORIES.map(({ key, label }) => { const Icon = Sprout; return (
+          <button
+            key={key}
+            type="button" aria-pressed={activeCategory === key}
+            onClick={() => setActiveCategory(activeCategory === key ? null : key)}
+            className={`flex-shrink-0 flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium transition-all ${activeCategory === key ? 'glass-pill-active text-white' : 'glass-bubble text-zinc-400 hover:text-zinc-200'}`}
+          >
+            <Icon className="w-3.5 h-3.5" />
+            {label}
+          </button>
+        );})}
       </div>
 
       {/* Map view */}

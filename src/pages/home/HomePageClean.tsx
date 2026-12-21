@@ -252,7 +252,7 @@ export default function HomePageClean() {
 
   return (
     <div style={{ background: CREAM, color: INK }}>
-      <section className="piac-premium-hero grid w-full items-center gap-10 px-4 pb-16 pt-8 xl:gap-14 sm:px-6 lg:grid-cols-[0.92fr_1.08fr] lg:px-10 lg:pb-20 lg:pt-12 xl:px-14 2xl:px-20"
+      <section className="piac-premium-hero grid w-full items-center gap-10 px-4 pb-16 pt-8 xl:gap-14 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:px-10 lg:pb-20 lg:pt-12 xl:px-14 2xl:px-20"
        >
         <div>
           <p className="flex items-center gap-3 text-[11px] font-bold uppercase sm:text-[13px]" style={{ color: BURGUNDY, letterSpacing: '0.18em' }}>
@@ -302,13 +302,13 @@ export default function HomePageClean() {
           </dl>
         </div>
 
-        <div className="relative">
-          <div className="aspect-[16/10] overflow-hidden lg:aspect-[4/3] xl:aspect-[16/11]" style={{ borderRadius: 22, boxShadow: '0 30px 70px rgba(90,60,30,.22)', background: '#e9dcc3' }}>
+        <div className="relative mx-auto w-full max-w-[720px] lg:ml-auto lg:mr-0">
+          <div className="aspect-[16/11] overflow-hidden" style={{ borderRadius: 22, boxShadow: '0 30px 70px rgba(90,60,30,.22)', background: '#e9dcc3' }}>
             {heroOk ? (
               <img src={HERO_IMAGE} width={1600} height={700}
                 alt="Magyar kerámia kancsó, akácméz és friss paradicsom hímzett terítőn"
                 fetchPriority="high" loading="eager" decoding="async"
-                className="h-full w-full object-cover"
+                className="h-full w-full object-cover object-center"
                 onError={() => setHeroOk(false)} />
             ) : (
               <div className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center"
@@ -362,7 +362,7 @@ export default function HomePageClean() {
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-2xl px-5 py-4 text-sm font-semibold"
           style={{ background: '#fffdf8', border: `1px solid ${LINE}`, color: '#4a4239' }}>
           <span className="inline-flex items-center gap-2"><ShieldCheck className="h-5 w-5" style={{ color: BURGUNDY }} aria-hidden="true" /> Reklám nélkül</span>
-          <span>Ember dönt, nem automatikus törlés</span>
+          <span>Figyelünk egymásra, nem automata töröl</span>
           <span>Magyar emberekért csináljuk az egészet</span>
         </div>
       </section>
