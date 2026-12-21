@@ -1,0 +1,15 @@
+import { readFileSync } from 'node:fs';
+const read=(f)=>readFileSync(new URL('../'+f,import.meta.url),'utf8');
+let pass=0,fail=0; const ok=(c,n)=>{c?pass++:fail++; console.log((c?'PASS ':'FAIL ')+n)};
+const map=read('src/components/RealMap.tsx');
+ok(map.includes('tile.openstreetmap.org'),'valódi OSM csempe');
+ok(map.includes('onPointerMove')&&map.includes('zoomBy'),'húzható és nagyítható');
+ok(map.includes('© OpenStreetMap'),'attribúció kint');
+ok(map.includes('radiusPx'),'sugárkör');
+const prod=read('src/pages/ProducersPage.tsx');
+ok(prod.includes('<RealMap')&&prod.includes('center={userCoords}'),'termelő térkép helyzet+sugár');
+const biz=read('src/pages/LocalBusinessesPage.tsx');
+ok(biz.includes('<RealMap')&&biz.includes("viewMode === 'map'"),'vállalkozás térkép nézet');
+ok(biz.includes('findSettlement'),'településszintű jelölő');
+ok(read('src/lib/legalOperator.ts').includes('térképképeket'),'adatvédelem térkép említve');
+console.log(`\n${pass}/${pass+fail} PASS`); if(fail)process.exit(1);

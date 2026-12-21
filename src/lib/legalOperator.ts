@@ -67,7 +67,7 @@ export const DATA_PROCESSORS: string[] = [
   LEGAL_CONFIRMATIONS.aiProvider,
   'Google Fonts — a betűtípust a Google Fonts szolgáltatásból töltjük be, ezért a böngésződ közvetlenül a Google-től kéri le; az IP-címed technikailag látható számára.',
   LEGAL_CONFIRMATIONS.googleProvider,
-  'Nominatim / OpenStreetMap — cím- és településkeresésnél a beírt keresőszót (például település- vagy címrészletet) a böngésződ közvetlenül a Nominatim szolgáltatásnak (OpenStreetMap) küldi el a találatokért; az IP-címed technikailag látható számára. Csak akkor történik ilyen kérés, ha címkeresést használsz.',
+  'Nominatim / OpenStreetMap — cím- és településkeresésnél a beírt keresőszót (például település- vagy címrészletet) a böngésződ közvetlenül a Nominatim szolgáltatásnak (OpenStreetMap) küldi el a találatokért; az IP-címed technikailag látható számára. Csak akkor történik ilyen kérés, ha címkeresést használsz. Térképnézetben a térképképeket (csempéket) is az OpenStreetMap szerveréről tölti be a böngésződ, ezért IP-címed és a nézett térképrészlet technikailag látható számára; csak akkor, ha térképnézetet nyitsz.',
   LEGAL_CONFIRMATIONS.systemEmailSender,
   LEGAL_CONFIRMATIONS.notificationSender,
 ];

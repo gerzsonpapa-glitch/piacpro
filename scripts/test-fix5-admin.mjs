@@ -55,4 +55,16 @@ check('feedback állapot RPC visszatérési típus cseréje biztonságos', () =>
   assert.ok(migration.includes('revoke all on function public.admin_set_feedback_status(uuid, text) from public, anon;'));
   assert.ok(migration.includes('grant execute on function public.admin_set_feedback_status(uuid, text) to authenticated;'));
 });
+
+check('admin menü csoportos, minden funkció látható görgetés nélkül', () => {
+  assert.ok(admin.includes('Mit szeretnél megnézni?'));
+  assert.ok(admin.includes('nem kell vízszintesen görgetni'));
+  for (const g of ['Áttekintés', 'Emberek és tartalom', 'Ellenőrzés', 'Visszajelzés']) assert.ok(admin.includes(`group: '${g}'`), g);
+  assert.ok(!admin.includes('scrollable pill row'));
+  assert.ok(!admin.includes('min-w-max'));
+  assert.ok(admin.includes('id="admin-menu"'));
+  assert.ok(admin.includes('Összes funkció ↑'));
+  assert.ok(admin.includes('teendő összesen'));
+  assert.ok(admin.includes("aria-current={tab === t.id ? 'page' : undefined}"));
+});
 console.log(`${passed} PASS`);

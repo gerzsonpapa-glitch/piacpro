@@ -1646,28 +1646,29 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
   const totalBugCount = bugReports.length + feedbackBugs.length;
   const pendingFeedbackCount = nonBugFeedback.filter((f) => isPendingAdminFeedback(f.status)).length;
 
-  const tabs: { id: Tab; label: string; icon: React.ElementType; badge?: number }[] = [
-    { id: 'stats', label: 'Áttekintés', icon: BarChart3 },
-    { id: 'auditlog', label: 'Moderátor napló', icon: ScrollText },
-    { id: 'authfailures', label: 'Regisztrációs hibák', icon: AlertTriangle, badge: authFailuresToday || undefined },
-    { id: 'siteerrors', label: 'Oldalhibák', icon: Bug, badge: siteErrorsToday || undefined },
-    { id: 'users', label: 'Felhasználók', icon: Users, badge: users.filter((u) => u.is_banned).length || undefined },
-    { id: 'listings', label: 'Hirdetések', icon: LayoutGrid },
-    { id: 'auctions', label: 'Aukciók', icon: Gavel },
-    { id: 'jobs', label: 'Állások', icon: Briefcase },
-    { id: 'seekers', label: 'Munkakeresők', icon: UserSearch },
-    { id: 'reports', label: 'Bejelentések', icon: Flag, badge: pendingReports.length || undefined },
-    { id: 'scam', label: 'Csalásfigyelő', icon: ShieldAlert, badge: pendingListings.length || undefined },
-    { id: 'producers', label: 'Termelők', icon: Leaf, badge: pendingProducerApps.length || undefined },
-    { id: 'businesses', label: 'Helyi vállalkozások', icon: Building2, badge: pendingBusinessApps.length || undefined },
-    { id: 'moderation', label: 'Moderáció', icon: ShieldCheck, badge: (pendingListings.length + pendingJobs.length + pendingSeekers.length + pendingUrgency.length) || undefined },
-    { id: 'bugreports', label: 'Hibajelentések', icon: Bug, badge: pendingBugCount || undefined },
-    { id: 'feedback', label: 'Visszajelzések / Ötletfal', icon: MessageCircle, badge: pendingFeedbackCount || undefined },
-    ...(isDeveloper ? [{ id: 'developer' as const, label: 'Weboldal szerkesztő', icon: Code2 }] : []),
+  const tabs: { id: Tab; label: string; icon: React.ElementType; badge?: number; group: string; hint: string }[] = [
+    { id: 'stats', label: 'Áttekintés', icon: BarChart3, group: 'Áttekintés', hint: 'Számok és napi kép' },
+    { id: 'auditlog', label: 'Moderátor napló', icon: ScrollText, group: 'Áttekintés', hint: 'Ki mit döntött' },
+    { id: 'users', label: 'Felhasználók', icon: Users, badge: users.filter((u) => u.is_banned).length || undefined, group: 'Emberek és tartalom', hint: 'Jogok, tiltás, ellenőrzés' },
+    { id: 'listings', label: 'Hirdetések', icon: LayoutGrid, group: 'Emberek és tartalom', hint: 'Összes hirdetés' },
+    { id: 'auctions', label: 'Aukciók', icon: Gavel, group: 'Emberek és tartalom', hint: 'Licitek és lezárás' },
+    { id: 'jobs', label: 'Állások', icon: Briefcase, group: 'Emberek és tartalom', hint: 'Munkaadói hirdetések' },
+    { id: 'seekers', label: 'Munkakeresők', icon: UserSearch, group: 'Emberek és tartalom', hint: 'Állást keresők' },
+    { id: 'producers', label: 'Termelők', icon: Leaf, badge: pendingProducerApps.length || undefined, group: 'Emberek és tartalom', hint: 'Kérelmek és boltok' },
+    { id: 'businesses', label: 'Helyi vállalkozások', icon: Building2, badge: pendingBusinessApps.length || undefined, group: 'Emberek és tartalom', hint: 'Kérelmek és profilok' },
+    { id: 'moderation', label: 'Moderáció', icon: ShieldCheck, badge: (pendingListings.length + pendingJobs.length + pendingSeekers.length + pendingUrgency.length) || undefined, group: 'Ellenőrzés', hint: 'Jóváhagyásra vár' },
+    { id: 'reports', label: 'Bejelentések', icon: Flag, badge: pendingReports.length || undefined, group: 'Ellenőrzés', hint: 'Felhasználói jelzések' },
+    { id: 'scam', label: 'Csalásfigyelő', icon: ShieldAlert, badge: pendingListings.length || undefined, group: 'Ellenőrzés', hint: 'Gyanús tartalom' },
+    { id: 'authfailures', label: 'Regisztrációs hibák', icon: AlertTriangle, badge: authFailuresToday || undefined, group: 'Ellenőrzés', hint: 'Ki nem tud belépni' },
+    { id: 'siteerrors', label: 'Oldalhibák', icon: Bug, badge: siteErrorsToday || undefined, group: 'Ellenőrzés', hint: 'Technikai hibák' },
+    { id: 'bugreports', label: 'Hibajelentések', icon: Bug, badge: pendingBugCount || undefined, group: 'Visszajelzés', hint: 'Amit jeleztek nekünk' },
+    { id: 'feedback', label: 'Visszajelzések / Ötletfal', icon: MessageCircle, badge: pendingFeedbackCount || undefined, group: 'Visszajelzés', hint: 'Ötletek és vélemények' },
+    ...(isDeveloper ? [{ id: 'developer' as const, label: 'Weboldal szerkesztő', icon: Code2, group: 'Rendszer', hint: 'Fejlesztői felület' }] : []),
   ];
-
   const visibleTabs = isAdmin ? tabs : tabs.filter((t) => ['reports', 'scam', 'moderation', 'bugreports', 'authfailures', 'siteerrors'].includes(t.id));
   const activeTab = visibleTabs.find((t) => t.id === tab);
+  const tabGroups = [...new Set(visibleTabs.map((t) => t.group))];
+  const totalPending = pendingReports.length + pendingListings.length + pendingJobs.length + pendingSeekers.length + pendingUrgency.length + pendingProducerApps.length + pendingBusinessApps.length + pendingBugCount + pendingFeedbackCount + authFailuresToday + siteErrorsToday;
 
   return (
     <div className="piac-page-content max-w-6xl mx-auto space-y-5 px-3 sm:px-4 py-4 sm:py-6">
@@ -1679,7 +1680,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
         <div>
           <h1 className="font-serif text-2xl font-bold text-[#211d1a]">Admin vezérlő</h1>
           <p className="mt-1 text-sm text-[#6b5f52]">
-            Moderáció, tartalom és rendszer egy helyen · {loading ? '…' : stats.users.toLocaleString('hu-HU')} regisztrált felhasználó
+            Moderáció, tartalom és rendszer egy helyen · {loading ? '…' : stats.users.toLocaleString('hu-HU')} regisztrált felhasználó{!loading && totalPending > 0 ? ` · ${totalPending} teendő vár` : ''}
           </p>
         </div>
         <button
@@ -1701,12 +1702,12 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="font-serif text-base font-bold tracking-tight text-[#211d1a]">Moderációs panel</h2>
+              <h2 className="font-serif text-base font-bold tracking-tight text-[#211d1a]">Most ezt nézd meg</h2>
               {isSuperAdmin && (
                 <span className="text-[9px] font-bold bg-[#7a1f2b]/15 border border-[#7a1f2b]/25 text-[#7a1f2b] px-1.5 py-0.5 rounded-md tracking-wider">Szuperadmin</span>
               )}
             </div>
-            <p className="text-[#6b5f52] text-[11px]">Platformkezelés és jóváhagyások</p>
+            <p className="text-[#6b5f52] text-[11px]">Ami jóváhagyásra vagy ellenőrzésre vár, egy kattintással elérhető</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -1765,38 +1766,56 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
         </div>
       </div>
 
-      {/* ── Tab navigation (scrollable pill row) ────────────────────── */}
-      <div className="glass sticky top-[calc(env(safe-area-inset-top,0px)+4.5rem)] z-30 rounded-2xl p-1.5 overflow-x-auto shadow-sm">
-        <div className="flex items-center gap-1 min-w-max" role="tablist" aria-label="Admin fülek">
-          {visibleTabs.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              role="tab"
-              aria-selected={tab === t.id}
-              onClick={() => selectTab(t.id)}
-              className={`relative flex min-h-[44px] items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium whitespace-nowrap transition-all ${
-                tab === t.id
-                  ? 'bg-[#f7f1e7] text-[#211d1a] shadow-sm'
-                  : 'text-[#6b5f52] hover:text-[#7a1f2b] hover:bg-[#f7f1e7]'
-              }`}
-            >
-              <t.icon className={`w-3.5 h-3.5 flex-shrink-0 ${tab === t.id ? 'text-[#7a1f2b]' : ''}`} />
-              {t.label}
-              {t.badge ? (
-                <span className="ml-0.5 bg-[#7a1f2b] text-white text-[9px] min-w-[16px] h-4 px-1 rounded-full font-bold flex items-center justify-center flex-shrink-0">
-                  {t.badge > 9 ? '9+' : t.badge}
-                </span>
-              ) : null}
-            </button>
+      {/* ── Admin menü: minden funkció látható, csoportosítva ── */}
+      <nav id="admin-menu" aria-label="Admin funkciók" className="glass scroll-mt-28 rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-4 sm:p-5">
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h2 className="font-serif text-lg font-bold text-[#211d1a]">Mit szeretnél megnézni?</h2>
+            <p className="mt-0.5 text-xs text-[#6b5f52]">Minden funkció itt van csoportosítva, nem kell vízszintesen görgetni. A bordó szám teendőt jelez.</p>
+          </div>
+          {!loading && totalPending > 0 && (
+            <span className="rounded-full bg-[#7a1f2b] px-3 py-1 text-xs font-bold text-white">{totalPending} teendő összesen</span>
+          )}
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+          {tabGroups.map((group) => (
+            <div key={group}>
+              <h3 className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#7a1f2b]">{group}</h3>
+              <div className="space-y-1.5">
+                {visibleTabs.filter((t) => t.group === group).map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    aria-current={tab === t.id ? 'page' : undefined}
+                    onClick={() => selectTab(t.id)}
+                    className={`flex min-h-[52px] w-full items-center gap-2.5 rounded-2xl border px-3 py-2 text-left transition-colors ${
+                      tab === t.id
+                        ? 'border-[#7a1f2b] bg-[#7a1f2b] text-white shadow-sm'
+                        : 'border-[#e3d5bd] bg-[#f7f1e7]/60 text-[#211d1a] hover:border-[#7a1f2b]/50 hover:bg-[#f7f1e7]'
+                    }`}
+                  >
+                    <t.icon className={`h-4 w-4 flex-shrink-0 ${tab === t.id ? 'text-white' : 'text-[#7a1f2b]'}`} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[13px] font-semibold leading-tight">{t.label}</span>
+                      <span className={`block truncate text-[11px] leading-tight ${tab === t.id ? 'text-white/80' : 'text-[#6b5f52]'}`}>{t.hint}</span>
+                    </span>
+                    {t.badge ? (
+                      <span className={`flex h-5 min-w-[20px] flex-shrink-0 items-center justify-center rounded-full px-1 text-[10px] font-bold ${tab === t.id ? 'bg-white text-[#7a1f2b]' : 'bg-[#7a1f2b] text-white'}`}>
+                        {t.badge > 99 ? '99+' : t.badge}
+                      </span>
+                    ) : null}
+                  </button>
+                ))}
+              </div>
+            </div>
           ))}
         </div>
-      </div>
+      </nav>
 
       {/* ── Content ─────────────────────────────────────────────────── */}
       <div>
         {/* Active section label */}
-        <div className="flex items-center gap-2 mb-4">
+        <div className="sticky top-[calc(env(safe-area-inset-top,0px)+4.5rem)] z-30 mb-4 flex items-center gap-2 rounded-2xl border border-[#e3d5bd] bg-[#fffdf8]/95 px-3 py-2 shadow-sm backdrop-blur">
           {activeTab && <activeTab.icon className="w-4 h-4 text-[#7a1f2b]" />}
           <h2 className="font-serif font-semibold text-[#211d1a] text-sm">{activeTab?.label}</h2>
           {activeTab?.badge ? (
@@ -1804,7 +1823,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
               {activeTab.badge}
             </span>
           ) : null}
-          <div className="ml-auto h-px flex-1 bg-[#f7f1e7]" />
+          <a href="#admin-menu" className="ml-auto flex min-h-[44px] items-center rounded-xl border border-[#7a1f2b]/35 bg-[#f7f1e7] px-3 text-xs font-semibold text-[#7a1f2b]">Összes funkció ↑</a>
         </div>
         {['users', 'listings', 'auctions', 'jobs', 'seekers', 'businesses', 'bugreports', 'feedback'].includes(tab) && (
           <p className="mb-3 text-[11px] text-[#6b5f52]">A lista a legfrissebb 200 tételt mutatja; a keresés csak ezek között keres.</p>

@@ -10,6 +10,7 @@ import PiacLogo from '../components/PiacLogo';
 import { useSEO, SEO_PAGES } from '../lib/seo';
 import { useNotification } from '../contexts/NotificationContext';
 import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
+import RealMap from '../components/RealMap';
 import { producerColumns } from '../lib/publicColumns';
 import { runResilient, CORE_PRODUCER_COLUMNS, MINIMAL_PRODUCER_COLUMNS } from '../lib/resilientQuery';
 import { initialUrlParams, useUrlFilterSync } from '../lib/urlFilters';
@@ -583,6 +584,18 @@ export default function ProducersPage() {
                     </button>
                   </div>
                 </div>
+
+                {!nearbyLoading && nearby.length > 0 && (
+                  <RealMap
+                    center={userCoords}
+                    radiusKm={radiusKm}
+                    points={nearby.filter((x) => x.lat && x.lng).map((x) => ({
+                      id: x.id, lat: x.lat!, lng: x.lng!, title: x.name,
+                      subtitle: `${x.location ?? ''} · kb. ${x.distKm.toFixed(1).replace('.', ',')} km${x.is_available_today ? ' · Ma elérhető' : ''}`,
+                    }))}
+                    onOpen={(pt) => navigate(`/producers/${pt.id}`)}
+                  />
+                )}
 
                 {nearbyLoading ? (
                   <p role="status" className="py-10 text-center text-sm text-zinc-500">Közeli termelők betöltése…</p>

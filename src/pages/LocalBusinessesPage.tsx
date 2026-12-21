@@ -12,11 +12,13 @@ import { formatBusinessName, formatPlaceName } from '../lib/displayText';
 import {
   Search, MapPin, Star, CheckCircle, Zap, Sprout, Scissors,
   Store, Briefcase, Home, UserCheck, PlusCircle, ArrowRight,
-  SlidersHorizontal, X, Heart
+  SlidersHorizontal, X, Heart, Map as MapIcon, Grid2x2 as GridIcon
 } from 'lucide-react';
 import { useSEO, SEO_PAGES } from '../lib/seo';
 import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
 import { initialUrlParams, useUrlFilterSync } from '../lib/urlFilters';
+import RealMap from '../components/RealMap';
+import { findSettlement } from '../lib/settlements';
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
@@ -183,6 +185,7 @@ export default function LocalBusinessesPage() {
     return type && ALL_TYPES.includes(type as BusinessType) ? type as BusinessType : 'all';
   });
   const [showFilters, setShowFilters] = useState(false);
+  const [viewMode, setViewMode] = useState<'grid' | 'map'>('grid');
   const [availableOnly, setAvailableOnly] = useState(() => initialParams.get('available') === '1');
   const [verifiedOnly, setVerifiedOnly] = useState(() => initialParams.get('verified') === '1');
 
@@ -370,6 +373,10 @@ export default function LocalBusinessesPage() {
             <SlidersHorizontal className="w-4 h-4" />
             <span className="hidden sm:inline">Szűrők</span>
           </button>
+          <div className="flex rounded-2xl overflow-hidden glass-pill" role="group" aria-label="Nézet váltása">
+            <button type="button" aria-label="Rács nézet" aria-pressed={viewMode === 'grid'} onClick={() => setViewMode('grid')} className={`px-3.5 py-3 transition-colors ${viewMode === 'grid' ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-zinc-500'}`}><GridIcon className="w-4 h-4" /></button>
+            <button type="button" aria-label="Térkép nézet" aria-pressed={viewMode === 'map'} onClick={() => setViewMode('map')} className={`px-3.5 py-3 transition-colors ${viewMode === 'map' ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-zinc-500'}`}><MapIcon className="w-4 h-4" /></button>
+          </div>
         </div>
 
         {/* Type filter pills */}
@@ -496,6 +503,28 @@ export default function LocalBusinessesPage() {
         </div>
       ) : (
         <>
+          {viewMode === 'map' && (() => {
+            const seen = new Map<string, number>();
+            const points = filtered.flatMap((b) => {
+              const name = (b.location ?? '').split(/[,-]/)[0].trim();
+              const st = name ? findSettlement(name) : undefined;
+              if (!st) return [];
+              const n = seen.get(st.name) ?? 0; seen.set(st.name, n + 1);
+              const angle = n * 2.39996; const r = n === 0 ? 0 : 0.006 + n * 0.0015;
+              return [{ id: b.id, lat: st.lat + Math.sin(angle) * r, lng: st.lng + Math.cos(angle) * r,
+                title: formatBusinessName(b.name),
+                subtitle: `${st.name}${b.is_available_today ? ' · Ma elérhető' : ''}${b.avg_rating ? ` · ★ ${Number(b.avg_rating).toFixed(1).replace('.', ',')}` : ''}` }];
+            });
+            return points.length ? (
+              <div className="space-y-2">
+                <RealMap points={points} center={points[0]} onOpen={(pt) => {
+                  const b = filtered.find((x) => x.id === pt.id);
+                  if (b) navigate(`/helyi-vallalkozasok/${b.slug || b.id}`);
+                }} />
+                <p className="text-xs text-zinc-500">Településszintű jelölők, pontos címet nem mutatunk. {points.length} vállalkozás térképen.</p>
+              </div>
+            ) : <p className="text-sm text-zinc-500">Ezekhez a vállalkozásokhoz még nincs térképre tehető település.</p>;
+          })()}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {filtered.map((b) => (
               <BusinessCard
