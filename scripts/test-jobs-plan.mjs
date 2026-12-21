@@ -1,0 +1,13 @@
+import { readFileSync } from 'node:fs';
+const j=readFileSync('src/pages/JobsPage.tsx','utf8');
+let f=0;const c=(n,ok)=>{console.log((ok?'PASS ':'FAIL ')+n);if(!ok)f++};
+c('hero cím tervkép szerint',j.includes('Munka, ami közel van hozzád'));
+c('hero kisebb éles kép jobbra',j.includes('/zones/jobs.webp')&&j.includes('aspect-[16/11]')&&j.includes('max-w-[640px]'));
+c('két tiszta fül',j.includes('Munkát keresek')&&j.includes('Munkát hirdetek')&&j.includes("setMainTab('offers')")&&j.includes("setMainTab('seekers')"));
+c('nagy kereső + népszerű',j.includes('Népszerű:')&&j.includes('py-4 glass-input rounded-full'));
+c('bal kompakt szűrő',j.includes('lg:grid-cols-[300px_minmax(0,1fr)]')&&j.includes('aria-label="Állásszűrők"'));
+c('erős szűrők maradnak',j.includes('Minimum bér (Ft/hó)')&&j.includes('Távolság ettől a településtől')&&j.includes('Figyelem az ilyen álláskeresőket'));
+c('kártyán Jelentkezem + bér',j.includes('>Jelentkezem</button>')&&j.includes('Fizetés: megegyezés szerint'));
+c('érzéssor mottó nélkül',j.includes('PIACPRO_FEELING_LINE')&&!j.includes('csak a tökéletes'));
+c('nincs tervdísz cég/bér',!/Fiktív|Terv Kft/.test(j));
+process.exit(f?1:0);

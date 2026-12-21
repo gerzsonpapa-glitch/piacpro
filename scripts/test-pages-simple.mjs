@@ -22,6 +22,6 @@ check('termelő térkép marad',prod.includes('Térkép nézet')&&prod.includes(
 check('termelő szűrők maradnak',prod.includes('Ma elérhető')&&prod.includes('Csak jóváhagyottak'));
 check('termelő profil gomb marad',prod.includes('/producers/apply'));
 // Egységes fejléc mindhárom oldalon
-check('egységes fejléc',jobs.includes('WorldZonePageHeader')&&biz.includes('WorldZonePageHeader')&&prod.includes('WorldZonePageHeader'));
+check('egységes fejléc',jobs.includes('Munka, ami közel van hozzád')&&biz.includes('WorldZonePageHeader')&&prod.includes('WorldZonePageHeader'));
 check('meleg bizalmi szöveg',home.includes('Figyelünk egymásra, nem automata töröl')&&!home.includes('Ember dönt, nem automatikus törlés'));
 process.exit(fail?1:0);

@@ -17,7 +17,7 @@ import {
 import { useSEO, SEO_PAGES } from '../lib/seo';
 import { findOrCreateConversation, openConversationWithMessage, isRpcFallbackError } from '../lib/conversations';
 import { CV_ACCEPT, formatFileSize, removeCv, uploadCv, validateCvFile } from '../lib/messageAttachments';
-import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
+import { PIACPRO_FEELING_LINE } from '../lib/motto';
 import Breadcrumb from '../components/navigation/Breadcrumb';
 import FlowInfoBar from '../components/navigation/FlowInfoBar';
 import ReportModal from '../components/ReportModal';
@@ -1339,7 +1339,7 @@ export default function JobsPage() {
   const [seekerSettlementFilter, setSeekerSettlementFilter] = useState(() => initialParams.get('seekerSettlement') || '');
   const [seekerImmediateOnly, setSeekerImmediateOnly] = useState(() => initialParams.get('seekerImmediate') === '1');
   const [savingSeekerSearch, setSavingSeekerSearch] = useState(false);
-  const [showFilters, setShowFilters] = useState(false);
+  const [showFilters, setShowFilters] = useState(() => typeof window !== 'undefined' && window.innerWidth >= 1024);
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
   const [editingJob, setEditingJob] = useState<Job | null>(null);
   const [deletingJobId, setDeletingJobId] = useState<string | null>(null);
@@ -2971,24 +2971,28 @@ export default function JobsPage() {
         <ContactSeekerModal seekerAd={contactSeekerAd} onClose={() => setContactSeekerAd(null)} />
       )}
 
-      <WorldZonePageHeader
-        zoneId="jobs"
-        title="Állások"
-        subtitle="Valódi munkaadók és álláskeresők, reklám nélkül"
-        actions={
-          <button type="button"
-            onClick={() => { if (user) setView(mainTab === 'offers' ? 'create' : 'seeker-create'); else navigate('/login?next=/jobs'); }}
-            className="glass-pill-active text-white px-4 py-2.5 rounded-xl text-sm font-medium hover:scale-[1.02] transition-all flex items-center gap-2 whitespace-nowrap">
-            <PlusCircle className="w-4 h-4" />
-            {mainTab === 'offers' ? 'Álláshirdetés feladása' : 'Munkát keresek – feladás'}
-          </button>
-        }
-        meta={[
-          { label: 'állásajánlat', value: jobsAllTotal ?? '…' },
-          { label: 'álláskereső hirdetés', value: seekersAllTotal ?? '…' },
-        ]}
-        showLiveCount={false}
-      />
+      {/* Hero tervkép szerint: meleg cím, kisebb éles kép jobbra */}
+      <section className="grid items-center gap-8 lg:grid-cols-[1.05fr_0.95fr]">
+        <div>
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#7a1f2b]">Állások</p>
+          <h1 className="mt-3 font-serif text-4xl font-semibold leading-tight text-[#211d1a] sm:text-5xl">Munka, ami közel van hozzád</h1>
+          <p className="mt-4 max-w-xl text-[17px] leading-relaxed text-[#4a4239]">Valódi munkaadók és álláskeresők, reklám nélkül. Keresd meg a hozzád illő munkát a környékeden, vagy hirdess meg egy betöltendő helyet.</p>
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            <button type="button"
+              onClick={() => { if (user) setView(mainTab === 'offers' ? 'create' : 'seeker-create'); else navigate('/login?next=/jobs'); }}
+              className="glass-pill-active flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-full px-5 py-3 text-sm font-bold text-white transition-all hover:scale-[1.02]">
+              <PlusCircle className="h-4 w-4" />
+              {mainTab === 'offers' ? 'Álláshirdetés feladása' : 'Munkát keresek – feladás'}
+            </button>
+            <p className="text-sm text-[#6b5f52]"><strong className="text-[#211d1a]">{jobsAllTotal ?? '…'}</strong> állásajánlat · <strong className="text-[#211d1a]">{seekersAllTotal ?? '…'}</strong> álláskereső hirdetés</p>
+          </div>
+        </div>
+        <div className="relative mx-auto w-full max-w-[640px] lg:ml-auto lg:mr-0">
+          <div className="aspect-[16/11] overflow-hidden rounded-[22px] shadow-[0_30px_70px_rgba(90,60,30,0.22)]">
+            <img src="/zones/jobs.webp" alt="Magyar munkahely, kollégák együtt dolgoznak" className="h-full w-full object-cover object-center" loading="eager" decoding="async" />
+          </div>
+        </div>
+      </section>
 
 
       {/* ── MAIN TABS ── */}
@@ -3001,7 +3005,7 @@ export default function JobsPage() {
               : 'text-zinc-400 hover:text-zinc-200'
           }`}>
           <Briefcase className="w-4 h-4" />
-          Munkát hirdetek
+          Munkát keresek
           <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${mainTab === 'offers' ? 'bg-[#7a1f2b]/20 text-[#7a1f2b]' : 'bg-zinc-700/60 text-zinc-500'}`}>
             {jobsAllTotal ?? '…'}
           </span>
@@ -3013,8 +3017,8 @@ export default function JobsPage() {
               ? 'bg-[#7a1f2b]/15 border border-[#7a1f2b]/25 text-[#7a1f2b]'
               : 'text-zinc-400 hover:text-zinc-200'
           }`}>
-          <UserSearch className="w-4 h-4" />
-          Munkát keresek
+          <Building2 className="w-4 h-4" />
+          Munkát hirdetek
           <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${mainTab === 'seekers' ? 'bg-[#7a1f2b]/20 text-[#7a1f2b]' : 'bg-zinc-700/60 text-zinc-500'}`}>
             {seekersAllTotal ?? '…'}
           </span>
@@ -3064,7 +3068,7 @@ export default function JobsPage() {
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
               <input type="text" value={search} onChange={(e) => setSearch(e.target.value)}
                 placeholder="Keresés: pozíció, cég…" aria-label="Keresés az állásajánlatok között"
-                className="w-full pl-10 pr-4 py-3 glass-input rounded-2xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none text-sm" />
+                className="w-full pl-11 pr-4 py-4 glass-input rounded-full text-[#211d1a] placeholder-[#8a7a68] focus:outline-none text-base" />
             </div>
             <button onClick={() => setShowFilters(!showFilters)}
               className={`flex items-center gap-2 px-4 py-3 rounded-2xl font-medium text-sm transition-all ${showFilters ? 'glass-pill-active text-white' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}>
@@ -3072,9 +3076,18 @@ export default function JobsPage() {
             </button>
           </div>
 
+          <div className="flex flex-wrap items-center gap-2" aria-label="Népszerű keresések">
+            <span className="text-xs font-semibold text-[#6b5f52]">Népszerű:</span>
+            {['Targoncavezető', 'Raktáros', 'Sofőr', 'Eladó', 'Takarító'].map((term) => (
+              <button key={term} type="button" onClick={() => setSearch(term)}
+                className="min-h-[36px] rounded-full border border-[#e3d5bd] bg-[#fffdf8] px-3.5 py-1.5 text-xs font-medium text-[#4a4239] transition-colors hover:border-[#7a1f2b]/40 hover:text-[#7a1f2b]">{term}</button>
+            ))}
+          </div>
+
+          <div className={`grid items-start gap-6 ${showFilters ? 'lg:grid-cols-[300px_minmax(0,1fr)]' : ''}`}>
           {/* Filters panel */}
           {showFilters && (
-            <div className="glass rounded-2xl p-5 space-y-4">
+            <aside className="glass rounded-2xl p-5 space-y-4 lg:sticky lg:top-24" aria-label="Állásszűrők">
               <div className="flex items-center justify-between">
                 <p className="text-sm font-semibold text-zinc-200">Szűrők</p>
                 <button onClick={() => { setCategory('Összes'); setTypeFilter(''); setRemoteOnly(false); setSalaryMinFilter(''); setShiftFilter(''); setAudienceFilter(''); setDistanceCenter(''); setDistanceKmFilter(''); }}
@@ -3108,7 +3121,7 @@ export default function JobsPage() {
                   ))}
                 </div>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 gap-3">
                 <div>
                   <label className="block text-xs text-zinc-500 mb-1.5">Minimum bér (Ft/hó)</label>
                   <input type="number" min="0" step="10000" inputMode="numeric" value={salaryMinFilter}
@@ -3157,9 +3170,9 @@ export default function JobsPage() {
                 </span>
                 <span className="text-sm text-zinc-300 flex items-center gap-1.5"><Wifi className="w-3.5 h-3.5 text-[#7a1f2b]" />Csak távmunkában végezhető állások</span>
               </button>
-            </div>
+            </aside>
           )}
-
+          <div className="min-w-0 space-y-6">
           {/* Category quick chips */}
           {!showFilters && (
             <div className="flex gap-2 overflow-x-auto pb-1 pr-10 no-scrollbar [mask-image:linear-gradient(to_right,black_92%,transparent)]" role="group" aria-label="Kategóriák — oldalra görgethető">
@@ -3226,7 +3239,7 @@ export default function JobsPage() {
               {!user && <p className="text-xs text-zinc-600">A feladáshoz bejelentkezés szükséges.</p>}
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 2xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
               {filteredJobs.map((job, idx) => {
                 const typeInfo = JOB_TYPES[job.type] ?? JOB_TYPES.teljes;
                 const salary = formatSalary(job.salary_min, job.salary_max, job.salary_currency);
@@ -3239,10 +3252,6 @@ export default function JobsPage() {
                     onClick={() => openJob(job)}
                     className={`h-full w-full cursor-pointer text-left glass rounded-2xl p-5 group hover:bg-white/[0.03] border transition-all ${isRecommended ? 'border-[#7a1f2b]/20 hover:border-[#7a1f2b]/30' : 'border-transparent hover:border-[#7a1f2b]/15'}`}
                   >
-                    <div className="mb-4">
-                      <JobCoverBanner coverUrl={job.cover_url} logoUrl={job.logo_url}
-                        company={job.company} category={job.category} title={job.title} />
-                    </div>
                     <div className="flex items-start gap-4">
                       <CompanyLogo src={job.logo_url} name={job.company} size="md" />
                       <div className="flex-1 min-w-0">
@@ -3295,7 +3304,8 @@ export default function JobsPage() {
                           </span>
                         </div>
                         <div className="mt-2"><JobStatsBadges job={job} /></div>
-                        <div className="mt-3" onClick={(e) => e.stopPropagation()}>
+                        <div className="mt-4 flex flex-wrap items-center gap-2" onClick={(e) => e.stopPropagation()}>
+                          <button type="button" onClick={() => openJob(job)} className="min-h-[44px] rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white transition-transform hover:scale-[1.02]">Jelentkezem</button>
                           <ShareButton label="Állás megosztása" target={{
                             path: `/jobs/${job.id}`,
                             title: `${job.title} – ${job.company}`,
@@ -3319,6 +3329,8 @@ export default function JobsPage() {
               </button>
             </div>
           )}
+          </div>
+          </div>
         </>
       )}
 
@@ -3384,7 +3396,7 @@ export default function JobsPage() {
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
               <input type="text" value={seekerSearch} onChange={(e) => setSeekerSearch(e.target.value)}
                 placeholder="Keresés: pozíció, leírás…" aria-label="Keresés az álláskeresők között"
-                className="w-full pl-10 pr-4 py-3 glass-input rounded-2xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none text-sm" />
+                className="w-full pl-11 pr-4 py-4 glass-input rounded-full text-[#211d1a] placeholder-[#8a7a68] focus:outline-none text-base" />
             </div>
             <button type="button" aria-pressed={seekerRemoteOnly} aria-label="Csak távmunkát vállaló álláskeresők" onClick={() => setSeekerRemoteOnly(!seekerRemoteOnly)}
               className="flex items-center gap-2 px-4 glass-pill rounded-2xl cursor-pointer select-none">
@@ -3600,8 +3612,9 @@ export default function JobsPage() {
               </button>
             </div>
           )}
-        </>
+                </>
       )}
+      <p className="pt-2 text-center text-xs leading-relaxed text-[#6b5f52]">{PIACPRO_FEELING_LINE}</p>
     </div>
   );
 }
