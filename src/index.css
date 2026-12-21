@@ -4541,7 +4541,12 @@ html{scroll-padding-top:calc(var(--piac-sticky-header-h,6rem) + .75rem)}
 }
 .piac-modal-overlay > * {
   margin: auto;
-  max-width: calc(100vw - 1rem);
+  /* Szélességet a panel saját max-w-* osztálya adja (középen, kompakt).
+     Itt max-width nem lehet: azonos specifitással, későbbi szabályként
+     felülírná a max-w-lg-t, és PC-n teljes szélességre nyújtaná a
+     modált (pl. termelői Új termék óriás képfeltöltővel). Mobilon a
+     w-full + overlay padding tartja képernyőn belül. */
+  min-width: 0;
   max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 1rem);
   overflow-y: auto;
   overscroll-behavior: contain;

@@ -41,4 +41,12 @@ for (const f of ['src/pages/ProducerProfilePage.tsx','src/pages/BusinessProfileP
 }
 const producer = readFileSync('src/pages/ProducerProfilePage.tsx', 'utf8');
 check('producer close sticky', producer.includes('piac-modal-header'));
+// Regresszió (2026-12-21, Vörös képernyőképe): overlay > * max-width
+// felülírta a panel max-w-lg-jét, Új termék PC-n teljes szélességre
+// nyúlt óriás képfeltöltővel. Panel saját max-w-je kell érvényesüljön.
+const overlayChild = css.match(/\.piac-modal-overlay > \*\s*\{([^}]*)\}/)?.[1] ?? '';
+check('overlay child does not override panel max-w', !/max-width\s*:/.test(overlayChild));
+check('overlay child min-width 0 (mobile no overflow)', /min-width:\s*0/.test(overlayChild));
+check('producer product modal compact centered max-w-lg', /aria-label=\{product \? 'Termék szerkesztése' : 'Új termék'\}/.test(producer) && producer.includes('relative m-auto w-full max-w-lg glass rounded-3xl p-6 space-y-4'));
+check('producer product image grid compact 3 cols', producer.includes('grid grid-cols-3 gap-2'));
 console.log(`test-modal-scroll: ${pass} PASS`);
