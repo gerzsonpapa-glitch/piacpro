@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const page = readFileSync('src/pages/ProducerProfilePage.tsx', 'utf8');
+const tree = readFileSync('src/lib/categoryTree.ts', 'utf8');
+const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
+let n = 0; const ok = (c, l) => { assert.ok(c, l); n++; console.log(`PASS ${l}`); };
+ok(page.includes('icon: CAT_ICONS[key] ?? Tag'), 'kategória ikon fallback, szerkesztés nem omlik');
+ok((tree.match(/key: '/g) || []).length >= 16, 'termelői kategóriák megvannak');
+ok(pkg.scripts.test.includes('test-producer-edit-icon.mjs'), 'teszt bekötve');
+console.log(`producer-edit-icon: ${n} PASS, 0 FAIL`);

@@ -290,7 +290,7 @@ const CAT_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   vegetable: Sprout, fruit: Apple, honey: Sun, egg: Egg,
   meat: Beef, dairy: MilkOff, bio: FlaskConical, homemade: UtensilsCrossed,
 };
-const CATEGORIES = Object.entries(CAT_LABELS).map(([key, label]) => ({ key, label, icon: CAT_ICONS[key] }));
+const CATEGORIES = Object.entries(CAT_LABELS).map(([key, label]) => ({ key, label, icon: CAT_ICONS[key] ?? Tag }));
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string;
 
