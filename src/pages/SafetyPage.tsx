@@ -2,6 +2,7 @@ import { Shield, Banknote, Link2, KeyRound, MapPin, Flag, Image, FileText, Messa
 import { Link } from '../lib/router';
 import { SEO_PAGES, useSEO } from '../lib/seo';
 import Breadcrumb from '../components/navigation/Breadcrumb';
+import { PIACPRO_FEELING_LINE } from '../lib/motto';
 
 const TIPS = [
   { icon: Banknote, title: 'Ne utalj előre ismeretlennek', text: 'Ha valaki előreutalást, foglalót, regisztrációs díjat, kriptót vagy ajándékkártyát kér, állj meg. Ez csalás jele lehet.' },
@@ -24,6 +25,7 @@ export default function SafetyPage() {
         </div>
         <h1 className="text-2xl md:text-3xl font-black" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>Biztonsági tippek csalás ellen</h1>
         <p className="text-sm text-zinc-400 leading-relaxed max-w-lg mx-auto">A PiacPrón nincs online fizetés és pénzt nem kezelünk. A legbiztonságosabb a személyes átvétel és a beszélgetés az oldalon belül.</p>
+        <p className="text-xs text-zinc-400 leading-relaxed max-w-lg mx-auto">{PIACPRO_FEELING_LINE}</p>
       </div>
       <section className="grid grid-cols-1 sm:grid-cols-2 gap-3" aria-label="Biztonsági tippek">
         {TIPS.map(({ icon: Icon, title, text }) => (

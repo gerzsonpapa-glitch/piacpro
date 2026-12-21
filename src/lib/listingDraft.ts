@@ -19,6 +19,8 @@ export interface ListingDraft {
   aiShortText: string;
 }
 
+export const MAX_LISTING_IMAGES = 5;
+
 const keyFor = (userId: string) => `piacpro-listing-draft:${userId}`;
 const MAX_AGE_MS = 30 * 86400000;
 
@@ -55,7 +57,7 @@ export function clearLocalDraft(userId: string): void {
 /** Szerverpiszkozat hasznos terhe: elérhetőség nélkül. */
 export function draftPayload(draft: ListingDraft): Record<string, unknown> {
   const { savedAt: _savedAt, ...rest } = draft;
-  return { ...rest, imageUrls: draft.imageUrls.slice(0, 8) };
+  return { ...rest, imageUrls: draft.imageUrls.slice(0, MAX_LISTING_IMAGES) };
 }
 
 export function draftFromPayload(payload: unknown, updatedAt: string): ListingDraft | null {
@@ -71,7 +73,7 @@ export function draftFromPayload(payload: unknown, updatedAt: string): ListingDr
     condition: typeof p.condition === 'string' ? p.condition : 'used',
     locationCounty: typeof p.locationCounty === 'string' ? p.locationCounty : '',
     locationCity: typeof p.locationCity === 'string' ? p.locationCity : '',
-    imageUrls: Array.isArray(p.imageUrls) ? p.imageUrls.filter((u): u is string => typeof u === 'string').slice(0, 8) : [],
+    imageUrls: Array.isArray(p.imageUrls) ? p.imageUrls.filter((u): u is string => typeof u === 'string').slice(0, MAX_LISTING_IMAGES) : [],
     videoUrl: typeof p.videoUrl === 'string' ? p.videoUrl : '',
     negotiable: p.negotiable === true,
     selectedDelivery: Array.isArray(p.selectedDelivery) ? p.selectedDelivery.filter((u): u is string => typeof u === 'string') : ['personal'],

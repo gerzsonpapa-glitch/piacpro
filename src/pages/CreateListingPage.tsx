@@ -9,11 +9,11 @@ import { useNotification } from '../contexts/NotificationContext';
 import type { Category } from '../lib/types';
 import { HUNGARIAN_COUNTIES } from '../lib/utils';
 import {
-  Upload, X, MapPin, Tag, FileText, ImagePlus, Phone, Mail,
+  Upload, X, MapPin, Phone, Mail,
   Truck, Package, Handshake, Video, Play, Shield,
-  Image as Gift, Sparkles, Lock, ChevronLeft, ChevronRight, Star
+  Image as Gift, Sparkles, Lock, ChevronLeft, ChevronRight, Star,
+  Check, Plus, Eye, ArrowRight, Bookmark, ShieldCheck, Users
 } from 'lucide-react';
-import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
 import { markChecklistItem } from '../lib/userOnboarding';
 import { SETTLEMENTS, findSettlement } from '../lib/settlements';
 import { COMMUNITY_TYPES, communityTypeMeta, isCommunityType, validateCommunityListing, validateEventFields } from '../lib/community';
@@ -29,7 +29,7 @@ import { aiQuotaForProfile, aiQuotaTableText } from '../lib/aiQuota';
 import { nextRankHint } from '../lib/rank';
 import {
   clearLocalDraft, draftFromPayload, draftHasContent, draftPayload,
-  loadLocalDraft, saveLocalDraft, type ListingDraft,
+  loadLocalDraft, saveLocalDraft, MAX_LISTING_IMAGES, type ListingDraft,
 } from '../lib/listingDraft';
 import { formatHuf, priceBand, priceTip, titleTips } from '../lib/listingHints';
 
@@ -264,7 +264,7 @@ export default function CreateListingPage() {
   async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const files = e.target.files;
     if (!files || !user) return;
-    const { accepted, errors } = validateImageFiles(Array.from(files), { maxCount: 8, existingCount: imageUrls.length });
+    const { accepted, errors } = validateImageFiles(Array.from(files), { maxCount: MAX_LISTING_IMAGES, existingCount: imageUrls.length });
     const uploadErrors = [...errors];
     setUploading(true);
     const newUrls: string[] = [];
@@ -296,7 +296,7 @@ export default function CreateListingPage() {
         uploadErrors.push(`„${file.name}” feltöltése hálózati hiba miatt nem sikerült.`);
       }
     }
-    setImageUrls((prev) => [...prev, ...newUrls].slice(0, 8));
+    setImageUrls((prev) => [...prev, ...newUrls].slice(0, MAX_LISTING_IMAGES));
     setUploading(false);
     e.target.value = '';
     if (uploadErrors.length) showToast('error', 'Nem minden kép töltődött fel', uploadErrors.join(' '));
@@ -531,7 +531,7 @@ export default function CreateListingPage() {
         lng: settlement?.lng ?? null,
         phone,
         contactEmail,
-        images: imageUrls,
+        images: imageUrls.slice(0, MAX_LISTING_IMAGES),
         videoUrl,
         negotiable: listingType === 'regular' ? negotiable : false,
         deliveryOptions: fields.showDelivery ? selectedDelivery : ['personal'],
@@ -575,21 +575,96 @@ export default function CreateListingPage() {
     setLoading(false);
   }
 
+
+  // „Piszkozat mentése” gomb: azonnali mentés (az automatikus mentés mellett).
+  function saveDraftNow() {
+    if (!user) return;
+    if (draftOffer) {
+      showToast('error', 'Előbb dönts a félbehagyott hirdetésről', 'Folytasd vagy dobd el a fent felajánlott piszkozatot, utána tudsz újat menteni.');
+      return;
+    }
+    const draft: ListingDraft = {
+      savedAt: new Date().toISOString(), listingType, title, description, price,
+      categoryId, condition, locationCounty, locationCity, imageUrls, videoUrl,
+      negotiable, selectedDelivery, aiShortText,
+    };
+    if (!draftHasContent(draft)) {
+      showToast('error', 'Még nincs mit menteni', 'Adj meg legalább egy képet, címet vagy leírást, utána mentheted piszkozatként.');
+      return;
+    }
+    saveLocalDraft(user.id, draft);
+    setDraftSavedAt(draft.savedAt);
+    setDraftReady(true);
+    void supabase.from('listing_drafts')
+      .upsert({ user_id: user.id, payload: draftPayload(draft), updated_at: draft.savedAt })
+      .then(() => undefined, () => undefined);
+    showToast('success', 'Piszkozat mentve', 'Később folytathatod, ahol abbahagytad. Az elérhetőséget biztonságból nem mentettük.');
+  }
+
+  const selectedCategory = categories.find((c) => c.id === categoryId);
+  const parentCategory = selectedCategory?.parent_id
+    ? categories.find((c) => c.id === selectedCategory.parent_id) : undefined;
+  const conditionLabel = conditions.find((c) => c.value === condition)?.label ?? '';
+  const stepStates = [
+    { n: 1, label: 'Kép', done: imageUrls.length > 0 },
+    { n: 2, label: 'Mi ez?', done: title.trim().length > 0 },
+    { n: 3, label: 'Ár és hely', done: (listingType !== 'regular' || Number(price) > 0) && locationCity.trim().length > 0 },
+  ];
+  const currentStep = stepStates.find((s) => !s.done)?.n ?? 3;
+  const stepsIndicator = (
+    <ol className="flex items-start" aria-label="Hirdetésfeladás lépései: 1. Kép, 2. Mi ez?, 3. Ár és hely">
+      {stepStates.map((step, i) => (
+        <li key={step.n} className={`flex items-start ${i < stepStates.length - 1 ? 'flex-1' : ''}`}>
+          <div className="flex flex-col items-center gap-1.5 text-center">
+            <span
+              aria-current={step.n === currentStep && !step.done ? 'step' : undefined}
+              className={`flex h-11 w-11 items-center justify-center rounded-full border text-base font-bold ${
+                step.done || step.n === currentStep
+                  ? 'border-[#7a1f2b] bg-[#7a1f2b] text-white'
+                  : 'border-[#d8c9ae] bg-[#fffdf8] text-[#211d1a]'
+              }`}
+            >
+              {step.done ? <Check className="h-5 w-5" /> : step.n}
+            </span>
+            <span className={`whitespace-nowrap text-sm ${step.done || step.n === currentStep ? 'font-semibold text-[#7a1f2b]' : 'text-[#5c554d]'}`}>
+              {step.label}
+            </span>
+          </div>
+          {i < stepStates.length - 1 && (
+            <span aria-hidden="true" className={`mx-2 mt-[22px] h-px flex-1 ${step.done ? 'bg-[#7a1f2b]' : 'bg-[#d8c9ae]'}`} />
+          )}
+        </li>
+      ))}
+    </ol>
+  );
+
   if (authLoading || !user) return <div role="status" className="py-20 text-center text-[#6b5f52]">{authLoading ? 'Betöltés…' : 'Bejelentkezés szükséges.'}</div>;
   return (
-    <div className="max-w-2xl mx-auto space-y-5">
-      <WorldZonePageHeader zoneId="marketplace" title="Új hirdetés" subtitle="Add fel a hirdetésedet a PiacPróra" showLiveCount={false} compact />
+    <div className="mx-auto max-w-6xl space-y-5 px-1">
+      {/* Fejléc a tervkép szerint: morzsamenü, nagy cím, alcím */}
+      <header>
+        <nav aria-label="Morzsamenü" className="text-sm text-[#6b5f52]">
+          <button type="button" onClick={() => navigate('/')} className="hover:text-[#7a1f2b] hover:underline">Főoldal</button>
+          <span aria-hidden="true" className="mx-2 text-[#b8a888]">/</span>
+          <span className="font-medium text-[#211d1a]">Hirdetés feladása</span>
+        </nav>
+        <h1 className="mt-3 text-4xl font-bold leading-tight text-[#211d1a] sm:text-5xl" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>
+          Hirdetés feladása
+        </h1>
+        <p className="mt-2 text-base text-[#5c554d]">Adj meg néhány adatot, a többit mi segítünk rendbe tenni.</p>
+        <div className="mt-5 max-w-md lg:hidden">{stepsIndicator}</div>
+      </header>
 
       {draftOffer && (
-        <div className="rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3" style={{ background: '#f7f1e7', border: '1px solid #e3d5bd' }}>
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4" style={{ background: '#f7f1e7', border: '1px solid #e3d5bd' }}>
           <p className="text-sm text-[#211d1a]">
             <strong>Félbehagytál egy hirdetést</strong>
             {draftOffer.title ? <>: „{draftOffer.title}”</> : null}
             <span className="block text-xs text-[#6b5f52]">Automatikusan mentettük {new Date(draftOffer.savedAt).toLocaleString('hu-HU')} időpontban. Folytatod?</span>
           </p>
           <div className="flex gap-2">
-            <button type="button" onClick={() => applyDraft(draftOffer)} className="min-h-[44px] px-4 rounded-xl bg-[#7a1f2b] text-white text-sm font-semibold">Folytatom</button>
-            <button type="button" onClick={() => void discardDraft()} className="min-h-[44px] px-4 rounded-xl glass-pill text-sm font-semibold">Eldobom</button>
+            <button type="button" onClick={() => applyDraft(draftOffer)} className="min-h-[44px] rounded-xl bg-[#7a1f2b] px-4 text-sm font-semibold text-white">Folytatom</button>
+            <button type="button" onClick={() => void discardDraft()} className="min-h-[44px] rounded-xl border border-[#d8c9ae] bg-[#fffdf8] px-4 text-sm font-semibold text-[#211d1a]">Eldobom</button>
           </div>
         </div>
       )}
@@ -597,568 +672,695 @@ export default function CreateListingPage() {
         <p className="text-xs text-[#6b5f52]" role="status">Piszkozat automatikusan mentve {new Date(draftSavedAt).toLocaleTimeString('hu-HU')}. Közzététel után törlődik.</p>
       )}
 
-      {/* Mode toggle: AI kitöltés csak eladó termékhirdetéshez */}
-      {listingType === 'regular' && (<div className="glass rounded-2xl p-1.5 flex gap-1.5 mb-6">
-        <button
-          type="button"
-          onClick={() => setMode('manual')}
-          className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-semibold transition-all duration-200 ${
-            mode === 'manual' ? 'bg-[#7a1f2b] text-white shadow-sm' : 'text-[#6b5f52] hover:text-[#211d1a]'
-          }`}
-        >
-          Saját szöveg
-        </button>
-        <button
-          type="button"
-          onClick={() => setMode('ai')}
-          className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-semibold transition-all duration-200 ${
-            mode === 'ai'
-              ? aiEligible
-                ? 'bg-[#7a1f2b] border border-[#7a1f2b] text-white shadow-sm'
-                : 'bg-amber-500/10 border border-[#e3d5bd] text-[#7a1f2b] shadow-sm'
-              : 'text-zinc-500 hover:text-zinc-300'
-          }`}
-        >
-          <Sparkles className="w-4 h-4" />
-          AI-generálás
-          {!aiEligible && <Lock className="w-3.5 h-3.5 opacity-70" />}
-        </button>
-      </div>)}
-
-      {/* AI locked panel */}
-      {listingType === 'regular' && mode === 'ai' && !aiQuota.eligible && aiTrialAvailable === false && (
-        <div className="glass rounded-2xl p-6 mb-6 text-center space-y-4">
-          <div className="w-12 h-12 bg-amber-500/10 border border-[#e3d5bd] rounded-2xl flex items-center justify-center mx-auto">
-            <Lock className="w-6 h-6 text-[#7a1f2b]" />
-          </div>
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+        {/* Bal széles oszlop: űrlap */}
+        <form onSubmit={handleSubmit} className="min-w-0 space-y-5">
+          {/* Hirdetéstípus: a tervképen nincs rajta, de meglévő funkció — kompakt sorban marad */}
           <div>
-            <p className="text-zinc-100 font-semibold text-sm">Az ingyen AI próbádat már felhasználtad</p>
-            <p className="text-zinc-500 text-xs mt-1">
-              Jelenlegi rangod: <strong>{aiQuota.rank.title}</strong>. Újoncként egy ingyen AI próba jár az első
-              hirdetésre, utána Aktív PiacPro tag rangtól (5 sikeres eladás és 5 értékelés) heti 1 alkalom.
-            </p>
-          </div>
-          <div className="px-4 py-3 bg-[#f7f1e7] border border-[#e3d5bd] rounded-xl text-sm" style={{ color: '#5c554d' }}>
-            {nextRankHint(profile) ?? 'Gyűjts sikeres eladásokat és értékeléseket a következő ranghoz.'}
-          </div>
-          <p className="text-zinc-600 text-xs">{aiQuotaTableText()}</p>
-        </div>
-      )}
-
-
-      {/* AI-generálás: egy kép + rövid leírás, a többit kitölti */}
-      {listingType === 'regular' && mode === 'ai' && (aiQuota.eligible || aiTrialAvailable !== false) && (
-        <div className="rounded-3xl p-6 mb-6 space-y-4" style={{ background: '#fffaf0', border: '1px solid #e3d5bd' }}>
-          <div>
-            <p className="font-semibold text-base" style={{ color: '#211d1a', fontFamily: "Georgia, 'Times New Roman', serif" }}>
-              AI-generálás — elég egy kép és pár szó
-            </p>
-            <p className="text-sm mt-1" style={{ color: '#5c554d' }}>
-              1. Tölts fel lent legalább egy képet a termékről. 2. Írj ide röviden róla pár szót.
-              3. Nyomd meg a gombot — a címet, leírást, kategóriát és javasolt árat kitöltöm helyetted.
-              Utána átnézheted és javíthatod, semmi nem megy ki magától.
-            </p>
-            <p className="text-xs mt-1" style={{ color: '#5c554d' }}>
-              A gomb megnyomásával a feltöltött képet és a rövid leírást az OpenAI AI-szolgáltatásának küldjük el javaslatkészítésre (részletek az Adatvédelem oldalon). Ha ezt nem szeretnéd, töltsd ki kézzel a mezőket lent.
-            </p>
-            <p className="text-sm px-4 py-3 rounded-xl" style={{ background: '#f7f1e7', border: '1px solid #e3d5bd', color: '#5c554d' }}>
-              {aiQuota.unlimited
-                ? <>Rangod: <strong>{aiQuota.rank.title}</strong> · AI kereted: <strong>korlátlan</strong> (admin/tulajdonos).</>
-                : !aiQuota.eligible
-                  ? <>Rangod: <strong>{aiQuota.rank.title}</strong> · <strong>Egy ingyen AI próbád van</strong> az első hirdetésedre. Utána rangkeret jár: Aktív PiacPro tagtól heti 1.</>
-                  : <>Rangod: <strong>{aiQuota.rank.title}</strong> · Heti AI kereted: <strong>{aiQuota.quota}</strong>
-                    {aiUsedWeek != null && <> · Felhasználva az elmúlt 7 napban: <strong>{aiUsedWeek}</strong> · Maradék: <strong>{Math.max(0, (aiQuota.quota ?? 0) - aiUsedWeek)}</strong></>}
-                  </>}
-              <span className="block text-xs mt-1">{aiQuotaTableText()}</span>
-            </p>
-          </div>
-          <textarea
-            value={aiShortText}
-            onChange={(e) => setAiShortText(e.target.value)}
-            rows={2}
-            maxLength={300}
-            placeholder="pl. használt iPhone 13, 128 GB, karcmentes, dobozzal és töltővel"
-            className="w-full px-4 py-3 rounded-xl text-sm focus:outline-none resize-none"
-            style={{ background: '#ffffff', border: '1px solid #e3d5bd', color: '#211d1a' }}
-          />
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={handleAiGenerate}
-              disabled={aiLoading || uploading}
-              className="px-5 py-3 rounded-xl font-semibold text-sm disabled:opacity-50"
-              style={{ background: '#7a1f2b', color: '#fffaf0' }}
-            >
-              {aiLoading ? 'Generálás folyamatban…' : 'Töltsd ki automatikusan'}
-            </button>
-            <span className="text-xs" style={{ color: '#5c554d' }}>
-              {imageUrls.length > 0 ? `${imageUrls.length} kép feltöltve — jó, ezt is megnézem.` : 'Még nincs kép feltöltve (lent tudsz feltölteni).'}
-            </span>
-          </div>
-          {aiError && (
-            <p className="text-sm px-4 py-3 rounded-xl" style={{ background: '#fbeaea', color: '#7a1f2b', border: '1px solid #e5b8be' }}>{aiError}</p>
-          )}
-          {aiDone && !aiError && (
-            <p className="text-sm px-4 py-3 rounded-xl" style={{ background: '#eef6ee', color: '#245c2e', border: '1px solid #bcd8bc' }}>
-              Kész — kitöltöttem a hirdetést lent. Nézd át, javítsd, ha kell, és utána tedd közzé.
-            </p>
-          )}
-        </div>
-      )}
-
-      <form onSubmit={handleSubmit} className="space-y-6 glass rounded-3xl p-6">
-        {/* Listing type: regular + community */}
-        <div>
-          <span className="block text-sm font-medium text-zinc-300 mb-2">Mit adsz fel?</span>
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Hirdetéstípus">
-            <button
-              type="button"
-              aria-pressed={listingType === 'regular'}
-              onClick={() => setListingType('regular')}
-              className={`rounded-full px-4 py-2 text-sm font-semibold transition-all ${listingType === 'regular' ? 'bg-[#7a1f2b] text-white' : 'glass-pill text-zinc-400'}`}
-            >
-              Eladó hirdetés
-            </button>
-            {COMMUNITY_TYPES.map((meta) => (
+            <span className="mb-2 block text-sm font-semibold text-[#211d1a]">Mit adsz fel?</span>
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Hirdetéstípus">
               <button
-                key={meta.type}
                 type="button"
-                aria-pressed={listingType === meta.type}
-                onClick={() => setListingType(meta.type)}
-                className={`rounded-full px-4 py-2 text-sm font-semibold transition-all ${listingType === meta.type ? 'bg-[#7a1f2b] text-white' : 'glass-pill text-zinc-400'}`}
+                aria-pressed={listingType === 'regular'}
+                onClick={() => setListingType('regular')}
+                className={`min-h-[40px] rounded-full px-4 py-2 text-sm font-semibold transition-all ${listingType === 'regular' ? 'bg-[#7a1f2b] text-white' : 'border border-[#d8c9ae] bg-[#fffdf8] text-[#5c554d]'}`}
               >
-                {meta.label}
+                Eladó hirdetés
               </button>
-            ))}
-          </div>
-          {communityMeta && (
-            <p className="mt-2 text-sm text-zinc-500">{communityMeta.description} {communityMeta.priceHint}</p>
-          )}
-        </div>
-        {/* Image Upload */}
-        <div>
-          <label className="block text-sm font-medium text-zinc-300 mb-2">
-            <ImagePlus className="w-4 h-4 inline mr-1" />
-            Képek (max 8){listingRequirements(listingType).photoRequired ? ' — legalább egy fotó kötelező' : ' — opcionális'}
-          </label>
-          <div className="grid grid-cols-4 gap-3">
-            {imageUrls.map((url, i) => (
-              <div key={`${url}-${i}`} draggable
-                onDragStart={() => { dragImageRef.current = i; }}
-                onDragOver={(e) => e.preventDefault()}
-                onDrop={() => { if (dragImageRef.current != null) moveImage(dragImageRef.current, i); dragImageRef.current = null; }}
-                className="relative aspect-square rounded-2xl overflow-hidden glass-bubble">
-                <img src={url} alt={`${i + 1}. kép${i === 0 ? ' (borítókép)' : ''}`} className="w-full h-full object-cover" />
-                <button type="button" aria-label={`${i + 1}. kép törlése`} onClick={() => removeImage(i)}
-                  className="absolute top-1 right-1 w-8 h-8 bg-red-500/80 rounded-full flex items-center justify-center hover:bg-red-500 transition-colors"
+              {COMMUNITY_TYPES.map((meta) => (
+                <button
+                  key={meta.type}
+                  type="button"
+                  aria-pressed={listingType === meta.type}
+                  onClick={() => setListingType(meta.type)}
+                  className={`min-h-[40px] rounded-full px-4 py-2 text-sm font-semibold transition-all ${listingType === meta.type ? 'bg-[#7a1f2b] text-white' : 'border border-[#d8c9ae] bg-[#fffdf8] text-[#5c554d]'}`}
                 >
-                  <X className="w-3.5 h-3.5 text-white" />
+                  {meta.label}
                 </button>
-                {i === 0 ? (
-                  <span className="absolute top-1 left-1 text-[10px] glass-pill-active text-white px-1.5 py-0.5 rounded-lg font-medium">
-                    Borítókép
-                  </span>
-                ) : (
-                  <button type="button" aria-label={`${i + 1}. kép legyen a borítókép`} onClick={() => moveImage(i, 0)}
-                    className="absolute top-1 left-1 min-h-[32px] px-1.5 rounded-lg bg-black/55 text-white text-[10px] font-medium flex items-center gap-0.5">
-                    <Star className="w-3 h-3" />Borító
-                  </button>
-                )}
-                <div className="absolute bottom-1 inset-x-1 flex justify-between">
-                  <button type="button" aria-label={`${i + 1}. kép balra mozgatása`} disabled={i === 0} onClick={() => moveImage(i, i - 1)}
-                    className="w-9 h-9 rounded-full bg-black/55 text-white flex items-center justify-center disabled:opacity-30">
-                    <ChevronLeft className="w-4 h-4" />
-                  </button>
-                  <button type="button" aria-label={`${i + 1}. kép jobbra mozgatása`} disabled={i === imageUrls.length - 1} onClick={() => moveImage(i, i + 1)}
-                    className="w-9 h-9 rounded-full bg-black/55 text-white flex items-center justify-center disabled:opacity-30">
-                    <ChevronRight className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            ))}
-            {imageUrls.length < 8 && (
-              <label className="aspect-square rounded-2xl glass-subtle border-2 border-dashed border-white/10 hover:border-[#7a1f2b]/40 flex flex-col items-center justify-center cursor-pointer transition-all">
-                <Upload className="w-6 h-6 text-zinc-500 mb-1" />
-                <span className="text-xs text-zinc-500">{uploading ? 'Feltöltés…' : 'Feltöltés'}</span>
-                <input type="file" accept={IMAGE_ACCEPT} multiple onChange={handleImageUpload} className="hidden" disabled={uploading} />
-              </label>
+              ))}
+            </div>
+            {communityMeta && (
+              <p className="mt-2 text-sm text-[#6b5f52]">{communityMeta.description} {communityMeta.priceHint}</p>
             )}
           </div>
-          {imageUrls.length > 1 && <p className="text-xs text-zinc-500 mt-2">Az első kép a borítókép. Nyilakkal vagy húzással rendezheted, csillaggal borítót választhatsz. A sorrend közzétételkor így mentődik.</p>}
-        </div>
 
-        {/* Video Upload */}
-        <div>
-          <label className="block text-sm font-medium text-zinc-300 mb-2">
-            <Video className="w-4 h-4 inline mr-1" />
-            Videó (opcionális, max 100 MB)
-          </label>
-          {videoUrl ? (
-            <div className="relative rounded-2xl overflow-hidden glass-bubble">
-              <video src={videoUrl} controls className="w-full rounded-2xl max-h-52 object-cover" />
-              <button aria-label="Videó eltávolítása"
-                type="button"
-                onClick={() => setVideoUrl('')}
-                className="absolute top-2 right-2 w-7 h-7 bg-red-500/80 rounded-full flex items-center justify-center hover:bg-red-500 transition-colors"
-              >
-                <X className="w-3.5 h-3.5 text-white" />
-              </button>
-              <span className="absolute bottom-2 left-2 text-[10px] glass-pill-active text-white px-1.5 py-0.5 rounded-lg font-medium flex items-center gap-1">
-                <Play className="w-2.5 h-2.5" />Videó feltöltve
-              </span>
-            </div>
-          ) : (
-            <label className={`flex flex-col items-center justify-center gap-2 py-8 rounded-2xl glass-subtle border-2 border-dashed border-white/10 hover:border-[#7a1f2b]/40 cursor-pointer transition-all ${uploadingVideo ? 'opacity-60 pointer-events-none' : ''}`}>
-              <div className="w-12 h-12 glass-bubble rounded-2xl flex items-center justify-center">
-                <Video className="w-6 h-6 text-zinc-400" />
-              </div>
-              <div className="text-center">
-                <p className="text-sm text-zinc-300 font-medium">{uploadingVideo ? 'Feltöltés…' : 'Videó hozzáadása'}</p>
-                <p className="text-xs text-zinc-600 mt-0.5">MP4, MOV, AVI, WebM — max 100 MB</p>
-              </div>
-              <input type="file" accept={VIDEO_ACCEPT} onChange={handleVideoUpload} className="hidden" disabled={uploadingVideo} />
-            </label>
-          )}
-        </div>
-
-        {/* Title */}
-        <div>
-          <label htmlFor="create-title" className="block text-sm font-medium text-zinc-300 mb-1.5">
-            <Tag className="w-4 h-4 inline mr-1" />
-            {communityMeta ? 'Cím' : 'Termék neve'}
-          </label>
-          <input
-            id="create-title"
-            type="text"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            required
-            maxLength={100}
-            className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none transition-all"
-            placeholder={communityMeta?.titlePlaceholder ?? 'pl. iPhone 15 Pro Max 256GB'}
-          />
-          <ul className="mt-1.5 space-y-0.5">
-            {titleTips(title).map((tip) => <li key={tip} className="text-xs text-[#6b5f52]">{tip}</li>)}
-          </ul>
-        </div>
-
-        {/* Description */}
-        <div>
-          <label htmlFor="create-desc" className="block text-sm font-medium text-zinc-300 mb-1.5">
-            <FileText className="w-4 h-4 inline mr-1" />
-            Leírás
-          </label>
-          <textarea
-            id="create-desc"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            rows={4}
-            className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none resize-none transition-all"
-            placeholder={communityMeta?.descriptionPlaceholder ?? 'Írd le a termék állapotát, tartozékait…'}
-          />
-        </div>
-
-        {listingType === 'event' && (
-          <div className="rounded-2xl p-4 space-y-3" style={{ background: '#f7f1e7', border: '1px solid #e3d5bd' }}>
-            <p className="font-semibold text-sm text-[#211d1a]">Esemény időpontja és helye</p>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <label htmlFor="event-starts" className="block text-sm font-medium text-zinc-300 mb-1.5">Kezdés (kötelező)</label>
-                <input id="event-starts" type="datetime-local" required value={eventStartsAt}
-                  onChange={(e) => setEventStartsAt(e.target.value)}
-                  className="min-h-[44px] w-full px-4 py-3 glass-input rounded-xl text-zinc-100 focus:outline-none" />
-              </div>
-              <div>
-                <label htmlFor="event-ends" className="block text-sm font-medium text-zinc-300 mb-1.5">Vége (opcionális)</label>
-                <input id="event-ends" type="datetime-local" value={eventEndsAt}
-                  onChange={(e) => setEventEndsAt(e.target.value)}
-                  className="min-h-[44px] w-full px-4 py-3 glass-input rounded-xl text-zinc-100 focus:outline-none" />
-              </div>
-            </div>
-            <div>
-              <label htmlFor="event-place" className="block text-sm font-medium text-zinc-300 mb-1.5">Pontos helyszín neve</label>
-              <input id="event-place" type="text" maxLength={160} value={eventPlace}
-                onChange={(e) => setEventPlace(e.target.value)}
-                placeholder="pl. Művelődési ház, Fő tér"
-                className="min-h-[44px] w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none" />
-              <p className="mt-1 text-xs text-[#6b5f52]">Nyilvános eseményhelyet adj meg, ne magánlakcímet.</p>
-            </div>
-          </div>
-        )}
-
-        {listingType === 'help' && (
-          <button type="button" aria-pressed={helpUrgencyRequested}
-            onClick={() => setHelpUrgencyRequested((v) => !v)}
-            className={`flex min-h-[44px] w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left transition-all ${helpUrgencyRequested ? 'bg-[#7a1f2b]/10 border-[#7a1f2b]/30' : 'glass-pill border-transparent'}`}>
-            <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${helpUrgencyRequested ? 'bg-[#7a1f2b] border-[#7a1f2b]' : 'border-zinc-600'}`}>
-              {helpUrgencyRequested && <span className="block h-2 w-2 rounded-full bg-white" />}
-            </span>
-            <span>
-              <span className="block text-sm font-semibold text-[#211d1a]">Sürgős segítség jelölést kérek</span>
-              <span className="mt-0.5 block text-xs text-[#6b5f52]">
-                Csak valóban sürgős esetben használd. Moderátor hagyja jóvá, felhasználónként hetente legfeljebb egy kérhető.
-              </span>
-            </span>
-          </button>
-        )}
-
-        {/* Price: ingyenesnél nincs ármező, máshol típus szerinti jelentés */}
-        {fields.showPrice && (<div>
-          <label className="block text-sm font-medium text-zinc-300 mb-1.5">
-            <span className="mr-1 inline-flex rounded bg-[#7a1f2b]/10 px-1.5 py-0.5 text-[11px] font-bold text-[#7a1f2b]">Ft</span>
-            {fields.priceLabel}{listingType === 'regular' ? ' (kötelező)' : ' (opcionális)'}
-          </label>
-          <input
-            type="number"
-            value={price}
-            onChange={(e) => setPrice(e.target.value)}
-            min="0"
-            className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none transition-all"
-            placeholder={listingType === 'free' ? 'Ingyenes — az ár automatikusan 0 Ft' : communityMeta ? communityMeta.priceHint : 'pl. 15000 — ingyenes átadáshoz válaszd az „Ingyen elvihető” típust'}
-            disabled={listingType === 'free'}
-          />
-          {listingType === 'regular' && (price === '' || price === '0') && (
-            <div className="mt-2 flex items-start gap-2.5 px-3.5 py-3 bg-[#7a1f2b]/8 border border-[#7a1f2b]/20 rounded-xl">
-              <Gift className="w-4 h-4 text-[#7a1f2b] flex-shrink-0 mt-0.5" />
-              <p className="text-xs text-[#5f1620] leading-relaxed">
-                Eladó hirdetésnél az ár kötelező. Ha ingyen adod oda, válaszd fent az <strong>Ingyen elvihető</strong> típust.
+          {/* 1. lépés: Fényképek kártya */}
+          <section aria-label="Fényképek" className="rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-4 sm:p-6">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="text-xl font-bold text-[#211d1a]" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>Fényképek</h2>
+              <p className="text-xs text-[#6b5f52]">
+                <span aria-hidden="true" className="mr-1 inline-block h-2 w-2 rounded-full bg-[#7a1f2b] align-middle" />
+                Több kép = több érdeklődő <span aria-hidden="true">•</span> max. {MAX_LISTING_IMAGES} kép
+                {listingRequirements(listingType).photoRequired ? ' · legalább egy fotó kötelező' : ' · opcionális'}
               </p>
             </div>
-          )}
-        </div>)}
 
-        {fields.showPrice && listingType === 'regular' && price.trim() !== '' && Number(price) > 0 && (
-          <p className="text-xs text-[#6b5f52] -mt-4">Megadott ár: <strong>{formatHuf(Number(price))}</strong>{negotiable ? ' (alkuképes)' : ''}</p>
-        )}
-        {fields.showPrice && listingType === 'regular' && priceTip(price, priceBand(similarPrices)) && (
-          <p className="text-xs px-3.5 py-2.5 rounded-xl -mt-4" style={{ background: '#f7f1e7', border: '1px solid #e3d5bd', color: '#5c554d' }}>
-            {priceTip(price, priceBand(similarPrices))}
-          </p>
-        )}
-
-        {/* Negotiable toggle: csak eladó hirdetésnél */}
-        {fields.showNegotiable && (<div>
-          <button
-            type="button"
-            onClick={() => setNegotiable((v) => !v)}
-            className={`flex items-center gap-3 w-full px-4 py-3 rounded-2xl border transition-all ${
-              negotiable ? 'bg-[#7a1f2b]/10 border-[#7a1f2b]/30' : 'glass-pill border-transparent hover:border-white/10'
-            }`}
-          >
-            <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${negotiable ? 'bg-[#7a1f2b]/20' : 'glass-bubble'}`}>
-              <span className={`text-sm font-bold ${negotiable ? 'text-[#7a1f2b]' : 'text-[#6b5f52]'}`}>Ft</span>
-            </div>
-            <div className="flex-1 text-left">
-              <p className={`font-medium text-sm ${negotiable ? 'text-[#5f1620]' : 'text-[#211d1a]'}`}>Alkuképes ár</p>
-              <p className="text-xs text-zinc-500 mt-0.5">A vevők alkudozhatnak az áron</p>
-            </div>
-            <div className={`w-5 h-5 rounded-full border-2 flex-shrink-0 flex items-center justify-center transition-all ${negotiable ? 'bg-[#7a1f2b] border-[#7a1f2b]' : 'border-zinc-600'}`}>
-              {negotiable && <span className="w-2 h-2 rounded-full bg-white block" />}
-            </div>
-          </button>
-        </div>)}
-
-        {/* Category: termékkategória csak termék jellegű típusnál */}
-        {fields.showCategory && (<div>
-          <label className="block text-sm font-medium text-zinc-300 mb-1.5">Kategória{listingRequirements(listingType).categoryRequired ? ' (kötelező)' : ' (opcionális)'}</label>
-          <select
-            value={categoryId}
-            onChange={(e) => setCategoryId(e.target.value)}
-            className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 focus:outline-none transition-all"
-          >
-            <option value="">Válassz kategóriát</option>
-            {categories.filter((c) => !c.parent_id).map((parent) => {
-              const children = categories.filter((c) => c.parent_id === parent.id);
-              return children.length > 0 ? (
-                <optgroup key={parent.id} label={hungarianCategoryLabel(parent.name)}>
-                  <option value={parent.id}>{hungarianCategoryLabel(parent.name)} — összes</option>
-                  {children.map((child) => (
-                    <option key={child.id} value={child.id}>{hungarianCategoryLabel(child.name)}</option>
-                  ))}
-                </optgroup>
-              ) : (
-                <option key={parent.id} value={parent.id}>{hungarianCategoryLabel(parent.name)}</option>
-              );
-            })}
-          </select>
-          {categoriesError && <p role="alert" className="text-sm text-red-700 mt-1.5">A kategórialista betöltése nem sikerült — frissítsd az oldalt.</p>}
-        </div>)}
-
-        {/* Condition: használt/új csak tárgynál, eseménynél/segítségnél nem */}
-        {fields.showCondition && (<div>
-          <label className="block text-sm font-medium text-zinc-300 mb-2">Állapot</label>
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-            {conditions.map((c) => (
-              <button
-                key={c.value}
-                type="button"
-                aria-pressed={condition === c.value} onClick={() => setCondition(c.value)}
-                className={`flex flex-col items-center gap-1.5 p-3 rounded-2xl text-center transition-all ${
-                  condition === c.value ? 'glass-pill-active text-white scale-[1.02]' : 'glass-pill text-zinc-400 hover:text-zinc-200'
-                }`}
-              >
-                <span className="text-xs font-medium">{c.label}</span>
-              </button>
-            ))}
-          </div>
-          {conditions.find((c) => c.value === condition) && (
-            <p className="text-xs text-zinc-500 mt-2 text-center">{conditions.find((c) => c.value === condition)?.desc}</p>
-          )}
-        </div>)}
-
-        {/* Location */}
-        <div className="space-y-2">
-          <label className="block text-sm font-medium text-zinc-300">
-            <MapPin className="w-4 h-4 inline mr-1" />
-            Helyszín
-          </label>
-          <select
-            value={locationCounty}
-            onChange={(e) => setLocationCounty(e.target.value)}
-            className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 focus:outline-none transition-all"
-          >
-            <option value="">Válassz megyét</option>
-            {HUNGARIAN_COUNTIES.map((county) => (
-              <option key={county} value={county}>{county}</option>
-            ))}
-          </select>
-          <div className="relative">
-            <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
-            <input
-              type="text"
-              value={locationCity}
-              onChange={(e) => setLocationCity(e.target.value)}
-              placeholder="Település (pl. Kesztölc) — ez alapján működik a távolságkeresés"
-              className="w-full pl-10 pr-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none transition-all text-sm"
-              maxLength={80}
-              list="piacpro-settlements"
-            />
-            <datalist id="piacpro-settlements">
-              {SETTLEMENTS.map((settlement) => (
-                <option key={settlement.name} value={settlement.name} />
+            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {imageUrls.map((url, i) => (
+                <div key={`${url}-${i}`} draggable
+                  onDragStart={() => { dragImageRef.current = i; }}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={() => { if (dragImageRef.current != null) moveImage(dragImageRef.current, i); dragImageRef.current = null; }}
+                  className={`relative aspect-[4/3] overflow-hidden rounded-2xl border ${i === 0 ? 'col-span-2 border-2 border-[#7a1f2b]' : 'border-[#e3d5bd]'}`}>
+                  <img src={url} alt={`${i + 1}. kép${i === 0 ? ' (borítókép)' : ''}`} className="h-full w-full object-cover" />
+                  <button type="button" aria-label={`${i + 1}. kép törlése`} onClick={() => removeImage(i)}
+                    className="absolute right-1.5 top-1.5 flex h-8 w-8 items-center justify-center rounded-full bg-white/95 text-[#7a1f2b] shadow-sm transition-colors hover:bg-white">
+                    <X className="h-4 w-4" />
+                  </button>
+                  {i === 0 ? (
+                    <span className="absolute left-1.5 top-1.5 flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-xs font-semibold text-[#211d1a] shadow-sm">
+                      <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[#7a1f2b]" />Borító
+                    </span>
+                  ) : (
+                    <button type="button" aria-label={`${i + 1}. kép legyen a borítókép`} onClick={() => moveImage(i, 0)}
+                      className="absolute left-1.5 top-1.5 flex min-h-[32px] items-center gap-0.5 rounded-full bg-black/55 px-2 text-[11px] font-medium text-white">
+                      <Star className="h-3 w-3" />Borító
+                    </button>
+                  )}
+                  <div className="absolute inset-x-1.5 bottom-1.5 flex justify-between">
+                    <button type="button" aria-label={`${i + 1}. kép balra mozgatása`} disabled={i === 0} onClick={() => moveImage(i, i - 1)}
+                      className="flex h-9 w-9 items-center justify-center rounded-full bg-black/55 text-white disabled:opacity-30">
+                      <ChevronLeft className="h-4 w-4" />
+                    </button>
+                    <button type="button" aria-label={`${i + 1}. kép jobbra mozgatása`} disabled={i === imageUrls.length - 1} onClick={() => moveImage(i, i + 1)}
+                      className="flex h-9 w-9 items-center justify-center rounded-full bg-black/55 text-white disabled:opacity-30">
+                      <ChevronRight className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
               ))}
-            </datalist>
-          </div>
-          <p className="text-xs text-zinc-600">Csak a települést add meg, pontos lakcímet ne. A térképen településszintű pont jelenik meg.</p>
-        </div>
+              {imageUrls.length < MAX_LISTING_IMAGES && (
+                <label className="flex aspect-[4/3] cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border border-dashed border-[#cbb894] bg-[#fbf6ec] text-[#6b5f52] transition-colors hover:border-[#7a1f2b]/50" style={{ borderColor: '#cbb894' }}>
+                  <Plus className="h-6 w-6" />
+                  <span className="text-sm">{uploading ? 'Feltöltés…' : 'Új kép'}</span>
+                  <input type="file" accept={IMAGE_ACCEPT} multiple onChange={handleImageUpload} className="hidden" disabled={uploading} />
+                </label>
+              )}
+            </div>
+            {imageUrls.length > 1 && <p className="mt-2 text-xs text-[#6b5f52]">Az első kép a borítókép. Nyilakkal vagy húzással rendezheted, csillaggal borítót választhatsz. A sorrend közzétételkor így mentődik.</p>}
 
-        {/* Delivery Options: csak eladásnál/ingyen átadásnál/cserénél */}
-        {fields.showDelivery && (<div>
-          <label className="block text-sm font-medium text-zinc-300 mb-1">
-            <Truck className="w-4 h-4 inline mr-1" />
-            {listingType === 'regular' ? 'Szállítási módok' : 'Átadás módja'}
-          </label>
-          <p className="text-xs text-zinc-500 mb-3">Válaszd ki, melyeket ajánlod a másik félnek. Legalább egyet kötelező.</p>
-          <div className="space-y-2">
-            {DELIVERY_OPTIONS.map((opt) => {
-              const Icon = opt.Icon;
-              const active = selectedDelivery.includes(opt.id);
-              return (
-                <div key={opt.id}>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+              {imageUrls.length < MAX_LISTING_IMAGES ? (
+                <label className="flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border border-[#7a1f2b]/40 bg-white px-4 py-2.5 text-sm font-semibold text-[#7a1f2b] transition-colors hover:bg-[#7a1f2b]/5">
+                  <Upload className="h-4 w-4" />
+                  {uploading ? 'Feltöltés…' : 'Kép hozzáadása'}
+                  <input type="file" accept={IMAGE_ACCEPT} multiple onChange={handleImageUpload} className="hidden" disabled={uploading} />
+                </label>
+              ) : (
+                <p className="text-sm font-semibold text-[#7a1f2b]">Megvan a {MAX_LISTING_IMAGES} kép — ennyi a maximum.</p>
+              )}
+              <p className="text-xs text-[#6b5f52]">JPG, PNG, WebP • legfeljebb 15 MB / kép • {imageUrls.length}/{MAX_LISTING_IMAGES}</p>
+            </div>
+
+            {/* Videó: meglévő funkció, a fényképek kártyában marad */}
+            <div className="mt-5 border-t border-[#efe4cf] pt-4">
+              <span className="mb-2 block text-sm font-semibold text-[#211d1a]">
+                <Video className="mr-1 inline h-4 w-4" />
+                Videó (opcionális, max 100 MB)
+              </span>
+              {videoUrl ? (
+                <div className="relative overflow-hidden rounded-2xl">
+                  <video src={videoUrl} controls className="max-h-52 w-full rounded-2xl object-cover" />
+                  <button aria-label="Videó eltávolítása"
+                    type="button"
+                    onClick={() => setVideoUrl('')}
+                    className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-white/95 text-[#7a1f2b] shadow-sm">
+                    <X className="h-4 w-4" />
+                  </button>
+                  <span className="absolute bottom-2 left-2 flex items-center gap-1 rounded-full bg-black/55 px-2 py-0.5 text-[11px] font-medium text-white">
+                    <Play className="h-2.5 w-2.5" />Videó feltöltve
+                  </span>
+                </div>
+              ) : (
+                <label className={`flex cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border border-dashed border-[#d8c9ae] bg-[#fbf6ec] px-4 py-5 transition-colors hover:border-[#7a1f2b]/50 ${uploadingVideo ? 'pointer-events-none opacity-60' : ''}`}>
+                  <Video className="h-6 w-6 text-[#6b5f52]" />
+                  <span className="text-sm font-medium text-[#211d1a]">{uploadingVideo ? 'Feltöltés…' : 'Videó hozzáadása'}</span>
+                  <span className="text-xs text-[#6b5f52]">MP4, MOV, AVI, WebM — max 100 MB</span>
+                  <input type="file" accept={VIDEO_ACCEPT} onChange={handleVideoUpload} className="hidden" disabled={uploadingVideo} />
+                </label>
+              )}
+            </div>
+          </section>
+
+          {/* 2–3. lépés: egy kártyában cím, leírás, kategória/állapot, ár/település, átadás, AI, gombok */}
+          <section aria-label="Hirdetés adatai" className="space-y-5 rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-4 sm:p-6">
+            <div>
+              <div className="mb-1.5 flex items-baseline justify-between gap-2">
+                <label htmlFor="create-title" className="text-sm font-semibold text-[#211d1a]">
+                  {communityMeta ? 'Cím' : 'Hirdetés címe'}
+                </label>
+                <span className="text-xs text-[#6b5f52]">{title.length} / 100</span>
+              </div>
+              <input
+                id="create-title"
+                type="text"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                required
+                maxLength={100}
+                className="w-full rounded-xl border border-[#d8c9ae] bg-white px-4 py-3 text-[#211d1a] placeholder-[#9a8c74] focus:border-[#7a1f2b] focus:outline-none"
+                placeholder={communityMeta?.titlePlaceholder ?? 'pl. iPhone 15 Pro Max 256GB'}
+              />
+              <ul className="mt-1.5 space-y-0.5">
+                {titleTips(title).map((tip) => <li key={tip} className="text-xs text-[#6b5f52]">{tip}</li>)}
+              </ul>
+            </div>
+
+            <div>
+              <div className="mb-1.5 flex items-baseline justify-between gap-2">
+                <label htmlFor="create-desc" className="text-sm font-semibold text-[#211d1a]">Leírás</label>
+                <span className="text-xs text-[#6b5f52]">{description.length} karakter</span>
+              </div>
+              <textarea
+                id="create-desc"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                rows={4}
+                className="w-full resize-none rounded-xl border border-[#d8c9ae] bg-white px-4 py-3 text-[#211d1a] placeholder-[#9a8c74] focus:border-[#7a1f2b] focus:outline-none"
+                placeholder={communityMeta?.descriptionPlaceholder ?? 'Írd le a termék állapotát, tartozékait…'}
+              />
+            </div>
+
+            {listingType === 'event' && (
+              <div className="space-y-3 rounded-2xl p-4" style={{ background: '#f7f1e7', border: '1px solid #e3d5bd' }}>
+                <p className="text-sm font-semibold text-[#211d1a]">Esemény időpontja és helye</p>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="event-starts" className="mb-1.5 block text-sm font-medium text-[#211d1a]">Kezdés (kötelező)</label>
+                    <input id="event-starts" type="datetime-local" required value={eventStartsAt}
+                      onChange={(e) => setEventStartsAt(e.target.value)}
+                      className="min-h-[44px] w-full rounded-xl border border-[#d8c9ae] bg-white px-4 py-3 text-[#211d1a] focus:outline-none" />
+                  </div>
+                  <div>
+                    <label htmlFor="event-ends" className="mb-1.5 block text-sm font-medium text-[#211d1a]">Vége (opcionális)</label>
+                    <input id="event-ends" type="datetime-local" value={eventEndsAt}
+                      onChange={(e) => setEventEndsAt(e.target.value)}
+                      className="min-h-[44px] w-full rounded-xl border border-[#d8c9ae] bg-white px-4 py-3 text-[#211d1a] focus:outline-none" />
+                  </div>
+                </div>
+                <div>
+                  <label htmlFor="event-place" className="mb-1.5 block text-sm font-medium text-[#211d1a]">Pontos helyszín neve</label>
+                  <input id="event-place" type="text" maxLength={160} value={eventPlace}
+                    onChange={(e) => setEventPlace(e.target.value)}
+                    placeholder="pl. Művelődési ház, Fő tér"
+                    className="min-h-[44px] w-full rounded-xl border border-[#d8c9ae] bg-white px-4 py-3 text-[#211d1a] placeholder-[#9a8c74] focus:outline-none" />
+                  <p className="mt-1 text-xs text-[#6b5f52]">Nyilvános eseményhelyet adj meg, ne magánlakcímet.</p>
+                </div>
+              </div>
+            )}
+
+            {listingType === 'help' && (
+              <button type="button" aria-pressed={helpUrgencyRequested}
+                onClick={() => setHelpUrgencyRequested((v) => !v)}
+                className={`flex min-h-[44px] w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left transition-all ${helpUrgencyRequested ? 'border-[#7a1f2b]/40 bg-[#7a1f2b]/5' : 'border-[#d8c9ae] bg-[#fbf6ec]'}`}>
+                <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${helpUrgencyRequested ? 'border-[#7a1f2b] bg-[#7a1f2b]' : 'border-[#b8a888]'}`}>
+                  {helpUrgencyRequested && <span className="block h-2 w-2 rounded-full bg-white" />}
+                </span>
+                <span>
+                  <span className="block text-sm font-semibold text-[#211d1a]">Sürgős segítség jelölést kérek</span>
+                  <span className="mt-0.5 block text-xs text-[#6b5f52]">
+                    Csak valóban sürgős esetben használd. Moderátor hagyja jóvá, felhasználónként hetente legfeljebb egy kérhető.
+                  </span>
+                </span>
+              </button>
+            )}
+
+            {/* Kategória + Állapot egymás mellett */}
+            {(fields.showCategory || fields.showCondition) && (
+              <div className="grid gap-5 sm:grid-cols-2">
+                {fields.showCategory && (
+                  <div className="min-w-0">
+                    <label htmlFor="create-category" className="mb-1.5 block text-sm font-semibold text-[#211d1a]">
+                      Kategória{listingRequirements(listingType).categoryRequired ? ' (kötelező)' : ' (opcionális)'}
+                    </label>
+                    <select
+                      id="create-category"
+                      value={categoryId}
+                      onChange={(e) => setCategoryId(e.target.value)}
+                      className="min-h-[48px] w-full rounded-xl border border-[#d8c9ae] bg-white px-4 py-3 text-[#211d1a] focus:border-[#7a1f2b] focus:outline-none"
+                    >
+                      <option value="">Válassz kategóriát</option>
+                      {categories.filter((c) => !c.parent_id).map((parent) => {
+                        const children = categories.filter((c) => c.parent_id === parent.id);
+                        return children.length > 0 ? (
+                          <optgroup key={parent.id} label={hungarianCategoryLabel(parent.name)}>
+                            <option value={parent.id}>{hungarianCategoryLabel(parent.name)} — összes</option>
+                            {children.map((child) => (
+                              <option key={child.id} value={child.id}>{hungarianCategoryLabel(child.name)}</option>
+                            ))}
+                          </optgroup>
+                        ) : (
+                          <option key={parent.id} value={parent.id}>{hungarianCategoryLabel(parent.name)}</option>
+                        );
+                      })}
+                    </select>
+                    {selectedCategory && (
+                      <p className="mt-1.5 text-xs text-[#6b5f52]">
+                        {parentCategory ? `${hungarianCategoryLabel(parentCategory.name)} › ` : ''}{hungarianCategoryLabel(selectedCategory.name)}
+                      </p>
+                    )}
+                    {categoriesError && <p role="alert" className="mt-1.5 text-sm text-red-700">A kategórialista betöltése nem sikerült — frissítsd az oldalt.</p>}
+                  </div>
+                )}
+                {fields.showCondition && (
+                  <div className="min-w-0">
+                    <span className="mb-1.5 block text-sm font-semibold text-[#211d1a]">Állapot</span>
+                    <div className="flex flex-wrap overflow-hidden rounded-xl border border-[#d8c9ae] bg-[#fbf6ec] p-1" role="group" aria-label="Állapot">
+                      {conditions.map((c) => (
+                        <button
+                          key={c.value}
+                          type="button"
+                          aria-pressed={condition === c.value}
+                          onClick={() => setCondition(c.value)}
+                          className={`min-h-[40px] flex-1 whitespace-nowrap rounded-lg px-2 py-2 text-sm transition-all ${
+                            condition === c.value ? 'bg-[#7a1f2b] font-semibold text-white shadow-sm' : 'text-[#5c554d] hover:text-[#211d1a]'
+                          }`}
+                        >
+                          {c.label}
+                        </button>
+                      ))}
+                    </div>
+                    {conditions.find((c) => c.value === condition) && (
+                      <p className="mt-1.5 text-xs text-[#6b5f52]">{conditions.find((c) => c.value === condition)?.desc}</p>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Ár + Település egymás mellett */}
+            <div className="grid gap-5 sm:grid-cols-2">
+              <div className="min-w-0">
+                {fields.showPrice ? (
+                  <>
+                    <label htmlFor="create-price" className="mb-1.5 block text-sm font-semibold text-[#211d1a]">
+                      {fields.priceLabel}{listingType === 'regular' ? ' (kötelező)' : ' (opcionális)'}
+                    </label>
+                    <div className="flex overflow-hidden rounded-xl border border-[#d8c9ae] bg-white focus-within:border-[#7a1f2b]">
+                      <input
+                        id="create-price"
+                        type="number"
+                        value={price}
+                        onChange={(e) => setPrice(e.target.value)}
+                        min="0"
+                        className="min-w-0 flex-1 px-4 py-3 text-[#211d1a] placeholder-[#9a8c74] focus:outline-none"
+                        placeholder={listingType === 'free' ? 'Ingyenes — 0 Ft' : communityMeta ? communityMeta.priceHint : 'pl. 15000'}
+                        disabled={listingType === 'free'}
+                      />
+                      <span className="flex items-center border-l border-[#e3d5bd] bg-[#fbf6ec] px-3 text-sm font-semibold text-[#6b5f52]">Ft</span>
+                    </div>
+                    {listingType === 'regular' && (price === '' || price === '0') && (
+                      <div className="mt-2 flex items-start gap-2.5 rounded-xl border border-[#7a1f2b]/20 bg-[#7a1f2b]/5 px-3.5 py-3">
+                        <Gift className="mt-0.5 h-4 w-4 flex-shrink-0 text-[#7a1f2b]" />
+                        <p className="text-xs leading-relaxed text-[#5f1620]">
+                          Eladó hirdetésnél az ár kötelező. Ha ingyen adod oda, válaszd fent az <strong>Ingyen elvihető</strong> típust.
+                        </p>
+                      </div>
+                    )}
+                    {listingType === 'regular' && price.trim() !== '' && Number(price) > 0 && (
+                      <p className="mt-1.5 text-xs text-[#6b5f52]">Megadott ár: <strong>{formatHuf(Number(price))}</strong>{negotiable ? ' (alkuképes)' : ''} · Reális árért gyorsabb eladás.</p>
+                    )}
+                    {listingType === 'regular' && priceTip(price, priceBand(similarPrices)) && (
+                      <p className="mt-2 rounded-xl px-3.5 py-2.5 text-xs" style={{ background: '#f7f1e7', border: '1px solid #e3d5bd', color: '#5c554d' }}>
+                        {priceTip(price, priceBand(similarPrices))}
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <p className="text-sm text-[#6b5f52]">Ennél a típusnál nincs ár.</p>
+                )}
+                {fields.showNegotiable && (
                   <button
                     type="button"
-                    onClick={() => {
-                      if (active) {
-                        if (selectedDelivery.length > 1) setSelectedDelivery(selectedDelivery.filter((d) => d !== opt.id));
-                      } else {
-                        setSelectedDelivery([...selectedDelivery, opt.id]);
-                      }
-                    }}
-                    className={`w-full flex items-center gap-4 p-4 rounded-2xl transition-all border ${
-                      active ? 'bg-[#7a1f2b]/10 border-[#7a1f2b]/30' : 'glass-pill border-transparent hover:border-white/10'
+                    aria-pressed={negotiable}
+                    onClick={() => setNegotiable((v) => !v)}
+                    className={`mt-3 flex min-h-[44px] w-full items-center gap-3 rounded-xl border px-3.5 py-2.5 text-left transition-all ${
+                      negotiable ? 'border-[#7a1f2b]/40 bg-[#7a1f2b]/5' : 'border-[#d8c9ae] bg-[#fbf6ec]'
                     }`}
                   >
-                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${active ? 'bg-[#7a1f2b]/20' : 'glass-bubble'}`}>
-                      <Icon className={`w-5 h-5 ${active ? 'text-[#7a1f2b]' : 'text-zinc-400'}`} />
-                    </div>
-                    <div className="flex-1 text-left">
-                      <p className={`font-medium text-sm ${active ? 'text-[#5f1620]' : 'text-[#211d1a]'}`}>{opt.name}</p>
-                      <p className="text-xs text-zinc-500 mt-0.5">{opt.price === 0 ? 'Ingyenes' : `tájékoztató díj: kb. ${opt.price.toLocaleString('hu-HU')} Ft`}</p>
-                    </div>
-                    <div className={`w-5 h-5 rounded-full border-2 flex-shrink-0 flex items-center justify-center transition-all ${active ? 'bg-[#7a1f2b] border-[#7a1f2b]' : 'border-zinc-600'}`}>
-                      {active && <span className="w-2 h-2 rounded-full bg-white block" />}
-                    </div>
+                    <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${negotiable ? 'border-[#7a1f2b] bg-[#7a1f2b]' : 'border-[#b8a888]'}`}>
+                      {negotiable && <span className="block h-2 w-2 rounded-full bg-white" />}
+                    </span>
+                    <span>
+                      <span className="block text-sm font-semibold text-[#211d1a]">Alkuképes ár</span>
+                      <span className="block text-xs text-[#6b5f52]">A vevők alkudozhatnak az áron</span>
+                    </span>
                   </button>
-                  {active && (
-                    <div className="mx-1 -mt-1 mb-1 px-4 py-2.5 bg-[#f7f1e7] border border-[#e3d5bd] rounded-b-2xl flex items-start gap-2">
-                      <span className="text-[#7a1f2b] mt-0.5 flex-shrink-0 text-xs font-bold">A te feladatod:</span>
-                      <p className="text-xs text-[#5c554d] leading-relaxed">{opt.sellerNote}</p>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>)}
-
-        {/* Contact Info */}
-        <div>
-          <span className="block text-sm font-medium text-zinc-300 mb-2">Elérhetőség</span>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="relative">
-              <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
-              <input
-                id="create-phone" type="tel" autoComplete="tel" aria-label="Telefonszám"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="Telefonszám"
-                className="w-full pl-9 pr-3 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm transition-all"
-              />
-            </div>
-            <div className="relative">
-              <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
-              <input
-                id="create-email" type="email" autoComplete="email" aria-label="E-mail-cím"
-                value={contactEmail}
-                onChange={(e) => setContactEmail(e.target.value)}
-                placeholder="E-mail cím"
-                className="w-full pl-9 pr-3 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm transition-all"
-              />
-            </div>
-          </div>
-          <p className="text-xs text-zinc-600 mt-1.5">A megadott elérhetőséget bejelentkezett felhasználók láthatják. Módosíthatod vagy üresen hagyhatod.</p>
-        </div>
-
-        {/* Scam warning */}
-        {scamWarning.length > 0 && (
-          <div role="alert" className="bg-red-500/10 border border-red-500/25 rounded-2xl p-4 space-y-3">
-            <div className="flex items-start gap-3">
-              <div className="w-8 h-8 bg-red-500/15 rounded-xl flex items-center justify-center flex-shrink-0 mt-0.5">
-                <Shield className="w-4 h-4 text-red-400" />
+                )}
               </div>
-              <div>
-                <p className="text-sm font-semibold text-red-400 mb-1">Gyanús tartalom észlelve</p>
-                <p className="text-xs text-zinc-400 leading-relaxed">{risk?.holdForReview ? 'A figyelőrendszer több gyanús jelet talált. A hirdetés feladható, de csak moderátor/admin jóváhagyása után jelenik meg nyilvánosan. Javíthatod is a szöveget, és újra próbálhatod.' : 'A figyelőrendszer gyanús jelet talált, ezért jelzést kapnak az adminok. Ha valódi a hirdetésed, erősítsd meg és tedd közzé.'}</p>
-                <div className="flex flex-wrap gap-1.5 mt-2">
-                  {scamWarning.map((kw) => (
-                    <span key={kw} className="px-2 py-0.5 bg-red-500/20 border border-red-500/30 rounded-lg text-[11px] text-red-300 font-medium">"{kw}"</span>
+
+              <div className="min-w-0 space-y-2">
+                <label htmlFor="create-city" className="block text-sm font-semibold text-[#211d1a]">Település</label>
+                <div className="relative">
+                  <MapPin className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9a8c74]" />
+                  <input
+                    id="create-city"
+                    type="text"
+                    value={locationCity}
+                    onChange={(e) => setLocationCity(e.target.value)}
+                    placeholder="Település (pl. Kesztölc)"
+                    className="w-full rounded-xl border border-[#d8c9ae] bg-white py-3 pl-10 pr-4 text-sm text-[#211d1a] placeholder-[#9a8c74] focus:border-[#7a1f2b] focus:outline-none"
+                    maxLength={80}
+                    list="piacpro-settlements"
+                  />
+                  <datalist id="piacpro-settlements">
+                    {SETTLEMENTS.map((settlement) => (
+                      <option key={settlement.name} value={settlement.name} />
+                    ))}
+                  </datalist>
+                </div>
+                <label htmlFor="create-county" className="sr-only">Megye (kötelező)</label>
+                <select
+                  id="create-county"
+                  value={locationCounty}
+                  onChange={(e) => setLocationCounty(e.target.value)}
+                  className="min-h-[48px] w-full rounded-xl border border-[#d8c9ae] bg-white px-4 py-3 text-[#211d1a] focus:border-[#7a1f2b] focus:outline-none"
+                >
+                  <option value="">Válassz megyét (kötelező)</option>
+                  {HUNGARIAN_COUNTIES.map((county) => (
+                    <option key={county} value={county}>{county}</option>
                   ))}
-                </div>
+                </select>
+                <p className="text-xs text-[#6b5f52]">Csak a települést add meg, pontos lakcímet ne. Ez alapján működik a távolságkeresés, a térképen településszintű pont jelenik meg.</p>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={() => { setScamConfirmed(true); setScamWarning([]); }}
-              className="w-full py-2.5 bg-red-500/15 border border-red-500/25 text-red-400 text-sm font-medium rounded-xl hover:bg-red-500/25 transition-colors"
-            >
-              {risk?.holdForReview ? 'Értem — ellenőrzésre küldöm, utána nyomd meg újra a Közzététel gombot' : 'Megértettem — utána nyomd meg újra a Közzététel gombot'}
-            </button>
-          </div>
-        )}
 
-        {submitError && (
-          <p role="alert" className="px-4 py-3 rounded-xl text-sm" style={{ background: '#fbeaea', color: '#7a1f2b', border: '1px solid #e5b8be' }}>
-            <strong>Nem sikerült közzétenni.</strong> {submitError}
+            {/* Átadás / Szállítás sorban */}
+            {fields.showDelivery && (
+              <div>
+                <span className="mb-1 block text-sm font-semibold text-[#211d1a]">
+                  {listingType === 'regular' ? 'Átadás / Szállítás' : 'Átadás módja'}
+                </span>
+                <p className="mb-3 text-xs text-[#6b5f52]">Válaszd ki, melyeket ajánlod a másik félnek. Legalább egyet kötelező.</p>
+                <div className="flex flex-wrap gap-2">
+                  {DELIVERY_OPTIONS.map((opt) => {
+                    const Icon = opt.Icon;
+                    const active = selectedDelivery.includes(opt.id);
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => {
+                          if (active) {
+                            if (selectedDelivery.length > 1) setSelectedDelivery(selectedDelivery.filter((d) => d !== opt.id));
+                          } else {
+                            setSelectedDelivery([...selectedDelivery, opt.id]);
+                          }
+                        }}
+                        className={`flex min-h-[48px] items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-left transition-all ${
+                          active ? 'border-[#7a1f2b]/50 bg-[#7a1f2b]/5' : 'border-[#d8c9ae] bg-white hover:border-[#7a1f2b]/30'
+                        }`}
+                      >
+                        <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${active ? 'border-[#7a1f2b] bg-[#7a1f2b] text-white' : 'border-[#b8a888] text-transparent'}`}>
+                          <Check className="h-3 w-3" />
+                        </span>
+                        <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-[#7a1f2b]' : 'text-[#6b5f52]'}`} />
+                        <span>
+                          <span className={`block text-sm font-semibold ${active ? 'text-[#5f1620]' : 'text-[#211d1a]'}`}>{opt.name}</span>
+                          <span className="block text-xs text-[#6b5f52]">{opt.price === 0 ? 'Ingyenes' : `tájékoztató díj: kb. ${opt.price.toLocaleString('hu-HU')} Ft`}</span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+                {DELIVERY_OPTIONS.filter((opt) => selectedDelivery.includes(opt.id)).map((opt) => (
+                  <p key={opt.id} className="mt-2 rounded-xl px-3.5 py-2.5 text-xs leading-relaxed text-[#5c554d]" style={{ background: '#f7f1e7', border: '1px solid #e3d5bd' }}>
+                    <strong className="text-[#7a1f2b]">{opt.name} — a te feladatod:</strong> {opt.sellerNote}
+                  </p>
+                ))}
+              </div>
+            )}
+
+            {/* Elérhetőség */}
+            <div>
+              <span className="mb-2 block text-sm font-semibold text-[#211d1a]">Elérhetőség</span>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="relative">
+                  <Phone className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9a8c74]" />
+                  <input
+                    id="create-phone" type="tel" autoComplete="tel" aria-label="Telefonszám"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="Telefonszám"
+                    className="w-full rounded-xl border border-[#d8c9ae] bg-white py-3 pl-9 pr-3 text-sm text-[#211d1a] placeholder-[#9a8c74] focus:border-[#7a1f2b] focus:outline-none"
+                  />
+                </div>
+                <div className="relative">
+                  <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9a8c74]" />
+                  <input
+                    id="create-email" type="email" autoComplete="email" aria-label="E-mail-cím"
+                    value={contactEmail}
+                    onChange={(e) => setContactEmail(e.target.value)}
+                    placeholder="E-mail cím"
+                    className="w-full rounded-xl border border-[#d8c9ae] bg-white py-3 pl-9 pr-3 text-sm text-[#211d1a] placeholder-[#9a8c74] focus:border-[#7a1f2b] focus:outline-none"
+                  />
+                </div>
+              </div>
+              <p className="mt-1.5 text-xs text-[#6b5f52]">A megadott elérhetőséget bejelentkezett felhasználók láthatják. Módosíthatod vagy üresen hagyhatod.</p>
+            </div>
+
+            {/* AI-segítő sáv: azért van, hogy senki ne szégyellje magát az írás miatt */}
+            {listingType === 'regular' && (
+              <div className="rounded-2xl border border-[#e3d5bd] bg-[#fffaf0] p-4">
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#7a1f2b]/10 text-[#7a1f2b]">
+                    <Sparkles className="h-5 w-5" />
+                  </span>
+                  <div className="min-w-[200px] flex-1">
+                    <p className="text-sm font-bold text-[#211d1a]">AI segít kitölteni</p>
+                    <p className="text-xs leading-relaxed text-[#5c554d]">
+                      Nem kell tökéletesen írnod — az AI segít szépen, érthetően megfogalmazni,
+                      hogy mindenki egységesen, szépen adhasson fel hirdetést. Átnézheted közzététel előtt.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    aria-expanded={mode === 'ai'}
+                    onClick={() => setMode(mode === 'ai' ? 'manual' : 'ai')}
+                    className="flex min-h-[44px] items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold text-[#7a1f2b] hover:bg-[#7a1f2b]/5"
+                  >
+                    {mode === 'ai' ? 'Bezárás' : 'AI segít megírni'}
+                    {!aiEligible && <Lock className="h-3.5 w-3.5 opacity-70" />}
+                    <ArrowRight className="h-4 w-4" />
+                  </button>
+                </div>
+
+                {mode === 'ai' && !aiQuota.eligible && aiTrialAvailable === false && (
+                  <div className="mt-4 space-y-3 border-t border-[#efe4cf] pt-4 text-center">
+                    <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-[#e3d5bd] bg-[#f7f1e7]">
+                      <Lock className="h-6 w-6 text-[#7a1f2b]" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-semibold text-[#211d1a]">Az ingyen AI próbádat már felhasználtad</p>
+                      <p className="mt-1 text-xs text-[#5c554d]">
+                        Jelenlegi rangod: <strong>{aiQuota.rank.title}</strong>. Újoncként egy ingyen AI próba jár az első
+                        hirdetésre, utána Aktív PiacPro tag rangtól (5 sikeres eladás és 5 értékelés) heti 1 alkalom.
+                      </p>
+                    </div>
+                    <div className="rounded-xl px-4 py-3 text-sm" style={{ background: '#f7f1e7', border: '1px solid #e3d5bd', color: '#5c554d' }}>
+                      {nextRankHint(profile) ?? 'Gyűjts sikeres eladásokat és értékeléseket a következő ranghoz.'}
+                    </div>
+                    <p className="text-xs text-[#6b5f52]">{aiQuotaTableText()}</p>
+                  </div>
+                )}
+
+                {mode === 'ai' && (aiQuota.eligible || aiTrialAvailable !== false) && (
+                  <div className="mt-4 space-y-3 border-t border-[#efe4cf] pt-4">
+                    <p className="text-sm leading-relaxed text-[#5c554d]">
+                      Tölts fel fent egy képet, írj ide pár szót úgy, ahogy tudod — az AI segít szépen,
+                      érthetően megfogalmazni a címet és a leírást, és kategóriát is javasol.
+                      Árat csak akkor tölt ki, ha te megadtad. Utána átnézheted és javíthatod, semmi nem megy ki magától.
+                    </p>
+                    <p className="text-xs text-[#5c554d]">
+                      A gomb megnyomásával a feltöltött képet és a rövid leírást az OpenAI AI-szolgáltatásának küldjük el javaslatkészítésre (részletek az Adatvédelem oldalon). Ha ezt nem szeretnéd, töltsd ki kézzel a mezőket.
+                    </p>
+                    <p className="rounded-xl px-4 py-3 text-sm" style={{ background: '#f7f1e7', border: '1px solid #e3d5bd', color: '#5c554d' }}>
+                      {aiQuota.unlimited
+                        ? <>Rangod: <strong>{aiQuota.rank.title}</strong> · AI kereted: <strong>korlátlan</strong> (admin/tulajdonos).</>
+                        : !aiQuota.eligible
+                          ? <>Rangod: <strong>{aiQuota.rank.title}</strong> · <strong>Egy ingyen AI próbád van</strong> az első hirdetésedre. Utána rangkeret jár: Aktív PiacPro tagtól heti 1.</>
+                          : <>Rangod: <strong>{aiQuota.rank.title}</strong> · Heti AI kereted: <strong>{aiQuota.quota}</strong>
+                            {aiUsedWeek != null && <> · Felhasználva az elmúlt 7 napban: <strong>{aiUsedWeek}</strong> · Maradék: <strong>{Math.max(0, (aiQuota.quota ?? 0) - aiUsedWeek)}</strong></>}
+                          </>}
+                      <span className="mt-1 block text-xs">{aiQuotaTableText()}</span>
+                    </p>
+                    <textarea
+                      value={aiShortText}
+                      onChange={(e) => setAiShortText(e.target.value)}
+                      rows={2}
+                      maxLength={300}
+                      placeholder="pl. használt iPhone 13, 128 GB, karcmentes, dobozzal és töltővel"
+                      className="w-full resize-none rounded-xl border border-[#e3d5bd] bg-white px-4 py-3 text-sm text-[#211d1a] placeholder-[#9a8c74] focus:border-[#7a1f2b] focus:outline-none"
+                    />
+                    <div className="flex flex-wrap items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={handleAiGenerate}
+                        disabled={aiLoading || uploading}
+                        className="min-h-[44px] rounded-xl bg-[#7a1f2b] px-5 py-3 text-sm font-semibold text-[#fffaf0] disabled:opacity-50"
+                      >
+                        {aiLoading ? 'Generálás folyamatban…' : 'Töltsd ki automatikusan'}
+                      </button>
+                      <span className="text-xs text-[#5c554d]">
+                        {imageUrls.length > 0 ? `${imageUrls.length} kép feltöltve — jó, ezt is megnézem.` : 'Még nincs kép feltöltve (fent tudsz feltölteni).'}
+                      </span>
+                    </div>
+                    {aiError && (
+                      <p className="rounded-xl px-4 py-3 text-sm" style={{ background: '#fbeaea', color: '#7a1f2b', border: '1px solid #e5b8be' }}>{aiError}</p>
+                    )}
+                    {aiDone && !aiError && (
+                      <p className="rounded-xl px-4 py-3 text-sm" style={{ background: '#eef6ee', color: '#245c2e', border: '1px solid #bcd8bc' }}>
+                        Kész — kitöltöttem a hirdetést. Nézd át fent a címet, leírást és árat, javítsd, ha kell, és utána tedd közzé.
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {scamWarning.length > 0 && (
+              <div role="alert" className="space-y-3 rounded-2xl border border-red-500/25 bg-red-500/10 p-4">
+                <div className="flex items-start gap-3">
+                  <div className="mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-xl bg-red-500/15">
+                    <Shield className="h-4 w-4 text-red-700" />
+                  </div>
+                  <div>
+                    <p className="mb-1 text-sm font-semibold text-red-700">Gyanús tartalom észlelve</p>
+                    <p className="text-xs leading-relaxed text-[#5c554d]">{risk?.holdForReview ? 'A figyelőrendszer több gyanús jelet talált. A hirdetés feladható, de csak moderátor/admin jóváhagyása után jelenik meg nyilvánosan. Javíthatod is a szöveget, és újra próbálhatod.' : 'A figyelőrendszer gyanús jelet talált, ezért jelzést kapnak az adminok. Ha valódi a hirdetésed, erősítsd meg és tedd közzé.'}</p>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {scamWarning.map((kw) => (
+                        <span key={kw} className="rounded-lg border border-red-500/30 bg-red-500/10 px-2 py-0.5 text-[11px] font-medium text-red-800">"{kw}"</span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => { setScamConfirmed(true); setScamWarning([]); }}
+                  className="w-full rounded-xl border border-red-500/25 bg-red-500/10 py-2.5 text-sm font-medium text-red-700 transition-colors hover:bg-red-500/15"
+                >
+                  {risk?.holdForReview ? 'Értem — ellenőrzésre küldöm, utána nyomd meg újra a Közzététel gombot' : 'Megértettem — utána nyomd meg újra a Közzététel gombot'}
+                </button>
+              </div>
+            )}
+
+            {submitError && (
+              <p role="alert" className="rounded-xl px-4 py-3 text-sm" style={{ background: '#fbeaea', color: '#7a1f2b', border: '1px solid #e5b8be' }}>
+                <strong>Nem sikerült közzétenni.</strong> {submitError}
+              </p>
+            )}
+
+            {/* Közzététel + Piszkozat mentése */}
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="submit"
+                disabled={loading || uploading || uploadingVideo || aiLoading || !title.trim()}
+                className="flex min-h-[52px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#7a1f2b] px-6 py-3.5 text-base font-bold text-white shadow-sm transition-all hover:bg-[#671a24] disabled:opacity-50 sm:flex-none sm:px-10"
+              >
+                {loading ? 'Közzététel…' : communityMeta ? `${communityMeta.label} közzététele` : 'Közzététel'}
+                <ArrowRight className="h-5 w-5" />
+              </button>
+              <button
+                type="button"
+                onClick={saveDraftNow}
+                className="flex min-h-[52px] flex-1 items-center justify-center gap-2 rounded-xl border border-[#d8c9ae] bg-white px-6 py-3.5 text-base font-semibold text-[#211d1a] transition-colors hover:border-[#7a1f2b]/40 sm:flex-none"
+              >
+                Piszkozat mentése
+                <Bookmark className="h-4 w-4" />
+              </button>
+              <p className="flex items-center gap-1.5 text-xs text-[#6b5f52]">
+                <ShieldCheck className="h-4 w-4 shrink-0 text-[#7a1f2b]" />
+                Közzététel előtt minden adatot ellenőrizhetsz.
+              </p>
+            </div>
+          </section>
+        </form>
+
+        {/* Jobb keskeny oszlop: lépések + élő előnézet, PC-n ragadós */}
+        <aside className="min-w-0 space-y-4 lg:sticky lg:top-24" aria-label="Hirdetés előnézete">
+          <div className="hidden px-2 lg:block">{stepsIndicator}</div>
+
+          <section className="overflow-hidden rounded-3xl border border-[#e3d5bd] bg-[#fffdf8]">
+            <div className="flex items-center justify-between gap-2 px-4 py-3">
+              <h2 className="flex items-center gap-2 text-sm font-bold text-[#211d1a]">
+                <Eye className="h-4 w-4 text-[#7a1f2b]" />
+                Élő előnézet
+              </h2>
+              <span className="flex items-center gap-1.5 rounded-full bg-[#eef6ee] px-2.5 py-1 text-xs font-medium text-[#245c2e]">
+                <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[#3d8b4f]" />
+                Így fog megjelenni
+              </span>
+            </div>
+            <p className="sr-only">Így látja majd a vevő</p>
+            <div className="relative">
+              {imageUrls[0] ? (
+                <img src={imageUrls[0]} alt="Borítókép előnézete" className="aspect-[4/3] w-full object-cover" />
+              ) : (
+                <div className="flex aspect-[4/3] items-center justify-center bg-[#fbf6ec] px-6 text-center text-sm text-[#6b5f52]">Az első képed lesz a borítókép</div>
+              )}
+              {fields.showCondition && conditionLabel && (
+                <span className="absolute left-3 top-3 flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-xs font-semibold text-[#211d1a] shadow-sm">
+                  <Check className="h-3.5 w-3.5 text-[#7a1f2b]" />
+                  {conditionLabel}
+                </span>
+              )}
+              {imageUrls.length > 0 && (
+                <span className="absolute bottom-3 left-3 rounded-md bg-black/60 px-2 py-0.5 text-xs font-medium text-white">
+                  1 / {imageUrls.length}
+                </span>
+              )}
+            </div>
+            <div className="space-y-2.5 p-4">
+              <p className="text-lg font-bold leading-snug text-[#211d1a]">{title.trim() || 'A hirdetésed címe'}</p>
+              <p className="text-2xl font-bold text-[#7a1f2b]">
+                {listingType === 'free' ? 'Ingyen elvihető' : Number(price) > 0 ? formatHuf(Number(price)) : 'Ár még nincs megadva'}
+                {negotiable && Number(price) > 0 ? <span className="ml-2 align-middle text-xs font-semibold">alkuképes</span> : null}
+              </p>
+              <p className="flex items-center gap-1.5 text-sm text-[#6b5f52]">
+                <MapPin className="h-4 w-4 shrink-0" />
+                {[locationCity.trim(), locationCounty].filter(Boolean).join(', ') || 'Település még nincs megadva'}
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {selectedCategory && (
+                  <span className="rounded-lg border border-[#e3d5bd] bg-[#fbf6ec] px-2.5 py-1 text-xs font-medium text-[#5c554d]">
+                    {hungarianCategoryLabel(selectedCategory.name)}
+                  </span>
+                )}
+                {fields.showCondition && conditionLabel && (
+                  <span className="rounded-lg border border-[#e3d5bd] bg-[#fbf6ec] px-2.5 py-1 text-xs font-medium text-[#5c554d]">{conditionLabel}</span>
+                )}
+                {fields.showDelivery && DELIVERY_OPTIONS.filter((opt) => selectedDelivery.includes(opt.id)).map((opt) => (
+                  <span key={opt.id} className="flex items-center gap-1 rounded-lg border border-[#e3d5bd] bg-[#fbf6ec] px-2.5 py-1 text-xs font-medium text-[#5c554d]">
+                    <Handshake className="h-3.5 w-3.5" />
+                    {opt.name}
+                  </span>
+                ))}
+              </div>
+              <p className="line-clamp-4 text-sm leading-relaxed text-[#5c554d]">
+                {description.trim() || 'Itt jelenik meg a leírásod. Ha szeretnéd, az AI segít szépen megfogalmazni.'}
+              </p>
+            </div>
+          </section>
+
+          {/* Bizalmi sorok: csak ami a kódban igazolt */}
+          <section className="space-y-3 rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-4" aria-label="Tudnivalók">
+            <p className="flex items-start gap-3 text-sm text-[#211d1a]">
+              <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#7a1f2b]" />
+              A telefonszámod csak bejelentkezés után látható
+            </p>
+            <p className="flex items-start gap-3 text-sm text-[#211d1a]">
+              <Users className="mt-0.5 h-5 w-5 shrink-0 text-[#7a1f2b]" />
+              Közösségi, magyar eladók és vevők
+            </p>
+          </section>
+
+          <p className="px-2 text-center text-sm italic leading-relaxed text-[#6b5f52]" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>
+            Magyar emberekért csináljuk az egészet
+            <span className="block">— nyugodtan, reklámok nélkül.</span>
           </p>
-        )}
-        <button
-          type="submit"
-          disabled={loading || uploading || uploadingVideo || aiLoading || !title.trim()}
-          className="w-full py-3 glass-pill-active text-white font-semibold rounded-xl transition-all hover:scale-[1.01] disabled:opacity-50"
-        >
-          {loading ? 'Közzététel…' : communityMeta ? `${communityMeta.label} közzététele` : 'Hirdetés közzététele'}
-        </button>
-      </form>
+        </aside>
+      </div>
 
       <SafeMeetingCard settlement={locationCity.trim() || null} />
     </div>

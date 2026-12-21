@@ -6,6 +6,7 @@ import PiacEditable from './PiacEditable';
 import PiacLogo from './PiacLogo';
 import TikTokProfileLink from './TikTokProfileLink';
 import { RANK_LEVELS } from '../lib/rank';
+import { PIACPRO_FEELING_LINE } from '../lib/motto';
 import {
   ShoppingBag, ScrollText, Shield, Lightbulb, Heart, Users,
   ChevronDown, ChevronUp, Gavel, Briefcase, Store, Leaf,
@@ -21,7 +22,7 @@ const FEATURES = [
     color: 'text-[#7a1f2b]',
     points: [
       'Ingyen feladható apróhirdetések a megengedett kategóriákban',
-      'Max 8 kép + videó feltöltése hirdetésenként',
+      'Max 5 kép + videó feltöltése hirdetésenként',
       'Alkuképes ár beállítása, szállítási opciók (GLS, Posta, személyes)',
       'Keresés szűrőkkel: kategória, hely, ár, állapot',
       'Kedvencek lista — mentsd el a neked tetsző hirdetéseket',
@@ -107,7 +108,7 @@ const FEATURES = [
 const GUIDE_SECTIONS = [
   {
     title: 'Hogyan adjak fel hirdetést?',
-    content: '1. Regisztrálj vagy lépj be. 2. Kattints a "Hirdetés feladása" gombra. 3. Töltsd ki a termék nevét, leírást, árat. 4. Tölts fel képeket (max 8). 5. Adj meg elérhetőséget és szállítási módot. 6. Kattints a "Hirdetés közzététele" gombra, és ellenőrizd a megjelenő hirdetést.',
+    content: '1. Regisztrálj vagy lépj be. 2. Kattints a "Hirdetés feladása" gombra. 3. Töltsd ki a termék nevét, leírást, árat. 4. Tölts fel képeket (max 5). 5. Adj meg elérhetőséget és szállítási módot. 6. Kattints a "Hirdetés közzététele" gombra, és ellenőrizd a megjelenő hirdetést.',
   },
   {
     title: 'Hogyan működik az aukció?',
@@ -285,6 +286,7 @@ export default function Footer() {
             <PiacEditable editKey="footer.tagline" as="p" className="text-[#6b5f52] text-sm leading-relaxed">
               {config.footer.tagline}
             </PiacEditable>
+            <p className="mt-3 text-xs leading-relaxed text-[#6b5f52]">{PIACPRO_FEELING_LINE}</p>
             <div className="mt-3 flex flex-wrap gap-1.5">
               {[
                 { icon: Star, text: 'Értékelések' },

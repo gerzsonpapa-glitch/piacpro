@@ -59,7 +59,7 @@ export default function CreateAuctionPage() {
   async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const files = e.target.files;
     if (!files || !user || uploading) return;
-    const { accepted, errors } = validateImageFiles(Array.from(files), { maxCount: 8, existingCount: imageUrls.length });
+    const { accepted, errors } = validateImageFiles(Array.from(files), { maxCount: 5, existingCount: imageUrls.length });
     if (errors.length) showToast('error', 'Nem minden kép tölthető fel', errors[0]);
     if (!accepted.length) { e.target.value = ''; return; }
     setUploading(true);
@@ -80,7 +80,7 @@ export default function CreateAuctionPage() {
     } catch {
       failed++;
     }
-    setImageUrls((prev) => [...prev, ...newUrls].slice(0, 8));
+    setImageUrls((prev) => [...prev, ...newUrls].slice(0, 5));
     setUploading(false);
     e.target.value = '';
     if (failed) showToast('error', 'Nem minden kép töltődött fel', 'A feltöltés közben hiba történt. Próbáld újra a hiányzó képeket.');
@@ -217,7 +217,7 @@ export default function CreateAuctionPage() {
         {/* Images */}
         <div>
           <label className="block text-sm font-medium text-zinc-300 mb-2">
-            <ImagePlus className="w-4 h-4 inline mr-1" />Képek (max 8) — legalább egy fotó kötelező
+            <ImagePlus className="w-4 h-4 inline mr-1" />Képek (legfeljebb 5) — legalább egy fotó kötelező
           </label>
           <div className="grid grid-cols-4 gap-3">
             {imageUrls.map((url, i) => (
@@ -230,7 +230,7 @@ export default function CreateAuctionPage() {
                 {i === 0 && <span className="absolute bottom-1 left-1 text-[10px] glass-pill-active text-white px-1.5 py-0.5 rounded-lg font-medium">Borító</span>}
               </div>
             ))}
-            {imageUrls.length < 8 && (
+            {imageUrls.length < 5 && (
               <label className="aspect-square rounded-2xl glass-subtle border-2 border-dashed border-white/10 hover:border-[#7a1f2b]/40 flex flex-col items-center justify-center cursor-pointer transition-all">
                 <Upload className="w-6 h-6 text-zinc-500 mb-1" />
                 <span className="text-xs text-zinc-500">{uploading ? 'Feltöltés…' : 'Feltöltés'}</span>
