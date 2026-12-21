@@ -142,15 +142,15 @@ await checkAsync('fiókváltás: mentett keresés/árfigyelés/beállítás nem 
 
 check('őszinte értesítési címkék és kézbesítési közlemény', () => {
   assert.equal(saved.NOTIFICATION_FREQUENCY_LABELS.immediate, 'Felületi jelzés');
-  assert.match(saved.NOTIFICATION_FREQUENCY_LABELS.daily, /előkészítés/);
-  assert.match(community.NOTIFICATION_DELIVERY_NOTICE, /összefoglalót\) és push értesítést jelenleg nem küldünk/);
+  assert.equal(saved.NOTIFICATION_FREQUENCY_LABELS.daily, 'Napi összefoglaló e-mailben');
+  assert.match(community.NOTIFICATION_DELIVERY_NOTICE, /csak akkor küldünk, ha itt külön bekapcsolod/);
   assert.match(community.NOTIFICATION_DELIVERY_NOTICE, /Regisztrációs és jelszó-visszaállító e-mailt továbbra is küldünk/);
   const panel = read('src/components/NotificationsPanel.tsx');
   const profile = read('src/components/profile/ProfileOverview.tsx');
   assert.ok(panel.includes('NOTIFICATION_DELIVERY_NOTICE'));
   assert.ok(profile.includes('NOTIFICATION_DELIVERY_NOTICE'));
-  assert.ok(!profile.includes('E-mail/push csak külön hozzájárulással megy'),
-    'profil nem ígérhet küldést hozzájárulással');
+  assert.ok(!profile.includes('jelenleg nem küldünk'),
+    'profil nem állíthatja, hogy nem küldünk értesítést');
   assert.ok(!profile.includes('>Azonnal</option>'), 'gyakoriság nem ígérhet azonnali küldést');
 });
 

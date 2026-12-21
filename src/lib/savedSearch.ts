@@ -22,7 +22,7 @@ import {
 export type NotificationFrequency = 'immediate' | 'daily' | 'off';
 export const NOTIFICATION_FREQUENCY_LABELS: Record<NotificationFrequency, string> = {
   // Őszinte címkék: e-mail/push küldés még nincs, a jelzés felületi.
-  immediate: 'Felületi jelzés', daily: 'Napi összefoglaló (előkészítés)', off: 'Ki',
+  immediate: 'Felületi jelzés', daily: 'Napi összefoglaló e-mailben', off: 'Ki',
 };
 export function normalizeFrequency(value: unknown): NotificationFrequency {
   return value === 'daily' || value === 'off' ? value : 'immediate';

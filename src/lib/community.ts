@@ -489,14 +489,13 @@ export const DEFAULT_NOTIFICATION_PREFS: NotificationPrefs = {
 const PREFS_KEY = 'piacpro:notification-prefs:v1';
 
 /**
- * Őszinte kézbesítési állapot minden értesítési felületen: tranzakciós
- * e-mailt (regisztráció, jelszó-visszaállítás) küldünk, értesítési
- * e-mailt/összefoglalót és push értesítést viszont jelenleg nem —
- * a jelzés csak a PiacPro felületén jelenik meg. A digest/push
- * kapcsolók előkészítésként mentik a választást, küldést nem indítanak.
+ * Őszinte kézbesítési állapot minden értesítési felületen (2026-12-21
+ * élesítve, tulajdonosi e-mail és push próbával igazolva): értesítési
+ * e-mailt/összefoglalót és push értesítést csak külön hozzájárulással
+ * küldünk; a jelzés a PiacPro felületén is megjelenik.
  */
 export const NOTIFICATION_DELIVERY_NOTICE =
-  'Értesítési e-mailt (összefoglalót) és push értesítést jelenleg nem küldünk: a jelzés csak itt, a PiacPro felületén jelenik meg. Regisztrációs és jelszó-visszaállító e-mailt továbbra is küldünk. Reklámot sosem küldünk.';
+  'Értesítési e-mailt (összefoglalót) és push értesítést csak akkor küldünk, ha itt külön bekapcsolod; hozzájárulásodat bármikor visszavonhatod. A jelzés a PiacPro felületén is megjelenik. Regisztrációs és jelszó-visszaállító e-mailt továbbra is küldünk. Reklámot sosem küldünk.';
 export const NOTIFICATION_PREFS_EVENT = 'piacpro:notification-prefs-changed';
 
 /** Sérült / részleges tárolt beállításból is biztonságos értékkészlet. */

@@ -1864,7 +1864,7 @@ check('termelői folyamat: jóváhagyás utáni következő lépés mindenhol eg
   assert.ok(!footer.includes('Jóváhagyás után saját termelői profilod lesz'), 'GYIK nem ígér automatikus profilt');
 });
 
-check('jogi helyőrzők + push előkészítés + mobil tesztlista', () => {
+check('jogi helyőrzők + push éles + mobil tesztlista', () => {
   // Jogi adatok egyetlen forrásból, kitalált adat nélkül.
   const legal = readFileSync(join(root, 'src/lib/legalOperator.ts'), 'utf8');
   assert.ok(legal.includes('Vörös Gergely') && legal.includes('2517 Kesztölc, Széchenyi István 30'));
@@ -1884,7 +1884,8 @@ check('jogi helyőrzők + push előkészítés + mobil tesztlista', () => {
   assert.ok(sw.includes("addEventListener('push'") && sw.includes('safeInternalPath'));
   assert.ok(!sw.includes("addEventListener('fetch'"), 'SW nem cache-el, elavult oldal nem ragad be');
   const panel = readFileSync(join(root, 'src/components/NotificationsPanel.tsx'), 'utf8');
-  assert.ok(panel.includes('pushReadiness') && panel.includes('Előkészítés: push értesítést még nem küldünk'));
+  assert.ok(panel.includes('pushReadiness') && panel.includes('Csak akkor küldünk, ha itt bekapcsolod'));
+  assert.ok(!panel.includes('még nem küldünk'), 'panel nem állíthatja, hogy nem küldünk pusht');
   assert.ok(panel.includes('min-h-11'), 'push kapcsoló mobil érintőfelület');
   // Mobil bejelentkezett teszt előkészítés két fiókkal.
   const mobile = readFileSync(join(root, 'docs/mobile-logged-in-test.md'), 'utf8');
@@ -2433,10 +2434,10 @@ check('globális kereső: szinonima, ékezet nélkül, félig beírt szó, csopo
 
 check('jogi szolgáltatók egy forrásból, pontosan', () => {
   const legal = readFileSync(join(root, 'src/lib/legalOperator.ts'), 'utf8');
-  for (const need of ['Vercel', 'Supabase', 'Rackhost', 'OpenAI', 'Google Fonts', 'Resend', 'jelenleg nem aktív']) {
+  for (const need of ['Vercel', 'Supabase', 'Rackhost', 'OpenAI', 'Google Fonts', 'Resend', 'csak külön hozzájárulásoddal küldünk']) {
     assert.ok(legal.includes(need), `szolgáltató szerepel: ${need}`);
   }
-  assert.ok(legal.includes('LEGAL_CONFIRMATIONS.notificationSender,'), 'push/e-mail előkészítés a szolgáltatói listában');
+  assert.ok(legal.includes('LEGAL_CONFIRMATIONS.notificationSender,'), 'push/e-mail küldő a szolgáltatói listában');
   const rules = readFileSync(join(root, 'src/pages/RulesPage.tsx'), 'utf8');
   assert.ok(rules.includes('...DATA_PROCESSORS'), 'jogi oldal az egy forrásból olvas');
   assert.ok(!/value: '[^']*\[(KITÖLTENDŐ|MEGERŐSÍTENDŐ)/.test(legal), 'nincs kitöltendő jogi pont');
@@ -2957,7 +2958,7 @@ check('regisztráció SQL és jogi szöveg', () => {
     assert.ok(sql.includes(need), need);
   const legal = readFileSync(join(root, 'src/lib/legalOperator.ts'), 'utf8');
   for (const need of ['Google (Google-fiókos belépés)', 'Resend (rendszer-e-mailek)',
-    'ertesites@piacpro.hu', 'küldő jelenleg nem aktív'])
+    'ertesites@piacpro.hu', 'E-mail küldő: Resend'])
     assert.ok(legal.includes(need), need);
 });
 console.log(`\n${passed} teszt rendben (regisztráció csomaggal).`);
@@ -2974,7 +2975,7 @@ check('jogi/útmutató: képes lépések, biztonsági oldal, kereshető GYIK', (
     'Jelentés gombot', 'Kép csak engedéllyel', 'Önéletrajz csak álláschatben'])
     assert.ok(safety.includes(need), need);
   const rules = readFileSync(join(root, 'src/pages/RulesPage.tsx'), 'utf8');
-  for (const need of ['Röviden, egyszerűen', 'ertesites@piacpro.hu', 'jelenleg nem küldünk', '/biztonsag'])
+  for (const need of ['Röviden, egyszerűen', 'ertesites@piacpro.hu', 'csak külön hozzájárulásoddal küldünk', '/biztonsag'])
     assert.ok(rules.includes(need), need);
   assert.ok(readFileSync(join(root, 'src/App.tsx'), 'utf8').includes("path === '/biztonsag'"));
   assert.ok(readFileSync(join(root, 'src/lib/routes.ts'), 'utf8').includes("safety: '/biztonsag'"));

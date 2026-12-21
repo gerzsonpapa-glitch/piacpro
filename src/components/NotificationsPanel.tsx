@@ -288,7 +288,7 @@ export default function NotificationsPanel() {
             <div className="rounded-2xl px-4 py-3" style={{ background: CREAM, border: `1px solid ${LINE}` }}>
               <label htmlFor="notification-email-digest" className="block text-sm font-bold">E-mail összefoglaló</label>
               <span className="mb-2 block text-xs" style={{ color: MUTED }}>
-                Előkészítés: összefoglaló e-mailt jelenleg nem küldünk, a választásodat csak eltároljuk. Ha elindul, csak az itt bekapcsolt összefoglalót kapod.
+                Csak az itt bekapcsolt összefoglalót küldjük, a választott gyakorisággal. Reklámot sosem küldünk.
               </span>
               <select
                 id="notification-email-digest"
@@ -311,7 +311,7 @@ export default function NotificationsPanel() {
                   : pushReadiness() === 'unsupported'
                     ? 'Ez a böngésző nem támogatja a push értesítést. iPhone-on a PiacPrót előbb add hozzá a kezdőképernyőhöz.'
                     : pushReadiness() === 'not-configured'
-                      ? 'Előkészítés: push értesítést még nem küldünk, ezért egyelőre nem kapcsolható be.'
+                      ? 'A push ezen az eszközön most nem kapcsolható be. Próbáld újra később, vagy iPhone-on add hozzá a PiacPrót a kezdőképernyőhöz.'
                       : pushReadiness() === 'denied'
                         ? 'Az értesítések le vannak tiltva ebben a böngészőben. A böngésző beállításaiban engedélyezheted újra.'
                         : 'Csak akkor küldünk, ha itt bekapcsolod, és a böngészőben is engedélyezed. Reklámot sosem küldünk.'}

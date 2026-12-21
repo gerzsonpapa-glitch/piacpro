@@ -94,9 +94,10 @@ check('jog: anon view token és GPS nevesítve', () => {
   assert.ok(rules.includes('VIEW_AND_LOCATION_NOTES'));
 });
 
-check('jog: értesítés szöveg nem sugall működő küldést', () => {
+check('jog: értesítés szöveg hozzájáruláshoz köti a küldést', () => {
   assert.ok(!jobs.includes('értesítést kapsz, ha engedélyezted'));
-  assert.ok(jobs.includes('E-mailt és push értesítést még nem küldünk'));
+  assert.ok(jobs.includes('E-mail/push jelzést csak akkor küldünk, ha az értesítési beállításokban bekapcsoltad.'));
+  assert.ok(!jobs.includes('még nem küldünk'));
 });
 
 check('jog: AI képelemzés tájékoztatás a felületen és adatvédelemben', () => {

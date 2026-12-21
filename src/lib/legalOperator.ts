@@ -49,7 +49,7 @@ export const LEGAL_CONFIRMATIONS = {
   systemEmailSender:
     'Resend (rendszer-e-mailek) — a regisztráció megerősítéséhez és a jelszó-visszaállításhoz szükséges leveleket a Resend küldi ertesites@piacpro.hu feladóval, a Supabase Auth rendszerén keresztül. Külön ügyfélszolgálati postafiókunk jelenleg nincs, ezért ezekre a levelekre válaszolva nem tudunk ügyet intézni.',
   notificationSender:
-    'Értesítési e-mail és push előkészítés alatt, a küldő jelenleg nem aktív: az értesítések sorba állhatnak a rendszerben, de e-mailben vagy pushban még nem küldjük ki őket. Bekapcsoláskor a tervezett e-mail küldő a Resend, a push a böngésződ szolgáltatóján (például Apple, Google vagy Mozilla) keresztül érkezne, csak külön hozzájárulásoddal.',
+    'Értesítési e-mailt és push üzenetet csak külön hozzájárulásoddal küldünk mentett keresésről, árfigyelésről, üzenetről és rendelésről. Hozzájárulásodat bármikor visszavonhatod; reklámot nem küldünk. E-mail küldő: Resend (ertesites@piacpro.hu); push a böngésződ szolgáltatóján (például Apple, Google vagy Mozilla) keresztül érkezik, feliratkozási végpontod és titkosítási kulcsaid kikapcsolásig vagy lejáratig tárolódnak.',
 } as const;
 
 /** Hány jogi pont vár még kitöltésre/megerősítésre (üzemeltető + szolgáltatók). */

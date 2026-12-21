@@ -105,7 +105,7 @@ export async function enablePush(userId: string): Promise<{ ok: boolean; message
     return { ok: false, message: 'Ez a böngésző nem támogatja a push értesítést. iPhone-on a PiacPrót előbb add hozzá a kezdőképernyőhöz.' };
   }
   if (readiness === 'not-configured') {
-    return { ok: false, message: 'A push értesítés még előkészítés alatt van, egyelőre nem kapcsolható be.' };
+    return { ok: false, message: 'A push ezen az eszközön most nem kapcsolható be. Próbáld újra később.' };
   }
   if (readiness === 'denied') {
     return { ok: false, message: 'Az értesítések le vannak tiltva ebben a böngészőben. A böngésző beállításaiban engedélyezheted újra.' };

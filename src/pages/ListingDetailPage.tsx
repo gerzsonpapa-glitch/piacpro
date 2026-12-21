@@ -1029,7 +1029,7 @@ export default function ListingDetailPage() {
                 <p className="mt-1 text-sm" style={{ color: '#6b5f52' }}>
                   {priceAlert
                     ? `${priceAlert.active ? 'Aktív figyelés' : 'Szünetelő figyelés'}: jelezzük a felületen, ha az ár ${formatPrice(priceAlert.targetPrice)} alá megy.`
-                    : 'Jelezzük a felületen, ha az ár a célárad alá megy. E-mailt és push értesítést még nem küldünk.'}
+                    : 'Jelezzük a felületen, ha az ár a célárad alá megy. E-mail/push jelzést csak akkor küldünk, ha az értesítési beállításokban bekapcsoltad.'}
                 </p>
                 <div className="mt-3 flex flex-wrap items-end gap-2">
                   <div className="min-w-[9rem] flex-1">

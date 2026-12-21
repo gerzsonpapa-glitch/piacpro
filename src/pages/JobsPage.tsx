@@ -2170,7 +2170,7 @@ export default function JobsPage() {
       showToast('error', 'Még nem menthető', 'Az álláskereső-figyelés az adatbázis-frissítés után lesz elérhető.');
       return;
     }
-    showToast('success', 'Figyelés bekapcsolva', 'Új megfelelő álláskeresőt a felületen jelezzük. E-mailt és push értesítést még nem küldünk.');
+    showToast('success', 'Figyelés bekapcsolva', 'Új megfelelő álláskeresőt a felületen jelezzük. E-mail/push jelzést csak akkor küldünk, ha az értesítési beállításokban bekapcsoltad.');
   }
 
   // ── Job seeker ad CRUD ─────────────────────────────────────────────────────
@@ -3478,7 +3478,7 @@ export default function JobsPage() {
                 {savingSeekerSearch ? 'Mentés…' : 'Figyelem az ilyen álláskeresőket'}
               </button>
             </div>
-            <p className="text-xs text-zinc-500">Munkaadóként elmentheted a szűrést; új megfelelő álláskeresőt a felületen jelzünk. E-mailt és push értesítést még nem küldünk.</p>
+            <p className="text-xs text-zinc-500">Munkaadóként elmentheted a szűrést; új megfelelő álláskeresőt a felületen jelzünk. E-mail/push jelzést csak akkor küldünk, ha az értesítési beállításokban bekapcsoltad.</p>
           </div>
 
           {/* Category chips */}

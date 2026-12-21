@@ -649,8 +649,8 @@ export default function SearchPage() {
         : 'Ez a keresés már el volt mentve ezen az eszközön; a jelzését visszakapcsoltuk.');
     } else {
       setSaveMessage(synced
-        ? 'Keresés elmentve a fiókodba és ezen az eszközön is. A harang ikon alatt találod. Jelzés csak a felületen jelenik meg; e-mailt és push értesítést még nem küldünk.'
-        : 'Keresés elmentve ezen az eszközön; fiókszinkron most nem sikerült, később újrapróbáljuk. A harang ikon alatt találod. Jelzés csak a felületen jelenik meg; e-mailt és push értesítést még nem küldünk.');
+        ? 'Keresés elmentve a fiókodba és ezen az eszközön is. A harang ikon alatt találod. Jelzés a felületen is megjelenik. E-mail/push jelzést csak akkor küldünk, ha az értesítési beállításokban bekapcsoltad.'
+        : 'Keresés elmentve ezen az eszközön; fiókszinkron most nem sikerült, később újrapróbáljuk. A harang ikon alatt találod. Jelzés a felületen is megjelenik. E-mail/push jelzést csak akkor küldünk, ha az értesítési beállításokban bekapcsoltad.');
     }
   }
 
@@ -679,8 +679,8 @@ export default function SearchPage() {
           : 'Erre a keresőszóra már volt árfigyelésed ezen az eszközön; a célárat frissítettük.');
       } else {
         setSaveMessage(synced
-          ? 'Árfigyelés beállítva a fiókodban. A harang ikon alatt szüneteltetheted. Jelzés csak a felületen jelenik meg; e-mailt és push értesítést még nem küldünk.'
-          : 'Árfigyelés beállítva ezen az eszközön. A harang ikon alatt szüneteltetheted. Jelzés csak a felületen jelenik meg; e-mailt és push értesítést még nem küldünk.');
+          ? 'Árfigyelés beállítva a fiókodban. A harang ikon alatt szüneteltetheted. Jelzés a felületen is megjelenik. E-mail/push jelzést csak akkor küldünk, ha az értesítési beállításokban bekapcsoltad.'
+          : 'Árfigyelés beállítva ezen az eszközön. A harang ikon alatt szüneteltetheted. Jelzés a felületen is megjelenik. E-mail/push jelzést csak akkor küldünk, ha az értesítési beállításokban bekapcsoltad.');
       }
     } catch (err) {
       setSaveMessage(err instanceof Error ? err.message : 'Az árfigyelés beállítása nem sikerült.');

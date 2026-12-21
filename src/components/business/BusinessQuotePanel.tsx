@@ -65,7 +65,7 @@ export function BusinessQuoteModal({ business, userId, onClose, onSent, showToas
       'success',
       'Árajánlatkérés elküldve',
       result.tracked
-        ? 'A vállalkozó üzenetet kap a PiacPrón, az állapotot ezen a profilon követheted. E-mailt és push értesítést még nem küldünk.'
+        ? 'A vállalkozó üzenetet kap a PiacPrón, az állapotot ezen a profilon követheted. E-mail/push jelzést csak akkor küldünk, ha az értesítési beállításokban bekapcsoltad.'
         : 'Az üzenet elküldve, a vállalkozó az üzenetek között válaszolhat.',
     );
     onSent();

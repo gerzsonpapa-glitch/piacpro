@@ -213,7 +213,7 @@ const privacySections = [
   ]},
   { icon: Megaphone, title: 'Értesítések (e-mail és push)', color: 'text-[#7a1f2b]', items: [
     'Alkalmazáson belüli jelzést (például új üzenetről) csak akkor kapsz, ha az oldal nyitva van; ennek beállításait a Profil oldalon kapcsolhatod ki és be.',
-    'E-mail összefoglalót és böngésző-push értesítést jelenleg nem küldünk. Ha a Profil oldalon e-mail összefoglalót kapcsolsz be, azzal előzetesen hozzájárulsz ahhoz, hogy a szolgáltatás indulásától a választott gyakorisággal (naponta vagy hetente) értesítést küldjünk a mentett kereséseidről, árfigyeléseidről és üzeneteidről — a bekapcsolás időpontját rögzítjük.',
+    'E-mail összefoglalót és böngésző-push értesítést csak külön hozzájárulásoddal küldünk. Ha a Profil oldalon e-mail összefoglalót kapcsolsz be, azzal hozzájárulsz ahhoz, hogy a választott gyakorisággal (naponta vagy hetente) értesítést küldjünk a mentett kereséseidről, árfigyeléseidről és üzeneteidről — a bekapcsolás időpontját rögzítjük.',
     'A hozzájárulásodat bármikor visszavonhatod a Profil oldalon; kikapcsolás után nem küldünk e-mail vagy push értesítést. A rendszerüzenetek (például regisztráció megerősítése, jelszó-visszaállítás) ettől függetlenül érkeznek, mert azok a fiók működéséhez szükségesek.',
     'Push értesítés csak akkor működhet, ha azt külön bekapcsolod, és a böngésződben is engedélyezed; ilyenkor az eszközöd push-feliratkozása (a böngésző által adott végpont és titkosítási kulcsok) tárolódik nálunk, amíg ki nem kapcsolod vagy a feliratkozás le nem jár.',
     LEGAL_CONFIRMATIONS.notificationSender,
@@ -269,7 +269,7 @@ export default function RulesPage() {
             'Adataidat nem adjuk el, reklámra nem használjuk.',
             'Google belépésnél a jelszavadat sosem látjuk; csak nevet, e-mailt és profilképet kapunk, ha engedélyezed.',
             'Regisztrációs és jelszó levelet a Resend küld ertesites@piacpro.hu feladóval.',
-            'Értesítési e-mailt és push üzenetet jelenleg nem küldünk; bekapcsoláskor külön hozzájárulás kell.',
+            'Értesítési e-mailt és push üzenetet csak külön hozzájárulásoddal küldünk; bármikor kikapcsolhatod.',
             'Adataidat a Profil oldalon letöltheted, fiókodat törölheted.',
           ] : [
             'Csak valódi hirdetést tegyél fel, pontos leírással és saját fotóval.',

@@ -119,7 +119,7 @@ const GUIDE_SECTIONS = [
   },
   {
     title: 'Mikor érhető el az AI hirdetéssegítő?',
-    content: 'Az AI hirdetéssegítő élesítés alatt áll, ezért most még nem ígérjük kész funkcióként. Tervezetten rangtól függő heti kerettel érkezik, és kép meg rövid leírás alapján ad javaslatot címre, leírásra, kategóriára és árra; közzététel előtt mindent átnézhetsz majd.',
+    content: 'Az AI hirdetéssegítő kép és rövid leírás alapján javaslatot ad címre, leírásra, kategóriára és árra, rangtól függő heti kerettel (újoncként egy ingyenes próba jár). Közzététel előtt mindent átnézhetsz és javíthatsz; az AI javaslata nem kötelező.',
   },
   {
     title: 'Hogyan leszek Termelő?',

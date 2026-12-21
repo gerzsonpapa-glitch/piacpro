@@ -295,7 +295,7 @@ export default function ProfileOverview(props: ProfileOverviewProps) {
                             <select aria-label={`Értesítés gyakorisága: ${search.name}`} value={search.frequency}
                               onChange={(e) => void runBusy(search.id, () => onUpdateSavedSearch(search, { frequency: e.target.value as NotificationFrequency, notify: e.target.value !== 'off' }))}
                               className={`ml-2 min-h-[44px] rounded-xl border border-[#e3d5bd] bg-[#fffdf8] px-2 text-sm ${FOCUS}`}>
-                              <option value="immediate">Felületi jelzés</option><option value="daily">Napi összefoglaló (előkészítés)</option><option value="off">Ki</option>
+                              <option value="immediate">Felületi jelzés</option><option value="daily">Napi összefoglaló e-mailben</option><option value="off">Ki</option>
                             </select></label>
                           <button type="button" onClick={() => void runBusy(search.id, () => onUpdateSavedSearch(search, { paused: !search.paused }))}
                             className={`min-h-[44px] rounded-full px-3 text-sm font-bold text-[#7a1f2b] underline ${FOCUS}`}>{search.paused ? 'Folytatás' : 'Szüneteltetés'}</button>
@@ -395,7 +395,7 @@ export default function ProfileOverview(props: ProfileOverviewProps) {
                           <select aria-label={`Árfigyelés gyakorisága: ${alert.title}`} value={alert.frequency}
                             onChange={(e) => void runBusy(alert.id, () => onUpdatePriceAlert(alert, { frequency: e.target.value as NotificationFrequency }))}
                             className={`ml-2 min-h-[44px] rounded-xl border border-[#e3d5bd] bg-[#fffdf8] px-2 text-sm ${FOCUS}`}>
-                            <option value="immediate">Felületi jelzés</option><option value="daily">Napi összefoglaló (előkészítés)</option><option value="off">Ki</option>
+                            <option value="immediate">Felületi jelzés</option><option value="daily">Napi összefoglaló e-mailben</option><option value="off">Ki</option>
                           </select></label>
                       </li>
                     ))}
@@ -630,7 +630,7 @@ export default function ProfileOverview(props: ProfileOverviewProps) {
                     E-mail összefoglaló
                   </label>
                   <span className={`mb-2 block text-xs ${MUTED}`}>
-                    Előkészítés: összefoglaló e-mailt jelenleg nem küldünk, a választásodat csak eltároljuk. A jelzés addig csak a felületen jelenik meg; reklámot sosem küldünk.
+                    Összefoglaló e-mailt csak bekapcsolt állapotban küldünk; a jelzés a felületen is megjelenik. Reklámot sosem küldünk.
                   </span>
                   <select
                     id="profile-email-digest"
