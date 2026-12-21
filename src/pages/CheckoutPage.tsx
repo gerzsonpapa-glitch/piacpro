@@ -96,7 +96,7 @@ export default function CheckoutPage() {
       setMessage(`Szia! Érdeklődöm a(z) "${row.title}" hirdetésed iránt. Megvan még?`);
     }, () => { if (!cancelled) setLoadError(true); });
     return () => { cancelled = true; };
-  }, [user, authLoading, id, reloadKey]);
+  }, [user, authLoading, id, reloadKey, navigate]);
 
   const availableDelivery = listing?.delivery_options?.length
     ? DELIVERY_OPTIONS.filter((d) => listing.delivery_options.includes(d.id))

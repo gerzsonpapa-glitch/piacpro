@@ -424,7 +424,6 @@ export default function SearchPage() {
       }
     })();
     return () => { alive = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loading, error, listings.length, query, categorySlug, locationFilter, nearSettlement, minPrice, maxPrice, typeFilter, statusFilter, categories]);
 
   /**
@@ -652,9 +651,6 @@ export default function SearchPage() {
       setSaveMessage(synced
         ? 'Keresés elmentve a fiókodba és ezen az eszközön is. A harang ikon alatt találod. Jelzés csak a felületen jelenik meg; e-mailt és push értesítést még nem küldünk.'
         : 'Keresés elmentve ezen az eszközön; fiókszinkron most nem sikerült, később újrapróbáljuk. A harang ikon alatt találod. Jelzés csak a felületen jelenik meg; e-mailt és push értesítést még nem küldünk.');
-      if (false) setSaveMessage(synced
-        ? 'Keresés elmentve a fiókodba. A harang ikon alatt találod, ott kapcsolhatod ki a jelzését.'
-        : 'Keresés elmentve ezen az eszközön. A harang ikon alatt találod, ott kapcsolhatod ki a jelzését.');
     }
   }
 

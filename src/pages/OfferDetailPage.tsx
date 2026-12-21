@@ -31,7 +31,7 @@ export default function OfferDetailPage() {
 
   useEffect(() => {
     if (params.id) fetchOffer(params.id);
-  }, [params.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [params.id]);
 
   async function fetchOffer(id: string) {
     setLoading(true);
@@ -82,7 +82,7 @@ export default function OfferDetailPage() {
   async function handleOpenClaimChat() {
     if (!offer) return;
     // The conversation_id is stored on the offer after claim
-    const convId = (offer as any).conversation_id;
+    const convId = offer.conversation_id;
     if (convId) {
       navigate(`/messages?conv=${convId}`);
     } else {
@@ -174,7 +174,7 @@ export default function OfferDetailPage() {
   const isItem = offer.type === 'item';
   const images = offer.images || [];
   const hasImages = images.length > 0;
-  const convId = (offer as any).conversation_id as string | null;
+  const convId = offer.conversation_id ?? null;
 
   const statusMeta: Record<string, { label: string; color: string; bg: string }> = {
     active:    { label: 'Aktív',       color: 'text-[#35a37c]',    bg: 'bg-[#0e6b4f]/10 border-teal-500/20' },

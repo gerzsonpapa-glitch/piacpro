@@ -139,7 +139,7 @@ export default function EditListingPage() {
       setCategories(catData || []);
       setPageLoading(false);
     }, () => { setLoadError(true); setPageLoading(false); });
-  }, [user, authLoading, id]);
+  }, [user, authLoading, id, navigate]);
 
   async function handleVideoUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];

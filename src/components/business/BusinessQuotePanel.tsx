@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useEscapeClose } from '../../hooks/useEscapeClose';
 import { Camera, CheckCircle, Clock, MapPin, MessageCircle, X } from 'lucide-react';
 import type { LocalBusiness } from '../../lib/types';
@@ -166,11 +166,11 @@ export function BusinessQuoteList({ business, userId, refreshKey, showToast, nav
   const [busyId, setBusyId] = useState<string | null>(null);
   const isOwner = Boolean(userId && userId === business.owner_id);
 
-  async function load() {
+  const load = useCallback(async () => {
     if (!userId) { setQuotes([]); return; }
     setQuotes(await fetchBusinessQuotes(business.id));
-  }
-  useEffect(() => { void load(); }, [business.id, userId, refreshKey]);
+  }, [business.id, userId]);
+  useEffect(() => { void load(); }, [load, refreshKey]);
 
   if (!userId || quotes.length === 0) return null;
 

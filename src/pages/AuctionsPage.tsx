@@ -294,13 +294,13 @@ export default function AuctionsPage() {
     in: (column: string, values: string[]) => AuctionTabQuery;
     or: (filter: string, options?: { referencedTable: string }) => AuctionTabQuery;
   };
-  function tabFilter<T>(query: T, forTab: 'active' | 'ended', nowIso: string): T {
+  const tabFilter = useCallback(function tabFilter<T>(query: T, forTab: 'active' | 'ended', nowIso: string): T {
     const q = query as AuctionTabQuery;
     return q.or(forTab === 'active'
       ? activeAuctionOrFilter(Date.parse(nowIso))
       : closedAuctionOrFilter(Date.parse(nowIso))) as T;
-  }
-  function listingTabFilter<T>(query: T, forTab: 'active' | 'ended', withModeration: boolean): T {
+  }, []);
+  const listingTabFilter = useCallback(function listingTabFilter<T>(query: T, forTab: 'active' | 'ended', withModeration: boolean): T {
     let q = query as AuctionTabQuery;
     q = forTab === 'active'
       ? q.eq('listing.status', 'active')
@@ -313,9 +313,9 @@ export default function AuctionsPage() {
         : q.eq('listing.moderation_status', 'active');
     }
     return q as T;
-  }
+  }, [user?.id]);
 
-  function buildQuery(forTab: 'active' | 'ended', term: string, sort: SortKey, nowIso: string, select: string, core: boolean, minimal = false, placeFilter = '', deliveryFilter = '', radiusFilter = 0) {
+  const buildQuery = useCallback(function buildQuery(forTab: 'active' | 'ended', term: string, sort: SortKey, nowIso: string, select: string, core: boolean, minimal = false, placeFilter = '', deliveryFilter = '', radiusFilter = 0) {
     let query = minimal
       ? supabase.from('auctions').select(select)
       : supabase.from('auctions').select(select, { count: 'exact' });
@@ -359,7 +359,7 @@ export default function AuctionsPage() {
     }
     // Másodlagos rendezés: oldalak között ne duplikálódjon/maradjon ki sor.
     return query.order('id', { ascending: true });
-  }
+  }, [listingTabFilter, tabFilter]);
 
   function toListing(row: Record<string, unknown> & { listing: Listing }): Listing {
     const { listing, ...auction } = row;
@@ -464,7 +464,7 @@ export default function AuctionsPage() {
     setFetchedCount(offset + rows.length);
     setAuctions((prev) => (append ? appendUniqueById(prev, rows) : appendUniqueById([], rows)));
     setLoading(false); setLoadingMore(false);
-  }, []);
+  }, [buildQuery, user?.id]);
 
   // Fül-számlálók (kereséstől független összes) + kiemelt sor: head count
   // és limit(2), nem a teljes halmaz.
@@ -524,7 +524,7 @@ export default function AuctionsPage() {
       setFeatured((rows as (Record<string, unknown> & { listing: Listing })[]).map(toListing)
         .filter((l) => !l.auction?.status || isActiveAuction(l.auction)));
     } else setFeatured([]);
-  }, [user?.id]);
+  }, [user?.id, listingTabFilter, tabFilter]);
 
   const refresh = useCallback(() => {
     // Háttérfrissítés: a már kibontott lista nem csukódik össze.

@@ -40,8 +40,6 @@ const CATEGORY_LABELS: Record<string, { label: string; icon: React.ElementType }
   egyeb:        { label: 'Egyéb',               icon: Package },
 };
 
-const QUICK_AMOUNTS = [500, 1000, 2000, 5000, 10000];
-
 function ProgressBar({ current, goal }: { current: number; goal: number }) {
   const pct = goal > 0 ? Math.min((current / goal) * 100, 100) : 0;
   return (
@@ -75,7 +73,7 @@ function OfferCard({ offer, onClaim, onContact, onRepost, currentUserId, navigat
   const isItem = offer.type === 'item';
   const isOwn = !!currentUserId && currentUserId === offer.user_id;
   const isClaimer = !!currentUserId && currentUserId === offer.claimed_by;
-  const convId = (offer as any).conversation_id as string | null;
+  const convId = offer.conversation_id ?? null;
 
   const statusColors: Record<string, string> = {
     active:    'bg-[#0e6b4f]/10 text-[#35a37c] border-[#0e6b4f]/20',
@@ -187,11 +185,6 @@ export default function DonationDetailPage() {
   const [offers, setOffers] = useState<SupportOffer[]>([]);
   const [loading, setLoading] = useState(true);
   const [showAllContribs, setShowAllContribs] = useState(false);
-  const [amount, setAmount] = useState(1000);
-  const [customAmount, setCustomAmount] = useState('');
-  const [message, setMessage] = useState('');
-  const [isAnonymous, setIsAnonymous] = useState(false);
-  const [donating, setDonating] = useState(false);
   const [currentImage, setCurrentImage] = useState(0);
   const [activeTab, setActiveTab] = useState<'money' | 'offers'>('money');
   const [showOwnerPanel, setShowOwnerPanel] = useState(false);
@@ -201,7 +194,7 @@ export default function DonationDetailPage() {
 
   useEffect(() => {
     if (params.id) fetchAll(params.id);
-  }, [params.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [params.id]);
 
   async function fetchAll(id: string) {
     const [{ data: don }, { data: contribs }, { data: offerData }] = await Promise.all([
@@ -226,51 +219,17 @@ export default function DonationDetailPage() {
     // Enrich offers with user profiles (user_id FK points to auth.users, not profiles)
     const rawOffers = (offerData || []) as unknown as Array<Record<string, unknown> & { user_id: string }>;
     if (rawOffers.length > 0) {
-      const userIds = [...new Set(rawOffers.map((o: any) => o.user_id).filter(Boolean))];
+      const userIds = [...new Set(rawOffers.map((o) => o.user_id).filter(Boolean))];
       const { data: userProfiles } = await supabase
         .from('profiles').select('id, username, full_name, avatar_url').in('id', userIds);
-      const profileMap = Object.fromEntries((userProfiles || []).map((p: any) => [p.id, p]));
-      setOffers(rawOffers.map((o: any) => ({ ...o, user: profileMap[o.user_id] ?? null })) as SupportOffer[]);
+      const profileMap = Object.fromEntries(((userProfiles || []) as Array<{ id: string; username: string | null; full_name: string | null; avatar_url: string | null }>).map((p) => [p.id, p]));
+      setOffers(rawOffers.map((o) => ({ ...o, user: profileMap[o.user_id] ?? null })) as unknown as SupportOffer[]);
     } else {
       setOffers([]);
     }
     setLoading(false);
   }
 
-  async function refreshAfterDonate(id: string) {
-    const [{ data: don }, { data: contribs }] = await Promise.all([
-      supabase.from('donations').select('current_amount').eq('id', id).maybeSingle(),
-      supabase.from('donation_contributions')
-        .select('*, donor:profiles(username, avatar_url)')
-        .eq('donation_id', id).order('created_at', { ascending: false }).limit(50),
-    ]);
-    if (don) setDonation((prev) => prev ? { ...prev, current_amount: (don as { current_amount: number }).current_amount } : prev);
-    setContributions((contribs || []) as DonationContribution[]);
-  }
-
-  async function handleDonate() {
-    if (!user) { navigate('/login'); return; }
-    const finalAmount = customAmount ? parseInt(customAmount) : amount;
-    if (!finalAmount || finalAmount < 100) {
-      showToast('error', 'Minimum 100 Ft az adományozható összeg'); return;
-    }
-    setDonating(true);
-    const { error } = await supabase.from('donation_contributions').insert({
-      donation_id: params.id,
-      donor_id: isAnonymous ? null : user.id,
-      amount: finalAmount,
-      message: message.trim(),
-      is_anonymous: isAnonymous,
-    });
-    if (error) {
-      showToast('error', 'Hiba történt az adományozás során');
-    } else {
-      showToast('success', `Köszönjük a ${finalAmount.toLocaleString('hu-HU')} Ft-os adományát!`);
-      setMessage(''); setCustomAmount('');
-      if (params.id) refreshAfterDonate(params.id);
-    }
-    setDonating(false);
-  }
 
   async function handleContact(targetUserId: string) {
     if (!user) { navigate('/login'); return; }
@@ -490,9 +449,9 @@ export default function DonationDetailPage() {
                           </button>
                         )}
                         {/* Chat with claimer if claimed */}
-                        {o.status === 'claimed' && (o as any).conversation_id && (
+                        {o.status === 'claimed' && o.conversation_id && (
                           <button
-                            onClick={() => navigate(`/messages?conv=${(o as any).conversation_id}`)}
+                            onClick={() => navigate(`/messages?conv=${o.conversation_id}`)}
                             title="Chat az igénylővel"
                             className="p-1.5 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 hover:text-amber-300 transition-all"
                           >

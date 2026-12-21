@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { googleSignInErrorMessage } from '../lib/registration';
-import { GOOGLE_CLIENT_ID, createRawNonce, hashNonce, loadGoogleIdentityServices } from '../lib/googleIdentity';
+import { GOOGLE_CLIENT_ID, createRawNonce, googleIdentityServices, hashNonce, loadGoogleIdentityServices } from '../lib/googleIdentity';
 import { useRouter } from '../lib/router';
 
 /**
@@ -59,7 +59,8 @@ export default function GoogleSignInButton({
         if (cancelled || !buttonRef.current) return;
         const rawNonce = createRawNonce();
         const hashedNonce = await hashNonce(rawNonce);
-        const google = (window as any).google;
+        const google = googleIdentityServices();
+        if (!google) throw new Error('gis_unavailable');
         google.accounts.id.initialize({
           client_id: GOOGLE_CLIENT_ID,
           nonce: hashedNonce,

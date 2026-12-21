@@ -201,8 +201,9 @@ export default function LocalBusinessesPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search, typeFilter, availableOnly, verifiedOnly]);
   useEffect(() => { fetchTypeCounts(); }, []);
+  const fetchMyBusinessRef = useRef<() => Promise<void>>(async () => undefined);
   useEffect(() => {
-    if (user) fetchMyBusiness();
+    if (user) void fetchMyBusinessRef.current();
     else setMyBusiness(null);
   }, [user]);
 
@@ -307,6 +308,7 @@ export default function LocalBusinessesPage() {
     }
     setMyBusiness((data?.[0] as LocalBusiness | undefined) ?? null);
   }
+  fetchMyBusinessRef.current = fetchMyBusiness;
 
   const filtered = businesses;
   const hasMore = hasMorePages(fetchedCount, totalCount);

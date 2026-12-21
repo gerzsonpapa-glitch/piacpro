@@ -44,7 +44,8 @@ export default function RegisterPage() {
     } catch { setUsernameTaken(null); return null; }
     finally { setUsernameChecking(false); }
   }
-  useEffect(() => { if (!cooldown) return; const t = setInterval(() => setCooldown((c) => Math.max(0, c - 1)), 1000); return () => clearInterval(t); }, [cooldown > 0]);
+  const cooldownActive = cooldown > 0;
+  useEffect(() => { if (!cooldownActive) return; const t = setInterval(() => setCooldown((c) => Math.max(0, c - 1)), 1000); return () => clearInterval(t); }, [cooldownActive]);
   useEffect(() => { if (!authLoading && user) navigate('/profile'); }, [authLoading, user]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function handleSubmit(e: React.FormEvent) {

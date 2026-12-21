@@ -6,7 +6,7 @@ import { useRouter } from '../lib/router';
 import { useNotification } from '../contexts/NotificationContext';
 import type { Shop, ShopProduct, ShopPromotion } from '../lib/types';
 import { formatPrice } from '../lib/utils';
-import { Store, Plus, CreditCard as Edit2, Trash2, X, Upload, Package, Percent, Clock, Check, Tag, Image as ImageIcon, Globe, MapPin, Mail, Phone, Eye, EyeOff, Star, Sparkles, ChevronDown, ShieldCheck, Save } from 'lucide-react';
+import { Store, Plus, CreditCard as Edit2, Trash2, X, Upload, Package, Percent, Clock, Check, Tag, Image as ImageIcon, Globe, MapPin, Mail, Phone, Eye, EyeOff, Star, Sparkles, ShieldCheck, Save } from 'lucide-react';
 import { HUNGARIAN_COUNTIES } from '../lib/utils';
 import { IMAGE_ACCEPT, validateImageFile } from '../lib/uploadValidation';
 import { prepareImageForUpload } from '../lib/imageUpload';
@@ -376,10 +376,10 @@ export default function ShopDashboardPage() {
     if (!file || !user) return;
     const validationError = validateImageFile(file);
     if (validationError) { showToast('error', validationError); e.target.value = ''; return; }
-    type === 'logo' ? setUploadingLogo(true) : setUploadingBanner(true);
+    if (type === 'logo') setUploadingLogo(true); else setUploadingBanner(true);
     let prepared;
     try { prepared = await prepareImageForUpload(file, type === 'logo' ? 'logo' : 'cover'); }
-    catch (err) { showToast('error', err instanceof Error ? err.message : 'A kép tömörítése nem sikerült.'); type === 'logo' ? setUploadingLogo(false) : setUploadingBanner(false); e.target.value = ''; return; }
+    catch (err) { showToast('error', err instanceof Error ? err.message : 'A kép tömörítése nem sikerült.'); if (type === 'logo') setUploadingLogo(false); else setUploadingBanner(false); e.target.value = ''; return; }
     const path = `${user.id}/shop-${type}-${Date.now()}.${prepared.ext}`;
     const { error } = await supabase.storage.from('listing-images').upload(path, prepared.blob, { contentType: prepared.contentType });
     if (error) {
@@ -387,9 +387,9 @@ export default function ShopDashboardPage() {
     } else {
       const { data } = supabase.storage.from('listing-images').getPublicUrl(path);
       const busted = `${data.publicUrl}?t=${Date.now()}`;
-      type === 'logo' ? setShopLogoUrl(busted) : setShopBannerUrl(busted);
+      if (type === 'logo') setShopLogoUrl(busted); else setShopBannerUrl(busted);
     }
-    type === 'logo' ? setUploadingLogo(false) : setUploadingBanner(false);
+    if (type === 'logo') setUploadingLogo(false); else setUploadingBanner(false);
     e.target.value = '';
   }
 

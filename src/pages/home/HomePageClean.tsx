@@ -191,7 +191,7 @@ export default function HomePageClean() {
       })
       .catch(() => { if (alive) setAuctionError(true); });
 
-    void runResilient((s, core, minimal) => {
+    void runResilient((s, _core, _minimal) => {
       const q = applyPublicJobCriteria(supabase.from('jobs').select(s));
       return q.order('created_at', { ascending: false }).limit(3);
     }, HOME_JOB_COLUMNS, CORE_JOB_COLUMNS, MINIMAL_JOB_COLUMNS)

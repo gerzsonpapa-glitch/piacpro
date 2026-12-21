@@ -71,13 +71,12 @@ export function reloadOnceForChunkError(now = Date.now()): boolean {
   return true;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- bármilyen propsú oldal lazy betöltése
 export function clearChunkReloadMark(): void {
   try { window.sessionStorage.removeItem(RELOAD_KEY); } catch { /* nincs tároló */ }
 }
 
-export function lazyWithRetry<T extends ComponentType<any>>(
-  load: () => Promise<{ default: T }>,
+export function lazyWithRetry<Props extends object>(
+  load: () => Promise<{ default: ComponentType<Props> }>,
 ) {
   return lazy(async () => {
     // Sikeres chunk nem törli a reload-jelölést: különben váltakozó

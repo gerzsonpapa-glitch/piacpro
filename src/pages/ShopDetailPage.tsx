@@ -13,8 +13,8 @@ import Breadcrumb from '../components/navigation/Breadcrumb';
 import { runResilient, CORE_SHOP_COLUMNS, MINIMAL_SHOP_COLUMNS, CORE_SHOP_PRODUCT_COLUMNS } from '../lib/resilientQuery';
 import {
   Store, Search, MapPin, ShieldCheck, Mail, Phone, Globe, Tag, Package, Percent, Clock,
-  ArrowLeft, ExternalLink, Star, Sparkles, Settings, X, ChevronLeft, ChevronRight, Save, Trash2,
-  MessageCircle, Percent as PercentIcon, Plus, Minus, Send, ShoppingCart,
+  ExternalLink, Star, Sparkles, Settings, X, ChevronLeft, ChevronRight, Save, Trash2,
+  Percent as PercentIcon, Plus, Minus, Send, ShoppingCart,
 } from 'lucide-react';
 import ModalPortal from '../components/ModalPortal';
 import { userStorageKey } from '../lib/userStorage';

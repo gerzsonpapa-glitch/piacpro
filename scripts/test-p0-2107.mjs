@@ -52,7 +52,7 @@ const checks = [
   [auctions.includes("listingTabFilter") && auctions.includes("['active', 'sold', 'ended']")
     && !auctions.includes("query.eq('status', 'ended').gte('ends_at'"),
     'lezárult fül nem szűrődik üresre listing.status=active miatt, core sem tér el'],
-  [detail.includes('isAuctionTimerExpired(a)') && detail.includes('isAuctionTimerExpired(listing.auction)')
+  [detail.includes('isAuctionTimerExpired({ status: auctionStatus, ends_at: auctionEndsAt, timer_started: auctionTimerStarted })') && detail.includes('isAuctionTimerExpired(listing.auction)')
     && detail.includes('const timerExpired = isAuctionTimerExpired(auction)'),
     'részletező: el nem indult időzítő nem lejárt, nem zár le, licitálható'],
   [sql.includes('v_auction.timer_started and v_auction.ends_at <= now()')

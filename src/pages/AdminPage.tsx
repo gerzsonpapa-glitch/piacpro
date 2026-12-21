@@ -405,6 +405,7 @@ function ScamTab({ reports, isAdmin, actionLoading, onModerate, onDelete, onBan 
 }
 
 // ── Auction type with listing join ────────────────────────────────────────────
+type ProfileMini = Pick<Profile, 'id' | 'username' | 'full_name'> & { contact_email?: string | null };
 type AuctionAdmin = Auction & { listing?: { id: string; title: string; status?: string; moderation_status?: string; seller_id?: string; seller?: Pick<Profile, 'id' | 'username' | 'full_name'> }; winner_name?: string | null };
 type JobAdmin = Job & { poster?: Pick<Profile, 'id' | 'username' | 'full_name'> };
 type SeekerAdmin = JobSeekerAd & { user?: Pick<Profile, 'id' | 'username' | 'full_name'> };
@@ -660,7 +661,7 @@ export default function AdminPage() {
     if (sellerIds.length) {
       const { data: sellerRows } = await supabase.from('profiles')
         .select('id,username,full_name,contact_email').in('id', sellerIds);
-      const byId = new Map((sellerRows || []).map((r: any) => [r.id, r]));
+      const byId = new Map(((sellerRows || []) as ProfileMini[]).map((r) => [r.id, r]));
       for (const row of rows) if (byId.has(row.seller_id)) row.seller = { ...(row.seller || {}), ...byId.get(row.seller_id) } as Listing['seller'];
     }
     setListings(rows);
@@ -675,11 +676,11 @@ export default function AdminPage() {
       const listingIds = [...new Set(rows.map((r) => r.listing_id).filter(Boolean))];
       const { data: listingRows } = await supabase.from('listings')
         .select('id,title,status,moderation_status,seller_id').in('id', listingIds);
-      const sellerIds = [...new Set((listingRows || []).map((r: any) => r.seller_id).filter(Boolean))];
+      const sellerIds = [...new Set(((listingRows || []) as Array<{ seller_id?: string }>).map((r) => r.seller_id).filter(Boolean))];
       const { data: sellerRows } = sellerIds.length ? await supabase.from('profiles')
-        .select('id,username,full_name').in('id', sellerIds) : { data: [] as any[] };
-      const sellerById = new Map((sellerRows || []).map((r: any) => [r.id, r]));
-      const listingById = new Map((listingRows || []).map((r: any) => [r.id, { ...r, seller: sellerById.get(r.seller_id) }]));
+        .select('id,username,full_name').in('id', sellerIds) : { data: [] as ProfileMini[] };
+      const sellerById = new Map(((sellerRows || []) as ProfileMini[]).map((r) => [r.id, r]));
+      const listingById = new Map(((listingRows || []) as Array<{ id: string; title: string; status?: string; moderation_status?: string; seller_id?: string }>).map((r) => [r.id, { ...r, seller: r.seller_id ? sellerById.get(r.seller_id) : undefined }]));
       for (const row of rows) if (listingById.has(row.listing_id)) row.listing = listingById.get(row.listing_id);
     }
     if (rows.length) {
@@ -714,8 +715,8 @@ export default function AdminPage() {
     if (posterIds.length) {
       const { data: posterRows } = await supabase.from('profiles')
         .select('id,username,full_name').in('id', posterIds);
-      const byId = new Map((posterRows || []).map((r: any) => [r.id, r]));
-      for (const row of rows) if (byId.has(row.poster_id)) row.poster = { ...(row.poster || {}), ...byId.get(row.poster_id) };
+      const byId = new Map(((posterRows || []) as ProfileMini[]).map((r) => [r.id, r]));
+      for (const row of rows) { const mini = byId.get(row.poster_id); if (mini) row.poster = { ...(row.poster || {}), ...mini } as JobAdmin['poster']; }
     }
     setJobs(rows);
     return Boolean(error);
@@ -729,8 +730,8 @@ export default function AdminPage() {
     if (userIds.length) {
       const { data: userRows } = await supabase.from('profiles')
         .select('id,username,full_name').in('id', userIds);
-      const byId = new Map((userRows || []).map((r: any) => [r.id, r]));
-      for (const row of rows) if (byId.has(row.user_id)) row.user = { ...(row.user || {}), ...byId.get(row.user_id) };
+      const byId = new Map(((userRows || []) as ProfileMini[]).map((r) => [r.id, r]));
+      for (const row of rows) { const mini = byId.get(row.user_id); if (mini) row.user = { ...(row.user || {}), ...mini } as SeekerAdmin['user']; }
     }
     setSeekers(rows);
     return Boolean(error);

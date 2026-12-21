@@ -35,7 +35,7 @@ const hits = new Map<string, number[]>();
 // AI heti keret rang szerint (2026-12-19): Újonc egy ingyen próba, Megbízható 1, Profi 10,
 // Kiemelt/Partner 30, admin/tulajdonos korlátlan. 90 napos szabály megszűnt.
 const AI_WEEKLY_QUOTA: Record<number, number> = { 1: 0, 2: 1, 3: 10, 4: 30, 5: 30 };
-const RANK_TITLES: Record<number, string> = { 1: "Újonc", 2: "Megbízható eladó", 3: "Profi eladó", 4: "Kiemelt eladó", 5: "PiacPro Partner" };
+const RANK_TITLES: Record<number, string> = { 1: "Újonc", 2: "Aktív PiacPro tag", 3: "Megbízható PiacPro tag", 4: "Profi PiacPro tag", 5: "Kiemelt PiacPro tag" };
 function deriveRankLevel(p: { total_sales?: number; total_reviews?: number; positive_ratio?: number }): number {
   const sales = Math.max(0, Math.floor(Number(p.total_sales ?? 0)));
   const reviews = Math.max(0, Math.floor(Number(p.total_reviews ?? 0)));
@@ -82,7 +82,7 @@ async function requireUser(req: Request): Promise<AiGate> {
       body: JSON.stringify({ user_id: user.id, kind: "trial" }),
     });
     if (!trialRes.ok) {
-      return { ok: false, status: 403, quota, used: 0, rankTitle, error: `Az ingyen AI próbádat már felhasználtad. ${rankTitle} rang után Megbízható eladó rangtól (5 sikeres eladás és 5 értékelés) heti 1, Profi eladótól heti 10 alkalommal használható az AI kitöltés.` };
+      return { ok: false, status: 403, quota, used: 0, rankTitle, error: `Az ingyen AI próbádat már felhasználtad. ${rankTitle} rang után Aktív PiacPro tag rangtól (5 sikeres eladás és 5 értékelés) heti 1, Megbízható PiacPro tagtól heti 10 alkalommal használható az AI kitöltés.` };
     }
     const trialRows = await trialRes.json().catch(() => []);
     const trialId = Array.isArray(trialRows) ? trialRows[0]?.id : undefined;

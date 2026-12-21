@@ -1,4 +1,17 @@
 /** Google Identity Services helpers. Client ID is public; no secret here. */
+
+export interface GoogleIdentityServices {
+  accounts: {
+    id: {
+      initialize: (config: Record<string, unknown>) => void;
+      renderButton: (parent: HTMLElement, options: Record<string, unknown>) => void;
+    };
+  };
+}
+
+export function googleIdentityServices(): GoogleIdentityServices | undefined {
+  return (window as Window & { google?: GoogleIdentityServices }).google;
+}
 export const GOOGLE_CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined)?.trim() ?? '';
 
 export function createRawNonce(): string {
@@ -14,7 +27,7 @@ export async function hashNonce(rawNonce: string): Promise<string> {
 
 let gisPromise: Promise<void> | null = null;
 export function loadGoogleIdentityServices(): Promise<void> {
-  if ((window as any).google?.accounts?.id) return Promise.resolve();
+  if (googleIdentityServices()?.accounts?.id) return Promise.resolve();
   if (gisPromise) return gisPromise;
   gisPromise = new Promise((resolve, reject) => {
     const script = document.createElement('script');

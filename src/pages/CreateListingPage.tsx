@@ -169,7 +169,7 @@ export default function CreateListingPage() {
   useEffect(() => {
     if (authLoading) return;
     if (!user) navigate('/login?next=/create');
-  }, [user, authLoading]);
+  }, [user, authLoading, navigate]);
 
   // A gyanús tartalom megerősítése csak az ellenőrzött szövegre érvényes.
   useEffect(() => { if (listingType !== 'regular') setMode('manual'); }, [listingType]);

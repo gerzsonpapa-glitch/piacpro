@@ -21,7 +21,8 @@ export default function FeedbackButton() {
   const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
   const [errorText, setErrorText] = useState('');
   const [cooldown, setCooldown] = useState(0);
-  useEffect(() => { if (cooldown <= 0) return; const t = setInterval(() => setCooldown((c) => Math.max(0, c - 1)), 1000); return () => clearInterval(t); }, [cooldown > 0]);
+  const cooldownActive = cooldown > 0;
+  useEffect(() => { if (!cooldownActive) return; const t = setInterval(() => setCooldown((c) => Math.max(0, c - 1)), 1000); return () => clearInterval(t); }, [cooldownActive]);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   // Más felületek (pl. Ötletfal meghívó gombja) közvetlenül megnyithatják
@@ -37,6 +38,7 @@ export default function FeedbackButton() {
   }, []);
   useEffect(() => {
     if (!open) return;
+    const trigger = triggerRef.current;
     setStatus('idle');
     textareaRef.current?.focus();
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
@@ -44,7 +46,7 @@ export default function FeedbackButton() {
     return () => {
       window.removeEventListener('keydown', onKey);
       // Fókusz vissza a nyitó gombra, hogy billentyűzettel ne vesszen el a hely.
-      triggerRef.current?.focus();
+      trigger?.focus();
     };
   }, [open]);
 

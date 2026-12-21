@@ -13,8 +13,8 @@ import {
   MessageCircle, HelpCircle, ShoppingBag, Lightbulb, Megaphone, Bug,
   ArrowLeft, PlusCircle, Pin, Lock, CheckCircle2, Eye, ThumbsUp,
   Heart, Laugh, Star, Send, Pencil, Trash2, X, AlertCircle,
-  Search, TrendingUp, Clock, Filter, ChevronRight, Shield,
-  CornerDownRight, AlertTriangle, Zap, CheckCheck
+  Search, TrendingUp, Clock, ChevronRight, Shield,
+  CornerDownRight, Zap, CheckCheck
 } from 'lucide-react';
 import Avatar from '../components/Avatar';
 import { useSEO, SEO_PAGES } from '../lib/seo';
@@ -88,7 +88,7 @@ function CategoryIcon({ icon, className }: { icon: string; className?: string })
   return <Ic className={className} />;
 }
 
-function ReactionBar({ reactions, onReact, myReactions, threadId, replyId }: {
+function ReactionBar({ reactions, onReact, myReactions }: {
   reactions: ForumReaction[];
   onReact: (type: ReactionType) => void;
   myReactions: ReactionType[];
@@ -119,7 +119,6 @@ function ReactionBar({ reactions, onReact, myReactions, threadId, replyId }: {
       })}
       <div className="flex gap-0.5 ml-auto">
         {REACTIONS.map(({ type, icon: Ic, label }) => {
-          const active = myReactions.includes(type);
           if (counts[type]) return null;
           return (
             <button key={type} onClick={() => onReact(type)} title={label}
@@ -397,7 +396,7 @@ function CategoryView({ category, threads, onBack, onSelectThread, onNewThread }
 
 // ── Thread detail view ────────────────────────────────────────────────────────
 
-function ThreadDetail({ thread: initialThread, categories, allThreads, onBack, onRefresh }: {
+function ThreadDetail({ thread: initialThread, categories, onBack, onRefresh }: {
   thread: ForumThread;
   categories: ForumCategory[];
   allThreads: ForumThread[];
@@ -427,9 +426,12 @@ function ThreadDetail({ thread: initialThread, categories, allThreads, onBack, o
   const isOwner = !!user && user.id === thread.author_id;
   const isAdmin = profile?.is_admin || profile?.is_super_admin;
 
+  const loadRepliesRef = useRef<() => Promise<void>>(async () => undefined);
+  const incrementViewRef = useRef<() => Promise<void>>(async () => undefined);
+  const initialAuthor = initialThread.author;
   useEffect(() => {
     // If the thread was just created and author data isn't loaded, fetch it fresh
-    if (!initialThread.author) {
+    if (!initialAuthor) {
       supabase
         .from('forum_threads')
         .select('*, author:profiles!forum_threads_author_id_fkey(id, username, full_name, avatar_url), category:forum_categories(*)')
@@ -440,9 +442,9 @@ function ThreadDetail({ thread: initialThread, categories, allThreads, onBack, o
           setLoadingThread(false);
         });
     }
-    loadReplies();
-    incrementView();
-  }, [initialThread.id]);
+    void loadRepliesRef.current();
+    void incrementViewRef.current();
+  }, [initialThread.id, initialAuthor]);
 
   const viewCountedRef = useRef<string | null>(null);
   async function incrementView() {
@@ -472,6 +474,9 @@ function ThreadDetail({ thread: initialThread, categories, allThreads, onBack, o
     setReplies(loaded);
     await loadReactions(loaded);
   }
+
+  loadRepliesRef.current = loadReplies;
+  incrementViewRef.current = incrementView;
 
   async function loadReactions(currentReplies?: ForumReply[]) {
     const replyIds = (currentReplies ?? replies).map((r) => r.id);
@@ -750,7 +755,6 @@ function NewThreadForm({ categories, defaultCategory, onBack, onCreated }: {
   const [catId, setCatId] = useState(defaultCategory?.id || categories[0]?.id || '');
   const [submitting, setSubmitting] = useState(false);
 
-  const selCat = categories.find((c) => c.id === catId);
   const canSubmit = title.trim().length >= 5 && content.trim().length >= 10;
 
   async function handleSubmit(e: React.FormEvent) {
@@ -776,7 +780,7 @@ function NewThreadForm({ categories, defaultCategory, onBack, onCreated }: {
       return;
     }
     // Then fetch with joins separately
-    const { data, error: fetchError } = await supabase
+    const { data } = await supabase
       .from('forum_threads')
       .select('*, author:profiles!forum_threads_author_id_fkey(id, username, full_name, avatar_url), category:forum_categories(*)')
       .eq('id', inserted.id)
@@ -843,7 +847,7 @@ function NewThreadForm({ categories, defaultCategory, onBack, onCreated }: {
 
 // ── Bug report form ────────────────────────────────────────────────────────────
 
-function BugReportForm({ onBack, onSubmitted }: { onBack: () => void; onSubmitted: () => void }) {
+function BugReportForm({ onBack }: { onBack: () => void; onSubmitted: () => void }) {
   const { user } = useAuth();
   const { showToast } = useNotification();
   const [type, setType] = useState<BugReportType>('bug');
@@ -854,12 +858,14 @@ function BugReportForm({ onBack, onSubmitted }: { onBack: () => void; onSubmitte
   const [submitting, setSubmitting] = useState(false);
   const [view, setView] = useState<'form' | 'list'>('form');
 
-  useEffect(() => { if (user) loadMyReports(); }, [user]);
+  const loadMyReportsRef = useRef<() => Promise<void>>(async () => undefined);
+  useEffect(() => { if (user) void loadMyReportsRef.current(); }, [user]);
 
   async function loadMyReports() {
     const { data } = await supabase.from('bug_reports').select('*').eq('reporter_id', user!.id).order('created_at', { ascending: false });
     setMyReports((data || []) as BugReport[]);
   }
+  loadMyReportsRef.current = loadMyReports;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -881,8 +887,6 @@ function BugReportForm({ onBack, onSubmitted }: { onBack: () => void; onSubmitte
     setView('list');
     setSubmitting(false);
   }
-
-  const typeInfo = BUG_TYPES.find((t) => t.value === type)!;
 
   return (
     <div className="max-w-2xl mx-auto space-y-5">
@@ -1056,7 +1060,7 @@ export default function ForumPage() {
       ]);
       if (!catsRes.error) setCategories((catsRes.data ?? []) as ForumCategory[]);
       if (!thsRes.error) setThreads((thsRes.data ?? []) as ForumThread[]);
-    } catch (_) { /* silent */ }
+    } catch { /* silent */ }
   }
 
   function openCategory(cat: ForumCategory) {

@@ -1,6 +1,6 @@
 import PiacLogo from '../components/PiacLogo';
 import { useEscapeClose } from '../hooks/useEscapeClose';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { businessColumns, BUSINESS_ITEM_COLUMNS } from '../lib/publicColumns';
 import { runResilient, CORE_BUSINESS_COLUMNS, MINIMAL_BUSINESS_COLUMNS } from '../lib/resilientQuery';
@@ -378,7 +378,8 @@ export default function BusinessProfilePage({ id }: { id: string }) {
   const [myComment, setMyComment] = useState('');
   const [reviewSending, setReviewSending] = useState(false);
 
-  useEffect(() => { fetchBusiness(); }, [id, user?.id]);
+  const fetchBusinessRef = useRef<() => Promise<void>>(async () => undefined);
+  useEffect(() => { void fetchBusinessRef.current(); }, [id, user?.id]);
 
   async function fetchBusiness() {
     setLoading(true);
@@ -413,6 +414,7 @@ export default function BusinessProfilePage({ id }: { id: string }) {
     }
     setLoading(false);
   }
+  fetchBusinessRef.current = fetchBusiness;
 
   async function fetchItems(businessId: string) {
     try {

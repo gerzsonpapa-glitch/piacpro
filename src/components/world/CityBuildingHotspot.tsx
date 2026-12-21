@@ -100,10 +100,13 @@ export default function CityBuildingHotspot({
   const captureEl = useRef<HTMLElement | null>(null);
   const pointerIdRef = useRef<number | null>(null);
 
+  const anchorTop = anchor.top;
+  const anchorLeft = anchor.left;
   useEffect(() => {
-    setPos(anchor);
-    posRef.current = anchor;
-  }, [anchor.top, anchor.left]);
+    const next = { top: anchorTop, left: anchorLeft };
+    setPos(next);
+    posRef.current = next;
+  }, [anchorTop, anchorLeft]);
 
   const updatePositionFromPointer = useCallback((clientX: number, clientY: number) => {
     const map = getMapStage(rootRef.current);

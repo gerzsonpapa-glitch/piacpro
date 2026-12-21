@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import { useRouter } from '../lib/router';
-import { Send, ArrowLeft, Sparkles, RotateCcw, Lock } from 'lucide-react';
+import { Send, ArrowLeft, RotateCcw, Lock } from 'lucide-react';
 import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
 
 interface Message {

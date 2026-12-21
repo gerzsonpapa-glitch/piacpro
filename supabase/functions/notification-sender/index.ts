@@ -466,7 +466,7 @@ async function sendPush(
   row: OutboxRow,
   supabaseUrl: string,
   serviceKey: string,
-  siteUrl: string,
+  _siteUrl: string,
 ): Promise<SendResult> {
   const { ok, data } = await restJson(
     `${supabaseUrl}/rest/v1/push_subscriptions?user_id=eq.${

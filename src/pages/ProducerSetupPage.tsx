@@ -1,15 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useConfirm } from '../components/ConfirmModal';
 import { PRODUCER_CATEGORIES } from '../lib/categoryTree';
 import { supabase } from '../lib/supabase';
-import { meaningfulTextError, isMeaningfulText } from '../lib/meaningfulText';
+import { meaningfulTextError } from '../lib/meaningfulText';
 import { useRouter } from '../lib/router';
 import { useAuth } from '../contexts/AuthContext';
 import { useNotification } from '../contexts/NotificationContext';
 import type { ProducerApplication } from '../lib/types';
 import PiacLogo from '../components/PiacLogo';
 import { describeProducerAdminError, producerDeleteSummary, producerImagePaths, type ProducerDeleteResult } from '../lib/producerAdmin';
-import { Leaf, CheckCircle2, Clock, XCircle, ChevronLeft, Sprout, Sun, Apple, Egg, Beef, Milk, FlaskConical, UtensilsCrossed, Save, ToggleLeft, ToggleRight, Trash2 } from 'lucide-react';
+import { Leaf, CheckCircle2, Clock, XCircle, ChevronLeft, Sprout, Save, ToggleLeft, ToggleRight, Trash2 } from 'lucide-react';
 
 
 export default function ProducerSetupPage() {
@@ -41,11 +41,13 @@ export default function ProducerSetupPage() {
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
+  const userId = user?.id;
+  const checkStatusRef = useRef<(uid?: string) => Promise<void>>(async () => undefined);
   useEffect(() => {
     setApplication(null); setHasProducer(false); setProducerId(null);
     setForm({ name: '', bio: '', location: '', contact_phone: '', contact_email: '', categories: [], is_available_today: false });
-    if (user) checkStatus(user.id); else setLoadingState(false);
-  }, [user?.id]);
+    if (userId) void checkStatusRef.current(userId); else setLoadingState(false);
+  }, [userId]);
 
   async function checkStatus(uid = user?.id) {
     if (!uid) return;
@@ -86,6 +88,8 @@ export default function ProducerSetupPage() {
     }
     if (uid === user?.id) setLoadingState(false);
   }
+
+  checkStatusRef.current = checkStatus;
 
   async function submitApplication() {
     if (!user) { showToast('error', 'Bejelentkezés szükséges'); return; }

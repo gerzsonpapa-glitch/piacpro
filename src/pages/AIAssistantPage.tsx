@@ -112,7 +112,7 @@ export default function AIAssistantPage() {
     const created = new Date(user.created_at ?? '');
     const days = (Date.now() - created.getTime()) / (1000 * 60 * 60 * 24);
     setAccountAgeDays(Math.floor(days));
-  }, [user]);
+  }, [user, authLoading, navigate]);
 
   const applyResult = (r: AIResult) => {
     setResult(r);

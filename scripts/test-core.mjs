@@ -142,7 +142,7 @@ check('clampRankLevel / resolveRank / nextRankHint', () => {
   assert.equal(rank.clampRankLevel(99), 5);
   assert.equal(rank.clampRankLevel(null), 1);
   assert.equal(rank.resolveRank(null).level, 1);
-  assert.equal(rank.resolveRank({ rank_level: 3 }).title, 'Profi eladó');
+  assert.equal(rank.resolveRank({ rank_level: 3 }).title, 'Megbízható PiacPro tag');
   // statisztika felülírja az elavult tárolt rangot
   assert.equal(rank.resolveRank({ rank_level: 5, total_sales: 0, total_reviews: 0 }).level, 1);
   assert.equal(rank.nextRankHint({ total_sales: 50, total_reviews: 50, positive_ratio: 95 }), null);
@@ -803,7 +803,7 @@ check('térkép/chat-jelzés/főoldal-szélesség regresszió', () => {
   assert.ok(layout.includes('Üzenetek') && layout.includes('Hirdetés feladása'), 'Üzenetek/Hirdetés gomb marad');
   const devBar = readFileSync(join(root, 'src/components/DeveloperModeBar.tsx'), 'utf8');
   assert.ok(devBar.includes('useState(() => {\n    return true;'), 'fejlesztői sáv alapból rejtett/összecsukott');
-  assert.ok(devBar.includes('piac-dev-top-bar--collapsed fixed'), 'összecsukott fejlesztői chip nem tolja a tartalmat');
+  assert.ok(!/className=.*(fixed|sticky)/.test(devBar), 'fejlesztői sáv nem takarja a tartalmat');
   assert.ok(readFileSync(join(root, 'src/components/Layout.tsx'), 'utf8').includes('piac-header-inner w-full'), 'fejléc PC-n teljes szélességű, korlát nélkül');
 });
 
@@ -2054,7 +2054,7 @@ check('admin: nincs kézi admin szint/egyedi cím, csak automatikus rang + szere
   for (const gone of ['Admin szint', 'LevelEditor', 'Egyedi cím', 'level_title', 'saveUserLevel', 'onLevel']) {
     assert.ok(!admin.includes(gone), `nincs kézi admin szint UI: ${gone}`);
   }
-  assert.ok(admin.includes('resolveRank(u)') && admin.includes('Eladói rangok (automatikus'),
+  assert.ok(admin.includes('resolveRank(u)') && admin.includes('PiacPro tag rangok (automatikus'),
     'automatikus eladói rang látszik adminban');
   assert.ok(admin.includes('ROLE_LABELS[profileRole(u)]'), 'szerepkör jelvény minden felhasználón');
   assert.ok(admin.includes('AdminConfirmModal') && admin.includes('data-testid="admin-confirm-yes"'),
@@ -2304,7 +2304,7 @@ check('eladott/lezárt poszt 24 óráig látszik listákban', () => {
   assert.ok(auctions.includes('Áthidalás csak lekérdezési hibánál'), 'lista-áthidalás csak hibánál, üres eredménynél nem');
   const profile = readFileSync(join(root, 'src/pages/ProfilePage.tsx'), 'utf8');
   assert.ok(profile.includes('draftListings') && profile.includes('Piszkozatok') && profile.includes('Újra közzéteszem'), 'piszkozat a tulajdonos profilján újraközzététellel');
-  assert.ok(profile.includes('isOwnProfile ? listings : listings.filter'), 'más profilján 24 óra után nem látszik');
+  assert.ok(profile.includes('isOwnProfile || isPubliclyVisibleListing(l)'), 'más profilján 24 óra után nem látszik');
   const overview = readFileSync(join(root, 'src/components/profile/ProfileOverview.tsx'), 'utf8');
   assert.ok(overview.includes('settingsOpen, setSettingsOpen] = useState(false)'), 'beállítások alapból összecsukva');
   assert.ok(overview.includes('aria-expanded={settingsOpen}') && overview.includes('hidden={!settingsOpen}'), 'kattintásra nyílik, tartalom megmarad');

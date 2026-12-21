@@ -112,7 +112,7 @@ export default function CreateOfferPage() {
       setSearchingDonations(false);
     }, 400);
     return () => clearTimeout(t);
-  }, [donationSearch, linkToDonation, prefilledDonationId]);
+  }, [donationSearch, linkToDonation, prefilledDonationId, showToast]);
 
   if (authLoading) return <div role="status" className="py-20 text-center text-[#6b5f52]">Betöltés…</div>;
   if (!user) {

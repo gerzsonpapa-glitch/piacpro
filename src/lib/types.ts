@@ -568,6 +568,7 @@ export interface SupportOffer {
   status: OfferStatus;
   claimed_by: string | null;
   claimed_at: string | null;
+  conversation_id?: string | null;
   created_at: string;
   updated_at: string;
   user?: Profile;

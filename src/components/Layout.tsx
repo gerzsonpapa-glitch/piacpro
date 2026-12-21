@@ -148,8 +148,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     updateSectionNavFade();
   }, [path]);
 
+  const layoutUserId = user?.id;
   useEffect(() => {
-    if (!user || profile?.id !== user.id || (!profile?.is_admin && !profile?.is_super_admin)) return;
+    if (!layoutUserId || profile?.id !== layoutUserId || (!profile?.is_admin && !profile?.is_super_admin)) return;
     fetchPending();
     let pendingTimer: ReturnType<typeof setTimeout> | null = null;
     const schedulePending = () => {
@@ -163,7 +164,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       if (pendingTimer) clearTimeout(pendingTimer);
       supabase.removeChannel(ch);
     };
-  }, [user?.id, profile?.id, profile?.is_admin, profile?.is_super_admin]);
+  }, [layoutUserId, profile?.id, profile?.is_admin, profile?.is_super_admin]);
 
   async function fetchPending() {
     const { count } = await supabase.from('producer_applications').select('id', { count: 'exact', head: true }).eq('status', 'pending');

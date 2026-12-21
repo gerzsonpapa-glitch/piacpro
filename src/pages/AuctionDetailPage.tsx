@@ -77,11 +77,12 @@ function Countdown({ endsAt, timerStarted, extensionCount }: { endsAt: string; t
 
 function UndoTimer({ seconds, onUndo }: { seconds: number; onUndo: () => void }) {
   const [left, setLeft] = useState(seconds);
+  const counting = left > 0;
   useEffect(() => {
-    if (left <= 0) return;
+    if (!counting) return;
     const id = setInterval(() => setLeft((p) => p - 1), 1000);
     return () => clearInterval(id);
-  }, []);
+  }, [counting]);
   if (left <= 0) return null;
   return (
     <div className="flex items-center justify-between bg-amber-500/10 border border-amber-500/25 text-[#8a5a00] px-4 py-3 rounded-2xl">
@@ -335,21 +336,24 @@ export default function AuctionDetailPage() {
   }, [auctionState, user, listing?.auction?.status, listing?.auction?.current_price, showToast]);
 
   // Azonnali lezárás, ha lejárt (cron mellett)
+  const auctionId = listing?.auction?.id;
+  const auctionStatus = listing?.auction?.status;
+  const auctionEndsAt = listing?.auction?.ends_at;
+  const auctionTimerStarted = listing?.auction?.timer_started;
   useEffect(() => {
-    if (!listing?.auction?.id) return;
-    const a = listing.auction;
+    if (!auctionId) return;
     // El nem indult időzítőnél az ends_at helykitöltő: nem jár le, nem zárjuk.
-    if (a.status !== 'active' || !isAuctionTimerExpired(a)) return;
-    void supabase.rpc('finalize_auction_if_expired', { p_auction_id: a.id }).then(() => {
+    if (auctionStatus !== 'active' || !isAuctionTimerExpired({ status: auctionStatus, ends_at: auctionEndsAt, timer_started: auctionTimerStarted })) return;
+    void supabase.rpc('finalize_auction_if_expired', { p_auction_id: auctionId }).then(() => {
       void fetchListing();
-      void fetchBids(a.id);
-      void fetchAuctionState(a.id);
+      void fetchBids(auctionId);
+      void fetchAuctionState(auctionId);
     });
   }, [
-    listing?.auction?.id,
-    listing?.auction?.status,
-    listing?.auction?.ends_at,
-    listing?.auction?.timer_started,
+    auctionId,
+    auctionStatus,
+    auctionEndsAt,
+    auctionTimerStarted,
     fetchListing,
     fetchBids,
     fetchAuctionState,

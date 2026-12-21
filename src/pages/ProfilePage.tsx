@@ -7,7 +7,7 @@ import { useRouter } from '../lib/router';
 import type { Profile, Listing, SellerBadge, ListingRating } from '../lib/types';
 import ListingCard from '../components/ListingCard';
 import { formatRelativeTime, HUNGARIAN_COUNTIES, getOnlineStatus, getOnlineLabel } from '../lib/utils';
-import { formatPersonName, formatPlaceName } from '../lib/displayText';
+import { formatPersonName } from '../lib/displayText';
 import { resolveRank, nextRankHint } from '../lib/rank';
 import { aiQuotaForProfile, aiQuotaTableText } from '../lib/aiQuota';
 import { isPubliclyVisibleListing } from '../lib/closedVisibility';
@@ -190,7 +190,7 @@ export default function ProfilePage() {
     editFormRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
     window.setTimeout(() => editNameRef.current?.focus({ preventScroll: true }), 350);
   }
-  useEffect(() => { if (editing) scrollToEditForm(); }, [editing]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (editing) scrollToEditForm(); }, [editing]);
   useEffect(() => { setBioExpanded(false); }, [profileId]);
 
   function keepBioVisible() {

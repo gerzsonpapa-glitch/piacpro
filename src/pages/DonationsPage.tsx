@@ -3,11 +3,10 @@ import { supabase } from '../lib/supabase';
 import { useRouter } from '../lib/router';
 import { useAuth } from '../contexts/AuthContext';
 import { useNotification } from '../contexts/NotificationContext';
-import type { Donation } from '../lib/types';
+import type { Donation, SupportOffer } from '../lib/types';
 import {
   Heart, Plus, Search, X, CheckCircle2, Baby, PawPrint,
-  Users, Lightbulb, Package, MapPin, Clock, Target, ArrowRight,
-  Activity, Zap, GraduationCap, Trophy, Church, Leaf,
+  Users, Lightbulb, Package, MapPin, Clock, Target, Activity, Zap, GraduationCap, Trophy, Church, Leaf,
   HandHeart, Wrench, MessageCircle, ExternalLink
 } from 'lucide-react';
 import { formatRelativeTime } from '../lib/utils';
@@ -126,7 +125,7 @@ export default function DonationsPage() {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('');
   const [totalRaised, setTotalRaised] = useState(0);
-  const [recentOffers, setRecentOffers] = useState<any[]>([]);
+  const [recentOffers, setRecentOffers] = useState<SupportOffer[]>([]);
   const [offersCount, setOffersCount] = useState(0);
 
   useEffect(() => { fetchDonations(); }, [query, category]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -163,7 +162,7 @@ export default function DonationsPage() {
       ),
       supabase.from('support_offers').select('id', { count: 'exact', head: true }).eq('status', 'active'),
     ]);
-    setRecentOffers((data || []) as never[]);
+    setRecentOffers((data || []) as unknown as SupportOffer[]);
     setOffersCount(count ?? 0);
   }
 
@@ -316,7 +315,7 @@ export default function DonationsPage() {
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {recentOffers.map((o: any) => {
+            {recentOffers.map((o) => {
               const isItem = o.type === 'item';
               const isOwn = !!user && user.id === o.user_id;
               return (

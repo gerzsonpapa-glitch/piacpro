@@ -276,17 +276,19 @@ export default function ListingDetailPage() {
     }
   }, [id, user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const listingId = listing?.id;
+  const listingType = listing?.listing_type;
   useEffect(() => {
-    if (!listing || listing.listing_type !== 'event') { setAttendance(null); return; }
+    if (!listingId || listingType !== 'event') { setAttendance(null); return; }
     let cancelled = false;
-    supabase.rpc('get_event_attendance', { p_listing_id: listing.id })
+    supabase.rpc('get_event_attendance', { p_listing_id: listingId })
       .then(({ data, error }) => {
         if (cancelled || error || !data) return;
         const row = Array.isArray(data) ? data[0] : data;
         if (row) setAttendance({ count: Number(row.attendee_count ?? 0), attending: row.attending === true });
       }, () => undefined);
     return () => { cancelled = true; };
-  }, [listing?.id, listing?.listing_type, user?.id]);
+  }, [listingId, listingType, user?.id]);
 
   async function toggleAttendance() {
     if (!listing) return;

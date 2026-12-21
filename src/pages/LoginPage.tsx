@@ -26,7 +26,8 @@ export default function LoginPage() {
   const [cooldown, setCooldown] = useState(0);
   const suggestedEmail = emailSuggestion(email);
   const suggestedResetEmail = emailSuggestion(resetEmail);
-  useEffect(() => { if (cooldown <= 0) return; const t = setInterval(() => setCooldown((c) => Math.max(0, c - 1)), 1000); return () => clearInterval(t); }, [cooldown > 0]);
+  const cooldownActive = cooldown > 0;
+  useEffect(() => { if (!cooldownActive) return; const t = setInterval(() => setCooldown((c) => Math.max(0, c - 1)), 1000); return () => clearInterval(t); }, [cooldownActive]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();

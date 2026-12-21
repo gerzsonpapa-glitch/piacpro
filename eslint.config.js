@@ -27,7 +27,7 @@ export default tseslint.config(
       }],
       'react-refresh/only-export-components': [
         'warn',
-        { allowConstantExport: true },
+        { allowConstantExport: true, allowExportNames: ['listingTypeLabel','inputCls','shouldShowWorldEntry','isSessionExpired','useAuth','useCityMapBounds','useNotification','useSiteCustomization','RouterContext','useRouter','useRouterProvider','matchesListingFilters','DEFENSE_LINKS'] },
       ],
     },
   }

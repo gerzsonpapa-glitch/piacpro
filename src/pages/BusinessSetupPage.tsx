@@ -2,7 +2,7 @@ import PiacLogo from '../components/PiacLogo';
 import { useConfirm } from '../components/ConfirmModal';
 import { IMAGE_ACCEPT, validateImageFile } from '../lib/uploadValidation';
 import { prepareImageForUpload, type ImageUploadProfile } from '../lib/imageUpload';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import { useNotification } from '../contexts/NotificationContext';
@@ -164,7 +164,9 @@ export default function BusinessSetupPage() {
   const [isApproved, setIsApproved] = useState(false);
   const [refFiles, setRefFiles] = useState<Record<number, File>>({});
 
-  useEffect(() => { setMyBusiness(null); setApplication(null); setForm(EMPTY_FORM); setLogoFile(null); setCoverFile(null); setLogoCleared(false); setCoverCleared(false); if (authLoading) return; if (user) load(user.id); else setLoading(false); }, [user?.id, authLoading]);
+  const userId = user?.id;
+  const loadRef = useRef<(uid?: string) => Promise<void>>(async () => undefined);
+  useEffect(() => { setMyBusiness(null); setApplication(null); setForm(EMPTY_FORM); setLogoFile(null); setCoverFile(null); setLogoCleared(false); setCoverCleared(false); if (authLoading) return; if (userId) void loadRef.current(userId); else setLoading(false); }, [userId, authLoading]);
 
   async function load(uid = user?.id) {
     if (!uid) return;
@@ -212,6 +214,8 @@ export default function BusinessSetupPage() {
     }
     if (uid === user?.id) setLoading(false);
   }
+
+  loadRef.current = load;
 
   async function uploadImage(file: File, path: string, profile: ImageUploadProfile): Promise<string | null> {
     if (!user || validateImageFile(file)) return null;

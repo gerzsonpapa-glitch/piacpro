@@ -1,12 +1,11 @@
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { useRouter } from '../lib/router';
 import { formatRelativeTime, formatPrice } from '../lib/utils';
 import type { ListingType } from '../lib/types';
 import {
   Search, X, MapPin, ShoppingBag, Gavel, Briefcase,
-  Leaf, Gift, Store, Wrench, Filter, ChevronDown,
-  Heart, Clock, Star, CheckCircle2, Target, Tag
+  Leaf, Store, Wrench, Heart, Clock, CheckCircle2
 } from 'lucide-react';
 import { useSEO, SEO_PAGES } from '../lib/seo';
 import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
@@ -126,7 +125,7 @@ export default function DiscoverPage() {
     const q = params.get('q') || '';
     setQuery(q);
     if (q) { doSearch(q, new Set(), ''); setSearched(true); }
-  }, [qs]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [qs]);
 
   function toggleType(t: string) {
     setActiveTypes((prev) => {

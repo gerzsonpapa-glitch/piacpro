@@ -54,7 +54,7 @@ export default function CreateAuctionPage() {
       setCategories(result.categories);
       setCategoriesError(result.error);
     });
-  }, [user, authLoading]);
+  }, [user, authLoading, navigate]);
 
   async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const files = e.target.files;

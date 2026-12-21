@@ -266,7 +266,7 @@ function SeekerAvatar({ photoUrl, name, size = 'md' }: {
 }
 
 /** Opcionális képfeltöltő mező előnézettel (borító/profilkép). */
-function OptionalImageField({ label, help, preview, fallbackLabel, maxMb, wide = false, onFile }: {
+function OptionalImageField({ label, help, preview, fallbackLabel, wide = false, onFile }: {
   label: string; help: string; preview: string | null; fallbackLabel: string;
   maxMb: number; wide?: boolean; onFile: (file: File | null, error: string) => void;
 }) {
@@ -1452,7 +1452,7 @@ export default function JobsPage() {
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seekerSearch, seekerCategory, seekerRemoteOnly, seekerTypeFilter, seekerSalaryMinFilter, seekerShiftFilter, seekerAudienceFilter, seekerSkillFilter, seekerSettlementFilter, seekerImmediateOnly, user?.id]);
-  useEffect(() => { fetchCounts(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { fetchCounts(); }, []);
   useEffect(() => { fetchOwnAds(); }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   // Kategória-egyezéses ajánlások a részletező nézethez (korlátozott).
   useEffect(() => {
@@ -1613,13 +1613,15 @@ export default function JobsPage() {
     }
   }, [path, view]);
 
-  useEffect(() => { if (user) loadUserInteractions(); }, [user]);
+  const loadUserInteractionsRef = useRef<() => Promise<void>>(async () => undefined);
+  const trackInteractionRef = useRef<(type: 'view_job' | 'view_seeker' | 'search' | 'filter_category' | 'filter_location', opts: { category?: string; location?: string; keywords?: string; jobId?: string; seekerAdId?: string }) => Promise<void>>(async () => undefined);
+  useEffect(() => { if (user) void loadUserInteractionsRef.current(); }, [user]);
 
   // Track search queries with debounce
   useEffect(() => {
     if (!user || !search.trim() || search.trim().length < 3) return;
     const timer = setTimeout(() => {
-      trackInteraction('search', { keywords: search.trim().toLowerCase() });
+      void trackInteractionRef.current('search', { keywords: search.trim().toLowerCase() });
     }, 1500);
     return () => clearTimeout(timer);
   }, [search, user]);
@@ -1627,7 +1629,7 @@ export default function JobsPage() {
   useEffect(() => {
     if (!user || !seekerSearch.trim() || seekerSearch.trim().length < 3) return;
     const timer = setTimeout(() => {
-      trackInteraction('search', { keywords: seekerSearch.trim().toLowerCase() });
+      void trackInteractionRef.current('search', { keywords: seekerSearch.trim().toLowerCase() });
     }, 1500);
     return () => clearTimeout(timer);
   }, [seekerSearch, user]);
@@ -1635,12 +1637,12 @@ export default function JobsPage() {
   // Track category filter clicks
   useEffect(() => {
     if (!user || category === 'Összes') return;
-    trackInteraction('filter_category', { category });
+    void trackInteractionRef.current('filter_category', { category });
   }, [category, user]);
 
   useEffect(() => {
     if (!user || seekerCategory === 'Összes') return;
-    trackInteraction('filter_category', { category: seekerCategory });
+    void trackInteractionRef.current('filter_category', { category: seekerCategory });
   }, [seekerCategory, user]);
 
   // ── Data fetching ──────────────────────────────────────────────────────────
@@ -1687,7 +1689,7 @@ export default function JobsPage() {
     const { from, to } = pageRange(offset, PAGE_SIZE);
     let data, error, count;
     try {
-      ({ data, error, count } = await runResilient((select, core, minimal) => {
+      ({ data, error, count } = await runResilient((select, core, _minimal) => {
         let query = jobsBaseQuery(true, select, true);
         {
 
@@ -1915,8 +1917,11 @@ export default function JobsPage() {
       });
     }
     // refresh interactions in background
-    loadUserInteractions();
+    void loadUserInteractionsRef.current();
   }, [user]);
+
+  loadUserInteractionsRef.current = loadUserInteractions;
+  trackInteractionRef.current = trackInteraction;
 
   // Score a job for the current user based on interaction history
   function scoreJob(job: Job): number {
