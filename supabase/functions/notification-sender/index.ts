@@ -47,7 +47,23 @@ interface OutboxRow {
   title: string;
   body: string;
   url_path: string | null;
+  payload?: Record<string, unknown> | null;
   attempts: number;
+}
+
+// Élő séma: a tartalom payload jsonb-ben is lehet, a várakozó státusz
+// 'queued'. A claim RPC normalizál, de a sender önmagában is tűrje a
+// payload-only sort, hogy sémaeltérés ne okozzon üres/rossz értesítést.
+function normalizeRow(row: OutboxRow): OutboxRow {
+  const p = (row.payload ?? {}) as Record<string, unknown>;
+  const str = (v: unknown) => (typeof v === "string" && v.trim() ? v : null);
+  const url = str(row.url_path) ?? str(p.url_path) ?? str(p.url) ?? str(p.link);
+  return {
+    ...row,
+    title: str(row.title) ?? str(p.title) ?? "PiacPro értesítés",
+    body: row.body ?? str(p.body) ?? "",
+    url_path: url && url.startsWith("/") && !url.startsWith("//") ? url : null,
+  };
 }
 
 interface Prefs {
@@ -584,7 +600,7 @@ Deno.serve(async (req: Request) => {
   const supabaseUrl = supabaseUrlRaw!.replace(/\/$/, "");
 
   // Csatornánkénti ellenőrzés sorfoglalás előtt: a hibásan/helykitöltővel
-  // beállított csatorna sorai pendingben maradnak, nem égnek el
+  // beállított csatorna sorai queued állapotban maradnak, nem égnek el
   // próbálkozásokon. A másik, helyesen beállított csatorna mehet.
   const invalid: string[] = [];
   const checkSetting = (name: string, usable: boolean): boolean => {
@@ -665,7 +681,7 @@ Deno.serve(async (req: Request) => {
     return json(502, { ok: false, error: "claim_failed", status: claim.status });
   }
 
-  const rows = claim.data as OutboxRow[];
+  const rows = (claim.data as OutboxRow[]).map(normalizeRow);
   const summary = { claimed: rows.length, sent: 0, skipped: 0, retry: 0, failed: 0 };
 
   for (const row of rows) {
@@ -681,10 +697,8 @@ Deno.serve(async (req: Request) => {
       await patchOutbox(supabaseUrl, serviceKey!, row.id, {
         status: "sent",
         sent_at: new Date().toISOString(),
-        provider_message_id: result.providerMessageId ?? null,
         last_error: null,
         locked_at: null,
-        locked_by: null,
       });
     } else if (result.outcome === "skipped") {
       summary.skipped++;
@@ -692,7 +706,6 @@ Deno.serve(async (req: Request) => {
         status: "skipped",
         last_error: result.reason,
         locked_at: null,
-        locked_by: null,
       });
     } else if (row.attempts >= MAX_ATTEMPTS) {
       summary.failed++;
@@ -700,17 +713,16 @@ Deno.serve(async (req: Request) => {
         status: "failed",
         last_error: result.error.slice(0, 1000),
         locked_at: null,
-        locked_by: null,
       });
     } else {
       summary.retry++;
       const backoffMinutes = Math.min(5 * 2 ** row.attempts, 360);
       await patchOutbox(supabaseUrl, serviceKey!, row.id, {
-        status: "pending",
+        // Élő kanonikus várakozó státusz; 'pending' constraint-hibát adna.
+        status: "queued",
         last_error: result.error.slice(0, 1000),
         next_attempt_at: new Date(Date.now() + backoffMinutes * 60_000).toISOString(),
         locked_at: null,
-        locked_by: null,
       });
     }
   }
