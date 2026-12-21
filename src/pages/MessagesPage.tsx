@@ -1229,7 +1229,7 @@ export default function MessagesPage() {
             <div className="flex min-h-0 flex-1 overflow-hidden">
               {/* Messages column */}
               <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-                <div ref={messagesScrollRef} role="log" aria-live="polite" aria-label="Üzenetek" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2.5 py-2 sm:p-4 space-y-2 sm:space-y-3">
+                <div ref={messagesScrollRef} role="log" aria-live="polite" aria-label="Üzenetek" className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-2.5 py-2 sm:p-4 space-y-2 sm:space-y-3">
                   {messagesLoading ? (
                     <p role="status" className="text-center text-[#6b5f52] text-sm py-8">Üzenetek betöltése…</p>
                   ) : messagesError ? (
@@ -1411,6 +1411,28 @@ export default function MessagesPage() {
                       </div>
                     );
                   })}
+                  {otherUser && !(blockState.blockedByMe || blockState.blockedMe) && (
+                    <MessageIntentBar
+                      conversation={activeConversation}
+                      userId={user.id}
+                      otherId={otherUser.id}
+                      onDraft={setNewMessage}
+                      showToast={showToast}
+                      refreshKey={`${messages.length}:${messages[messages.length - 1]?.id ?? ''}`}
+                      onStructuredChange={() => { void fetchMessages(activeConversation.id); scrollToBottom(true); }}
+                      onEnsureConversation={async () => {
+                        if (!isDraftConversationId(activeConversation.id)) return activeConversation;
+                        const target = draftTargetRef.current;
+                        if (!target) return null;
+                        const { id: realId } = await findOrCreateConversation(target);
+                        if (!realId) return null;
+                        const effective = { ...activeConversation, id: realId };
+                        draftTargetRef.current = null; draftOpenedRef.current = null;
+                        setActiveConversation(effective); navigate(`/chat/${realId}`, { replace: true });
+                        return effective;
+                      }}
+                    />
+                  )}
                   <div ref={messagesEndRef} />
                 </div>
 
@@ -1470,29 +1492,7 @@ export default function MessagesPage() {
                     {blockState.blockedByMe ? 'Blokkoltad ezt a felhasználót. Üzenetküldéshez oldd fel a blokkolást fent.' : 'Ennek a felhasználónak nem küldhetsz üzenetet.'}
                   </div>
                 )}
-                <form onSubmit={sendMessage} className="sticky bottom-0 z-10 max-h-[55dvh] overflow-y-auto bg-[#fffdf8] px-2.5 pt-2 sm:p-4 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] sm:pb-4 border-t border-[#e3d5bd] flex-shrink-0">
-                  {otherUser && !(blockState.blockedByMe || blockState.blockedMe) && (
-                    <MessageIntentBar
-                      conversation={activeConversation}
-                      userId={user.id}
-                      otherId={otherUser.id}
-                      onDraft={setNewMessage}
-                      showToast={showToast}
-                      refreshKey={`${messages.length}:${messages[messages.length - 1]?.id ?? ''}`}
-                      onStructuredChange={() => { void fetchMessages(activeConversation.id); scrollToBottom(true); }}
-                      onEnsureConversation={async () => {
-                        if (!isDraftConversationId(activeConversation.id)) return activeConversation;
-                        const target = draftTargetRef.current;
-                        if (!target) return null;
-                        const { id: realId } = await findOrCreateConversation(target);
-                        if (!realId) return null;
-                        const effective = { ...activeConversation, id: realId };
-                        draftTargetRef.current = null; draftOpenedRef.current = null;
-                        setActiveConversation(effective); navigate(`/chat/${realId}`, { replace: true });
-                        return effective;
-                      }}
-                    />
-                  )}
+                <form onSubmit={sendMessage} className="z-10 min-w-0 shrink-0 overflow-x-hidden bg-[#fffdf8] px-2.5 pt-2 sm:p-4 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] sm:pb-4 border-t border-[#e3d5bd]">
                   {otherUser && !(blockState.blockedByMe || blockState.blockedMe) && (
                     <MessageAttachmentControls
                       conversation={activeConversation}

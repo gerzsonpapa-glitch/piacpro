@@ -540,8 +540,6 @@ export default function ChatWidget() {
                         </div>
                       );
                     })}
-                    <div ref={messagesEndRef} />
-                  </div>
                   {otherUser && !blocked && (
                     <MessageIntentBar
                       compact
@@ -554,6 +552,8 @@ export default function ChatWidget() {
                       onStructuredChange={() => { void fetchMessages(activeConv.id); scrollToBottom(true); }}
                     />
                   )}
+                    <div ref={messagesEndRef} />
+                  </div>
                   {otherUser && !blocked && (
                     <MessageAttachmentControls
                       compact

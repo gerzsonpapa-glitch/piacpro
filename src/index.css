@@ -2378,6 +2378,8 @@ body.piac-acceptance-gate #piac-chat-mount {
 
 .piac-chat-messages {
   flex: 1;
+  min-width: 0;
+  overflow-x: hidden;
   overflow-y: auto;
   padding: 0.85rem;
   display: flex;
@@ -2440,6 +2442,7 @@ body.piac-acceptance-gate #piac-chat-mount {
 
 .piac-chat-compose__input {
   flex: 1;
+  min-width: 0;
   padding: 0.6rem 0.85rem;
   border-radius: 9999px;
   border: 1px solid rgba(255, 255, 255, 0.08);

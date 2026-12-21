@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { CalendarClock, Check, X } from 'lucide-react';
 import type { Conversation } from '../../lib/types';
 import {
@@ -52,6 +52,7 @@ export default function MessageIntentBar({
   const [proposals, setProposals] = useState<PickupProposal[]>([]);
   const [offers, setOffers] = useState<PriceOffer[]>([]);
   const [loadError, setLoadError] = useState(false);
+  const panelRef = useRef<HTMLDivElement>(null);
 
   const reloadProposals = useCallback(async (conversationId = conversation.id) => {
     const [nextProposals, nextOffers] = await Promise.all([fetchPickupProposals(conversationId), fetchPriceOffers(conversationId)]);
@@ -60,6 +61,13 @@ export default function MessageIntentBar({
   }, [conversation.id]);
 
   useEffect(() => { void reloadProposals(); }, [reloadProposals, refreshKey]);
+  useEffect(() => {
+    if (!active) return;
+    const frame = requestAnimationFrame(() => {
+      panelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [active]);
   useEffect(() => {
     const onFocus = () => { void reloadProposals(); };
     window.addEventListener('focus', onFocus);
@@ -163,10 +171,10 @@ export default function MessageIntentBar({
 
   const chip = 'flex min-h-[44px] shrink-0 items-center whitespace-nowrap rounded-full border border-[#7a1f2b]/30 bg-[#fffdf8] px-3 py-1.5 text-[13px] font-bold text-[#7a1f2b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2';
   const chipActive = 'bg-[#7a1f2b] text-white border-[#7a1f2b]';
-  const input = 'min-h-[44px] w-full rounded-xl border border-[#e3d5bd] bg-white px-3 py-2 text-sm text-[#211d1a] focus:outline-none focus:ring-2 focus:ring-[#7a1f2b]';
+  const input = 'block min-h-[44px] w-full min-w-0 max-w-full box-border appearance-none rounded-xl border border-[#e3d5bd] bg-white px-3 py-2 text-base sm:text-sm text-[#211d1a] focus:outline-none focus:ring-2 focus:ring-[#7a1f2b]';
 
   return (
-    <div className={compact ? 'mx-3 mb-2 space-y-2' : 'mb-2 space-y-2'}>
+    <div data-compact={compact || undefined} className="min-w-0 max-w-full space-y-2">
       {loadError && (
         <div role="alert" className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
           <span className="min-w-0 flex-1 break-words">Az árajánlat/átvételi kártya most nem töltődött be, ezért az elfogadógombok sem látszanak.</span>
@@ -243,10 +251,10 @@ export default function MessageIntentBar({
       </div>
 
       {active && (
-        <div className="space-y-2 rounded-xl border border-[#e3d5bd] bg-[#fffdf8] p-3">
+        <div ref={panelRef} className="min-w-0 max-w-full scroll-mb-2 space-y-2 overflow-x-hidden rounded-xl border border-[#e3d5bd] bg-[#fffdf8] p-3">
           <p className="text-sm font-bold text-[#211d1a]">{active.label}</p>
           {active.fields.map((field) => (
-            <label key={field} className="block text-xs font-semibold text-[#6b5f52]">
+            <label key={field} className="block min-w-0 max-w-full text-xs font-semibold text-[#6b5f52]">
               {FIELD_LABELS[field]}
               <input
                 type={field === 'when' || field === 'deadline' ? 'datetime-local' : 'text'}
@@ -266,9 +274,9 @@ export default function MessageIntentBar({
           {active.id === 'photo' && (
             <p className="text-xs text-[#6b5f52]">Kép csak a partnered engedélyével küldhető: a kérés elküldése után engedélyre várunk.</p>
           )}
-          <div className="flex gap-2">
+          <div className="flex min-w-0 flex-wrap gap-2">
             <button type="button" disabled={busy} onClick={() => void submitIntent()}
-              className="min-h-[44px] flex-1 rounded-xl bg-[#7a1f2b] px-3 text-sm font-bold text-white disabled:opacity-50">
+              className="min-h-[44px] min-w-0 flex-1 rounded-xl bg-[#7a1f2b] px-3 text-sm font-bold text-white disabled:opacity-50">
               {active.id === 'schedule' && kind !== 'job' ? 'Időpont-javaslat küldése' : active.id === 'offer' && kind !== 'job' ? 'Árajánlat küldése' : 'Üzenetbe teszem (átírható)'}
             </button>
             <button type="button" disabled={busy} onClick={() => setActive(null)}

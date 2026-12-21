@@ -27,6 +27,7 @@ const page = read('src/pages/MessagesPage.tsx');
 const css = read('src/index.css');
 const intent = read('src/components/chat/MessageIntentBar.tsx');
 const attach = read('src/components/chat/MessageAttachmentControls.tsx');
+const widget = read('src/components/ChatWidget.tsx');
 
 check('nyitott beszélgetés body osztályt kap, takarításkor leveszi', () => {
   assert.ok(page.includes("document.body.classList.toggle('piac-chat-conversation-open', !!activeConversation)"));
@@ -76,8 +77,28 @@ check('csatolás chipek tördelnek, rövid felirattal, funkció megmarad', () =>
   assert.ok(attach.includes('Önéletrajz csatolása'), 'CV funkció megmarad');
 });
 
-check('composer ragadós, billentyűzetbiztos, 16px input', () => {
-  assert.ok(page.includes('sticky bottom-0 z-10 max-h-[55dvh] overflow-y-auto bg-[#fffdf8]'));
+check('egy görgetési terület: ajánlat/időpont panel üzenetfolyamban, composer nem görög külön', () => {
+  assert.ok(!page.includes('max-h-[55dvh] overflow-y-auto'), 'composernek nincs külön görgetési területe');
+  const scrollAt = page.indexOf('ref={messagesScrollRef}');
+  const intentAt = page.indexOf('<MessageIntentBar', scrollAt);
+  const formAt = page.indexOf('<form onSubmit={sendMessage}');
+  assert.ok(scrollAt > -1 && intentAt > scrollAt && intentAt < formAt, 'panel az üzenetlista görgetési területén belül van');
+  const wScrollAt = widget.indexOf('ref={messagesScrollRef}');
+  const wIntentAt = widget.indexOf('<MessageIntentBar', wScrollAt);
+  const wFormAt = widget.indexOf('<form onSubmit={sendMessage}');
+  assert.ok(wScrollAt > -1 && wIntentAt > wScrollAt && wIntentAt < wFormAt, 'lebegő chatben is üzenetfolyamban a panel');
+  assert.ok(page.includes('overflow-x-hidden overflow-y-auto'), 'vízszintes kilógás tiltva');
+  assert.ok(css.includes('overflow-x: hidden'), 'lebegő chat vízszintes kilógás tiltva');
+});
+
+check('panel megnyitáskor láthatóvá görög, input nem lóg ki iOS-on', () => {
+  assert.ok(intent.includes("scrollIntoView({ behavior: 'smooth', block: 'end' })"));
+  assert.ok(intent.includes('min-w-0 max-w-full box-border appearance-none'), 'datetime-local intrinsic szélesség féken');
+  assert.ok(intent.includes('text-base sm:text-sm'), 'iOS zoom ellen 16px mobilon');
+});
+
+check('composer rögzített alul, billentyűzetbiztos, 16px input', () => {
+  assert.ok(page.includes('z-10 min-w-0 shrink-0 overflow-x-hidden bg-[#fffdf8]'));
   assert.ok(page.includes('text-base sm:text-sm'), 'iOS zoom ellen 16px mobilon');
   assert.ok(page.includes('env(safe-area-inset-bottom'), 'safe-area padding megmarad');
 });
