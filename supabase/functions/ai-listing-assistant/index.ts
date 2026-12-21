@@ -32,8 +32,8 @@ function originAllowed(req: Request) {
   return !origin || ALLOWED_ORIGINS.has(origin);
 }
 const hits = new Map<string, number[]>();
-// AI heti keret rang szerint (2026-12-19): Újonc egy ingyen próba, Megbízható 1, Profi 10,
-// Kiemelt/Partner 30, admin/tulajdonos korlátlan. 90 napos szabály megszűnt.
+// AI heti keret rang szerint: Újonc egy ingyen próba, Aktív heti 1, Megbízható heti 10,
+// Profi heti 30, Kiemelt heti 30, admin/tulajdonos korlátlan.
 const AI_WEEKLY_QUOTA: Record<number, number> = { 1: 0, 2: 1, 3: 10, 4: 30, 5: 30 };
 const RANK_TITLES: Record<number, string> = { 1: "Újonc", 2: "Aktív PiacPro tag", 3: "Megbízható PiacPro tag", 4: "Profi PiacPro tag", 5: "Kiemelt PiacPro tag" };
 function deriveRankLevel(p: { total_sales?: number; total_reviews?: number; positive_ratio?: number }): number {
@@ -148,8 +148,9 @@ Deno.serve(async (req: Request) => {
     return new Response(JSON.stringify({ error: "Csak POST kérés fogadható." }), { status: 405, headers: { ...corsHeaders, "Content-Type": "application/json" } });
   }
 
+  let authCheck: AiGate | null = null;
   try {
-    const authCheck = await requireUser(req);
+    authCheck = await requireUser(req);
     if (!authCheck.ok) {
       return new Response(JSON.stringify({ error: authCheck.error }), { status: authCheck.status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
@@ -176,6 +177,7 @@ Deno.serve(async (req: Request) => {
     const mode = MODES.includes(body.mode as typeof MODES[number]) ? body.mode : "generate";
 
     if (!userText && imageBase64List.length === 0) {
+      await refundUsage(authCheck.usageId);
       return new Response(
         JSON.stringify({ error: "Szöveg vagy kép szükséges." }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -231,7 +233,12 @@ Válaszolj KIZÁRÓLAG valid JSON-ban, így:
     }
 
     if (userContent.length === 0) {
-      userContent.push({ type: "text", text: "Nincs megadva leírás." });
+      // Csak érvénytelen képek érkeztek: kvóta nem éghet el.
+      await refundUsage(authCheck.usageId);
+      return new Response(
+        JSON.stringify({ error: "Szöveg vagy érvényes kép szükséges." }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
     }
 
     const openAIResponse = await fetch("https://api.openai.com/v1/chat/completions", {
@@ -304,6 +311,7 @@ Válaszolj KIZÁRÓLAG valid JSON-ban, így:
 
   } catch (err) {
     console.error("Edge function error:", err);
+    await refundUsage(authCheck?.usageId);
     return new Response(
       JSON.stringify({ error: "Szerverhiba történt. Próbáld újra!" }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
