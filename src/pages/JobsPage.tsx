@@ -2972,11 +2972,11 @@ export default function JobsPage() {
       )}
 
       {/* Hero tervkép szerint: meleg cím, kisebb éles kép jobbra */}
-      <section className="grid items-center gap-8 lg:grid-cols-[1.05fr_0.95fr]">
+      <section className="grid items-center gap-6 lg:grid-cols-[1.15fr_0.85fr]">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#7a1f2b]">Állások</p>
-          <h1 className="mt-3 font-serif text-4xl font-semibold leading-tight text-[#211d1a] sm:text-5xl">Munka, ami közel van hozzád</h1>
-          <p className="mt-4 max-w-xl text-[17px] leading-relaxed text-[#4a4239]">Valódi munkaadók és álláskeresők, reklám nélkül. Keresd meg a hozzád illő munkát a környékeden, vagy hirdess meg egy betöltendő helyet.</p>
+          <h1 className="mt-2 font-serif text-3xl font-semibold leading-tight text-[#211d1a] sm:text-4xl">Munka, ami közel van hozzád</h1>
+          <p className="mt-3 max-w-xl text-base leading-relaxed text-[#4a4239]">Valódi munkaadók és álláskeresők, reklám nélkül. Keresd meg a hozzád illő munkát a környékeden, vagy hirdess meg egy betöltendő helyet.</p>
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <button type="button"
               onClick={() => { if (user) setView(mainTab === 'offers' ? 'create' : 'seeker-create'); else navigate('/login?next=/jobs'); }}
@@ -2987,39 +2987,39 @@ export default function JobsPage() {
             <p className="text-sm text-[#6b5f52]"><strong className="text-[#211d1a]">{jobsAllTotal ?? '…'}</strong> állásajánlat · <strong className="text-[#211d1a]">{seekersAllTotal ?? '…'}</strong> álláskereső hirdetés</p>
           </div>
         </div>
-        <div className="relative mx-auto w-full max-w-[640px] lg:ml-auto lg:mr-0">
+        <div className="relative mx-auto w-full max-w-[520px] lg:ml-auto lg:mr-0">
           <div className="aspect-[16/11] overflow-hidden rounded-[22px] shadow-[0_30px_70px_rgba(90,60,30,0.22)]">
-            <img src="/zones/jobs.webp" alt="Magyar munkahely, kollégák együtt dolgoznak" className="h-full w-full object-cover object-center" loading="eager" decoding="async" />
+            <img src="/zones/jobs-hero.svg" alt="Magyar munkahely, kollégák együtt dolgoznak" className="h-full w-full object-cover object-center" loading="eager" decoding="async" />
           </div>
         </div>
       </section>
 
 
       {/* ── MAIN TABS ── */}
-      <div className="glass rounded-2xl p-1.5 flex gap-1">
+      <div className="flex gap-1 rounded-full border border-[#e3d5bd] bg-[#fffdf8] p-1.5 shadow-[0_14px_36px_rgba(90,60,30,0.08)]" role="group" aria-label="Állások nézet váltó">
         <button type="button" aria-pressed={mainTab === 'offers'}
           onClick={() => setMainTab('offers')}
-          className={`flex-1 flex items-center justify-center gap-2.5 py-3 px-4 rounded-xl text-sm font-semibold transition-all ${
+          className={`flex min-h-[44px] flex-1 items-center justify-center gap-2.5 rounded-full px-4 py-2.5 text-sm font-bold transition-all ${
             mainTab === 'offers'
-              ? 'bg-[#7a1f2b]/15 border border-[#7a1f2b]/25 text-[#7a1f2b]'
-              : 'text-zinc-400 hover:text-zinc-200'
+              ? 'bg-[#7a1f2b] text-white shadow-[0_8px_20px_rgba(122,31,43,0.25)]'
+              : 'text-[#4a4239] hover:bg-[#f3e7cf] hover:text-[#211d1a]'
           }`}>
           <Briefcase className="w-4 h-4" />
           Munkát keresek
-          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${mainTab === 'offers' ? 'bg-[#7a1f2b]/20 text-[#7a1f2b]' : 'bg-zinc-700/60 text-zinc-500'}`}>
+          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${mainTab === 'offers' ? 'bg-white/20 text-white' : 'bg-[#f3e7cf] text-[#7a1f2b]'}`}>
             {jobsAllTotal ?? '…'}
           </span>
         </button>
         <button type="button" aria-pressed={mainTab === 'seekers'}
           onClick={() => setMainTab('seekers')}
-          className={`flex-1 flex items-center justify-center gap-2.5 py-3 px-4 rounded-xl text-sm font-semibold transition-all ${
+          className={`flex min-h-[44px] flex-1 items-center justify-center gap-2.5 rounded-full px-4 py-2.5 text-sm font-bold transition-all ${
             mainTab === 'seekers'
-              ? 'bg-[#7a1f2b]/15 border border-[#7a1f2b]/25 text-[#7a1f2b]'
-              : 'text-zinc-400 hover:text-zinc-200'
+              ? 'bg-[#7a1f2b] text-white shadow-[0_8px_20px_rgba(122,31,43,0.25)]'
+              : 'text-[#4a4239] hover:bg-[#f3e7cf] hover:text-[#211d1a]'
           }`}>
           <Building2 className="w-4 h-4" />
           Munkát hirdetek
-          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${mainTab === 'seekers' ? 'bg-[#7a1f2b]/20 text-[#7a1f2b]' : 'bg-zinc-700/60 text-zinc-500'}`}>
+          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${mainTab === 'seekers' ? 'bg-white/20 text-white' : 'bg-[#f3e7cf] text-[#7a1f2b]'}`}>
             {seekersAllTotal ?? '…'}
           </span>
         </button>
