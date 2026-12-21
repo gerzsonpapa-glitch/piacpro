@@ -9,7 +9,14 @@ const start = edge.indexOf("function parseExplicitHufPrice");
 const end = edge.indexOf("const ALLOWED_ORIGINS");
 const src = edge.slice(start, end)
   .replace("(text: string): number | null", "(text)")
-  .replace("(mode: string, userText: string, modelPrice: unknown): number | null", "(mode, userText, modelPrice)");
+  .replace("(mode: string, userText: string, modelPrice: unknown): number | null", "(mode, userText, modelPrice)")
+  .replace(/: string\[\]/g, "").replace(/: Record<string, string\[\]>/g, "")
+  .replace(/\((\w+): string\)/g, "($1)")
+  .replace("(brand: string, normalizedUserText: string): boolean", "(brand, normalizedUserText)")
+  .replace("(text: string, userText: string, hasImages: boolean): string", "(text, userText, hasImages)")
+  .replace("(tags: string[], userText: string, hasImages: boolean): string[]", "(tags, userText, hasImages)")
+  .replace(/\)\s*:\s*(string|boolean|string\[\])\s*\{/g, ") {")
+  .replace(/: (string|boolean|unknown)(?=[,)])/g, "");
 const resolveSuggestedPrice = new Function(`${src}; return resolveSuggestedPrice;`)();
 
 const sofa = "használt fekete műbőr kanapé, 200x100 cm, jó állapot, Kesztölc, személyes átvétel";

@@ -53,6 +53,63 @@ function resolveSuggestedPrice(mode: string, userText: string, modelPrice: unkno
     : null;
 }
 
+// Kitalált márka elleni determinisztikus zár, nem csak prompt: kép nélkül a
+// modell nem tudhatja a márkát, ezért ismert márkanév csak akkor maradhat a
+// címben/leírásban/tagben/SEO-ban, ha a felhasználó szövegében szerepel
+// (ékezet- és kisbetű-függetlenül, ismert rövidítéssel is, pl. PS5).
+// Képpel a márka látszhat a terméken, ott a prompt szabálya érvényes.
+const KNOWN_BRANDS: string[] = [
+  "Samsung", "Galaxy", "Apple", "iPhone", "iPad", "MacBook", "Xiaomi", "Redmi", "Huawei", "Honor",
+  "Sony", "LG", "Philips", "Bosch", "Siemens", "Electrolux", "Whirlpool", "Indesit",
+  "Beko", "Gorenje", "Zanussi", "AEG", "Miele", "Dyson", "Rowenta", "Tefal", "Kärcher",
+  "PlayStation", "Xbox", "Nintendo", "Lenovo", "HP", "Dell", "Asus", "Acer", "MSI",
+  "Volkswagen", "Škoda", "Skoda", "Opel", "Ford", "Toyota", "Suzuki", "Audi", "BMW",
+  "Mercedes", "Renault", "Peugeot", "Citroën", "Fiat", "Dacia", "Kia", "Hyundai",
+  "Nissan", "Honda", "Mazda", "KTM", "Cube", "Trek", "Specialized", "Adidas", "Nike",
+  "Puma", "Zara", "H&M", "IKEA", "JYSK", "Lego", "LEGO",
+];
+const BRAND_ALIASES: Record<string, string[]> = {
+  playstation: ["ps5", "ps4", "ps3", "playstation"],
+  iphone: ["iphone"],
+  macbook: ["macbook"],
+  ipad: ["ipad"],
+  skoda: ["skoda"],
+  citroen: ["citroen"],
+  karcher: ["karcher"],
+  lego: ["lego"],
+};
+function normalizeForBrand(text: string): string {
+  return text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
+function brandMentionedByUser(brand: string, normalizedUserText: string): boolean {
+  const key = normalizeForBrand(brand);
+  const forms = BRAND_ALIASES[key] ?? [key];
+  return forms.some((f) => new RegExp(`(^|[^a-z0-9])${f.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-z0-9]|$)`).test(normalizedUserText));
+}
+function scrubInventedBrands(text: string, userText: string, hasImages: boolean): string {
+  if (!text || hasImages) return text;
+  const normalizedUser = normalizeForBrand(userText);
+  let out = text;
+  for (const brand of KNOWN_BRANDS) {
+    if (brandMentionedByUser(brand, normalizedUser)) continue;
+    const escaped = brand.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    // Márkanév + esetleges magyar toldalék (Samsungot, iPhone-t, Suzukival).
+    out = out.replace(new RegExp(`(^|[^\\p{L}0-9])${escaped}(?:-(?:t|ot|et|öt|val|vel|ról|ről|ra|re|ban|ben|ból|ből|hoz|hez|höz|nál|nél|ig|ként))?(?:ot|et|öt|at|t|val|vel|ról|ről|ra|re|ban|ben|ból|ből|hoz|hez|höz|nál|nél|ként)?(?=$|[^\\p{L}0-9])`, "giu"), "$1");
+  }
+  return out
+    .replace(/\s+([,.;:!?])/g, "$1")
+    .replace(/\(\s*\)/g, "")
+    .replace(/\s{2,}/g, " ")
+    .replace(/^\s*[-–—,.:;]\s*/, "")
+    .trim();
+}
+function scrubInventedBrandTags(tags: string[], userText: string, hasImages: boolean): string[] {
+  if (hasImages) return tags;
+  return tags
+    .map((t) => scrubInventedBrands(t, userText, false))
+    .filter((t) => t.length >= 2);
+}
+
 const ALLOWED_ORIGINS = new Set(["https://piacpro.hu", "https://www.piacpro.hu", "http://localhost:5173"]);
 function corsFor(req: Request) {
   const origin = req.headers.get("Origin") ?? "";
@@ -237,7 +294,7 @@ FONTOS SZABÁLYOK:
 - A kategória az alábbiak egyike legyen: ${HUNGARIAN_CATEGORIES.join(", ")}
 - A tagek legyenek releváns magyar szavak (max 8 db)
 - ÁRAT SOSE TALÁLJ KI: suggestedPrice csak akkor lehet szám, ha a felhasználó a szövegében kifejezetten megadta az árat Ft-ban/forintban, és ilyenkor pontosan azt az értéket add vissza változtatás nélkül. Ha a felhasználó nem adott meg árat, suggestedPrice kötelezően null — akkor is, ha a termék piaci értékét meg tudnád becsülni, és akkor is, ha kép alapján egyértelműnek tűnik. Becsült árat a leírásba se írj bele.
-- TÉNYET SE TALÁLJ KI: állapotot, hibát, kopást, nyomot, karcot, tartozékot, garanciát, kort, márkát, típust csak akkor írj, ha a felhasználó megadta vagy a képen egyértelműen látszik. Amit nem tudsz, hagyd ki; ne írj helyette feltételezést (pl. „nyomokkal”, „hibátlan”, „garanciális”).
+- TÉNYET SE TALÁLJ KI: állapotot, hibát, kopást, nyomot, karcot, tartozékot, garanciát, kort, márkát, típust csak akkor írj, ha a felhasználó megadta vagy a képen egyértelműen látszik. MÁRKÁT SOSE TALÁLJ KI: kép nélkül márkanevet csak a felhasználó szövegéből vehetsz át, termékfajtából (pl. telefon, kanapé, autó) márkára következtetni tilos. Amit nem tudsz, hagyd ki; ne írj helyette feltételezést (pl. „nyomokkal”, „hibátlan”, „garanciális”).
 - Az SEO szöveg max 160 karakter, tartalmazza a főbb kulcsszavakat
 
 Válaszolj KIZÁRÓLAG valid JSON-ban, így:
@@ -330,12 +387,12 @@ Válaszolj KIZÁRÓLAG valid JSON-ban, így:
     }
 
     const clean: AIListingResult = {
-      title: String(result.title ?? "").slice(0, 100),
-      description: String(result.description ?? "").slice(0, 4000),
+      title: scrubInventedBrands(String(result.title ?? ""), userText, imageBase64List.length > 0).slice(0, 100),
+      description: scrubInventedBrands(String(result.description ?? ""), userText, imageBase64List.length > 0).slice(0, 4000),
       category: HUNGARIAN_CATEGORIES.includes(result.category) ? result.category : "Egyéb",
-      tags: Array.isArray(result.tags) ? result.tags.filter((x) => typeof x === "string").slice(0, 8).map((x) => x.slice(0, 40)) : [],
+      tags: scrubInventedBrandTags(Array.isArray(result.tags) ? result.tags.filter((x) => typeof x === "string").slice(0, 8).map((x) => x.slice(0, 40)) : [], userText, imageBase64List.length > 0),
       suggestedPrice: resolveSuggestedPrice(mode ?? "generate", userText, result.suggestedPrice),
-      seoText: String(result.seoText ?? "").slice(0, 160),
+      seoText: scrubInventedBrands(String(result.seoText ?? ""), userText, imageBase64List.length > 0).slice(0, 160),
       scamRisk: ["low", "medium", "high"].includes(result.scamRisk ?? "") ? result.scamRisk : undefined,
       scamReasons: Array.isArray(result.scamReasons) ? result.scamReasons.filter((x) => typeof x === "string").slice(0, 8).map((x) => x.slice(0, 200)) : undefined,
     };

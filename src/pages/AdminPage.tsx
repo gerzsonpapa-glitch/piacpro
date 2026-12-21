@@ -481,6 +481,8 @@ export default function AdminPage() {
   const [ideaMergeTargets, setIdeaMergeTargets] = useState<Record<string, string>>({});
   const [authFailures, setAuthFailures] = useState<{ id: string; created_at: string; action: AuthFailureAction; reason: AuthFailureReason; error_code: string | null; email_masked: string; email_full?: string | null; attempted_username?: string | null; attempted_full_name?: string | null; detail?: string | null; device?: string | null; repeat_count?: number }[]>([]);
   const [authLogMissing, setAuthLogMissing] = useState(false);
+  const [unconfirmed, setUnconfirmed] = useState<{ id: string; created_at: string; email_masked: string; email_full?: string | null; username?: string | null; full_name?: string | null; provider?: string | null; confirmation_sent_at?: string | null; last_sign_in_at?: string | null; profile_exists?: boolean }[]>([]);
+  const [unconfirmedMissing, setUnconfirmedMissing] = useState(false);
   const [siteErrors, setSiteErrors] = useState<{ id: string; created_at: string; source: SiteErrorSource; reason: SiteErrorReason; error_code: string | null; message: string; path: string; is_authenticated: boolean; device: string | null; user_display?: string | null; operation?: string | null; detail?: string | null }[]>([]);
   const [siteLogMissing, setSiteLogMissing] = useState(false);
   const [daily, setDaily] = useState<Record<string, { today: number | null; yesterday: number | null }>>({});
@@ -985,6 +987,10 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
   }
 
   async function loadAuthFailures() {
+    // Megerősítetlen regisztrációk külön RPC-ből; hiánya nem töri a hibalistát.
+    const unconf = await supabase.rpc('get_unconfirmed_registrations', { p_limit: 200 });
+    if (unconf.error) { setUnconfirmedMissing(true); setUnconfirmed([]); }
+    else { setUnconfirmedMissing(false); setUnconfirmed((unconf.data ?? []) as typeof unconfirmed); }
     const rpc = await supabase.rpc('get_auth_failures', { p_limit: 200 });
     if (!rpc.error) {
       setAuthLogMissing(false);
@@ -1871,6 +1877,30 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                     )}
                   </div>
                 </>
+              )}
+            </div>
+          )}
+
+          {tab === 'authfailures' && (
+            <div className="glass mt-5 rounded-2xl p-5">
+              <SectionTitle>Megerősítésre váró regisztrációk</SectionTitle>
+              <p className="mb-3 text-xs text-[#6b5f52]">Regisztrált, de a megerősítő linkre még nem kattintott. Jelszó és token nem látszik; moderátor maszkolt, tulajdonos/admin teljes e-mailt lát.</p>
+              {unconfirmedMissing ? (
+                <p role="alert" className="text-sm text-[#7a1f2b]">Ez a lista még nincs élesítve: futtatni kell a 20261221140000_admin_unconfirmed_registrations.sql migrációt.</p>
+              ) : unconfirmed.length === 0 ? (
+                <p className="text-sm text-[#6b5f52]">Nincs megerősítésre váró regisztráció.</p>
+              ) : (
+                <ul className="divide-y divide-[#e3d5bd]">
+                  {unconfirmed.map((u) => {
+                    const days = Math.floor((Date.now() - new Date(u.created_at).getTime()) / 86400000);
+                    return (
+                      <li key={u.id} className="flex min-h-[44px] flex-wrap items-center justify-between gap-2 py-2.5 text-sm">
+                        <span><strong>{u.full_name || 'Név nélkül'}</strong>{u.username ? ` (@${u.username})` : ''} · {u.email_full || u.email_masked}</span>
+                        <span className="text-xs text-[#6b5f52]">{new Date(u.created_at).toLocaleString('hu-HU')} · {days === 0 ? 'ma' : `${days} napja vár`} · {u.provider === 'google' ? 'Google' : 'e-mail'}{u.confirmation_sent_at ? ` · levél: ${new Date(u.confirmation_sent_at).toLocaleString('hu-HU')}` : ''}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
               )}
             </div>
           )}
