@@ -4248,6 +4248,13 @@ body.piac-chat-open #piac-chat-mount{z-index:260!important}
 }
 .piac-chat-header,.piac-chat-list__toolbar,.piac-chat-compose{flex:0 0 auto}
 .piac-chat-list,.piac-chat-thread,.piac-chat-messages{min-height:0;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+/* PC-n egérrel a beszélgetés fölött is görögjön az oldal: az üzenetlista
+   végén / rövid beszélgetésnél a görgetés továbbadódik az oldalnak
+   (scroll chaining). Mobilon/érintésnél marad a contain + body-zár,
+   hogy a háttér ne csússzon el. */
+@media(min-width:768px) and (hover:hover) and (pointer:fine){
+  .piac-chat-panel,.piac-chat-list,.piac-chat-thread,.piac-chat-messages{overscroll-behavior:auto}
+}
 .piac-chat-icon-btn{min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
 .piac-chat-conv-row{min-height:64px;text-align:left}
 .piac-chat-compose__send{width:44px;height:44px;flex:0 0 auto}

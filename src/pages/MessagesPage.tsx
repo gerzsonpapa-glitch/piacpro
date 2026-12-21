@@ -1229,7 +1229,7 @@ export default function MessagesPage() {
             <div className="flex min-h-0 flex-1 overflow-hidden">
               {/* Messages column */}
               <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-                <div ref={messagesScrollRef} role="log" aria-live="polite" aria-label="Üzenetek" className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-2.5 py-2 sm:p-4 space-y-2 sm:space-y-3">
+                <div ref={messagesScrollRef} role="log" aria-live="polite" aria-label="Üzenetek" className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain md:overscroll-auto px-2.5 py-2 sm:p-4 space-y-2 sm:space-y-3">
                   {messagesLoading ? (
                     <p role="status" className="text-center text-[#6b5f52] text-sm py-8">Üzenetek betöltése…</p>
                   ) : messagesError ? (

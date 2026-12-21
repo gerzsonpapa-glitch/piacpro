@@ -133,4 +133,14 @@ check('funkciók nem vesztek el: blokkolás, bejelentés, szándék, küldés', 
   }
 });
 
+check('PC-n egérrel beszélgetés fölött is görög az oldal, mobilon contain marad', () => {
+  // Vörös 2026-12-21: egér a beszélgetésen -> oldal nem görög, csak oldalt kint.
+  // Ok: overscroll-contain az üzenetlistán megfogta a scroll chaininget PC-n is.
+  assert.ok(page.includes('overscroll-contain md:overscroll-auto'), 'üzenetoldal: mobil contain, md-től chaining');
+  assert.ok(css.includes('@media(min-width:768px) and (hover:hover) and (pointer:fine)'), 'lebegő chat csak egérrel/PC-n enged');
+  assert.ok(css.includes('.piac-chat-panel,.piac-chat-list,.piac-chat-thread,.piac-chat-messages{overscroll-behavior:auto}'), 'widget görgetés továbbadódik oldalnak');
+  assert.ok(css.includes('.piac-chat-list,.piac-chat-thread,.piac-chat-messages{min-height:0;overscroll-behavior:contain'), 'mobil contain megmarad');
+  assert.ok(css.includes('body.piac-chat-open{overflow:hidden}'), 'mobil body-zár megmarad');
+});
+
 console.log(`\n${passed} ellenőrzés PASS`);
