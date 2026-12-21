@@ -2801,7 +2801,7 @@ check('hirdetésfeladás: piszkozat, ár/cím segítség, képsorrend, megosztá
   for (const need of ['kind: "trial"', 'kind: "quota"', 'kind=eq.quota', 'trial: true',
     'Az ingyen AI próbádat már felhasználtad'])
     assert.ok(edge.includes(need), need);
-  assert.ok((edge.match(/refundUsage\(authCheck\.usageId\)/g) || []).length >= 4,
+  assert.ok((edge.match(/refundUsage\(authCheck\.usageId, authCheck\.userId\)/g) || []).length >= 4,
     'hiba esetén próba/keret visszatér minden hibauton');
   const sql = readFileSync(join(root, 'supabase/migrations/20261219230000_listing_draft_ai_trial.sql'), 'utf8');
   for (const need of ['create table if not exists public.listing_drafts',

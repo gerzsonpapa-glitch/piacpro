@@ -183,9 +183,9 @@ async function requireUser(req: Request): Promise<AiGate> {
     return { ok: true, status: 200, userId: user.id, usageId: trialId, quota: 0, used: 1, rankTitle, trial: true };
   }
   // Atomi keretfoglalás: count+insert egy DB-tranzakcióban, advisory
-  // lockkal (claim_ai_usage RPC, 20261219330000 migráció). Párhuzamos
+  // lockkal (claim_ai_quota RPC, 20261221160000 migráció). Párhuzamos
   // kérések így nem léphetik túl a heti keretet.
-  const claimRes = await fetch(`${url}/rest/v1/rpc/claim_ai_usage`, {
+  const claimRes = await fetch(`${url}/rest/v1/rpc/claim_ai_quota`, {
     method: "POST",
     headers: { ...svc, "Content-Type": "application/json" },
     body: JSON.stringify({ p_user_id: user.id, p_quota: quota }),
@@ -221,13 +221,23 @@ async function requireUser(req: Request): Promise<AiGate> {
   const usageId = Array.isArray(insRows) ? insRows[0]?.id : undefined;
   return { ok: true, status: 200, userId: user.id, usageId, quota, used: used + 1, rankTitle };
 }
-async function refundUsage(usageId?: string) {
-  if (!usageId) return;
+async function refundUsage(usageId?: string, userId?: string) {
+  if (!usageId || !userId) return;
   const url = Deno.env.get("SUPABASE_URL");
   const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!url || !service) return;
-  await fetch(`${url}/rest/v1/ai_usage?id=eq.${encodeURIComponent(usageId)}`, {
-    method: "DELETE", headers: { Authorization: `Bearer ${service}`, Apikey: service },
+  const svc = { Authorization: `Bearer ${service}`, Apikey: service };
+  // Kanonikus út: refund_ai_quota RPC (csak saját, friss sort töröl).
+  const rpcRes = await fetch(`${url}/rest/v1/rpc/refund_ai_quota`, {
+    method: "POST",
+    headers: { ...svc, "Content-Type": "application/json" },
+    body: JSON.stringify({ p_usage_id: usageId, p_user_id: userId }),
+  }).catch(() => null);
+  if (rpcRes?.ok) return;
+  // RPC még nincs élesítve (migráció előtt): közvetlen DELETE, szintén
+  // csak a saját sorra szűrve, hogy a refund addig is működjön.
+  await fetch(`${url}/rest/v1/ai_usage?id=eq.${encodeURIComponent(usageId)}&user_id=eq.${encodeURIComponent(userId)}`, {
+    method: "DELETE", headers: svc,
   }).catch(() => null);
 }
 
@@ -249,7 +259,7 @@ Deno.serve(async (req: Request) => {
     }
     const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
     if (!OPENAI_API_KEY) {
-      await refundUsage(authCheck.usageId);
+      await refundUsage(authCheck.usageId, authCheck.userId);
       return new Response(
         JSON.stringify({ error: "Az AI szolgáltatás jelenleg nem elérhető." }),
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -258,7 +268,7 @@ Deno.serve(async (req: Request) => {
 
     const body = (await req.json().catch(() => null)) as RequestBody | null;
     if (!body || typeof body !== "object") {
-      await refundUsage(authCheck.usageId);
+      await refundUsage(authCheck.usageId, authCheck.userId);
       return new Response(JSON.stringify({ error: "Érvénytelen kérés." }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
     const userText = typeof body.userText === "string" ? body.userText.trim().slice(0, 2000) : "";
@@ -270,7 +280,7 @@ Deno.serve(async (req: Request) => {
     const mode = MODES.includes(body.mode as typeof MODES[number]) ? body.mode : "generate";
 
     if (!userText && imageBase64List.length === 0) {
-      await refundUsage(authCheck.usageId);
+      await refundUsage(authCheck.usageId, authCheck.userId);
       return new Response(
         JSON.stringify({ error: "Szöveg vagy kép szükséges." }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -328,7 +338,7 @@ Válaszolj KIZÁRÓLAG valid JSON-ban, így:
 
     if (userContent.length === 0) {
       // Csak érvénytelen képek érkeztek: kvóta nem éghet el.
-      await refundUsage(authCheck.usageId);
+      await refundUsage(authCheck.usageId, authCheck.userId);
       return new Response(
         JSON.stringify({ error: "Szöveg vagy érvényes kép szükséges." }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -355,7 +365,7 @@ Válaszolj KIZÁRÓLAG valid JSON-ban, így:
     });
 
     if (!openAIResponse.ok) {
-      await refundUsage(authCheck.usageId);
+      await refundUsage(authCheck.usageId, authCheck.userId);
       const errText = await openAIResponse.text();
       console.error("OpenAI error:", errText);
       let errDetail = "Az AI generálás sikertelen volt. Próbáld újra!";
@@ -379,7 +389,7 @@ Válaszolj KIZÁRÓLAG valid JSON-ban, így:
     try {
       result = JSON.parse(rawContent);
     } catch {
-      await refundUsage(authCheck.usageId);
+      await refundUsage(authCheck.usageId, authCheck.userId);
       return new Response(
         JSON.stringify({ error: "Érvénytelen AI válasz. Próbáld újra!" }),
         { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -402,7 +412,7 @@ Válaszolj KIZÁRÓLAG valid JSON-ban, így:
 
   } catch (err) {
     console.error("Edge function error:", err);
-    await refundUsage(authCheck?.usageId);
+    await refundUsage(authCheck?.usageId, authCheck?.userId);
     return new Response(
       JSON.stringify({ error: "Szerverhiba történt. Próbáld újra!" }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }

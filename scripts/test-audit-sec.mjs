@@ -94,7 +94,7 @@ check(register.includes('escapeLikePattern(candidate)'), 'RegisterPage escape-el
 check(sql.includes('pg_advisory_xact_lock') && sql.includes('claim_ai_usage'),
   'AI keret atomi foglalás');
 const edge = read('supabase/functions/ai-listing-assistant/index.ts');
-check(edge.includes('/rest/v1/rpc/claim_ai_usage'), 'Edge Function atomi AI RPC-t hív');
+check(edge.includes('/rest/v1/rpc/claim_ai_quota'), 'Edge Function atomi AI RPC-t hív');
 
 // Ellenőrző érték dokumentálva.
 check(sql.includes('audit_security_fixes = 24'), 'ellenőrző érték: 24');
