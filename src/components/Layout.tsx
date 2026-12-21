@@ -183,11 +183,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
   const mainSections = [
     { label: 'Hirdetések', path: '/search', Icon: Tag, match: path === '/search' || path.startsWith('/listing/') },
-    { label: 'Aukciók', path: '/auctions', Icon: Gavel, match: path === '/auctions' || path.startsWith('/auctions/') },
     { label: 'Állások', path: '/jobs', Icon: Briefcase, match: path === '/jobs' || path.startsWith('/jobs/') },
     { label: 'Helyi vállalkozások', path: '/helyi-vallalkozasok', Icon: Store, match: path === '/helyi-vallalkozasok' || path.startsWith('/helyi-vallalkozasok/') },
     { label: 'Termelők', path: '/producers', Icon: Leaf, match: path === '/producers' || path.startsWith('/producers/') || path.startsWith('/producer/') },
-    { label: 'Ötletfal', path: '/otletfal', Icon: MessageCircle, match: path === '/otletfal' },
   ];
 
   // Mobil hamburger: csak fiók- és segítségfunkciók. A fő területek már
@@ -201,6 +199,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     ...(user && profile?.id === user.id && canModerate(profile)
       ? [{ label: 'Admin / moderálás', path: '/admin', Icon: Shield, badge: pendingApps }]
       : []),
+    { label: 'Aukciók', path: '/auctions', Icon: Gavel, badge: 0 },
+    { label: 'Ötletfal', path: '/otletfal', Icon: MessageCircle, badge: 0 },
     { label: 'Hogyan működik?', path: '/hogyan-mukodik', Icon: HelpCircle, badge: 0 },
     { label: 'Biztonság és segítség', path: '/biztonsag', Icon: Shield, badge: 0 },
   ];

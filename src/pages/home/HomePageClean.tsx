@@ -1,7 +1,7 @@
 import { HERO_IMAGE } from '../../lib/heroImage';
 import { useEffect, useState } from 'react';
 import {
-  ArrowRight, BadgeCheck, Briefcase, Gavel, Leaf, MapPin,
+  ArrowRight, BadgeCheck, Briefcase, Gavel, Leaf, MapPin, ShieldCheck, Store, Tag,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { PUBLIC_AUCTION_COLUMNS, PUBLIC_LISTING_COLUMNS, PUBLIC_LISTING_COLUMNS_WITH_COMMUNITY } from '../../lib/listingColumns';
@@ -288,19 +288,6 @@ export default function HomePageClean() {
             </button>
           </form>
 
-          <div className="mt-6 flex flex-wrap gap-3">
-            <button type="button" onClick={() => navigate('/search')}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-full px-6 py-3.5 font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2"
-              style={{ background: BURGUNDY }}>
-              Hirdetések felfedezése <ArrowRight className="h-4 w-4" />
-            </button>
-            <button type="button" onClick={() => navigate(near.trim() ? `/search?near=${encodeURIComponent(near.trim())}` : '/search')}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-full px-6 py-3.5 font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2"
-              style={{ color: BURGUNDY, border: `1.5px solid ${BURGUNDY}`, background: 'transparent' }}>
-              <MapPin className="h-4 w-4" /> Közelben keresek
-            </button>
-          </div>
-
           <dl className="mt-10 grid max-w-3xl grid-cols-1 gap-4 min-[430px]:grid-cols-3 min-[430px]:gap-0">
             {[
               ['Ingyenes', 'hirdetésfeladás'],
@@ -351,6 +338,32 @@ export default function HomePageClean() {
             </span>
             <span className="shrink-0"><FolkMark size={20} /></span>
           </button>
+        </div>
+      </section>
+
+      <section aria-label="Fő kártyák" className="grid w-full grid-cols-2 gap-3 px-4 pt-12 sm:px-6 lg:grid-cols-4 lg:px-10 xl:px-14 2xl:px-20">
+        {[
+          { label: 'Hirdetések', desc: 'Vegyél és adj el a közeledben', path: '/search', Icon: Tag },
+          { label: 'Állások', desc: 'Munka és álláskeresők', path: '/jobs', Icon: Briefcase },
+          { label: 'Termelők', desc: 'Helyi termékek, közvetlenül', path: '/producers', Icon: Leaf },
+          { label: 'Vállalkozások', desc: 'Szakemberek a környéken', path: '/helyi-vallalkozasok', Icon: Store },
+        ].map(({ label, desc, path, Icon }) => (
+          <button key={path} type="button" onClick={() => navigate(path)}
+            className="min-h-[44px] rounded-2xl p-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] sm:p-5"
+            style={{ background: '#fffdf8', border: `1px solid ${LINE}` }}>
+            <Icon className="h-6 w-6" style={{ color: BURGUNDY }} aria-hidden="true" />
+            <span className="mt-3 block font-bold">{label}</span>
+            <span className="mt-1 block text-sm" style={{ color: '#6b5f52' }}>{desc}</span>
+          </button>
+        ))}
+      </section>
+
+      <section aria-label="Bizalom" className="w-full px-4 pt-6 sm:px-6 lg:px-10 xl:px-14 2xl:px-20">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-2xl px-5 py-4 text-sm font-semibold"
+          style={{ background: '#fffdf8', border: `1px solid ${LINE}`, color: '#4a4239' }}>
+          <span className="inline-flex items-center gap-2"><ShieldCheck className="h-5 w-5" style={{ color: BURGUNDY }} aria-hidden="true" /> Reklám nélkül</span>
+          <span>Ember dönt, nem automatikus törlés</span>
+          <span>Magyar emberekért csináljuk az egészet</span>
         </div>
       </section>
 
