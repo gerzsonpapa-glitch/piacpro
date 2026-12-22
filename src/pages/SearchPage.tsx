@@ -858,6 +858,28 @@ export default function SearchPage() {
         </button>
       </div>
 
+      {/* Lista/Térkép váltó: eddig a vízszintesen görgethető szűrősor végén
+          bújt el, telefonról nem találták. Most külön, mindig látható sor. */}
+      <div className="piac-map-view-toggle flex rounded-full p-1 sm:w-fit" role="group" aria-label="Nézet választása"
+        style={{ background: '#f7f1e7', border: '1px solid #e3d5bd' }}>
+        <button
+          type="button"
+          aria-pressed={viewMode === 'list'}
+          onClick={() => setViewMode('list')}
+          className="flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-full px-5 py-2.5 text-base font-bold sm:flex-none" style={viewMode === 'list' ? { background: '#7a1f2b', color: '#fff' } : { background: '#fffdf8', color: '#5f1620' }}
+        >
+          <LayoutGrid className="h-5 w-5" aria-hidden="true" /> Lista
+        </button>
+        <button
+          type="button"
+          aria-pressed={viewMode === 'map'}
+          onClick={() => setViewMode('map')}
+          className="flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-full px-5 py-2.5 text-base font-bold sm:flex-none" style={viewMode === 'map' ? { background: '#7a1f2b', color: '#fff' } : { background: '#fffdf8', color: '#5f1620' }}
+        >
+          <MapIcon className="h-5 w-5" aria-hidden="true" /> Térkép
+        </button>
+      </div>
+
       {/* Community type filter */}
       <div className="flex flex-nowrap gap-2 overflow-x-auto pb-1 pr-10 [mask-image:linear-gradient(to_right,black_92%,transparent)] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Hirdetéstípus">
         {TYPE_FILTERS.map(({ value, label }) => (
@@ -873,23 +895,6 @@ export default function SearchPage() {
             {label}
           </button>
         ))}
-        <span className="mx-1 hidden h-8 w-px bg-[#e3d5bd] sm:block" aria-hidden="true" />
-        <button
-          type="button"
-          aria-pressed={viewMode === 'list'}
-          onClick={() => setViewMode('list')}
-          className={`flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold ${viewMode === 'list' ? 'bg-[#7a1f2b] text-white' : 'piac-pill text-[#6b5f52]'}`}
-        >
-          <LayoutGrid className="w-4 h-4" /> Lista
-        </button>
-        <button
-          type="button"
-          aria-pressed={viewMode === 'map'}
-          onClick={() => setViewMode('map')}
-          className={`flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold ${viewMode === 'map' ? 'bg-[#7a1f2b] text-white' : 'piac-pill text-[#6b5f52]'}`}
-        >
-          <MapIcon className="w-4 h-4" /> Térkép
-        </button>
         <button
           type="button"
           onClick={openSaveSearch}
@@ -907,6 +912,22 @@ export default function SearchPage() {
           <BellRing className="w-4 h-4" aria-hidden="true" /> Árfigyelés
         </button>
       </div>
+      {viewMode === 'map' && (
+        <MapSearch
+          listings={listings}
+          centerSettlement={nearSettlement}
+          radiusKm={radiusKm}
+          loading={loading}
+          error={!!error}
+          onRetry={() => void fetchListings(0)}
+          totalCount={totalCount}
+          onSelectSettlement={(name) => setNearSettlement(name)}
+          onRadiusChange={setRadiusKm}
+          onBrowseAll={() => { setNearSettlement(''); setViewMode('list'); }}
+        />
+      )}
+
+
       {triggeredAlerts.map(({ alert, listingId, listingTitle, price }) => (
         <div key={`${alert.id}:${listingId}`} role="status" className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl px-4 py-3 text-sm font-medium" style={{ background: '#7a1f2b', color: '#fff' }}>
           <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
@@ -1107,21 +1128,6 @@ export default function SearchPage() {
             <p id="search-price-error" role="alert" className="text-sm font-medium text-[#b42318]">{priceRangeError}</p>
           )}
         </div>
-      )}
-
-      {viewMode === 'map' && (
-        <MapSearch
-          listings={listings}
-          centerSettlement={nearSettlement}
-          radiusKm={radiusKm}
-          loading={loading}
-          error={!!error}
-          onRetry={() => void fetchListings(0)}
-          totalCount={totalCount}
-          onSelectSettlement={(name) => setNearSettlement(name)}
-          onRadiusChange={setRadiusKm}
-          onBrowseAll={() => { setNearSettlement(''); setViewMode('list'); }}
-        />
       )}
 
       {/* Globális találatok csoportosítva (hirdetésen kívül minden) */}

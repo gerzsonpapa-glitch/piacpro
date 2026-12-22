@@ -15,6 +15,7 @@ import { useSEO, SEO_PAGES } from '../lib/seo';
 import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
 import PiacLogo from '../components/PiacLogo';
 import ListSearchField from '../components/ui/ListSearchField';
+import ContentMap, { MapAccessButton } from '../components/ContentMap';
 import { activeAuctionOrFilter, auctionClosedAt, closedAuctionOrFilter, isActiveAuction, isAuctionClosed, isRecentlyClosedAuction, publicListingOrFilter } from '../lib/closedVisibility';
 import { appendUniqueById, boundingBox, hasMorePages, ilikeOrFilter, pageRange, remainingCount } from '../lib/pagination';
 import { DELIVERY_OPTIONS, deliverySummary, isPersonalOnly } from '../lib/deliveryOptions';
@@ -593,7 +594,8 @@ export default function AuctionsPage() {
         ]}
         showLiveCount={false}
         actions={
-          (
+          (<>
+            <MapAccessButton targetId="aukcioterkep" />
             <button
               onClick={() => navigate(user ? '/create-auction' : '/login?next=/create-auction')}
               className="flex min-h-[44px] items-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-sm transition-all hover:scale-[1.03] whitespace-nowrap"
@@ -602,7 +604,7 @@ export default function AuctionsPage() {
               <Plus className="w-4 h-4" />
               Aukció indítása
             </button>
-          )
+          </>)
         }
       />
 
@@ -706,6 +708,25 @@ export default function AuctionsPage() {
           a pontos távolság a sarkokat kiszűri, ezért a további betöltés nem minden sora jelenik meg).
         </p>
       )}
+
+      {/* Térkép: csak aukciók, településszinten, mindig láthatóan. */}
+      <ContentMap
+        id="aukcioterkep"
+        title="Aukciók térképen"
+        loading={loading}
+        error={loadError}
+        onRetry={refresh}
+        emptyText={tab === 'active'
+          ? 'Még nincs helyadattal rendelkező aktív aukció a betöltött találatok között.'
+          : 'A lezárult aukciók között nincs helyadattal rendelkező találat a betöltöttek között.'}
+        note="A térkép a már betöltött aukciókból dolgozik; további betöltéssel bővül."
+        items={shown.map((listing) => ({
+          id: listing.id, kind: 'auction' as const, title: listing.title,
+          subtitle: formatPrice(listing.auction?.current_price ?? listing.price),
+          settlement: listing.settlement, location: listing.location,
+          lat: listing.lat, lng: listing.lng, href: `/auction/${listing.id}`,
+        }))}
+      />
 
       {/* Grid */}
       {loadError && !loading ? (

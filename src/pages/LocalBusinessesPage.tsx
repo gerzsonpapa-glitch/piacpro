@@ -18,8 +18,7 @@ import {
 import { useSEO, SEO_PAGES } from '../lib/seo';
 import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
 import { initialUrlParams, useUrlFilterSync } from '../lib/urlFilters';
-import RealMap from '../components/RealMap';
-import { findSettlement } from '../lib/settlements';
+import ContentMap, { MapAccessButton } from '../components/ContentMap';
 import { countPublicBusinesses } from '../lib/publicCounts';
 
 // ── Constants ────────────────────────────────────────────────────────────────
@@ -382,6 +381,8 @@ export default function LocalBusinessesPage() {
       />
 
 
+      <div><MapAccessButton targetId="vallalkozasterkep" /></div>
+
       {/* ── Search & Filters ── */}
       <div className="space-y-3">
         <div className="flex gap-2">
@@ -396,7 +397,7 @@ export default function LocalBusinessesPage() {
           </button>
           <div className="flex rounded-2xl overflow-hidden piac-pill" role="group" aria-label="Nézet váltása">
             <button type="button" aria-label="Rács nézet" aria-pressed={viewMode === 'grid'} onClick={() => setViewMode('grid')} className={`flex min-h-[44px] min-w-[44px] items-center justify-center px-3.5 py-3 transition-colors ${viewMode === 'grid' ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-[#6b5f52]'}`}><GridIcon className="h-5 w-5" aria-hidden="true" /></button>
-            <button type="button" aria-label="Térkép nézet" aria-pressed={viewMode === 'map'} onClick={() => setViewMode('map')} className={`flex min-h-[44px] min-w-[44px] items-center justify-center px-3.5 py-3 transition-colors ${viewMode === 'map' ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-[#6b5f52]'}`}><MapIcon className="h-5 w-5" aria-hidden="true" /></button>
+            <button type="button" aria-label="Térkép nézet" aria-pressed={viewMode === 'map'} onClick={() => { setViewMode('map'); document.getElementById('vallalkozasterkep')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} className={`flex min-h-[44px] min-w-[44px] items-center justify-center px-3.5 py-3 transition-colors ${viewMode === 'map' ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-[#6b5f52]'}`}><MapIcon className="h-5 w-5" aria-hidden="true" /></button>
           </div>
         </div>
 
@@ -484,6 +485,23 @@ export default function LocalBusinessesPage() {
         )}
       </div>
 
+      {/* Térkép: vállalkozások településszinten, mindig láthatóan. */}
+      <ContentMap
+        id="vallalkozasterkep"
+        title="Vállalkozások térképen"
+        loading={loading}
+        error={loadError}
+        onRetry={() => { void fetchBusinesses(0); void fetchTypeCounts(); }}
+        emptyText="A betöltött vállalkozások között még nincs térképre tehető település. A listában ettől még megtalálod őket."
+        note="A térkép a már betöltött vállalkozásokból dolgozik; további betöltéssel bővül."
+        items={filtered.map((business) => ({
+          id: business.id, kind: 'business' as const, title: formatBusinessName(business.name),
+          subtitle: business.is_available_today ? 'Elérhetőnek jelölve' : undefined,
+          location: business.location, lat: business.lat, lng: business.lng,
+          href: `/helyi-vallalkozasok/${business.slug || business.id}`,
+        }))}
+      />
+
       {loadError && !loading ? (
         <div role="alert" className="text-center py-16 piac-card rounded-3xl px-4">
           <div className="mx-auto mb-3 flex justify-center"><PiacLogo variant="icon" alt="" className="h-14 w-14 rounded-2xl object-cover" /></div>
@@ -531,41 +549,6 @@ export default function LocalBusinessesPage() {
         </div>
       ) : (
         <>
-          {viewMode === 'map' && (() => {
-            const seen = new Map<string, number>();
-            const points = filtered.flatMap((b) => {
-              const name = (b.location ?? '').split(/[,-]/)[0].trim();
-              const st = name ? findSettlement(name) : undefined;
-              if (!st) return [];
-              const n = seen.get(st.name) ?? 0; seen.set(st.name, n + 1);
-              const angle = n * 2.39996; const r = n === 0 ? 0 : 0.006 + n * 0.0015;
-              return [{ id: b.id, lat: st.lat + Math.sin(angle) * r, lng: st.lng + Math.cos(angle) * r,
-                title: formatBusinessName(b.name),
-                subtitle: `${st.name}${b.is_available_today ? ' · Elérhetőnek jelölve' : ''}${b.avg_rating ? ` · ★ ${Number(b.avg_rating).toFixed(1).replace('.', ',')}` : ''}` }];
-            });
-            if (!points.length) return <p className="text-sm text-[#6b5f52]">A betöltött vállalkozásokhoz még nincs térképre tehető település.</p>;
-            // Illesztés a betöltött pontokra: középpont a pontok átlaga,
-            // sugár a legtávolabbi pont távolsága (a térkép zoomja ehhez
-            // igazodik). A kör nem a felhasználó helyzetét jelöli.
-            const center = {
-              lat: points.reduce((sum, pt) => sum + pt.lat, 0) / points.length,
-              lng: points.reduce((sum, pt) => sum + pt.lng, 0) / points.length,
-            };
-            const spreadKm = Math.max(5, ...points.map((pt) => {
-              const dLat = (pt.lat - center.lat) * 111.32;
-              const dLng = (pt.lng - center.lng) * 111.32 * Math.cos((center.lat * Math.PI) / 180);
-              return Math.sqrt(dLat * dLat + dLng * dLng);
-            }));
-            return (
-              <div className="space-y-2">
-                <RealMap points={points} center={center} radiusKm={spreadKm} onOpen={(pt) => {
-                  const b = filtered.find((x) => x.id === pt.id);
-                  if (b) navigate(`/helyi-vallalkozasok/${b.slug || b.id}`);
-                }} />
-                <p className="text-xs text-[#6b5f52]">Településszintű jelölők, pontos címet nem mutatunk. Csak a már betöltött oldal vállalkozásai látszanak a térképen ({points.length} jelölő{hasMore ? '; a továbbiakhoz tölts be több vállalkozást lentebb' : ''}). A szaggatott kör a betöltött jelölők területét mutatja, nem a helyzetedet.</p>
-              </div>
-            );
-          })()}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {filtered.map((b) => (
               <BusinessCard

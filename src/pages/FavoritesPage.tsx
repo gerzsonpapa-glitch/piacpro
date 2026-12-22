@@ -9,6 +9,7 @@ import { useRouter } from '../lib/router';
 import { useSEO, SEO_PAGES } from '../lib/seo';
 import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
 import PiacLogo from '../components/PiacLogo';
+import ContentMap, { MapAccessButton } from '../components/ContentMap';
 import { runResilient, CORE_LISTING_COLUMNS, CORE_PROFILE_COLUMNS, MINIMAL_LISTING_COLUMNS } from '../lib/resilientQuery';
 
 // Szerveroldali lapozás a favorites táblán: oldalanként PAGE_SIZE
@@ -231,6 +232,7 @@ export default function FavoritesPage() {
         countLabel="mentett hirdetés"
         showLiveCount={false}
         compact
+        actions={<MapAccessButton targetId="kedvencterkep" />}
       />
 
       <section aria-label="Kedvenc mappák" className="rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-4">
@@ -284,6 +286,25 @@ export default function FavoritesPage() {
         {!foldersAvailable && <p className="mt-2 text-sm text-[#6b5f52]">A mappák az adatbázis-frissítés lefutása után aktiválódnak, a kedvenceid addig is elérhetők.</p>}
         {folderMessage && <p role="alert" className="mt-2 text-sm font-medium text-[#5f1620] [overflow-wrap:anywhere]">{folderMessage}</p>}
       </section>
+
+      {/* Térkép: mentett hirdetések valós helyadat alapján. */}
+      <ContentMap
+        id="kedvencterkep"
+        title="Kedvenceid térképen"
+        loading={loading}
+        error={Boolean(error) && listings.length === 0}
+        onRetry={() => fetchFavorites(failedOffset ?? 0)}
+        emptyText="A mentett hirdetéseid között még nincs térképre tehető, helyadattal rendelkező találat."
+        note="A térkép a már betöltött kedvencekből dolgozik."
+        items={listings.map((listing) => ({
+          id: listing.id,
+          kind: listing.listing_type === 'auction' ? 'auction' as const : 'favorite' as const,
+          title: listing.title,
+          settlement: listing.settlement, location: listing.location,
+          lat: listing.lat, lng: listing.lng,
+          href: listing.listing_type === 'auction' ? `/auction/${listing.id}` : `/listing/${listing.id}`,
+        }))}
+      />
 
       {error && <div role="alert" className="rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-4 text-sm text-[#7a1f2b]">{error} <button type="button" onClick={() => fetchFavorites(failedOffset ?? 0)} className="inline-flex min-h-[44px] items-center px-2 font-bold underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">Újrapróbálás</button></div>}
       {loading ? (

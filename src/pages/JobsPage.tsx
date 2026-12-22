@@ -32,6 +32,7 @@ import ShareButton from '../components/ShareButton';
 import { initialUrlParams, useUrlFilterSync } from '../lib/urlFilters';
 import { SEEKER_SKILL_OPTIONS, parseTagList, seekerAvailabilityLabel, seekerExpiryReminderDue, seekerFirstName, seekerSettlement, seekerSkillBadges } from '../lib/jobSeeker';
 import ModalPortal from '../components/ModalPortal';
+import ContentMap, { MapAccessButton } from '../components/ContentMap';
 import { applyPublicJobCriteria, countPublicJobs, countPublicJobSeekers, isPublicJobRow } from '../lib/publicCounts';
 
 const DEFAULT_JOB_CATEGORY = 'Egyéb';
@@ -3012,6 +3013,7 @@ export default function JobsPage() {
               <PlusCircle className="h-4 w-4" />
               {mainTab === 'offers' ? 'Álláshirdetés feladása' : 'Munkát keresek – feladás'}
             </button>
+            <MapAccessButton targetId="allasterkep" />
             <p className="text-sm text-[#6b5f52]">
               <strong className="text-[#211d1a]">{jobsAllTotal ?? (countsError ? '–' : '…')}</strong> állásajánlat · <strong className="text-[#211d1a]">{seekersAllTotal ?? (countsError ? '–' : '…')}</strong> álláskereső hirdetés
               {countsError && (
@@ -3060,6 +3062,28 @@ export default function JobsPage() {
           </span>
         </button>
       </div>
+
+      {/* Térkép: állások és munkát keresők, településszinten. Mindig
+          látható szakasz a fülek alatt, mobilon sem kell keresni. */}
+      <ContentMap
+        id="allasterkep"
+        title="Állások és munkát keresők térképen"
+        loading={jobsLoading && seekersLoading}
+        error={Boolean(jobsError && seekersError)}
+        emptyText="Még nincs helyadattal rendelkező állás vagy munkát kereső hirdetés a betöltött találatok között. Távmunka és helyadat nélküli hirdetés a listában látszik."
+        note="A térkép a már betöltött találatokból dolgozik; további betöltéssel bővül."
+        items={[
+          ...filteredJobs.map((job) => ({
+            id: job.id, kind: 'job' as const, title: job.title,
+            subtitle: [job.company, job.remote ? 'Távmunka is' : ''].filter(Boolean).join(' · '),
+            location: job.location, href: `/jobs/${job.id}`,
+          })),
+          ...filteredSeekers.map((ad) => ({
+            id: ad.id, kind: 'seeker' as const, title: ad.title,
+            subtitle: ad.category, location: ad.location, href: `/jobs/seeker/${ad.id}`,
+          })),
+        ]}
+      />
 
       {/* ── JOB OFFERS TAB ── */}
       {mainTab === 'offers' && (

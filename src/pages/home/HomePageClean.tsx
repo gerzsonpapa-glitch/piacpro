@@ -13,7 +13,8 @@ import ListingCard from '../../components/ListingCard';
 import { useRouter } from '../../lib/router';
 import { useSEO, SEO_PAGES } from '../../lib/seo';
 import PiacLogo from '../../components/PiacLogo';
-import MapSearch from '../../components/MapSearch';
+import ContentMap, { MapAccessButton } from '../../components/ContentMap';
+import type { ContentMapItem } from '../../lib/contentMap';
 import GlobalSearchBox from '../../components/GlobalSearchBox';
 import TikTokProfileLink from '../../components/TikTokProfileLink';
 import MonthlyBestIdea from '../../components/MonthlyBestIdea';
@@ -98,7 +99,7 @@ export default function HomePageClean() {
   const [communityListings, setCommunityListings] = useState<Listing[]>(() => homeCache?.communityListings ?? []);
   const [communityError, setCommunityError] = useState(false);
   const [mapListings, setMapListings] = useState<Listing[]>([]);
-  const [mapRadius, setMapRadius] = useState(25);
+  const [globalMapItems, setGlobalMapItems] = useState<ContentMapItem[]>([]);
   const [auction, setAuction] = useState<Listing | null>(() => homeCache?.auction ?? null);
   const [jobs, setJobs] = useState<Job[]>(() => homeCache?.jobs ?? []);
   const [producer, setProducer] = useState<Producer | null>(() => homeCache?.producer ?? null);
@@ -234,16 +235,69 @@ export default function HomePageClean() {
       .catch(() => { if (alive) { setProducerError(true); setProducerLoading(false); } });
 
     const loadMap = () => {
-      void runResilient((s, core, minimal) => listingQuery(s, core, 'map', minimal),
-        PUBLIC_LISTING_COLUMNS, CORE_LISTING_COLUMNS, MINIMAL_LISTING_COLUMNS)
-        .then((mapValue) => {
-          if (!alive) return;
-          setMapError(!mapValue || Boolean(mapValue.error));
-          setMapListings(((mapValue?.data as unknown as Listing[] | null) || [])
-            .filter((l) => isPubliclyVisibleListing(l)));
-          setMapLoading(false);
-        })
-        .catch(() => { if (alive) { setMapError(true); setMapLoading(false); } });
+      // Globális főoldali térkép: minden helyhez kötött tartalomtípus.
+      // Egy típus hibája nem dönti el a többit; csak akkor hibaállapot,
+      // ha semmi nem töltődött be.
+      const row = (r: PromiseSettledResult<{ data: unknown; error: unknown }>) =>
+        r.status === 'fulfilled' && !r.value.error && Array.isArray(r.value.data)
+          ? (r.value.data as Array<Record<string, unknown>>) : null;
+      const str = (r: Record<string, unknown>, k: string) => (typeof r[k] === 'string' ? r[k] as string : '');
+      const num = (r: Record<string, unknown>, k: string) => (typeof r[k] === 'number' ? r[k] as number : null);
+      void Promise.allSettled([
+        runResilient((s, core, minimal) => listingQuery(s, core, 'map', minimal),
+          PUBLIC_LISTING_COLUMNS, CORE_LISTING_COLUMNS, MINIMAL_LISTING_COLUMNS),
+        supabase.from('listings').select('id,title,location,settlement,lat,lng,price,listing_type,status,moderation_status')
+          .or(publicListingOrFilter()).eq('listing_type', 'auction')
+          .order('created_at', { ascending: false }).limit(60),
+        applyPublicJobCriteria(supabase.from('jobs').select('id,title,company,location,remote'))
+          .order('created_at', { ascending: false }).limit(60),
+        applyPublicJobCriteria(supabase.from('job_seeker_ads').select('id,title,location,category'))
+          .order('created_at', { ascending: false }).limit(60),
+        supabase.from('producers').select('id,name,slug,location,lat,lng,is_active,is_available_today')
+          .eq('is_active', true).order('created_at', { ascending: false }).limit(60),
+        supabase.from('local_businesses').select('id,name,slug,location,lat,lng,is_active,is_available_today')
+          .eq('is_active', true).order('created_at', { ascending: false }).limit(60),
+      ]).then(([listingsRes, auctionsRes, jobsRes, seekersRes, producersRes, businessesRes]) => {
+        if (!alive) return;
+        const listingValue = listingsRes.status === 'fulfilled' ? listingsRes.value : null;
+        const listings = ((listingValue?.data as unknown as Listing[] | null) || [])
+          .filter((l) => isPubliclyVisibleListing(l));
+        setMapListings(listings);
+        const items: ContentMapItem[] = listings.map((l) => ({
+          id: l.id, kind: l.listing_type === 'auction' ? 'auction' : 'listing',
+          title: l.title, subtitle: l.price ? formatPrice(l.price) : undefined,
+          settlement: l.settlement, location: l.location, lat: l.lat, lng: l.lng,
+          href: l.listing_type === 'auction' ? `/auction/${l.id}` : `/listing/${l.id}`,
+        }));
+        const auctions = row(auctionsRes as never) ?? [];
+        for (const r of auctions) {
+          if (items.some((i) => i.id === str(r, 'id'))) continue;
+          items.push({ id: str(r, 'id'), kind: 'auction', title: str(r, 'title'),
+            settlement: str(r, 'settlement') || null, location: str(r, 'location') || null,
+            lat: num(r, 'lat'), lng: num(r, 'lng'), href: `/auction/${str(r, 'id')}` });
+        }
+        for (const r of row(jobsRes as never) ?? []) items.push({
+          id: str(r, 'id'), kind: 'job', title: str(r, 'title'), subtitle: str(r, 'company'),
+          location: str(r, 'location') || null, href: `/jobs/${str(r, 'id')}` });
+        for (const r of row(seekersRes as never) ?? []) items.push({
+          id: str(r, 'id'), kind: 'seeker', title: str(r, 'title'), subtitle: str(r, 'category'),
+          location: str(r, 'location') || null, href: `/jobs/seeker/${str(r, 'id')}` });
+        for (const r of row(producersRes as never) ?? []) items.push({
+          id: str(r, 'id'), kind: 'producer', title: str(r, 'name'),
+          subtitle: r.is_available_today ? 'Elérhetőnek jelölve' : undefined,
+          location: str(r, 'location') || null, lat: num(r, 'lat'), lng: num(r, 'lng'),
+          href: `/producers/${str(r, 'slug') || str(r, 'id')}` });
+        for (const r of row(businessesRes as never) ?? []) items.push({
+          id: str(r, 'id'), kind: 'business', title: str(r, 'name'),
+          subtitle: r.is_available_today ? 'Elérhetőnek jelölve' : undefined,
+          location: str(r, 'location') || null, lat: num(r, 'lat'), lng: num(r, 'lng'),
+          href: `/helyi-vallalkozasok/${str(r, 'slug') || str(r, 'id')}` });
+        const anyOk = [listingsRes, auctionsRes, jobsRes, seekersRes, producersRes, businessesRes]
+          .some((r) => r.status === 'fulfilled' && !(r.value as { error?: unknown })?.error);
+        setGlobalMapItems(items);
+        setMapError(!anyOk);
+        setMapLoading(false);
+      }).catch(() => { if (alive) { setMapError(true); setMapLoading(false); } });
     };
     if ('requestIdleCallback' in window) window.requestIdleCallback(loadMap, { timeout: 2500 });
     else setTimeout(loadMap, 1200);
@@ -304,6 +358,10 @@ export default function HomePageClean() {
               Keresés
             </button>
           </form>
+
+          {/* A térkép eddig a főoldal legalján volt, telefonról nem találták.
+              Ezért a kereső alatt azonnal látható, nagy Térkép gomb van. */}
+          <div className="mt-3"><MapAccessButton targetId="terkep" /></div>
 
           <dl className="mt-10 grid max-w-3xl grid-cols-1 gap-4 min-[430px]:grid-cols-3 min-[430px]:gap-0">
             {[
@@ -382,6 +440,25 @@ export default function HomePageClean() {
           <span>Gyanús tartalmat ember vizsgál felül</span>
           <span>Magyar emberekért csináljuk az egészet</span>
         </div>
+      </section>
+
+      {/* Globális térkép a főoldal elején (nem a lap alján): hirdetés,
+          aukció, állás, munkát kereső, termelő és vállalkozás együtt. */}
+      <section id="terkep" className="w-full scroll-mt-28 px-4 pt-6 sm:px-6 lg:px-10 xl:px-14 2xl:px-20" aria-label="Globális térkép">
+        <ContentMap
+          title="Minden találat térképen"
+          items={globalMapItems.length ? globalMapItems : mapListings.map((l) => ({
+            id: l.id, kind: l.listing_type === 'auction' ? 'auction' as const : 'listing' as const,
+            title: l.title, settlement: l.settlement, location: l.location,
+            lat: l.lat, lng: l.lng,
+            href: l.listing_type === 'auction' ? `/auction/${l.id}` : `/listing/${l.id}`,
+          }))}
+          loading={mapLoading}
+          error={mapError}
+          onRetry={() => setReloadKey((k) => k + 1)}
+          emptyText="Még nincs helyadattal rendelkező találat a térképen. Hirdetés, aukció, állás, termelő és vállalkozás is ide kerül, amint van településadata."
+          note="Típusonként a legfrissebb 60 találatból dolgozik."
+        />
       </section>
 
       <section className="w-full px-4 pb-6 pt-14 sm:px-6 lg:px-10 lg:pt-16 xl:px-14 2xl:px-20">
@@ -599,19 +676,6 @@ export default function HomePageClean() {
 
       <MonthlyBestIdea />
 
-      <section className="w-full px-4 pb-16 pt-6 sm:px-6 lg:px-10 xl:px-14 2xl:px-20" aria-label="Térképes keresés">
-        <MapSearch
-          listings={mapListings}
-          centerSettlement={near}
-          radiusKm={mapRadius}
-          loading={mapLoading}
-          error={mapError}
-          onRetry={() => setReloadKey((k) => k + 1)}
-          onSelectSettlement={(name) => navigate(`/search?near=${encodeURIComponent(name)}&radius=${mapRadius}&view=map`)}
-          onRadiusChange={setMapRadius}
-          onBrowseAll={() => navigate('/search')}
-        />
-      </section>
 
     </div>
   );

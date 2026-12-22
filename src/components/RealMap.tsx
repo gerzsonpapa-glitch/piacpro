@@ -196,7 +196,7 @@ export default function RealMap({
   return (
     <div
       ref={boxRef}
-      className="relative w-full overflow-hidden rounded-[1.75rem] border border-[#e3d5bd] bg-[#f3ead8] shadow-[0_24px_55px_-28px_rgba(90,60,30,0.45)] ring-1 ring-white/60 select-none touch-pan-y"
+      className="piac-real-map relative w-full overflow-hidden rounded-[1.75rem] border border-[#e3d5bd] bg-[#f3ead8] shadow-[0_24px_55px_-28px_rgba(90,60,30,0.45)] ring-1 ring-white/60 select-none touch-pan-y"
       style={{ height }}
       role="application"
       aria-label="Térkép jelölőkkel"
@@ -222,17 +222,16 @@ export default function RealMap({
           src={t.url}
           alt=""
           draggable={false}
-          className="absolute pointer-events-none"
-          style={{ left: t.left, top: t.top, width: TILE, height: TILE, filter: 'sepia(0.32) saturate(0.68) hue-rotate(-10deg) contrast(0.94) brightness(1.06)' }}
+          className="piac-real-map__tile absolute pointer-events-none"
+          style={{ left: t.left, top: t.top, width: TILE, height: TILE }}
         />
       ))}
 
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[5]" style={{ background: 'linear-gradient(160deg, rgba(255,248,231,0.22), rgba(247,241,231,0) 42%, rgba(122,31,43,0.07)), radial-gradient(120% 90% at 50% 38%, transparent 58%, rgba(90,60,30,0.14))' }} />
 
       {centerScreen && radiusPx > 0 && (
         <div
           aria-hidden="true"
-          className="absolute z-[6] rounded-full border-2 border-dashed border-[#7a1f2b]/55 bg-[#7a1f2b]/[0.05] pointer-events-none"
+          className="absolute z-[6] rounded-full border-2 border-dashed border-[#7a1f2b]/45 bg-transparent pointer-events-none"
           style={{
             left: centerScreen.left - radiusPx,
             top: centerScreen.top - radiusPx,
@@ -298,7 +297,7 @@ export default function RealMap({
       </div>
 
       {selected && (
-        <div className="absolute left-3 right-3 bottom-14 z-40 max-h-[calc(100%-8rem)] overflow-y-auto overscroll-contain sm:right-auto sm:w-80 rounded-3xl bg-[#fffdf8]/97 shadow-[0_20px_45px_rgba(90,60,30,0.28)] border border-[#e3d5bd] p-4 backdrop-blur">
+        <div className="absolute left-3 right-3 bottom-28 z-40 max-h-[calc(100%-8rem)] overflow-y-auto overscroll-contain sm:right-auto sm:w-80 rounded-3xl bg-[#fffdf8]/97 shadow-[0_20px_45px_rgba(90,60,30,0.28)] border border-[#e3d5bd] p-4 backdrop-blur">
           <button type="button" aria-label="Bezárás" onClick={() => setSelected(null)} className="absolute right-1 top-1 flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-[#6b5f52] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]"><X className="w-4 h-4" /></button>
           <p className="font-bold text-[#26221f] pr-11 [overflow-wrap:anywhere]">{selected.title}</p>
           {selected.subtitle && <p className="text-sm text-[#6b5f52] mt-0.5 [overflow-wrap:anywhere]">{selected.subtitle}</p>}
@@ -322,7 +321,7 @@ export default function RealMap({
       >
         © OpenStreetMap közreműködők
       </a>
-      <span className="absolute left-2 bottom-2 z-30 rounded-full bg-[#fffdf8]/90 px-2.5 py-1 text-[11px] font-semibold text-[#6b5f52] shadow-sm backdrop-blur">
+      <span className="absolute left-2 bottom-14 z-30 max-w-[calc(100%-1rem)] rounded-full bg-[#fffdf8]/90 px-2.5 py-1 text-[11px] font-semibold text-[#6b5f52] shadow-sm backdrop-blur">
         Húzd a térképet, jelölőre kattints
       </span>
     </div>

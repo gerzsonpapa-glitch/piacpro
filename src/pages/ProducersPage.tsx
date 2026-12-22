@@ -12,6 +12,7 @@ import { useSEO, SEO_PAGES } from '../lib/seo';
 import { useNotification } from '../contexts/NotificationContext';
 import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
 import RealMap from '../components/RealMap';
+import ContentMap, { MapAccessButton } from '../components/ContentMap';
 import { producerColumns } from '../lib/publicColumns';
 import { runResilient, CORE_PRODUCER_COLUMNS, MINIMAL_PRODUCER_COLUMNS } from '../lib/resilientQuery';
 import { initialUrlParams, useUrlFilterSync } from '../lib/urlFilters';
@@ -428,7 +429,8 @@ export default function ProducersPage() {
         subtitle="Helyi termelők és termékeik egy helyen"
         meta={[{ label: 'termelő', value: allCount ?? (allCountError ? 'nem elérhető' : '…') }]}
         showLiveCount={false}
-        actions={
+        actions={<>
+          <MapAccessButton targetId="termeloterkep" />
           <button
             onClick={() => navigate('/producers/apply')}
             className="flex min-h-[44px] items-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-sm transition-all hover:scale-[1.03] whitespace-nowrap piac-pill-active text-white"
@@ -436,7 +438,7 @@ export default function ProducersPage() {
             <Sprout className="w-4 h-4" />
             Termelői profil
           </button>
-        }
+        </>}
       />
 
       {/* Search + toolbar */}
@@ -465,7 +467,7 @@ export default function ProducersPage() {
             <Grid className="w-4 h-4" />
           </button>
           <button
-            type="button" aria-label="Térkép nézet" aria-pressed={viewMode === 'map'} onClick={() => setViewMode('map')}
+            type="button" aria-label="Közeli termelők térkép nézet" aria-pressed={viewMode === 'map'} onClick={() => setViewMode('map')}
             className={`flex min-h-[44px] min-w-[44px] items-center justify-center px-3 py-2.5 transition-colors ${viewMode === 'map' ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-[#6b5f52] hover:text-[#211d1a]'}`}
           >
             <Map className="w-4 h-4" />
@@ -494,6 +496,25 @@ export default function ProducersPage() {
           </button>
         );})}
       </div>
+
+      {/* Térkép: termelők településszinten, helymeghatározás nélkül is
+          mindig látható. A lenti „közeli” nézet külön, engedélyköteles. */}
+      <ContentMap
+        id="termeloterkep"
+        title="Termelők térképen"
+        loading={loading}
+        error={loadError}
+        onRetry={() => fetchProducers(0)}
+        emptyText="A betöltött termelők között még nincs térképre tehető település. A listában ettől még megtalálod őket."
+        note="A térkép a már betöltött termelőkből dolgozik; további betöltéssel bővül."
+        items={filtered.map((producer) => ({
+          id: producer.id, kind: 'producer' as const, title: producer.name,
+          subtitle: producer.is_available_today ? 'Elérhetőnek jelölve' : undefined,
+          settlement: producer.settlement, location: producer.location,
+          lat: producer.lat, lng: producer.lng,
+          href: `/producers/${producer.slug || producer.id}`,
+        }))}
+      />
 
       {/* Map view */}
       {viewMode === 'map' && (

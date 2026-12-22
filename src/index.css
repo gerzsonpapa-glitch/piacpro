@@ -4513,3 +4513,17 @@ html,body{background:#f7f1e7}
 .zone-screen-backdrop--hero,.home-hero-backdrop,.world-home-main,.home-info-scroll,.home-footer-wrap{background:#f7f1e7}
 /* Kártyakép kitölti a keretet, nincs üres bézs sáv alatta. */
 .piac-listing-card img.piac-card-img-main{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+
+/* Térkép mobil javítás 2026-12-22: utcák látszódjanak, ne fedje bordó
+   réteg; csempére ne hasson globális img-szabály; váltógomb olvasható;
+   térképszakasz görgetésnél fejléc/alsó navigáció alá ne csússzon. */
+.piac-real-map{background:#e8e0cf}
+.piac-real-map img.piac-real-map__tile{border-radius:0;background:transparent;filter:none;max-width:none;box-shadow:none}
+.piac-map-view-toggle{background:#f7f1e7;border:1px solid #e3d5bd}
+.piac-map-view-toggle button{background:#fffdf8;color:#5f1620}
+.piac-map-view-toggle button[aria-pressed="true"]{background:#7a1f2b;color:#fff}
+.piac-map-view-toggle button[aria-pressed="true"] *{color:#fff}
+.piac-content-map,.piac-content-map__panel{scroll-margin-top:calc(var(--piac-sticky-header-h,6rem) + .75rem);scroll-margin-bottom:calc(6.5rem + env(safe-area-inset-bottom,0px))}
+@media(max-width:767px){.piac-content-map{margin-bottom:1rem}}
+.piac-map-access-button{background:#fffdf8;color:#7a1f2b;border:2px solid #7a1f2b}
+.piac-map-access-button *{color:#7a1f2b}

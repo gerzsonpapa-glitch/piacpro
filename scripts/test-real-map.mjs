@@ -9,10 +9,10 @@ ok(map.includes('radiusPx'),'sugárkör');
 const prod=read('src/pages/ProducersPage.tsx');
 ok(prod.includes('<RealMap')&&prod.includes('center={userCoords}'),'termelő térkép helyzet+sugár');
 const biz=read('src/pages/LocalBusinessesPage.tsx');
-ok(biz.includes('<RealMap')&&biz.includes("viewMode === 'map'"),'vállalkozás térkép nézet');
-ok(biz.includes('findSettlement'),'településszintű jelölő');
+ok(biz.includes('<ContentMap')&&biz.includes('Vállalkozások térképen'),'vállalkozás térkép mindig látható');
+ok(read('src/lib/contentMap.ts').includes('settlementFromText'),'településszintű jelölő');
 ok(read('src/lib/legalOperator.ts').includes('térképképeket'),'adatvédelem térkép említve');
-ok(map.includes('sepia(0.32) saturate(0.68)'),'térkép meleg, lágy szín');
+ok(!map.includes('sepia('),'térkép utcái szűrő nélkül látszanak');
 ok(!map.includes('#2563eb'),'nincs nyers kék helyzetpont');
 const ms=read('src/components/MapSearch.tsx');
 ok(!ms.includes('repeating-linear-gradient(45deg'),'nincs rikító mintás sáv a térképen');
@@ -37,7 +37,7 @@ ok(fitZ===10 && 270+8200/mpp<540,'25 km-es kör és Kesztölc-jelölő belefér 
 // hirdetések, mert a lista az oldalsáv alján nyílt görgetés nélkül; a felugró
 // ablaknak nem volt magasságkorlátja, a kör meg a tartalom fölé kerülhetett.
 ok(map.includes('max-h-[calc(100%-8rem)]')&&map.includes('overflow-y-auto'),'felugró ablak nem lóg ki a térképből');
-ok(map.includes('left-3 right-3 bottom-14 z-40'),'felugró ablak a kör és jelölők fölött, térképen belül');
+ok(map.includes('left-3 right-3 bottom-28 z-40'),'felugró ablak a kör, jelölők és attribution fölött, térképen belül');
 ok(map.includes('aria-hidden="true"')&&map.includes('pointer-events-none'),'keresési kör nem takar és nem fog kattintást');
 ok(ms.includes('scrollToClusterPanel')&&ms.includes('clusterPanelRef'),'jelölő-kattintás a hirdetéslistához görget');
 ok(!ms.includes('if (narrow) asideRef'),'PC-n is odagörget a hirdetéslistához, nem csak mobilon');

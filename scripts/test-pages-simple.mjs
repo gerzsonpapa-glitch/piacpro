@@ -18,7 +18,7 @@ check('vállalkozás szűrők maradnak',biz.includes('Elérhetőnek jelölve')&&
 check('vállalkozás regisztráció marad',biz.includes('/vallalkozas-regisztracio'));
 // Termelő: kereső elöl, kategória utána, térkép+szűrők maradnak
 check('termelő kereső kategória előtt',prod.indexOf('Search + toolbar')<prod.indexOf('Category filters'));
-check('termelő térkép marad',prod.includes('Térkép nézet')&&prod.includes('Helymeghatározás bekapcsolása'));
+check('termelő térkép marad',prod.includes('Termelők térképen')&&prod.includes('MapAccessButton')&&prod.includes('Helymeghatározás bekapcsolása'));
 check('termelő szűrők maradnak',prod.includes('Elérhetőnek jelölve')&&prod.includes('Csak jóváhagyottak'));
 check('termelő profil gomb marad',prod.includes('/producers/apply'));
 // Egységes fejléc mindhárom oldalon
