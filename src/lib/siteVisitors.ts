@@ -125,6 +125,7 @@ function safeSessionStorage(): StorageLike | null {
 }
 
 const COUNTED_PREFIX = 'piacpro_site_visit_';
+const inFlightVisits = new Set<string>();
 
 /**
  * Oldalnézés rögzítése tűz-és-felejtsd módon. Ugyanazt a pontos útvonalat
@@ -144,20 +145,32 @@ export async function recordSiteVisit(
   const key = `${COUNTED_PREFIX}${viewDayKey(now)}:${cleanPath}`;
   try {
     if (session?.getItem(key) === '1') return false;
-    session?.setItem(key, '1');
   } catch {
     // Tárhely nélkül a szerver napi látogató-dedupe-ja még véd.
   }
+  if (inFlightVisits.has(key)) return false;
+  inFlightVisits.add(key);
   try {
-    const { error } = await client.rpc('record_site_visit', {
+    const { data, error } = await client.rpc('record_site_visit', {
       p_visitor_token: getOrCreateViewerToken(),
       p_path_group: group,
     });
-    return !error;
+    if (error || data === false) return false;
+    // Csak sikeres rögzítés után jelöljük számoltnak. Ha a migráció még
+    // nem futott vagy a hívás elhasalt, ugyanaz a munkamenet később
+    // újrapróbálhat, nem ragad be hamis „már mérve” állapotba.
+    try {
+      session?.setItem(key, '1');
+    } catch {
+      // Tárhely nélkül a szerver napi látogató-dedupe-ja még véd.
+    }
+    return true;
   } catch {
     // A mérés sosem akadályozhatja az oldal használatát. Migráció előtt
     // csendben nem történik semmi; az admin ilyenkor hiányt jelez, nem 0-t.
     return false;
+  } finally {
+    inFlightVisits.delete(key);
   }
 }
 

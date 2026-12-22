@@ -59,5 +59,14 @@ ok(rules.includes('saját, adatvédelem-barát méréssel')
   && !rules.includes('látogatottságmérő követőkódot (például Google Analytics vagy Meta-pixel) jelenleg nem használunk'),
   'szabályzat nem állítja többé, hogy nincs mérés');
 
+
+ok(lib.includes("client.rpc('record_site_visit'") && mig.includes('function public.record_site_visit(')
+  && admin.includes("supabase.rpc('get_site_visitor_stats')") && mig.includes('function public.get_site_visitor_stats()'),
+  'frontend és migráció RPC-nevei pontosan egyeznek');
+ok(!lib.includes('register_site_visit') && !admin.includes('register_site_visit') && !mig.includes('register_site_visit'),
+  'rossz register_site_visit név sehol nincs');
+ok(lib.indexOf("session?.setItem(key, '1')") > lib.indexOf("client.rpc('record_site_visit'"),
+  'dedupe jelölés csak sikeres RPC után, hiba után újrapróbálható');
+
 console.log(`\n${pass}/${pass + fail} PASS`);
 if (fail) process.exit(1);
