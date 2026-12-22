@@ -29,6 +29,8 @@ import WorldMobileDock from './world/WorldMobileDock';
 import HomeHeaderQuickNav from './world/HomeHeaderQuickNav';
 import { getZoneForPath } from '../lib/worldZones';
 import { canonicalAppPath } from '../lib/routes';
+import { EMPTY_ADMIN_BADGE, OPEN_REPORT_STATUSES, adminBadgeBreakdown, adminBadgeTotal, type AdminBadgeSummary } from '../lib/adminBadge';
+import { todayYesterdayBounds } from '../lib/adminOverview';
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   const { user, profile, unreadCount, signOut } = useAuth();
@@ -43,7 +45,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   // Fejlesztői mód felirat csak tulajdonos/admin fejlesztői fióknak; látogatónak és sima felhasználónak sosem.
   const showDevStudio = !!user && profile?.id === user.id && canAdmin(profile) && isSiteDeveloper(user);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [pendingApps, setPendingApps] = useState(0);
+  const [adminBadge, setAdminBadge] = useState<AdminBadgeSummary>(EMPTY_ADMIN_BADGE);
+  const pendingApps = adminBadgeTotal(adminBadge);
   const [scrolled, setScrolled] = useState(false);
   const [searchQ, setSearchQ] = useState('');
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
@@ -149,26 +152,67 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   }, [path]);
 
   const layoutUserId = user?.id;
+  const layoutCanModerate = !!layoutUserId && profile?.id === layoutUserId && canModerate(profile);
   useEffect(() => {
-    if (!layoutUserId || profile?.id !== layoutUserId || (!profile?.is_admin && !profile?.is_super_admin)) return;
-    fetchPending();
+    if (!layoutCanModerate) { setAdminBadge(EMPTY_ADMIN_BADGE); return; }
+    void fetchAdminBadge();
     let pendingTimer: ReturnType<typeof setTimeout> | null = null;
     const schedulePending = () => {
       if (pendingTimer) return;
-      pendingTimer = setTimeout(() => { pendingTimer = null; void fetchPending(); }, 800);
+      pendingTimer = setTimeout(() => { pendingTimer = null; void fetchAdminBadge(); }, 800);
     };
-    const ch = supabase.channel('layout-apps')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'producer_applications' }, schedulePending)
-      .subscribe();
+    // Minden forrás, ami a jelvényt mozgatja: új regisztráció, kérelem,
+    // bejelentés, moderálandó tartalom, hiba/visszajelzés, mai hibák.
+    let ch = supabase.channel('layout-admin-badge');
+    for (const table of ['profiles', 'producer_applications', 'local_business_applications', 'reports', 'listings', 'jobs', 'job_seeker_ads', 'bug_reports', 'feedback', 'auth_failure_log', 'site_error_log']) {
+      ch = ch.on('postgres_changes', { event: '*', schema: 'public', table }, schedulePending);
+    }
+    ch.subscribe();
+    // Realtime nélkül is frissüljön: percenként és fókuszra visszatérve.
+    const poll = setInterval(schedulePending, 60000);
+    const onFocus = () => schedulePending();
+    const onVisible = () => { if (document.visibilityState === 'visible') schedulePending(); };
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVisible);
     return () => {
       if (pendingTimer) clearTimeout(pendingTimer);
+      clearInterval(poll);
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVisible);
       supabase.removeChannel(ch);
     };
-  }, [layoutUserId, profile?.id, profile?.is_admin, profile?.is_super_admin]);
+  }, [layoutCanModerate]);
 
-  async function fetchPending() {
-    const { count } = await supabase.from('producer_applications').select('id', { count: 'exact', head: true }).eq('status', 'pending');
-    setPendingApps(count ?? 0);
+  async function fetchAdminBadge() {
+    const { todayStart } = todayYesterdayBounds();
+    const countOf = async (query: PromiseLike<{ count: number | null; error: unknown }>) => {
+      try {
+        const { count, error } = await query;
+        return error ? 0 : count ?? 0;
+      } catch { return 0; }
+    };
+    const head = (table: string) => supabase.from(table).select('id', { count: 'exact', head: true });
+    const [todayRegistrations, pendingProducerApps, pendingBusinessApps, openReports,
+      pendingListings, pendingJobs, pendingSeekers, pendingBugs, pendingFeedbackItems,
+      todayAuthFailures, todaySiteErrors] = await Promise.all([
+      countOf(head('profiles').gte('created_at', todayStart)),
+      countOf(head('producer_applications').eq('status', 'pending')),
+      countOf(head('local_business_applications').eq('status', 'pending')),
+      countOf(head('reports').in('status', [...OPEN_REPORT_STATUSES])),
+      countOf(head('listings').eq('moderation_status', 'pending').neq('status', 'deleted')),
+      countOf(head('jobs').eq('moderation_status', 'pending')),
+      countOf(head('job_seeker_ads').eq('moderation_status', 'pending')),
+      countOf(head('bug_reports').in('status', ['new', 'pending', 'open'])),
+      countOf(head('feedback').in('status', ['new', 'pending', 'open'])),
+      countOf(head('auth_failure_log').gte('created_at', todayStart)),
+      countOf(head('site_error_log').gte('created_at', todayStart)),
+    ]);
+    setAdminBadge({
+      todayRegistrations, pendingProducerApps, pendingBusinessApps, openReports,
+      pendingModeration: pendingListings + pendingJobs + pendingSeekers,
+      pendingFeedback: pendingBugs + pendingFeedbackItems,
+      todayAuthFailures, todaySiteErrors,
+    });
   }
 
   const navTransparent = (isHome && !scrolled) || isImmersiveHome;
@@ -301,6 +345,22 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
           {/* Rendszer menü */}
           <div className="flex items-center gap-1 sm:gap-2 ml-auto flex-shrink-0">
+            {!hideChrome && layoutCanModerate && (
+              <button type="button" onClick={() => navigate('/admin')}
+                aria-current={path === '/admin' || path.startsWith('/admin/') ? 'page' : undefined}
+                aria-label={pendingApps > 0 ? `Admin vezérlő, összesen ${pendingApps}: ${adminBadgeBreakdown(adminBadge).join(', ')}` : 'Admin vezérlő, nincs új teendő'}
+                title={pendingApps > 0 ? adminBadgeBreakdown(adminBadge).join(' · ') : 'Admin vezérlő'}
+                className="relative inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[14px] px-2.5 py-2 text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] sm:px-3"
+                style={{ color: path === '/admin' || path.startsWith('/admin/') ? '#ffffff' : '#7a1f2b', background: path === '/admin' || path.startsWith('/admin/') ? '#7a1f2b' : '#fffaf0', border: '1px solid #e3d5bd' }}>
+                <Shield aria-hidden="true" className="h-5 w-5" />
+                <span className="hidden lg:inline">Admin</span>
+                {pendingApps > 0 && (
+                  <span aria-hidden="true" className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#7a1f2b] px-1 text-[10px] font-black text-white ring-2 ring-[#f7f1e7]">
+                    {pendingApps > 99 ? '99+' : pendingApps}
+                  </span>
+                )}
+              </button>
+            )}
             {!hideChrome && (
               <>
                 <button type="button" onClick={() => navigate(user ? '/messages' : '/login')}

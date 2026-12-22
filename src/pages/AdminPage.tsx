@@ -34,6 +34,7 @@ import { isBugFeedback, isPendingAdminFeedback } from '../lib/adminFeedback';
 import { countPublicBusinesses, countPublicJobSeekers, countPublicJobs, countPublicProducers } from '../lib/publicCounts';
 import ModalPortal from '../components/ModalPortal';
 import { normalizeSiteVisitorStats, SITE_VISITOR_PATH_LABELS, type SiteVisitorStats } from '../lib/siteVisitors';
+import { isOpenReportStatus } from '../lib/adminBadge';
 
 type Tab = 'stats' | 'auditlog' | 'authfailures' | 'siteerrors' | 'users' | 'listings' | 'auctions' | 'jobs' | 'seekers' | 'reports' | 'scam' | 'producers' | 'businesses' | 'moderation' | 'bugreports' | 'feedback' | 'developer';
 
@@ -1651,7 +1652,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
   const filteredSeekers = seekers.filter((s) =>
     !search || s.title.toLowerCase().includes(search.toLowerCase())
   );
-  const pendingReports = reports.filter((r) => r.status === 'pending');
+  const pendingReports = reports.filter((r) => isOpenReportStatus(r.status));
 
   const pendingProducerApps = producerApps.filter((a) => a.status === 'pending');
   const pendingBusinessApps = businessApps.filter((a) => a.status === 'pending');
@@ -1713,7 +1714,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
         <div>
           <h1 className="font-serif text-2xl font-bold text-[#211d1a]">Admin vezérlő</h1>
           <p className="mt-1 text-sm text-[#6b5f52]">
-            Moderáció, tartalom és rendszer egy helyen · {initialLoading ? '…' : stats.users.toLocaleString('hu-HU')} regisztrált felhasználó{!initialLoading && totalPending > 0 ? ` · ${totalPending} teendő vár` : ''}
+            Moderáció, tartalom és rendszer egy helyen · {initialLoading ? '…' : stats.users.toLocaleString('hu-HU')} regisztrált felhasználó{!initialLoading && daily.users?.today != null ? ` · ma ${daily.users.today} új regisztráció` : ''}{!initialLoading && totalPending > 0 ? ` · ${totalPending} teendő vár` : ''}
           </p>
         </div>
         <button
@@ -1743,7 +1744,31 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
             <p className="text-[#6b5f52] text-[11px]">Ami jóváhagyásra vagy ellenőrzésre vár, egy kattintással elérhető</p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {!initialLoading && daily.users?.today != null && (
+            <button aria-label={`Új regisztráció ma: ${daily.users.today}`} onClick={() => selectTab('users')}
+              className="flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#7a1f2b] bg-[#7a1f2b] px-3 py-1.5 text-xs font-bold text-white transition-colors hover:brightness-110">
+              <Users className="w-3.5 h-3.5" />Ma {daily.users.today} új regisztráció
+            </button>
+          )}
+          {!initialLoading && daily.listings?.today != null && (
+            <button aria-label={`Új hirdetés ma: ${daily.listings.today}`} onClick={() => selectTab('listings')}
+              className="flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/15 transition-colors px-2.5 py-1.5">
+              <LayoutGrid className="w-3.5 h-3.5" />Ma {daily.listings.today} új hirdetés
+            </button>
+          )}
+          {!initialLoading && daily.applications?.today != null && daily.applications.today > 0 && (
+            <button aria-label={`Új termelői vagy vállalkozói kérelem ma: ${daily.applications.today}`} onClick={() => selectTab('producers')}
+              className="flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/15 transition-colors px-2.5 py-1.5">
+              <Leaf className="w-3.5 h-3.5" />Ma {daily.applications.today} új kérelem
+            </button>
+          )}
+          {!initialLoading && visitorStats && (
+            <button aria-label={`Látogató ma: ${visitorStats.today_visitors}`} onClick={() => selectTab('stats')}
+              className="flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/15 transition-colors px-2.5 py-1.5">
+              <Eye className="w-3.5 h-3.5" />Ma {visitorStats.today_visitors.toLocaleString('hu-HU')} látogató
+            </button>
+          )}
           {pendingReports.length > 0 && (
             <button aria-label={`Függő bejelentések: ${pendingReports.length}`} onClick={() => selectTab('reports')}
               className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/15 transition-colors">
@@ -1792,8 +1817,14 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
               <Bug className="w-3.5 h-3.5" />{pendingBugCount} függő hiba / {totalBugCount} összesen
             </button>
           )}
+          {pendingFeedbackCount > 0 && (
+            <button aria-label={`Függő visszajelzések: ${pendingFeedbackCount}`} onClick={() => selectTab('feedback')}
+              className="flex min-h-[44px] items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/15 transition-colors">
+              <MessageCircle className="w-3.5 h-3.5" />{pendingFeedbackCount} visszajelzés vár
+            </button>
+          )}
           {initialLoading && (<span className="text-xs font-semibold text-[#6b5f52]">Admin adatok betöltése…</span>)}
-          {!initialLoading && pendingReports.length === 0 && pendingListings.length === 0 && pendingProducerApps.length === 0 && pendingBusinessApps.length === 0 && pendingJobs.length === 0 && pendingSeekers.length === 0 && pendingBugCount === 0 && authFailuresToday === 0 && siteErrorsToday === 0 && (
+          {!initialLoading && pendingReports.length === 0 && pendingListings.length === 0 && pendingProducerApps.length === 0 && pendingBusinessApps.length === 0 && pendingJobs.length === 0 && pendingSeekers.length === 0 && pendingBugCount === 0 && pendingFeedbackCount === 0 && authFailuresToday === 0 && siteErrorsToday === 0 && (
             <span className="text-xs font-semibold text-[#6b5f52]">Minden rendben, nincs függő teendő.</span>
           )}
         </div>
