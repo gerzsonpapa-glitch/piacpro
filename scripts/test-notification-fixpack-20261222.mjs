@@ -28,6 +28,12 @@ check('dedupe napi kulcs ár', migration.includes("'price:'") && migration.inclu
 check('dedupe napi kulcs mentett keresés', migration.includes('saved:') && migration.includes('pricealert:'));
 check('takarító függvény 90 nap', migration.includes('cleanup_notification_outbox') && migration.includes('90'));
 check('url fordított perjel tiltás migrációban', migration.includes("in p_url_path) = 0"));
+check('migráció élő outbox sémát használ', migration.includes('insert into public.notification_outbox') && migration.includes("table_name = 'notification_outbox'"));
+check('migráció nem használ notifications dedupe_key-t', !/public\.notifications\b/.test(migration.replace(/--.*$/gm, '')));
+check('migráció nem használ notification_deliveries táblát', !/public\.notification_deliveries\b/.test(migration.replace(/--.*$/gm, '')));
+check('migráció nem hoz létre táblát/oszlopot', !/create table|add column/i.test(migration));
+check('enqueue index nélkül is dedupe-ol', migration.includes('not exists (') && migration.includes('unique_violation'));
+check('árcsökkenés seller_id-t használ', migration.includes('fav.user_id <> new.seller_id') && !migration.includes('fav.user_id <> new.user_id'));
 
 const panel = read('src/components/NotificationsPanel.tsx');
 check('panel őszinte digest szöveg', panel.includes('reggel 8-kor') && panel.includes('egy levélben összevonva'));
