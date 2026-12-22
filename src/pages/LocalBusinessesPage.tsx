@@ -385,12 +385,12 @@ export default function LocalBusinessesPage() {
             type="button" aria-expanded={showFilters} onClick={() => setShowFilters(!showFilters)}
             className={`min-h-[44px] px-4 py-3 rounded-2xl text-sm font-medium flex items-center gap-2 transition-all ${showFilters || availableOnly || verifiedOnly ? 'piac-pill-active text-white' : 'piac-pill text-[#6b5f52] hover:text-[#211d1a]'}`}
           >
-            <SlidersHorizontal className="w-4 h-4" />
-            <span className="hidden sm:inline">Szűrők</span>
+            <SlidersHorizontal className="h-5 w-5 shrink-0" aria-hidden="true" />
+            <span>Szűrők</span>
           </button>
           <div className="flex rounded-2xl overflow-hidden piac-pill" role="group" aria-label="Nézet váltása">
-            <button type="button" aria-label="Rács nézet" aria-pressed={viewMode === 'grid'} onClick={() => setViewMode('grid')} className={`flex min-h-[44px] min-w-[44px] items-center justify-center px-3.5 py-3 transition-colors ${viewMode === 'grid' ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-[#6b5f52]'}`}><GridIcon className="w-4 h-4" /></button>
-            <button type="button" aria-label="Térkép nézet" aria-pressed={viewMode === 'map'} onClick={() => setViewMode('map')} className={`flex min-h-[44px] min-w-[44px] items-center justify-center px-3.5 py-3 transition-colors ${viewMode === 'map' ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-[#6b5f52]'}`}><MapIcon className="w-4 h-4" /></button>
+            <button type="button" aria-label="Rács nézet" aria-pressed={viewMode === 'grid'} onClick={() => setViewMode('grid')} className={`flex min-h-[44px] min-w-[44px] items-center justify-center px-3.5 py-3 transition-colors ${viewMode === 'grid' ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-[#6b5f52]'}`}><GridIcon className="h-5 w-5" aria-hidden="true" /></button>
+            <button type="button" aria-label="Térkép nézet" aria-pressed={viewMode === 'map'} onClick={() => setViewMode('map')} className={`flex min-h-[44px] min-w-[44px] items-center justify-center px-3.5 py-3 transition-colors ${viewMode === 'map' ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-[#6b5f52]'}`}><MapIcon className="h-5 w-5" aria-hidden="true" /></button>
           </div>
         </div>
 

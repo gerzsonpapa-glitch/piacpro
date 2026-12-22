@@ -3895,7 +3895,7 @@ body::after{background-image:
 .group:hover [class*="group-hover:bg-[#0e6b4f]/"]{background:rgba(122,31,43,.16)!important}
 /* Láblécben bordó gomb/link felirata fehér (footer * sötétre festette) */
 footer button[class*="bg-[#7a1f2b]"],footer a[class*="bg-[#7a1f2b]"],
-footer button[class*="bg-[#7a1f2b]"] *,footer a[class*="bg-[#7a1f2b]"] *{color:#fff!important}
+.piac-pill-active,.piac-pill-active *,button[class*="bg-[#7a1f2b]"]:not([class*="bg-[#7a1f2b]/"]),button[class*="bg-[#7a1f2b]"]:not([class*="bg-[#7a1f2b]/"]) *,a[class*="bg-[#7a1f2b]"]:not([class*="bg-[#7a1f2b]/"]),a[class*="bg-[#7a1f2b]"]:not([class*="bg-[#7a1f2b]/"]) *{color:#fff!important}
 /* Select: világos legördülő + bordó nyíl (volt neon zöld #00d084) */
 select option{background-color:#fffdf8;color:#211d1a}
 select option:hover,select option:checked{background-color:#f3e7cf;color:#5f1620}
@@ -4392,7 +4392,8 @@ html{scroll-padding-top:calc(var(--piac-sticky-header-h,6rem) + .75rem)}
    2) Kártyakép: elmosott háttér tölti ki képterületet, fő kép
       object-contain, vágás nélkül, üres bézs felület nélkül. */
 .piac-inline-select{
-  border:none!important;background:transparent!important;
+  border:none!important;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%237a1f2b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") right .15rem center/14px no-repeat!important;
+  padding-right:1.35rem;
   box-shadow:none!important;border-radius:0!important;
   padding-top:0!important;padding-bottom:0!important;
 }
@@ -4485,3 +4486,16 @@ h1,h2,h3{font-family:Georgia,'Times New Roman',serif;color:var(--piac-graphite);
   .piac-section-nav{gap:.25rem}
 }
 @media(prefers-reduced-motion:reduce){.piac-listing-card{transition:none!important}}
+
+/* Mobil javítás 2026-12-22: képek, fülkontraszt, fekete ékek, szűrő, ikonok.
+   A natív select-nyíl a saját bordó nyíl mellett fekete ékként jelent meg;
+   csak egy, bordó nyíl marad. Aktív bordó fülön/gombon szöveg és ikon fehér. */
+select{
+  -webkit-appearance:none;appearance:none;
+  background-repeat:no-repeat;background-position:right .85rem center;background-size:14px;
+  padding-right:2.5rem;
+}
+@media(max-width:767px){
+  button svg,a svg{stroke-width:2.25}
+  select{font-size:16px}
+}

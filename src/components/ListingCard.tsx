@@ -116,7 +116,7 @@ export default function ListingCard({ listing, priority = false, distanceKm }: {
           </>
         ) : (
           <div className="w-full h-full flex items-center justify-center">
-            <svg aria-hidden="true" className="w-12 h-12 text-[#c9b48c]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg aria-hidden="true" className="h-12 w-12 text-[#8a6d3b]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
             </svg>
           </div>
@@ -170,7 +170,7 @@ export default function ListingCard({ listing, priority = false, distanceKm }: {
         {listing.views > 0 && (
           <div className="absolute bottom-2 right-2 flex items-center gap-1 px-1.5 py-0.5 rounded-lg text-xs font-medium text-[#6b5f52] opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity"
             style={{ background: 'rgba(255,253,248,0.92)', backdropFilter: 'blur(8px)' }}>
-            <Eye className="w-2.5 h-2.5" />{listing.views}
+            <Eye className="h-3.5 w-3.5 text-[#7a1f2b]" aria-hidden="true" />{listing.views}
           </div>
         )}
       </div>

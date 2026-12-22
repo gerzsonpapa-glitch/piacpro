@@ -115,7 +115,7 @@ function CompactSelect({
         <button type="button" aria-haspopup="true" aria-expanded={open}
           aria-label={`${label}: ${value || 'nincs kiválasztva'}`}
           onClick={() => setOpen((o) => !o)} className="flex min-h-[44px] items-center gap-2 px-3.5 py-2.5">
-          <Icon className="w-3.5 h-3.5 flex-shrink-0" />
+          <Icon className="h-4 w-4 flex-shrink-0 text-[#7a1f2b]" aria-hidden="true" />
           <span className="max-w-[120px] truncate">{value || label}</span>
           <ChevronDown className={`w-3.5 h-3.5 transition-transform ${open ? 'rotate-180' : ''}`} />
         </button>
@@ -180,7 +180,7 @@ function CategoryPicker({
         }`}>
         <button type="button" aria-haspopup="true" aria-expanded={open} aria-label={`Kategória: ${label}`}
           onClick={() => setOpen((o) => !o)} className="flex min-h-[44px] items-center gap-2 px-3.5 py-2.5">
-          <Tag className="w-3.5 h-3.5 flex-shrink-0" />
+          <Tag className="h-4 w-4 flex-shrink-0 text-[#7a1f2b]" aria-hidden="true" />
           <span className="max-w-[130px] truncate">{label}</span>
           <ChevronDown className={`w-3.5 h-3.5 transition-transform ${open ? 'rotate-180' : ''}`} />
         </button>
@@ -847,13 +847,13 @@ export default function SearchPage() {
           aria-controls="search-advanced-filters"
           aria-label={showFilters ? 'Szűrők bezárása' : 'Szűrők megnyitása'}
           onClick={() => setShowFilters(!showFilters)}
-          className={`min-h-[44px] px-4 py-3 rounded-xl transition-all flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] ${showFilters ? 'bg-[#7a1f2b] text-white' : hasActiveFilters ? 'piac-pill-active text-white' : 'piac-pill text-[#6b5f52] hover:text-[#211d1a]'}`}
+          className={`min-h-[44px] shrink-0 px-3.5 py-3 rounded-xl font-semibold transition-all flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] ${showFilters ? 'bg-[#7a1f2b] text-white' : hasActiveFilters ? 'piac-pill-active text-white' : 'piac-pill text-[#6b5f52] hover:text-[#211d1a]'}`}
         >
           <SlidersHorizontal className="w-5 h-5" aria-hidden="true" />
-          <span className="hidden sm:inline">{showFilters ? 'Szűrők zárása' : 'Szűrők'}</span>
+          <span>{showFilters ? 'Szűrők zárása' : 'Szűrők'}</span>
           <ChevronDown className={`w-4 h-4 transition-transform ${showFilters ? 'rotate-180' : ''}`} aria-hidden="true" />
           {hasActiveFilters && (
-            <span className="w-2 h-2 rounded-full bg-[#7a1f2b]" />
+            <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#f3e7cf] ring-2 ring-white/70" />
           )}
         </button>
       </div>

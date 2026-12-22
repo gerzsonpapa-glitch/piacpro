@@ -1529,9 +1529,9 @@ export default function ProfilePage() {
                 className={`flex min-h-[44px] shrink-0 items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2 ${
                   listingTab === key ? 'piac-pill-active text-white' : 'piac-pill text-[#4a4239] hover:text-[#7a1f2b]'
                 }`}>
-                {key === 'favorites' && <Heart className="w-3 h-3" />}
+                {key === 'favorites' && <Heart className="h-4 w-4 shrink-0" aria-hidden="true" />}
                 {label}
-                {count > 0 && <span className="opacity-60 ml-0.5">({count})</span>}
+                {count > 0 && <span className="ml-0.5 font-semibold opacity-90">({count})</span>}
               </button>
             ))}
           </div>

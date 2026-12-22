@@ -821,7 +821,7 @@ export default function ListingDetailPage() {
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
         {/* Images */}
         <div className="lg:col-span-3">
-          <div className="relative aspect-[4/3] piac-bubble rounded-3xl overflow-hidden group/img touch-pan-y" onTouchStart={galleryTouchStart} onTouchEnd={(e) => galleryTouchEnd(e, false)}>
+          <div className="relative aspect-[4/3] piac-bubble rounded-3xl overflow-hidden bg-[#f3e7cf] group/img touch-pan-y" onTouchStart={galleryTouchStart} onTouchEnd={(e) => galleryTouchEnd(e, false)}>
             {images.length > 0 ? (
               <>
                 {images.map((src, i) => brokenImages.has(src) ? (
@@ -863,7 +863,7 @@ export default function ListingDetailPage() {
                       {images.map((_, i) => (
                         <button key={i} type="button" aria-label={`${i + 1}. kép`} aria-current={i === currentImage} onClick={() => setCurrentImage(i)}
                           className="flex h-11 min-w-[44px] items-center justify-center touch-manipulation">
-                          <span className={`block h-2 rounded-full transition-all ${i === currentImage ? 'bg-white w-4' : 'w-2 bg-white/40'}`} />
+                          <span className={`block h-2 rounded-full transition-all ${i === currentImage ? 'w-5 bg-[#7a1f2b] ring-2 ring-white' : 'w-2.5 bg-white ring-1 ring-[#7a1f2b]/70'}`} />
                         </button>
                       ))}
                     </div>
@@ -880,7 +880,7 @@ export default function ListingDetailPage() {
                 <button key={i} type="button" aria-label={`${i + 1}. kép kiválasztása`} aria-current={i === currentImage}
                   onClick={() => { setCurrentImage(i); }}
                   onDoubleClick={() => openLightbox(i)}
-                  className={`flex-shrink-0 w-16 h-16 rounded-xl overflow-hidden transition-all hover:opacity-90 ${i === currentImage ? 'ring-2 ring-[#7a1f2b]' : 'ring-1 ring-white/10'}`}>
+                  className={`flex-shrink-0 w-16 h-16 rounded-xl overflow-hidden transition-all hover:opacity-90 ${i === currentImage ? 'ring-2 ring-[#7a1f2b] ring-offset-2 ring-offset-[#f7f1e7]' : 'ring-1 ring-[#d8c9ae]'}`}>
                   {brokenImages.has(url)
                     ? <span className="flex h-full w-full items-center justify-center bg-[#f7f1e7]"><PiacLogo variant="icon" alt="" className="h-8 w-8 rounded-lg object-cover" /></span>
                     : <img src={getOptimizedImageUrl(url,240)} srcSet={getImageSrcSet(url,[160,240])} sizes="64px" alt="" className="w-full h-full object-cover" onError={() => markImageBroken(url)} />}
@@ -888,7 +888,7 @@ export default function ListingDetailPage() {
               ))}
               <button type="button" aria-label="Kép nagyítása"
                 onClick={() => openLightbox(currentImage)}
-                className="flex-shrink-0 w-16 h-16 rounded-xl piac-bubble flex items-center justify-center text-[#6b5f52] hover:text-[#211d1a] transition-colors border border-white/10">
+                className="flex-shrink-0 w-16 h-16 rounded-xl piac-bubble flex items-center justify-center text-[#7a1f2b] hover:text-[#5f1620] transition-colors border border-[#d8c9ae]">
                 <ZoomIn className="w-5 h-5" />
               </button>
             </div>
@@ -905,7 +905,7 @@ export default function ListingDetailPage() {
                 <video
                   src={listing.video_url}
                   controls
-                  className="w-full rounded-2xl max-h-72 object-contain bg-black"
+                  className="w-full rounded-2xl max-h-72 object-contain bg-[#f3e7cf]"
                   preload="metadata"
                 />
               </div>

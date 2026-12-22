@@ -173,7 +173,7 @@ export default function HowItWorksPage() {
                 ? { background: '#7a1f2b', color: '#ffffff', border: '2px solid #7a1f2b' }
                 : { background: '#fffdf8', color: '#211d1a', border: '2px solid #e3d5bd' }}
             >
-              <Icon className="hidden h-5 w-5 shrink-0 min-[390px]:block" aria-hidden="true" style={{ color: selected ? '#ffffff' : '#7a1f2b' }} />
+              <Icon className="h-5 w-5 shrink-0" aria-hidden="true" style={{ color: selected ? '#ffffff' : '#7a1f2b' }} />
               <span className="min-w-0 [overflow-wrap:anywhere]">{TOPIC_SHORT[t.id]}</span>
             </button>
           );

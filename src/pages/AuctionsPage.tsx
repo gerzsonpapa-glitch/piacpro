@@ -84,7 +84,7 @@ function AuctionCard({ listing, featured }: { listing: Listing; featured?: boole
               <Gavel className="w-16 h-16 text-[#7a1f2b]/60" />
             </div>
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#211d1a]/85 via-[#211d1a]/25 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#211d1a]/70 via-[#211d1a]/15 to-transparent" />
           {isLastFiveMin && (
             <div className="absolute top-3 left-3 flex items-center gap-1.5 bg-red-500/90 px-3 py-1.5 rounded-xl text-white text-xs font-bold animate-pulse">
               <Flame className="w-3.5 h-3.5" /> Utolsó percek!
@@ -159,7 +159,7 @@ function AuctionCard({ listing, featured }: { listing: Listing; featured?: boole
             <Gavel className="w-10 h-10 text-[#5c5145]" />
           </div>
         )}
-        <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/60 to-transparent" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-[#f7f1e7]/35 to-transparent" />
         {isLastFiveMin && (
           <div className="absolute top-2 left-2 flex items-center gap-1 bg-red-500/85 px-2 py-1 rounded-lg text-white text-[10px] font-bold animate-pulse">
             <Flame className="w-3 h-3" /> Utolsó percek!
@@ -628,7 +628,7 @@ export default function AuctionsPage() {
             onClick={() => setShowSort(!showSort)}
             className="flex items-center gap-2 piac-pill px-4 py-3 rounded-2xl text-[#211d1a] hover:text-[#211d1a] text-sm transition-colors whitespace-nowrap"
           >
-            <SlidersHorizontal className="w-4 h-4" />
+            <SlidersHorizontal className="h-5 w-5 shrink-0 text-[#7a1f2b]" aria-hidden="true" />
             {SORT_LABELS[sortBy]}
             <ChevronDown className={`w-4 h-4 transition-transform ${showSort ? 'rotate-180' : ''}`} />
           </button>
@@ -662,7 +662,7 @@ export default function AuctionsPage() {
         </div>
         <select value={radiusKm} onChange={(e) => setRadiusKm(Number(e.target.value))} aria-label="Távolság a településtől"
           disabled={!findSettlement(place.trim())}
-          className="piac-pill px-4 py-3 rounded-2xl text-[#211d1a] text-sm disabled:opacity-50">
+          className="piac-pill min-h-[44px] px-4 py-3 pr-10 rounded-2xl text-[#211d1a] text-sm disabled:opacity-50">
           <option value={0}>Csak ez a település</option>
           <option value={10}>10 km-en belül</option>
           <option value={25}>25 km-en belül</option>
@@ -670,7 +670,7 @@ export default function AuctionsPage() {
           <option value={100}>100 km-en belül</option>
         </select>
         <select value={delivery} onChange={(e) => setDelivery(e.target.value)} aria-label="Szűrés szállítási mód szerint"
-          className="piac-pill px-4 py-3 rounded-2xl text-[#211d1a] text-sm">
+          className="piac-pill min-h-[44px] px-4 py-3 pr-10 rounded-2xl text-[#211d1a] text-sm">
           <option value="">Minden átvételi mód</option>
           {DELIVERY_OPTIONS.map((opt) => <option key={opt.id} value={opt.id}>{opt.name}</option>)}
         </select>
@@ -682,7 +682,7 @@ export default function AuctionsPage() {
           onClick={() => setTab('active')}
           className={`flex min-h-[44px] items-center gap-2 px-5 py-2.5 rounded-xl font-medium text-sm transition-all ${tab === 'active' ? 'piac-pill-active text-white' : 'piac-pill text-[#6b5f52] hover:text-[#211d1a]'}`}
         >
-          <div className={`w-2 h-2 rounded-full ${tab === 'active' ? 'bg-[#7a1f2b] animate-pulse' : 'bg-[#b7a582]'}`} />
+          <div className={`w-2 h-2 rounded-full ${tab === 'active' ? 'bg-white animate-pulse ring-2 ring-white/40' : 'bg-[#8a6d3b]'}`} />
           Aktív ({countsLoaded ? activeCount : '…'})
         </button>
         <button type="button" aria-pressed={tab === 'ended'}

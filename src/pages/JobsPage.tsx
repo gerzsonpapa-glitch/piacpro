@@ -3104,7 +3104,7 @@ export default function JobsPage() {
               placeholder="Keresés: pozíció, cég…" ariaLabel="Keresés az állásajánlatok között" />
             <button onClick={() => setShowFilters(!showFilters)}
               className={`flex min-h-[44px] items-center gap-2 px-4 py-3 rounded-2xl font-medium text-sm transition-all ${showFilters ? 'piac-pill-active text-white' : 'piac-pill text-[#6b5f52] hover:text-[#211d1a]'}`}>
-              <SlidersHorizontal className="w-4 h-4" /><span className="hidden sm:inline">Szűrők</span>
+              <SlidersHorizontal className="h-5 w-5 shrink-0" aria-hidden="true" /><span>Szűrők</span>
             </button>
           </div>
 
