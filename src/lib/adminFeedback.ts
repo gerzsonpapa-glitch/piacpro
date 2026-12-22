@@ -24,13 +24,16 @@ export interface AdminFeedbackGroup {
   lastAt: string;
 }
 
+/** Nyitott admin teendő: új és vizsgálat alatt lévő visszajelzés/hiba. */
+export const OPEN_ADMIN_FEEDBACK_STATUSES = ['new', 'pending', 'open', 'reviewed', 'reviewing', 'in_progress'] as const;
+
 export function isBugFeedback(category: string | null | undefined, type?: string | null): boolean {
   return [category, type].some((v) => (v || '').toLowerCase() === 'bug');
 }
 
 /** Csak az új, még nem kezelt bejegyzés számít teendőnek a jelvényen. */
 export function isPendingAdminFeedback(status: string | null | undefined): boolean {
-  return ['new', 'pending', 'open'].includes((status || '').toLowerCase());
+  return (OPEN_ADMIN_FEEDBACK_STATUSES as readonly string[]).includes((status || '').toLowerCase());
 }
 
 export function canonicalAdminFeedbackStatus(status: string | null | undefined): string {

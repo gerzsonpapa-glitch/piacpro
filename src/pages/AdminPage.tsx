@@ -30,7 +30,7 @@ import { AUTH_FAILURE_ACTION_LABELS, AUTH_FAILURE_REASON_LABELS, type AuthFailur
 import { SITE_ERROR_REASON_LABELS, SITE_ERROR_SOURCE_LABELS, type SiteErrorReason, type SiteErrorSource } from '../lib/siteErrorLog';
 import { AUDIT_ACTION_LABELS, deltaLabel, growthSeries, todayYesterdayBounds, toggleSelection } from '../lib/adminOverview';
 import { describeProducerAdminError, producerDeleteSummary, producerImagePaths, type ProducerDeleteResult } from '../lib/producerAdmin';
-import { isBugFeedback, isPendingAdminFeedback } from '../lib/adminFeedback';
+import { isBugFeedback, isPendingAdminFeedback, OPEN_ADMIN_FEEDBACK_STATUSES } from '../lib/adminFeedback';
 import { countPublicBusinesses, countPublicJobSeekers, countPublicJobs, countPublicProducers } from '../lib/publicCounts';
 import ModalPortal from '../components/ModalPortal';
 import { normalizeSiteVisitorStats, recordSiteVisit, SITE_VISITOR_PATH_LABELS, type SiteVisitorStats } from '../lib/siteVisitors';
@@ -510,7 +510,8 @@ export default function AdminPage() {
   const [authLogMissing, setAuthLogMissing] = useState(false);
   const [unconfirmed, setUnconfirmed] = useState<{ id: string; created_at: string; email_masked: string; email_full?: string | null; username?: string | null; full_name?: string | null; provider?: string | null; confirmation_sent_at?: string | null; last_sign_in_at?: string | null; profile_exists?: boolean }[]>([]);
   const [unconfirmedMissing, setUnconfirmedMissing] = useState(false);
-  const [siteErrors, setSiteErrors] = useState<{ id: string; created_at: string; source: SiteErrorSource; reason: SiteErrorReason; error_code: string | null; message: string; path: string; is_authenticated: boolean; device: string | null; user_display?: string | null; operation?: string | null; detail?: string | null }[]>([]);
+  const [siteErrors, setSiteErrors] = useState<{ id: string; created_at: string; source: SiteErrorSource; reason: SiteErrorReason; error_code: string | null; message: string; path: string; is_authenticated: boolean; device: string | null; user_display?: string | null; operation?: string | null; detail?: string | null; status?: string | null; resolved_at?: string | null; resolved_by?: string | null; resolved_by_display?: string | null; resolution_note?: string | null }[]>([]);
+  const [siteErrorFilter, setSiteErrorFilter] = useState<'open' | 'resolved' | 'all'>('open');
   const [siteLogMissing, setSiteLogMissing] = useState(false);
   const [daily, setDaily] = useState<Record<string, { today: number | null; yesterday: number | null }>>({});
   const [visitorStats, setVisitorStats] = useState<SiteVisitorStats | null>(null);
@@ -665,7 +666,7 @@ export default function AdminPage() {
         return error ? null : count ?? 0;
       } catch { return null; }
     };
-    const pendingFeedback = ['new', 'pending', 'open'];
+    const pendingFeedback = [...OPEN_ADMIN_FEEDBACK_STATUSES];
     const entries: [string, Promise<number | null>][] = [
       ['openReports', countOf(head('reports').in('status', [...OPEN_REPORT_STATUSES]))],
       ['pendingListings', countOf(head('listings').eq('moderation_status', 'pending').neq('status', 'deleted'))],
@@ -681,7 +682,12 @@ export default function AdminPage() {
       ['bugReportsTotal', countOf(head('bug_reports'))],
       ['feedbackBugsTotal', countOf(head('feedback').or('category.eq.bug,type.eq.bug'))],
       ['authFailuresToday', countOf(head('auth_failure_log').gte('created_at', todayStart))],
-      ['siteErrorsToday', countOf(head('site_error_log').gte('created_at', todayStart))],
+      ['todayRegistrations', countOf(head('profiles').gte('created_at', todayStart))],
+      ['siteErrorsToday', (async () => {
+        const open = await countOf(head('site_error_log').eq('status', 'open').gte('created_at', todayStart));
+        return open ?? countOf(head('site_error_log').gte('created_at', todayStart));
+      })()],
+      ['siteErrorsResolvedToday', countOf(head('site_error_log').eq('status', 'resolved').gte('created_at', todayStart))],
       ['bannedUsers', countOf(head('profiles').eq('is_banned', true))],
     ];
     const values = await Promise.all(entries.map(([, promise]) => promise));
@@ -1103,16 +1109,70 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
     const rpc = await supabase.rpc('get_site_errors', { p_limit: 200 });
     if (!rpc.error) {
       setSiteLogMissing(false);
-      setSiteErrors((rpc.data ?? []) as typeof siteErrors);
+      setSiteErrors(((rpc.data ?? []) as typeof siteErrors).map((row) => ({ ...row, status: row.status || 'open' })));
       return false;
     }
-    const { data, error } = await supabase.from('site_error_log')
-      .select('id,created_at,source,reason,error_code,message,path,is_authenticated,device')
+    const detailed = await supabase.from('site_error_log')
+      .select('id,created_at,source,reason,error_code,message,path,is_authenticated,device,user_display,operation,detail,status,resolved_at,resolved_by,resolution_note')
       .order('created_at', { ascending: false }).limit(200);
-    if (error) { setSiteLogMissing(true); setSiteErrors([]); return false; }
+    const fallback = detailed.error ? await supabase.from('site_error_log')
+      .select('id,created_at,source,reason,error_code,message,path,is_authenticated,device')
+      .order('created_at', { ascending: false }).limit(200) : detailed;
+    if (fallback.error) { setSiteLogMissing(true); setSiteErrors([]); return false; }
     setSiteLogMissing(false);
-    setSiteErrors((data ?? []) as typeof siteErrors);
+    setSiteErrors(((fallback.data ?? []) as typeof siteErrors).map((row) => ({ ...row, status: row.status || 'open' })));
     return false;
+  }
+
+  function resolveSiteErrorGroup(group: { source: string; reason: string; errorCode: string | null; operation: string | null; count: number; label: string }) {
+    if (!requireModerator()) return;
+    const before = new Date().toISOString();
+    setPendingConfirm({
+      title: 'Oldalhiba-csoport megoldva',
+      description: `${group.count} nyitott, azonos típusú oldalhibát jelölsz megoldottnak: ${group.label}. A sorok nem törlődnek, megoldott állapotban megmaradnak, és a művelet moderátor naplóba kerül. Csak a mostanáig keletkezett hibák záródnak le.`,
+      confirmLabel: `Igen, ${group.count} hibát lezárok`,
+      danger: false,
+      onConfirm: async () => {
+        const { data, error } = await supabase.rpc('resolve_site_error_group', {
+          p_source: group.source,
+          p_reason: group.reason,
+          p_error_code: group.errorCode,
+          p_operation: group.operation,
+          p_before: before,
+          p_note: 'Admin felületen csoportosan megoldva',
+        });
+        if (error) {
+          showToast('error', 'Oldalhibák lezárása sikertelen', describeAdminError(error, 'A csoport nem záródott le. Ellenőrizd, hogy az oldalhiba-státusz migráció élesítve van-e.'));
+          return;
+        }
+        showToast('success', `${Number(data ?? 0)} oldalhiba megoldva jelölve`);
+        await Promise.all([loadSiteErrors(), loadExactCounts(), loadAuditLog()]);
+      },
+    });
+  }
+
+  function resolveSiteError(id: string) {
+    if (!requireModerator()) return;
+    setPendingConfirm({
+      title: 'Oldalhiba megoldva',
+      description: 'Ezt az oldalhibát megoldottnak jelölöd? A sor nem törlődik, megoldott állapotban megmarad, és a művelet moderátor naplóba kerül.',
+      confirmLabel: 'Igen, megoldva',
+      danger: false,
+      onConfirm: async () => {
+        setActionLoading(id);
+        const { data, error } = await supabase.rpc('resolve_site_error_ids', {
+          p_ids: [id],
+          p_note: 'Admin felületen megoldva',
+        });
+        setActionLoading(null);
+        if (error || Number(data ?? 0) !== 1) {
+          showToast('error', 'Oldalhiba lezárása sikertelen', describeAdminError(error, 'A hiba nem záródott le. Ellenőrizd, hogy az oldalhiba-státusz migráció élesítve van-e.'));
+          return;
+        }
+        showToast('success', 'Oldalhiba megoldva jelölve');
+        await Promise.all([loadSiteErrors(), loadExactCounts(), loadAuditLog()]);
+      },
+    });
   }
 
   async function loadFeedback() {
@@ -1741,6 +1801,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
     !search || s.title.toLowerCase().includes(search.toLowerCase())
   );
   const pendingReports = reports.filter((r) => isOpenReportStatus(r.status));
+  const closedReports = reports.filter((r) => !isOpenReportStatus(r.status));
 
   const pendingProducerApps = producerApps.filter((a) => a.status === 'pending');
   const pendingBusinessApps = businessApps.filter((a) => a.status === 'pending');
@@ -1762,8 +1823,23 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
 
   const authFailuresToday = exactCounts.authFailuresToday ?? authFailures.filter((f) => new Date(f.created_at).toDateString() === new Date().toDateString()).length;
   const authFailuresWeek = authFailures.filter((f) => Date.now() - new Date(f.created_at).getTime() < 7 * 24 * 3600 * 1000).length;
-  const siteErrorsToday = exactCounts.siteErrorsToday ?? siteErrors.filter((f) => new Date(f.created_at).toDateString() === new Date().toDateString()).length;
-  const siteErrorsWeek = siteErrors.filter((f) => Date.now() - new Date(f.created_at).getTime() < 7 * 24 * 3600 * 1000).length;
+  const openSiteErrors = siteErrors.filter((f) => (f.status || 'open') === 'open');
+  const resolvedSiteErrors = siteErrors.filter((f) => f.status === 'resolved');
+  const visibleSiteErrors = siteErrorFilter === 'all' ? siteErrors : siteErrorFilter === 'resolved' ? resolvedSiteErrors : openSiteErrors;
+  const siteErrorsToday = exactCounts.siteErrorsToday ?? openSiteErrors.filter((f) => new Date(f.created_at).toDateString() === new Date().toDateString()).length;
+  const siteErrorsResolvedToday = exactCounts.siteErrorsResolvedToday ?? resolvedSiteErrors.filter((f) => new Date(f.created_at).toDateString() === new Date().toDateString()).length;
+  const siteErrorsWeek = openSiteErrors.filter((f) => Date.now() - new Date(f.created_at).getTime() < 7 * 24 * 3600 * 1000).length;
+  const siteErrorGroups = [...openSiteErrors.reduce((map, f) => {
+    const key = [f.source, f.reason, f.error_code || '', f.operation || ''].join('|');
+    const current = map.get(key) || {
+      key, source: f.source, reason: f.reason, errorCode: f.error_code, operation: f.operation || null,
+      count: 0, label: `${f.operation || SITE_ERROR_SOURCE_LABELS[f.source] || f.source}${f.error_code ? ` · ${f.error_code}` : ''}`,
+    };
+    current.count += 1;
+    map.set(key, current);
+    return map;
+  }, new Map<string, { key: string; source: string; reason: string; errorCode: string | null; operation: string | null; count: number; label: string }>()).values()]
+    .sort((a, b) => b.count - a.count);
 
   // Egy hibahalmaz: bug_reports + feedback-bug (bármelyik mező bug).
   // Jelvény csak függő teendő, fejléc/lista ugyanabból a halmazból.
@@ -1801,6 +1877,8 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
   // Csontváz csak az első betöltéskor; frissítéskor a tartalom marad.
   const initialLoading = loading && loadedForKey !== adminIdentityKey;
   const totalPending = pendingReportCount + pendingListingCount + pendingJobCount + pendingSeekerCount + pendingUrgencyCount + pendingProducerAppCount + pendingBusinessAppCount + pendingBugCount + pendingFeedbackCount + authFailuresToday + siteErrorsToday;
+  const todayRegistrations = exactCounts.todayRegistrations ?? daily.users?.today ?? 0;
+  const adminBadgeTotal = totalPending + todayRegistrations;
 
   return (
     <div className="piac-page-content max-w-6xl mx-auto space-y-5 px-3 sm:px-4 py-4 sm:py-6">
@@ -1815,7 +1893,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
             {isAdmin
               ? <>Moderáció, tartalom és rendszer egy helyen · {initialLoading ? '…' : stats.users.toLocaleString('hu-HU')} regisztrált felhasználó{!initialLoading && daily.users?.today != null ? ` · ma ${daily.users.today} új regisztráció` : ''}</>
               : 'Csak a moderáláshoz szükséges felületek látszanak'}
-            {!initialLoading && totalPending > 0 ? ` · ${totalPending} teendő vár` : ''}
+            {!initialLoading && adminBadgeTotal > 0 ? ` · jelvény összesen ${adminBadgeTotal}: ${todayRegistrations} mai regisztráció + ${totalPending} nyitott teendő` : ''}
           </p>
         </div>
         <button
@@ -1934,9 +2012,9 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
             </button>
           )}
           {siteErrorsToday > 0 && (
-            <button aria-label={`Oldalhiba ma: ${siteErrorsToday}`} onClick={() => selectTab('siteerrors')}
+            <button aria-label={`Nyitott oldalhiba ma: ${siteErrorsToday}`} onClick={() => selectTab('siteerrors')}
               className="flex min-h-[44px] items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/15 transition-colors">
-              <Bug className="w-3.5 h-3.5" />{siteErrorsToday} oldalhiba ma
+              <Bug className="w-3.5 h-3.5" />{siteErrorsToday} nyitott oldalhiba ma
             </button>
           )}
           {totalBugCount > 0 && (
@@ -1965,8 +2043,8 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
             <h2 className="font-serif text-lg font-bold text-[#211d1a]">Mit szeretnél megnézni?</h2>
             <p className="mt-0.5 text-xs text-[#6b5f52]">Minden funkció itt van csoportosítva, nem kell vízszintesen görgetni. A bordó szám teendőt jelez.</p>
           </div>
-          {!initialLoading && totalPending > 0 && (
-            <span className="rounded-full bg-[#7a1f2b] px-3 py-1 text-xs font-bold text-white">{totalPending} teendő összesen</span>
+          {!initialLoading && adminBadgeTotal > 0 && (
+            <span className="rounded-full bg-[#7a1f2b] px-3 py-1 text-xs font-bold text-white">Jelvény összesen {adminBadgeTotal} = {todayRegistrations} mai regisztráció + {totalPending} nyitott teendő</span>
           )}
         </div>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
@@ -2053,7 +2131,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                     <StatCard icon={RefreshCw} label="Jelszó-visszaállítás hiba" value={authFailures.filter((f) => f.action === 'password_reset').length} />
                   </div>
                   <div className="piac-card rounded-2xl p-5">
-                    <SectionTitle>Okonként (utolsó 7 nap)</SectionTitle>
+                    <SectionTitle>Nyitott hibák okonként (utolsó 7 nap)</SectionTitle>
                     {authFailuresWeek === 0 ? <p className="text-sm text-[#6b5f52]">Nincs sikertelen próbálkozás az utolsó 7 napban.</p> : (
                       <ul className="space-y-1.5 text-sm">
                         {Object.entries(authFailures.filter((f) => Date.now() - new Date(f.created_at).getTime() < 7 * 24 * 3600 * 1000).reduce<Record<string, number>>((acc, f) => { acc[f.reason] = (acc[f.reason] ?? 0) + 1; return acc; }, {}))
@@ -2120,7 +2198,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
             <div className="space-y-5">
               <div>
                 <SectionTitle>Oldalhibák és sikertelen műveletek</SectionTitle>
-                <p className="text-xs text-[#6b5f52]">Sorra kattintva nyílik a teljes üzenet, felhasználó vagy vendég, művelet, útvonal, eszköz és idő. Jelszó, token, e-mail és telefon nem kerül naplóba.</p>
+                <p className="text-xs text-[#6b5f52]">Sorra kattintva nyílik a teljes üzenet, felhasználó vagy vendég, művelet, útvonal, eszköz és idő. A megoldott jelölés nem töröl: a sor megmarad, csak nem számít nyitott teendőnek. Jelszó, token, e-mail és telefon nem kerül naplóba.</p>
               </div>
               {siteLogMissing ? (
                 <div role="alert" className="rounded-2xl border border-[#7a1f2b]/40 bg-[#fffdf8] p-4 text-sm text-[#7a1f2b]">
@@ -2129,16 +2207,16 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
               ) : (
                 <>
                   <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                    <StatCard icon={Bug} label="Ma oldalhiba" value={siteErrorsToday} color="text-[#7a1f2b]" />
-                    <StatCard icon={Bug} label="Utolsó 7 nap" value={siteErrorsWeek} color="text-[#7a1f2b]" />
-                    <StatCard icon={AlertTriangle} label="Sikertelen művelet (200-as listában)" value={siteErrors.filter((f) => f.source === 'operation').length} />
-                    <StatCard icon={Users} label="Bejelentkezve történt" value={siteErrors.filter((f) => f.is_authenticated).length} />
+                    <StatCard icon={Bug} label="Nyitott oldalhiba ma" value={siteErrorsToday} color="text-[#7a1f2b]" />
+                    <StatCard icon={Bug} label="Nyitott az utolsó 7 napban" value={siteErrorsWeek} color="text-[#7a1f2b]" />
+                    <StatCard icon={CheckCircle} label="Megoldott oldalhiba ma" value={siteErrorsResolvedToday} />
+                    <StatCard icon={Users} label="Nyitott, bejelentkezve történt" value={openSiteErrors.filter((f) => f.is_authenticated).length} />
                   </div>
                   <div className="piac-card rounded-2xl p-5">
-                    <SectionTitle>Okonként (utolsó 7 nap)</SectionTitle>
-                    {siteErrorsWeek === 0 ? <p className="text-sm text-[#6b5f52]">Nincs oldalhiba az utolsó 7 napban.</p> : (
+                    <SectionTitle>Nyitott hibák okonként (utolsó 7 nap)</SectionTitle>
+                    {siteErrorsWeek === 0 ? <p className="text-sm text-[#6b5f52]">Nincs nyitott oldalhiba az utolsó 7 napban.</p> : (
                       <ul className="space-y-1.5 text-sm">
-                        {Object.entries(siteErrors.filter((f) => Date.now() - new Date(f.created_at).getTime() < 7 * 24 * 3600 * 1000).reduce<Record<string, number>>((acc, f) => { acc[f.reason] = (acc[f.reason] ?? 0) + 1; return acc; }, {}))
+                        {Object.entries(openSiteErrors.filter((f) => Date.now() - new Date(f.created_at).getTime() < 7 * 24 * 3600 * 1000).reduce<Record<string, number>>((acc, f) => { acc[f.reason] = (acc[f.reason] ?? 0) + 1; return acc; }, {}))
                           .sort((a, b) => b[1] - a[1])
                           .map(([reason, count]) => (
                             <li key={reason} className="flex justify-between gap-3"><span>{SITE_ERROR_REASON_LABELS[reason as SiteErrorReason] ?? reason}</span><strong>{count}</strong></li>
@@ -2146,15 +2224,36 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                       </ul>
                     )}
                   </div>
+                  {siteErrorGroups.length > 0 && (
+                    <div className="piac-card rounded-2xl p-5">
+                      <SectionTitle>Ismétlődő nyitott hibák csoportosan</SectionTitle>
+                      <p className="mb-3 text-xs text-[#6b5f52]">Azonos forrás, ok, hibakód és művelet egy csoport. Lezáráskor csak a mostanáig keletkezett sorok kapnak megoldott állapotot; új hiba ezután újra nyitottként jelenik meg.</p>
+                      <ul className="space-y-2">
+                        {siteErrorGroups.map((group) => (
+                          <li key={group.key} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#f7f1e7] px-3 py-2 text-sm">
+                            <span><strong>{group.count} db</strong> · {group.label}</span>
+                            <button type="button" onClick={() => resolveSiteErrorGroup(group)} className="min-h-[44px] rounded-xl bg-[#7a1f2b] px-3 py-1.5 text-xs font-bold text-white">Csoport megoldva ({group.count})</button>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                   <div className="piac-card rounded-2xl p-5">
-                    <SectionTitle>Legutóbbi oldalhibák</SectionTitle>
-                    {siteErrors.length === 0 ? <p className="text-sm text-[#6b5f52]">Még nincs naplózott oldalhiba.</p> : (
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                      <SectionTitle>Legutóbbi oldalhibák</SectionTitle>
+                      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Oldalhiba állapot szűrő">
+                        {([['open', `Nyitott (${openSiteErrors.length})`], ['resolved', `Megoldott (${resolvedSiteErrors.length})`], ['all', `Mind (${siteErrors.length})`]] as const).map(([value, label]) => (
+                          <button key={value} type="button" aria-pressed={siteErrorFilter === value} onClick={() => setSiteErrorFilter(value)} className={siteErrorFilter === value ? 'min-h-[44px] rounded-full bg-[#7a1f2b] px-3 py-1.5 text-xs font-bold text-white' : 'piac-pill min-h-[44px] rounded-full px-3 py-1.5 text-xs text-[#6b5f52]'}>{label}</button>
+                        ))}
+                      </div>
+                    </div>
+                    {visibleSiteErrors.length === 0 ? <p className="text-sm text-[#6b5f52]">{siteErrorFilter === 'open' ? 'Nincs nyitott oldalhiba.' : siteErrorFilter === 'resolved' ? 'Még nincs megoldott oldalhiba.' : 'Még nincs naplózott oldalhiba.'}</p> : (
                       <ul className="divide-y divide-[#e3d5bd]">
-                        {siteErrors.map((f) => (
+                        {visibleSiteErrors.map((f) => (
                           <li key={f.id} className="py-2.5 text-sm">
                             <details>
                               <summary className="flex min-h-[44px] cursor-pointer flex-wrap items-center justify-between gap-2">
-                                <span><strong>{SITE_ERROR_SOURCE_LABELS[f.source] ?? f.source}</strong> · {SITE_ERROR_REASON_LABELS[f.reason] ?? f.reason}{f.error_code ? ` · ${f.error_code}` : ''}<span className="mt-0.5 block max-w-[62ch] truncate text-xs font-normal text-[#6b5f52]">{(f.detail || f.message || '').split('\n')[0]}</span></span>
+                                <span><span className={f.status === 'resolved' ? 'mr-1 rounded-full bg-[#e3d5bd] px-2 py-0.5 text-[10px] font-bold text-[#6b5f52]' : 'mr-1 rounded-full bg-[#7a1f2b] px-2 py-0.5 text-[10px] font-bold text-white'}>{f.status === 'resolved' ? 'Megoldva' : 'Nyitott'}</span><strong>{SITE_ERROR_SOURCE_LABELS[f.source] ?? f.source}</strong> · {SITE_ERROR_REASON_LABELS[f.reason] ?? f.reason}{f.error_code ? ` · ${f.error_code}` : ''}<span className="mt-0.5 block max-w-[62ch] truncate text-xs font-normal text-[#6b5f52]">{(f.detail || f.message || '').split('\n')[0]}</span></span>
                                 <span className="text-xs text-[#6b5f52]">{f.path} · {f.user_display || (f.is_authenticated ? 'bejelentkezett felhasználó' : 'vendég')} · {new Date(f.created_at).toLocaleString('hu-HU')}</span>
                               </summary>
                               <dl className="mt-2 grid gap-2 rounded-xl bg-[#f7f1e7] p-3 text-xs sm:grid-cols-2">
@@ -2163,7 +2262,9 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                                 <div><dt className="font-bold">Eszköz és idő</dt><dd>{f.device || 'eszköz nincs naplózva'} · {new Date(f.created_at).toLocaleString('hu-HU')}</dd></div>
                                 <div><dt className="font-bold">Hibakód</dt><dd>{f.error_code || 'nincs'}</dd></div>
                                 <div className="sm:col-span-2"><dt className="font-bold">Teljes üzenet</dt><dd><pre className="mt-1 whitespace-pre-wrap break-words font-sans">{f.detail || f.message}</pre></dd></div>
+                                {f.status === 'resolved' && <div className="sm:col-span-2"><dt className="font-bold">Megoldva</dt><dd>{f.resolved_at ? new Date(f.resolved_at).toLocaleString('hu-HU') : 'időpont nincs rögzítve'}{f.resolved_by_display ? ` · ${f.resolved_by_display}` : ''}{f.resolution_note ? ` · ${f.resolution_note}` : ''}</dd></div>}
                               </dl>
+                              {f.status !== 'resolved' && <button type="button" disabled={actionLoading === f.id} onClick={() => resolveSiteError(f.id)} className="mt-2 min-h-[44px] rounded-xl bg-[#7a1f2b] px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50">Megoldva jelölöm</button>}
                             </details>
                           </li>
                         ))}
@@ -2180,7 +2281,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
             <div className="space-y-5">
               <div>
                 <SectionTitle>Moderátor napló</SectionTitle>
-                <p className="text-xs text-[#6b5f52]">Ki, mit és mikor döntött: jóváhagyás, elutasítás, törlés, tiltás, szerepkör és kérelem. A naplót a szerver írja, kézzel nem módosítható. Csak admin és tulajdonos látja. A lista a legfrissebb 200 döntést mutatja.</p>
+                <p className="text-xs text-[#6b5f52]">Ki, mit és mikor döntött: jóváhagyás, elutasítás, törlés, tiltás, szerepkör és kérelem. A naplót a szerver írja, kézzel nem módosítható. Tulajdonos, admin és moderátor látja. A lista a legfrissebb 200 döntést mutatja.</p>
               </div>
               {auditLogMissing ? (
                 <div role="alert" className="rounded-2xl border border-[#7a1f2b]/40 bg-[#fffdf8] p-4 text-sm text-[#7a1f2b]">
@@ -2300,7 +2401,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                   <StatCard icon={Leaf} label="Aktív termelők" value={stats.producers} color="text-[#7a1f2b]" />
                   <StatCard icon={Briefcase} label="Aktív álláshirdetések" value={stats.jobs} color="text-[#7a1f2b]" />
                   <StatCard icon={UserSearch} label="Munkakeresők" value={stats.seekers} color="text-[#7a1f2b]" />
-                  <StatCard icon={Flag} label="Függő bejelentések" value={stats.reports} color="text-[#7a1f2b]" />
+                  <StatCard icon={Flag} label="Függő bejelentések" value={pendingReportCount} color="text-[#7a1f2b]" />
                 </div>
               </div>
 
@@ -2312,7 +2413,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                     ['Új felhasználó', daily.users, 'users'],
                     ['Új hirdetés', daily.listings, 'listings'],
                     ['Üzenet', daily.messages, 'stats'],
-                    ['Oldalhiba', daily.errors, 'siteerrors'],
+                    ['Oldalhiba összes előfordulás', daily.errors, 'siteerrors'],
                     ['Sikertelen regisztráció', daily.auth, 'authfailures'],
                     ['Bejelentés', daily.reports, 'reports'],
                     ['Gyanús tartalom jelzés', daily.risk, 'scam'],
@@ -2651,11 +2752,11 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
               )}
 
               {/* Resolved */}
-              {reports.filter((r) => r.status !== 'pending').length > 0 && (
+              {closedReports.length > 0 && (
                 <div>
                   <SectionTitle>Lezárt bejelentések</SectionTitle>
                   <div className="space-y-2">
-                    {reports.filter((r) => r.status !== 'pending').map((report) => (
+                    {closedReports.map((report) => (
                       <ReportCard key={report.id} report={report} actionLoading={actionLoading} onResolve={resolveReport} onBan={isAdmin && reportsInternalKnown ? banUser : undefined} onDeleteListing={isAdmin ? deleteListing : undefined} onModerateListing={moderateListing} navigate={navigate} />
                     ))}
                   </div>
@@ -3620,11 +3721,11 @@ function ReportCard({ report, actionLoading, onResolve, onBan, onDeleteListing, 
     accountTotalReviews: report.reported_user?.total_reviews,
   }) : null;
   return (
-    <div className={`piac-card rounded-2xl p-4 border ${report.status === 'pending' ? 'border-[#7a1f2b]/10' : 'border-[#e3d5bd] opacity-60'}`}>
+    <div className={`piac-card rounded-2xl p-4 border ${isOpenReportStatus(report.status) ? 'border-[#7a1f2b]/10' : 'border-[#e3d5bd] opacity-60'}`}>
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div className="flex-1 min-w-[240px]">
           <div className="flex items-center gap-2 mb-2 flex-wrap">
-            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-lg border bg-[#7a1f2b]/10 border-[#7a1f2b]/20 text-[#7a1f2b]">{{ pending: 'Függőben', reviewed: 'Átnézve', resolved: 'Megoldva', dismissed: 'Elutasítva' }[report.status] ?? translateStatus(report.status)}</span>
+            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-lg border bg-[#7a1f2b]/10 border-[#7a1f2b]/20 text-[#7a1f2b]">{{ pending: 'Függőben', new: 'Új', in_progress: 'Folyamatban', reviewed: 'Átnézve', resolved: 'Megoldva', dismissed: 'Elutasítva' }[report.status] ?? translateStatus(report.status)}</span>
             <span className="text-[10px] piac-pill px-2 py-0.5 rounded-lg text-[#6b5f52]">{{ spam: 'Spam', scam: 'Csalásgyanú', inappropriate: 'Nem megfelelő tartalom', duplicate: 'Duplikált', offensive: 'Sértő tartalom', other: 'Egyéb' }[report.reason] ?? report.reason}</span>
             <span className="text-[10px] text-[#6b5f52]">{formatRelativeTime(report.created_at)}</span>
             {risk && <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-[#7a1f2b] text-white">Kockázat: {risk.score}/100</span>}
@@ -3655,7 +3756,7 @@ function ReportCard({ report, actionLoading, onResolve, onBan, onDeleteListing, 
         <div className="flex flex-wrap gap-1.5">
           {listing && <button onClick={() => navigate(`/listing/${listing.id}`)} className="min-h-[44px] px-2.5 piac-pill rounded-lg text-xs text-[#6b5f52]">Hirdetés</button>}
           {report.reported_user_id && <button onClick={() => navigate(`/profile/${report.reported_user_id}`)} className="min-h-[44px] px-2.5 piac-pill rounded-lg text-xs text-[#6b5f52]">Felhasználó</button>}
-          {report.status === 'pending' && (
+          {isOpenReportStatus(report.status) && (
             <>
               {listing && onModerateListing && listing.moderation_status !== 'active' && (
                 <button disabled={actionLoading === listing.id} onClick={() => onModerateListing(listing.id, 'active')} className="min-h-[44px] px-2.5 rounded-lg bg-[#7a1f2b] text-white text-xs font-bold disabled:opacity-50">Hirdetés jóváhagyása</button>

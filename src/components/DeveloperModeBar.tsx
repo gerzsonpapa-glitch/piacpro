@@ -17,6 +17,8 @@ import {
   type DevFunctionItem,
 } from '../lib/developerMode';
 import DevPageStudioDrawer from './dev/DevPageStudioDrawer';
+import { OPEN_REPORT_STATUSES } from '../lib/adminBadge';
+import { OPEN_ADMIN_FEEDBACK_STATUSES } from '../lib/adminFeedback';
 
 const COLLAPSE_KEY = 'piac_dev_panel_collapsed';
 const HINT_KEY = 'piac_dev_hint_hidden';
@@ -123,8 +125,8 @@ export default function DeveloperModeBar() {
         countPublicProducers(),
         supabase.from('profiles').select('id', { count: 'exact', head: true }),
         countPublicBusinesses(),
-        supabase.from('reports').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
-        supabase.from('feedback').select('id', { count: 'exact', head: true }).eq('status', 'new'),
+        supabase.from('reports').select('id', { count: 'exact', head: true }).in('status', [...OPEN_REPORT_STATUSES]),
+        supabase.from('feedback').select('id', { count: 'exact', head: true }).in('status', [...OPEN_ADMIN_FEEDBACK_STATUSES]),
         supabase.from('producer_applications').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
       ]);
       const next: ExtraCounts = {
@@ -163,7 +165,7 @@ export default function DeveloperModeBar() {
   const onAdmin = path.startsWith('/admin');
   const attention: { label: string; count: number; path: string }[] = [
     { label: 'függő bejelentés', count: extra.pendingReports ?? 0, path: '/admin?tab=reports' },
-    { label: 'új visszajelzés', count: extra.newFeedback ?? 0, path: '/admin?tab=feedback' },
+    { label: 'nyitott visszajelzés', count: extra.newFeedback ?? 0, path: '/admin?tab=feedback' },
     { label: 'termelői kérelem', count: extra.pendingProducerApps ?? 0, path: '/admin?tab=producers' },
   ].filter((a) => a.count > 0);
   const attentionKnown = extra.pendingReports !== null && extra.newFeedback !== null && extra.pendingProducerApps !== null;
@@ -369,7 +371,7 @@ export default function DeveloperModeBar() {
                   {countCard('Helyi vállalkozás', extra.businesses, 'aktív profilok', '/helyi-vallalkozasok', Building2)}
                   {countCard('Regisztrált felhasználó', extra.users, 'profilok', '/admin?tab=users', Users)}
                   {countCard('Függő bejelentés', extra.pendingReports, 'moderálásra vár', '/admin?tab=reports', Flag)}
-                  {countCard('Új visszajelzés', extra.newFeedback, 'Ötletfal / hibajelentés', '/admin?tab=feedback', MessagesSquare)}
+                  {countCard('Nyitott visszajelzés', extra.newFeedback, 'Ötletfal / hibajelentés', '/admin?tab=feedback', MessagesSquare)}
                   {countCard('Termelői kérelem', extra.pendingProducerApps, 'elbírálásra vár', '/admin?tab=producers', Sprout)}
                 </div>
                 <div className="grid gap-2 sm:grid-cols-3">

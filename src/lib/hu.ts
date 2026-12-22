@@ -44,6 +44,8 @@ const PARTIAL_PATTERNS: [RegExp, string][] = [
 
 const STATUS_LABELS: Record<string, string> = {
   active: 'Aktív',
+  new: 'Új',
+  reviewing: 'Vizsgáljuk',
   pending: 'Függőben',
   approved: 'Jóváhagyva',
   rejected: 'Elutasítva',

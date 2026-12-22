@@ -103,4 +103,5 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   bug_report_deleted: 'Hibajelentés törölve',
   feedback_status: 'Visszajelzés/ötlet állapota módosítva',
   feedback_deleted: 'Visszajelzés/ötlet törölve',
+  site_errors_resolved: 'Oldalhibák megoldva',
 };

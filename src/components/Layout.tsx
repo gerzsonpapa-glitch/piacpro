@@ -32,6 +32,7 @@ import { canonicalAppPath } from '../lib/routes';
 import { EMPTY_ADMIN_BADGE, OPEN_REPORT_STATUSES, adminBadgeBreakdown, adminBadgeTotal, type AdminBadgeSummary } from '../lib/adminBadge';
 import { withTimeout } from '../lib/resilientQuery';
 import { todayYesterdayBounds } from '../lib/adminOverview';
+import { OPEN_ADMIN_FEEDBACK_STATUSES } from '../lib/adminFeedback';
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   const { user, profile, unreadCount, signOut } = useAuth();
@@ -213,10 +214,13 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       countOf(head('job_seeker_ads').eq('moderation_status', 'pending')),
       // Ugyanaz a moderációs definíció, mint az Admin oldalon (sürgősségi kérelmek is).
       countOf(head('listings').eq('listing_type', 'help').eq('help_urgency_status', 'pending').eq('status', 'active')),
-      countOf(head('bug_reports').in('status', ['new', 'pending', 'open'])),
-      countOf(head('feedback').in('status', ['new', 'pending', 'open'])),
+      countOf(head('bug_reports').in('status', [...OPEN_ADMIN_FEEDBACK_STATUSES])),
+      countOf(head('feedback').in('status', [...OPEN_ADMIN_FEEDBACK_STATUSES])),
       countOf(head('auth_failure_log').gte('created_at', todayStart)),
-      countOf(head('site_error_log').gte('created_at', todayStart)),
+      (async () => {
+        const open = await countOf(head('site_error_log').eq('status', 'open').gte('created_at', todayStart));
+        return open ?? countOf(head('site_error_log').gte('created_at', todayStart));
+      })(),
     ]);
     if (seq !== adminBadgeSeqRef.current) return;
     setAdminBadgeError(anyError);

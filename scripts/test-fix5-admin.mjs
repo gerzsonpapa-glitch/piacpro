@@ -65,7 +65,7 @@ check('admin menü csoportos, minden funkció látható görgetés nélkül', ()
   assert.ok(!admin.includes('min-w-max'));
   assert.ok(admin.includes('id="admin-menu"'));
   assert.ok(admin.includes('Összes funkció ↑'));
-  assert.ok(admin.includes('teendő összesen'));
+  assert.ok(admin.includes('Jelvény összesen {adminBadgeTotal} = {todayRegistrations} mai regisztráció + {totalPending} nyitott teendő'));
   assert.ok(admin.includes("aria-current={tab === t.id ? 'page' : undefined}"));
 });
 
