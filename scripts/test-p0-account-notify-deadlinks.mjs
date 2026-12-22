@@ -230,7 +230,7 @@ await checkAsync('push-visszavonás fiókváltáskor munkamenet nélkül is megs
 check('AuthContext bekötés: névtér + push-visszavonás minden kilépési úton', () => {
   const auth = read('src/contexts/AuthContext.tsx');
   assert.ok(auth.includes('setActiveStorageUser(nextUserId)'));
-  assert.ok(auth.includes('await revokeDevicePushSubscription(user?.id ?? null)'), 'kijelentkezés előtt');
+  assert.ok(auth.includes('await revokeDevicePushSubscription(previousUserId)'), 'kijelentkezés előtt');
   assert.ok((auth.match(/revokeDevicePushSubscription\(\)/g) || []).length >= 3,
     'váltás + lejárat utak is visszavonnak');
   const panel = read('src/components/NotificationsPanel.tsx');

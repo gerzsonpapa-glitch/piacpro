@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase';
 import { useRouter } from '../lib/router';
 import PiacLogo from '../components/PiacLogo';
 import { translateMessage } from '../lib/hu';
+import { markExplicitSignOut, purgeStoredSupabaseSession } from '../lib/authSessionGuard';
 
 export default function ResetPasswordPage() {
   const { navigate } = useRouter();
@@ -92,7 +93,9 @@ export default function ResetPasswordPage() {
     }
     setSuccess(true);
     // A recovery munkamenet ne maradjon bejelentkezve a gépen.
+    markExplicitSignOut(null);
     await supabase.auth.signOut().catch(() => undefined);
+    purgeStoredSupabaseSession();
     if (redirectTimerRef.current !== null) window.clearTimeout(redirectTimerRef.current);
     redirectTimerRef.current = window.setTimeout(() => navigate('/login'), 2500);
   }

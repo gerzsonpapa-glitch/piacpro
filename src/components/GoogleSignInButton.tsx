@@ -5,6 +5,7 @@ import { GOOGLE_CLIENT_ID, createRawNonce, googleIdentityServices, hashNonce, lo
 import { useRouter } from '../lib/router';
 import { onboardingPath, postLoginPath, safeNextPath } from '../lib/authRedirect';
 import { isOnboardingDoneForUser } from '../lib/userOnboarding';
+import { clearExplicitSignOut, markExplicitSignOut } from '../lib/authSessionGuard';
 
 /**
  * Google belépés elsődlegesen Google Identity Services + Supabase
@@ -41,6 +42,7 @@ export default function GoogleSignInButton({
     if (loading) return;
     setLoading(true);
     setError('');
+    clearExplicitSignOut();
     try {
       const { error: oauthError } = await supabase.auth.signInWithOAuth({
         provider: 'google',
@@ -49,8 +51,9 @@ export default function GoogleSignInButton({
           queryParams: { prompt: 'select_account' },
         },
       });
-      if (oauthError) fail(googleSignInErrorMessage(oauthError.message));
+      if (oauthError) { markExplicitSignOut(null); fail(googleSignInErrorMessage(oauthError.message)); }
     } catch {
+      markExplicitSignOut(null);
       fail(googleSignInErrorMessage(null));
     }
   }
@@ -82,6 +85,10 @@ export default function GoogleSignInButton({
         if (cancelled || !buttonRef.current) return;
         const rawNonce = createRawNonce();
         const hashedNonce = await hashNonce(rawNonce);
+        // Sessionváltás/kijelentkezés közben a login oldal unmountolhat.
+        // Ilyenkor GIS-t már nem inicializálunk és nem renderelünk null
+        // vagy leválasztott DOM-csomópontba.
+        if (cancelled || !buttonRef.current?.isConnected) return;
         const google = googleIdentityServices();
         if (!google) throw new Error('gis_unavailable');
         google.accounts.id.initialize({
@@ -91,26 +98,36 @@ export default function GoogleSignInButton({
           auto_select: false,
           cancel_on_tap_outside: true,
           callback: async (response: { credential?: string }) => {
+            if (cancelled) return;
             if (!response.credential) return fail(googleSignInErrorMessage(null));
             setLoading(true);
             setError('');
-            const { data, error: idError } = await supabase.auth.signInWithIdToken({
-              provider: 'google',
-              token: response.credential,
-              nonce: rawNonce,
-            });
-            if (idError) return fail(googleSignInErrorMessage(idError.message));
-            navigate(await resolveDestination(data.user?.id), { replace: true });
+            clearExplicitSignOut();
+            try {
+              const { data, error: idError } = await supabase.auth.signInWithIdToken({
+                provider: 'google',
+                token: response.credential,
+                nonce: rawNonce,
+              });
+              if (idError) { markExplicitSignOut(null); return fail(googleSignInErrorMessage(idError.message)); }
+              if (!cancelled) navigate(await resolveDestination(data.user?.id), { replace: true });
+            } catch {
+              markExplicitSignOut(null);
+              if (!cancelled) fail(googleSignInErrorMessage(null));
+            }
           },
         });
-        google.accounts.id.renderButton(buttonRef.current, {
+        const buttonHost = buttonRef.current;
+        if (cancelled || !buttonHost?.isConnected) return;
+        buttonHost.replaceChildren();
+        google.accounts.id.renderButton(buttonHost, {
           type: 'standard',
           theme: 'outline',
           size: 'large',
           text: label.includes('Regisztráció') ? 'signup_with' : 'signin_with',
           shape: 'rectangular',
           logo_alignment: 'left',
-          width: Math.min(400, buttonRef.current.clientWidth || 320),
+          width: Math.min(400, buttonHost.clientWidth || 320),
           locale: 'hu',
         });
         if (!cancelled) setGisReady(true);

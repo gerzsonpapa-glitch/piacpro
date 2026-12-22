@@ -6,6 +6,14 @@ import { runResilient, withTimeout, CORE_PROFILE_COLUMNS } from '../lib/resilien
 import { PUBLIC_PROFILE_COLUMNS } from '../lib/profileColumns';
 import { setActiveStorageUser } from '../lib/userStorage';
 import { revokeDevicePushSubscription } from '../lib/pushClient';
+import {
+  EXPLICIT_SIGN_OUT_KEY,
+  clearExplicitSignOut,
+  clearExplicitSignOutForAuthLink,
+  hasExplicitSignOut,
+  markExplicitSignOut,
+  purgeStoredSupabaseSession,
+} from '../lib/authSessionGuard';
 import type { Profile } from '../lib/types';
 import type { User, Session } from '@supabase/supabase-js';
 
@@ -48,6 +56,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const manualSignOutRef = useRef(false);
   const hadUserRef = useRef(false);
   const expiryHandledForRef = useRef<string | null>(null);
+  const signOutCleanupAtRef = useRef(0);
 
   // Azonos fióknál tartsuk meg a meglévő user objektumot: tokenfrissítés
   // és fókuszváltás új objektumot adna, amire a user-től függő effektek
@@ -196,6 +205,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const key = `${expired.user.id}:${expired.expires_at ?? 0}`;
       if (expiryHandledForRef.current === key) return;
       expiryHandledForRef.current = key;
+      if (hasExplicitSignOut()) return;
       try {
         const { data, error } = await supabase.auth.refreshSession();
         if (!error && data.session && !isSessionExpired(data.session)) {
@@ -221,6 +231,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
     const applySession = (session: Session | null, event?: string) => {
       if (!active) return;
+      // Tartós kijelentkezés-őr: kifejezett kijelentkezés után késői
+      // tokenfrissítés / másik fül / késve érkező auth-esemény sem
+      // hozhatja vissza a bejelentkezett állapotot. Csak kifejezett
+      // bejelentkezés törli a jelölést (signIn/signUp/Google/auth link).
+      if (session?.user && hasExplicitSignOut()) {
+        currentUserId = null;
+        profileRequestRef.current += 1;
+        setProfile(null);
+        setProfileError(false);
+        setSession(null);
+        setUser(null);
+        setUnreadCount(0);
+        setLoading(false);
+        setActiveStorageUser(null);
+        const now = Date.now();
+        if (now - signOutCleanupAtRef.current > 1000) {
+          signOutCleanupAtRef.current = now;
+          purgeStoredSupabaseSession();
+          void supabase.auth.signOut({ scope: 'local' }).catch(() => undefined);
+        }
+        return;
+      }
       if (session && isSessionExpired(session)) {
         void expireSession(session);
         return;
@@ -272,12 +304,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // állapotban (tulajdonosi profil/admin skeleton örökre): időkorlát
     // után vendégként indulunk, az onAuthStateChange később még
     // alkalmazhatja a valódi munkamenetet.
+    clearExplicitSignOutForAuthLink();
     withTimeout(supabase.auth.getSession(), 10_000,
       { data: { session: null }, error: null } as Awaited<ReturnType<typeof supabase.auth.getSession>>)
       .then(({ data: { session } }) => applySession(session))
       .catch(() => { if (active) { setLoading(false); } });
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => applySession(session, event));
-    return () => { active = false; subscription.unsubscribe(); };
+    // Másik fülben történt kijelentkezés ebben a fülben is azonnal
+    // vendég állapotot ad, és a helyi auto-refresh nem írhatja vissza.
+    // Másik fül kifejezett bejelentkezésekor a jelölés törlődik, ekkor
+    // a tárolt session elfogadható.
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== EXPLICIT_SIGN_OUT_KEY) return;
+      if (e.newValue) {
+        applySession(null, 'SIGNED_OUT');
+        purgeStoredSupabaseSession();
+        void supabase.auth.signOut({ scope: 'local' }).catch(() => undefined);
+      } else {
+        void supabase.auth.getSession()
+          .then(({ data }) => applySession(data.session, 'SIGNED_IN'))
+          .catch(() => undefined);
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => { active = false; subscription.unsubscribe(); window.removeEventListener('storage', onStorage); };
   }, [keepSameUser]);
 
   // Lejárat időzítő + fókusz-ellenőrzés: alvó fülben lejárt token se
@@ -286,6 +336,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!session?.expires_at) return;
     let cancelled = false;
     const check = async () => {
+      if (hasExplicitSignOut()) return;
       if (cancelled || (session.expires_at ?? 0) * 1000 - Date.now() > 5 * 60 * 1000) return;
       const { data } = await supabase.auth.getSession().catch(() => ({ data: { session: null } }));
       if (cancelled) return;
@@ -388,6 +439,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function signUp(email: string, password: string, username: string, fullName: string) {
+    clearExplicitSignOut();
     const { data, error } = await supabase.auth.signUp({
       email: email.trim().toLowerCase(),
       password,
@@ -423,22 +475,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         });
       } catch { /* metadata + trigger a tartalék út */ }
     }
+    if (error || alreadyRegistered || !data.session) markExplicitSignOut(null);
     const needsConfirmation = !error && !data.session && !alreadyRegistered;
     return { error: alreadyRegistered ? 'Ezzel az e-mail-címmel már van fiók. Jelentkezz be, vagy kérj jelszó-visszaállítást.' : error ? translateMessage((error as { code?: string }).code || error.message) : null, needsConfirmation };
   }
 
   async function signIn(email: string, password: string) {
+    clearExplicitSignOut();
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
+    if (error) markExplicitSignOut(null);
     return { error: error ? translateMessage((error as { code?: string }).code || error.message) : null };
   }
 
   async function signOut() {
-    // Előbb az eszköz push-feliratkozását vonjuk vissza (még érvényes
-    // munkamenettel a saját sor is jelölhető), csak utána jelentkezünk
-    // ki. Időkorlátos és hibabiztos: a kijelentkezést nem tartja fel.
-    await revokeDevicePushSubscription(user?.id ?? null);
-    setActiveStorageUser(null);
+    const previousUserId = user?.id ?? null;
+    // Először tartós jelölés: innentől késői tokenfrissítés, másik fül
+    // vagy késve érkező auth-esemény sem hozhatja vissza a sessiont.
+    markExplicitSignOut(previousUserId);
     manualSignOutRef.current = true;
+    // Az eszköz push-feliratkozását még érvényes munkamenettel vonjuk
+    // vissza. Időkorlátos és hibabiztos: a kijelentkezést nem tartja fel.
+    await revokeDevicePushSubscription(previousUserId);
+    setActiveStorageUser(null);
     hadUserRef.current = false;
     setSessionExpired(false);
     profileRequestRef.current += 1;
@@ -449,6 +507,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUnreadCount(0);
     setLoading(false);
     try {
+      try { await supabase.auth.stopAutoRefresh(); } catch { /* signOut akkor is megy */ }
       const { error } = await supabase.auth.signOut();
       // Ha a szerveroldali kijelentkezés hibázik, a helyi munkamenetet
       // akkor is töröljük, különben újratöltéskor visszajelentkezne.
@@ -456,7 +515,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch {
       try { await supabase.auth.signOut({ scope: 'local' }); } catch { /* helyi állapot már törölve */ }
     } finally {
+      purgeStoredSupabaseSession();
       manualSignOutRef.current = false;
+      // A tartós jelölés szándékosan megmarad: csak kifejezett
+      // bejelentkezés törli, oldalváltás/frissítés nem.
     }
   }
 
