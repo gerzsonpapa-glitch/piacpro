@@ -25,6 +25,8 @@ import ReportModal from '../components/ReportModal';
 import { roundCoordinate } from '../lib/coordinates';
 import { userStorageKey } from '../lib/userStorage';
 import { PRODUCER_CATEGORIES } from '../lib/categoryTree';
+import PageArtwork from '../components/PageArtwork';
+import { DEFAULT_ARTWORK, isLegacyZoneImage } from '../lib/defaultArtwork';
 
 // ── Hungarian counties ─────────────────────────────────────────────────────────
 const HU_COUNTIES = [
@@ -1264,7 +1266,7 @@ export default function ProducerProfilePage() {
     description: producer
       ? `${producer.name} – helyi termelő${producer.location ? ', ' + producer.location : ''}${producer.bio ? ' | ' + producer.bio.slice(0, 100) : ''} | PiacPro Termelők`
       : undefined,
-    image: producer?.cover_url ?? producer?.avatar_url ?? undefined,
+    image: [producer?.cover_url, producer?.avatar_url].find((url) => url && !isLegacyZoneImage(url)) || DEFAULT_ARTWORK.producers,
     path: `/producers/${producerId}`,
   });
   const [products, setProducts] = useState<ProducerProduct[]>([]);
@@ -1549,9 +1551,9 @@ export default function ProducerProfilePage() {
       {/* ── Cover + header ── */}
       <div className="piac-card rounded-3xl overflow-hidden">
         <div className="relative h-56 bg-gradient-to-br from-[#f7f1e7] to-[#e9dcc3]">
-          {producer.cover_url
+          {producer.cover_url && !isLegacyZoneImage(producer.cover_url)
             ? <img src={producer.cover_url} alt={producer.name} className="w-full h-full object-cover" />
-            : <div className="w-full h-full flex items-center justify-center"><Leaf className="w-16 h-16 text-[#7a1f2b]" /></div>
+            : <PageArtwork variant="producers" label={producer.categories?.[0] || producer.name} />
           }
           <div className="absolute inset-0 bg-gradient-to-t from-[#211d1a]/25 to-transparent" />
           <div className="absolute top-4 right-4 flex gap-2">

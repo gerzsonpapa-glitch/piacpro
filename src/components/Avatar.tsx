@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { User } from 'lucide-react';
+import { isLegacyZoneImage } from '../lib/defaultArtwork';
 
 interface AvatarProps {
   src?: string | null;
@@ -44,7 +45,7 @@ export default function Avatar({ src, name, size = 'md', rounded = '2xl', classN
     ? name.trim().split(/\s+/).map((w) => w[0]).join('').toUpperCase().slice(0, 2)
     : null;
 
-  if (src && !err) {
+  if (src && !isLegacyZoneImage(src) && !err) {
     return (
       <img
         src={src}

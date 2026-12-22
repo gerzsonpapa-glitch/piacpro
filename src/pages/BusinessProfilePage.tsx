@@ -24,6 +24,8 @@ import { prepareImageForUpload } from '../lib/imageUpload';
 import { openConversationWithMessage } from '../lib/conversations';
 import { BusinessQuoteList, BusinessQuoteModal } from '../components/business/BusinessQuotePanel';
 import ModalPortal from '../components/ModalPortal';
+import PageArtwork from '../components/PageArtwork';
+import { DEFAULT_ARTWORK, isLegacyZoneImage } from '../lib/defaultArtwork';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -406,7 +408,7 @@ export default function BusinessProfilePage({ id }: { id: string }) {
     description: business
       ? `${business.name}${business.tagline ? ' – ' + business.tagline : ''}${business.location ? ' | ' + business.location : ''} | PiacPro Helyi vállalkozások`
       : undefined,
-    image: business?.cover_url ?? business?.logo_url ?? undefined,
+    image: [business?.cover_url, business?.logo_url].find((url) => url && !isLegacyZoneImage(url)) || DEFAULT_ARTWORK.business,
     path: `/helyi-vallalkozasok/${id}`,
   });
   const [items, setItems] = useState<LocalBusinessItem[]>([]);
@@ -709,12 +711,10 @@ export default function BusinessProfilePage({ id }: { id: string }) {
       {/* Hero / cover */}
       <div className="piac-card rounded-3xl overflow-hidden">
         <div className="relative h-44 bg-[#fffaf0]/60">
-          {business.cover_url && !coverErr ? (
+          {business.cover_url && !isLegacyZoneImage(business.cover_url) && !coverErr ? (
             <img src={business.cover_url} alt={business.name} onError={() => setCoverErr(true)} className="w-full h-full object-cover" />
           ) : (
-            <div className="w-full h-full flex items-center justify-center">
-              <TypeIcon className="w-14 h-14 text-[#211d1a]" />
-            </div>
+<PageArtwork variant="business" label={business.categories?.[0] || business.name} />
           )}
           {/* Status badges */}
           <div className="absolute top-3 left-3 flex gap-1.5 flex-wrap">
@@ -736,7 +736,7 @@ export default function BusinessProfilePage({ id }: { id: string }) {
           </div>
           {/* Logo */}
           <div className="absolute -bottom-6 left-5">
-            {business.logo_url && !logoErr ? (
+            {business.logo_url && !isLegacyZoneImage(business.logo_url) && !logoErr ? (
               <img src={business.logo_url} alt={business.name} onError={() => setLogoErr(true)} className="w-16 h-16 rounded-2xl border-2 border-[#fffdf8] object-cover shadow-xl" />
             ) : (
               <div className="w-16 h-16 rounded-2xl border-2 border-[#fffdf8] bg-[#fffaf0] flex items-center justify-center shadow-xl">

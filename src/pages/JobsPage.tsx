@@ -33,6 +33,8 @@ import { initialUrlParams, useUrlFilterSync } from '../lib/urlFilters';
 import { SEEKER_SKILL_OPTIONS, parseTagList, seekerAvailabilityLabel, seekerExpiryReminderDue, seekerFirstName, seekerSettlement, seekerSkillBadges } from '../lib/jobSeeker';
 import ModalPortal from '../components/ModalPortal';
 import ContentMap, { MapAccessButton } from '../components/ContentMap';
+import PageArtwork from '../components/PageArtwork';
+import { DEFAULT_ARTWORK, isLegacyZoneImage } from '../lib/defaultArtwork';
 import { applyPublicJobCriteria, countPublicJobs, countPublicJobSeekers, isPublicJobRow } from '../lib/publicCounts';
 
 const DEFAULT_JOB_CATEGORY = 'Egyéb';
@@ -201,7 +203,7 @@ function CompanyLogo({ src, name, size = 'md' }: { src?: string | null; name: st
   );
 }
 
-const JOB_DEFAULT_IMAGE = '/zones/jobs.jpg';
+const JOB_DEFAULT_IMAGE = DEFAULT_ARTWORK.jobs;
 
 function initialsOf(name: string): string {
   return name.trim().split(/\s+/).map((word) => word[0]).join('').toUpperCase().slice(0, 2) || 'P';
@@ -214,12 +216,14 @@ function JobCoverBanner({ coverUrl, logoUrl, company, category, title, tall = fa
   category: string; title: string; tall?: boolean;
 }) {
   const [err, setErr] = useState(false);
-  const src = !err && coverUrl ? coverUrl : JOB_DEFAULT_IMAGE;
+  const realCover = coverUrl && !isLegacyZoneImage(coverUrl) ? coverUrl : null;
   return (
     <div className={`relative overflow-hidden rounded-2xl ${tall ? 'h-44 sm:h-56' : 'h-28'}`}>
-      <img src={src} alt={coverUrl && !err ? `${title} – munkahelyi fotó` : ''}
-        onError={() => setErr(true)} className="h-full w-full object-cover" />
-      <div className="absolute inset-0" style={{ background: 'linear-gradient(90deg, rgba(33,29,26,0.55), rgba(33,29,26,0.05))' }} />
+      {realCover && !err
+        ? <img src={realCover} alt={`${title} – munkahelyi fotó`}
+            onError={() => setErr(true)} className="h-full w-full object-cover" />
+        : <PageArtwork variant="jobs" label={category} initials={initialsOf(company)} compact={!tall} />}
+      <div className="absolute inset-0" style={{ background: 'linear-gradient(90deg, rgba(33,29,26,0.28), rgba(33,29,26,0.02))' }} />
       <div className="absolute bottom-3 left-3 flex items-center gap-2">
         {logoUrl
           ? <img src={logoUrl} alt={company} className="h-10 w-10 rounded-xl border-2 border-white object-cover shadow" />
@@ -235,12 +239,14 @@ function SeekerCoverBanner({ coverUrl, photoUrl, name, category, title, tall = f
   category: string; title: string; tall?: boolean;
 }) {
   const [err, setErr] = useState(false);
-  const src = !err && coverUrl ? coverUrl : JOB_DEFAULT_IMAGE;
+  const realCover = coverUrl && !isLegacyZoneImage(coverUrl) ? coverUrl : null;
   return (
     <div className={`relative overflow-hidden rounded-2xl ${tall ? 'h-44 sm:h-56' : 'h-24'}`}>
-      <img src={src} alt={coverUrl && !err ? `${title} – borítókép` : ''}
-        onError={() => setErr(true)} className="h-full w-full object-cover" />
-      <div className="absolute inset-0" style={{ background: 'linear-gradient(90deg, rgba(33,29,26,0.55), rgba(33,29,26,0.05))' }} />
+      {realCover && !err
+        ? <img src={realCover} alt={`${title} – borítókép`}
+            onError={() => setErr(true)} className="h-full w-full object-cover" />
+        : <PageArtwork variant="jobs" label={category} initials={initialsOf(name)} compact={!tall} />}
+      <div className="absolute inset-0" style={{ background: 'linear-gradient(90deg, rgba(33,29,26,0.28), rgba(33,29,26,0.02))' }} />
       <div className="absolute bottom-3 left-3 flex items-center gap-2">
         {photoUrl
           ? <img src={photoUrl} alt={name} className="h-10 w-10 rounded-full border-2 border-white object-cover shadow" />
@@ -268,9 +274,10 @@ function SeekerAvatar({ photoUrl, name, size = 'md' }: {
 }
 
 /** Opcionális képfeltöltő mező előnézettel (borító/profilkép). */
-function OptionalImageField({ label, help, preview, fallbackLabel, wide = false, onFile }: {
+function OptionalImageField({ label, help, preview, fallbackLabel, wide = false, category, initials, onFile }: {
   label: string; help: string; preview: string | null; fallbackLabel: string;
-  maxMb: number; wide?: boolean; onFile: (file: File | null, error: string) => void;
+  maxMb: number; wide?: boolean; category?: string; initials?: string;
+  onFile: (file: File | null, error: string) => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState('');
@@ -292,9 +299,9 @@ function OptionalImageField({ label, help, preview, fallbackLabel, wide = false,
       <p className="text-xs font-medium text-[#6b5f52]">{label} <span className="font-normal text-[#5c5145]">(opcionális)</span></p>
       <button type="button" onClick={() => inputRef.current?.click()}
         className={`relative block w-full overflow-hidden rounded-2xl border border-dashed border-[#c9b48c] bg-[#f7f1e7] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] ${wide ? 'h-36' : 'h-28'}`}>
-        {preview
+        {preview && !isLegacyZoneImage(preview)
           ? <img src={preview} alt="" className="h-full w-full object-cover" />
-          : <img src={JOB_DEFAULT_IMAGE} alt="" className="h-full w-full object-cover opacity-70" />}
+          : <PageArtwork variant="jobs" label={category || label} initials={initials} compact={!wide} />}
         <span className="absolute inset-x-0 bottom-0 flex items-center gap-2 bg-black/50 px-3 py-2 text-xs font-semibold text-white">
           <Camera className="h-4 w-4" aria-hidden="true" />
           {preview ? 'Kép cseréje' : fallbackLabel}
@@ -935,6 +942,8 @@ function JobOfferForm({ initial, onSave, onCancel }: {
           fallbackLabel="Borítókép feltöltése"
           maxMb={5}
           wide
+          category={d.category}
+          initials={initialsOf(d.company || d.title || 'PiacPro')}
           onFile={(file) => {
             if (!file) return;
             setCoverFile(file);
@@ -1111,6 +1120,8 @@ function JobSeekerForm({ initial, onSave, onCancel }: {
             preview={d.photoPreview}
             fallbackLabel="Profilkép feltöltése"
             maxMb={5}
+            category={d.category}
+            initials={initialsOf(d.title || 'PiacPro')}
             onFile={(file) => {
               if (!file) return;
               setPhotoFile(file);
@@ -1127,6 +1138,8 @@ function JobSeekerForm({ initial, onSave, onCancel }: {
             fallbackLabel="Borítókép feltöltése"
             maxMb={5}
             wide
+            category={d.category}
+            initials={initialsOf(d.title || 'PiacPro')}
             onFile={(file) => {
               if (!file) return;
               setCoverFile(file);
@@ -1396,7 +1409,7 @@ export default function JobsPage() {
       ? {
           title: `${selectedJob.title} – ${selectedJob.company}`,
           description: `${selectedJob.title} állás ${selectedJob.company} cégnél${selectedJob.location ? `, ${selectedJob.location}` : ''}. Jelentkezz a PiacPrón, reklám nélkül.`,
-          image: selectedJob.cover_url || selectedJob.logo_url || JOB_DEFAULT_IMAGE,
+          image: [selectedJob.cover_url, selectedJob.logo_url].find((url) => url && !isLegacyZoneImage(url)) || JOB_DEFAULT_IMAGE,
           path: `/jobs/${selectedJob.id}`,
           type: 'article',
         }
@@ -1404,7 +1417,7 @@ export default function JobsPage() {
         ? {
             title: `${selectedSeekerAd.title} – álláskereső`,
             description: `${selectedSeekerAd.title} munkát keres${selectedSeekerAd.location ? `, ${selectedSeekerAd.location}` : ''}. Írj neki a PiacPrón, reklám nélkül.`,
-            image: selectedSeekerAd.cover_url || selectedSeekerAd.photo_url || JOB_DEFAULT_IMAGE,
+            image: [selectedSeekerAd.cover_url, selectedSeekerAd.photo_url].find((url) => url && !isLegacyZoneImage(url)) || JOB_DEFAULT_IMAGE,
             path: `/jobs/seeker/${selectedSeekerAd.id}`,
             type: 'article',
           }

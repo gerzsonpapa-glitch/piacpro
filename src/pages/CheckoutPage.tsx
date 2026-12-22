@@ -16,6 +16,8 @@ import Breadcrumb from '../components/navigation/Breadcrumb';
 import FlowInfoBar from '../components/navigation/FlowInfoBar';
 import Avatar from '../components/Avatar';
 import { DELIVERY_CLARIFICATION } from '../lib/deliveryOptions';
+import PageArtwork from '../components/PageArtwork';
+import { isLegacyZoneImage } from '../lib/defaultArtwork';
 
 const DELIVERY_OPTIONS = [
   {
@@ -306,12 +308,12 @@ export default function CheckoutPage() {
             <div>
               <p className="text-xs text-[#6b5f52] mb-2">Hirdetés</p>
               <div className="flex gap-3">
-                {listing.images?.[0] ? (
-                  <img src={listing.images[0]} alt={listing.title}
+                {listing.images?.find((url) => !isLegacyZoneImage(url)) ? (
+                  <img src={listing.images.find((url) => !isLegacyZoneImage(url))} alt={listing.title}
                     className="w-14 h-14 object-cover rounded-xl flex-shrink-0" />
                 ) : (
-                  <div className="w-14 h-14 piac-bubble rounded-xl flex items-center justify-center flex-shrink-0">
-                    <Package className="w-6 h-6 text-[#5c5145]" />
+                  <div className="h-14 w-14 flex-shrink-0 overflow-hidden rounded-xl">
+                    <PageArtwork variant="marketplace" label={listing.title} compact />
                   </div>
                 )}
                 <div className="flex-1 min-w-0">

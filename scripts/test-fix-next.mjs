@@ -23,7 +23,7 @@ ok(rq.includes('listing_type,moderation_status,images,location,settlement,delive
 const home=read('src/pages/home/HomePageClean.tsx');
 ok(home.includes('CORE_LISTING_COLUMNS}, seller:profiles(${CORE_PROFILE_COLUMNS})'),'főoldal core fokozat egyszerűbb join');
 const card=read('src/components/ListingCard.tsx');
-ok(card.includes('imageList[0]')&&card.includes('cardDate')&&!card.includes('formatRelativeTime(listing.created_at)'),'kártya kép/dátum fallback');
+ok(card.includes('imageList.find((url) => !isLegacyZoneImage(url))')&&card.includes('cardDate')&&!card.includes('formatRelativeTime(listing.created_at)'),'kártya kép/dátum fallback');
 const css=read('src/index.css');
 ok(css.includes('.piac-chat-launcher,.piac-floating-feedback,.piac-floating-bell'),'mobilon nem lebeg harang/ötlet/Üzenetek');
 ok(prof.includes('Tovább olvasom')&&prof.includes('Kevesebb')&&prof.includes('aria-expanded={bioExpanded}')&&prof.includes('line-clamp-4')&&prof.includes('whitespace-pre-line'),'hosszú bio lenyitható, bekezdések megmaradnak');

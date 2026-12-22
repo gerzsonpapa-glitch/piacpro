@@ -37,8 +37,9 @@ ok(buildShareMeta('listing', { ...listing, status: 'sold' }, '/listing/x').title
 ok(buildShareMeta('listing', { ...listing, moderation_status: 'pending' }, '/listing/x') === null, 'pending listing not leaked');
 ok(buildShareMeta('listing', { ...listing, status: 'deleted' }, '/listing/x') === null, 'deleted listing not leaked');
 ok(buildShareMeta('listing', { ...listing, expires_at: '2020-01-01T00:00:00Z' }, '/listing/x') === null, 'expired active listing not leaked');
-ok(buildShareMeta('listing', { ...listing, images: [] }, '/listing/x').image === DEFAULT_IMAGE, 'no image falls back to default');
+ok(buildShareMeta('listing', { ...listing, images: [] }, '/listing/x').image === 'https://piacpro.hu/placeholders/marketplace.svg', 'no image falls back to marketplace artwork');
 ok(buildShareMeta('listing', { ...listing, images: ['javascript:alert(1)'] }, '/listing/x').image === DEFAULT_IMAGE, 'unsafe image rejected');
+ok(buildShareMeta('listing', { ...listing, images: ['/zones/marketplace.jpg'] }, '/listing/x').image === 'https://piacpro.hu/placeholders/marketplace.svg', 'legacy listing image replaced');
 
 // Aukció-meta
 const am = buildShareMeta('auction', { ...listing, title: 'Karóra', delivery_options: ['Személyes átvétel', 'GLS futár'] },
@@ -58,7 +59,8 @@ const job = {
 const jm = buildShareMeta('job', job, '/jobs/x');
 ok(jm.title === 'Raktáros – TESZT-E2E | PiacPro', 'job title');
 ok(jm.description.includes('Kesztölc') && jm.description.includes('Ft'), 'job location+salary');
-ok(jm.image === 'https://piacpro.hu/zones/jobs.jpg', 'job default image absolute');
+ok(jm.image === 'https://piacpro.hu/placeholders/jobs.svg', 'job default image absolute');
+ok(buildShareMeta('job', { ...job, cover_url: '/zones/jobs.jpg' }, '/jobs/x').image === 'https://piacpro.hu/placeholders/jobs.svg', 'legacy job cover replaced');
 ok(buildShareMeta('job', { ...job, moderation_status: 'pending' }, '/jobs/x') === null, 'pending job not leaked');
 ok(buildShareMeta('job', { ...job, expires_at: '2020-01-01T00:00:00Z' }, '/jobs/x') === null, 'expired job not leaked');
 const sm = buildShareMeta('seeker', { title: 'Raktáros', location: 'Kesztölc', status: 'active', moderation_status: 'active' }, '/jobs/seeker/x');
@@ -74,7 +76,8 @@ ok(buildShareMeta('business', { name: 'X', is_active: true, is_approved: false }
 
 // Escape / képbiztonság
 ok(escapeHtml('<script>"x"</script>') === '&lt;script&gt;&quot;x&quot;&lt;/script&gt;', 'html escape');
-ok(safeImageUrl('/zones/jobs.jpg') === 'https://piacpro.hu/zones/jobs.jpg', 'relative image absolute');
+ok(safeImageUrl('/placeholders/jobs.svg') === 'https://piacpro.hu/placeholders/jobs.svg', 'relative image absolute');
+ok(safeImageUrl('/zones/jobs.jpg') === DEFAULT_IMAGE, 'legacy zone image rejected');
 ok(safeImageUrl('data:image/png;base64,xx') === DEFAULT_IMAGE, 'data image rejected');
 
 // Injektálás valódi index.html-be

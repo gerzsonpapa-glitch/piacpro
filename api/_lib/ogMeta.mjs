@@ -21,6 +21,11 @@
 export const SITE_NAME = 'PiacPro';
 export const BASE_URL = 'https://piacpro.hu';
 export const DEFAULT_IMAGE = `${BASE_URL}/og-image.jpg?v=20261219`;
+export const JOB_DEFAULT_IMAGE = '/placeholders/jobs.svg';
+export const PRODUCER_DEFAULT_IMAGE = '/placeholders/producers.svg';
+export const BUSINESS_DEFAULT_IMAGE = '/placeholders/business.svg';
+export const AUCTION_DEFAULT_IMAGE = '/placeholders/auction.svg';
+export const MARKETPLACE_DEFAULT_IMAGE = '/placeholders/marketplace.svg';
 export const DEFAULT_TITLE = 'PiacPro – magyar közösségi piactér';
 export const DEFAULT_DESC =
   'PiacPro – reklámmentes magyar közösségi piactér. Adj el, vegyél, licitálj, keress munkát, találj helyi termelőt a közeledben. Ingyenes hirdetésfeladás.';
@@ -72,9 +77,18 @@ function formatFt(value) {
 }
 
 /** Csak http(s) kép mehet OG-metába; relatív útvonal abszolúttá válik. */
+function isLegacyZoneImage(value) {
+  const base = String(value || '').split('?')[0].toLowerCase();
+  return /\/zones\/[a-z-]+\.(?:jpg|jpeg|png|webp|gif)$/.test(base);
+}
+
+function firstRealImage(...values) {
+  return values.find((value) => typeof value === 'string' && value.trim() && !isLegacyZoneImage(value));
+}
+
 export function safeImageUrl(value) {
   const raw = typeof value === 'string' ? value.trim() : '';
-  if (!raw) return DEFAULT_IMAGE;
+  if (!raw || isLegacyZoneImage(raw)) return DEFAULT_IMAGE;
   if (raw.startsWith('/')) return `${BASE_URL}${raw}`;
   try {
     const url = new URL(raw);
@@ -125,7 +139,7 @@ export function buildShareMeta(kind, row, path, extra = {}) {
           row.settlement || row.location,
           cleanText(row.description, 120),
         ].filter(Boolean).join(' | '),
-        image: firstImage(row.images),
+        image: firstRealImage(firstImage(row.images)) || MARKETPLACE_DEFAULT_IMAGE,
         path,
         type: 'product',
       });
@@ -145,7 +159,7 @@ export function buildShareMeta(kind, row, path, extra = {}) {
             ? row.delivery_options.join(', ')
             : null,
         ].filter(Boolean).join(' | '),
-        image: firstImage(row.images),
+        image: firstRealImage(firstImage(row.images)) || AUCTION_DEFAULT_IMAGE,
         path,
         type: 'product',
       });
@@ -160,7 +174,7 @@ export function buildShareMeta(kind, row, path, extra = {}) {
           salary,
           'Jelentkezz a PiacPrón, reklám nélkül.',
         ].filter(Boolean).join(' | '),
-        image: row.cover_url || row.logo_url || '/zones/jobs.jpg',
+        image: firstRealImage(row.cover_url, row.logo_url) || JOB_DEFAULT_IMAGE,
         path,
         type: 'article',
       });
@@ -170,7 +184,7 @@ export function buildShareMeta(kind, row, path, extra = {}) {
       return meta({
         title: `${row.title} – álláskereső`,
         description: `${row.title} munkát keres${row.location ? `, ${row.location}` : ''}. Írj neki a PiacPrón, reklám nélkül.`,
-        image: row.cover_url || row.photo_url || '/zones/jobs.jpg',
+        image: firstRealImage(row.cover_url, row.photo_url) || JOB_DEFAULT_IMAGE,
         path,
         type: 'article',
       });
@@ -184,7 +198,7 @@ export function buildShareMeta(kind, row, path, extra = {}) {
           cleanText(row.bio, 120),
           'PiacPro Termelők',
         ].filter(Boolean).join(' | '),
-        image: row.cover_url || row.avatar_url,
+        image: firstRealImage(row.cover_url, row.avatar_url) || PRODUCER_DEFAULT_IMAGE,
         path,
       });
     }
@@ -198,7 +212,7 @@ export function buildShareMeta(kind, row, path, extra = {}) {
           cleanText(row.description, 120),
           'PiacPro Helyi vállalkozások',
         ].filter(Boolean).join(' | '),
-        image: row.cover_url || row.logo_url,
+        image: firstRealImage(row.cover_url, row.logo_url) || BUSINESS_DEFAULT_IMAGE,
         path,
       });
     }

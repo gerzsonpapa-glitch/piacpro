@@ -9,6 +9,8 @@ import {
 } from '../lib/community';
 import VerifiedBadge, { ListingTypeBadge } from './VerifiedBadge';
 import type { Listing } from '../lib/types';
+import PageArtwork from './PageArtwork';
+import { isLegacyZoneImage } from '../lib/defaultArtwork';
 
 const statusLabel: Record<string, { text: string; cls: string }> = {
   sold: { text: 'Elkelt', cls: 'bg-[#7a1f2b] text-white border-[#7a1f2b]' },
@@ -25,7 +27,7 @@ export default function ListingCard({ listing, priority = false, distanceKm }: {
     : typeof rawImages === 'string' && rawImages.trim()
       ? (() => { try { const parsed: unknown = JSON.parse(rawImages); return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === 'string' && v.trim().length > 0) : [rawImages.trim()]; } catch { return [rawImages.trim()]; } })()
       : [];
-  const imageUrl = imageList[0] || '';
+  const imageUrl = imageList.find((url) => !isLegacyZoneImage(url)) || '';
   const cardDate = [listing.created_at, listing.updated_at, listing.bumped_at]
     .find((d) => d && !Number.isNaN(new Date(d).getTime())) || '';
   const optimizedUrl = getOptimizedImageUrl(imageUrl, 720);
@@ -115,11 +117,7 @@ export default function ListingCard({ listing, priority = false, distanceKm }: {
               className={`piac-card-img-main absolute inset-0 block h-full w-full object-cover transition-opacity duration-150 ${status ? 'opacity-55 grayscale-[50%]' : 'opacity-100'}`} />
           </>
         ) : (
-          <div className="w-full h-full flex items-center justify-center">
-            <svg aria-hidden="true" className="h-12 w-12 text-[#8a6d3b]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-            </svg>
-          </div>
+<PageArtwork variant={isAuction ? 'auction' : isCommunity ? 'community' : 'marketplace'} label={listing.title} compact />
         )}
 
         {/* Bottom gradient for text legibility */}

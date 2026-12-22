@@ -1,3 +1,4 @@
+import { DEFAULT_ARTWORK, isLegacyZoneImage } from './defaultArtwork';
 export type QuarterId =
   | 'piac-ter'
   | 'munka-negyed'
@@ -149,11 +150,11 @@ export interface SiteCustomizationConfig {
   homeWow: SiteHomeWowConfig;
 }
 
-export const WORLD_BACKGROUND_4K = '/zones/hub.jpg';
-export const WORLD_BACKGROUND_4K_WEBP = '/zones/hub.webp';
-export const WORLD_HUB_LOOP = '/zones/hub-loop.webp';
+export const WORLD_BACKGROUND_4K = DEFAULT_ARTWORK.hub;
+export const WORLD_BACKGROUND_4K_WEBP = DEFAULT_ARTWORK.hub;
+export const WORLD_HUB_LOOP = DEFAULT_ARTWORK.hub;
 /** Cache-bust — új hub kép után növeld */
-export const WORLD_HUB_ASSET_VERSION = '20260602v5';
+export const WORLD_HUB_ASSET_VERSION = '20261222v1';
 
 const LEGACY_WORLD_BACKGROUNDS = new Set([
   '',
@@ -167,21 +168,15 @@ const LEGACY_WORLD_BACKGROUNDS = new Set([
 
 export function getWorldBackgroundUrl(config: SiteCustomizationConfig): string {
   const url = config.media.ambientBgUrl || config.hero.imageUrl || WORLD_BACKGROUND_4K;
-  if (LEGACY_WORLD_BACKGROUNDS.has(url)) return WORLD_BACKGROUND_4K;
+  if (LEGACY_WORLD_BACKGROUNDS.has(url) || isLegacyZoneImage(url)) return WORLD_BACKGROUND_4K;
   return url;
 }
 
 /** Beépített hub háttér — nem egyedi feltöltés */
 export function isBuiltinHubBackground(url: string): boolean {
-  if (!url || LEGACY_WORLD_BACKGROUNDS.has(url)) return true;
+  if (!url || LEGACY_WORLD_BACKGROUNDS.has(url) || isLegacyZoneImage(url)) return true;
   const base = url.split('?')[0];
-  return (
-    base === WORLD_BACKGROUND_4K ||
-    base === WORLD_BACKGROUND_4K_WEBP ||
-    base.endsWith('/zones/hub.jpg') ||
-    base.endsWith('/zones/hub.webp') ||
-    base.endsWith('/zones/hub.png')
-  );
+  return base === WORLD_BACKGROUND_4K || base === WORLD_BACKGROUND_4K_WEBP;
 }
 
 export function getWorldBackgroundSources(config: SiteCustomizationConfig): { jpg: string; webp: string } {
@@ -280,7 +275,7 @@ export const DEFAULT_SITE_CONFIG: SiteCustomizationConfig = {
   media: {
     logoImageUrl: '',
     ambientBgUrl: WORLD_BACKGROUND_4K,
-    ogImageUrl: WORLD_BACKGROUND_4K,
+    ogImageUrl: '/og-image.jpg?v=20261219',
   },
   footer: {
     tagline: 'Magyarország modern közösségi piactere. Add el, vedd meg — egyszerűen, gyorsan, reklámok nélkül.',
@@ -331,7 +326,7 @@ export function mergeSiteConfig(raw: unknown): SiteCustomizationConfig {
     const saved: Partial<PageSkinConfig> = pageMap.get(def.path) || {};
     const savedBg = saved.bgImage ?? '';
     const bgImage =
-      !savedBg || LEGACY_WORLD_BACKGROUNDS.has(savedBg) || savedBg.includes('piacpro-')
+      !savedBg || LEGACY_WORLD_BACKGROUNDS.has(savedBg) || isLegacyZoneImage(savedBg) || savedBg.includes('piacpro-')
         ? def.bgImage
         : savedBg;
     return {
@@ -344,14 +339,14 @@ export function mergeSiteConfig(raw: unknown): SiteCustomizationConfig {
       subtitle: saved.subtitle || def.subtitle,
     };
   });
-  if (LEGACY_WORLD_BACKGROUNDS.has(merged.hero.imageUrl)) {
+  if (LEGACY_WORLD_BACKGROUNDS.has(merged.hero.imageUrl) || isLegacyZoneImage(merged.hero.imageUrl)) {
     merged.hero.imageUrl = WORLD_BACKGROUND_4K;
   }
-  if (LEGACY_WORLD_BACKGROUNDS.has(merged.media.ambientBgUrl)) {
+  if (LEGACY_WORLD_BACKGROUNDS.has(merged.media.ambientBgUrl) || isLegacyZoneImage(merged.media.ambientBgUrl)) {
     merged.media.ambientBgUrl = WORLD_BACKGROUND_4K;
   }
-  if (!merged.media.ogImageUrl || LEGACY_WORLD_BACKGROUNDS.has(merged.media.ogImageUrl)) {
-    merged.media.ogImageUrl = WORLD_BACKGROUND_4K;
+  if (!merged.media.ogImageUrl || LEGACY_WORLD_BACKGROUNDS.has(merged.media.ogImageUrl) || isLegacyZoneImage(merged.media.ogImageUrl)) {
+    merged.media.ogImageUrl = '/og-image.jpg?v=20261219';
   }
   if (!merged.home || typeof merged.home !== 'object') {
     merged.home = { ...DEFAULT_SITE_CONFIG.home };

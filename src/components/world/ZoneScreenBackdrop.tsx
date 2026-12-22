@@ -2,7 +2,7 @@ import { useSiteCustomization } from '../../contexts/SiteCustomizationContext';
 import type { ZoneAsset } from '../../lib/zoneAssets';
 
 /**
- * S&F-szerű teljes képernyős zóna háttér — statikus kép, animált WebP/GIF vagy videó loop.
+ * Oldalhoz illő PiacPro alapkép-háttér.
  */
 export default function ZoneScreenBackdrop({
   asset,
@@ -98,15 +98,13 @@ export default function ZoneScreenBackdrop({
           className="absolute inset-0 zone-screen-overlay"
           style={{
             background: dimmed
-              ? `linear-gradient(to bottom, rgba(7,19,15,0.55) 0%, rgba(7,19,15,0.82) 100%)`
-              : `linear-gradient(to top, rgba(20,12,8,0.35) 0%, rgba(7,19,15,0.04) 40%, transparent 55%), linear-gradient(to bottom, rgba(7,19,15,0.5) 0%, rgba(12,8,20,0.82) 100%)`,
+              ? `linear-gradient(to bottom, rgba(247,241,231,0.72) 0%, rgba(247,241,231,0.92) 100%)`
+              : `linear-gradient(to top, rgba(20,12,8,0.35) 0%, rgba(247,241,231,0.08) 40%, transparent 55%), linear-gradient(to bottom, rgba(247,241,231,0.65) 0%, rgba(247,241,231,0.92) 100%)`,
           }}
         />
       )}
 
-      {!isHomeHero && (
-        <div className="zone-scanlines absolute inset-0 opacity-[0.04] pointer-events-none" />
-      )}
+
     </div>
   );
 }

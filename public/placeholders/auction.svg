@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800" role="img" aria-label="Aukciók">
+<rect width="1200" height="800" fill="#f7f1e7"/>
+<rect x="34" y="34" width="1132" height="732" rx="42" fill="#fffdf8" stroke="#e3d5bd" stroke-width="3"/>
+<path d="M80 78l14 14-14 14-14-14z" fill="none" stroke="#7a1f2b" stroke-width="3"/><path d="M160 78l14 14-14 14-14-14z" fill="none" stroke="#7a1f2b" stroke-width="3"/><path d="M240 78l14 14-14 14-14-14z" fill="none" stroke="#7a1f2b" stroke-width="3"/><path d="M320 78l14 14-14 14-14-14z" fill="none" stroke="#7a1f2b" stroke-width="3"/><path d="M400 78l14 14-14 14-14-14z" fill="none" stroke="#7a1f2b" stroke-width="3"/><path d="M480 78l14 14-14 14-14-14z" fill="none" stroke="#7a1f2b" stroke-width="3"/><path d="M560 78l14 14-14 14-14-14z" fill="none" stroke="#7a1f2b" stroke-width="3"/><path d="M640 78l14 14-14 14-14-14z" fill="none" stroke="#7a1f2b" stroke-width="3"/><path d="M720 78l14 14-14 14-14-14z" fill="none" stroke="#7a1f2b" stroke-width="3"/><path d="M800 78l14 14-14 14-14-14z" fill="none" stroke="#7a1f2b" stroke-width="3"/><path d="M880 78l14 14-14 14-14-14z" fill="none" stroke="#7a1f2b" stroke-width="3"/><path d="M960 78l14 14-14 14-14-14z" fill="none" stroke="#7a1f2b" stroke-width="3"/><path d="M1040 78l14 14-14 14-14-14z" fill="none" stroke="#7a1f2b" stroke-width="3"/><path d="M1120 78l14 14-14 14-14-14z" fill="none" stroke="#7a1f2b" stroke-width="3"/>
+<circle cx="600" cy="405" r="190" fill="#f3e7cf"/>
+<circle cx="600" cy="405" r="190" fill="none" stroke="#c9b896" stroke-width="3" stroke-dasharray="8 12"/>
+<path d="M455 235h290 M600 235v250 M470 485h260 M505 235l-75 130h150z M695 235l-75 130h150z" fill="none" stroke="#7a1f2b" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="600" y="675" text-anchor="middle" font-family="Georgia,serif" font-size="54" font-weight="700" fill="#211d1a">Aukciók</text>
+<text x="600" y="720" text-anchor="middle" font-family="Arial,sans-serif" font-size="27" fill="#6b5f52">Licitálj nyugodtan</text>
+</svg>

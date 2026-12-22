@@ -42,6 +42,8 @@ import ShareButton from '../components/ShareButton';
 import ModalPortal from '../components/ModalPortal';
 import { runResilient, CORE_LISTING_DETAIL_COLUMNS, MINIMAL_LISTING_DETAIL_COLUMNS, CORE_PROFILE_COLUMNS } from '../lib/resilientQuery';
 import { swipeDirection, clampZoom, summarizePriceHistory, responseTimeLabel, safePickup, type PriceHistorySummary } from '../lib/listingDetail';
+import PageArtwork from '../components/PageArtwork';
+import { DEFAULT_ARTWORK, isLegacyZoneImage } from '../lib/defaultArtwork';
 
 const RECENTLY_VIEWED_KEY = 'recently_viewed_listings';
 const MAX_RECENTLY_VIEWED = 10;
@@ -192,7 +194,7 @@ export default function ListingDetailPage() {
     description: listing
       ? `${listing.title} – ${listing.price ? new Intl.NumberFormat('hu-HU').format(listing.price) + ' Ft' : 'Ár egyeztetés'} | ${listing.settlement ?? ''} | PiacPro`
       : undefined,
-    image: listing?.images?.[0] ?? undefined,
+    image: listing?.images?.find((url) => !isLegacyZoneImage(url)) || DEFAULT_ARTWORK.marketplace,
     path: `/listing/${params.id}`,
     type: 'product',
   });
@@ -585,7 +587,7 @@ export default function ListingDetailPage() {
     );
   }
 
-  const images = listing.images?.length ? listing.images : [];
+  const images = listing.images?.filter((url) => !isLegacyZoneImage(url)) ?? [];
   const isOwner = !!user && user.id === listing.seller_id;
   const resolutionLabel = communityResolutionLabel(listing);
   const baseStatus = statusConfig[listing.status] || statusConfig.active;
@@ -876,7 +878,7 @@ export default function ListingDetailPage() {
                 )}
               </>
             ) : (
-              <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-[#f7f1e7]"><PiacLogo variant="icon" alt="" className="h-16 w-16 rounded-2xl object-cover" /><span className="text-sm text-[#6b5f52]">Nincs feltöltött kép</span></div>
+              <PageArtwork variant="marketplace" label={listing.title} />
             )}
           </div>
           {images.length > 1 && (

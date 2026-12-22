@@ -23,6 +23,8 @@ import PiacLogo from '../components/PiacLogo';
 import { closedListingBanner, sanitizeListingContact } from '../lib/listingVisibility';
 import { isAuctionTimerExpired } from '../lib/closedVisibility';
 import { countListingView } from '../lib/listingViews';
+import PageArtwork from '../components/PageArtwork';
+import { DEFAULT_ARTWORK, isLegacyZoneImage } from '../lib/defaultArtwork';
 
 
 function Countdown({ endsAt, timerStarted, extensionCount }: { endsAt: string; timerStarted: boolean; extensionCount: number }) {
@@ -131,7 +133,7 @@ export default function AuctionDetailPage() {
     description: listing
       ? `Licitálj most! ${listing.title} – jelenlegi ár: ${listing.auction?.current_price ? new Intl.NumberFormat('hu-HU').format(listing.auction.current_price) + ' Ft' : 'még nincs ajánlat'} | PiacPro Aukciók`
       : undefined,
-    image: listing?.images?.[0] ?? undefined,
+    image: listing?.images?.find((url) => !isLegacyZoneImage(url)) || DEFAULT_ARTWORK.auction,
     path: `/auction/${params.id}`,
     type: 'product',
   });
@@ -608,7 +610,7 @@ export default function AuctionDetailPage() {
   }
 
   const { auction } = listing;
-  const images = listing.images?.length ? listing.images : [];
+  const images = listing.images?.filter((url) => !isLegacyZoneImage(url)) ?? [];
   const isOwner = !!user && user.id === listing.seller_id;
   const timerExpired = isAuctionTimerExpired(auction);
   // Üres auction.id = áthidaló megjelenítés (auctions nem olvasható):
@@ -732,9 +734,7 @@ export default function AuctionDetailPage() {
                 )}
               </>
             ) : (
-              <div className="w-full h-full flex items-center justify-center">
-                <Gavel className="w-20 h-20 text-[#211d1a]" />
-              </div>
+<PageArtwork variant="auction" label={listing.title} />
             )}
           </div>
           {images.length > 1 && (

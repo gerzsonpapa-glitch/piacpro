@@ -337,12 +337,12 @@ export const CITY_QUICK_PINS: CityQuickPin[] = [];
 export const CITY_MAP_IMAGE = WORLD_BACKGROUND_4K;
 
 export const ZONE_SCENE_IMAGES: Record<string, { src: string; webp: string; position: string }> = {
-  marketplace: { src: '/zones/marketplace.jpg?v=20261219v1', webp: '/zones/marketplace.webp?v=20261219v1', position: 'center 40%' },
-  auction: { src: '/zones/auction.jpg?v=20261219v1', webp: '/zones/auction.webp?v=20261219v1', position: 'center 45%' },
-  jobs: { src: '/zones/jobs.jpg?v=20261219v1', webp: '/zones/jobs.webp?v=20261219v1', position: 'center 35%' },
-  community: { src: '/zones/community.jpg?v=20261219v1', webp: '/zones/community.webp?v=20261219v1', position: 'center 42%' },
-  business: { src: '/zones/business.jpg?v=20261219v1', webp: '/zones/business.webp?v=20261219v1', position: 'center 38%' },
-  donations: { src: '/zones/donations.jpg?v=20261219v1', webp: '/zones/donations.webp?v=20261219v1', position: 'center 40%' },
-  producers: { src: '/zones/producers.jpg?v=20261219v1', webp: '/zones/producers.webp?v=20261219v1', position: 'center 45%' },
-  admin: { src: '/zones/admin.jpg?v=20261219v1', webp: '/zones/admin.webp?v=20261219v1', position: 'center 50%' },
+  marketplace: { src: '/placeholders/marketplace.svg?v=20261222v1', webp: '/placeholders/marketplace.svg?v=20261222v1', position: 'center 40%' },
+  auction: { src: '/placeholders/auction.svg?v=20261222v1', webp: '/placeholders/auction.svg?v=20261222v1', position: 'center 45%' },
+  jobs: { src: '/placeholders/jobs.svg?v=20261222v1', webp: '/placeholders/jobs.svg?v=20261222v1', position: 'center 35%' },
+  community: { src: '/placeholders/community.svg?v=20261222v1', webp: '/placeholders/community.svg?v=20261222v1', position: 'center 42%' },
+  business: { src: '/placeholders/business.svg?v=20261222v1', webp: '/placeholders/business.svg?v=20261222v1', position: 'center 38%' },
+  donations: { src: '/placeholders/donations.svg?v=20261222v1', webp: '/placeholders/donations.svg?v=20261222v1', position: 'center 40%' },
+  producers: { src: '/placeholders/producers.svg?v=20261222v1', webp: '/placeholders/producers.svg?v=20261222v1', position: 'center 45%' },
+  admin: { src: '/placeholders/admin.svg?v=20261222v1', webp: '/placeholders/admin.svg?v=20261222v1', position: 'center 50%' },
 };

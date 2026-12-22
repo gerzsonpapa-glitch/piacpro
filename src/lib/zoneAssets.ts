@@ -1,4 +1,5 @@
 import type { WorldZoneId } from './worldZones';
+import { DEFAULT_ARTWORK } from './defaultArtwork';
 
 export type ZoneAssetId = WorldZoneId | 'hub' | 'messages' | 'piac-ai';
 
@@ -26,113 +27,102 @@ export interface ZoneAsset {
 // Hosszú cache mellett a zónaképek verziózott URL-t kapnak: kép
 // cseréjekor ezt a verziót kell növelni (a cityMapBuildings /
 // homeBuildingLayouts / CityMapView literáljai is ugyanezt használják).
-export const ZONE_ASSET_VERSION = '20261219v1';
-const Z = (name: string) => `/zones/${name}?v=${ZONE_ASSET_VERSION}`;
+export const ZONE_ASSET_VERSION = '20261222v1';
+const Z = (id: ZoneAssetId) => `${DEFAULT_ARTWORK[id]}?v=${ZONE_ASSET_VERSION}`;
 
 /**
- * PiacPro zóna háttérképek — eredeti vizuális világ.
- * Stílus: modern magyar digitális város, barátságos karikatúra (app/fintech illusztráció).
- * TILOS: fantasy RPG, ork/troll/elf, más játék másolata.
- * Egyedi forrás: zones-source/{id}.png felülírja a master crop-ot.
+ * PiacPro oldal-alapképek — egységes elefántcsont/grafit/bordó SVG-k,
+ * oldalhoz illő ikonnal és magyar mintára utaló rombuszokkal.
+ * Régi kék/neon/fantasy zónakép nem kerülhet vissza a felületre.
  */
 export const ZONE_ASSETS: Record<ZoneAssetId, ZoneAsset> = {
   hub: {
     id: 'hub',
-    label: 'PiacPro város',
-    static: { jpg: Z('hub.jpg'), webp: Z('hub.webp') },
-    loop: { webp: Z('hub-loop.webp') },
+    label: 'PiacPro',
+    static: { jpg: Z('hub'), webp: Z('hub') },
     motion: 'static',
     objectPosition: 'center center',
-    ambientColor: '#F59E0B',
-    filter: 'contrast(1.03)',
+    ambientColor: '#7a1f2b',
   },
   marketplace: {
     id: 'marketplace',
-    label: 'Piac Tér',
-    static: { jpg: Z('marketplace.jpg'), webp: Z('marketplace.webp') },
-    loop: { webp: Z('marketplace-loop.webp') },
-    motion: 'loop-webp',
+    label: 'Hirdetések',
+    static: { jpg: Z('marketplace'), webp: Z('marketplace') },
+    motion: 'static',
     objectPosition: 'center 40%',
-    ambientColor: '#0e6b4f',
-    filter: 'saturate(1.15) brightness(1.05)',
+    ambientColor: '#7a1f2b',
   },
   auction: {
     id: 'auction',
-    label: 'Licit Csarnok',
-    static: { jpg: Z('auction.jpg'), webp: Z('auction.webp') },
-    loop: { webp: Z('auction-loop.webp') },
-    motion: 'loop-webp',
+    label: 'Aukciók',
+    static: { jpg: Z('auction'), webp: Z('auction') },
+    motion: 'static',
     objectPosition: 'center 45%',
-    ambientColor: '#8a6d3b',
-    filter: 'saturate(1.2) brightness(0.95)',
+    ambientColor: '#7a1f2b',
   },
   jobs: {
     id: 'jobs',
-    label: 'Munka Negyed',
-    static: { jpg: Z('jobs.jpg'), webp: Z('jobs.webp') },
-    motion: 'css-ambient',
+    label: 'Állások',
+    static: { jpg: Z('jobs'), webp: Z('jobs') },
+    motion: 'static',
     objectPosition: 'center 35%',
-    ambientColor: '#35a37c',
+    ambientColor: '#7a1f2b',
   },
   community: {
     id: 'community',
-    label: 'Közösségi Tér',
-    static: { jpg: Z('community.jpg'), webp: Z('community.webp') },
-    loop: { webp: Z('community-loop.webp') },
-    motion: 'loop-webp',
+    label: 'Közösség',
+    static: { jpg: Z('community'), webp: Z('community') },
+    motion: 'static',
     objectPosition: 'center 42%',
-    ambientColor: '#d4af37',
+    ambientColor: '#7a1f2b',
   },
   business: {
     id: 'business',
-    label: 'Boltok Utcája',
-    static: { jpg: Z('business.jpg'), webp: Z('business.webp') },
-    motion: 'css-ambient',
+    label: 'Helyi vállalkozások',
+    static: { jpg: Z('business'), webp: Z('business') },
+    motion: 'static',
     objectPosition: 'center 38%',
-    ambientColor: '#F97316',
+    ambientColor: '#7a1f2b',
   },
   donations: {
     id: 'donations',
-    label: 'Adomány Központ',
-    static: { jpg: Z('donations.jpg'), webp: Z('donations.webp') },
-    motion: 'css-ambient',
+    label: 'Segítség',
+    static: { jpg: Z('donations'), webp: Z('donations') },
+    motion: 'static',
     objectPosition: 'center 40%',
-    ambientColor: '#EAB308',
-    filter: 'saturate(1.1) brightness(1.08)',
+    ambientColor: '#7a1f2b',
   },
   producers: {
     id: 'producers',
-    label: 'Termelők Piaca',
-    static: { jpg: Z('producers.jpg'), webp: Z('producers.webp') },
-    motion: 'css-ambient',
+    label: 'Termelők',
+    static: { jpg: Z('producers'), webp: Z('producers') },
+    motion: 'static',
     objectPosition: 'center 45%',
-    ambientColor: '#4ADE80',
+    ambientColor: '#7a1f2b',
   },
   admin: {
     id: 'admin',
-    label: 'Vezérlőközpont',
-    static: { jpg: Z('admin.jpg'), webp: Z('admin.webp') },
-    motion: 'css-ambient',
+    label: 'Webadmin',
+    static: { jpg: Z('admin'), webp: Z('admin') },
+    motion: 'static',
     objectPosition: 'center 50%',
-    ambientColor: '#35a37c',
-    filter: 'saturate(1.05) brightness(0.9)',
+    ambientColor: '#7a1f2b',
   },
   messages: {
     id: 'messages',
-    label: 'Üzenet Torony',
-    static: { jpg: Z('messages.jpg'), webp: Z('messages.webp') },
-    motion: 'css-ambient',
+    label: 'Üzenetek',
+    static: { jpg: Z('messages'), webp: Z('messages') },
+    motion: 'static',
     objectPosition: 'center 40%',
-    ambientColor: '#35a37c',
+    ambientColor: '#7a1f2b',
   },
   'piac-ai': {
     id: 'piac-ai',
-    label: 'PiacAI Torony',
-    static: { jpg: Z('piac-ai.jpg'), webp: Z('piac-ai.webp') },
-    loop: { webp: Z('piac-ai-loop.webp') },
-    motion: 'loop-webp',
+    label: 'AI írássegítés',
+    static: { jpg: Z('piac-ai'), webp: Z('piac-ai') },
+    motion: 'static',
     objectPosition: 'center 42%',
-    ambientColor: '#A78BFA',
+    ambientColor: '#7a1f2b',
   },
 };
 

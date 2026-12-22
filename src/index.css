@@ -2725,7 +2725,7 @@ body.piac-acceptance-gate #piac-chat-mount {
   border-radius: 1.25rem;
   border: 1px solid rgba(6, 182, 212, 0.18);
   background:
-    url('/zones/marketplace.webp') center 55% / cover no-repeat,
+    url('/placeholders/marketplace.svg?v=20261222v1') center 55% / cover no-repeat,
     radial-gradient(ellipse 80% 60% at 50% 100%, rgba(0, 230, 118, 0.08), transparent 55%),
     linear-gradient(180deg, rgba(7, 17, 31, 0.55), rgba(4, 8, 16, 0.88));
   overflow: hidden;

@@ -20,6 +20,8 @@ import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
 import { initialUrlParams, useUrlFilterSync } from '../lib/urlFilters';
 import ContentMap, { MapAccessButton } from '../components/ContentMap';
 import { countPublicBusinesses } from '../lib/publicCounts';
+import PageArtwork from '../components/PageArtwork';
+import { isLegacyZoneImage } from '../lib/defaultArtwork';
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
@@ -67,7 +69,7 @@ function BusinessCard({ business, onClick }: { business: LocalBusiness; onClick:
     >
       {/* Cover */}
       <div className="relative h-36 rounded-t-3xl" style={{ background: 'linear-gradient(135deg,#f7f1e7,#e9dcc3)' }}>
-        {business.cover_url && !imgErr ? (
+        {business.cover_url && !isLegacyZoneImage(business.cover_url) && !imgErr ? (
           <img
             src={business.cover_url}
             alt={business.name}
@@ -75,9 +77,7 @@ function BusinessCard({ business, onClick }: { business: LocalBusiness; onClick:
             className="w-full h-full rounded-t-3xl object-cover group-hover:scale-105 transition-transform duration-500"
           />
         ) : (
-          <div className="w-full h-full flex items-center justify-center">
-            <TypeIcon className="w-10 h-10 text-[#7a1f2b]/50" />
-          </div>
+<PageArtwork variant="business" label={business.categories?.[0] || business.name} compact />
         )}
         {/* Overlay badges */}
         <div className="absolute top-3 left-3 flex max-w-[calc(100%-1.5rem)] flex-wrap gap-1.5">
@@ -99,7 +99,7 @@ function BusinessCard({ business, onClick }: { business: LocalBusiness; onClick:
         )}
         {/* Logo */}
         <div className="absolute -bottom-5 left-4">
-          {business.logo_url && !logoErr ? (
+          {business.logo_url && !isLegacyZoneImage(business.logo_url) && !logoErr ? (
             <img
               src={business.logo_url}
               alt={business.name}

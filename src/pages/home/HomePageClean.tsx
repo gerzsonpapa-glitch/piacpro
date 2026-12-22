@@ -22,6 +22,8 @@ import { COMMUNITY_TYPES, sortCommunityHome } from '../../lib/community';
 import { isPubliclyVisibleListing, publicListingOrFilter, isRecentlyClosedAuction } from '../../lib/closedVisibility';
 import { applyPublicJobCriteria, isPublicJobRow } from '../../lib/publicCounts';
 import { runResilient, CORE_LISTING_COLUMNS, CORE_PROFILE_COLUMNS, CORE_AUCTION_COLUMNS, CORE_JOB_COLUMNS, CORE_PRODUCER_COLUMNS, MINIMAL_LISTING_COLUMNS, MINIMAL_JOB_COLUMNS, MINIMAL_PRODUCER_COLUMNS } from '../../lib/resilientQuery';
+import PageArtwork from '../../components/PageArtwork';
+import { isLegacyZoneImage } from '../../lib/defaultArtwork';
 
 /*
   PiacPro nyitóoldal — a jóváhagyott referenciakép szerint:
@@ -511,12 +513,12 @@ export default function HomePageClean() {
           {auction ? (
             <button onClick={() => navigate(`/auction/${auction.id}`)} className="block w-full text-left"
               style={{ background: 'transparent', padding: 0, borderRadius: 16 }}>
-              {auction.images?.[0] && (
-                <span className="relative mb-4 block aspect-[16/10] overflow-hidden" style={{ borderRadius: 16, background: '#e8dcc4' }}>
-                  <img src={getOptimizedImageUrl(auction.images[0], 800)} srcSet={getImageSrcSet(auction.images[0], [480, 800])} sizes="(max-width:1024px) 100vw, 33vw" alt={auction.title} width={640} height={400} loading="lazy" decoding="async"
+              <span className="relative mb-4 block aspect-[16/10] overflow-hidden" style={{ borderRadius: 16, background: '#e8dcc4' }}>
+                {auction.images?.find((url) => !isLegacyZoneImage(url)) ? (
+                  <img src={getOptimizedImageUrl(auction.images.find((url) => !isLegacyZoneImage(url))!, 800)} srcSet={getImageSrcSet(auction.images.find((url) => !isLegacyZoneImage(url))!, [480, 800])} sizes="(max-width:1024px) 100vw, 33vw" alt={auction.title} width={640} height={400} loading="lazy" decoding="async"
                     className="absolute inset-0 h-full w-full object-cover" />
-                </span>
-              )}
+                ) : <PageArtwork variant="auction" label={auction.title} compact />}
+              </span>
               <span className="block text-lg font-bold [overflow-wrap:anywhere]" style={{ fontFamily: SERIF }}>{auction.title}</span>
               <span className="mt-1 block text-sm [overflow-wrap:anywhere]" style={{ color: '#6b5f52' }}>
                 {auction.location || 'Magyarország'}

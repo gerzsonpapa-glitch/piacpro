@@ -8,7 +8,7 @@ import { useAuth } from '../contexts/AuthContext';
 import type { Listing } from '../lib/types';
 import { auctionFromListing, formatPrice, normalizeListingAuction } from '../lib/utils';
 import {
-  Gavel, Clock, TrendingUp, Plus, MapPin, Timer, Flame,
+  Clock, TrendingUp, Plus, MapPin, Timer, Flame,
   SlidersHorizontal, ChevronDown, Users, Zap, Truck
 } from 'lucide-react';
 import { useSEO, SEO_PAGES } from '../lib/seo';
@@ -21,6 +21,8 @@ import { appendUniqueById, boundingBox, hasMorePages, ilikeOrFilter, pageRange, 
 import { DELIVERY_OPTIONS, deliverySummary, isPersonalOnly } from '../lib/deliveryOptions';
 import { SETTLEMENTS, distanceKm, findSettlement } from '../lib/settlements';
 import { initialUrlParams, useUrlFilterSync } from '../lib/urlFilters';
+import PageArtwork from '../components/PageArtwork';
+import { isLegacyZoneImage } from '../lib/defaultArtwork';
 
 // Szerveroldali lapozás: az auctions tábla az elsődleges (így a státusz,
 // lejárat, licitszám és licitár szerinti szűrés/rendezés natív oszlopokon
@@ -60,7 +62,7 @@ function AuctionCard({ listing, featured }: { listing: Listing; featured?: boole
     auction?.ends_at || new Date().toISOString(),
     auction?.timer_started ?? false
   );
-  const image = listing.images?.[0];
+  const image = listing.images?.find((url) => !isLegacyZoneImage(url));
   const isLastHour = !countdown.waiting && !countdown.done && countdown.total < 3600000;
   const isLastFiveMin = !countdown.waiting && !countdown.done && countdown.total < 300000;
   const bidCount = auction?.bid_count ?? 0;
@@ -81,9 +83,7 @@ function AuctionCard({ listing, featured }: { listing: Listing; featured?: boole
           {image ? (
             <img src={image} alt={listing.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
           ) : (
-            <div className="w-full h-full flex items-center justify-center" style={{ background: 'linear-gradient(135deg,#f7f1e7,#e9dcc3)' }}>
-              <Gavel className="w-16 h-16 text-[#7a1f2b]/60" />
-            </div>
+<PageArtwork variant="auction" label={listing.title} />
           )}
           <div className="absolute inset-0 bg-gradient-to-t from-[#211d1a]/70 via-[#211d1a]/15 to-transparent" />
           {isLastFiveMin && (
@@ -156,9 +156,7 @@ function AuctionCard({ listing, featured }: { listing: Listing; featured?: boole
         {image ? (
           <img src={image} alt={listing.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
         ) : (
-          <div className="w-full h-full bg-white/5 flex items-center justify-center">
-            <Gavel className="w-10 h-10 text-[#5c5145]" />
-          </div>
+<PageArtwork variant="auction" label={listing.title} compact />
         )}
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-[#f7f1e7]/35 to-transparent" />
         {isLastFiveMin && (

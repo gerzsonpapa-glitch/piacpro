@@ -18,6 +18,8 @@ import { runResilient, CORE_PRODUCER_COLUMNS, MINIMAL_PRODUCER_COLUMNS } from '.
 import { initialUrlParams, useUrlFilterSync } from '../lib/urlFilters';
 import { roundedPoint } from '../lib/coordinates';
 import { countPublicProducers } from '../lib/publicCounts';
+import PageArtwork from '../components/PageArtwork';
+import { isLegacyZoneImage } from '../lib/defaultArtwork';
 
 type GeoState = 'idle' | 'loading' | 'granted' | 'denied' | 'unsupported';
 
@@ -63,12 +65,10 @@ function ProducerCard({ producer, onChat, chatBusy }: { producer: Producer; onCh
     <div className="piac-list-card overflow-hidden group flex flex-col">
       {/* Cover */}
       <div className="relative h-36 rounded-t-2xl bg-gradient-to-br from-[#f7f1e7] to-[#e9dcc3]">
-        {producer.cover_url ? (
+        {producer.cover_url && !isLegacyZoneImage(producer.cover_url) ? (
           <img src={producer.cover_url} alt="" onError={(e)=>{e.currentTarget.style.display='none';}} className="w-full h-full rounded-t-2xl object-cover" />
         ) : (
-          <div className="w-full h-full flex items-center justify-center">
-            <Leaf className="w-12 h-12 text-[#7a1f2b]/50" />
-          </div>
+          <PageArtwork variant="producers" label={producer.categories?.[0] || producer.name} compact />
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-[#211d1a]/25 to-transparent" />
         {/* Badges */}
