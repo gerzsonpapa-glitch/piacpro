@@ -186,6 +186,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     { label: 'Állások', path: '/jobs', Icon: Briefcase, match: path === '/jobs' || path.startsWith('/jobs/') },
     { label: 'Helyi vállalkozások', path: '/helyi-vallalkozasok', Icon: Store, match: path === '/helyi-vallalkozasok' || path.startsWith('/helyi-vallalkozasok/') },
     { label: 'Termelők', path: '/producers', Icon: Leaf, match: path === '/producers' || path.startsWith('/producers/') || path.startsWith('/producer/') },
+    { label: 'Aukciók', path: '/auctions', Icon: Gavel, match: path === '/auctions' || path.startsWith('/auctions/') },
+    { label: 'Ötletfal', path: '/otletfal', Icon: MessageCircle, match: path === '/otletfal' },
   ];
 
   // Mobil hamburger: csak fiók- és segítségfunkciók. A fő területek már
@@ -406,20 +408,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 {item.label}
               </button>
             ))}
-            <span className="ml-auto inline-flex shrink-0 items-center gap-1 whitespace-nowrap">
-              {[
-                { label: 'Aukciók', path: '/auctions', Icon: Gavel, match: path === '/auctions' || path.startsWith('/auctions/') },
-                { label: 'Ötletfal', path: '/otletfal', Icon: MessageCircle, match: path === '/otletfal' },
-              ].map((item) => (
-                <button key={item.path} type="button" onClick={() => navigate(item.path)} aria-current={item.match ? 'page' : undefined}
-                  className="inline-flex min-h-[44px] shrink-0 items-center gap-1 whitespace-nowrap rounded-[14px] px-2.5 py-1.5 text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] sm:gap-2 sm:text-[15px] lg:text-sm"
-                  style={{ color: item.match ? '#ffffff' : '#211d1a', fontWeight: item.match ? 700 : 500, background: item.match ? '#7a1f2b' : 'transparent', border: 'none' }}>
-                  <item.Icon aria-hidden="true" className="h-4 w-4 lg:h-[18px] lg:w-[18px]" style={{ color: item.match ? '#ffffff' : '#7a1f2b' }} />
-                  {item.label}
-                </button>
-              ))}
-              <span className="hidden items-center gap-3 text-sm xl:inline-flex" style={{ color: '#6b5f52' }}>Magyar piac. Minőség. Közösség.</span>
-            </span>
+            <span className="ml-auto hidden shrink-0 items-center gap-3 whitespace-nowrap text-sm xl:inline-flex" style={{ color: '#6b5f52' }}>Magyar piac. Minőség. Közösség.</span>
           </nav>
           </div>
         )}
