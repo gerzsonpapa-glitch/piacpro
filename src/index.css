@@ -3741,8 +3741,8 @@ h1,h2{font-family:Georgia,'Times New Roman',serif}
 .world-live-strip{background:rgba(247,241,231,.96)!important;border-bottom:1px solid #e3d5bd!important}
 .world-live-dot{background:#7a1f2b!important;box-shadow:0 0 8px rgba(122,31,43,.45)!important}
 .world-mobile-dock{background:rgba(255,253,248,.97)!important;border-top:1px solid #e3d5bd!important;box-shadow:0 -10px 32px rgba(90,60,30,.12)!important;padding-bottom:env(safe-area-inset-bottom)}
-.world-dock-item{color:#6b5f52!important;border-radius:0!important}
-.world-dock-item-active{color:#7a1f2b!important}
+.world-dock-item{color:#6b5f52!important}
+.world-dock-item-active{background:#7a1f2b;color:#fff!important;border-radius:14px!important}
 .piac-listing-card{border-radius:18px!important;padding:0!important;text-align:left}
 .piac-listing-card img{border-radius:0!important}
 footer{margin-top:0!important}
@@ -4499,3 +4499,17 @@ select{
   button svg,a svg{stroke-width:2.25}
   select{font-size:16px}
 }
+
+/* Mobil maradék hibák 2026-12-22: alsó navigáció, fekete sarkok, képek.
+   Aktív dock-elem: bordó háttéren fehér ikon ÉS felirat (eddig a globális
+   bordó szövegszabály bordóra festette a feliratot, ezért eltűnt), lekerekített
+   belső pill, nem teljes szélességű tömb. */
+/* Fekete sarkok: régi sötét hero-árnyék/keret és sötét oldalhátterek ki,
+   minden oldal elefántcsont alapon, kártyák vágott lekerekítéssel. */
+html,body{background:#f7f1e7}
+.page-hero{border:1px solid #e3d5bd;box-shadow:0 14px 36px rgba(90,60,30,.10)}
+.page-hero::after{background:none}
+.world-zone-glass-header,.world-identity-card{overflow:hidden;background:#fffdf8}
+.zone-screen-backdrop--hero,.home-hero-backdrop,.world-home-main,.home-info-scroll,.home-footer-wrap{background:#f7f1e7}
+/* Kártyakép kitölti a keretet, nincs üres bézs sáv alatta. */
+.piac-listing-card img.piac-card-img-main{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}

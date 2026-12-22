@@ -112,7 +112,7 @@ export default function ListingCard({ listing, priority = false, distanceKm }: {
               sizes="(max-width: 640px) 100vw, (max-width: 1024px) 33vw, 25vw"
               onLoad={() => setImageLoaded(true)}
               onError={advanceImageStage}
-              className={`piac-card-img-main absolute inset-0 block h-full w-full object-cover transition-opacity duration-150 ${imageLoaded || imageStage >= 2 ? (status ? 'opacity-55 grayscale-[50%]' : 'opacity-100') : 'opacity-0'}`} />
+              className={`piac-card-img-main absolute inset-0 block h-full w-full object-cover transition-opacity duration-150 ${status ? 'opacity-55 grayscale-[50%]' : 'opacity-100'}`} />
           </>
         ) : (
           <div className="w-full h-full flex items-center justify-center">

@@ -76,6 +76,7 @@ export default function MapSearch({
   const [locating, setLocating] = useState(false);
   const [locateMessage, setLocateMessage] = useState('');
   const asideRef = useRef<HTMLElement>(null);
+  const clusterPanelRef = useRef<HTMLDivElement>(null);
 
 
   const requestedCenter = findSettlement(centerSettlement);
@@ -109,6 +110,29 @@ export default function MapSearch({
 
 
   const activeCluster = clusters.find((c) => c.key === selectedCluster) ?? null;
+
+  // Jelölőre kattintva a hirdetéslista az oldalsáv alján nyílik meg, a
+  // településlista alatt — görgetés nélkül nem látszik, úgy tűnik, nem történt
+  // semmi. Kiválasztáskor odagörgetünk: PC-n az oldalsávon belül, mobilon az
+  // oldalon. Csak felhasználói kattintásra fut (selectedCluster változás),
+  // betöltéskor nincs kiválasztás, tehát nem rántja el az oldalt.
+  function scrollToClusterPanel() {
+    const panel = clusterPanelRef.current;
+    const aside = asideRef.current;
+    if (!panel || !aside) return;
+    const asideScrollable = aside.scrollHeight > aside.clientHeight + 4
+      && getComputedStyle(aside).overflowY === 'auto';
+    if (asideScrollable) {
+      const top = aside.scrollTop
+        + (panel.getBoundingClientRect().top - aside.getBoundingClientRect().top) - 12;
+      aside.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+    } else {
+      panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+  useEffect(() => {
+    if (selectedCluster) scrollToClusterPanel();
+  }, [selectedCluster]);
 
 
   const settlementMatches = useMemo(() => {
@@ -242,8 +266,13 @@ export default function MapSearch({
             selectedId={selectedCluster}
             onSelect={(pt) => setSelectedCluster(pt ? pt.id : null)}
             onOpen={(pt) => {
-              setSelectedCluster(pt.id);
-              if (narrow) asideRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              // A kiválasztás-változásra futó görgetés viszi a hirdetéslistát
+              // a szem elé PC-n és mobilon is (eddig PC-n nem történt semmi).
+              if (pt.id === selectedCluster) {
+                scrollToClusterPanel();
+              } else {
+                setSelectedCluster(pt.id);
+              }
             }}
           />
 
@@ -371,7 +400,7 @@ export default function MapSearch({
           )}
 
           {activeCluster && (
-            <div className="mt-5 rounded-3xl p-4" style={{ background: IVORY, color: INK, border: `1px solid ${GOLD}` }}>
+            <div ref={clusterPanelRef} className="mt-5 scroll-mt-24 rounded-3xl p-4" style={{ background: IVORY, color: INK, border: `1px solid ${GOLD}` }}>
               <div className="flex items-start gap-2">
                 <h3 className="min-w-0 flex-1 text-lg font-bold [overflow-wrap:anywhere]" style={{ fontFamily: SERIF }}>
                   {activeCluster.name} — {activeCluster.listings.length} hirdetés

@@ -847,7 +847,7 @@ export default function SearchPage() {
           aria-controls="search-advanced-filters"
           aria-label={showFilters ? 'Szűrők bezárása' : 'Szűrők megnyitása'}
           onClick={() => setShowFilters(!showFilters)}
-          className={`min-h-[44px] shrink-0 px-3.5 py-3 rounded-xl font-semibold transition-all flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] ${showFilters ? 'bg-[#7a1f2b] text-white' : hasActiveFilters ? 'piac-pill-active text-white' : 'piac-pill text-[#6b5f52] hover:text-[#211d1a]'}`}
+          className={`h-12 min-h-[44px] shrink-0 self-start px-3.5 py-3 rounded-xl font-semibold transition-all flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] ${showFilters ? 'bg-[#7a1f2b] text-white' : hasActiveFilters ? 'piac-pill-active text-white' : 'piac-pill text-[#6b5f52] hover:text-[#211d1a]'}`}
         >
           <SlidersHorizontal className="w-5 h-5" aria-hidden="true" />
           <span>{showFilters ? 'Szűrők zárása' : 'Szűrők'}</span>
@@ -859,7 +859,7 @@ export default function SearchPage() {
       </div>
 
       {/* Community type filter */}
-      <div className="flex flex-nowrap gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Hirdetéstípus">
+      <div className="flex flex-nowrap gap-2 overflow-x-auto pb-1 pr-10 [mask-image:linear-gradient(to_right,black_92%,transparent)] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Hirdetéstípus">
         {TYPE_FILTERS.map(({ value, label }) => (
           <button
             key={value || 'all'}

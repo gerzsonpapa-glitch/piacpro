@@ -1037,7 +1037,7 @@ export default function ProfilePage() {
       {isOwnProfile && <OnboardingChecklist />}
 
       {/* ── PROFILE HEADER ─────────────────────────────────────────── */}
-      <div className="world-identity-card piac-card scroll-mt-[calc(var(--piac-sticky-header-h,120px)+16px)] rounded-3xl overflow-hidden">
+      <div className="world-identity-card piac-card !p-0 scroll-mt-[calc(var(--piac-sticky-header-h,120px)+16px)] rounded-3xl overflow-hidden">
         {/* Borító: elefántcsont alap, bordó kiemelés, vékony magyar minta */}
         <div className="relative h-32 sm:h-36" style={{ background: 'linear-gradient(135deg,#f3e7cf 0%,#f7f1e7 55%,rgba(122,31,43,.16) 100%)' }}>
           <div

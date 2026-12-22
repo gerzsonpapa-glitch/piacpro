@@ -28,6 +28,16 @@ function project(lat: number, lng: number, z: number) {
   const y = (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * scale;
   return { x, y };
 }
+/**
+ * Olyan zoom, amelynél a teljes keresési kör (átmérő) belefér a térképbe.
+ * A régi fix tábla (25 km -> 11-es zoom) mellett a kör alja/teteje kilógott,
+ * és a körön belüli jelölő (pl. Kesztölc Esztergom felől) eltűnt a kép alján.
+ */
+function fitZoomForRadius(lat: number, radiusKm: number, size: { w: number; h: number }) {
+  const usable = Math.max(160, Math.min(size.w, size.h) - 48);
+  const z = Math.log2((156543.03392 * Math.cos((lat * Math.PI) / 180) * usable) / (2000 * radiusKm));
+  return Math.min(MAX_Z, Math.max(MIN_Z, Math.floor(z)));
+}
 function unproject(x: number, y: number, z: number) {
   const scale = TILE * 2 ** z;
   const lng = (x / scale) * 360 - 180;
@@ -67,6 +77,10 @@ export default function RealMap({
   const drag = useRef<{ x: number; y: number; lat: number; lng: number; moved: boolean } | null>(null);
   // Húzás után a kattintás ne válasszon jelölőt (a click a pointerup után érkezik).
   const dragMovedRef = useRef(false);
+  // Amíg a felhasználó nem nyúlt a térképhez, a nézet a körzethez illeszkedik
+  // (méretváltozáskor is); kézi nagyítás/húzás után nem rántjuk vissza.
+  const interactedRef = useRef(false);
+  const lastWheelZoomRef = useRef(0);
 
   useEffect(() => {
     const el = boxRef.current;
@@ -76,14 +90,34 @@ export default function RealMap({
     return () => ro.disconnect();
   }, []);
 
-  // Középpont/sugár változáskor illeszkedjünk a körzetre.
+  // Középpont/sugár változáskor újra illeszkedünk a körzetre.
+  useEffect(() => { interactedRef.current = false; }, [center?.lat, center?.lng, radiusKm]);
   useEffect(() => {
-    if (center) {
+    if (center && !interactedRef.current) {
       setView(center);
-      if (radiusKm) setZoom(radiusKm <= 10 ? 12 : radiusKm <= 25 ? 11 : radiusKm <= 50 ? 10 : 9);
+      if (radiusKm) setZoom(fitZoomForRadius(center.lat, radiusKm, size));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [center?.lat, center?.lng, radiusKm]);
+  }, [center?.lat, center?.lng, radiusKm, size.w, size.h]);
+
+  // Ctrl+görgő / csippentés: egy mozdulat sok wheel-eseményt küld, eseményenként
+  // zoomolva a térkép több szintet ugrott és a jelölők eltűntek. 300 ms-onként
+  // legfeljebb egy szint, nem-passzív figyelővel, hogy az oldal se zoomoljon.
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      const now = Date.now();
+      if (now - lastWheelZoomRef.current < 300) return;
+      lastWheelZoomRef.current = now;
+      interactedRef.current = true;
+      setZoom((z) => Math.min(MAX_Z, Math.max(MIN_Z, z + (e.deltaY < 0 ? 1 : -1))));
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, []);
 
   const centerPx = project(view.lat, view.lng, zoom);
   const origin = { x: centerPx.x - size.w / 2, y: centerPx.y - size.h / 2 };
@@ -115,7 +149,44 @@ export default function RealMap({
     return { left: p.x - origin.x, top: p.y - origin.y };
   };
 
-  const zoomBy = (d: number) => setZoom((z) => Math.min(MAX_Z, Math.max(MIN_Z, z + d)));
+  const zoomBy = (d: number) => {
+    interactedRef.current = true;
+    setZoom((z) => Math.min(MAX_Z, Math.max(MIN_Z, z + d)));
+  };
+
+  // Vissza a körzethez: középpont ÉS a körzethez illő zoom (eddig csak a
+  // középpont állt vissza, a túl közeli zoom miatt a jelölők kint maradtak).
+  const resetView = () => {
+    if (!center) return;
+    interactedRef.current = false;
+    setView(center);
+    if (radiusKm) setZoom(fitZoomForRadius(center.lat, radiusKm, size));
+  };
+
+  // Minden jelölő látszódjon: a jelölők befoglaló téglalapjához illesztünk.
+  const showAllPoints = () => {
+    if (!points.length) { resetView(); return; }
+    const lats = points.map((p) => p.lat);
+    const lngs = points.map((p) => p.lng);
+    const midLat = (Math.min(...lats) + Math.max(...lats)) / 2;
+    const midLng = (Math.min(...lngs) + Math.max(...lngs)) / 2;
+    const dxKm = (Math.max(...lngs) - Math.min(...lngs)) * 111.32 * Math.cos((midLat * Math.PI) / 180);
+    const dyKm = (Math.max(...lats) - Math.min(...lats)) * 110.57;
+    const needMpp = Math.max(
+      (dxKm * 1000) / Math.max(160, size.w - 96),
+      (dyKm * 1000) / Math.max(160, size.h - 140),
+      1,
+    );
+    const z = Math.floor(Math.log2((156543.03392 * Math.cos((midLat * Math.PI) / 180)) / needMpp));
+    interactedRef.current = true;
+    setView({ lat: midLat, lng: midLng });
+    setZoom(Math.min(MAX_Z, Math.max(MIN_Z, z)));
+  };
+
+  const offscreenCount = points.filter((p) => {
+    const s = toScreen(p.lat, p.lng);
+    return s.left < 0 || s.top < 0 || s.left > size.w || s.top > size.h;
+  }).length;
 
   const radiusPx = center && radiusKm
     ? (radiusKm * 1000) / (156543.03392 * Math.cos((center.lat * Math.PI) / 180) / 2 ** zoom)
@@ -138,13 +209,12 @@ export default function RealMap({
         if (!drag.current) return;
         const dx = e.clientX - drag.current.x;
         const dy = e.clientY - drag.current.y;
-        if (Math.abs(dx) + Math.abs(dy) > 4) drag.current.moved = true;
+        if (Math.abs(dx) + Math.abs(dy) > 4) { drag.current.moved = true; interactedRef.current = true; }
         const start = project(drag.current.lat, drag.current.lng, zoom);
         setView(unproject(start.x - dx, start.y - dy, zoom));
       }}
       onPointerUp={() => { dragMovedRef.current = Boolean(drag.current?.moved); drag.current = null; }}
       onPointerCancel={() => { drag.current = null; }}
-      onWheel={(e) => { if (e.ctrlKey || e.metaKey) { e.preventDefault(); zoomBy(e.deltaY < 0 ? 1 : -1); } }}
     >
       {tiles.map((t) => (
         <img
@@ -161,7 +231,8 @@ export default function RealMap({
 
       {centerScreen && radiusPx > 0 && (
         <div
-          className="absolute z-[6] rounded-full border-2 border-dashed border-[#7a1f2b]/55 bg-[#7a1f2b]/[0.07] pointer-events-none"
+          aria-hidden="true"
+          className="absolute z-[6] rounded-full border-2 border-dashed border-[#7a1f2b]/55 bg-[#7a1f2b]/[0.05] pointer-events-none"
           style={{
             left: centerScreen.left - radiusPx,
             top: centerScreen.top - radiusPx,
@@ -204,6 +275,16 @@ export default function RealMap({
         );
       })}
 
+      {offscreenCount > 0 && (
+        <button
+          type="button"
+          onClick={showAllPoints}
+          className="absolute left-3 top-3 z-30 inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[#e3d5bd] bg-[#fffdf8]/95 px-4 py-2 text-[13px] font-bold text-[#5f1620] shadow-[0_12px_30px_rgba(90,60,30,0.22)] backdrop-blur transition hover:bg-[#7a1f2b] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]"
+        >
+          {offscreenCount} jelölő a térképen kívül · Mutasd mindet
+        </button>
+      )}
+
       <div className="absolute right-3 top-3 z-30 flex flex-col overflow-hidden rounded-2xl border border-[#e3d5bd] bg-[#fffdf8]/95 shadow-[0_12px_30px_rgba(90,60,30,0.22)] backdrop-blur">
         <button type="button" aria-label="Nagyítás" onClick={() => zoomBy(1)} className="flex h-11 w-11 items-center justify-center text-[#26221f] transition hover:bg-[#7a1f2b]/10 hover:text-[#7a1f2b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#7a1f2b]"><Plus className="w-5 h-5" /></button>
         <span aria-hidden="true" className="mx-2.5 h-px bg-[#e3d5bd]" />
@@ -211,13 +292,13 @@ export default function RealMap({
         {center && (
           <>
             <span aria-hidden="true" className="mx-2.5 h-px bg-[#e3d5bd]" />
-            <button type="button" aria-label="Vissza a helyzetemhez" onClick={() => setView(center)} className="flex h-11 w-11 items-center justify-center text-[#7a1f2b] transition hover:bg-[#7a1f2b]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#7a1f2b]"><LocateFixed className="w-5 h-5" /></button>
+            <button type="button" aria-label="Körzet mutatása" title="Körzet mutatása" onClick={resetView} className="flex h-11 w-11 items-center justify-center text-[#7a1f2b] transition hover:bg-[#7a1f2b]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#7a1f2b]"><LocateFixed className="w-5 h-5" /></button>
           </>
         )}
       </div>
 
       {selected && (
-        <div className="absolute left-3 bottom-14 z-30 max-w-[calc(100%-1.5rem)] sm:max-w-sm rounded-3xl bg-[#fffdf8]/97 shadow-[0_20px_45px_rgba(90,60,30,0.28)] border border-[#e3d5bd] p-4 backdrop-blur">
+        <div className="absolute left-3 right-3 bottom-14 z-40 max-h-[calc(100%-8rem)] overflow-y-auto overscroll-contain sm:right-auto sm:w-80 rounded-3xl bg-[#fffdf8]/97 shadow-[0_20px_45px_rgba(90,60,30,0.28)] border border-[#e3d5bd] p-4 backdrop-blur">
           <button type="button" aria-label="Bezárás" onClick={() => setSelected(null)} className="absolute right-1 top-1 flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-[#6b5f52] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]"><X className="w-4 h-4" /></button>
           <p className="font-bold text-[#26221f] pr-11 [overflow-wrap:anywhere]">{selected.title}</p>
           {selected.subtitle && <p className="text-sm text-[#6b5f52] mt-0.5 [overflow-wrap:anywhere]">{selected.subtitle}</p>}

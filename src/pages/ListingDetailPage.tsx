@@ -223,6 +223,11 @@ export default function ListingDetailPage() {
   const [attendance, setAttendance] = useState<{ count: number; attending: boolean } | null>(null);
   const [attendanceError, setAttendanceError] = useState(false);
   const [brokenImages, setBrokenImages] = useState<Set<string>>(new Set());
+  const imageFallback = (e: { currentTarget: HTMLImageElement }, src: string) => {
+    const img = e.currentTarget;
+    if (img.dataset.fallback !== '1' && img.src !== src) { img.dataset.fallback = '1'; img.removeAttribute('srcset'); img.src = src; return; }
+    markImageBroken(src);
+  };
   const markImageBroken = (src: string) => setBrokenImages((prev) => {
     if (prev.has(src)) return prev;
     const next = new Set(prev); next.add(src); return next;
@@ -766,7 +771,7 @@ export default function ListingDetailPage() {
                 </div>
               ) : (
                 <img key={src} src={getOptimizedImageUrl(src,1920)} srcSet={getImageSrcSet(src,[960,1440,1920])} sizes="(max-width: 896px) 95vw, 896px" alt={listing?.title}
-                  onError={() => markImageBroken(src)}
+                  onError={(e) => imageFallback(e, src)}
                   className={`object-contain transition-opacity duration-300 ${i === lightboxIndex ? 'opacity-100 relative block w-full h-auto max-h-[calc(94dvh-8.5rem)]' : 'opacity-0 absolute inset-0 h-full w-full pointer-events-none'}`} style={i === lightboxIndex ? { transform: `scale(${zoom})` } : undefined} />
               ))}
               {images.length > 1 && (
@@ -833,7 +838,7 @@ export default function ListingDetailPage() {
                 ) : (
                   <img key={src} src={getOptimizedImageUrl(src,1440)} srcSet={getImageSrcSet(src,[720,1080,1440])} sizes="(max-width:1024px) 100vw, 60vw" alt={listing.title}
                     className={`absolute inset-0 w-full h-full object-cover cursor-zoom-in transition-opacity duration-300 ${i === currentImage ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}
-                    onError={() => markImageBroken(src)}
+                    onError={(e) => imageFallback(e, src)}
                     onClick={() => openLightbox(currentImage)} />
                 ))}
                 <button type="button" aria-label="Kép nagyítása"
@@ -883,7 +888,7 @@ export default function ListingDetailPage() {
                   className={`flex-shrink-0 w-16 h-16 rounded-xl overflow-hidden transition-all hover:opacity-90 ${i === currentImage ? 'ring-2 ring-[#7a1f2b] ring-offset-2 ring-offset-[#f7f1e7]' : 'ring-1 ring-[#d8c9ae]'}`}>
                   {brokenImages.has(url)
                     ? <span className="flex h-full w-full items-center justify-center bg-[#f7f1e7]"><PiacLogo variant="icon" alt="" className="h-8 w-8 rounded-lg object-cover" /></span>
-                    : <img src={getOptimizedImageUrl(url,240)} srcSet={getImageSrcSet(url,[160,240])} sizes="64px" alt="" className="w-full h-full object-cover" onError={() => markImageBroken(url)} />}
+                    : <img src={getOptimizedImageUrl(url,240)} srcSet={getImageSrcSet(url,[160,240])} sizes="64px" alt="" className="w-full h-full object-cover" onError={(e) => imageFallback(e, url)} />}
                 </button>
               ))}
               <button type="button" aria-label="Kép nagyítása"

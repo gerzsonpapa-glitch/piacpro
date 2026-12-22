@@ -470,7 +470,7 @@ export default function ProducersPage() {
       </div>
 
       {/* Category filters */}
-      <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
+      <div className="flex gap-2 overflow-x-auto pb-1 pr-10 [mask-image:linear-gradient(to_right,black_92%,transparent)] scrollbar-hide">
         <button
           type="button" aria-pressed={activeCategory === null}
           onClick={() => setActiveCategory(null)}
@@ -616,7 +616,7 @@ export default function ProducersPage() {
                   </div>
                 ) : hasCoords === 0 ? (
                   <div className="py-10 text-center space-y-3">
-                    <MapPin className="w-8 h-8 text-[#211d1a] mx-auto" />
+                    <MapPin className="w-12 h-12 text-[#7a1f2b] mx-auto" aria-hidden="true" />
                     <p className="text-sm text-[#6b5f52]">Még egyetlen termelőnek sincs rögzített koordinátája. A teljes listában így is megtalálod őket.</p>
                     <div className="flex flex-wrap justify-center gap-2">
                       <button type="button" onClick={() => setViewMode('grid')} className="min-h-[44px] rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Összes termelő</button>

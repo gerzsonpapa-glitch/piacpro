@@ -380,10 +380,10 @@ export default function LocalBusinessesPage() {
       <div className="space-y-3">
         <div className="flex gap-2">
           <ListSearchField value={search} onChange={setSearch} className="flex-1"
-            placeholder="Keresés vállalkozásra…" ariaLabel="Keresés a vállalkozások között" />
+            placeholder="Keresés…" ariaLabel="Keresés a vállalkozások között" />
           <button
             type="button" aria-expanded={showFilters} onClick={() => setShowFilters(!showFilters)}
-            className={`min-h-[44px] px-4 py-3 rounded-2xl text-sm font-medium flex items-center gap-2 transition-all ${showFilters || availableOnly || verifiedOnly ? 'piac-pill-active text-white' : 'piac-pill text-[#6b5f52] hover:text-[#211d1a]'}`}
+            className={`h-12 min-h-[44px] shrink-0 self-start px-4 py-3 rounded-2xl text-sm font-medium flex items-center gap-2 transition-all ${showFilters || availableOnly || verifiedOnly ? 'piac-pill-active text-white' : 'piac-pill text-[#6b5f52] hover:text-[#211d1a]'}`}
           >
             <SlidersHorizontal className="h-5 w-5 shrink-0" aria-hidden="true" />
             <span>Szűrők</span>
@@ -395,7 +395,7 @@ export default function LocalBusinessesPage() {
         </div>
 
         {/* Type filter pills */}
-        <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
+        <div className="flex gap-2 overflow-x-auto pb-1 pr-10 [mask-image:linear-gradient(to_right,black_92%,transparent)] no-scrollbar">
           <button
             type="button" aria-pressed={typeFilter === 'all'}
             onClick={() => setTypeFilter('all')}
