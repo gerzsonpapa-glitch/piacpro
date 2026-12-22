@@ -20,6 +20,7 @@ import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
 import { initialUrlParams, useUrlFilterSync } from '../lib/urlFilters';
 import RealMap from '../components/RealMap';
 import { findSettlement } from '../lib/settlements';
+import { countPublicBusinesses } from '../lib/publicCounts';
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
@@ -124,6 +125,9 @@ function BusinessCard({ business, onClick }: { business: LocalBusiness; onClick:
             {business.tagline && (
               <p className="text-xs text-[#6b5f52] mt-0.5 break-words [overflow-wrap:anywhere]">{business.tagline}</p>
             )}
+            {business.description?.trim() && business.description.trim() !== business.tagline?.trim() && (
+              <p className="line-clamp-2 whitespace-pre-line text-xs leading-relaxed text-[#6b5f52] mt-1 break-words [overflow-wrap:anywhere]">{business.description.trim()}</p>
+            )}
           </div>
           <span className={`inline-flex max-w-full flex-wrap items-center gap-1 break-words px-2 py-0.5 rounded-lg border text-[10px] font-semibold ${typeColor}`}>
             <TypeIcon className="w-3 h-3" />
@@ -183,6 +187,7 @@ export default function LocalBusinessesPage() {
   const [fetchedCount, setFetchedCount] = useState(0);
   const [typeCounts, setTypeCounts] = useState<Partial<Record<BusinessType, number>>>({});
   const [allCount, setAllCount] = useState<number | null>(null);
+  const [allCountError, setAllCountError] = useState(false);
   const requestSeq = useRef(0);
   const [initialParams] = useState(initialUrlParams);
   const [search, setSearch] = useState(() => initialParams.get('q') || '');
@@ -268,10 +273,11 @@ export default function LocalBusinessesPage() {
       // Minimal szinten nincs szerveroldali szűrő: kliensen zárjuk ki az
       // inaktív/szűrőnek nem megfelelő sort, amennyire az oszlopok engedik.
       rows = rows.filter((b) =>
-        b.is_active !== false
+        b.is_active !== false && b.is_approved !== false
         && (typeFilter === 'all' || b.business_type === typeFilter)
         && (!term || `${b.name ?? ''} ${b.location ?? ''}`.toLowerCase().includes(term.toLowerCase())));
     }
+    rows = rows.filter((b) => b.is_active !== false && b.is_approved !== false);
     setLoadError(false);
     // Minimal fokozaton a count a szűretlen táblára vonatkozik, ezért nem
     // mutatjuk összesenként; lapozni a nyers oldalméret alapján lehet.
@@ -304,9 +310,9 @@ export default function LocalBusinessesPage() {
     setTypeCounts(counts);
     // Hibás részszámlálóból nem gyártunk hamis összesen értéket.
     // Összesen nem típusösszeg (ismeretlen típus kimaradna): egy kanonikus count.
-    const { count: total, error: totalError } = await supabase.from('local_businesses')
-      .select('id', { count: 'exact', head: true }).eq('is_active', true).eq('is_approved', true);
-    setAllCount(totalError ? null : total ?? 0);
+    const total = await countPublicBusinesses();
+    setAllCount(total);
+    setAllCountError(total === null);
   }
 
   async function fetchMyBusiness() {
@@ -343,7 +349,7 @@ export default function LocalBusinessesPage() {
         zoneId="business"
         title="Helyi vállalkozások"
         subtitle="Helyi szolgáltatók, kézművesek és vállalkozások"
-        meta={[{ label: 'vállalkozás', value: allCount ?? '…' }]}
+        meta={[{ label: 'vállalkozás', value: allCount ?? (allCountError ? 'nem elérhető' : '…') }]}
         showLiveCount={false}
         actions={
           myBusiness ? (

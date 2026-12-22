@@ -154,7 +154,7 @@ export const CORE_PRODUCER_COLUMNS =
 // local_businesses: a létrehozó migrációban nincs settlement oszlop, ezért
 // core/minimal szinten szándékosan nem kérjük; kontaktoszlop sincs benne.
 export const CORE_BUSINESS_COLUMNS =
-  'id,owner_id,name,slug,tagline,business_type,logo_url,cover_url,location,categories,is_active,is_verified,is_local_favorite,is_available_today,avg_rating,review_count,created_at';
+  'id,owner_id,name,slug,tagline,description,business_type,logo_url,cover_url,location,categories,is_active,is_verified,is_local_favorite,is_available_today,avg_rating,review_count,created_at';
 
 /** Valóban minimális, join nélküli oszloplisták az utolsó fokozathoz. */
 // Kép és dátum a minimális fokozaton is kötelező: nélkülük a kártya

@@ -16,6 +16,7 @@ import { producerColumns } from '../lib/publicColumns';
 import { runResilient, CORE_PRODUCER_COLUMNS, MINIMAL_PRODUCER_COLUMNS } from '../lib/resilientQuery';
 import { initialUrlParams, useUrlFilterSync } from '../lib/urlFilters';
 import { roundedPoint } from '../lib/coordinates';
+import { countPublicProducers } from '../lib/publicCounts';
 
 type GeoState = 'idle' | 'loading' | 'granted' | 'denied' | 'unsupported';
 
@@ -107,6 +108,9 @@ function ProducerCard({ producer, onChat, chatBusy }: { producer: Producer; onCh
           </div>
         </div>
         {producer.avg_rating != null && producer.avg_rating > 0 && <StarRow rating={producer.avg_rating} count={producer.review_count} />}
+        {producer.bio?.trim() && (
+          <p className="line-clamp-2 whitespace-pre-line text-xs leading-relaxed text-[#6b5f52] break-words [overflow-wrap:anywhere]">{producer.bio.trim()}</p>
+        )}
         {sampleProducts.length > 0 && (
           <p className="text-xs text-[#6b5f52] leading-snug break-words [overflow-wrap:anywhere]">{sampleProducts.join(', ')}{(producer.products?.length ?? 0) > 3 ? ' …' : ''}</p>
         )}
@@ -197,10 +201,10 @@ export default function ProducersPage() {
   }, [search, activeCategory, filterAvailable, filterVerified, user?.id]);
 
   useEffect(() => {
-    supabase.from('producers').select('id', { count: 'exact', head: true }).eq('is_active', true)
-      .then(({ count, error }) => {
-        if (error) { setAllCount(null); setAllCountError(true); }
-        else { setAllCount(count ?? 0); setAllCountError(false); }
+    countPublicProducers()
+      .then((count) => {
+        if (count === null) { setAllCount(null); setAllCountError(true); }
+        else { setAllCount(count); setAllCountError(false); }
       }, () => { setAllCount(null); setAllCountError(true); });
   }, []);
 
@@ -315,7 +319,7 @@ export default function ProducersPage() {
       setLoading(false); setLoadingMore(false);
       return;
     }
-    const rows = (data ?? []) as unknown as Producer[];
+    const rows = ((data ?? []) as unknown as Producer[]).filter((prod) => prod.is_active !== false);
     setLoadError(false);
     // Minimal fokozaton nincs exact count: tele oldal = lehet még további,
     // különben a lapozás az első 48-nál némán megállna.
@@ -369,7 +373,7 @@ export default function ProducersPage() {
     if (error || coordsError) { setNearbyError(true); setNearbyLoading(false); return; }
     setNearbyHasCoords(coordsCount ?? 0);
     const withDist = ((data ?? []) as unknown as Producer[])
-      .filter((prod) => prod.lat && prod.lng)
+      .filter((prod) => prod.is_active !== false && prod.lat && prod.lng)
       .map((prod) => ({ ...prod, distKm: haversineKm(userCoords.lat, userCoords.lng, prod.lat!, prod.lng!) }))
       .filter((prod) => prod.distKm <= radiusKm)
       .sort((a, b) => a.distKm - b.distKm);
