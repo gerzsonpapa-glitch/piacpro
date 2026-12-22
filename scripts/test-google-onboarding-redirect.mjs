@@ -1,0 +1,40 @@
+import fs from 'node:fs';
+const read = (p) => fs.readFileSync(p, 'utf8');
+let n = 0;
+const ok = (c, m) => { if (!c) throw new Error(m); n++; };
+
+const helper = read('src/lib/authRedirect.ts');
+const button = read('src/components/GoogleSignInButton.tsx');
+const onboarding = read('src/pages/OnboardingPage.tsx');
+const login = read('src/pages/LoginPage.tsx');
+const register = read('src/pages/RegisterPage.tsx');
+const userOnboarding = read('src/lib/userOnboarding.ts');
+
+// Gyökérok-regresszió: Google-belépés nem dobhat feltétel nélkül onboardingra.
+ok(!button.includes("navigate('/onboarding?auth=google'"), 'GIS út nem fix onboardingra megy');
+ok(button.includes('resolveDestination(data.user?.id)'), 'GIS után állapot alapján dől el a cél');
+ok(button.includes("supabase.rpc('get_registration_state')"), 'elfogadás ellenőrzése belépés után');
+ok(button.includes("supabase.rpc('get_my_profile')"), 'saját profil ellenőrzése belépés után');
+ok(button.includes('postLoginPath(state, profile, isOnboardingDoneForUser(userId)'), 'kész profil nem onboardingra megy');
+ok(button.includes('onboardingPath(nextPath)'), 'OAuth tartalék őrzi a next célt');
+ok(login.includes('nextPath={safeNext}'), 'login átadja a next célt Google-nak');
+ok(register.includes('nextPath={safeNext}'), 'register átadja a next célt Google-nak');
+
+// Csak alapadatok számítanak kötelezőnek; opcionális bio/kép/kapcsolat nem erőltet varázslót.
+ok(helper.includes("filled(profile?.username, 3)"), 'felhasználónév alapadat');
+ok(helper.includes("filled(profile?.full_name, 2)"), 'név alapadat');
+ok(helper.includes('filled(profile?.settlement)'), 'település alapadat');
+ok(!helper.includes('profile?.bio') && !helper.includes('profile?.avatar_url'), 'opcionális mezők nem blokkolnak');
+ok(helper.includes('if (hasEssentialProfile(profile)) return false;'), 'kész alapprofil soha nem onboarding');
+ok(helper.includes('return !onboardingDone;'), 'hiányos profil is csak egyszer onboarding');
+ok(helper.includes("return safeNextPath(nextPath) ?? '/profile';"), 'kész profil next vagy saját profil');
+ok(helper.includes("value.startsWith('//')"), 'open redirect védelem megmarad');
+
+// OAuth visszatérés és közvetlen onboarding URL is kilép kész profilnál.
+ok(onboarding.includes('!needsProfileOnboarding(profile, getOnboardingState().onboardingDone)'), 'onboarding kész profilnál továbbenged');
+ok(onboarding.includes("navigate(safeNext ?? '/profile', { replace: true })"), 'onboarding őrzi a next célt');
+ok(onboarding.includes('completeOnboarding();\n    setStep(\'intent\')'), 'profil mentése után onboarding késznek jelölve');
+ok(onboarding.includes("if (skip || !user) { completeOnboarding();"), 'profil kihagyása után sem jön újra');
+ok(userOnboarding.includes('isOnboardingDoneForUser'), 'fiókhoz kötött onboarding állapot olvasható');
+
+console.log(`test-google-onboarding-redirect: ${n} PASS`);

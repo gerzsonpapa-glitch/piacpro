@@ -6,7 +6,7 @@ const lib=read('src/lib/googleIdentity.ts');
 const vercel=read('vercel.json');
 const doc=read('docs/google-branding-gis.md');
 ok(btn.includes('signInWithIdToken'),'GIS ID token út');
-ok(btn.includes("navigate('/onboarding?auth=google'"),'onboarding megőrizve');
+ok(btn.includes('resolveDestination(data.user?.id)')&&btn.includes('postLoginPath'),'kész Google-profil nem onboardingra megy');
 ok(btn.includes('signInWithOAuth'),'OAuth tartalék megmarad');
 ok(lib.includes('VITE_GOOGLE_CLIENT_ID'),'nyilvános client id env');
 ok(lib.includes("crypto.subtle.digest('SHA-256'"),'nonce hash');

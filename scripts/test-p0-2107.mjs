@@ -27,7 +27,7 @@ const checks = [
     'kapu időtúllépésnél is zárva marad, ellenőrzés alatt nem használható az oldal'],
   [!onboarding.includes('isGoogleUser') && onboarding.includes('if (!accepted) setStep'),
     'onboarding minden providernél elfogadó lépést mutat hiányzó elfogadásnál'],
-  [onboarding.includes('row?.privacy_acknowledged_at')
+  [onboarding.includes('hasRegistrationAcceptance(row)')
     && !onboarding.includes('e-mailes belépéssel is használhatod'),
     'onboarding fail-closed, nincs kerülőút mentési hibánál'],
   // Ötletszerkesztés: kliens paraméternév = SQL paraméternév.

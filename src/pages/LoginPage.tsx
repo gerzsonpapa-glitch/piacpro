@@ -210,7 +210,7 @@ export default function LoginPage() {
             <p className="text-sm font-semibold text-[#211d1a]">Egy kattintással bent vagy</p>
             <span className="rounded-full bg-[#7a1f2b] px-2.5 py-1 text-xs font-bold text-white">Leggyorsabb</span>
           </div>
-          <GoogleSignInButton label="Bejelentkezés Google-fiókkal" />
+          <GoogleSignInButton label="Bejelentkezés Google-fiókkal" nextPath={safeNext} />
           <p className="-mt-1 text-center text-xs text-[#6b5f52]">Ha Google-lal regisztráltál, jelszóra nincs szükséged.</p>
         </div>
 

@@ -2914,7 +2914,7 @@ check('regisztráció: jelszóerősség és e-mail elírás javaslat', () => {
 });
 check('Google belépés gomb regisztráción és bejelentkezésen, titok nélkül', () => {
   const button = readFileSync(join(root, 'src/components/GoogleSignInButton.tsx'), 'utf8');
-  for (const need of ["provider: 'google'", 'signInWithOAuth', '/onboarding?auth=google', 'select_account'])
+  for (const need of ["provider: 'google'", 'signInWithOAuth', 'onboardingPath(nextPath)', 'select_account'])
     assert.ok(button.includes(need), need);
   assert.ok(!/client_secret|GOOGLE_SECRET/i.test(button), 'titkos kulcs nem lehet kódban');
   for (const page of ['RegisterPage.tsx', 'LoginPage.tsx']) {
@@ -2930,7 +2930,7 @@ check('Google belépés gomb regisztráción és bejelentkezésen, titok nélkü
 });
 check('onboarding: elfogadás minden providerre és profilvarázsló kihagyható lépésekkel', () => {
   const page = readFileSync(join(root, 'src/pages/OnboardingPage.tsx'), 'utf8');
-  for (const need of ['record_registration_acceptance', 'get_registration_state', 'privacy_acknowledged_at',
+  for (const need of ['record_registration_acceptance', 'get_registration_state', 'hasRegistrationAcceptance',
     'elmúltam 18 éves', 'Profil teljessége', 'Kihagyom ezt a lépést', 'searchSettlements',
     'validateImageFile', 'settlement_visible: false'])
     assert.ok(page.includes(need), need);

@@ -3,6 +3,8 @@ import { supabase } from '../lib/supabase';
 import { googleSignInErrorMessage } from '../lib/registration';
 import { GOOGLE_CLIENT_ID, createRawNonce, googleIdentityServices, hashNonce, loadGoogleIdentityServices } from '../lib/googleIdentity';
 import { useRouter } from '../lib/router';
+import { onboardingPath, postLoginPath, safeNextPath } from '../lib/authRedirect';
+import { isOnboardingDoneForUser } from '../lib/userOnboarding';
 
 /**
  * Google belépés elsődlegesen Google Identity Services + Supabase
@@ -10,14 +12,17 @@ import { useRouter } from '../lib/router';
  * domain megjelenítése nélkül. Ha VITE_GOOGLE_CLIENT_ID nincs beállítva
  * vagy GIS nem tölthető (pl. egyes beágyazott böngészők), a régi OAuth
  * redirect marad tartalék, hogy a belépés ne törjön el.
- * Sikeres belépés után onboardingra megyünk; a globális elfogadás-őr
- * szabályzat + adatvédelem + 18+ nélkül nem enged tovább.
+ * Sikeres belépés után csak hiányzó elfogadásnál vagy valóban hiányos
+ * alapprofilnál megyünk onboardingra. Meglévő kész profil a kért
+ * `next` célra, ennek hiányában a saját profiljára érkezik.
  */
 export default function GoogleSignInButton({
   label = 'Folytatás Google-fiókkal',
+  nextPath,
   onError,
 }: {
   label?: string;
+  nextPath?: string | null;
   onError?: (message: string) => void;
 }) {
   const { navigate } = useRouter();
@@ -40,13 +45,31 @@ export default function GoogleSignInButton({
       const { error: oauthError } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: `${window.location.origin}/onboarding?auth=google`,
+          redirectTo: `${window.location.origin}${onboardingPath(nextPath)}`,
           queryParams: { prompt: 'select_account' },
         },
       });
       if (oauthError) fail(googleSignInErrorMessage(oauthError.message));
     } catch {
       fail(googleSignInErrorMessage(null));
+    }
+  }
+
+  async function resolveDestination(userId: string | undefined): Promise<string> {
+    // Ha az állapot nem bizonyítható, fail-closed onboardingra megyünk;
+    // ott az elfogadás-őr és a profil-ellenőrzés újra lefut.
+    if (!userId) return onboardingPath(nextPath);
+    try {
+      const [stateResult, profileResult] = await Promise.all([
+        supabase.rpc('get_registration_state'),
+        supabase.rpc('get_my_profile'),
+      ]);
+      if (stateResult.error || profileResult.error) return onboardingPath(nextPath);
+      const state = Array.isArray(stateResult.data) ? stateResult.data[0] : stateResult.data;
+      const profile = Array.isArray(profileResult.data) ? profileResult.data[0] : profileResult.data;
+      return postLoginPath(state, profile, isOnboardingDoneForUser(userId), safeNextPath(nextPath));
+    } catch {
+      return onboardingPath(nextPath);
     }
   }
 
@@ -71,13 +94,13 @@ export default function GoogleSignInButton({
             if (!response.credential) return fail(googleSignInErrorMessage(null));
             setLoading(true);
             setError('');
-            const { error: idError } = await supabase.auth.signInWithIdToken({
+            const { data, error: idError } = await supabase.auth.signInWithIdToken({
               provider: 'google',
               token: response.credential,
               nonce: rawNonce,
             });
             if (idError) return fail(googleSignInErrorMessage(idError.message));
-            navigate('/onboarding?auth=google', { replace: true });
+            navigate(await resolveDestination(data.user?.id), { replace: true });
           },
         });
         google.accounts.id.renderButton(buttonRef.current, {

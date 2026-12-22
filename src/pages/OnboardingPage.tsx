@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ShoppingCart, Package, Briefcase, Store, CheckCircle, ArrowRight, Camera } from 'lucide-react';
 import { useRouter } from '../lib/router';
 import { useSEO } from '../lib/seo';
@@ -15,8 +15,10 @@ import {
   setUserIntent,
   completeOnboarding,
   getIntentPath,
+  getOnboardingState,
   type UserIntent,
 } from '../lib/userOnboarding';
+import { hasRegistrationAcceptance, needsProfileOnboarding } from '../lib/authRedirect';
 
 const OPTIONS: { id: UserIntent; label: string; desc: string; icon: typeof ShoppingCart }[] = [
   { id: 'buy', label: 'Vásárolni szeretnék', desc: 'Böngészek hirdetéseket és termékeket', icon: ShoppingCart },
@@ -40,6 +42,7 @@ export default function OnboardingPage() {
   const [ageConfirmed, setAgeConfirmed] = useState(false);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const initialCheckForRef = useRef<string | null>(null);
 
   const [fullName, setFullName] = useState('');
   const [username, setUsername] = useState('');
@@ -50,6 +53,8 @@ export default function OnboardingPage() {
   useEffect(() => {
     if (authLoading) return;
     if (!user) { setStep('intent'); return; }
+    if (initialCheckForRef.current === user.id) return;
+    initialCheckForRef.current = user.id;
     let cancelled = false;
     (async () => {
       // Elfogadás-kapu minden providerre (e-mail, Google, jövőbeli OAuth):
@@ -64,10 +69,14 @@ export default function OnboardingPage() {
         );
         if (cancelled) return;
         const row = Array.isArray(data) ? data[0] : data;
-        const accepted = !stateError && row?.terms_accepted_at
-          && row?.privacy_acknowledged_at && row?.age_confirmed_at;
+        const accepted = !stateError && hasRegistrationAcceptance(row);
         if (!accepted) setStep('acceptance');
-        else setStep('profile');
+        else if (!needsProfileOnboarding(profile, getOnboardingState().onboardingDone)) {
+          // Meglévő kész profil (pl. ismételt Google-belépés vagy OAuth
+          // tartalék út): nem profilvarázsló jön, hanem a kért cél/profil.
+          completeOnboarding();
+          navigate(safeNext ?? '/profile', { replace: true });
+        } else setStep('profile');
       } catch {
         if (cancelled) return;
         setError('Az elfogadás állapotának ellenőrzése nem sikerült. Fogadd el újra lent, vagy próbáld később.');
@@ -75,7 +84,7 @@ export default function OnboardingPage() {
       }
     })();
     return () => { cancelled = true; };
-  }, [authLoading, user]);
+  }, [authLoading, user, profile, safeNext, navigate]);
 
   useEffect(() => {
     if (!profile) return;
@@ -126,6 +135,11 @@ export default function OnboardingPage() {
       setError(`Az elfogadás mentése most nem sikerült (hibakód: ${rpcError.code || 'ismeretlen'}). Próbáld újra pár perc múlva; az elfogadás rögzítéséig nem tudsz továbbmenni.`);
       return;
     }
+    if (!needsProfileOnboarding(profile, getOnboardingState().onboardingDone)) {
+      completeOnboarding();
+      navigate(safeNext ?? '/profile', { replace: true });
+      return;
+    }
     setStep('profile');
   }
 
@@ -150,7 +164,7 @@ export default function OnboardingPage() {
   }
 
   async function saveProfileWizard(skip = false) {
-    if (skip || !user) { setStep('intent'); return; }
+    if (skip || !user) { completeOnboarding(); setStep('intent'); return; }
     setError('');
     if (username.trim() && !/^[a-zA-Z0-9_.-]{3,30}$/.test(username.trim())) {
       setError('A felhasználónév 3–30 karakter lehet: betű, szám, pont, kötőjel vagy aláhúzás.');
@@ -180,6 +194,7 @@ export default function OnboardingPage() {
       return;
     }
     try { await refreshProfile(); } catch { /* mentve van; a profil később frissül */ }
+    completeOnboarding();
     setStep('intent');
   }
 

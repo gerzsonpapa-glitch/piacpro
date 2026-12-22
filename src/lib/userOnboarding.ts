@@ -27,9 +27,9 @@ const DEFAULT_STATE: OnboardingState = {
   onboardingDone: false,
 };
 
-function readState(): OnboardingState {
+function readState(userId?: string): OnboardingState {
   try {
-    const raw = localStorage.getItem(userStorageKey(ONBOARDING_KEY));
+    const raw = localStorage.getItem(userStorageKey(ONBOARDING_KEY, userId));
     if (!raw) return { ...DEFAULT_STATE, checklist: { ...DEFAULT_STATE.checklist } };
     const parsed = JSON.parse(raw) as Partial<OnboardingState>;
     return {
@@ -48,6 +48,11 @@ function writeState(state: OnboardingState) {
 
 export function getOnboardingState(): OnboardingState {
   return readState();
+}
+
+/** Belépés pillanatában az aktív névtér még válthat; ezért explicit fiókra olvasunk. */
+export function isOnboardingDoneForUser(userId: string): boolean {
+  return readState(userId).onboardingDone;
 }
 
 export function setUserIntent(intent: UserIntent) {
