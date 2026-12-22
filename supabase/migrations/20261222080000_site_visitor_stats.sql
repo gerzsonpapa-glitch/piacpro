@@ -44,10 +44,13 @@ create table if not exists public.site_pageview_days (
 -- Az új oszlopok ilyenkor üresen kerültek melléjük, ezért az RPC
 -- ON CONFLICT (visited_on, visitor_key), illetve
 -- ON CONFLICT (viewed_on, visitor_key, path_group) része 42P10 hibát
--- adott: nem volt az új oszlopokra unique constraint. A régi PK-t nem
--- dobjuk el; régi sorokat kitöltünk, majd külön UNIQUE constraintet
--- teszünk az új kulcsokra. Sor nem vész el: duplikált új kulcsnál a
--- látogató egy sorba olvad, oldalnézésnél a darabszám összeadódik.
+-- adott: nem volt az új oszlopokra unique constraint. Régi sorokat
+-- kitöltünk, külön UNIQUE constraintet teszünk az új kulcsokra, és csak
+-- ezután dobjuk el a régi PK-t: az régi (day, path_group) kulcs ugyanis
+-- második látogatónál ugyanazon a napon és oldalcsoporton 23505
+-- duplicate key hibát adna, amit az új ON CONFLICT nem kezel. Sor nem
+-- vész el: duplikált új kulcsnál a látogató egy sorba olvad,
+-- oldalnézésnél a darabszám összeadódik.
 alter table public.site_visitor_days
   add column if not exists visited_on date,
   add column if not exists visitor_key text,
@@ -135,9 +138,10 @@ begin
   end loop;
 
   -- A régi kötelező oszlopok nem akadályozhatják az új RPC beszúrását,
-  -- amely már csak az új oszlopokat tölti. A régi PK megmarad, ezért
-  -- NOT NULL levétele helyett típustól függő alapértéket adunk minden
-  -- olyan régi kötelező oszlopnak, amelynek még nincs alapértéke.
+  -- amely már csak az új oszlopokat tölti. A régi PK eldobásáig
+  -- típustól függő alapértéket adunk minden olyan régi kötelező
+  -- oszlopnak, amelynek még nincs alapértéke; a régi kulcsoszlopok
+  -- NOT NULL-ját és alapértékét a PK eldobása után vesszük le.
   for c in
     select table_name, column_name, data_type, udt_name
     from information_schema.columns
@@ -310,8 +314,9 @@ alter table public.site_pageview_days
   alter column updated_at set default now(),
   alter column updated_at set not null;
 
--- Friss táblán PK, régi táblán a régi PK mellett külön UNIQUE adja az
--- ON CONFLICT célját. Név alapján idempotens.
+-- Friss táblán PK, régi táblán külön UNIQUE adja az ON CONFLICT
+-- célját. Név alapján idempotens. Az új UNIQUE létrejötte után a régi
+-- PK-t eldobjuk, különben az továbbra is ütközne az új beszúrásokkal.
 do $$
 begin
   if not exists (
@@ -331,6 +336,126 @@ begin
     alter table public.site_pageview_days
       add constraint site_pageview_days_viewed_visitor_path_key
       unique (viewed_on, visitor_key, path_group);
+  end if;
+end $$;
+
+-- Régi PK/UNIQUE eldobása csak az új UNIQUE védelme után, egy
+-- tranzakcióban, adat törlése nélkül. Csak a pontos régi kulcsokat
+-- dobjuk el: site_visitor_days(day, visitor_id) és
+-- site_pageview_days(day, path_group), bármilyen constraint-névvel és
+-- oszlopsorrenddel. Friss séma új PK-ja ezért megmarad. Ha külső kulcs
+-- hivatkozna a régi kulcsra, nem cascade-elünk: hiba és visszagördülés
+-- történik, hogy függőség véletlenül se vesszen el.
+do $$
+declare
+  c record;
+  idx record;
+begin
+  for c in
+    select con.conname,
+           con.conrelid,
+           rel.relname as table_name,
+           array(
+             select a.attname
+             from unnest(con.conkey) with ordinality as k(attnum, ord)
+             join pg_attribute a
+               on a.attrelid = con.conrelid and a.attnum = k.attnum
+             order by k.ord
+           ) as cols
+    from pg_constraint con
+    join pg_class rel on rel.oid = con.conrelid
+    where con.connamespace = 'public'::regnamespace
+      and con.contype in ('p', 'u')
+      and rel.relname in ('site_visitor_days', 'site_pageview_days')
+  loop
+    if (c.table_name = 'site_visitor_days'
+        and cardinality(c.cols) = 2
+        and c.cols @> array['day', 'visitor_id']::name[])
+       or (c.table_name = 'site_pageview_days'
+        and cardinality(c.cols) = 2
+        and c.cols @> array['day', 'path_group']::name[]) then
+      if exists (
+        select 1
+        from pg_constraint fk
+        where fk.contype = 'f'
+          and fk.confrelid = c.conrelid
+          and fk.confkey && (
+            select array_agg(a.attnum)
+            from pg_attribute a
+            where a.attrelid = c.conrelid
+              and a.attname = any(c.cols)
+          )
+      ) then
+        raise exception 'Régi látogatószám-kulcs nem dobható el, külső kulcs hivatkozik rá: %.%', c.table_name, c.conname;
+      end if;
+      execute format('alter table public.%I drop constraint %I',
+                     c.table_name, c.conname);
+    end if;
+  end loop;
+
+  -- Constraint nélküli régi unique index ugyanezt a 23505 ütközést
+  -- adná, ezért a pontos régi oszlopokra készült unique indexet is
+  -- eldobjuk. Index eldobása adatot nem töröl.
+  for idx in
+    select i.indexrelid::regclass::text as index_name,
+           rel.relname as table_name,
+           array(
+             select a.attname
+             from unnest(i.indkey) with ordinality as k(attnum, ord)
+             join pg_attribute a
+               on a.attrelid = i.indrelid and a.attnum = k.attnum
+             where k.attnum <> 0
+             order by k.ord
+           ) as cols
+    from pg_index i
+    join pg_class rel on rel.oid = i.indrelid
+    where rel.relnamespace = 'public'::regnamespace
+      and rel.relname in ('site_visitor_days', 'site_pageview_days')
+      and i.indisunique
+      and not exists (
+        select 1 from pg_constraint con where con.conindid = i.indexrelid
+      )
+  loop
+    if (idx.table_name = 'site_visitor_days'
+        and cardinality(idx.cols) = 2
+        and idx.cols @> array['day', 'visitor_id']::name[])
+       or (idx.table_name = 'site_pageview_days'
+        and cardinality(idx.cols) = 2
+        and idx.cols @> array['day', 'path_group']::name[]) then
+      execute format('drop index if exists %s', idx.index_name);
+    end if;
+  end loop;
+
+  -- A régi kulcsoszlopok ezután nem kötelezők és alapértéket sem
+  -- kapnak: az új RPC csak az új oszlopokat tölti, így a régi oszlopok
+  -- üresen maradnak és nem okozhatnak ütközést. A path_group közös
+  -- oszlop, azt nem tesszük nullázhatóvá.
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'site_visitor_days'
+      and column_name = 'day'
+  ) then
+    alter table public.site_visitor_days
+      alter column day drop not null,
+      alter column day drop default;
+  end if;
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'site_visitor_days'
+      and column_name = 'visitor_id'
+  ) then
+    alter table public.site_visitor_days
+      alter column visitor_id drop not null,
+      alter column visitor_id drop default;
+  end if;
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'site_pageview_days'
+      and column_name = 'day'
+  ) then
+    alter table public.site_pageview_days
+      alter column day drop not null,
+      alter column day drop default;
   end if;
 end $$;
 
@@ -542,4 +667,20 @@ select
    where visited_on is null or visitor_key is null) as visitor_null_keys,
   (select count(*) from public.site_pageview_days
    where viewed_on is null or visitor_key is null or path_group is null)
-    as pageview_null_keys;
+    as pageview_null_keys,
+  not exists (
+    select 1
+    from pg_constraint con
+    join pg_class rel on rel.oid = con.conrelid
+    where con.connamespace = 'public'::regnamespace
+      and con.contype in ('p', 'u')
+      and (
+        (rel.relname = 'site_visitor_days' and cardinality(con.conkey) = 2
+         and exists (select 1 from pg_attribute a where a.attrelid = con.conrelid and a.attnum = any(con.conkey) and a.attname = 'day')
+         and exists (select 1 from pg_attribute a where a.attrelid = con.conrelid and a.attnum = any(con.conkey) and a.attname = 'visitor_id'))
+        or
+        (rel.relname = 'site_pageview_days' and cardinality(con.conkey) = 2
+         and exists (select 1 from pg_attribute a where a.attrelid = con.conrelid and a.attnum = any(con.conkey) and a.attname = 'day')
+         and exists (select 1 from pg_attribute a where a.attrelid = con.conrelid and a.attnum = any(con.conkey) and a.attname = 'path_group'))
+      )
+  ) as old_pk_removed;

@@ -133,7 +133,7 @@ ok([mig, migAdmin].every((sql) =>
   && sql.includes('has_pageview_unique')
   && sql.includes('as visitor_null_keys')
   && sql.includes('as pageview_null_keys')),
-  'régi PK mellett külön UNIQUE ad ON CONFLICT célt, ellenőrzéssel');
+  'külön UNIQUE ad ON CONFLICT célt, ellenőrzéssel');
 ok([mig, migAdmin].every((sql) =>
   sql.includes('sum(view_count) as total_count')
   && sql.includes('check (view_count >= 1)')
@@ -145,6 +145,20 @@ ok([mig, migAdmin].every((sql) =>
   && sql.includes('alter column %I set default %s')
   && sql.includes("notify pgrst, 'reload schema';")),
   'régi kötelező oszlop alapértéket kap, PostgREST cache frissül');
+
+ok([mig, migAdmin].every((sql) =>
+  sql.indexOf('add constraint site_pageview_days_viewed_visitor_path_key')
+    < sql.indexOf('Régi PK/UNIQUE eldobása')
+  && sql.includes("con.contype in ('p', 'u')")
+  && sql.includes("c.cols @> array['day', 'visitor_id']::name[]")
+  && sql.includes("c.cols @> array['day', 'path_group']::name[]")
+  && sql.includes('drop constraint %I')
+  && sql.includes('külső kulcs hivatkozik rá')
+  && sql.includes('drop index if exists %s')
+  && sql.includes('alter column day drop not null')
+  && sql.includes('alter column visitor_id drop not null')
+  && sql.includes('as old_pk_removed')),
+  'régi PK/unique csak új UNIQUE után dobódik el, FK-védelemmel, régi oszlop nem akadályoz');
 console.log(`admin-csoport ellenőrzés kész`);
 console.log(`\n${pass}/${pass + fail} PASS`);
 if (fail) process.exit(1);
