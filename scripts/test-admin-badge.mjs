@@ -30,3 +30,10 @@ assert.ok(!identityMenu.includes('/admin'), 'profilmenüben nincs második Admin
 assert.ok(!layout.includes('Admin / moderálás'), 'mobil menüben nincs második Admin vezérlő');
 assert.equal((layout.match(/navigate\('\/admin'\)/g) || []).length, 1, 'fejlécben pontosan egy Admin gomb');
 console.log('test-admin-badge: PASS');
+
+const adminPage = readFileSync(new URL('../src/pages/AdminPage.tsx', import.meta.url), 'utf8');
+assert.ok(adminPage.includes('Ki mit tud? Tulajdonos · Admin · Moderátor'), 'szerepkör-kártya jogokkal');
+assert.ok(adminPage.includes("isAdmin ? 'Admin vezérlő' : 'Moderátor vezérlő'"), 'moderátornak saját vezérlőcím');
+assert.ok(adminPage.includes("'auditlog'].includes(t.id)"), 'moderátor látja a naplót');
+assert.ok(adminPage.includes("group: '1 · Teendő'"), 'teendő csoport elöl');
+assert.ok((adminPage.match(/\{isAdmin && !initialLoading/g)||[]).length >= 4, 'moderátornak nincs admin gyorsgomb');

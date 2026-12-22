@@ -60,7 +60,7 @@ check('feedback állapot RPC visszatérési típus cseréje biztonságos', () =>
 check('admin menü csoportos, minden funkció látható görgetés nélkül', () => {
   assert.ok(admin.includes('Mit szeretnél megnézni?'));
   assert.ok(admin.includes('nem kell vízszintesen görgetni'));
-  for (const g of ['Áttekintés', 'Emberek és tartalom', 'Ellenőrzés', 'Visszajelzés']) assert.ok(admin.includes(`group: '${g}'`), g);
+  for (const g of ['1 · Teendő', '2 · Áttekintés', '3 · Emberek és tartalom', '4 · Visszajelzés']) assert.ok(admin.includes(`group: '${g}'`), g);
   assert.ok(!admin.includes('scrollable pill row'));
   assert.ok(!admin.includes('min-w-max'));
   assert.ok(admin.includes('id="admin-menu"'));

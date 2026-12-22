@@ -521,7 +521,7 @@ export default function AdminPage() {
   }
 
   const ownProfile = user && profile?.id === user.id ? profile : null;
-  const ownRole = profileRole(ownProfile); void ownRole;
+  const ownRole = profileRole(ownProfile);
   const isSuperAdmin = isOwner(ownProfile);
   const isAdmin = canAdmin(ownProfile);
   const isModerator = canModerate(ownProfile);
@@ -551,7 +551,7 @@ export default function AdminPage() {
   }, [authLoading, adminIdentityKey, isModerator, loadedForKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    if (adminIdentityKey && isModerator && !isAdmin && !['reports', 'scam', 'moderation', 'bugreports', 'authfailures', 'siteerrors'].includes(tab)) {
+    if (adminIdentityKey && isModerator && !isAdmin && !['reports', 'scam', 'moderation', 'bugreports', 'authfailures', 'siteerrors', 'auditlog'].includes(tab)) {
       setTab('reports');
     }
   }, [adminIdentityKey, isModerator, isAdmin, tab]);
@@ -571,8 +571,8 @@ export default function AdminPage() {
     }
   }
   useEffect(() => {
-    if (!isAdmin || authLoading || !adminIdentityKey) return;
-    const sections = tabSections(tab);
+    if (!isModerator || authLoading || !adminIdentityKey) return;
+    const sections = isAdmin ? tabSections(tab) : tabSections(tab).filter(([name]) => name === 'moderátor napló');
     if (!sections.length) return;
     // Minden fülbelépéskor frissítünk: korábban az egyszer betöltött
     // (akkor még üres) moderátor napló / felhasználólista döntés után is
@@ -1679,27 +1679,27 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
   const pendingFeedbackCount = nonBugFeedback.filter((f) => isPendingAdminFeedback(f.status)).length;
 
   const tabs: { id: Tab; label: string; icon: React.ElementType; badge?: number; group: string; hint: string }[] = [
-    { id: 'stats', label: 'Áttekintés', icon: BarChart3, group: 'Áttekintés', hint: 'Számok és napi kép' },
-    { id: 'auditlog', label: 'Moderátor napló', icon: ScrollText, group: 'Áttekintés', hint: 'Ki mit döntött' },
-    { id: 'users', label: 'Felhasználók', icon: Users, badge: users.filter((u) => u.is_banned).length || undefined, group: 'Emberek és tartalom', hint: 'Jogok, tiltás, ellenőrzés' },
-    { id: 'listings', label: 'Hirdetések', icon: LayoutGrid, group: 'Emberek és tartalom', hint: 'Összes hirdetés' },
-    { id: 'auctions', label: 'Aukciók', icon: Gavel, group: 'Emberek és tartalom', hint: 'Licitek és lezárás' },
-    { id: 'jobs', label: 'Állások', icon: Briefcase, group: 'Emberek és tartalom', hint: 'Munkaadói hirdetések' },
-    { id: 'seekers', label: 'Munkakeresők', icon: UserSearch, group: 'Emberek és tartalom', hint: 'Állást keresők' },
-    { id: 'producers', label: 'Termelők', icon: Leaf, badge: pendingProducerApps.length || undefined, group: 'Emberek és tartalom', hint: 'Kérelmek és boltok' },
-    { id: 'businesses', label: 'Helyi vállalkozások', icon: Building2, badge: pendingBusinessApps.length || undefined, group: 'Emberek és tartalom', hint: 'Kérelmek és profilok' },
-    { id: 'moderation', label: 'Moderáció', icon: ShieldCheck, badge: (pendingListings.length + pendingJobs.length + pendingSeekers.length + pendingUrgency.length) || undefined, group: 'Ellenőrzés', hint: 'Jóváhagyásra vár' },
-    { id: 'reports', label: 'Bejelentések', icon: Flag, badge: pendingReports.length || undefined, group: 'Ellenőrzés', hint: 'Felhasználói jelzések' },
-    { id: 'scam', label: 'Csalásfigyelő', icon: ShieldAlert, badge: pendingListings.length || undefined, group: 'Ellenőrzés', hint: 'Gyanús tartalom' },
-    { id: 'authfailures', label: 'Regisztrációs hibák', icon: AlertTriangle, badge: authFailuresToday || undefined, group: 'Ellenőrzés', hint: 'Ki nem tud belépni' },
-    { id: 'siteerrors', label: 'Oldalhibák', icon: Bug, badge: siteErrorsToday || undefined, group: 'Ellenőrzés', hint: 'Technikai hibák' },
-    { id: 'bugreports', label: 'Hibajelentések', icon: Bug, badge: pendingBugCount || undefined, group: 'Visszajelzés', hint: 'Amit jeleztek nekünk' },
-    { id: 'feedback', label: 'Visszajelzések / Ötletfal', icon: MessageCircle, badge: pendingFeedbackCount || undefined, group: 'Visszajelzés', hint: 'Ötletek és vélemények' },
-    ...(isDeveloper ? [{ id: 'developer' as const, label: 'Weboldal szerkesztő', icon: Code2, group: 'Rendszer', hint: 'Fejlesztői felület' }] : []),
+    { id: 'stats', label: 'Áttekintés', icon: BarChart3, group: '2 · Áttekintés', hint: 'Számok és napi kép' },
+    { id: 'auditlog', label: 'Moderátor napló', icon: ScrollText, group: '2 · Áttekintés', hint: 'Ki mit döntött' },
+    { id: 'users', label: 'Felhasználók', icon: Users, badge: users.filter((u) => u.is_banned).length || undefined, group: '3 · Emberek és tartalom', hint: 'Jogok, tiltás, ellenőrzés' },
+    { id: 'listings', label: 'Hirdetések', icon: LayoutGrid, group: '3 · Emberek és tartalom', hint: 'Összes hirdetés' },
+    { id: 'auctions', label: 'Aukciók', icon: Gavel, group: '3 · Emberek és tartalom', hint: 'Licitek és lezárás' },
+    { id: 'jobs', label: 'Állások', icon: Briefcase, group: '3 · Emberek és tartalom', hint: 'Munkaadói hirdetések' },
+    { id: 'seekers', label: 'Munkakeresők', icon: UserSearch, group: '3 · Emberek és tartalom', hint: 'Állást keresők' },
+    { id: 'producers', label: 'Termelők', icon: Leaf, badge: pendingProducerApps.length || undefined, group: '3 · Emberek és tartalom', hint: 'Kérelmek és boltok' },
+    { id: 'businesses', label: 'Helyi vállalkozások', icon: Building2, badge: pendingBusinessApps.length || undefined, group: '3 · Emberek és tartalom', hint: 'Kérelmek és profilok' },
+    { id: 'moderation', label: 'Moderáció', icon: ShieldCheck, badge: (pendingListings.length + pendingJobs.length + pendingSeekers.length + pendingUrgency.length) || undefined, group: '1 · Teendő', hint: 'Jóváhagyásra vár' },
+    { id: 'reports', label: 'Bejelentések', icon: Flag, badge: pendingReports.length || undefined, group: '1 · Teendő', hint: 'Felhasználói jelzések' },
+    { id: 'scam', label: 'Csalásfigyelő', icon: ShieldAlert, badge: pendingListings.length || undefined, group: '1 · Teendő', hint: 'Gyanús tartalom' },
+    { id: 'authfailures', label: 'Regisztrációs hibák', icon: AlertTriangle, badge: authFailuresToday || undefined, group: '1 · Teendő', hint: 'Ki nem tud belépni' },
+    { id: 'siteerrors', label: 'Oldalhibák', icon: Bug, badge: siteErrorsToday || undefined, group: '1 · Teendő', hint: 'Technikai hibák' },
+    { id: 'bugreports', label: 'Hibajelentések', icon: Bug, badge: pendingBugCount || undefined, group: '4 · Visszajelzés', hint: 'Amit jeleztek nekünk' },
+    { id: 'feedback', label: 'Visszajelzések / Ötletfal', icon: MessageCircle, badge: pendingFeedbackCount || undefined, group: '4 · Visszajelzés', hint: 'Ötletek és vélemények' },
+    ...(isDeveloper ? [{ id: 'developer' as const, label: 'Weboldal szerkesztő', icon: Code2, group: '5 · Rendszer', hint: 'Fejlesztői felület' }] : []),
   ];
-  const visibleTabs = isAdmin ? tabs : tabs.filter((t) => ['reports', 'scam', 'moderation', 'bugreports', 'authfailures', 'siteerrors'].includes(t.id));
+  const visibleTabs = isAdmin ? tabs : tabs.filter((t) => ['moderation', 'reports', 'scam', 'bugreports', 'authfailures', 'siteerrors', 'auditlog'].includes(t.id));
   const activeTab = visibleTabs.find((t) => t.id === tab);
-  const tabGroups = [...new Set(visibleTabs.map((t) => t.group))];
+  const tabGroups = [...new Set(visibleTabs.map((t) => t.group))].sort();
   // Csontváz csak az első betöltéskor; frissítéskor a tartalom marad.
   const initialLoading = loading && loadedForKey !== adminIdentityKey;
   const totalPending = pendingReports.length + pendingListings.length + pendingJobs.length + pendingSeekers.length + pendingUrgency.length + pendingProducerApps.length + pendingBusinessApps.length + pendingBugCount + pendingFeedbackCount + authFailuresToday + siteErrorsToday;
@@ -1712,9 +1712,12 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
 
       <header className="piac-card flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-5">
         <div>
-          <h1 className="font-serif text-2xl font-bold text-[#211d1a]">Admin vezérlő</h1>
+          <h1 className="font-serif text-2xl font-bold text-[#211d1a]">{isAdmin ? 'Admin vezérlő' : 'Moderátor vezérlő'}</h1>
           <p className="mt-1 text-sm text-[#6b5f52]">
-            Moderáció, tartalom és rendszer egy helyen · {initialLoading ? '…' : stats.users.toLocaleString('hu-HU')} regisztrált felhasználó{!initialLoading && daily.users?.today != null ? ` · ma ${daily.users.today} új regisztráció` : ''}{!initialLoading && totalPending > 0 ? ` · ${totalPending} teendő vár` : ''}
+            {isAdmin
+              ? <>Moderáció, tartalom és rendszer egy helyen · {initialLoading ? '…' : stats.users.toLocaleString('hu-HU')} regisztrált felhasználó{!initialLoading && daily.users?.today != null ? ` · ma ${daily.users.today} új regisztráció` : ''}</>
+              : 'Csak a moderáláshoz szükséges felületek látszanak'}
+            {!initialLoading && totalPending > 0 ? ` · ${totalPending} teendő vár` : ''}
           </p>
         </div>
         <button
@@ -1727,6 +1730,33 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
           {loading ? 'Frissítés…' : 'Frissítés'}
         </button>
       </header>
+
+      {/* ── Szerepkör: ki mit tud ── */}
+      <section aria-label="Szerepkör és jogok" className="piac-card rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-4 sm:p-5">
+        <div className="flex flex-wrap items-center gap-2">
+          <Shield className="h-5 w-5 text-[#7a1f2b]" />
+          <h2 className="font-serif text-lg font-bold text-[#211d1a]">Te: {ROLE_LABELS[ownRole]}</h2>
+          <span className="rounded-full bg-[#7a1f2b]/10 px-2.5 py-1 text-[11px] font-bold text-[#7a1f2b]">
+            {isSuperAdmin ? 'Minden jog nálad van' : isAdmin ? 'Teljes kezelőfelület' : 'Csak moderálás'}
+          </span>
+        </div>
+        <p className="mt-2 text-sm leading-relaxed text-[#6b5f52]">
+          {isSuperAdmin
+            ? 'Csak te adhatsz vagy vehetsz el Admin és Moderátor jogot (Felhasználók fül). Téged nem lehet tiltani, és a szerepedet sem módosíthatja senki.'
+            : isAdmin
+              ? 'Mindent kezelsz: felhasználókat, tartalmat, termelői és vállalkozói kérelmeket, statisztikát. Szerepkört viszont csak a Tulajdonos adhat, a Tulajdonost nem tilthatod.'
+              : 'Ugyanazt az Admin gombot látod a fejlécben, de kisebb felület nyílik: jóváhagyhatsz, elutasíthatsz, elrejthetsz és bejelentést zárhatsz le. Nem törölhetsz, nem tilthatsz felhasználót, nem látsz felhasználólistát, statisztikát és kérelmeket, és szerepkört sem adhatsz.'}
+        </p>
+        <details className="mt-3 rounded-2xl border border-[#e3d5bd] bg-[#f7f1e7]/60 p-3">
+          <summary className="min-h-[44px] cursor-pointer text-sm font-bold text-[#7a1f2b]">Ki mit tud? Tulajdonos · Admin · Moderátor</summary>
+          <div className="mt-2 grid gap-3 text-[13px] leading-relaxed text-[#211d1a] sm:grid-cols-3">
+            <div><strong className="text-[#7a1f2b]">Tulajdonos</strong><ul className="mt-1 list-disc space-y-1 pl-4"><li>minden admin jog</li><li>csak ő ad/vesz el szerepkört</li><li>nem tiltható, szerepe nem módosítható</li></ul></div>
+            <div><strong className="text-[#7a1f2b]">Admin</strong><ul className="mt-1 list-disc space-y-1 pl-4"><li>teljes vezérlő, statisztika, látogatószám</li><li>felhasználó tiltása, tartalom törlése, kiemelés</li><li>termelői/vállalkozói kérelem elbírálása</li><li>szerepkört nem adhat</li></ul></div>
+            <div><strong className="text-[#7a1f2b]">Moderátor</strong><ul className="mt-1 list-disc space-y-1 pl-4"><li>moderáció, bejelentés, csalásfigyelő</li><li>hiba- és regisztrációs hibák, oldalhibák</li><li>saját döntései a Moderátor naplóban</li><li>nincs törlés, tiltás, lista, statisztika, kérelem</li></ul></div>
+          </div>
+          <p className="mt-2 text-xs text-[#6b5f52]">Privát üzenetet és CV-t egyik szerepkör sem olvashat adminként. Minden döntés naplózva van.</p>
+        </details>
+      </section>
 
       {/* ── Gyors státusz ───────────────────────────────────────────── */}
       <div className="piac-card rounded-2xl p-4 flex items-center justify-between flex-wrap gap-3">
@@ -1745,25 +1775,25 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {!initialLoading && daily.users?.today != null && (
+          {isAdmin && !initialLoading && daily.users?.today != null && (
             <button aria-label={`Új regisztráció ma: ${daily.users.today}`} onClick={() => selectTab('users')}
               className="flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#7a1f2b] bg-[#7a1f2b] px-3 py-1.5 text-xs font-bold text-white transition-colors hover:brightness-110">
               <Users className="w-3.5 h-3.5" />Ma {daily.users.today} új regisztráció
             </button>
           )}
-          {!initialLoading && daily.listings?.today != null && (
+          {isAdmin && !initialLoading && daily.listings?.today != null && (
             <button aria-label={`Új hirdetés ma: ${daily.listings.today}`} onClick={() => selectTab('listings')}
               className="flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/15 transition-colors px-2.5 py-1.5">
               <LayoutGrid className="w-3.5 h-3.5" />Ma {daily.listings.today} új hirdetés
             </button>
           )}
-          {!initialLoading && daily.applications?.today != null && daily.applications.today > 0 && (
+          {isAdmin && !initialLoading && daily.applications?.today != null && daily.applications.today > 0 && (
             <button aria-label={`Új termelői vagy vállalkozói kérelem ma: ${daily.applications.today}`} onClick={() => selectTab('producers')}
               className="flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/15 transition-colors px-2.5 py-1.5">
               <Leaf className="w-3.5 h-3.5" />Ma {daily.applications.today} új kérelem
             </button>
           )}
-          {!initialLoading && visitorStats && (
+          {isAdmin && !initialLoading && visitorStats && (
             <button aria-label={`Látogató ma: ${visitorStats.today_visitors}`} onClick={() => selectTab('stats')}
               className="flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/15 transition-colors px-2.5 py-1.5">
               <Eye className="w-3.5 h-3.5" />Ma {visitorStats.today_visitors.toLocaleString('hu-HU')} látogató
@@ -1781,13 +1811,13 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
               <ShieldAlert className="w-3.5 h-3.5" />{pendingListings.length} ellenőrzésre vár
             </button>
           )}
-          {pendingProducerApps.length > 0 && (
+          {isAdmin && pendingProducerApps.length > 0 && (
             <button aria-label={`Függő termelői kérelmek: ${pendingProducerApps.length}`} onClick={() => selectTab('producers')}
               className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/15 transition-colors">
               <Leaf className="w-3.5 h-3.5" />{pendingProducerApps.length}
             </button>
           )}
-          {pendingBusinessApps.length > 0 && (
+          {isAdmin && pendingBusinessApps.length > 0 && (
             <button aria-label={`Függő vállalkozói kérelmek: ${pendingBusinessApps.length}`} onClick={() => selectTab('businesses')}
               className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/15 transition-colors">
               <Building2 className="w-3.5 h-3.5" />{pendingBusinessApps.length} vállalkozói kérelem
@@ -1817,7 +1847,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
               <Bug className="w-3.5 h-3.5" />{pendingBugCount} függő hiba / {totalBugCount} összesen
             </button>
           )}
-          {pendingFeedbackCount > 0 && (
+          {isAdmin && pendingFeedbackCount > 0 && (
             <button aria-label={`Függő visszajelzések: ${pendingFeedbackCount}`} onClick={() => selectTab('feedback')}
               className="flex min-h-[44px] items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/15 transition-colors">
               <MessageCircle className="w-3.5 h-3.5" />{pendingFeedbackCount} visszajelzés vár

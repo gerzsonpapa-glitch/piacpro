@@ -2195,7 +2195,7 @@ check('automatikus figyelő: ismétlés, ütem, új fiók korlát, megbízható 
 });
 check('admin szerepkör szerint: moderátor lát/jóváhagy, admin töröl/tilt, tulajdonos szerepkör', () => {
   const admin = readFileSync(join(root, 'src/pages/AdminPage.tsx'), 'utf8');
-  assert.ok(admin.includes("['reports', 'scam', 'moderation', 'bugreports', 'authfailures', 'siteerrors']"), 'moderátor látja jelentés/figyelő/moderáció');
+  assert.ok(admin.includes("['moderation', 'reports', 'scam', 'bugreports', 'authfailures', 'siteerrors', 'auditlog']"), 'moderátor látja jelentés/figyelő/moderáció');
   assert.ok(admin.includes('Automatikus csalásfigyelő') && admin.includes('Kockázat:'), 'figyelő okokkal és pontszámmal');
   assert.ok(admin.includes('Ellenőrzésre váró hirdetések') && admin.includes('moderateListing'), 'pending hirdetés jóváhagyás/elutasítás');
   assert.ok(admin.includes('Hirdetés törlése') && admin.includes('Felhasználó tiltása'), 'jelentésből törlés/tiltás');

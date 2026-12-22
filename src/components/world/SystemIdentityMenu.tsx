@@ -78,11 +78,6 @@ export default function SystemIdentityMenu() {
                 >
                   <item.icon className="w-4 h-4 flex-shrink-0 opacity-80" />
                   <span className="flex-1">{item.label}</span>
-                  {item.badge ? (
-                    <span className="min-w-[1.25rem] h-5 px-1 bg-red-500 text-white text-[10px] font-black rounded-full flex items-center justify-center">
-                      {item.badge > 9 ? '9+' : item.badge}
-                    </span>
-                  ) : null}
                 </button>
               ))}
               <button
