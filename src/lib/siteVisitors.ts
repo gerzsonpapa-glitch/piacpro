@@ -120,6 +120,30 @@ type RpcClient = {
   rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<{ data?: unknown; error: unknown }>;
 };
 
+/**
+ * A Supabase/PostgREST RPC pontos paraméterei.
+ *
+ * A sorrend és a név is a SQL függvényt követi:
+ * record_site_visit(p_visitor_token text, p_path_group text).
+ * Külön építő őrzi ezt, mert fordított vagy átnevezett paraméternél
+ * a PostgREST „Could not find the function ... in the schema cache”
+ * hibát ad, és a látogatószám csendben 0 maradna.
+ */
+export type RecordSiteVisitArgs = {
+  p_visitor_token: string;
+  p_path_group: SiteVisitorPathGroup;
+};
+
+export function recordSiteVisitArgs(
+  visitorToken: string,
+  pathGroup: SiteVisitorPathGroup,
+): RecordSiteVisitArgs {
+  return {
+    p_visitor_token: visitorToken,
+    p_path_group: pathGroup,
+  };
+}
+
 function safeSessionStorage(): StorageLike | null {
   try {
     return typeof window !== 'undefined' ? window.sessionStorage : null;
@@ -182,10 +206,10 @@ export function recordSiteVisit(
     let lastError: unknown = null;
     for (let attempt = 0; attempt < 2; attempt += 1) {
       try {
-        const { data, error } = await client.rpc('record_site_visit', {
-          p_visitor_token: getOrCreateViewerToken(),
-          p_path_group: group,
-        });
+        const { data, error } = await client.rpc(
+          'record_site_visit',
+          recordSiteVisitArgs(getOrCreateViewerToken(), group),
+        );
         if (!error && data !== false) {
           try {
             session?.setItem(key, '1');

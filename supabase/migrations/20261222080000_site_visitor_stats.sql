@@ -268,6 +268,10 @@ grant execute on function public.get_site_visitor_stats() to authenticated;
 
 commit;
 
+-- PostgREST schema cache frissítése, különben az új RPC paraméterei
+-- „Could not find the function ... in the schema cache” hibát adhatnak.
+notify pgrst, 'reload schema';
+
 -- Ellenőrzés: várt site_visitor_stats_rpc = 2
 select
   to_regclass('public.site_visitor_days') as site_visitor_days,

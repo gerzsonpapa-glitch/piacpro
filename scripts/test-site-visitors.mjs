@@ -30,7 +30,7 @@ ok(siteVisitorPathGroup('/admin?tab=users') === 'admin', 'admin fül paramétere
 ok(siteVisitorPathGroup('/ismeretlen-oldal') === 'egyeb', 'ismeretlen oldal egyéb csoport');
 
 ok(app.includes('recordSiteVisit(router.path)'), 'oldalváltáskor mér');
-ok(lib.includes("p_path_group: group") && !lib.includes('document.referrer') && !lib.includes('navigator.userAgent'),
+ok(lib.includes("p_path_group: pathGroup") && !lib.includes('document.referrer') && !lib.includes('navigator.userAgent'),
   'csak oldalcsoport megy ki, hivatkozó/böngészőazonosító nem');
 ok(lib.includes('COUNTED_PREFIX') && lib.includes('viewDayKey(now)'),
   'munkamenet+nap dedupe frissítés ellen');
@@ -62,12 +62,28 @@ ok(rules.includes('saját, adatvédelem-barát méréssel')
   'szabályzat nem állítja többé, hogy nincs mérés');
 
 
-ok(lib.includes("client.rpc('record_site_visit'") && mig.includes('function public.record_site_visit(')
+ok(/client\.rpc\(\s*'record_site_visit'/.test(lib) && mig.includes('function public.record_site_visit(')
   && admin.includes("supabase.rpc('get_site_visitor_stats')") && mig.includes('function public.get_site_visitor_stats()'),
   'frontend és migráció RPC-nevei pontosan egyeznek');
 ok(!lib.includes('register_site_visit') && !admin.includes('register_site_visit') && !mig.includes('register_site_visit'),
   'rossz register_site_visit név sehol nincs');
-ok(lib.indexOf("session?.setItem(key, '1')") > lib.indexOf("client.rpc('record_site_visit'"),
+const rpcArgsStart = lib.indexOf('export function recordSiteVisitArgs');
+const rpcArgsEnd = lib.indexOf('function safeSessionStorage');
+const rpcArgsSrc = lib.slice(rpcArgsStart, rpcArgsEnd)
+  .replace(/export function recordSiteVisitArgs\(\s*visitorToken: string,\s*pathGroup: SiteVisitorPathGroup,\s*\): RecordSiteVisitArgs/,
+    'function recordSiteVisitArgs(visitorToken, pathGroup)');
+const { recordSiteVisitArgs } = new Function(`${rpcArgsSrc}; return { recordSiteVisitArgs };`)();
+const rpcArgs = recordSiteVisitArgs('token-123', 'admin');
+ok(Object.keys(rpcArgs).join(',') === 'p_visitor_token,p_path_group'
+  && rpcArgs.p_visitor_token === 'token-123'
+  && rpcArgs.p_path_group === 'admin',
+  'RPC paraméterek pontos neve és sorrendje: p_visitor_token, p_path_group');
+ok(lib.includes("recordSiteVisitArgs(getOrCreateViewerToken(), group)")
+  && [mig, migAdmin].every((sql) => /create function public\.record_site_visit\(\s*p_visitor_token text,\s*p_path_group text\s*\)/.test(sql)),
+  'frontend RPC és SQL függvény paramétersorrendje pontosan egyezik');
+ok(!/p_path_group\s*:\s*group,\s*p_visitor_token/.test(lib),
+  'fordított RPC paramétersorrend nincs a frontendben');
+ok(lib.indexOf("session?.setItem(key, '1')") > lib.search(/client\.rpc\(\s*'record_site_visit'/),
   'dedupe jelölés csak sikeres RPC után, hiba után újrapróbálható');
 
 
@@ -85,6 +101,7 @@ ok([mig, migAdmin].every((sql) =>
   && sql.includes('drop function if exists public.get_site_visitor_stats();')
   && sql.includes('add column if not exists visited_on date')
   && sql.includes('add column if not exists viewed_on date')
+  && sql.includes("notify pgrst, 'reload schema';")
   && sql.includes('has_admin_group')),
   'mindkét migráció idempotens: hiányzó tábla/oszlop pótlás és függvénycsere visszatérési típus változásakor is');
 ok(lib.includes("piacpro_site_visit_v2_"), 'régi session-jelölés nem zárja ki az újrarögzítést migráció után');
@@ -94,8 +111,10 @@ ok(lib.includes("logFailedOperation(") && lib.includes("'Látogatószám rögzí
   'rögzítési hiba újrapróbálás után admin Oldalhibák naplóba kerül, nem csendben 0');
 ok(admin.indexOf("await recordSiteVisit('/admin')") < admin.indexOf("supabase.rpc('get_site_visitor_stats')"),
   'admin előbb rögzíti a megnyitást, utána olvassa a statisztikát');
-ok(admin.includes('visitorStatsError') && admin.includes('role="alert"'),
-  'admin felületen látható a látogatószám hiba oka');
+ok(admin.includes('visitorStatsError') && admin.includes('role="alert"')
+  && admin.includes('Az adminmegnyitás rögzítése nem sikerült')
+  && lib.includes("message: `${group}: ${detail.message || 'Ismeretlen hiba'}`"),
+  'admin felületen és Oldalhibák naplóban látható a látogatószám hiba pontos oka');
 ok(app.includes("window.addEventListener('online', retry)") && app.includes("window.addEventListener('focus', retry)"),
   'sikertelen rögzítés online/fókusz esetén újrapróbálható');
 console.log(`admin-csoport ellenőrzés kész`);
