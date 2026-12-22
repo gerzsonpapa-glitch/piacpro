@@ -10,4 +10,10 @@ ok(read('src/lib/profileColumns.ts').includes('is_piacpro_owner'),'public column
 ok(read('src/lib/conversations.ts').includes('is_piacpro_owner'),'messages include owner flag');
 const mig=read('supabase/migrations/20261222220000_owner_badge_public.sql');
 ok(mig.includes("generated always as (role = 'owner')")&&mig.includes('owner_badge_count'),'migration owner flag');
+ok(rank.includes("'PiacPro Admin'")&&rank.includes("'PiacPro Moderátor'")&&rank.includes('public_badge_role'),'admin/moderator replaces rank');
+ok(badge.includes('Shield')&&badge.includes('Scale'),'admin shield moderator scale');
+for(const f of ['src/components/ListingCard.tsx','src/pages/AuctionDetailPage.tsx']) ok(read(f).includes('<RankBadge'),`${f} uses RankBadge`);
+const mig2=read('supabase/migrations/20261222221000_admin_moderator_badges_public.sql');
+ok(mig2.includes('public_badge_role')&&mig2.includes("role in ('owner','admin','moderator')"),'migration badge role');
+ok(!/delete from|drop table/i.test(mig2),'migration no delete');
 console.log(`owner-badge: ${pass} PASS, ${fail} FAIL`); if(fail)process.exit(1);

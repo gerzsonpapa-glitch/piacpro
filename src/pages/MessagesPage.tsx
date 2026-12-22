@@ -1216,7 +1216,7 @@ export default function MessagesPage() {
                     {otherUser?.full_name || otherUser?.username || 'Felhasználó'}
                   </button>
                   {otherUser?.verified && <CheckCheck className="w-3.5 h-3.5 text-[#7a1f2b] flex-shrink-0" />}
-                  {(resolveRank(otherUser).isOwner || resolveRank(otherUser).level > 1) && (
+                  {(resolveRank(otherUser).staffRole || resolveRank(otherUser).level > 1) && (
                     <RankBadge rank={resolveRank(otherUser)} size="xs" />
                   )}
                 </div>

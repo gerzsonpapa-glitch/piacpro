@@ -196,7 +196,7 @@ export default function ProfileOverview(props: ProfileOverviewProps) {
       onClick: () => scrollToId('profile-ratings'),
     },
     {
-      key: 'rank', label: rank.isOwner ? 'Jelvény' : 'Rang', value: rank.isOwner ? 'Tulajdonos' : `${rank.level}.`,
+      key: 'rank', label: rank.staffRole ? 'Jelvény' : 'Rang', value: rank.staffRole ? '★' : `${rank.level}.`,
       detail: rank.title, Icon: Award,
       onClick: () => scrollToId('profile-rank'),
     },

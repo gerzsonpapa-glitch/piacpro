@@ -43,6 +43,7 @@ export interface Profile {
   is_super_admin: boolean;
   role?: 'owner' | 'admin' | 'moderator' | 'user' | null;
   is_piacpro_owner?: boolean | null;
+  public_badge_role?: 'owner' | 'admin' | 'moderator' | null;
   is_shop_owner: boolean;
   is_business_owner: boolean;
   is_business_approved?: boolean;

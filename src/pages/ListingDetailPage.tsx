@@ -363,7 +363,7 @@ export default function ListingDetailPage() {
     setLoading(true); setLoadError(false);
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) { setListing(null); setLoading(false); return; }
     try {
-    const sellerColumns = 'seller:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,is_piacpro_owner,created_at,updated_at)';
+    const sellerColumns = 'seller:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,is_piacpro_owner,public_badge_role,created_at,updated_at)';
     // Kapcsolattartó adat csak az azonosítótól függ: a fő lekérdezéssel
     // párhuzamosan fut, nem utána sorban.
     const contactPromise = fetchListingContact(supabase, id);

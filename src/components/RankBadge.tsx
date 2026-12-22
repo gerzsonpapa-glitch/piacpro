@@ -1,4 +1,4 @@
-import { Award } from 'lucide-react';
+import { Award, Scale, Shield } from 'lucide-react';
 import type { RankInfo } from '../lib/rank';
 
 function HungarianTulip({ className = 'h-3.5 w-3.5' }: { className?: string }) {
@@ -15,12 +15,13 @@ function HungarianTulip({ className = 'h-3.5 w-3.5' }: { className?: string }) {
 
 export default function RankBadge({ rank, size = 'sm', className = '' }: { rank: RankInfo; size?: 'xs' | 'sm'; className?: string }) {
   const owner = Boolean(rank.isOwner);
+  const staff = Boolean(rank.staffRole);
   return (
     <span
-      title={owner ? 'Egyedi tulajdonosi jelvény magyar mintával' : 'Rang a sikeres eladások és értékelések alapján'}
+      title={owner ? 'Egyedi tulajdonosi jelvény magyar mintával' : staff ? 'Hivatalos szerepkör — csak a tulajdonos adhatja, rangponttal nem szerezhető' : 'Rang a sikeres eladások és értékelések alapján'}
       className={`inline-flex max-w-full items-center gap-1.5 border font-semibold ${size === 'xs' ? 'rounded-md px-1.5 py-0.5 text-[10px]' : 'rounded-lg px-2.5 py-1 text-xs'} ${rank.bg} ${rank.border} ${rank.color} ${owner ? 'shadow-[inset_0_0_0_1px_rgba(242,201,76,0.45)]' : ''} ${className}`}
     >
-      {owner ? <HungarianTulip className={size === 'xs' ? 'h-3.5 w-3.5 shrink-0' : 'h-4 w-4 shrink-0'} /> : <Award className={size === 'xs' ? 'h-3 w-3 shrink-0' : 'h-3.5 w-3.5 shrink-0'} aria-hidden="true" />}
+      {owner ? <HungarianTulip className={size === 'xs' ? 'h-3.5 w-3.5 shrink-0' : 'h-4 w-4 shrink-0'} /> : rank.staffRole === 'admin' ? <Shield className={size === 'xs' ? 'h-3 w-3 shrink-0' : 'h-3.5 w-3.5 shrink-0'} aria-hidden="true" /> : rank.staffRole === 'moderator' ? <Scale className={size === 'xs' ? 'h-3 w-3 shrink-0' : 'h-3.5 w-3.5 shrink-0'} aria-hidden="true" /> : <Award className={size === 'xs' ? 'h-3 w-3 shrink-0' : 'h-3.5 w-3.5 shrink-0'} aria-hidden="true" />}
       <span className="truncate">{rank.badgeLabel}</span>
       {owner && <HungarianTulip className={size === 'xs' ? 'h-3.5 w-3.5 shrink-0 -scale-x-100' : 'h-4 w-4 shrink-0 -scale-x-100'} />}
     </span>

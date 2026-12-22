@@ -199,7 +199,7 @@ export default function DonationDetailPage() {
   async function fetchAll(id: string) {
     const [{ data: don }, { data: contribs }, { data: offerData }] = await Promise.all([
       runResilient((select) => supabase.from('donations').select(select).eq('id', id).maybeSingle(),
-        `${CORE_DONATION_COLUMNS},escrow_amount,moderation_status, creator:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at)`,
+        `${CORE_DONATION_COLUMNS},escrow_amount,moderation_status, creator:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,is_piacpro_owner,public_badge_role,created_at,updated_at)`,
         `${CORE_DONATION_COLUMNS}, creator:profiles(${CORE_PROFILE_COLUMNS})`, MINIMAL_DONATION_COLUMNS),
       runResilient((select) => supabase.from('donation_contributions').select(select)
         .eq('donation_id', id).order('created_at', { ascending: false }).limit(50),

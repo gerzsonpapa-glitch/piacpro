@@ -8,6 +8,8 @@ import {
   helpUrgencyLabel, isApprovedUrgentHelp, isCommunityType,
 } from '../lib/community';
 import VerifiedBadge, { ListingTypeBadge } from './VerifiedBadge';
+import RankBadge from './RankBadge';
+import { resolveRank } from '../lib/rank';
 import type { Listing } from '../lib/types';
 import PageArtwork from './PageArtwork';
 import { isLegacyZoneImage } from '../lib/defaultArtwork';
@@ -220,6 +222,7 @@ export default function ListingCard({ listing, priority = false, distanceKm }: {
               {formatPersonName(listing.seller.full_name) || listing.seller.username || 'PiacPro-tag'}
             </span>
             <VerifiedBadge profile={listing.seller} className="shrink-0" />
+            {resolveRank(listing.seller).staffRole && <span className="shrink-0"><RankBadge rank={resolveRank(listing.seller)} size="xs" /></span>}
           </div>
         )}
       </div>

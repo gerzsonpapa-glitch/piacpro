@@ -23,6 +23,7 @@ export interface RankInfo {
   desc: string;
   req: string;
   isOwner?: boolean;
+  staffRole?: 'owner' | 'admin' | 'moderator';
   badgeLabel: string;
 }
 
@@ -94,6 +95,8 @@ export interface RankProfileLike {
   role?: string | null;
   is_super_admin?: boolean | null;
   is_piacpro_owner?: boolean | null;
+  public_badge_role?: string | null;
+  is_admin?: boolean | null;
   rank_level?: number | null;
   total_sales?: number | null;
   total_reviews?: number | null;
@@ -111,17 +114,41 @@ export function resolveRank(profile: RankProfileLike | null | undefined): RankIn
     profile.total_sales != null || profile.total_reviews != null || profile.positive_ratio != null;
   const level = hasStats ? deriveRankLevel(profile) : clampRankLevel(profile.rank_level);
   const base = RANK_CONFIG[level];
-  if (profile.role === 'owner' || profile.is_super_admin || profile.is_piacpro_owner) {
+  const staffRole = profile.role === 'owner' || profile.is_super_admin || profile.is_piacpro_owner || profile.public_badge_role === 'owner'
+    ? 'owner'
+    : profile.role === 'admin' || profile.public_badge_role === 'admin' || profile.is_admin
+      ? 'admin'
+      : profile.role === 'moderator' || profile.public_badge_role === 'moderator'
+        ? 'moderator'
+        : null;
+  if (staffRole === 'owner') {
     return {
       ...base,
       title: 'PiacPro Tulajdonos',
       badgeLabel: 'PiacPro Tulajdonos',
       isOwner: true,
+      staffRole,
       color: 'text-[#fff7df]',
       bg: 'bg-[#7a1f2b]',
       border: 'border-[#c9a227]',
       desc: 'Egyedi tulajdonosi jelvény magyar mintával. A PiacPro tulajdonosa nem Újonc rangot visel.',
       req: 'Csak a PiacPro tulajdonosának',
+    };
+  }
+  if (staffRole) {
+    const admin = staffRole === 'admin';
+    return {
+      ...base,
+      title: admin ? 'PiacPro Admin' : 'PiacPro Moderátor',
+      badgeLabel: admin ? 'PiacPro Admin' : 'PiacPro Moderátor',
+      staffRole,
+      color: 'text-[#f3d27a]',
+      bg: admin ? 'bg-[#2b2b2e]' : 'bg-[#17452f]',
+      border: 'border-[#c9a227]',
+      desc: admin
+        ? 'Hivatalos admin jelvény pajzzsal. Szerepkört csak a PiacPro Tulajdonos adhat, rangponttal nem szerezhető.'
+        : 'Hivatalos moderátor jelvény mérleggel. Szerepkört csak a PiacPro Tulajdonos adhat, rangponttal nem szerezhető.',
+      req: 'Csak tulajdonos által adott szerepkörrel',
     };
   }
   return base;
@@ -130,7 +157,7 @@ export function resolveRank(profile: RankProfileLike | null | undefined): RankIn
 /** Következő rang feltétele emberi nyelven, vagy null, ha már a legmagasabb. */
 export function nextRankHint(profile: RankProfileLike | null | undefined): string | null {
   const resolved = resolveRank(profile);
-  if (resolved.isOwner) return null;
+  if (resolved.staffRole) return null;
   const current = resolved.level;
   if (current >= 5) return null;
   const num = (v: number | null | undefined) => {

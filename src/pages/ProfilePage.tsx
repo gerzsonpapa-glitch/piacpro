@@ -1438,9 +1438,9 @@ export default function ProfilePage() {
                     )}
                   </div>
                   <div className="mt-2.5 h-1.5 rounded-full bg-[#f0e4cf]" aria-hidden>
-                    <div className="h-full rounded-full bg-[#7a1f2b]" style={{ width: rank.isOwner ? '100%' : `${rank.level * 20}%` }} />
+                    <div className="h-full rounded-full bg-[#7a1f2b]" style={{ width: rank.staffRole ? '100%' : `${rank.level * 20}%` }} />
                   </div>
-                  <p className="mt-2 text-xs text-[#6b5f52]">{rank.isOwner ? 'Egyedi tulajdonosi jelvény magyar mintával.' : rankHint ?? 'Elérted a legmagasabb rangot. Köszönjük, hogy a közösség megbízható tagja vagy!'}</p>
+                  <p className="mt-2 text-xs text-[#6b5f52]">{rank.isOwner ? 'Egyedi tulajdonosi jelvény magyar mintával.' : rank.staffRole ? 'Hivatalos szerepkör jelvénye. Rangponttal nem szerezhető, csak a tulajdonos adhatja.' : rankHint ?? 'Elérted a legmagasabb rangot. Köszönjük, hogy a közösség megbízható tagja vagy!'}</p>
                   {isOwnProfile && (
                     <p className="mt-2 text-xs text-[#6b5f52]">
                       AI hirdetéskitöltés: {aiQuotaForProfile(profile).unlimited

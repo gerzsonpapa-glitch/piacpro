@@ -17,6 +17,8 @@ import {
   CheckCircle, XCircle, Zap, Flag, RefreshCw, Undo2, ShieldCheck, MessageCircle, Star
 } from 'lucide-react';
 import Avatar from '../components/Avatar';
+import RankBadge from '../components/RankBadge';
+import { resolveRank } from '../lib/rank';
 import { useSEO } from '../lib/seo';
 import ShareButton from '../components/ShareButton';
 import PiacLogo from '../components/PiacLogo';
@@ -1166,6 +1168,7 @@ export default function AuctionDetailPage() {
                       {listing.seller.full_name || listing.seller.username || 'Felhasználó'}
                     </p>
                     {listing.seller.verified && <ShieldCheck className="w-3.5 h-3.5 text-[#7a1f2b]" />}
+                    <RankBadge rank={resolveRank(listing.seller)} size="xs" />
                   </div>
                   <p className={`text-xs ${
                     getOnlineStatus(listing.seller.last_seen) === 'online' ? 'text-[#7a1f2b]' :
