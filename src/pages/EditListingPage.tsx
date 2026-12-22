@@ -306,7 +306,7 @@ export default function EditListingPage() {
     return (
       <div role="status" aria-label="Hirdetés betöltése" className="max-w-2xl mx-auto animate-pulse space-y-4">
         <div className="h-8 bg-white/5 rounded w-1/3" />
-        <div className="h-64 glass-bubble rounded-3xl" />
+        <div className="h-64 piac-bubble rounded-3xl" />
       </div>
     );
   }
@@ -315,27 +315,27 @@ export default function EditListingPage() {
     <div className="max-w-2xl mx-auto">
       <h1 className="text-2xl font-bold mb-8">Hirdetés szerkesztése</h1>
 
-      <form onSubmit={handleSubmit} className="space-y-6 glass rounded-3xl p-4 sm:p-6">
+      <form onSubmit={handleSubmit} className="space-y-6 piac-card rounded-3xl p-4 sm:p-6">
         {/* Images */}
         <div>
-          <label className="block text-sm font-medium text-zinc-300 mb-2">
+          <label className="block text-sm font-medium text-[#211d1a] mb-2">
             Képek (legfeljebb 5)
           </label>
           <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
             {imageUrls.map((url, i) => (
-              <div key={i} className="relative aspect-square rounded-2xl overflow-hidden glass-bubble">
+              <div key={i} className="relative aspect-square rounded-2xl overflow-hidden piac-bubble">
                 <img src={url} alt={`Feltöltött kép ${i + 1}`} className="w-full h-full object-cover" />
                 <button type="button" aria-label={`${i + 1}. kép törlése`} onClick={() => setImageUrls((p) => p.filter((_, j) => j !== i))}
                   className="absolute top-1 right-1 w-8 h-8 bg-red-500/80 rounded-full flex items-center justify-center hover:bg-red-500 transition-colors">
                   <X className="w-3 h-3 text-white" />
                 </button>
-                {i === 0 && <span className="absolute bottom-1 left-1 text-[10px] glass-pill-active text-[#7a1f2b] px-1.5 py-0.5 rounded-lg font-medium">Borító</span>}
+                {i === 0 && <span className="absolute bottom-1 left-1 text-[10px] piac-pill-active text-[#7a1f2b] px-1.5 py-0.5 rounded-lg font-medium">Borító</span>}
               </div>
             ))}
             {imageUrls.length < 5 && (
-              <label className="aspect-square rounded-2xl glass-subtle border-2 border-dashed border-white/10 hover:border-[#7a1f2b]/40 flex flex-col items-center justify-center cursor-pointer transition-all">
-                <Upload className="w-6 h-6 text-zinc-500 mb-1" />
-                <span className="text-xs text-zinc-500">{uploading ? 'Feltöltés…' : 'Feltöltés'}</span>
+              <label className="aspect-square rounded-2xl piac-subtle border-2 border-dashed border-white/10 hover:border-[#7a1f2b]/40 flex flex-col items-center justify-center cursor-pointer transition-all">
+                <Upload className="w-6 h-6 text-[#6b5f52] mb-1" />
+                <span className="text-xs text-[#6b5f52]">{uploading ? 'Feltöltés…' : 'Feltöltés'}</span>
                 <input type="file" accept={IMAGE_ACCEPT} multiple onChange={handleImageUpload} className="hidden" disabled={uploading} />
               </label>
             )}
@@ -344,12 +344,12 @@ export default function EditListingPage() {
 
         {/* Video Upload */}
         <div>
-          <label className="block text-sm font-medium text-zinc-300 mb-2">
+          <label className="block text-sm font-medium text-[#211d1a] mb-2">
             <Video className="w-4 h-4 inline mr-1" />
-            Videó (opcionális, max 100 MB)
+            Videó (opcionális, max. 20 MB, legfeljebb 30 másodperc)
           </label>
           {videoUrl ? (
-            <div className="relative rounded-2xl overflow-hidden glass-bubble">
+            <div className="relative rounded-2xl overflow-hidden piac-bubble">
               <video
                 src={videoUrl}
                 controls
@@ -362,20 +362,20 @@ export default function EditListingPage() {
               >
                 <X className="w-3.5 h-3.5 text-white" />
               </button>
-              <span className="absolute bottom-2 left-2 text-[10px] glass-pill-active text-[#7a1f2b] px-1.5 py-0.5 rounded-lg font-medium flex items-center gap-1">
+              <span className="absolute bottom-2 left-2 text-[10px] piac-pill-active text-[#7a1f2b] px-1.5 py-0.5 rounded-lg font-medium flex items-center gap-1">
                 <Play className="w-2.5 h-2.5" />Videó feltöltve
               </span>
             </div>
           ) : (
-            <label className={`flex flex-col items-center justify-center gap-2 py-8 rounded-2xl glass-subtle border-2 border-dashed border-white/10 hover:border-[#7a1f2b]/40 cursor-pointer transition-all ${uploadingVideo ? 'opacity-60 pointer-events-none' : ''}`}>
-              <div className="w-12 h-12 glass-bubble rounded-2xl flex items-center justify-center">
-                <Video className="w-6 h-6 text-zinc-400" />
+            <label className={`flex flex-col items-center justify-center gap-2 py-8 rounded-2xl piac-card border-2 border-dashed border-white/10 hover:border-[#7a1f2b]/40 cursor-pointer transition-all ${uploadingVideo ? 'opacity-60 pointer-events-none' : ''}`}>
+              <div className="w-12 h-12 piac-bubble rounded-2xl flex items-center justify-center">
+                <Video className="w-6 h-6 text-[#6b5f52]" />
               </div>
               <div className="text-center">
-                <p className="text-sm text-zinc-300 font-medium">
+                <p className="text-sm text-[#211d1a] font-medium">
                   {uploadingVideo ? 'Feltöltés…' : 'Videó hozzáadása'}
                 </p>
-                <p className="text-xs text-zinc-600 mt-0.5">MP4, MOV, AVI, WebM — max 100 MB</p>
+                <p className="text-xs text-[#5c5145] mt-0.5">MP4, MOV, WebM vagy OGG — max. 20 MB</p>
               </div>
               <input
                 type="file"
@@ -390,29 +390,29 @@ export default function EditListingPage() {
 
         {/* Title */}
         <div>
-          <label htmlFor="edit-title" className="block text-sm font-medium text-zinc-300 mb-1.5">
+          <label htmlFor="edit-title" className="block text-sm font-medium text-[#211d1a] mb-1.5">
             <Tag className="w-4 h-4 inline mr-1" />{listing?.listing_type === 'regular' || !listing?.listing_type ? 'Termék neve' : 'Cím'}
           </label>
           <input id="edit-title" type="text" value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={100}
-            className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none transition-all" />
+            className="w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none transition-all" />
         </div>
 
         {/* Description */}
         <div>
-          <label htmlFor="edit-desc" className="block text-sm font-medium text-zinc-300 mb-1.5">
+          <label htmlFor="edit-desc" className="block text-sm font-medium text-[#211d1a] mb-1.5">
             <FileText className="w-4 h-4 inline mr-1" />Leírás
           </label>
           <textarea id="edit-desc" value={description} onChange={(e) => setDescription(e.target.value)} rows={4}
-            className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none resize-none transition-all" />
+            className="w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none resize-none transition-all" />
         </div>
 
         {/* Price */}
         {fields.showPrice && (<div>
-          <label htmlFor="edit-price" className="block text-sm font-medium text-zinc-300 mb-1.5">
+          <label htmlFor="edit-price" className="block text-sm font-medium text-[#211d1a] mb-1.5">
             <span className="mr-1 font-bold text-[#7a1f2b]">Ft</span>{fields.priceLabel}{fields.price === 'positive' ? ' (kötelező)' : ' (opcionális)'}
           </label>
           <input id="edit-price" type="number" inputMode="numeric" step="1" value={listing?.listing_type === 'free' ? '0' : price} onChange={(e) => setPrice(e.target.value)} required min="0" disabled={listing?.listing_type === 'free'}
-            className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none transition-all" />
+            className="w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none transition-all" />
         </div>)}
 
         {/* Negotiable toggle */}
@@ -423,18 +423,18 @@ export default function EditListingPage() {
             className={`flex items-center gap-3 w-full px-4 py-3 rounded-2xl border transition-all ${
               negotiable
                 ? 'bg-[#7a1f2b]/10 border-[#7a1f2b]/30'
-                : 'glass-pill border-transparent hover:border-white/10'
+                : 'piac-pill border-transparent hover:border-white/10'
             }`}
           >
-            <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${negotiable ? 'bg-[#7a1f2b]/20' : 'glass-bubble'}`}>
-              <span className={`text-sm font-bold ${negotiable ? 'text-[#7a1f2b]' : 'text-zinc-400'}`}>Ft</span>
+            <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${negotiable ? 'bg-[#7a1f2b]/20' : 'piac-bubble'}`}>
+              <span className={`text-sm font-bold ${negotiable ? 'text-[#7a1f2b]' : 'text-[#6b5f52]'}`}>Ft</span>
             </div>
             <div className="flex-1 text-left">
-              <p className={`font-medium text-sm ${negotiable ? 'text-[#7a1f2b]' : 'text-zinc-200'}`}>Alkuképes ár</p>
-              <p className="text-xs text-zinc-500 mt-0.5">A vevők alkudozhatnak az áron</p>
+              <p className={`font-medium text-sm ${negotiable ? 'text-[#7a1f2b]' : 'text-[#211d1a]'}`}>Alkuképes ár</p>
+              <p className="text-xs text-[#6b5f52] mt-0.5">A vevők alkudozhatnak az áron</p>
             </div>
             <div className={`w-5 h-5 rounded-full border-2 flex-shrink-0 flex items-center justify-center transition-all ${
-              negotiable ? 'bg-[#7a1f2b] border-[#7a1f2b]' : 'border-zinc-600'
+              negotiable ? 'bg-[#7a1f2b] border-[#7a1f2b]' : 'border-[#d8c8ab]'
             }`}>
               {negotiable && <span className="w-2 h-2 rounded-full bg-white block" />}
             </div>
@@ -443,9 +443,9 @@ export default function EditListingPage() {
 
         {/* Category */}
         {fields.showCategory && (<div>
-          <label htmlFor="edit-category" className="block text-sm font-medium text-zinc-300 mb-1.5">Kategória{listingRequirements(listing?.listing_type).categoryRequired ? ' (kötelező)' : ' (opcionális)'}</label>
+          <label htmlFor="edit-category" className="block text-sm font-medium text-[#211d1a] mb-1.5">Kategória{listingRequirements(listing?.listing_type).categoryRequired ? ' (kötelező)' : ' (opcionális)'}</label>
           <select id="edit-category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}
-            className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 focus:outline-none transition-all">
+            className="w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] focus:outline-none transition-all">
             <option value="">Válassz kategóriát</option>
             {categories.filter((c) => !c.parent_id).map((parent) => {
               const children = categories.filter((c) => c.parent_id === parent.id);
@@ -466,11 +466,11 @@ export default function EditListingPage() {
 
         {/* Condition */}
         {fields.showCondition && (<div>
-          <label className="block text-sm font-medium text-zinc-300 mb-2">Állapot</label>
+          <label className="block text-sm font-medium text-[#211d1a] mb-2">Állapot</label>
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
             {conditions.map((c) => (
               <button key={c.value} type="button" aria-pressed={condition === c.value} onClick={() => setCondition(c.value)}
-                className={`flex flex-col items-center gap-1.5 py-3 rounded-2xl text-center transition-all ${condition === c.value ? 'glass-pill-active text-[#7a1f2b] scale-[1.02]' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}>
+                className={`flex flex-col items-center gap-1.5 py-3 rounded-2xl text-center transition-all ${condition === c.value ? 'piac-pill-active text-[#7a1f2b] scale-[1.02]' : 'piac-pill text-[#6b5f52] hover:text-[#211d1a]'}`}>
                 <span className="text-xs font-medium">{c.label}</span>
               </button>
             ))}
@@ -479,22 +479,22 @@ export default function EditListingPage() {
 
         {/* Location */}
         <div className="space-y-2">
-          <label className="block text-sm font-medium text-zinc-300">
+          <label className="block text-sm font-medium text-[#211d1a]">
             <MapPin className="w-4 h-4 inline mr-1" />Helyszín
           </label>
           <select id="edit-county" aria-label="Megye" value={locationCounty} onChange={(e) => setLocationCounty(e.target.value)}
-            className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 focus:outline-none transition-all">
+            className="w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] focus:outline-none transition-all">
             <option value="">Válassz megyét</option>
             {HUNGARIAN_COUNTIES.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
           <div className="relative">
-            <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
+            <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6b5f52]" />
             <input
               type="text"
               value={locationCity}
               onChange={(e) => setLocationCity(e.target.value)}
               placeholder="Város / falu / kerület (opcionális)" aria-label="Település"
-              className="w-full pl-10 pr-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none transition-all text-sm"
+              className="w-full pl-10 pr-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none transition-all text-sm"
               maxLength={80}
             />
           </div>
@@ -502,11 +502,11 @@ export default function EditListingPage() {
 
         {/* Delivery Options */}
         {fields.showDelivery && (<div>
-          <label className="block text-sm font-medium text-zinc-300 mb-1">
+          <label className="block text-sm font-medium text-[#211d1a] mb-1">
             <Truck className="w-4 h-4 inline mr-1" />
             {listing?.listing_type === 'regular' ? 'Szállítási módok' : 'Átadás módja'}
           </label>
-          <p className="text-xs text-zinc-500 mb-2">Válaszd ki, melyeket ajánlod a másik félnek. Legalább egyet kötelező.</p>
+          <p className="text-xs text-[#6b5f52] mb-2">Válaszd ki, melyeket ajánlod a másik félnek. Legalább egyet kötelező.</p>
           <p className="mb-3 rounded-xl px-3.5 py-2.5 text-xs leading-relaxed text-[#5c554d]" style={{ background: '#fffaf0', border: '1px solid #e3d5bd' }}>{DELIVERY_CLARIFICATION}</p>
           <div className="space-y-2">
             {DELIVERY_OPTIONS.map((opt) => {
@@ -524,17 +524,17 @@ export default function EditListingPage() {
                       }
                     }}
                     className={`w-full flex items-center gap-4 p-4 rounded-2xl transition-all border ${
-                      active ? 'bg-[#7a1f2b]/10 border-[#7a1f2b]/30' : 'glass-pill border-transparent hover:border-white/10'
+                      active ? 'bg-[#7a1f2b]/10 border-[#7a1f2b]/30' : 'piac-pill border-transparent hover:border-white/10'
                     }`}
                   >
-                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${active ? 'bg-[#7a1f2b]/20' : 'glass-bubble'}`}>
-                      <Icon className={`w-5 h-5 ${active ? 'text-[#7a1f2b]' : 'text-zinc-400'}`} />
+                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${active ? 'bg-[#7a1f2b]/20' : 'piac-bubble'}`}>
+                      <Icon className={`w-5 h-5 ${active ? 'text-[#7a1f2b]' : 'text-[#6b5f52]'}`} />
                     </div>
                     <div className="flex-1 text-left">
-                      <p className={`font-medium text-sm ${active ? 'text-[#7a1f2b]' : 'text-zinc-200'}`}>{opt.name}</p>
-                      <p className="text-xs text-zinc-500 mt-0.5">{opt.feeLabel}</p>
+                      <p className={`font-medium text-sm ${active ? 'text-[#7a1f2b]' : 'text-[#211d1a]'}`}>{opt.name}</p>
+                      <p className="text-xs text-[#6b5f52] mt-0.5">{opt.feeLabel}</p>
                     </div>
-                    <div className={`w-5 h-5 rounded-full border-2 flex-shrink-0 flex items-center justify-center transition-all ${active ? 'bg-[#7a1f2b] border-[#7a1f2b]' : 'border-zinc-600'}`}>
+                    <div className={`w-5 h-5 rounded-full border-2 flex-shrink-0 flex items-center justify-center transition-all ${active ? 'bg-[#7a1f2b] border-[#7a1f2b]' : 'border-[#d8c8ab]'}`}>
                       {active && <span className="w-2 h-2 rounded-full bg-white block" />}
                     </div>
                   </button>
@@ -552,17 +552,17 @@ export default function EditListingPage() {
 
         {/* Contact Info */}
         <div>
-          <span className="block text-sm font-medium text-zinc-300 mb-2">Elérhetőség</span>
+          <span className="block text-sm font-medium text-[#211d1a] mb-2">Elérhetőség</span>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="relative">
-              <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
+              <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6b5f52]" />
               <input id="edit-phone" type="tel" autoComplete="tel" aria-label="Telefonszám" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Telefonszám"
-                className="w-full pl-9 pr-3 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm transition-all" />
+                className="w-full pl-9 pr-3 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none text-sm transition-all" />
             </div>
             <div className="relative">
-              <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
+              <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6b5f52]" />
               <input id="edit-email" type="email" autoComplete="email" aria-label="E-mail-cím" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} placeholder="E-mail cím"
-                className="w-full pl-9 pr-3 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm transition-all" />
+                className="w-full pl-9 pr-3 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none text-sm transition-all" />
             </div>
           </div>
         </div>
@@ -575,11 +575,11 @@ export default function EditListingPage() {
 
         <div className="flex gap-3">
           <button type="button" onClick={() => navigate(`/listing/${id}`)}
-            className="flex-1 py-3 glass-pill text-zinc-400 font-semibold rounded-xl transition-all hover:text-zinc-200">
+            className="flex-1 py-3 piac-pill text-[#6b5f52] font-semibold rounded-xl transition-all hover:text-[#211d1a]">
             Mégse
           </button>
           <button type="submit" disabled={loading || uploading || uploadingVideo || !title.trim() || !price}
-            className="flex-1 py-3 glass-pill-active text-[#7a1f2b] font-semibold rounded-xl transition-all hover:scale-[1.01] disabled:opacity-50 flex items-center justify-center gap-2">
+            className="flex-1 py-3 piac-pill-active text-[#7a1f2b] font-semibold rounded-xl transition-all hover:scale-[1.01] disabled:opacity-50 flex items-center justify-center gap-2">
             <Save className="w-4 h-4" />
             {loading ? 'Mentés…' : 'Változások mentése'}
           </button>

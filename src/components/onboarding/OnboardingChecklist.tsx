@@ -33,9 +33,9 @@ export default function OnboardingChecklist() {
   if (checklistProgress(state) >= ITEMS.length) return null;
 
   return (
-    <div className="glass rounded-2xl p-4 border border-[#0e6b4f]/15 mb-6">
+    <div className="piac-card rounded-2xl p-4 border border-[#7a1f2b]/15 mb-6">
       <div className="flex items-center justify-between gap-2 mb-3">
-        <p className="text-sm font-semibold text-zinc-200">Első lépések</p>
+        <p className="text-sm font-semibold text-[#211d1a]">Első lépések</p>
         <span className="text-xs text-[#35a37c] font-bold">{checklistProgress(state)}/{ITEMS.length}</span>
       </div>
       <ul className="space-y-2">
@@ -46,12 +46,12 @@ export default function OnboardingChecklist() {
               <button
                 type="button"
                 onClick={() => !checked && navigate(item.path)}
-                className={`w-full flex items-center gap-2.5 text-left text-sm py-1.5 ${checked ? 'text-zinc-500' : 'text-zinc-300 hover:text-[#d4af37]'}`}
+                className={`w-full flex items-center gap-2.5 text-left text-sm py-1.5 ${checked ? 'text-[#6b5f52]' : 'text-[#211d1a] hover:text-[#d4af37]'}`}
               >
                 {checked ? (
                   <CheckCircle2 className="w-4 h-4 text-[#35a37c] flex-shrink-0" />
                 ) : (
-                  <Circle className="w-4 h-4 text-zinc-600 flex-shrink-0" />
+                  <Circle className="w-4 h-4 text-[#5c5145] flex-shrink-0" />
                 )}
                 <span className={checked ? 'line-through' : ''}>{item.label}</span>
               </button>

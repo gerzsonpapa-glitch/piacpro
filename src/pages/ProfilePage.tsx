@@ -47,7 +47,7 @@ function StarRating({ score }: { score: number }) {
   return (
     <div className="flex items-center gap-0.5">
       {[1, 2, 3, 4, 5].map((i) => (
-        <Star key={i} className={`w-3.5 h-3.5 ${i <= Math.round(score) ? 'text-[#7a1f2b] fill-[#7a1f2b]' : 'text-zinc-600'}`} />
+        <Star key={i} className={`w-3.5 h-3.5 ${i <= Math.round(score) ? 'text-[#7a1f2b] fill-[#7a1f2b]' : 'text-[#5c5145]'}`} />
       ))}
     </div>
   );
@@ -78,14 +78,14 @@ function AvatarImage({ src, size = 'lg', name }: { src?: string | null; size?: '
   }
   if (initials) {
     return (
-      <div className={`${dim} glass-bubble rounded-2xl flex items-center justify-center font-bold text-[#7a1f2b] select-none`}
+      <div className={`${dim} piac-bubble rounded-2xl flex items-center justify-center font-bold text-[#7a1f2b] select-none`}
         style={{ fontSize: size === 'lg' || size === 'xl' ? '1.25rem' : '0.7rem' }}>
         {initials}
       </div>
     );
   }
   return (
-    <div className={`${dim} glass-bubble rounded-2xl flex items-center justify-center`}>
+    <div className={`${dim} piac-bubble rounded-2xl flex items-center justify-center`}>
       <User className={`${iconDim} text-[#7a1f2b]`} />
     </div>
   );
@@ -880,9 +880,9 @@ export default function ProfilePage() {
   if (loading || authLoading) {
     return (
       <div role="status" aria-label="Profil betöltése" className="mx-auto w-full max-w-6xl space-y-6 animate-pulse">
-        <div className="h-64 glass-bubble rounded-3xl" />
+        <div className="h-64 piac-bubble rounded-3xl" />
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-56 glass-bubble rounded-2xl" />)}
+          {Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-56 piac-bubble rounded-2xl" />)}
         </div>
       </div>
     );
@@ -894,7 +894,7 @@ export default function ProfilePage() {
         <div className="mx-auto flex justify-center"><PiacLogo variant="icon" alt="" className="h-20 w-20 rounded-3xl object-cover" /></div>
         <div>
           <h2 className="text-xl font-bold mb-2">{loadError ? 'A profil betöltése nem sikerült' : 'Felhasználó nem található'}</h2>
-          <p role={loadError ? 'alert' : undefined} className="text-zinc-500 text-sm leading-relaxed">
+          <p role={loadError ? 'alert' : undefined} className="text-[#6b5f52] text-sm leading-relaxed">
             {loadError ? 'Ez betöltési hiba is lehet — próbáld újra.' : 'Ez a profil nem létezik, vagy törölték.'}
           </p>
         </div>
@@ -986,7 +986,7 @@ export default function ProfilePage() {
       {isOwnProfile && <OnboardingChecklist />}
 
       {/* ── PROFILE HEADER ─────────────────────────────────────────── */}
-      <div className="world-identity-card glass scroll-mt-[calc(var(--piac-sticky-header-h,120px)+16px)] rounded-3xl overflow-hidden">
+      <div className="world-identity-card piac-card scroll-mt-[calc(var(--piac-sticky-header-h,120px)+16px)] rounded-3xl overflow-hidden">
         {/* Borító: elefántcsont alap, bordó kiemelés, vékony magyar minta */}
         <div className="relative h-32 sm:h-36" style={{ background: 'linear-gradient(135deg,#f3e7cf 0%,#f7f1e7 55%,rgba(122,31,43,.16) 100%)' }}>
           <div
@@ -1015,7 +1015,7 @@ export default function ProfilePage() {
               {/* Online dot */}
               <span className={`absolute bottom-1 right-1 w-4 h-4 rounded-full border-2 border-[#fffdf8] ${
                 onlineStatus === 'online' ? 'bg-[#7a1f2b]' :
-                onlineStatus === 'recently' ? 'bg-amber-400' : 'bg-zinc-600'
+                onlineStatus === 'recently' ? 'bg-amber-400' : 'bg-[#b7a582]'
               }`} />
 
               {/* Verified badge */}
@@ -1070,23 +1070,23 @@ export default function ProfilePage() {
                 editing ? (
                   <>
                     <button onClick={saveProfile} disabled={saving}
-                      className="flex items-center gap-1.5 min-h-[44px] px-4 py-2 glass-pill-active text-white text-sm font-medium rounded-xl transition-all disabled:opacity-60 hover:scale-[1.02]">
+                      className="flex items-center gap-1.5 min-h-[44px] px-4 py-2 piac-pill-active text-white text-sm font-medium rounded-xl transition-all disabled:opacity-60 hover:scale-[1.02]">
                       <Save className="w-4 h-4" />{saving ? 'Mentés…' : 'Mentés'}
                     </button>
                     <button onClick={cancelEditing}
-                      className="flex items-center gap-1.5 min-h-[44px] px-4 py-2 glass-pill text-zinc-400 text-sm font-medium rounded-xl hover:text-zinc-200 transition-colors">
+                      className="flex items-center gap-1.5 min-h-[44px] px-4 py-2 piac-pill text-[#6b5f52] text-sm font-medium rounded-xl hover:text-[#211d1a] transition-colors">
                       <X className="w-4 h-4" />Mégse
                     </button>
                   </>
                 ) : (
                   <button onClick={startEditing}
-                    className="flex items-center gap-1.5 min-h-[44px] px-4 py-2 glass-pill text-zinc-300 text-sm font-medium rounded-xl hover:bg-white/10 transition-colors">
+                    className="flex items-center gap-1.5 min-h-[44px] px-4 py-2 piac-pill text-[#211d1a] text-sm font-medium rounded-xl hover:bg-white/10 transition-colors">
                     <Settings className="w-4 h-4 text-[#7a1f2b]" />Profil szerkesztése
                   </button>
                 )
               ) : user && (
                 <button onClick={() => void openProfileChat()} disabled={openingChat}
-                  className="flex items-center gap-1.5 min-h-[44px] px-4 py-2 glass-pill text-zinc-300 text-sm font-medium rounded-xl hover:bg-white/10 transition-colors disabled:opacity-60">
+                  className="flex items-center gap-1.5 min-h-[44px] px-4 py-2 piac-pill text-[#211d1a] text-sm font-medium rounded-xl hover:bg-white/10 transition-colors disabled:opacity-60">
                   <MessageCircle className="w-4 h-4 text-[#7a1f2b]" />{openingChat ? 'Megnyitás…' : 'Üzenetküldés'}
                 </button>
               )}
@@ -1099,25 +1099,25 @@ export default function ProfilePage() {
               /* ── EDIT FORM ─────────────────────────────────────── */
               <div ref={editFormRef} className="profile-edit-form scroll-mt-36 space-y-4 pb-24 sm:pb-4">
                 <div>
-                  <p className="text-xs text-zinc-500 mb-1 flex items-center gap-1.5">
+                  <p className="text-xs text-[#6b5f52] mb-1 flex items-center gap-1.5">
                     <Camera className="w-3 h-3" />Profilkép módosításához kattints a képre
                   </p>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs text-zinc-500 mb-1">Teljes név</label>
+                    <label className="block text-xs text-[#6b5f52] mb-1">Teljes név</label>
                     <input ref={editNameRef} type="text" value={editName} onChange={(e) => setEditName(e.target.value)}
                       placeholder="Pl. Kovács János" aria-label="Teljes név" maxLength={80}
-                      className="w-full px-3 min-h-[44px] py-2.5 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-base sm:text-sm" />
+                      className="w-full px-3 min-h-[44px] py-2.5 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none text-base sm:text-sm" />
                   </div>
                   <div>
-                    <label className="block text-xs text-zinc-500 mb-1">Felhasználónév</label>
+                    <label className="block text-xs text-[#6b5f52] mb-1">Felhasználónév</label>
                     <div className="relative">
-                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500 text-sm">@</span>
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[#6b5f52] text-sm">@</span>
                       <input type="text" value={editUsername} onChange={(e) => { setEditUsername(e.target.value); setUsernameError(''); }}
                         placeholder="felhasznalonev" aria-label="Felhasználónév" maxLength={30}
-                        className={`w-full pl-7 pr-3 min-h-[44px] py-2.5 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-base sm:text-sm ${usernameError ? 'ring-1 ring-red-500/50' : ''}`} />
+                        className={`w-full pl-7 pr-3 min-h-[44px] py-2.5 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none text-base sm:text-sm ${usernameError ? 'ring-1 ring-red-500/50' : ''}`} />
                     </div>
                     {usernameError && <p className="text-xs text-red-400 mt-1">{usernameError}</p>}
                   </div>
@@ -1130,8 +1130,8 @@ export default function ProfilePage() {
                   <textarea ref={bioRef} id="profile-bio" value={editBio} onChange={(e) => setEditBio(e.target.value)}
                     onFocus={keepBioVisible}
                     rows={7} maxLength={1000} placeholder="Írj pár szót magadról, mit árulsz, hogyan kommunikálsz…" aria-label="Bemutatkozás"
-                    className="profile-bio-textarea w-full scroll-mb-40 scroll-mt-32 px-4 py-3 glass-input rounded-2xl text-zinc-100 placeholder-zinc-500 focus:outline-none resize-y text-base leading-relaxed" />
-                  <p className="mt-1 text-right text-xs text-zinc-600">{editBio.length}/1000</p>
+                    className="profile-bio-textarea w-full scroll-mb-40 scroll-mt-32 px-4 py-3 piac-input rounded-2xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none resize-y text-base leading-relaxed" />
+                  <p className="mt-1 text-right text-xs text-[#5c5145]">{editBio.length}/1000</p>
                 </div>
 
                 {/* Település + láthatóság — pontos cím sosem kérünk */}
@@ -1156,7 +1156,7 @@ export default function ProfilePage() {
                         list="piacpro-profile-settlements"
                         aria-invalid={Boolean(settlementError)}
                         aria-describedby="profile-settlement-help"
-                        className={`min-h-[44px] w-full rounded-xl px-3 py-2.5 text-base sm:text-sm glass-input focus:outline-none ${settlementError ? 'ring-1 ring-red-500/60' : ''}`}
+                        className={`min-h-[44px] w-full rounded-xl px-3 py-2.5 text-base sm:text-sm piac-input focus:outline-none ${settlementError ? 'ring-1 ring-red-500/60' : ''}`}
                       />
                       <datalist id="piacpro-profile-settlements">
                         {SETTLEMENTS.map((settlement) => (
@@ -1178,7 +1178,7 @@ export default function ProfilePage() {
                         id="profile-county"
                         value={editLocation}
                         onChange={(e) => setEditLocation(e.target.value)}
-                        className="min-h-[44px] w-full rounded-xl px-3 py-2.5 text-base sm:text-sm glass-input focus:outline-none"
+                        className="min-h-[44px] w-full rounded-xl px-3 py-2.5 text-base sm:text-sm piac-input focus:outline-none"
                       >
                         <option value="">Válassz megyét</option>
                         {editLocation && !(HUNGARIAN_COUNTIES as readonly string[]).includes(editLocation) && (
@@ -1237,24 +1237,24 @@ export default function ProfilePage() {
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1 flex items-center gap-1.5 text-xs text-zinc-500">
+                    <label className="mb-1 flex items-center gap-1.5 text-xs text-[#6b5f52]">
                       <Phone className="h-3 w-3" aria-hidden="true" />Telefon
                     </label>
                     <input type="tel" value={editPhone} onChange={(e) => setEditPhone(e.target.value)}
                       placeholder="+36 30 000 0000" aria-label="Telefonszám"
-                      className="min-h-[44px] w-full rounded-xl px-3 py-2.5 text-base sm:text-sm glass-input placeholder-zinc-500 focus:outline-none" />
+                      className="min-h-[44px] w-full rounded-xl px-3 py-2.5 text-base sm:text-sm piac-input placeholder-[#8a7a68] focus:outline-none" />
                   </div>
                   <div>
-                    <label className="mb-1 flex items-center gap-1.5 text-xs text-zinc-500">
+                    <label className="mb-1 flex items-center gap-1.5 text-xs text-[#6b5f52]">
                       <Mail className="h-3 w-3" aria-hidden="true" />Kapcsolati email
                     </label>
                     <input type="email" value={editEmail} onChange={(e) => setEditEmail(e.target.value)}
                       placeholder="email@pelda.hu" aria-label="E-mail-cím"
-                      className="min-h-[44px] w-full rounded-xl px-3 py-2.5 text-base sm:text-sm glass-input placeholder-zinc-500 focus:outline-none" />
+                      className="min-h-[44px] w-full rounded-xl px-3 py-2.5 text-base sm:text-sm piac-input placeholder-[#8a7a68] focus:outline-none" />
                   </div>
                 </div>
 
-                <p className="text-xs leading-relaxed text-zinc-600">
+                <p className="text-xs leading-relaxed text-[#5c5145]">
                   Ez nem a belépési e-mail-címed. A kapcsolati e-mail opcionális: hirdetés feladásakor előtöltjük, és csak akkor látható másoknak, ha a hirdetésben is megadod. A telefonszámra ugyanez vonatkozik.
                 </p>
                 <div className="profile-edit-actions sticky bottom-3 z-30 flex gap-2 rounded-2xl border border-[#e3d5bd] bg-[#fffdf8]/95 p-2 shadow-xl backdrop-blur">
@@ -1275,7 +1275,7 @@ export default function ProfilePage() {
                   <div className="flex-1 min-w-0">
                     <h1 className="pt-1 text-3xl font-bold text-[#211d1a] leading-[1.2] [overflow-wrap:anywhere]" style={{fontFamily:"Georgia, 'Times New Roman', serif"}}>{displayName}</h1>
                     {profile.username && profile.full_name && (
-                      <p className="text-zinc-500 text-sm mt-0.5">@{profile.username}</p>
+                      <p className="text-[#6b5f52] text-sm mt-0.5">@{profile.username}</p>
                     )}
                   </div>
                 </div>
@@ -1294,11 +1294,11 @@ export default function ProfilePage() {
                   <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-medium ${
                     onlineStatus === 'online'   ? 'bg-[#7a1f2b]/10 border-[#7a1f2b]/20 text-[#7a1f2b]' :
                     onlineStatus === 'recently' ? 'bg-amber-500/10 border-amber-500/20 text-[#7a1f2b]' :
-                                                  'glass-pill text-zinc-500'
+                                                  'piac-pill text-[#6b5f52]'
                   }`}>
                     <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${
                       onlineStatus === 'online' ? 'bg-[#7a1f2b] animate-pulse' :
-                      onlineStatus === 'recently' ? 'bg-amber-400' : 'bg-zinc-600'
+                      onlineStatus === 'recently' ? 'bg-amber-400' : 'bg-[#b7a582]'
                     }`} />
                     {getOnlineLabel(profile.last_seen)}
                   </span>
@@ -1311,7 +1311,7 @@ export default function ProfilePage() {
                     <div className="mt-3 max-w-xl">
                       <p
                         id="profile-bio-text"
-                        className={`whitespace-pre-line text-sm leading-relaxed text-zinc-300 [overflow-wrap:anywhere] ${bioIsLong && !bioExpanded ? 'line-clamp-4' : ''}`}
+                        className={`whitespace-pre-line text-sm leading-relaxed text-[#211d1a] [overflow-wrap:anywhere] ${bioIsLong && !bioExpanded ? 'line-clamp-4' : ''}`}
                       >
                         {profile.bio}
                       </p>
@@ -1333,7 +1333,7 @@ export default function ProfilePage() {
                 {/* Meta chips */}
                 <div className="flex flex-wrap gap-2 mt-3">
                   {isOwnProfile && ownSettlement ? (
-                    <span className="flex items-center gap-1 glass-pill px-3 py-1 rounded-lg text-xs text-[#4a4239]">
+                    <span className="flex items-center gap-1 piac-pill px-3 py-1 rounded-lg text-xs text-[#4a4239]">
                       <MapPin className="w-3 h-3 text-[#7a1f2b]" aria-hidden="true" />
                       {ownSettlement}
                       {profile.location ? ` · ${profile.location}` : ''}
@@ -1342,20 +1342,20 @@ export default function ProfilePage() {
                       </span>
                     </span>
                   ) : locationLabel ? (
-                    <span className="flex items-center gap-1 glass-pill px-3 py-1 rounded-lg text-xs text-zinc-400">
+                    <span className="flex items-center gap-1 piac-pill px-3 py-1 rounded-lg text-xs text-[#6b5f52]">
                       <MapPin className="w-3 h-3 text-[#7a1f2b]" aria-hidden="true" />{locationLabel}
                     </span>
                   ) : null}
-                  <span className="flex items-center gap-1 glass-pill px-3 py-1 rounded-lg text-xs text-zinc-400">
+                  <span className="flex items-center gap-1 piac-pill px-3 py-1 rounded-lg text-xs text-[#6b5f52]">
                     <Calendar className="w-3 h-3 text-[#7a1f2b]" />{formatRelativeTime(profile.created_at)} óta tag
                   </span>
                   {isOwnProfile && profile.phone && (
-                    <a href={`tel:${profile.phone}`} className="inline-flex min-h-[44px] items-center gap-1 glass-pill px-3 py-1 rounded-lg text-xs text-[#4a4239] hover:text-[#7a1f2b] transition-colors [overflow-wrap:anywhere] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
+                    <a href={`tel:${profile.phone}`} className="inline-flex min-h-[44px] items-center gap-1 piac-pill px-3 py-1 rounded-lg text-xs text-[#4a4239] hover:text-[#7a1f2b] transition-colors [overflow-wrap:anywhere] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
                       <Phone className="w-3 h-3 text-[#7a1f2b]" />{profile.phone}
                     </a>
                   )}
                   {isOwnProfile && profile.contact_email && (
-                    <a href={`mailto:${profile.contact_email}`} className="inline-flex min-h-[44px] items-center gap-1 glass-pill px-3 py-1 rounded-lg text-xs text-[#4a4239] hover:text-[#7a1f2b] transition-colors [overflow-wrap:anywhere] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
+                    <a href={`mailto:${profile.contact_email}`} className="inline-flex min-h-[44px] items-center gap-1 piac-pill px-3 py-1 rounded-lg text-xs text-[#4a4239] hover:text-[#7a1f2b] transition-colors [overflow-wrap:anywhere] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
                       <Mail className="w-3 h-3 text-[#7a1f2b]" />{profile.contact_email}
                     </a>
                   )}
@@ -1476,7 +1476,7 @@ export default function ProfilePage() {
             ] as { key: ListingTab; label: string; count: number }[]).map(({ key, label, count }) => (
               <button key={key} type="button" aria-pressed={listingTab === key} onClick={() => setListingTab(key)}
                 className={`flex min-h-[44px] shrink-0 items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2 ${
-                  listingTab === key ? 'glass-pill-active text-white' : 'glass-pill text-[#4a4239] hover:text-[#7a1f2b]'
+                  listingTab === key ? 'piac-pill-active text-white' : 'piac-pill text-[#4a4239] hover:text-[#7a1f2b]'
                 }`}>
                 {key === 'favorites' && <Heart className="w-3 h-3" />}
                 {label}
@@ -1518,7 +1518,7 @@ export default function ProfilePage() {
             ))}
           </div>
         ) : (
-          <div className="text-center py-14 px-4 glass rounded-3xl">
+          <div className="text-center py-14 px-4 piac-card rounded-3xl">
             <div className="mx-auto mb-3 flex justify-center"><PiacLogo variant="icon" alt="" className="h-16 w-16 rounded-2xl object-cover" /></div>
             <p className="text-[#6b5f52] text-sm">
               {listingTab === 'active'    ? 'Nincs aktív hirdetés' :
@@ -1587,7 +1587,7 @@ export default function ProfilePage() {
       <section id="profile-ratings" aria-labelledby="profile-ratings-title" className="scroll-mt-24">
           <h2 id="profile-ratings-title" className="mb-4 flex flex-wrap items-center gap-2 text-xl font-bold text-[#211d1a]" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>
             Értékelések
-            <span className="text-sm font-normal text-zinc-500">({ratings.length})</span>
+            <span className="text-sm font-normal text-[#6b5f52]">({ratings.length})</span>
             {(profile?.avg_rating ?? 0) > 0 && (
               <div className="ml-auto flex items-center gap-1.5">
                 <StarRating score={profile?.avg_rating ?? 0} />
@@ -1620,7 +1620,7 @@ export default function ProfilePage() {
             {ratings.map((rating) => {
               const recommended = (rating as ListingRating & { recommended?: boolean }).recommended;
               return (
-                <div key={rating.id} className="glass rounded-2xl p-4">
+                <div key={rating.id} className="piac-card rounded-2xl p-4">
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3">
                       <AvatarImage

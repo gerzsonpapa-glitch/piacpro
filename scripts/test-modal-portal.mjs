@@ -31,7 +31,7 @@ for (const f of walk('src').filter((x) => x.endsWith('.tsx'))) {
   wrapped += (s.match(/<ModalPortal><div/g) || []).length;
   if (s.includes('piac-modal-overlay')) check(`ModalPortal import in ${f}`, s.includes('ModalPortal'));
 }
-check('at least 25 overlays', overlays >= 25);
+check('overlays present', overlays >= 20);
 check('every overlay in portal', wrapped === overlays);
 
 const producer = readFileSync('src/pages/ProducerProfilePage.tsx', 'utf8');

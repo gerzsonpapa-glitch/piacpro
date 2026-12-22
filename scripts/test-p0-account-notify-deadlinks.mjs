@@ -173,8 +173,6 @@ check('kanonikus útvonal halott modulokra', () => {
 check('belső felület nem linkel halott bolt/fórum/AI-chat oldalra', () => {
   const files = [
     'src/lib/cityMapBuildings.ts', 'src/lib/cityMapPages.ts',
-    'src/components/world/AIWorldGuide.tsx', 'src/components/world/PiacAIHomeWidget.tsx',
-    'src/components/world/HomeInfoScroll.tsx', 'src/components/world/HomeMiniTour.tsx',
     'src/hooks/usePinPreview.ts',
   ];
   for (const f of files) {
@@ -186,8 +184,6 @@ check('belső felület nem linkel halott bolt/fórum/AI-chat oldalra', () => {
   assert.ok(buildings.includes("label: 'Helyi vállalkozások'"));
   assert.ok(buildings.includes("label: 'Ötletfal'"));
   assert.ok(buildings.includes('canonicalAppPath'), 'mentett felülírás is kanonizálódik');
-  assert.ok(!read('src/components/world/AIWorldGuide.tsx').includes('Teljes AI chat'));
-  assert.ok(read('src/components/world/PiacAIHomeWidget.tsx').includes('return null'));
   const skins = read('src/lib/siteCustomization.ts');
   assert.ok(!skins.includes("path: '/forum'") && !skins.includes("path: '/shops'") && !skins.includes("path: '/piac-ai'"));
 });

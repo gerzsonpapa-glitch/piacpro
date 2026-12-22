@@ -416,7 +416,7 @@ export default function ChatWidget() {
               {!activeConv && (
                 <div className="piac-chat-list">
                   <div className="piac-chat-list__toolbar">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">Beszélgetések</p>
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#6b5f52]">Beszélgetések</p>
                     <span className="flex items-center gap-1">
                       {unreadCount > 0 && (
                         <button type="button" onClick={() => void clearUnreadBadge()} disabled={clearingUnread}
@@ -432,7 +432,7 @@ export default function ChatWidget() {
                     </span>
                   </div>
                   {conversationsLoading && !conversationsLoaded && conversations.length === 0 ? (
-                    <p role="status" className="text-center text-zinc-500 text-xs py-8 px-4">Beszélgetések betöltése…</p>
+                    <p role="status" className="text-center text-[#6b5f52] text-xs py-8 px-4">Beszélgetések betöltése…</p>
                   ) : conversationsError && conversations.length === 0 ? (
                     <div role="alert" className="text-center py-8 px-4">
                       <p className="text-sm font-medium">A beszélgetések betöltése nem sikerült.</p>
@@ -444,7 +444,7 @@ export default function ChatWidget() {
                       <p className="text-[#211d1a] text-sm font-semibold">
                         {unreadCount > 0 ? 'A jelzés frissítése folyamatban' : 'Még nincs beszélgetésed'}
                       </p>
-                      <p className="text-zinc-500 text-xs mt-1 max-w-[14rem] leading-relaxed">
+                      <p className="text-[#6b5f52] text-xs mt-1 max-w-[14rem] leading-relaxed">
                         {unreadCount > 0
                           ? 'Olvasatlan jelzés látszik, de saját beszélgetés nem található. Frissíts, vagy töröld a jelzést a fenti gombbal.'
                           : 'Hirdetésnél az „Üzenet az eladónak” gombbal indíthatsz beszélgetést; ugyanaz jelenik meg itt és az Üzenetek oldalon.'}
@@ -465,7 +465,7 @@ export default function ChatWidget() {
                             <p className={`text-[#211d1a] text-sm truncate ${(conv.unread_count || 0) > 0 ? 'font-extrabold' : 'font-semibold'}`}>
                               {other?.full_name || other?.username || 'Felhasználó'}
                             </p>
-                            <p className="text-[11px] text-zinc-500 truncate mt-0.5">
+                            <p className="text-[11px] text-[#6b5f52] truncate mt-0.5">
                               {conv.listing?.title || 'Általános üzenet'}
                             </p>
                           </div>
@@ -474,7 +474,7 @@ export default function ChatWidget() {
                               {(conv.unread_count || 0) > 9 ? '9+' : conv.unread_count}
                             </span>
                           )}
-                          <span className="text-[10px] text-zinc-600 flex-shrink-0 tabular-nums">
+                          <span className="text-[10px] text-[#5c5145] flex-shrink-0 tabular-nums">
                             {formatRelativeTime(conv.last_message_at)}
                           </span>
                         </button>
@@ -489,12 +489,12 @@ export default function ChatWidget() {
                   {activeConv.listing?.title && (
                     <div className="piac-chat-listing-tag">
                       <span className="text-[10px] font-bold uppercase tracking-wider text-[#7a1f2b]">Kapcsolódó hirdetés</span>
-                      <p className="text-xs text-zinc-300 truncate mt-0.5">{activeConv.listing.title}</p>
+                      <p className="text-xs text-[#211d1a] truncate mt-0.5">{activeConv.listing.title}</p>
                     </div>
                   )}
                   <div ref={messagesScrollRef} className="piac-chat-messages">
                     {messagesLoading ? (
-                      <p role="status" className="text-center text-zinc-500 text-xs py-8 px-4">Üzenetek betöltése…</p>
+                      <p role="status" className="text-center text-[#6b5f52] text-xs py-8 px-4">Üzenetek betöltése…</p>
                     ) : messagesError ? (
                       <div role="alert" className="text-center py-8 px-4">
                         <div className="mx-auto mb-2 flex justify-center"><PiacLogo variant="icon" alt="" className="h-12 w-12 rounded-2xl object-cover" /></div>
@@ -504,7 +504,7 @@ export default function ChatWidget() {
                     ) : messages.length === 0 && (
                       <div className="text-center py-8 px-4">
                         <div className="mx-auto mb-2 flex justify-center"><PiacLogo variant="icon" alt="" className="h-12 w-12 rounded-2xl object-cover" /></div>
-                        <p className="text-zinc-500 text-xs leading-relaxed">Írd meg az első üzeneted.</p>
+                        <p className="text-[#6b5f52] text-xs leading-relaxed">Írd meg az első üzeneted.</p>
                       </div>
                     )}
                     {messages.map((msg, i) => {
@@ -532,7 +532,7 @@ export default function ChatWidget() {
                             <p className={`text-sm leading-snug whitespace-pre-wrap break-words ${msg.deleted_at ? 'italic opacity-80' : ''}`}>{msg.deleted_at ? 'Ezt az üzenetet visszavonták.' : msg.content}</p>
                             <time className="piac-chat-bubble__time">{formatRelativeTime(msg.created_at)}{msg.edited_at && !msg.deleted_at ? ' · szerkesztve' : ''}</time>
                             {showSeen && (
-                              <p className="flex items-center justify-end gap-1 text-[11px] text-zinc-500">
+                              <p className="flex items-center justify-end gap-1 text-[11px] text-[#6b5f52]">
                                 <CheckCheck aria-hidden="true" className="h-3 w-3" /> Megtekintve
                               </p>
                             )}

@@ -110,7 +110,7 @@ function CompactSelect({
       <div className={`flex items-center rounded-xl text-sm font-medium whitespace-nowrap ${
           active
             ? 'bg-[#7a1f2b]/15 border border-[#7a1f2b]/30 text-[#7a1f2b]'
-            : 'glass-pill text-zinc-400'
+            : 'piac-pill text-[#6b5f52]'
         }`}>
         <button type="button" aria-haspopup="true" aria-expanded={open}
           aria-label={`${label}: ${value || 'nincs kiválasztva'}`}
@@ -129,7 +129,7 @@ function CompactSelect({
       </div>
 
       {open && (
-        <div className="glass-strong z-30 mt-1.5 max-h-[min(16rem,60dvh)] min-w-[180px] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-2xl shadow-xl max-sm:static sm:absolute sm:left-0 sm:top-full" onClick={() => setOpen(false)}>
+        <div className="piac-card z-30 mt-1.5 max-h-[min(16rem,60dvh)] min-w-[180px] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-2xl shadow-xl max-sm:static sm:absolute sm:left-0 sm:top-full" onClick={() => setOpen(false)}>
           {children}
         </div>
       )}
@@ -170,7 +170,7 @@ function CategoryPicker({
       <div className={`flex items-center rounded-xl text-sm font-medium whitespace-nowrap ${
           selectedSlug
             ? 'bg-[#7a1f2b]/15 border border-[#7a1f2b]/30 text-[#7a1f2b]'
-            : 'glass-pill text-zinc-400'
+            : 'piac-pill text-[#6b5f52]'
         }`}>
         <button type="button" aria-haspopup="true" aria-expanded={open} aria-label={`Kategória: ${label}`}
           onClick={() => setOpen((o) => !o)} className="flex min-h-[44px] items-center gap-2 px-3.5 py-2.5">
@@ -188,10 +188,10 @@ function CategoryPicker({
       </div>
 
       {open && (
-        <div className="glass-strong z-30 mt-1.5 max-h-[min(20rem,60dvh)] w-56 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-2xl shadow-xl max-sm:static sm:absolute sm:left-0 sm:top-full">
+        <div className="piac-card z-30 mt-1.5 max-h-[min(20rem,60dvh)] w-56 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-2xl shadow-xl max-sm:static sm:absolute sm:left-0 sm:top-full">
           <button
             onClick={() => { onSelect(''); setOpen(false); setExpandedParent(null); }}
-            className={`w-full text-left px-4 py-2.5 text-sm transition-colors ${!selectedSlug ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-zinc-300 hover:bg-white/5'}`}
+            className={`w-full text-left px-4 py-2.5 text-sm transition-colors ${!selectedSlug ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-[#211d1a] hover:bg-white/5'}`}
           >
             Összes kategória
           </button>
@@ -206,7 +206,7 @@ function CategoryPicker({
                 <div className="flex items-center">
                   <button
                     onClick={() => { onSelect(parent.slug); setOpen(false); }}
-                    className={`flex-1 text-left px-4 py-2.5 text-sm transition-colors ${isActive ? 'text-[#7a1f2b] bg-[#7a1f2b]/8' : 'text-zinc-300 hover:bg-white/5'}`}
+                    className={`flex-1 text-left px-4 py-2.5 text-sm transition-colors ${isActive ? 'text-[#7a1f2b] bg-[#7a1f2b]/8' : 'text-[#211d1a] hover:bg-white/5'}`}
                   >
                     {hungarianCategoryLabel(parent.name)}
                   </button>
@@ -214,7 +214,7 @@ function CategoryPicker({
                     <button
                       onClick={() => setExpandedParent(isExpanded ? null : parent.id)}
                       aria-expanded={isExpanded} aria-label="Alkategóriák megnyitása vagy bezárása"
-                      className="p-2.5 text-zinc-500 hover:text-zinc-300 transition-colors"
+                      className="p-2.5 text-[#6b5f52] hover:text-[#211d1a] transition-colors"
                     >
                       <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
                     </button>
@@ -224,7 +224,7 @@ function CategoryPicker({
                   <button
                     key={child.id}
                     onClick={() => { onSelect(child.slug); setOpen(false); }}
-                    className={`w-full text-left pl-8 pr-4 py-2 text-xs transition-colors ${selectedSlug === child.slug ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-zinc-400 hover:bg-white/5'}`}
+                    className={`w-full text-left pl-8 pr-4 py-2 text-xs transition-colors ${selectedSlug === child.slug ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-[#6b5f52] hover:bg-white/5'}`}
                   >
                     {hungarianCategoryLabel(child.name)}
                   </button>
@@ -758,7 +758,7 @@ export default function SearchPage() {
 
       {/* Search bar */}
       <div className="relative z-30 flex gap-3">
-        <div className="piac-search-shell relative min-w-0 flex-1 glass-input rounded-xl">
+        <div className="piac-search-shell relative min-w-0 flex-1 piac-input rounded-xl">
           <GlobalSearchBox value={query} onChange={setQuery} />
         </div>
         <button
@@ -767,7 +767,7 @@ export default function SearchPage() {
           aria-controls="search-advanced-filters"
           aria-label={showFilters ? 'Szűrők bezárása' : 'Szűrők megnyitása'}
           onClick={() => setShowFilters(!showFilters)}
-          className={`min-h-[44px] px-4 py-3 rounded-xl transition-all flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] ${showFilters ? 'bg-[#7a1f2b] text-white' : hasActiveFilters ? 'glass-pill-active text-white' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}
+          className={`min-h-[44px] px-4 py-3 rounded-xl transition-all flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] ${showFilters ? 'bg-[#7a1f2b] text-white' : hasActiveFilters ? 'piac-pill-active text-white' : 'piac-pill text-[#6b5f52] hover:text-[#211d1a]'}`}
         >
           <SlidersHorizontal className="w-5 h-5" aria-hidden="true" />
           <span className="hidden sm:inline">{showFilters ? 'Szűrők zárása' : 'Szűrők'}</span>
@@ -787,7 +787,7 @@ export default function SearchPage() {
             aria-pressed={typeFilter === value}
             onClick={() => setTypeFilter(value)}
             className={`rounded-full px-3.5 py-2 text-sm font-semibold transition-all ${
-              typeFilter === value ? 'bg-[#7a1f2b] text-white' : 'glass-pill text-zinc-400 hover:text-zinc-200'
+              typeFilter === value ? 'bg-[#7a1f2b] text-white' : 'piac-pill text-[#6b5f52] hover:text-[#211d1a]'
             }`}
           >
             {label}
@@ -798,7 +798,7 @@ export default function SearchPage() {
           type="button"
           aria-pressed={viewMode === 'list'}
           onClick={() => setViewMode('list')}
-          className={`flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold ${viewMode === 'list' ? 'bg-[#7a1f2b] text-white' : 'glass-pill text-zinc-400'}`}
+          className={`flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold ${viewMode === 'list' ? 'bg-[#7a1f2b] text-white' : 'piac-pill text-[#6b5f52]'}`}
         >
           <LayoutGrid className="w-4 h-4" /> Lista
         </button>
@@ -806,7 +806,7 @@ export default function SearchPage() {
           type="button"
           aria-pressed={viewMode === 'map'}
           onClick={() => setViewMode('map')}
-          className={`flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold ${viewMode === 'map' ? 'bg-[#7a1f2b] text-white' : 'glass-pill text-zinc-400'}`}
+          className={`flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold ${viewMode === 'map' ? 'bg-[#7a1f2b] text-white' : 'piac-pill text-[#6b5f52]'}`}
         >
           <MapIcon className="w-4 h-4" /> Térkép
         </button>
@@ -814,7 +814,7 @@ export default function SearchPage() {
           type="button"
           onClick={openSaveSearch}
           aria-label="Aktuális keresés mentése jelzéssel"
-          className="flex min-h-10 items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold glass-pill text-[#7a1f2b]"
+          className="flex min-h-10 items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold piac-pill text-[#7a1f2b]"
         >
           <BookmarkPlus className="w-4 h-4" aria-hidden="true" /> Keresés mentése
         </button>
@@ -822,7 +822,7 @@ export default function SearchPage() {
           type="button"
           onClick={handlePriceAlert}
           aria-label="Árfigyelés beállítása a keresőszóra a megadott maximumár alatt"
-          className="flex min-h-10 items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold glass-pill text-[#7a1f2b]"
+          className="flex min-h-10 items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold piac-pill text-[#7a1f2b]"
         >
           <BellRing className="w-4 h-4" aria-hidden="true" /> Árfigyelés
         </button>
@@ -889,7 +889,7 @@ export default function SearchPage() {
         >
           <button
             onClick={() => setLocationFilter('')}
-            className={`w-full text-left px-4 py-2.5 text-sm transition-colors ${!locationFilter ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-zinc-300 hover:bg-white/5'}`}
+            className={`w-full text-left px-4 py-2.5 text-sm transition-colors ${!locationFilter ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-[#211d1a] hover:bg-white/5'}`}
           >
             Minden megye
           </button>
@@ -898,14 +898,14 @@ export default function SearchPage() {
             <button
               key={county}
               onClick={() => setLocationFilter(locationFilter === county ? '' : county)}
-              className={`w-full text-left px-4 py-2.5 text-sm transition-colors ${locationFilter === county ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-zinc-300 hover:bg-white/5'}`}
+              className={`w-full text-left px-4 py-2.5 text-sm transition-colors ${locationFilter === county ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-[#211d1a] hover:bg-white/5'}`}
             >
               {county}
             </button>
           ))}
         </CompactSelect>
 
-        <label className="piac-inline-select-shell flex min-h-[44px] max-w-full items-center gap-2 rounded-xl glass-pill px-3 py-2 text-sm text-zinc-300">
+        <label className="piac-inline-select-shell flex min-h-[44px] max-w-full items-center gap-2 rounded-xl piac-pill px-3 py-2 text-sm text-[#211d1a]">
           <Navigation className="w-3.5 h-3.5 shrink-0 text-[#7a1f2b]" aria-hidden="true" />
           <select value={nearSettlement} onChange={(e) => setNearSettlement(e.target.value)} className="piac-inline-select min-w-0 max-w-[10rem] bg-transparent focus:outline-none" aria-label="Település">
             <option value="">Közelben</option>
@@ -933,7 +933,7 @@ export default function SearchPage() {
             <button
               key={value}
               onClick={() => setSortBy(value)}
-              className={`w-full text-left px-4 py-2.5 text-sm transition-colors ${sortBy === value ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-zinc-300 hover:bg-white/5'}`}
+              className={`w-full text-left px-4 py-2.5 text-sm transition-colors ${sortBy === value ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-[#211d1a] hover:bg-white/5'}`}
             >
               {label}
             </button>
@@ -955,7 +955,7 @@ export default function SearchPage() {
             <button
               key={value}
               onClick={() => setStatusFilter(value)}
-              className={`w-full text-left px-4 py-2.5 text-sm transition-colors ${statusFilter === value ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-zinc-300 hover:bg-white/5'}`}
+              className={`w-full text-left px-4 py-2.5 text-sm transition-colors ${statusFilter === value ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-[#211d1a] hover:bg-white/5'}`}
             >
               {label}
             </button>
@@ -966,7 +966,7 @@ export default function SearchPage() {
         {hasActiveFilters && (
           <button
             onClick={clearFilters}
-            className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-sm text-zinc-500 hover:text-red-400 glass-pill transition-all"
+            className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-sm text-[#6b5f52] hover:text-red-400 piac-pill transition-all"
           >
             <X className="w-3.5 h-3.5" />
             Szűrők törlése
@@ -976,9 +976,9 @@ export default function SearchPage() {
 
       {/* Advanced filters panel */}
       {showFilters && (
-        <div id="search-advanced-filters" className="glass rounded-3xl border-2 border-[#7a1f2b]/30 p-5 space-y-4">
+        <div id="search-advanced-filters" className="piac-card rounded-3xl border-2 border-[#7a1f2b]/30 p-5 space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="font-semibold text-sm text-zinc-200">Árszűrő</h3>
+            <h3 className="font-semibold text-sm text-[#211d1a]">Árszűrő</h3>
             {hasActiveFilters && (
               <button onClick={clearFilters} className="text-xs text-[#7a1f2b] hover:text-[#7a1f2b] flex items-center gap-1">
                 <X className="w-3 h-3" />Szűrők törlése
@@ -987,7 +987,7 @@ export default function SearchPage() {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label htmlFor="search-min-price" className="block text-xs text-zinc-400 mb-1.5">Min. ár (Ft)</label>
+              <label htmlFor="search-min-price" className="block text-xs text-[#6b5f52] mb-1.5">Min. ár (Ft)</label>
               <input
                 id="search-min-price" type="number" min="0" inputMode="numeric"
                 value={minPrice}
@@ -995,11 +995,11 @@ export default function SearchPage() {
                 placeholder="0"
                 aria-invalid={!!priceRangeError}
                 aria-describedby={priceRangeError ? 'search-price-error' : undefined}
-                className="w-full px-3 py-2.5 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm transition-all"
+                className="w-full px-3 py-2.5 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none text-sm transition-all"
               />
             </div>
             <div>
-              <label htmlFor="search-max-price" className="block text-xs text-zinc-400 mb-1.5">Max. ár (Ft)</label>
+              <label htmlFor="search-max-price" className="block text-xs text-[#6b5f52] mb-1.5">Max. ár (Ft)</label>
               <input
                 id="search-max-price" type="number" min="0" inputMode="numeric"
                 value={maxPrice}
@@ -1007,7 +1007,7 @@ export default function SearchPage() {
                 placeholder="∞"
                 aria-invalid={!!priceRangeError}
                 aria-describedby={priceRangeError ? 'search-price-error' : undefined}
-                className="w-full px-3 py-2.5 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm transition-all"
+                className="w-full px-3 py-2.5 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none text-sm transition-all"
               />
             </div>
           </div>
@@ -1038,15 +1038,15 @@ export default function SearchPage() {
         const groups = groupGlobalSearchItems(globalItems)
           .filter((g) => g.group !== 'listing');
         return (
-          <section aria-label={`Találatok mindenhol: ${query.trim()}`} className="glass rounded-3xl p-5">
+          <section aria-label={`Találatok mindenhol: ${query.trim()}`} className="piac-card rounded-3xl p-5">
             <h2 className="text-lg font-bold" style={{ color: '#211d1a' }}>
               Találatok mindenhol: „{query.trim()}”
             </h2>
             {globalLoading && groups.length === 0 && (
-              <p role="status" className="mt-3 text-sm text-zinc-500">Keresés mindenhol…</p>
+              <p role="status" className="mt-3 text-sm text-[#6b5f52]">Keresés mindenhol…</p>
             )}
             {!globalLoading && groups.length === 0 && (
-              <div className="mt-3 text-sm text-zinc-600">
+              <div className="mt-3 text-sm text-[#5c5145]">
                 <p>Erre a szóra most nincs vállalkozás, állás, termelő vagy közösségi találat.</p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button type="button" onClick={() => navigate(`/helyi-vallalkozasok?q=${encodeURIComponent(query.trim())}`)} className="rounded-full border border-[#7a1f2b]/30 px-4 py-2 font-semibold text-[#7a1f2b]">Vállalkozások</button>
@@ -1065,7 +1065,7 @@ export default function SearchPage() {
                         <button type="button" onClick={() => navigate(item.href)}
                           className="flex min-h-[44px] w-full flex-col items-start justify-center rounded-xl px-3 py-2 text-left hover:bg-[#7a1f2b]/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]">
                           <span className="font-semibold" style={{ color: '#211d1a' }}>{item.title}</span>
-                          {item.subtitle && <span className="line-clamp-1 text-sm text-zinc-500">{item.subtitle}</span>}
+                          {item.subtitle && <span className="line-clamp-1 text-sm text-[#6b5f52]">{item.subtitle}</span>}
                         </button>
                       </li>
                     ))}
@@ -1079,14 +1079,14 @@ export default function SearchPage() {
 
       {/* Results */}
       <div>
-        <p role={error ? 'alert' : 'status'} className="text-sm text-zinc-500 mb-4">
+        <p role={error ? 'alert' : 'status'} className="text-sm text-[#6b5f52] mb-4">
           {error || categoryWarning || (nearSettlement && !findSettlement(nearSettlement) ? `„${nearSettlement}” település nem található a listában, ezért a távolságszűrő nem aktív. Válassz települést a listából.` : loading ? 'Keresés…' : totalCount > shownCount ? `Első ${shownCount} hirdetés (összesen ${totalCount} hirdetés${globalNonListingCount ? ` + ${globalNonListingCount} egyéb találat` : ''})` : `${totalCount} hirdetés${globalNonListingCount ? ` + ${globalNonListingCount} egyéb találat` : ''}`)}
         </p>
         {error && !loading ? (
-          <div className="text-center py-16 glass rounded-3xl px-4">
+          <div className="text-center py-16 piac-card rounded-3xl px-4">
             <div className="mx-auto mb-3 flex justify-center"><PiacLogo variant="icon" alt="" className="h-14 w-14 rounded-2xl object-cover" /></div>
             <p className="text-lg font-medium">A keresés most nem sikerült.</p>
-            <p className="text-sm mt-1 text-zinc-500">Ez betöltési hiba, nem azt jelenti, hogy nincs hirdetés.</p>
+            <p className="text-sm mt-1 text-[#6b5f52]">Ez betöltési hiba, nem azt jelenti, hogy nincs hirdetés.</p>
             <button type="button" onClick={() => fetchListings(0)} className="mt-4 rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Újrapróbálom</button>
           </div>
         ) : loading ? (
@@ -1125,10 +1125,10 @@ export default function SearchPage() {
           </div>
         )}
         {!loading && !error && listings.length === 0 && (
-          <div className="text-center py-20 glass rounded-3xl">
+          <div className="text-center py-20 piac-card rounded-3xl">
             <div className="mx-auto mb-3 flex justify-center"><PiacLogo variant="icon" className="h-14 w-14 rounded-2xl object-cover" /></div>
-            <p className="text-zinc-500 text-lg">Nincs találat</p>
-            <p className="text-zinc-600 text-sm mt-1">{priceRangeError || categoryWarning || 'Próbálj másik keresőszót vagy szűrőbeállítást. Mentheted is a keresést, és jelezzük itt, ha találat érkezik.'}</p>
+            <p className="text-[#6b5f52] text-lg">Nincs találat</p>
+            <p className="text-[#5c5145] text-sm mt-1">{priceRangeError || categoryWarning || 'Próbálj másik keresőszót vagy szűrőbeállítást. Mentheted is a keresést, és jelezzük itt, ha találat érkezik.'}</p>
             <div className="mt-5 flex flex-wrap justify-center gap-2 px-4">
               {hasActiveFilters && (
                 <button type="button" onClick={clearFilters} className="min-h-[44px] rounded-full border border-[#7a1f2b]/30 px-5 py-2.5 text-sm font-bold text-[#7a1f2b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]">
@@ -1150,10 +1150,10 @@ export default function SearchPage() {
             </div>
             {recommendedListings.length > 0 && (
               <div className="mx-auto mt-8 max-w-5xl px-4 text-left">
-                <h2 className="mb-1 text-base font-bold text-zinc-100">
+                <h2 className="mb-1 text-base font-bold text-[#211d1a]">
                   {nearSettlement ? `Közelben vagy hasonlóan: ${nearSettlement} környéke` : 'Hasonló, friss hirdetések'}
                 </h2>
-                <p className="mb-4 text-sm text-zinc-500">
+                <p className="mb-4 text-sm text-[#6b5f52]">
                   Pontosan ilyen most nincs, de ezek közel állnak hozzá. A szűrők törlésével még többet látsz.
                 </p>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">

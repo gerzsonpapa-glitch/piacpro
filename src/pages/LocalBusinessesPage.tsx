@@ -1,4 +1,5 @@
 import PiacLogo from '../components/PiacLogo';
+import ListSearchField from '../components/ui/ListSearchField';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { appendUniqueById, hasMorePages, ilikeOrFilter, pageRange, remainingCount, sanitizeSearchTerm } from '../lib/pagination';
 import { supabase } from '../lib/supabase';
@@ -10,7 +11,7 @@ import type { LocalBusiness, BusinessType } from '../lib/types';
 import { BUSINESS_TYPE_LABELS } from '../lib/types';
 import { formatBusinessName, formatPlaceName } from '../lib/displayText';
 import {
-  Search, MapPin, Star, CheckCircle, Zap, Sprout, Scissors,
+  MapPin, Star, CheckCircle, Zap, Sprout, Scissors,
   Store, Briefcase, Home, UserCheck, PlusCircle, ArrowRight,
   SlidersHorizontal, X, Heart, Map as MapIcon, Grid2x2 as GridIcon
 } from 'lucide-react';
@@ -59,7 +60,7 @@ function BusinessCard({ business, onClick }: { business: LocalBusiness; onClick:
   return (
     <button
       onClick={onClick}
-      className="w-full text-left glass rounded-3xl overflow-hidden group hover:scale-[1.01] hover:border-white/10 border border-transparent transition-all duration-300"
+      className="piac-list-card w-full overflow-hidden text-left group"
     >
       {/* Cover */}
       <div className="relative h-36 rounded-t-3xl" style={{ background: 'linear-gradient(135deg,#f7f1e7,#e9dcc3)' }}>
@@ -90,7 +91,7 @@ function BusinessCard({ business, onClick }: { business: LocalBusiness; onClick:
         </div>
         {business.is_available_today && (
           <span className="absolute top-3 right-3 flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-lg bg-[#fffdf8]/95 backdrop-blur-sm text-[#7a1f2b] border border-[#e3d5bd]">
-            <Zap className="w-3 h-3" />Ma elérhető
+            <Zap className="w-3 h-3" />Elérhetőnek jelölve
           </span>
         )}
         {/* Logo */}
@@ -113,11 +114,11 @@ function BusinessCard({ business, onClick }: { business: LocalBusiness; onClick:
       <div className="pt-8 pb-4 px-4 space-y-2">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <h3 className="font-semibold text-zinc-100 leading-snug group-hover:text-[#7a1f2b] transition-colors line-clamp-1">
+            <h3 className="font-semibold text-[#211d1a] leading-snug group-hover:text-[#7a1f2b] transition-colors line-clamp-1">
               {formatBusinessName(business.name)}
             </h3>
             {business.tagline && (
-              <p className="text-xs text-zinc-500 mt-0.5 line-clamp-1">{business.tagline}</p>
+              <p className="text-xs text-[#6b5f52] mt-0.5 line-clamp-1">{business.tagline}</p>
             )}
           </div>
           <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border text-[10px] font-semibold flex-shrink-0 ${typeColor}`}>
@@ -126,7 +127,7 @@ function BusinessCard({ business, onClick }: { business: LocalBusiness; onClick:
           </span>
         </div>
 
-        <div className="flex items-center gap-3 text-xs text-zinc-600">
+        <div className="flex items-center gap-3 text-xs text-[#5c5145]">
           {business.location && (
             <span className="flex items-center gap-1 truncate">
               <MapPin className="w-3 h-3 flex-shrink-0" />
@@ -137,7 +138,7 @@ function BusinessCard({ business, onClick }: { business: LocalBusiness; onClick:
             <span className="flex items-center gap-1 flex-shrink-0 text-[#8a5a00]">
               <Star className="w-3 h-3 fill-amber-400" />
               {Number(business.avg_rating).toFixed(1).replace('.', ',')}
-              <span className="text-zinc-600">({business.review_count})</span>
+              <span className="text-[#5c5145]">({business.review_count})</span>
             </span>
           )}
         </div>
@@ -145,12 +146,12 @@ function BusinessCard({ business, onClick }: { business: LocalBusiness; onClick:
         {(business.categories?.length ?? 0) > 0 && (
           <div className="flex gap-1 flex-wrap">
             {(business.categories ?? []).slice(0, 3).map((cat) => (
-              <span key={cat} className="text-[10px] px-2 py-0.5 rounded-lg glass-pill text-zinc-500">
+              <span key={cat} className="text-[10px] px-2 py-0.5 rounded-lg piac-pill text-[#6b5f52]">
                 {cat}
               </span>
             ))}
             {(business.categories?.length ?? 0) > 3 && (
-              <span className="text-[10px] px-2 py-0.5 rounded-lg glass-pill text-zinc-600">
+              <span className="text-[10px] px-2 py-0.5 rounded-lg piac-pill text-[#5c5145]">
                 +{(business.categories?.length ?? 0) - 3}
               </span>
             )}
@@ -330,7 +331,7 @@ export default function LocalBusinessesPage() {
           myBusiness ? (
             <button
               onClick={() => navigate('/vallalkozasom')}
-              className="glass-pill-active text-white px-4 py-2.5 rounded-xl text-sm font-medium hover:scale-[1.02] transition-all flex items-center gap-2 whitespace-nowrap"
+              className="piac-pill-active text-white px-4 py-2.5 rounded-xl text-sm font-medium hover:scale-[1.02] transition-all flex items-center gap-2 whitespace-nowrap"
             >
               <Store className="w-4 h-4" />
               Vállalkozásom
@@ -338,7 +339,7 @@ export default function LocalBusinessesPage() {
           ) : (
             <button
               onClick={() => navigate('/vallalkozas-regisztracio')}
-              className="glass-pill-active text-white px-4 py-2.5 rounded-xl text-sm font-medium hover:scale-[1.02] transition-all flex items-center gap-2 whitespace-nowrap"
+              className="piac-pill-active text-white px-4 py-2.5 rounded-xl text-sm font-medium hover:scale-[1.02] transition-all flex items-center gap-2 whitespace-nowrap"
             >
               <PlusCircle className="w-4 h-4" />
               Regisztrálj
@@ -351,31 +352,18 @@ export default function LocalBusinessesPage() {
       {/* ── Search & Filters ── */}
       <div className="space-y-3">
         <div className="flex gap-2">
-          <div className="flex-1 relative">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Keresés vállalkozásra…" aria-label="Keresés a vállalkozások között"
-              className="w-full pl-10 pr-4 py-3 glass-input rounded-2xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm"
-            />
-            {search && (
-              <button type="button" aria-label="Keresés törlése" onClick={() => setSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-600 hover:text-zinc-300">
-                <X className="w-4 h-4" />
-              </button>
-            )}
-          </div>
+          <ListSearchField value={search} onChange={setSearch} className="flex-1"
+            placeholder="Keresés vállalkozásra…" ariaLabel="Keresés a vállalkozások között" />
           <button
             type="button" aria-expanded={showFilters} onClick={() => setShowFilters(!showFilters)}
-            className={`px-4 py-3 rounded-2xl text-sm font-medium flex items-center gap-2 transition-all ${showFilters || availableOnly || verifiedOnly ? 'glass-pill-active text-white' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}
+            className={`px-4 py-3 rounded-2xl text-sm font-medium flex items-center gap-2 transition-all ${showFilters || availableOnly || verifiedOnly ? 'piac-pill-active text-white' : 'piac-pill text-[#6b5f52] hover:text-[#211d1a]'}`}
           >
             <SlidersHorizontal className="w-4 h-4" />
             <span className="hidden sm:inline">Szűrők</span>
           </button>
-          <div className="flex rounded-2xl overflow-hidden glass-pill" role="group" aria-label="Nézet váltása">
-            <button type="button" aria-label="Rács nézet" aria-pressed={viewMode === 'grid'} onClick={() => setViewMode('grid')} className={`px-3.5 py-3 transition-colors ${viewMode === 'grid' ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-zinc-500'}`}><GridIcon className="w-4 h-4" /></button>
-            <button type="button" aria-label="Térkép nézet" aria-pressed={viewMode === 'map'} onClick={() => setViewMode('map')} className={`px-3.5 py-3 transition-colors ${viewMode === 'map' ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-zinc-500'}`}><MapIcon className="w-4 h-4" /></button>
+          <div className="flex rounded-2xl overflow-hidden piac-pill" role="group" aria-label="Nézet váltása">
+            <button type="button" aria-label="Rács nézet" aria-pressed={viewMode === 'grid'} onClick={() => setViewMode('grid')} className={`px-3.5 py-3 transition-colors ${viewMode === 'grid' ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-[#6b5f52]'}`}><GridIcon className="w-4 h-4" /></button>
+            <button type="button" aria-label="Térkép nézet" aria-pressed={viewMode === 'map'} onClick={() => setViewMode('map')} className={`px-3.5 py-3 transition-colors ${viewMode === 'map' ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-[#6b5f52]'}`}><MapIcon className="w-4 h-4" /></button>
           </div>
         </div>
 
@@ -384,7 +372,7 @@ export default function LocalBusinessesPage() {
           <button
             type="button" aria-pressed={typeFilter === 'all'}
             onClick={() => setTypeFilter('all')}
-            className={`flex-shrink-0 px-3.5 py-2 rounded-xl text-xs font-medium transition-all ${typeFilter === 'all' ? 'glass-pill-active text-white' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}
+            className={`flex-shrink-0 px-3.5 py-2 rounded-xl text-xs font-medium transition-all ${typeFilter === 'all' ? 'piac-pill-active text-white' : 'piac-pill text-[#6b5f52] hover:text-[#211d1a]'}`}
           >
             Összes
           </button>
@@ -395,7 +383,7 @@ export default function LocalBusinessesPage() {
                 key={t}
                 type="button" aria-pressed={typeFilter === t}
                 onClick={() => setTypeFilter(typeFilter === t ? 'all' : t)}
-                className={`flex-shrink-0 px-3.5 py-2 rounded-xl text-xs font-medium transition-all flex items-center gap-1.5 ${typeFilter === t ? 'glass-pill-active text-white' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}
+                className={`flex-shrink-0 px-3.5 py-2 rounded-xl text-xs font-medium transition-all flex items-center gap-1.5 ${typeFilter === t ? 'piac-pill-active text-white' : 'piac-pill text-[#6b5f52] hover:text-[#211d1a]'}`}
               >
                 <Icon className="w-3.5 h-3.5" />{BUSINESS_TYPE_LABELS[t]}{(typeCounts[t] ?? 0) > 0 && <span className="opacity-60">({typeCounts[t]})</span>}
               </button>
@@ -405,29 +393,29 @@ export default function LocalBusinessesPage() {
 
         {/* Advanced filters */}
         {showFilters && (
-          <div className="glass rounded-2xl p-4 space-y-3">
+          <div className="piac-card rounded-2xl p-4 space-y-3">
             <div className="flex items-center justify-between">
-              <p className="text-sm font-semibold text-zinc-200">Szűrők</p>
-              <button onClick={() => { setAvailableOnly(false); setVerifiedOnly(false); }} className="text-xs text-zinc-600 hover:text-zinc-400 flex items-center gap-1">
+              <p className="text-sm font-semibold text-[#211d1a]">Szűrők</p>
+              <button onClick={() => { setAvailableOnly(false); setVerifiedOnly(false); }} className="text-xs text-[#5c5145] hover:text-[#211d1a] flex items-center gap-1">
                 <X className="w-3 h-3" />Törlés
               </button>
             </div>
             <div className="flex gap-3 flex-wrap">
               <div className="flex items-center gap-2.5 select-none">
                 <button type="button" aria-label="Csak elérhető vállalkozások" aria-pressed={availableOnly} onClick={() => setAvailableOnly(!availableOnly)}
-                  className={`w-10 h-5 rounded-full transition-all relative flex-shrink-0 ${availableOnly ? 'bg-[#7a1f2b]' : 'bg-zinc-700'}`}>
+                  className={`w-10 h-5 rounded-full transition-all relative flex-shrink-0 ${availableOnly ? 'bg-[#7a1f2b]' : 'bg-[#d8c8ab]'}`}>
                   <span className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-all ${availableOnly ? 'left-5' : 'left-0.5'}`} />
                 </button>
-                <span className="text-sm text-zinc-300 flex items-center gap-1.5">
-                  <Zap className="w-3.5 h-3.5 text-[#7a1f2b]" />Ma elérhető
+                <span className="text-sm text-[#211d1a] flex items-center gap-1.5">
+                  <Zap className="w-3.5 h-3.5 text-[#7a1f2b]" />Elérhetőnek jelölve
                 </span>
               </div>
               <div className="flex items-center gap-2.5 select-none">
                 <button type="button" aria-label="Csak ellenőrzött vállalkozások" aria-pressed={verifiedOnly} onClick={() => setVerifiedOnly(!verifiedOnly)}
-                  className={`w-10 h-5 rounded-full transition-all relative flex-shrink-0 ${verifiedOnly ? 'bg-[#7a1f2b]' : 'bg-zinc-700'}`}>
+                  className={`w-10 h-5 rounded-full transition-all relative flex-shrink-0 ${verifiedOnly ? 'bg-[#7a1f2b]' : 'bg-[#d8c8ab]'}`}>
                   <span className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-all ${verifiedOnly ? 'left-5' : 'left-0.5'}`} />
                 </button>
-                <span className="text-sm text-zinc-300 flex items-center gap-1.5">
+                <span className="text-sm text-[#211d1a] flex items-center gap-1.5">
                   <CheckCircle className="w-3.5 h-3.5 text-[#7a1f2b]" />Csak ellenőrzöttek
                 </span>
               </div>
@@ -438,23 +426,23 @@ export default function LocalBusinessesPage() {
 
       {/* ── Results ── */}
       <div className="flex items-center justify-between">
-        <p className="text-sm text-zinc-500">
+        <p className="text-sm text-[#6b5f52]">
           {loading ? (
             <>Vállalkozások betöltése…</>
           ) : loadError ? (
             !hasFilters && allCount !== null
-              ? <><span className="text-zinc-200 font-semibold">{allCount}</span> vállalkozás (a lista most nem tölthető be)</>
+              ? <><span className="text-[#211d1a] font-semibold">{allCount}</span> vállalkozás (a lista most nem tölthető be)</>
               : <>A vállalkozások száma most nem ellenőrizhető</>
           ) : hasMore ? (
-            <>Első <span className="text-zinc-200 font-semibold">{filtered.length}</span> vállalkozás (összesen {totalCount})</>
+            <>Első <span className="text-[#211d1a] font-semibold">{filtered.length}</span> vállalkozás (összesen {totalCount})</>
           ) : (
-            <><span className="text-zinc-200 font-semibold">{totalCount}</span> vállalkozás</>
+            <><span className="text-[#211d1a] font-semibold">{totalCount}</span> vállalkozás</>
           )}
         </p>
         {hasFilters && (
           <button
             onClick={() => { setSearch(''); setTypeFilter('all'); setAvailableOnly(false); setVerifiedOnly(false); }}
-            className="text-xs text-zinc-500 hover:text-zinc-300 flex items-center gap-1 transition-colors"
+            className="text-xs text-[#6b5f52] hover:text-[#211d1a] flex items-center gap-1 transition-colors"
           >
             <X className="w-3 h-3" />Szűrők törlése
           </button>
@@ -462,24 +450,24 @@ export default function LocalBusinessesPage() {
       </div>
 
       {loadError && !loading ? (
-        <div role="alert" className="text-center py-16 glass rounded-3xl px-4">
+        <div role="alert" className="text-center py-16 piac-card rounded-3xl px-4">
           <div className="mx-auto mb-3 flex justify-center"><PiacLogo variant="icon" alt="" className="h-14 w-14 rounded-2xl object-cover" /></div>
           <p className="text-lg font-medium">A vállalkozások betöltése nem sikerült.</p>
-          <p className="text-sm mt-1 text-zinc-500">Ez betöltési hiba, nem azt jelenti, hogy nincs vállalkozás.</p>
+          <p className="text-sm mt-1 text-[#6b5f52]">Ez betöltési hiba, nem azt jelenti, hogy nincs vállalkozás.</p>
           <button type="button" onClick={() => { void fetchBusinesses(0); void fetchTypeCounts(); }} className="mt-4 rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Újrapróbálom</button>
         </div>
       ) : loading ? (
         <div role="status" aria-label="Vállalkozások betöltése" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="glass rounded-3xl h-60 animate-pulse" />
+            <div key={i} className="piac-card rounded-3xl h-60 animate-pulse" />
           ))}
         </div>
       ) : filtered.length === 0 ? (
-        <div className="text-center py-20 glass rounded-3xl space-y-4">
+        <div className="text-center py-20 piac-card rounded-3xl space-y-4">
           <div className="mx-auto flex justify-center"><PiacLogo variant="icon" alt="" className="h-16 w-16 rounded-2xl object-cover" /></div>
           <div>
-            <p className="text-zinc-400 font-medium">Nincs vállalkozás ezzel a szűréssel</p>
-            <p className="text-zinc-600 text-sm mt-1">Próbáld lazítani a szűrőket: másik típusban vagy közelben lehet szakember.</p>
+            <p className="text-[#6b5f52] font-medium">Nincs vállalkozás ezzel a szűréssel</p>
+            <p className="text-[#5c5145] text-sm mt-1">Próbáld lazítani a szűrőket: másik típusban vagy közelben lehet szakember.</p>
           </div>
           <div className="flex flex-wrap justify-center gap-2 px-4">
             {(search || typeFilter !== 'all' || availableOnly || verifiedOnly) && (
@@ -489,7 +477,7 @@ export default function LocalBusinessesPage() {
             )}
             <button
               onClick={() => navigate(user ? '/vallalkozas-regisztracio' : '/register')}
-              className="glass-pill-active text-white px-5 py-2.5 rounded-xl text-sm font-medium hover:scale-[1.02] transition-all inline-flex min-h-[44px] items-center gap-2"
+              className="piac-pill-active text-white px-5 py-2.5 rounded-xl text-sm font-medium hover:scale-[1.02] transition-all inline-flex min-h-[44px] items-center gap-2"
             >
               <PlusCircle className="w-4 h-4" />{user ? 'Regisztrálj elsőként' : 'Vállalkozóként regisztrálok'}
             </button>
@@ -513,7 +501,7 @@ export default function LocalBusinessesPage() {
               const angle = n * 2.39996; const r = n === 0 ? 0 : 0.006 + n * 0.0015;
               return [{ id: b.id, lat: st.lat + Math.sin(angle) * r, lng: st.lng + Math.cos(angle) * r,
                 title: formatBusinessName(b.name),
-                subtitle: `${st.name}${b.is_available_today ? ' · Ma elérhető' : ''}${b.avg_rating ? ` · ★ ${Number(b.avg_rating).toFixed(1).replace('.', ',')}` : ''}` }];
+                subtitle: `${st.name}${b.is_available_today ? ' · Elérhetőnek jelölve' : ''}${b.avg_rating ? ` · ★ ${Number(b.avg_rating).toFixed(1).replace('.', ',')}` : ''}` }];
             });
             return points.length ? (
               <div className="space-y-2">
@@ -521,9 +509,9 @@ export default function LocalBusinessesPage() {
                   const b = filtered.find((x) => x.id === pt.id);
                   if (b) navigate(`/helyi-vallalkozasok/${b.slug || b.id}`);
                 }} />
-                <p className="text-xs text-zinc-500">Településszintű jelölők, pontos címet nem mutatunk. {points.length} vállalkozás térképen.</p>
+                <p className="text-xs text-[#6b5f52]">Településszintű jelölők, pontos címet nem mutatunk. {points.length} vállalkozás térképen.</p>
               </div>
-            ) : <p className="text-sm text-zinc-500">Ezekhez a vállalkozásokhoz még nincs térképre tehető település.</p>;
+            ) : <p className="text-sm text-[#6b5f52]">Ezekhez a vállalkozásokhoz még nincs térképre tehető település.</p>;
           })()}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {filtered.map((b) => (
@@ -549,12 +537,12 @@ export default function LocalBusinessesPage() {
 
       {/* ── CTA if not registered ── */}
       {!loading && !myBusiness && user && filtered.length > 0 && (
-        <div className="glass rounded-3xl p-6 text-center space-y-3 border border-[#7a1f2b]/10">
-          <p className="text-zinc-300 font-medium">Te is helyi vállalkozó vagy?</p>
-          <p className="text-zinc-500 text-sm">Regisztrálj és jelenj meg a helyi közösség előtt!</p>
+        <div className="piac-card rounded-3xl p-6 text-center space-y-3 border border-[#7a1f2b]/10">
+          <p className="text-[#211d1a] font-medium">Te is helyi vállalkozó vagy?</p>
+          <p className="text-[#6b5f52] text-sm">Regisztrálj és jelenj meg a helyi közösség előtt!</p>
           <button
             onClick={() => navigate('/vallalkozas-regisztracio')}
-            className="glass-pill-active text-white px-5 py-2.5 rounded-xl text-sm font-medium hover:scale-[1.02] transition-all inline-flex items-center gap-2"
+            className="piac-pill-active text-white px-5 py-2.5 rounded-xl text-sm font-medium hover:scale-[1.02] transition-all inline-flex items-center gap-2"
           >
             <PlusCircle className="w-4 h-4" />Vállalkozás regisztrálása
             <ArrowRight className="w-4 h-4" />

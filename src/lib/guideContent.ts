@@ -37,7 +37,7 @@ export const GUIDE_TOPICS: { id: GuideTopic; title: string; intro: string; cta: 
     { title: 'Beszéljetek üzenetben', text: 'Az érdeklődő üzenetben kérhet részleteket és egyeztethet veled.' },
     { title: 'Gyűjts értékelést', text: 'Az elvégzett munka utáni értékelés bizalmat épít a következő ügyfélnek.' },
   ]},
-  { id: 'kozosseg', title: 'Közösség és segítség', intro: 'Ingyen elvihető, csere, keresek és segítség — nem csak adásvétel.', cta: 'Közösség megnyitása', path: '/kozosseg', steps: [
+  { id: 'kozosseg', title: 'Segítség és csere', intro: 'Ingyen elvihető, csere, keresek és segítség — nem csak adásvétel.', cta: 'Segítség és csere megnyitása', path: '/kozosseg', steps: [
     { title: 'Válaszd ki a típust', text: 'Ingyen elvihető, csere, keresek, segítségkérés, elveszett–talált vagy helyi esemény is feladható.' },
     { title: 'Írd le röviden és őszintén', text: 'Településsel és valódi fotóval könnyebben találnak rád a környékbeliek.' },
     { title: 'Beszéljetek üzenetben', text: 'Átvételt és időpontot üzenetben egyeztetitek, személyesen.' },

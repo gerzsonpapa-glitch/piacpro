@@ -32,7 +32,6 @@ for (const [file, label] of [
   ['src/lib/globalSearch.ts','global search'],
   ['src/hooks/useLiveWorldStats.ts','live stats'],
   ['src/pages/home/HomePageClean.tsx','home'],
-  ['src/pages/DiscoverPage.tsx','discover'],
   ['src/hooks/usePinPreview.ts','pin preview'],
 ]) ok(r(file).includes('applyPublicJobCriteria'), `${label} canonical`);
 

@@ -5,7 +5,7 @@ c('hero cím tervkép szerint',j.includes('Munka, ami közel van hozzád'));
 c('hero kisebb éles kép jobbra',j.includes('/zones/jobs-hero.svg')&&j.includes('aspect-[16/11]')&&j.includes('max-w-[520px]')&&!j.includes('/zones/jobs.webp" alt="Magyar munkahely'));
 c('két tiszta fül',j.includes('Munkát keresek')&&j.includes('Munkát hirdetek')&&j.includes("setMainTab('offers')")&&j.includes("setMainTab('seekers')"));
 c('váltó tervkép szerint kompakt',j.includes('aria-label="Állások nézet váltó"')&&j.includes('rounded-full border border-[#e3d5bd] bg-[#fffdf8] p-1.5')&&j.includes("bg-[#7a1f2b] text-white")&&!j.includes('glass rounded-2xl p-1.5 flex gap-1'));
-c('nagy kereső + népszerű',j.includes('Népszerű:')&&j.includes('py-4 glass-input rounded-full'));
+c('nagy kereső + népszerű',j.includes('Népszerű:')&&j.includes('ListSearchField')&&j.includes('variant="hero"'));
 c('bal kompakt szűrő',j.includes('lg:grid-cols-[300px_minmax(0,1fr)]')&&j.includes('aria-label="Állásszűrők"'));
 c('erős szűrők maradnak',j.includes('Minimum bér (Ft/hó)')&&j.includes('Távolság ettől a településtől')&&j.includes('Figyelem az ilyen álláskeresőket'));
 c('kártyán Jelentkezem + bér',j.includes('>Jelentkezem</button>')&&j.includes('Fizetés: megegyezés szerint'));

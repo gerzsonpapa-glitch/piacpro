@@ -119,7 +119,7 @@ check('vercel: sw.js no-cache fejléc', () => {
 
 check('zónaképek verziózott URL-t kapnak', () => {
   assert.ok(read('src/lib/zoneAssets.ts').includes('ZONE_ASSET_VERSION'));
-  for (const f of ['src/lib/cityMapBuildings.ts', 'src/lib/homeBuildingLayouts.ts', 'src/components/world/CityMapView.tsx']) {
+  for (const f of ['src/lib/cityMapBuildings.ts', 'src/lib/homeBuildingLayouts.ts']) {
     const src = read(f);
     const unversioned = src.match(/\/zones\/[A-Za-z0-9_-]+\.(jpg|webp|png)(?!\?v=)/g) ?? [];
     assert.equal(unversioned.length, 0, `${f} verziótlan zónakép: ${unversioned}`);

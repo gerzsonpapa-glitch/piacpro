@@ -199,7 +199,7 @@ export default function RealMap({
 
       {selected && (
         <div className="absolute left-3 bottom-8 z-30 max-w-[calc(100%-1.5rem)] sm:max-w-sm rounded-2xl bg-[#fffdf8] shadow-xl border border-[#e3d5bd] p-4">
-          <button type="button" aria-label="Bezárás" onClick={() => setSelected(null)} className="absolute right-2 top-2 text-zinc-500"><X className="w-4 h-4" /></button>
+          <button type="button" aria-label="Bezárás" onClick={() => setSelected(null)} className="absolute right-2 top-2 text-[#6b5f52]"><X className="w-4 h-4" /></button>
           <p className="font-bold text-[#26221f] pr-6">{selected.title}</p>
           {selected.subtitle && <p className="text-sm text-[#6b5f52] mt-0.5">{selected.subtitle}</p>}
           {onOpen && (
@@ -218,11 +218,11 @@ export default function RealMap({
         href="https://www.openstreetmap.org/copyright"
         target="_blank"
         rel="noreferrer"
-        className="absolute right-2 bottom-1.5 z-30 rounded bg-white/85 px-1.5 py-0.5 text-[10px] text-zinc-700"
+        className="absolute right-2 bottom-1.5 z-30 rounded bg-white/85 px-1.5 py-0.5 text-[10px] text-[#211d1a]"
       >
         © OpenStreetMap közreműködők
       </a>
-      <span className="absolute left-2 bottom-1.5 z-30 rounded bg-white/85 px-1.5 py-0.5 text-[10px] text-zinc-700">
+      <span className="absolute left-2 bottom-1.5 z-30 rounded bg-white/85 px-1.5 py-0.5 text-[10px] text-[#211d1a]">
         Húzd a térképet, jelölőre kattints
       </span>
     </div>

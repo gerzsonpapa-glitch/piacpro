@@ -144,7 +144,7 @@ export default function IdeaWallPage() {
 
       {best && (
         <section aria-label="Havi legjobb ötlet" className="rounded-3xl border border-[#7a1f2b]/30 bg-[#7a1f2b]/5 p-5">
-          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-[#7a1f2b]"><Trophy aria-hidden="true" className="h-4 w-4" /> A hónap legjobb ötlete · {`${best.votes} szavazat`}</p>
+          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-[#7a1f2b]"><Trophy aria-hidden="true" className="h-4 w-4" /> A hónap legtöbb szavazatot kapott ötlete · {`${best.votes} szavazat`}</p>
           <p className="mt-2 break-words font-serif text-lg font-bold text-[#211d1a]">{best.message}</p>
         </section>
       )}

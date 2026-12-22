@@ -777,7 +777,7 @@ export default function CreateListingPage() {
             <div className="mt-5 border-t border-[#efe4cf] pt-4">
               <span className="mb-2 block text-sm font-semibold text-[#211d1a]">
                 <Video className="mr-1 inline h-4 w-4" />
-                Videó (opcionális, max 100 MB)
+                Videó (opcionális, max. 20 MB, legfeljebb 30 másodperc)
               </span>
               {videoUrl ? (
                 <div className="relative overflow-hidden rounded-2xl">
@@ -796,7 +796,7 @@ export default function CreateListingPage() {
                 <label className={`flex cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border border-dashed border-[#d8c9ae] bg-[#fbf6ec] px-4 py-5 transition-colors hover:border-[#7a1f2b]/50 ${uploadingVideo ? 'pointer-events-none opacity-60' : ''}`}>
                   <Video className="h-6 w-6 text-[#6b5f52]" />
                   <span className="text-sm font-medium text-[#211d1a]">{uploadingVideo ? 'Feltöltés…' : 'Videó hozzáadása'}</span>
-                  <span className="text-xs text-[#6b5f52]">MP4, MOV, AVI, WebM — max 100 MB</span>
+                  <span className="text-xs text-[#6b5f52]">MP4, MOV, WebM vagy OGG — max. 20 MB</span>
                   <input type="file" accept={VIDEO_ACCEPT} onChange={handleVideoUpload} className="hidden" disabled={uploadingVideo} />
                 </label>
               )}

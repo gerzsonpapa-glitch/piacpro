@@ -44,7 +44,7 @@ function ToastItem({ toast, onRemove }: { toast: Toast; onRemove: (id: string) =
     outbid: { bg: 'bg-red-500/15', border: 'border-red-500/30', icon: AlertCircle, iconCls: 'text-red-400' },
     winner: { bg: 'bg-amber-500/15', border: 'border-amber-500/30', icon: Crown, iconCls: 'text-amber-400' },
     message: { bg: 'bg-[#7a1f2b]/12', border: 'border-[#7a1f2b]/25', icon: MessageCircle, iconCls: 'text-[#7a1f2b]' },
-    auction_end: { bg: 'bg-zinc-700/60', border: 'border-zinc-500/30', icon: Gavel, iconCls: 'text-zinc-300' },
+    auction_end: { bg: 'bg-[#d8c8ab]/60', border: 'border-[#d8c8ab]/30', icon: Gavel, iconCls: 'text-[#211d1a]' },
     producer_app: { bg: 'bg-[#7a1f2b]/12', border: 'border-[#7a1f2b]/25', icon: Leaf, iconCls: 'text-[#7a1f2b]' },
   };
 
@@ -73,9 +73,9 @@ function ToastItem({ toast, onRemove }: { toast: Toast; onRemove: (id: string) =
     >
       <Icon className={`w-4 h-4 mt-0.5 flex-shrink-0 ${cfg.iconCls}`} />
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-semibold text-zinc-100 leading-tight">{toast.title}</p>
+        <p className="text-sm font-semibold text-[#211d1a] leading-tight">{toast.title}</p>
         {toast.message && (
-          <p className="text-xs text-zinc-400 mt-0.5 leading-relaxed">{toast.message}</p>
+          <p className="text-xs text-[#6b5f52] mt-0.5 leading-relaxed">{toast.message}</p>
         )}
         {toast.href && (
           <p className="text-xs text-[#7a1f2b] mt-1 flex items-center gap-0.5 font-medium">
@@ -87,7 +87,7 @@ function ToastItem({ toast, onRemove }: { toast: Toast; onRemove: (id: string) =
         type="button"
         aria-label="Értesítés bezárása"
         onClick={(e) => { e.stopPropagation(); dismiss(); }}
-        className="flex-shrink-0 text-zinc-500 hover:text-zinc-300 transition-colors mt-0.5"
+        className="flex-shrink-0 text-[#6b5f52] hover:text-[#211d1a] transition-colors mt-0.5"
       >
         <X className="w-3.5 h-3.5" />
       </button>

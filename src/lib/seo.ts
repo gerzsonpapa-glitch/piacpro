@@ -168,7 +168,7 @@ export const SEO_PAGES = {
   },
   producers: {
     title: 'Helyi termelők',
-    description: 'Írj közvetlenül a termelőnek! Bioélelmiszer, friss zöldség, tejtermék, méz, tojás – helyi gazdáktól PiacPrón.',
+    description: 'Írj közvetlenül a termelőnek! Friss zöldség, tejtermék, méz, tojás – helyi gazdáktól PiacPrón.',
     path: '/producers',
   },
   favorites: {
@@ -233,7 +233,7 @@ export const SEO_PAGES = {
   createListing: { title: 'Hirdetés feladása', description: undefined, path: '/create', noindex: true },
   createAuction: { title: 'Aukció indítása', description: undefined, path: '/create-auction', noindex: true },
   editListing: { title: 'Hirdetés szerkesztése', description: undefined, noindex: true },
-  checkout: { title: 'Vásárlás egyeztetése', description: undefined, noindex: true },
+  checkout: { title: 'Átvétel egyeztetése', description: undefined, noindex: true },
   profile: { title: 'Profil', description: undefined, noindex: true },
   businessRegister: { title: 'Vállalkozás regisztrációja', description: undefined, path: '/vallalkozas-regisztracio', noindex: true },
   myBusiness: { title: 'Vállalkozásom', description: undefined, path: '/vallalkozasom', noindex: true },

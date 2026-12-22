@@ -23,7 +23,7 @@ export default function WorldZonePageHeader({
   actions,
   compact = false,
   showLiveCount = true,
-  variant = 'glass',
+  variant = 'plain',
 }: {
   zoneId: WorldZoneId | 'admin' | 'piac-ai';
   title: string;
@@ -34,8 +34,8 @@ export default function WorldZonePageHeader({
   actions?: ReactNode;
   compact?: boolean;
   showLiveCount?: boolean;
-  /** glass = csak szöveg a zóna háttér fölött (nincs dupla kép) */
-  variant?: 'glass' | 'hero';
+  /** plain = csak szöveg a zóna háttér fölött (nincs dupla kép) */
+  variant?: 'plain' | 'hero';
 }) {
   const zone = zoneId === 'admin' || zoneId === 'piac-ai' ? ADMIN_ZONE : getZoneById(zoneId);
   const { stats } = useLiveWorldStats();
@@ -48,7 +48,7 @@ export default function WorldZonePageHeader({
       ? [{ label: countLabel, value: stats.loading ? '…' : liveCount }]
       : []);
 
-  if (variant === 'glass') {
+  if (variant === 'plain') {
     return (
       <motion.header
         initial={{ opacity: 0, y: 6 }}

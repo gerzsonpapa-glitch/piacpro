@@ -146,7 +146,7 @@ export default function RegisterPage() {
           <div>
             <label htmlFor="register-name" className="block text-sm font-medium text-[#4a4239] mb-1.5">Teljes név</label>
             <div className="relative">
-              <User className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
+              <User className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6b5f52]" />
               <input
                 id="register-name" autoComplete="name"
                 type="text"
@@ -162,7 +162,7 @@ export default function RegisterPage() {
           <div>
             <label htmlFor="register-username" className="block text-sm font-medium text-[#4a4239] mb-1.5">Felhasználónév</label>
             <div className="relative">
-              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500 text-sm">@</span>
+              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[#6b5f52] text-sm">@</span>
               <input
                 id="register-username" autoComplete="username"
                 type="text"
@@ -189,7 +189,7 @@ export default function RegisterPage() {
           <div>
             <label htmlFor="register-email" className="block text-sm font-medium text-[#4a4239] mb-1.5">E-mail</label>
             <div className="relative">
-              <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
+              <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6b5f52]" />
               <input
                 id="register-email" autoComplete="email"
                 type="email"
@@ -213,7 +213,7 @@ export default function RegisterPage() {
           <div>
             <label htmlFor="register-password" className="block text-sm font-medium text-[#4a4239] mb-1.5">Jelszó</label>
             <div className="relative">
-              <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
+              <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6b5f52]" />
               <input
                 id="register-password"
                 type={showPassword ? 'text' : 'password'}
@@ -232,7 +232,7 @@ export default function RegisterPage() {
                 aria-label={showPassword ? 'Jelszó elrejtése' : 'Jelszó megjelenítése'}
                 aria-pressed={showPassword}
                 title={showPassword ? 'Jelszó elrejtése' : 'Jelszó megjelenítése'}
-                className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center text-zinc-500 hover:text-[#7a1f2b]"
+                className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center text-[#6b5f52] hover:text-[#7a1f2b]"
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -245,7 +245,7 @@ export default function RegisterPage() {
                 <span key={level} className={`h-1.5 flex-1 rounded-full ${strength.score >= level ? 'bg-[#7a1f2b]' : 'bg-[#efe4cf]'}`} />
               ))}
             </div>
-            <p className="text-xs text-zinc-500">
+            <p className="text-xs text-[#6b5f52]">
               Jelszó erőssége: <strong>{strength.label}</strong>. {strength.hint}
             </p>
           </div>

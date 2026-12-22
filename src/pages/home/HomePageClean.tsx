@@ -314,7 +314,7 @@ export default function HomePageClean() {
               <div className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center"
                 style={{ background: 'linear-gradient(150deg,#f3e7cf,#e7d3ac)' }}>
                 <FolkMark size={44} />
-                <p style={{ fontFamily: SERIF, fontSize: '1.6rem', color: BURGUNDY }}>Helyi termelők, magyar minőség</p>
+                <p style={{ fontFamily: SERIF, fontSize: '1.6rem', color: BURGUNDY }}>Helyi termelők a közeledben</p>
               </div>
             )}
           </div>
@@ -362,7 +362,7 @@ export default function HomePageClean() {
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-2xl px-5 py-4 text-sm font-semibold"
           style={{ background: '#fffdf8', border: `1px solid ${LINE}`, color: '#4a4239' }}>
           <span className="inline-flex items-center gap-2"><ShieldCheck className="h-5 w-5" style={{ color: BURGUNDY }} aria-hidden="true" /> Reklám nélkül</span>
-          <span>Figyelünk egymásra, nem automata töröl</span>
+          <span>Gyanús tartalmat ember vizsgál felül</span>
           <span>Magyar emberekért csináljuk az egészet</span>
         </div>
       </section>

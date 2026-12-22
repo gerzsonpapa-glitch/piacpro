@@ -50,7 +50,7 @@ export default function SystemIdentityMenu({
         <div className="w-8 h-8 rounded-xl flex items-center justify-center bg-gradient-to-br from-[#7a1f2b]/15 to-[#e3d5bd]/60 border border-white/10">
           <User className="w-4 h-4 text-[#7a1f2b]" />
         </div>
-        <ChevronDown className={`w-3.5 h-3.5 text-zinc-500 transition-transform hidden sm:block ${open ? 'rotate-180' : ''}`} />
+        <ChevronDown className={`w-3.5 h-3.5 text-[#6b5f52] transition-transform hidden sm:block ${open ? 'rotate-180' : ''}`} />
       </button>
 
       <AnimatePresence>
@@ -63,8 +63,8 @@ export default function SystemIdentityMenu({
             className="world-system-menu absolute right-0 top-full mt-2 w-56 rounded-2xl overflow-hidden z-[60] shadow-2xl"
           >
             <div className="px-4 py-3 border-b border-white/10">
-              <p className="text-xs font-bold text-zinc-200 truncate">{formatPersonName(profile?.full_name) || profile?.username || 'Profil'}</p>
-              <p className="text-[10px] text-zinc-500 truncate">{user.email}</p>
+              <p className="text-xs font-bold text-[#211d1a] truncate">{formatPersonName(profile?.full_name) || profile?.username || 'Profil'}</p>
+              <p className="text-[10px] text-[#6b5f52] truncate">{user.email}</p>
             </div>
             <div className="p-1.5">
               {[
@@ -80,7 +80,7 @@ export default function SystemIdentityMenu({
                   type="button"
                   onClick={() => { item.action(); setOpen(false); }}
                   className={`world-system-item flex min-h-[44px] w-full items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm text-left ${
-                    path === profilePath && item.label === 'Profilom' ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-zinc-300'
+                    path === profilePath && item.label === 'Profilom' ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-[#211d1a]'
                   }`}
                 >
                   <item.icon className="w-4 h-4 flex-shrink-0 opacity-80" />

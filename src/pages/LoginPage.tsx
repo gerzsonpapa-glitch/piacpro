@@ -103,7 +103,7 @@ export default function LoginPage() {
               Ha a címhez tartozik fiók, elküldtük a visszaállítási linket erre a címre:
             </p>
             <p className="text-[#7a1f2b] font-medium text-sm break-all">{resetEmail}</p>
-            <p className="text-zinc-500 text-xs">Ellenőrizd a levélszemét-mappát is. Ha Google-fiókkal regisztráltál, jelszavad nincs: a „Bejelentkezés Google-fiókkal” gombbal lépj be.</p>
+            <p className="text-[#6b5f52] text-xs">Ellenőrizd a levélszemét-mappát is. Ha Google-fiókkal regisztráltál, jelszavad nincs: a „Bejelentkezés Google-fiókkal” gombbal lépj be.</p>
             {error && (
               <div role="alert" className="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-xl">{error}</div>
             )}
@@ -132,7 +132,7 @@ export default function LoginPage() {
       <div className="min-h-[80vh] flex items-center justify-center px-4 py-10">
         <div className="w-full max-w-md">
           <div className="piac-dark-hero text-center mb-8">
-            <div className="w-14 h-14 glass-bubble rounded-2xl flex items-center justify-center mx-auto mb-4">
+            <div className="w-14 h-14 piac-bubble rounded-2xl flex items-center justify-center mx-auto mb-4">
               <Mail className="w-7 h-7 text-[#7a1f2b]" />
             </div>
             <h1 className="text-2xl font-bold">Elfelejtett jelszó</h1>
@@ -143,7 +143,7 @@ export default function LoginPage() {
             <div>
               <label htmlFor="reset-email" className="block text-sm font-medium text-[#4a4239] mb-1.5">E-mail cím</label>
               <div className="relative">
-                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
+                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6b5f52]" />
                 <input
                   id="reset-email" autoComplete="email"
                   type="email"
@@ -183,7 +183,7 @@ export default function LoginPage() {
           <p className="text-center text-[#6b5f52] text-sm mt-6">
             <button
               onClick={() => { setView('login'); setError(''); }}
-              className="flex items-center gap-1.5 text-zinc-400 hover:text-zinc-200 transition-colors mx-auto"
+              className="flex items-center gap-1.5 text-[#6b5f52] hover:text-[#211d1a] transition-colors mx-auto"
             >
               <ArrowLeft className="w-4 h-4" />Vissza a bejelentkezéshez
             </button>
@@ -210,7 +210,7 @@ export default function LoginPage() {
           <div>
             <label htmlFor="login-email" className="block text-sm font-medium text-[#4a4239] mb-1.5">E-mail</label>
             <div className="relative">
-              <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
+              <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6b5f52]" />
               <input
                 id="login-email" autoComplete="email"
                 type="email"
@@ -237,13 +237,13 @@ export default function LoginPage() {
               <button
                 type="button"
                 onClick={() => { setView('forgot'); setError(''); setResetEmail(email); }}
-                className="text-xs text-zinc-500 hover:text-[#7a1f2b] transition-colors"
+                className="text-xs text-[#6b5f52] hover:text-[#7a1f2b] transition-colors"
               >
                 Elfelejtett jelszó?
               </button>
             </div>
             <div className="relative">
-              <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
+              <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6b5f52]" />
               <input
                 id="login-password"
                 type={showPassword ? 'text' : 'password'}
@@ -260,7 +260,7 @@ export default function LoginPage() {
                 aria-label={showPassword ? 'Jelszó elrejtése' : 'Jelszó megjelenítése'}
                 aria-pressed={showPassword}
                 title={showPassword ? 'Jelszó elrejtése' : 'Jelszó megjelenítése'}
-                className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center text-zinc-500 hover:text-[#7a1f2b]"
+                className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center text-[#6b5f52] hover:text-[#7a1f2b]"
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -282,7 +282,7 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <p className="text-center text-zinc-500 text-xs mt-4">
+        <p className="text-center text-[#6b5f52] text-xs mt-4">
           <a href="/rules" target="_blank" rel="noopener noreferrer" className="hover:text-[#7a1f2b] hover:underline">Szabályzat</a>
           {' · '}
           <a href="/adatvedelem" target="_blank" rel="noopener noreferrer" className="hover:text-[#7a1f2b] hover:underline">Adatvédelem</a>

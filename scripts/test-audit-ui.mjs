@@ -173,10 +173,10 @@ check('alsó nav kezdőlapon is, Üzenetek nem triplázódik, szekciósor jelzet
 // ── 8) Admin, URL-állapot, scroll, vissza, ötletfal ──
 check('admin termelői tábla görgethető, ikonművelet 44px aria-labellel', () => {
   const admin = read('src/pages/AdminPage.tsx');
-  has(admin, 'glass rounded-2xl piac-table-scroll');
+  has(admin, 'piac-card rounded-2xl piac-table-scroll');
   has(css, '.piac-table-scroll{overflow-x:auto');
   has(css, '.piac-table-scroll table{min-width:640px}');
-  lacks(admin, 'p-1.5 glass-pill rounded-lg', 'nincs ~26px ikonművelet');
+  lacks(admin, 'p-1.5 piac-pill rounded-lg', 'nincs ~26px ikonművelet');
   has(admin, 'aria-label={`Jog visszavonása: ${p.name}`}');
   has(admin, 'aria-label={`Termelő törlése: ${p.name}`}');
   has(admin, 'function selectTab(next: Tab)');

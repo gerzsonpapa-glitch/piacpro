@@ -9,11 +9,12 @@ import type { Listing } from '../lib/types';
 import { auctionFromListing, formatPrice, normalizeListingAuction } from '../lib/utils';
 import {
   Gavel, Clock, TrendingUp, Plus, MapPin, Timer, Flame,
-  Search, SlidersHorizontal, ChevronDown, Users, Zap, Truck
+  SlidersHorizontal, ChevronDown, Users, Zap, Truck
 } from 'lucide-react';
 import { useSEO, SEO_PAGES } from '../lib/seo';
 import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
 import PiacLogo from '../components/PiacLogo';
+import ListSearchField from '../components/ui/ListSearchField';
 import { activeAuctionOrFilter, auctionClosedAt, closedAuctionOrFilter, isActiveAuction, isAuctionClosed, isRecentlyClosedAuction, publicListingOrFilter } from '../lib/closedVisibility';
 import { appendUniqueById, boundingBox, hasMorePages, ilikeOrFilter, pageRange, remainingCount } from '../lib/pagination';
 import { DELIVERY_OPTIONS, deliverySummary, isPersonalOnly } from '../lib/deliveryOptions';
@@ -73,7 +74,7 @@ function AuctionCard({ listing, featured }: { listing: Listing; featured?: boole
       <button
         type="button"
         onClick={() => navigate(`/auction/${listing.id}`)}
-        className="group text-left w-full glass-bubble rounded-3xl overflow-hidden transition-all duration-300 hover:scale-[1.015] relative"
+        className="piac-list-card group relative w-full overflow-hidden text-left"
       >
         <div className="relative aspect-[16/9] overflow-hidden">
           {image ? (
@@ -95,7 +96,7 @@ function AuctionCard({ listing, featured }: { listing: Listing; featured?: boole
             </div>
           )}
           {priceRise > 0 && (
-            <div className="absolute top-3 right-3 flex items-center gap-1 glass-pill px-2.5 py-1 rounded-xl text-xs font-semibold text-[#7a1f2b]">
+            <div className="absolute top-3 right-3 flex items-center gap-1 piac-pill px-2.5 py-1 rounded-xl text-xs font-semibold text-[#7a1f2b]">
               <TrendingUp className="w-3 h-3" /> +{priceRise}%
             </div>
           )}
@@ -124,7 +125,7 @@ function AuctionCard({ listing, featured }: { listing: Listing; featured?: boole
                 ) : countdown.done ? (
                   <span className="text-[#b42318] text-sm font-semibold">Lezárult</span>
                 ) : (
-                  <div className="flex items-center gap-1.5 glass-strong px-3 py-1.5 rounded-xl">
+                  <div className="flex items-center gap-1.5 piac-card px-3 py-1.5 rounded-xl">
                     <Timer className={`w-4 h-4 ${isLastHour ? 'text-[#b42318]' : 'text-[#8a5a00]'}`} />
                     <span className={`font-mono font-bold text-lg ${isLastHour ? 'text-[#b42318]' : 'text-[#8a5a00]'}`}>
                       {String(countdown.h).padStart(2, '0')}:{String(countdown.m).padStart(2, '0')}:{String(countdown.s).padStart(2, '0')}
@@ -148,14 +149,14 @@ function AuctionCard({ listing, featured }: { listing: Listing; featured?: boole
     <button
       type="button"
       onClick={() => navigate(`/auction/${listing.id}`)}
-      className="group text-left w-full glass-bubble rounded-3xl overflow-hidden transition-all duration-300 hover:scale-[1.02]"
+      className="piac-list-card group w-full overflow-hidden text-left"
     >
       <div className="relative aspect-[4/3] overflow-hidden">
         {image ? (
           <img src={image} alt={listing.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
         ) : (
           <div className="w-full h-full bg-white/5 flex items-center justify-center">
-            <Gavel className="w-10 h-10 text-zinc-600" />
+            <Gavel className="w-10 h-10 text-[#5c5145]" />
           </div>
         )}
         <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/60 to-transparent" />
@@ -165,10 +166,10 @@ function AuctionCard({ listing, featured }: { listing: Listing; featured?: boole
           </div>
         )}
         {auction?.status === 'active' && (
-          <div className="absolute bottom-2 left-2 right-2 flex items-center justify-center gap-1.5 glass-strong rounded-xl px-2 py-1.5">
+          <div className="absolute bottom-2 left-2 right-2 flex items-center justify-center gap-1.5 piac-card rounded-xl px-2 py-1.5">
             <Timer className={`w-3 h-3 ${isLastHour ? 'text-[#b42318]' : 'text-[#8a5a00]'}`} />
             {countdown.waiting ? (
-              <span className="text-xs text-zinc-400">Első licit indítja a visszaszámlálást</span>
+              <span className="text-xs text-[#6b5f52]">Első licit indítja a visszaszámlálást</span>
             ) : countdown.done ? (
               <span className="text-xs text-[#b42318]">Lezárult</span>
             ) : (
@@ -185,12 +186,12 @@ function AuctionCard({ listing, featured }: { listing: Listing; featured?: boole
         )}
       </div>
       <div className="p-4">
-        <h3 className="font-semibold text-zinc-100 truncate group-hover:text-[#7a1f2b] transition-colors text-sm">
+        <h3 className="font-semibold text-[#211d1a] truncate group-hover:text-[#7a1f2b] transition-colors text-sm">
           {listing.title}
         </h3>
         <div className="flex items-center justify-between mt-2">
           <div>
-            <p className="text-[10px] text-zinc-500">{isClosed ? (bidCount > 0 ? 'Záró ajánlat' : 'Kikiáltási ár') : (bidCount > 0 ? 'Jelenlegi ajánlat' : 'Kikiáltási ár')}</p>
+            <p className="text-[10px] text-[#6b5f52]">{isClosed ? (bidCount > 0 ? 'Záró ajánlat' : 'Kikiáltási ár') : (bidCount > 0 ? 'Jelenlegi ajánlat' : 'Kikiáltási ár')}</p>
             <p className="text-[#7a1f2b] font-bold">{formatPrice(auction?.current_price ?? listing.price)}</p>
           </div>
           <div className="text-right">
@@ -200,7 +201,7 @@ function AuctionCard({ listing, featured }: { listing: Listing; featured?: boole
               </p>
             )}
             {bidCount > 0 && (
-              <p className="text-[10px] text-zinc-600 flex items-center gap-0.5 justify-end mt-0.5">
+              <p className="text-[10px] text-[#5c5145] flex items-center gap-0.5 justify-end mt-0.5">
                 <Users className="w-3 h-3" /> {bidCount} licit
               </p>
             )}
@@ -212,21 +213,21 @@ function AuctionCard({ listing, featured }: { listing: Listing; featured?: boole
           </p>
         )}
         {auction?.duration_hours && auction.duration_hours <= 6 && (
-          <p className="text-[10px] text-zinc-600 mt-1">Villámlicit · {auction.duration_hours} óra</p>
+          <p className="text-[10px] text-[#5c5145] mt-1">Villámlicit · {auction.duration_hours} óra</p>
         )}
-        <p className="text-xs font-semibold text-zinc-300 mt-2 flex items-center gap-1">
+        <p className="text-xs font-semibold text-[#211d1a] mt-2 flex items-center gap-1">
           <MapPin className="w-3.5 h-3.5 shrink-0 text-[#7a1f2b]" /> {listing.settlement || listing.location || 'Település nincs megadva'}
         </p>
-        <p className={`text-xs mt-1 flex items-center gap-1 ${isPersonalOnly(listing.delivery_options) ? 'font-bold text-[#8a5a00]' : 'text-zinc-500'}`}>
+        <p className={`text-xs mt-1 flex items-center gap-1 ${isPersonalOnly(listing.delivery_options) ? 'font-bold text-[#8a5a00]' : 'text-[#6b5f52]'}`}>
           <Truck className="w-3.5 h-3.5 shrink-0" /> {deliverySummary(listing.delivery_options)}
         </p>
         {isClosed && closedAt && (
-          <p className="text-[10px] text-zinc-600 mt-1 flex items-center gap-1">
+          <p className="text-[10px] text-[#5c5145] mt-1 flex items-center gap-1">
             <Clock className="w-3 h-3" /> {`Lezárult: ${new Date(closedAt).toLocaleDateString('hu-HU')}`}
           </p>
         )}
         {auction?.status === 'active' && auction?.timer_started && auction?.ends_at && !countdown.done && (
-          <p className="text-[10px] text-zinc-600 mt-1 flex items-center gap-1">
+          <p className="text-[10px] text-[#5c5145] mt-1 flex items-center gap-1">
             <Clock className="w-3 h-3" /> {`Lejárat: ${new Date(auction.ends_at).toLocaleString('hu-HU', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}`}
           </p>
         )}
@@ -606,32 +607,24 @@ export default function AuctionsPage() {
 
       {/* Search + Filter bar */}
       <div className="flex flex-col sm:flex-row gap-3">
-        <div className="relative min-w-0 flex-1">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Keresés az aukciók között…" aria-label="Keresés az aukciók között"
-            className="w-full pl-10 pr-4 py-3 glass-input rounded-2xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm transition-all"
-          />
-        </div>
+        <ListSearchField value={search} onChange={setSearch} className="flex-1"
+          placeholder="Keresés az aukciók között…" ariaLabel="Keresés az aukciók között" />
         <div className="relative" ref={sortRef}>
           <button type="button" aria-haspopup="true" aria-expanded={showSort} aria-label={`Rendezés: ${SORT_LABELS[sortBy]}`}
             onClick={() => setShowSort(!showSort)}
-            className="flex items-center gap-2 glass-pill px-4 py-3 rounded-2xl text-zinc-300 hover:text-zinc-100 text-sm transition-colors whitespace-nowrap"
+            className="flex items-center gap-2 piac-pill px-4 py-3 rounded-2xl text-[#211d1a] hover:text-[#211d1a] text-sm transition-colors whitespace-nowrap"
           >
             <SlidersHorizontal className="w-4 h-4" />
             {SORT_LABELS[sortBy]}
             <ChevronDown className={`w-4 h-4 transition-transform ${showSort ? 'rotate-180' : ''}`} />
           </button>
           {showSort && (
-            <div className="absolute right-0 top-full mt-2 glass-strong rounded-2xl overflow-hidden z-20 min-w-[180px] shadow-xl">
+            <div className="absolute right-0 top-full mt-2 piac-card rounded-2xl overflow-hidden z-20 min-w-[180px] shadow-xl">
               {Object.entries(SORT_LABELS).map(([key, label]) => (
                 <button
                   key={key}
                   onClick={() => { setSortBy(key as typeof sortBy); setShowSort(false); }}
-                  className={`w-full text-left px-4 py-3 text-sm transition-colors ${sortBy === key ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-zinc-300 hover:bg-white/5'}`}
+                  className={`w-full text-left px-4 py-3 text-sm transition-colors ${sortBy === key ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-[#211d1a] hover:bg-white/5'}`}
                 >
                   {label}
                 </button>
@@ -644,18 +637,18 @@ export default function AuctionsPage() {
       {/* Település / távolság / szállítás szűrő */}
       <div className="flex flex-col sm:flex-row gap-3">
         <div className="relative min-w-0 flex-1">
-          <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
+          <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6b5f52]" />
           <input type="text" value={place} onChange={(e) => setPlace(e.target.value)}
             list="piacpro-auction-filter-settlements" autoComplete="off"
             placeholder="Település, pl. Kesztölc" aria-label="Szűrés település szerint"
-            className="w-full pl-10 pr-4 py-3 glass-input rounded-2xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm transition-all" />
+            className="w-full pl-10 pr-4 py-3 piac-input rounded-2xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none text-sm transition-all" />
           <datalist id="piacpro-auction-filter-settlements">
             {SETTLEMENTS.map((item) => <option key={item.name} value={item.name} />)}
           </datalist>
         </div>
         <select value={radiusKm} onChange={(e) => setRadiusKm(Number(e.target.value))} aria-label="Távolság a településtől"
           disabled={!findSettlement(place.trim())}
-          className="glass-pill px-4 py-3 rounded-2xl text-zinc-300 text-sm disabled:opacity-50">
+          className="piac-pill px-4 py-3 rounded-2xl text-[#211d1a] text-sm disabled:opacity-50">
           <option value={0}>Csak ez a település</option>
           <option value={10}>10 km-en belül</option>
           <option value={25}>25 km-en belül</option>
@@ -663,7 +656,7 @@ export default function AuctionsPage() {
           <option value={100}>100 km-en belül</option>
         </select>
         <select value={delivery} onChange={(e) => setDelivery(e.target.value)} aria-label="Szűrés szállítási mód szerint"
-          className="glass-pill px-4 py-3 rounded-2xl text-zinc-300 text-sm">
+          className="piac-pill px-4 py-3 rounded-2xl text-[#211d1a] text-sm">
           <option value="">Minden átvételi mód</option>
           {DELIVERY_OPTIONS.map((opt) => <option key={opt.id} value={opt.id}>{opt.name}</option>)}
         </select>
@@ -673,14 +666,14 @@ export default function AuctionsPage() {
       <div className="flex gap-2">
         <button type="button" aria-pressed={tab === 'active'}
           onClick={() => setTab('active')}
-          className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium text-sm transition-all ${tab === 'active' ? 'glass-pill-active text-white' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}
+          className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium text-sm transition-all ${tab === 'active' ? 'piac-pill-active text-white' : 'piac-pill text-[#6b5f52] hover:text-[#211d1a]'}`}
         >
-          <div className={`w-2 h-2 rounded-full ${tab === 'active' ? 'bg-[#7a1f2b] animate-pulse' : 'bg-zinc-600'}`} />
+          <div className={`w-2 h-2 rounded-full ${tab === 'active' ? 'bg-[#7a1f2b] animate-pulse' : 'bg-[#b7a582]'}`} />
           Aktív ({countsLoaded ? activeCount : '…'})
         </button>
         <button type="button" aria-pressed={tab === 'ended'}
           onClick={() => setTab('ended')}
-          className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium text-sm transition-all ${tab === 'ended' ? 'glass-pill-active text-white' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}
+          className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium text-sm transition-all ${tab === 'ended' ? 'piac-pill-active text-white' : 'piac-pill text-[#6b5f52] hover:text-[#211d1a]'}`}
         >
           <Clock className="w-4 h-4" />
           Lezárult ({countsLoaded ? endedCount : '…'})
@@ -689,10 +682,10 @@ export default function AuctionsPage() {
 
       {/* Grid */}
       {loadError && !loading ? (
-        <div role="alert" className="text-center py-16 glass rounded-3xl px-4">
+        <div role="alert" className="text-center py-16 piac-card rounded-3xl px-4">
           <div className="mx-auto mb-3 flex justify-center"><PiacLogo variant="icon" alt="" className="h-14 w-14 rounded-2xl object-cover" /></div>
           <p className="text-lg font-medium">Az aukciók betöltése nem sikerült.</p>
-          <p className="text-sm mt-1 text-zinc-500">Ez betöltési hiba, nem azt jelenti, hogy nincs aukció.</p>
+          <p className="text-sm mt-1 text-[#6b5f52]">Ez betöltési hiba, nem azt jelenti, hogy nincs aukció.</p>
           <button type="button" onClick={refresh} className="mt-4 rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Újrapróbálom</button>
         </div>
       ) : loading ? (
@@ -726,12 +719,12 @@ export default function AuctionsPage() {
           )}
         </>
       ) : (
-        <div className="text-center py-20 glass rounded-3xl">
+        <div className="text-center py-20 piac-card rounded-3xl">
           <div className="mx-auto mb-3 flex justify-center"><PiacLogo variant="icon" className="h-14 w-14 rounded-2xl object-cover" /></div>
-          <p className="text-zinc-400 text-lg font-medium">
+          <p className="text-[#6b5f52] text-lg font-medium">
             {search || place || delivery ? 'Nincs találat a szűrésre' : tab === 'active' ? 'Nincs aktív aukció' : 'Nincs lezárult aukció'}
           </p>
-          <p className="text-zinc-600 text-sm mt-1">
+          <p className="text-[#5c5145] text-sm mt-1">
             {search ? 'Próbálj más keresési kifejezést' : tab === 'active' ? (user ? 'Légy az első, aki aukciót indít.' : 'Bejelentkezés után te is indíthatsz aukciót.') : 'A lezárult aukciók eredménye itt jelenik meg.'}
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-2 px-4">
@@ -747,7 +740,7 @@ export default function AuctionsPage() {
           {tab === 'active' && !search && (
             <button
               onClick={() => navigate(user ? '/create-auction' : '/login')}
-              className="mt-5 glass-pill-active text-white px-6 py-3 rounded-xl text-sm font-semibold"
+              className="mt-5 piac-pill-active text-white px-6 py-3 rounded-xl text-sm font-semibold"
             >
               <Zap className="w-4 h-4 inline mr-1.5" />
               {user ? 'Aukció indítása' : 'Bejelentkezés aukció indításához'}

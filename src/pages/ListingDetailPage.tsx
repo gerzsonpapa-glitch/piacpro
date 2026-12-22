@@ -91,30 +91,30 @@ function RatingModal({ listingId, sellerId, sellerName, onClose, onSubmitted }: 
 
   return (
     <ModalPortal><div className="piac-modal-overlay fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label="Eladó értékelése" className="glass rounded-3xl p-6 w-full max-w-sm space-y-5" onClick={(e) => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label="Eladó értékelése" className="piac-card rounded-3xl p-6 w-full max-w-sm space-y-5" onClick={(e) => e.stopPropagation()}>
         {done ? (
           <div className="text-center py-4">
             <CheckCircle className="w-12 h-12 text-[#7a1f2b] mx-auto mb-3" />
-            <p className="font-semibold text-zinc-100">Értékelés elküldve!</p>
-            <p className="text-zinc-500 text-sm mt-1">Köszönjük a visszajelzésedet.</p>
+            <p className="font-semibold text-[#211d1a]">Értékelés elküldve!</p>
+            <p className="text-[#6b5f52] text-sm mt-1">Köszönjük a visszajelzésedet.</p>
           </div>
         ) : (
           <>
             <div className="flex items-center justify-between">
-              <h3 className="font-bold text-zinc-100">Értékeld az eladót</h3>
-              <button type="button" aria-label="Értékelés bezárása" onClick={onClose} className="p-2 glass-pill rounded-xl text-zinc-500 hover:text-zinc-200 transition-colors">
+              <h3 className="font-bold text-[#211d1a]">Értékeld az eladót</h3>
+              <button type="button" aria-label="Értékelés bezárása" onClick={onClose} className="p-2 piac-pill rounded-xl text-[#6b5f52] hover:text-[#211d1a] transition-colors">
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <p className="text-zinc-400 text-sm">
-              <span className="font-medium text-zinc-200">{sellerName}</span> — milyen volt az élmény?
+            <p className="text-[#6b5f52] text-sm">
+              <span className="font-medium text-[#211d1a]">{sellerName}</span> — milyen volt az élmény?
             </p>
             {submitError && <p role="alert" className="text-sm text-red-600">{submitError}</p>}
             <div className="flex justify-center gap-2">
               {[1, 2, 3, 4, 5].map((i) => (
                 <button key={i} type="button" aria-label={`${i} csillag`} aria-pressed={score === i} onClick={() => setScore(i)}
                   className="p-1 transition-transform hover:scale-110">
-                  <Star className={`w-8 h-8 transition-colors ${i <= score ? 'text-[#8a5a00] fill-amber-400' : 'text-zinc-600'}`} />
+                  <Star className={`w-8 h-8 transition-colors ${i <= score ? 'text-[#8a5a00] fill-amber-400' : 'text-[#5c5145]'}`} />
                 </button>
               ))}
             </div>
@@ -126,14 +126,14 @@ function RatingModal({ listingId, sellerId, sellerName, onClose, onSubmitted }: 
               rows={3}
               maxLength={300}
               placeholder="Opcionális megjegyzés…"
-              className="w-full px-3 py-2.5 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none resize-none text-sm"
+              className="w-full px-3 py-2.5 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none resize-none text-sm"
             />
             <div className="flex gap-2">
               <button onClick={submit} disabled={submitting || score < 1 || comment.trim().length < 3}
-                className="flex-1 py-3 glass-pill-active text-white font-semibold rounded-xl transition-all hover:scale-[1.01] disabled:opacity-60 text-sm">
+                className="flex-1 py-3 piac-pill-active text-white font-semibold rounded-xl transition-all hover:scale-[1.01] disabled:opacity-60 text-sm">
                 {submitting ? 'Küldés…' : 'Értékelés küldése'}
               </button>
-              <button onClick={onClose} className="px-4 py-3 glass-pill text-zinc-400 rounded-xl text-sm hover:text-zinc-200 transition-colors">
+              <button onClick={onClose} className="px-4 py-3 piac-pill text-[#6b5f52] rounded-xl text-sm hover:text-[#211d1a] transition-colors">
                 Mégse
               </button>
             </div>
@@ -151,14 +151,14 @@ const conditionLabels: Record<string, string> = {
 const statusConfig: Record<string, { label: string; className: string; icon: React.ElementType }> = {
   active: { label: 'Aktív', className: 'bg-[#7a1f2b] border border-[#7a1f2b] text-white', icon: CheckCircle },
   sold: { label: 'Elkelt', className: 'bg-[#7a1f2b]/15 border border-[#7a1f2b]/30 text-[#7a1f2b]', icon: CheckCircle },
-  ended: { label: 'Lezárult', className: 'bg-zinc-500/15 border border-zinc-500/30 text-zinc-400', icon: XCircle },
+  ended: { label: 'Lezárult', className: 'bg-[#d8c8ab]/15 border border-[#d8c8ab]/30 text-[#6b5f52]', icon: XCircle },
   deleted: { label: 'Törölve', className: 'bg-red-500/15 border border-red-500/30 text-[#b42318]', icon: XCircle },
 };
 
 function BadgeDisplay({ badge }: { badge: SellerBadge }) {
   const config = {
     reliable: { label: 'Aktív PiacPro tag', color: 'text-[#7a1f2b]', bg: 'bg-[#7a1f2b]/10 border-[#7a1f2b]/20', icon: '⭐' },
-    neutral: { label: 'Semleges', color: 'text-zinc-400', bg: 'bg-zinc-500/10 border-zinc-500/20', icon: '🔘' },
+    neutral: { label: 'Semleges', color: 'text-[#6b5f52]', bg: 'bg-[#d8c8ab]/10 border-[#d8c8ab]/20', icon: '🔘' },
     low_reliability: { label: 'Alacsony megbízhatóság', color: 'text-[#b42318]', bg: 'bg-red-500/10 border-red-500/20', icon: '⚠️' },
   }[badge.badge_type];
   if (!config) return null;
@@ -546,7 +546,7 @@ export default function ListingDetailPage() {
       <div className="text-center py-20 px-4">
         <div className="mx-auto mb-4 flex justify-center"><PiacLogo variant="icon" alt="" className="h-16 w-16 rounded-2xl object-cover" /></div>
         <p role={loadError ? 'alert' : undefined} className="text-lg font-medium">{loadError ? 'A hirdetés betöltése nem sikerült.' : '404 – A hirdetés nem található'}</p>
-        <p className="mt-1 text-sm text-zinc-500">{loadError ? 'Ez betöltési hiba is lehet — próbáld újra.' : 'Lehet, hogy törölték vagy lejárt.'}</p>
+        <p className="mt-1 text-sm text-[#6b5f52]">{loadError ? 'Ez betöltési hiba is lehet — próbáld újra.' : 'Lehet, hogy törölték vagy lejárt.'}</p>
         {loadError ? (
           <button type="button" onClick={fetchListing} className="mt-4 rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Újrapróbálom</button>
         ) : (
@@ -791,7 +791,7 @@ export default function ListingDetailPage() {
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
         {/* Images */}
         <div className="lg:col-span-3">
-          <div className="relative aspect-[4/3] glass-bubble rounded-3xl overflow-hidden group/img touch-pan-y" onTouchStart={galleryTouchStart} onTouchEnd={(e) => galleryTouchEnd(e, false)}>
+          <div className="relative aspect-[4/3] piac-bubble rounded-3xl overflow-hidden group/img touch-pan-y" onTouchStart={galleryTouchStart} onTouchEnd={(e) => galleryTouchEnd(e, false)}>
             {images.length > 0 ? (
               <>
                 {images.map((src, i) => (
@@ -847,7 +847,7 @@ export default function ListingDetailPage() {
               ))}
               <button type="button" aria-label="Kép nagyítása"
                 onClick={() => openLightbox(currentImage)}
-                className="flex-shrink-0 w-16 h-16 rounded-xl glass-bubble flex items-center justify-center text-zinc-500 hover:text-zinc-300 transition-colors border border-white/10">
+                className="flex-shrink-0 w-16 h-16 rounded-xl piac-bubble flex items-center justify-center text-[#6b5f52] hover:text-[#211d1a] transition-colors border border-white/10">
                 <ZoomIn className="w-5 h-5" />
               </button>
             </div>
@@ -858,9 +858,9 @@ export default function ListingDetailPage() {
             <div className="mt-4">
               <div className="flex items-center gap-2 mb-2">
                 <Play className="w-4 h-4 text-[#7a1f2b]" />
-                <span className="text-sm font-medium text-zinc-300">Videó</span>
+                <span className="text-sm font-medium text-[#211d1a]">Videó</span>
               </div>
-              <div className="relative rounded-2xl overflow-hidden glass-bubble">
+              <div className="relative rounded-2xl overflow-hidden piac-bubble">
                 <video
                   src={listing.video_url}
                   controls
@@ -874,7 +874,7 @@ export default function ListingDetailPage() {
 
         {/* Details */}
         <div className="lg:col-span-2 space-y-4">
-          <div className="glass rounded-3xl p-6">
+          <div className="piac-card rounded-3xl p-6">
             <div className="flex items-start justify-between gap-3 mb-1">
               <h1 className="text-2xl font-bold leading-snug break-words min-w-0">{listing.title}</h1>
               <span className={`flex-shrink-0 flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-xl ${status.className}`}>
@@ -893,27 +893,27 @@ export default function ListingDetailPage() {
             {priceHistory?.isDrop && (
               <div className="mt-2 text-sm">
                 <span className="font-bold text-[#7a1f2b]">Árcsökkenés: {formatPrice(priceHistory.dropAmount)} ({priceHistory.dropPercent}%)</span>
-                <span className="text-zinc-500"> · korábban {formatPrice(priceHistory.originalPrice)}</span>
-                <span className="block text-xs text-zinc-500 mt-0.5">
+                <span className="text-[#6b5f52]"> · korábban {formatPrice(priceHistory.originalPrice)}</span>
+                <span className="block text-xs text-[#6b5f52] mt-0.5">
                   Ártörténet: {priceHistory.points.map((pt) => `${new Date(pt.created_at).toLocaleDateString('hu-HU')} ${formatPrice(pt.price)}`).join(' → ')}
                 </span>
               </div>
             )}
             <div className="flex flex-wrap gap-2 mt-4 text-sm">
               {listing.condition && (
-                <span className="flex items-center gap-1.5 glass-pill px-3 py-1.5 rounded-xl text-zinc-300">
+                <span className="flex items-center gap-1.5 piac-pill px-3 py-1.5 rounded-xl text-[#211d1a]">
                   <Tag className="w-3.5 h-3.5" />{conditionLabels[listing.condition] || listing.condition}
                 </span>
               )}
               {pickup && (
-                <span className="flex items-center gap-1.5 glass-pill px-3 py-1.5 rounded-xl text-zinc-300">
+                <span className="flex items-center gap-1.5 piac-pill px-3 py-1.5 rounded-xl text-[#211d1a]">
                   <MapPin className="w-3.5 h-3.5" />{pickup.settlement}{pickup.distanceLabel ? ` · ${pickup.distanceLabel}` : ''}
                 </span>
               )}
-              <span className="flex items-center gap-1.5 glass-pill px-3 py-1.5 rounded-xl text-zinc-300">
+              <span className="flex items-center gap-1.5 piac-pill px-3 py-1.5 rounded-xl text-[#211d1a]">
                 <Clock className="w-3.5 h-3.5" />{formatRelativeTime(listing.created_at)}
               </span>
-              <span className="flex items-center gap-1.5 glass-pill px-3 py-1.5 rounded-xl text-zinc-300">
+              <span className="flex items-center gap-1.5 piac-pill px-3 py-1.5 rounded-xl text-[#211d1a]">
                 <Shield className="w-3.5 h-3.5" />{`${listing.views ?? 0} megtekintés`}
               </span>
             </div>
@@ -921,8 +921,8 @@ export default function ListingDetailPage() {
 
             {/* Description: korán, cím/ár/fő adatok után, hogy ne kelljen sokat görgetni */}
             <section aria-label="Leírás" className="mt-5 border-t border-white/5 pt-4">
-              <h2 className="font-semibold text-zinc-200 mb-2">Leírás</h2>
-              <p className={`text-zinc-400 whitespace-pre-wrap leading-relaxed text-sm ${!descExpanded && (listing.description?.length ?? 0) > 280 ? 'line-clamp-4' : ''}`}>
+              <h2 className="font-semibold text-[#211d1a] mb-2">Leírás</h2>
+              <p className={`text-[#6b5f52] whitespace-pre-wrap leading-relaxed text-sm ${!descExpanded && (listing.description?.length ?? 0) > 280 ? 'line-clamp-4' : ''}`}>
                 {listing.description || 'Nincs leírás'}
               </p>
               {(listing.description?.length ?? 0) > 280 && (
@@ -970,7 +970,7 @@ export default function ListingDetailPage() {
                     text: `${listing.title}${listing.price ? ` – ${new Intl.NumberFormat('hu-HU').format(listing.price)} Ft` : ''}${pickup ? ` (${pickup.settlement})` : ''}`,
                   }} />
                   <button type="button" onClick={() => navigate(`/listing/${listing.id}`)}
-                    className="min-h-[44px] px-4 rounded-xl glass-pill text-sm font-semibold">
+                    className="min-h-[44px] px-4 rounded-xl piac-pill text-sm font-semibold">
                     Most kihagyom
                   </button>
                 </div>
@@ -988,7 +988,7 @@ export default function ListingDetailPage() {
               )}
               {!isOwner && listing.status === 'active' && user && (
                 <button onClick={startConversation} disabled={convBusy}
-                  className="flex items-center gap-2 px-4 py-3 glass-pill text-zinc-300 rounded-xl transition-all hover:bg-white/10 disabled:opacity-60">
+                  className="flex items-center gap-2 px-4 py-3 piac-pill text-[#211d1a] rounded-xl transition-all hover:bg-white/10 disabled:opacity-60">
                   <MessageCircle className="w-4 h-4" />{convBusy ? 'Megnyitás…' : 'Üzenet írása'}
                 </button>
               )}
@@ -1001,7 +1001,7 @@ export default function ListingDetailPage() {
               <button onClick={toggleFavorite} disabled={favBusy || !canToggleFavorite(listing.status, isOwner, isFavorited)}
                 title={!canToggleFavorite(listing.status, isOwner, isFavorited) && !isOwner ? 'Lezárt hirdetés már nem menthető kedvencnek' : undefined}
                 aria-label={isFavorited ? 'Eltávolítás a kedvencekből' : 'Mentés a kedvencekhez'} aria-pressed={isFavorited}
-                className={`flex items-center gap-2 px-4 py-3 rounded-xl font-semibold transition-all disabled:opacity-50 disabled:cursor-not-allowed ${isFavorited ? 'bg-[#7a1f2b] text-white border border-[#7a1f2b]' : 'glass-pill text-zinc-300'}`}>
+                className={`flex items-center gap-2 px-4 py-3 rounded-xl font-semibold transition-all disabled:opacity-50 disabled:cursor-not-allowed ${isFavorited ? 'bg-[#7a1f2b] text-white border border-[#7a1f2b]' : 'piac-pill text-[#211d1a]'}`}>
                 <Heart className={`w-4 h-4 ${isFavorited ? 'fill-white' : ''}`} />{isFavorited ? 'Mentve' : 'Kedvenc'}
               </button>
               <ShareButton target={{
@@ -1014,7 +1014,7 @@ export default function ListingDetailPage() {
                   type="button"
                   onClick={() => setShowReport(true)}
                   aria-label="Hirdetés jelentése"
-                  className="flex items-center gap-2 px-4 py-3 glass-pill rounded-xl text-zinc-500 hover:text-zinc-300 text-sm transition-colors"
+                  className="flex items-center gap-2 px-4 py-3 piac-pill rounded-xl text-[#6b5f52] hover:text-[#211d1a] text-sm transition-colors"
                 >
                   <Flag className="w-4 h-4" />Jelentés
                 </button>
@@ -1093,7 +1093,7 @@ export default function ListingDetailPage() {
               </div>
             )}
 
-            <div className="mt-4 rounded-2xl border border-[#7a1f2b]/25 bg-[#7a1f2b]/5 p-4 text-sm text-zinc-300">
+            <div className="mt-4 rounded-2xl border border-[#7a1f2b]/25 bg-[#7a1f2b]/5 p-4 text-sm text-[#211d1a]">
               <p className="font-bold text-[#7a1f2b]">Biztonságos átvétel{pickup ? ` · ${pickup.settlement}` : ''}</p>
               {pickup && (
                 <div aria-hidden="true" className="relative mt-3 h-24 overflow-hidden rounded-2xl" style={{ background: 'linear-gradient(135deg,#f7f1e7,#efe3cf)' }}>
@@ -1112,7 +1112,7 @@ export default function ListingDetailPage() {
               <div className="mt-4 pt-4 border-t border-white/5 space-y-2">
                 <div className="flex flex-wrap gap-2">
                   <button onClick={() => navigate(`/edit-listing/${listing.id}`)}
-                    className="flex-1 flex items-center justify-center gap-2 py-2.5 glass-pill text-zinc-300 rounded-xl hover:bg-white/10 transition-colors text-sm font-medium">
+                    className="flex-1 flex items-center justify-center gap-2 py-2.5 piac-pill text-[#211d1a] rounded-xl hover:bg-white/10 transition-colors text-sm font-medium">
                     <Pencil className="w-4 h-4" />Szerkesztés
                   </button>
                   {!deleteConfirm ? (
@@ -1127,7 +1127,7 @@ export default function ListingDetailPage() {
                         {deleting ? 'Törlés…' : 'Igen, törlöm'}
                       </button>
                       <button onClick={() => setDeleteConfirm(false)}
-                        className="px-3 py-2.5 glass-pill text-zinc-400 rounded-xl text-xs hover:text-zinc-200 transition-colors">
+                        className="px-3 py-2.5 piac-pill text-[#6b5f52] rounded-xl text-xs hover:text-[#211d1a] transition-colors">
                         Mégse
                       </button>
                     </div>
@@ -1175,7 +1175,7 @@ export default function ListingDetailPage() {
             {!isOwner && listing.status === 'sold' && user && listing.seller && (
               <div className="mt-4 pt-4 border-t border-white/5">
                 {alreadyRated ? (
-                  <div className="flex items-center gap-2 text-sm text-zinc-500 justify-center py-2">
+                  <div className="flex items-center gap-2 text-sm text-[#6b5f52] justify-center py-2">
                     <CheckCircle className="w-4 h-4 text-[#7a1f2b]" />
                     Már értékelted ezt az eladót
                   </div>
@@ -1191,10 +1191,10 @@ export default function ListingDetailPage() {
 
           {/* Seller Info */}
           {listing.seller && (
-            <div className="glass rounded-3xl p-6">
-              <h3 className="font-semibold text-zinc-200 mb-3">Eladó</h3>
+            <div className="piac-card rounded-3xl p-6">
+              <h3 className="font-semibold text-[#211d1a] mb-3">Eladó</h3>
               <button onClick={() => navigate(`/profile/${listing.seller!.id}`)}
-                className="flex items-center gap-3 glass-pill p-3 rounded-xl transition-colors w-full hover:bg-white/10 mb-3">
+                className="flex items-center gap-3 piac-pill p-3 rounded-xl transition-colors w-full hover:bg-white/10 mb-3">
                 <div className="relative">
                   <Avatar src={listing.seller.avatar_url} name={listing.seller.full_name || listing.seller.username} size="lg" rounded="2xl" />
                   {(() => {
@@ -1202,14 +1202,14 @@ export default function ListingDetailPage() {
                     return (
                       <span className={`absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 border-[#050507] ${
                         status === 'online' ? 'bg-[#7a1f2b]' :
-                        status === 'recently' ? 'bg-amber-400' : 'bg-zinc-600'
+                        status === 'recently' ? 'bg-amber-400' : 'bg-[#b7a582]'
                       }`} />
                     );
                   })()}
                 </div>
                 <div className="text-left flex-1">
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <p className="font-medium text-zinc-200">
+                    <p className="font-medium text-[#211d1a]">
                       {listing.seller.full_name || listing.seller.username || 'Felhasználó'}
                     </p>
                     {listing.seller.verified && (
@@ -1220,7 +1220,7 @@ export default function ListingDetailPage() {
                   <div className="flex items-center gap-2 mt-0.5">
                     <p className={`text-xs ${
                       getOnlineStatus(listing.seller.last_seen) === 'online' ? 'text-[#7a1f2b]' :
-                      getOnlineStatus(listing.seller.last_seen) === 'recently' ? 'text-[#8a5a00]' : 'text-zinc-500'
+                      getOnlineStatus(listing.seller.last_seen) === 'recently' ? 'text-[#8a5a00]' : 'text-[#6b5f52]'
                     }`}>
                       {getOnlineLabel(listing.seller.last_seen)}
                     </p>
@@ -1228,7 +1228,7 @@ export default function ListingDetailPage() {
                       <span className="flex items-center gap-0.5 text-xs text-[#8a5a00]">
                         <Star className="w-3 h-3 fill-amber-400" />
                         {(listing.seller.avg_rating ?? 0).toFixed(1)}
-                        <span className="text-zinc-600">({listing.seller.total_reviews ?? 0})</span>
+                        <span className="text-[#5c5145]">({listing.seller.total_reviews ?? 0})</span>
                       </span>
                     )}
                   </div>
@@ -1236,13 +1236,13 @@ export default function ListingDetailPage() {
               </button>
               {sellerBadge && <BadgeDisplay badge={sellerBadge} />}
               <div className="mt-3 grid grid-cols-2 gap-2 text-center">
-                <div className="glass-pill rounded-xl px-3 py-2.5">
-                  <p className="text-base font-bold text-zinc-100">{sellerStats?.successful_sales ?? listing.seller.total_sales ?? 0}</p>
-                  <p className="text-xs text-zinc-500">sikeres eladás</p>
+                <div className="piac-pill rounded-xl px-3 py-2.5">
+                  <p className="text-base font-bold text-[#211d1a]">{sellerStats?.successful_sales ?? listing.seller.total_sales ?? 0}</p>
+                  <p className="text-xs text-[#6b5f52]">sikeres eladás</p>
                 </div>
-                <div className="glass-pill rounded-xl px-3 py-2.5">
-                  <p className="text-sm font-bold text-zinc-100">{responseTimeLabel(sellerStats?.median_minutes, listing.seller.response_speed)}</p>
-                  <p className="text-xs text-zinc-500">válaszidő{sellerStats?.answered_count ? ` · ${sellerStats.answered_count} válasz alapján` : ''}</p>
+                <div className="piac-pill rounded-xl px-3 py-2.5">
+                  <p className="text-sm font-bold text-[#211d1a]">{responseTimeLabel(sellerStats?.median_minutes, listing.seller.response_speed)}</p>
+                  <p className="text-xs text-[#6b5f52]">válaszidő{sellerStats?.answered_count ? ` · ${sellerStats.answered_count} válasz alapján` : ''}</p>
                 </div>
               </div>
             </div>
@@ -1250,14 +1250,14 @@ export default function ListingDetailPage() {
 
           {/* Contact Info: lezárt hirdetésnél nem mutatjuk (tulajdonosnak igen) */}
           {shouldShowListingContact(listing.status, isOwner) && (listing.phone || listing.contact_email || listing.has_phone || listing.has_email) && (
-            <div className="glass rounded-3xl p-6">
-              <h3 className="font-semibold text-zinc-200 mb-3">Elérhetőség</h3>
+            <div className="piac-card rounded-3xl p-6">
+              <h3 className="font-semibold text-[#211d1a] mb-3">Elérhetőség</h3>
               {user ? (
                 <div className="space-y-2">
                   {listing.phone && (
                     <a href={`tel:${listing.phone}`}
-                      className="flex items-center gap-3 glass-pill p-3 rounded-xl text-zinc-300 hover:text-[#7a1f2b] transition-colors">
-                      <div className="w-10 h-10 glass-bubble rounded-full flex items-center justify-center">
+                      className="flex items-center gap-3 piac-pill p-3 rounded-xl text-[#211d1a] hover:text-[#7a1f2b] transition-colors">
+                      <div className="w-10 h-10 piac-bubble rounded-full flex items-center justify-center">
                         <Phone className="w-4 h-4 text-[#7a1f2b]" />
                       </div>
                       <span className="text-sm">{listing.phone}</span>
@@ -1265,8 +1265,8 @@ export default function ListingDetailPage() {
                   )}
                   {listing.contact_email && (
                     <a href={`mailto:${listing.contact_email}`}
-                      className="flex items-center gap-3 glass-pill p-3 rounded-xl text-zinc-300 hover:text-[#7a1f2b] transition-colors">
-                      <div className="w-10 h-10 glass-bubble rounded-full flex items-center justify-center">
+                      className="flex items-center gap-3 piac-pill p-3 rounded-xl text-[#211d1a] hover:text-[#7a1f2b] transition-colors">
+                      <div className="w-10 h-10 piac-bubble rounded-full flex items-center justify-center">
                         <Mail className="w-4 h-4 text-[#7a1f2b]" />
                       </div>
                       <span className="text-sm">{listing.contact_email}</span>
@@ -1276,19 +1276,19 @@ export default function ListingDetailPage() {
               ) : (
                 <div className="space-y-2">
                   {(listing.phone || listing.has_phone) && (
-                    <div className="flex items-center gap-3 glass-pill p-3 rounded-xl">
-                      <div className="w-10 h-10 glass-bubble rounded-full flex items-center justify-center">
-                        <Phone className="w-4 h-4 text-zinc-600" />
+                    <div className="flex items-center gap-3 piac-pill p-3 rounded-xl">
+                      <div className="w-10 h-10 piac-bubble rounded-full flex items-center justify-center">
+                        <Phone className="w-4 h-4 text-[#5c5145]" />
                       </div>
-                      <span className="text-sm text-zinc-600">Telefonszám bejelentkezés után látható</span>
+                      <span className="text-sm text-[#5c5145]">Telefonszám bejelentkezés után látható</span>
                     </div>
                   )}
                   {(listing.contact_email || listing.has_email) && (
-                    <div className="flex items-center gap-3 glass-pill p-3 rounded-xl">
-                      <div className="w-10 h-10 glass-bubble rounded-full flex items-center justify-center">
-                        <Mail className="w-4 h-4 text-zinc-600" />
+                    <div className="flex items-center gap-3 piac-pill p-3 rounded-xl">
+                      <div className="w-10 h-10 piac-bubble rounded-full flex items-center justify-center">
+                        <Mail className="w-4 h-4 text-[#5c5145]" />
                       </div>
-                      <span className="text-sm text-zinc-600">E-mail-cím bejelentkezés után látható</span>
+                      <span className="text-sm text-[#5c5145]">E-mail-cím bejelentkezés után látható</span>
                     </div>
                   )}
                   <button onClick={() => navigate(`/login?next=${encodeURIComponent(`/listing/${listing.id}`)}`)}

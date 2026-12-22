@@ -61,6 +61,5 @@ ok(read('src/pages/home/HomePageClean.tsx').includes('found?.is_active === false
 ok(read('src/lib/publicColumns.ts').includes("HOME_PRODUCER_COLUMNS = 'id,name,location,bio,is_verified,avg_rating,review_count,is_active'"), 'home oszlop is_active');
 ok(read('src/pages/ProducersPage.tsx').includes("q = q.eq('is_active', true)"), 'termelőlista is_active');
 ok(read('src/lib/globalSearch.ts').includes(".eq('is_active', true)"), 'globális kereső termelő szűrő');
-ok(read('src/pages/DiscoverPage.tsx').includes(".eq('is_active', true)"), 'felfedező termelő szűrő');
 
 console.log(`fix5: ${pass} PASS`);

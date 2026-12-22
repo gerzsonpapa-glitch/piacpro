@@ -103,7 +103,7 @@ export default function ResetPasswordPage() {
           <div>
             <label htmlFor="reset-new-password" className="block text-xs font-semibold text-[#4a4239] mb-1.5">Új jelszó</label>
             <div className="relative">
-              <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
+              <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6b5f52]" />
               <input
                 id="reset-new-password" minLength={10}
                 type={showPassword ? 'text' : 'password'}
@@ -116,7 +116,7 @@ export default function ResetPasswordPage() {
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center text-zinc-500 hover:text-[#7a1f2b]"
+                className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center text-[#6b5f52] hover:text-[#7a1f2b]"
                 aria-label={showPassword ? 'Jelszó elrejtése' : 'Jelszó megjelenítése'}
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -127,7 +127,7 @@ export default function ResetPasswordPage() {
           <div>
             <label htmlFor="reset-confirm-password" className="block text-xs font-semibold text-[#4a4239] mb-1.5">Jelszó megerősítése</label>
             <div className="relative">
-              <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
+              <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6b5f52]" />
               <input
                 id="reset-confirm-password" minLength={10}
                 type={showPassword ? 'text' : 'password'}

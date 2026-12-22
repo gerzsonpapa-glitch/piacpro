@@ -15,12 +15,12 @@ export const CATEGORY_TREE: CategoryNode[] = [
     { slug: 'wearables', name: 'Okosóra és viselhető', icon: 'Watch' },
     { slug: 'electronics-accessories', name: 'Elektronikai tartozék', icon: 'Headphones' },
   ]},
-  { slug: 'gaming', name: 'Gaming', icon: 'Gamepad2', children: [
+  { slug: 'gaming', name: 'Játék és konzol', icon: 'Gamepad2', children: [
     { slug: 'ps5', name: 'PlayStation', icon: 'Gamepad2' },
     { slug: 'xbox', name: 'Xbox', icon: 'Gamepad2' },
     { slug: 'nintendo', name: 'Nintendo', icon: 'Gamepad2' },
     { slug: 'pc-games', name: 'PC játék', icon: 'Gamepad2' },
-    { slug: 'gaming-accessories', name: 'Gaming kiegészítő', icon: 'Headphones' },
+    { slug: 'gaming-accessories', name: 'Játékkiegészítő', icon: 'Headphones' },
   ]},
   { slug: 'home', name: 'Otthon és kert', icon: 'Home', children: [
     { slug: 'furniture', name: 'Bútor', icon: 'Armchair' },

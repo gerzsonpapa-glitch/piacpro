@@ -120,10 +120,10 @@ function LocationPicker({ value, onChange }: {
 
   return (
     <div className="space-y-2">
-      <p className="text-xs text-zinc-500 flex items-center gap-1.5">
+      <p className="text-xs text-[#6b5f52] flex items-center gap-1.5">
         <MapPin className="w-3.5 h-3.5 text-[#7a1f2b]" />
         Helyszín
-        {geocoding && <Loader2 className="w-3 h-3 animate-spin text-zinc-500 ml-1" />}
+        {geocoding && <Loader2 className="w-3 h-3 animate-spin text-[#6b5f52] ml-1" />}
         {value.lat && value.lng && !geocoding && (
           <span className="text-[#7a1f2b] text-[10px]">· Helyszín rögzítve, kerekített koordinátával ({value.lat.toFixed(3)}, {value.lng.toFixed(3)})</span>
         )}
@@ -139,7 +139,7 @@ function LocationPicker({ value, onChange }: {
           setStreetInput('');
           setCitySuggestions([]);
         }}
-        className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 text-sm focus:outline-none bg-transparent"
+        className="w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] text-sm focus:outline-none bg-transparent"
       >
         <option value="">Megye kiválasztása</option>
         {HU_COUNTIES.map((c) => <option key={c} value={c}>{c}</option>)}
@@ -147,7 +147,7 @@ function LocationPicker({ value, onChange }: {
 
       {/* City */}
       <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-zinc-500 pointer-events-none" />
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#6b5f52] pointer-events-none" />
         <input
           value={cityInput}
           onChange={(e) => {
@@ -156,10 +156,10 @@ function LocationPicker({ value, onChange }: {
           }}
           onBlur={() => setTimeout(() => setCitySuggestions([]), 200)}
           placeholder="Város / Falu keresése…"
-          className="w-full pl-9 pr-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none"
+          className="w-full pl-9 pr-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] text-sm focus:outline-none"
         />
         {citySuggestions.length > 0 && (
-          <div className="absolute z-10 top-full mt-1 w-full glass rounded-xl overflow-hidden shadow-xl border border-white/10">
+          <div className="absolute z-10 top-full mt-1 w-full piac-card rounded-xl overflow-hidden shadow-xl border border-white/10">
             {citySuggestions.map((city) => (
               <button key={city} type="button"
                 onMouseDown={() => {
@@ -168,7 +168,7 @@ function LocationPicker({ value, onChange }: {
                   setStreetInput('');
                   geocodeAndSet(value.county, city, '', '');
                 }}
-                className="w-full text-left px-4 py-2.5 text-sm text-zinc-300 hover:bg-[#7a1f2b]/10 hover:text-[#7a1f2b] transition-colors"
+                className="w-full text-left px-4 py-2.5 text-sm text-[#211d1a] hover:bg-[#7a1f2b]/10 hover:text-[#7a1f2b] transition-colors"
               >
                 {city}
               </button>
@@ -189,10 +189,10 @@ function LocationPicker({ value, onChange }: {
               }}
               onBlur={() => setTimeout(() => setStreetSuggestions([]), 200)}
               placeholder="Utca (opcionális)"
-              className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none"
+              className="w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] text-sm focus:outline-none"
             />
             {streetSuggestions.length > 0 && (
-              <div className="absolute z-10 top-full mt-1 w-full glass rounded-xl overflow-hidden shadow-xl border border-white/10">
+              <div className="absolute z-10 top-full mt-1 w-full piac-card rounded-xl overflow-hidden shadow-xl border border-white/10">
                 {streetSuggestions.map((street) => (
                   <button key={street} type="button"
                     onMouseDown={() => {
@@ -200,7 +200,7 @@ function LocationPicker({ value, onChange }: {
                       setStreetSuggestions([]);
                       geocodeAndSet(value.county, value.city, street, value.housenumber);
                     }}
-                    className="w-full text-left px-4 py-2.5 text-sm text-zinc-300 hover:bg-[#7a1f2b]/10 hover:text-[#7a1f2b] transition-colors"
+                    className="w-full text-left px-4 py-2.5 text-sm text-[#211d1a] hover:bg-[#7a1f2b]/10 hover:text-[#7a1f2b] transition-colors"
                   >
                     {street}
                   </button>
@@ -215,7 +215,7 @@ function LocationPicker({ value, onChange }: {
               if (e.target.value) geocodeAndSet(value.county, value.city, streetInput, e.target.value);
             }}
             placeholder="Házszám"
-            className="px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none"
+            className="px-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] text-sm focus:outline-none"
           />
         </div>
       )}
@@ -313,9 +313,9 @@ function StarRow({ rating, count }: { rating: number; count: number }) {
   return (
     <div className="flex items-center gap-1">
       {[1, 2, 3, 4, 5].map((i) => (
-        <Star key={i} className={`w-3.5 h-3.5 ${i <= Math.round(rating) ? 'text-[#8a5a00] fill-amber-400' : 'text-zinc-600'}`} />
+        <Star key={i} className={`w-3.5 h-3.5 ${i <= Math.round(rating) ? 'text-[#8a5a00] fill-amber-400' : 'text-[#5c5145]'}`} />
       ))}
-      <span className="text-sm text-zinc-500 ml-1">{rating.toFixed(1)} ({count} értékelés)</span>
+      <span className="text-sm text-[#6b5f52] ml-1">{rating.toFixed(1)} ({count} értékelés)</span>
     </div>
   );
 }
@@ -324,12 +324,12 @@ function StarRow({ rating, count }: { rating: number; count: number }) {
 function ImageGallery({ images, alt }: { images: string[]; alt: string }) {
   const [idx, setIdx] = useState(0);
   if (images.length === 0) return (
-    <div className="w-full aspect-video bg-zinc-800 rounded-2xl flex items-center justify-center">
-      <Package className="w-10 h-10 text-zinc-600" />
+    <div className="w-full aspect-video bg-[#fffaf0] rounded-2xl flex items-center justify-center">
+      <Package className="w-10 h-10 text-[#5c5145]" />
     </div>
   );
   return (
-    <div className="relative rounded-2xl overflow-hidden bg-zinc-900 aspect-video">
+    <div className="relative rounded-2xl overflow-hidden bg-[#fffaf0] aspect-video">
       {images.map((src, i) => (
         <img key={src} src={src} alt={alt}
           className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-300 ${i === idx ? 'opacity-100' : 'opacity-0'}`} />
@@ -372,22 +372,22 @@ function ProductCard({ product, producerId, producerName, isOwner, onEdit, onDel
 
   return (
     <div id={`termek-${product.id}`}
-      className={`glass-bubble scroll-mt-32 rounded-2xl overflow-hidden group flex flex-col transition-all duration-200 ${inCart ? 'ring-1 ring-[#7a1f2b]/40' : ''}`}>
+      className={`piac-bubble scroll-mt-32 rounded-2xl overflow-hidden group flex flex-col transition-all duration-200 ${inCart ? 'ring-1 ring-[#7a1f2b]/40' : ''}`}>
       <ImageGallery images={product.images ?? []} alt={product.name} />
       <div className="p-4 flex flex-col gap-2 flex-1">
         <div className="flex items-start justify-between gap-2">
-          <p className="font-semibold text-zinc-100 text-sm leading-snug">{product.name}</p>
+          <p className="font-semibold text-[#211d1a] text-sm leading-snug">{product.name}</p>
           {!isOwner && onReport && (
-            <button aria-label="Termék jelentése" title="Termék jelentése" onClick={onReport} className="p-1 rounded-lg glass text-zinc-400 hover:text-[#b42318] transition-colors flex-shrink-0">
+            <button aria-label="Termék jelentése" title="Termék jelentése" onClick={onReport} className="p-1 rounded-lg piac-card text-[#6b5f52] hover:text-[#b42318] transition-colors flex-shrink-0">
               <Flag className="w-3.5 h-3.5" />
             </button>
           )}
           {isOwner && (
             <div className="flex gap-1 flex-shrink-0 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
-              <button aria-label="Szerkesztés" onClick={onEdit} className="p-1 rounded-lg glass text-zinc-400 hover:text-[#7a1f2b] transition-colors">
+              <button aria-label="Szerkesztés" onClick={onEdit} className="p-1 rounded-lg piac-card text-[#6b5f52] hover:text-[#7a1f2b] transition-colors">
                 <Edit2 className="w-3.5 h-3.5" />
               </button>
-              <button aria-label="Törlés" onClick={onDelete} className="p-1 rounded-lg glass text-zinc-400 hover:text-[#b42318] transition-colors">
+              <button aria-label="Törlés" onClick={onDelete} className="p-1 rounded-lg piac-card text-[#6b5f52] hover:text-[#b42318] transition-colors">
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -396,15 +396,15 @@ function ProductCard({ product, producerId, producerName, isOwner, onEdit, onDel
         {product.price != null && (
           <p className="text-[#7a1f2b] font-bold text-base">
             {new Intl.NumberFormat('hu-HU').format(product.price)} Ft
-            <span className="text-zinc-500 font-normal text-sm"> / {product.unit}</span>
+            <span className="text-[#6b5f52] font-normal text-sm"> / {product.unit}</span>
           </p>
         )}
         {product.description && (
-          <p className="text-xs text-zinc-500 leading-relaxed">{product.description}</p>
+          <p className="text-xs text-[#6b5f52] leading-relaxed">{product.description}</p>
         )}
         <div className="flex flex-wrap gap-1 mt-1">
           {product.category_tag && (
-            <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-zinc-700/50 text-zinc-400 flex items-center gap-0.5">
+            <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-[#d8c8ab]/50 text-[#6b5f52] flex items-center gap-0.5">
               <CatIcon className="w-2.5 h-2.5" /> {CAT_LABELS[product.category_tag] ?? product.category_tag}
             </span>
           )}
@@ -415,16 +415,16 @@ function ProductCard({ product, producerId, producerName, isOwner, onEdit, onDel
             <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-amber-500/15 text-[#8a5a00] border border-amber-500/20">Szezonális</span>
           )}
           {!product.is_available && (
-            <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-zinc-700/50 text-zinc-500">Nem elérhető</span>
+            <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-[#d8c8ab]/50 text-[#6b5f52]">Nem elérhető</span>
           )}
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           {product.stock_quantity != null && (
-            <span className={`text-xs font-medium px-2 py-0.5 rounded-lg ${product.stock_quantity <= 0 ? 'bg-red-500/15 text-[#b42318]' : product.stock_quantity <= 5 ? 'bg-amber-500/15 text-[#8a5a00]' : 'bg-zinc-700/50 text-zinc-400'}`}>
+            <span className={`text-xs font-medium px-2 py-0.5 rounded-lg ${product.stock_quantity <= 0 ? 'bg-red-500/15 text-[#b42318]' : product.stock_quantity <= 5 ? 'bg-amber-500/15 text-[#8a5a00]' : 'bg-[#d8c8ab]/50 text-[#6b5f52]'}`}>
               {product.stock_quantity <= 0 ? 'Elfogyott' : `${product.stock_quantity} ${product.unit} készleten`}
             </span>
           )}
-          {product.stock_note && <p className="text-xs text-zinc-600">{product.stock_note}</p>}
+          {product.stock_note && <p className="text-xs text-[#5c5145]">{product.stock_note}</p>}
         </div>
         {product.availability_note && (
           <p className="flex items-center gap-1.5 text-xs font-medium text-[#7a1f2b]">
@@ -448,7 +448,7 @@ function ProductCard({ product, producerId, producerName, isOwner, onEdit, onDel
             {!inCart ? (
               <button
                 onClick={onAddToCart}
-                className="w-full py-2 rounded-xl glass text-zinc-300 hover:text-[#7a1f2b] hover:bg-[#7a1f2b]/10 border border-white/5 hover:border-[#7a1f2b]/30 text-xs font-medium transition-all flex items-center justify-center gap-1.5"
+                className="w-full py-2 rounded-xl piac-card text-[#211d1a] hover:text-[#7a1f2b] hover:bg-[#7a1f2b]/10 border border-white/5 hover:border-[#7a1f2b]/30 text-xs font-medium transition-all flex items-center justify-center gap-1.5"
               >
                 <Plus className="w-3.5 h-3.5" /> Kosárba
               </button>
@@ -456,17 +456,17 @@ function ProductCard({ product, producerId, producerName, isOwner, onEdit, onDel
               <div className="flex items-center gap-2">
                 <button aria-label="Mennyiség csökkentése"
                   onClick={() => onChangeQty(-1)}
-                  className="w-8 h-8 rounded-xl glass flex items-center justify-center text-zinc-400 hover:text-[#b42318] transition-colors flex-shrink-0"
+                  className="w-8 h-8 rounded-xl piac-card flex items-center justify-center text-[#6b5f52] hover:text-[#b42318] transition-colors flex-shrink-0"
                 >
                   <Minus className="w-3.5 h-3.5" />
                 </button>
                 <div className="flex-1 text-center">
                   <span className="font-bold text-[#7a1f2b] text-sm">{cartQty}</span>
-                  <span className="text-zinc-500 text-xs ml-1">{product.unit}</span>
+                  <span className="text-[#6b5f52] text-xs ml-1">{product.unit}</span>
                 </div>
                 <button aria-label="Mennyiség növelése"
                   onClick={() => onChangeQty(1)}
-                  className="w-8 h-8 rounded-xl glass flex items-center justify-center text-zinc-400 hover:text-[#7a1f2b] transition-colors flex-shrink-0"
+                  className="w-8 h-8 rounded-xl piac-card flex items-center justify-center text-[#6b5f52] hover:text-[#7a1f2b] transition-colors flex-shrink-0"
                 >
                   <Plus className="w-3.5 h-3.5" />
                 </button>
@@ -581,15 +581,15 @@ function OrderModal({ cart, producer, onClose, onSent }: {
   }
   return (
     <ModalPortal><div className="piac-modal-overlay fixed inset-0 z-50 flex overflow-y-auto overscroll-contain p-0 sm:p-4 bg-black/70 backdrop-blur-sm" onClick={onClose}>
-      <div className="relative m-auto w-full sm:max-w-md glass rounded-t-3xl sm:rounded-3xl p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
-        <button aria-label="Bezárás" onClick={onClose} className="sticky top-4 float-right z-10 flex h-11 w-11 glass-bubble rounded-full items-center justify-center text-zinc-400 hover:text-zinc-100">
+      <div className="relative m-auto w-full sm:max-w-md piac-card rounded-t-3xl sm:rounded-3xl p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
+        <button aria-label="Bezárás" onClick={onClose} className="sticky top-4 float-right z-10 flex h-11 w-11 piac-bubble rounded-full items-center justify-center text-[#6b5f52] hover:text-[#211d1a]">
           <X className="w-4 h-4" />
         </button>
         <div className="flex items-center gap-3">
           <ShoppingCart className="w-5 h-5 text-[#7a1f2b]" />
-          <h3 className="font-bold text-zinc-100 text-lg">Megrendelés</h3>
+          <h3 className="font-bold text-[#211d1a] text-lg">Megrendelés</h3>
         </div>
-        <p className="text-xs text-zinc-500">Elküldöd {producer.name} termelőnek:</p>
+        <p className="text-xs text-[#6b5f52]">Elküldöd {producer.name} termelőnek:</p>
 
         {/* Items */}
         <div className="space-y-2">
@@ -598,19 +598,19 @@ function OrderModal({ cart, producer, onClose, onSent }: {
               <div className="flex items-center gap-2 min-w-0">
                 {product.images?.[0]
                   ? <img src={product.images[0]} alt={product.name} className="w-8 h-8 rounded-lg object-cover flex-shrink-0" />
-                  : <div className="w-8 h-8 rounded-lg bg-zinc-800 flex items-center justify-center flex-shrink-0"><Package className="w-3.5 h-3.5 text-zinc-600" /></div>
+                  : <div className="w-8 h-8 rounded-lg bg-[#fffaf0] flex items-center justify-center flex-shrink-0"><Package className="w-3.5 h-3.5 text-[#5c5145]" /></div>
                 }
                 <div className="min-w-0">
-                  <p className="text-sm text-zinc-200 truncate">{product.name}</p>
+                  <p className="text-sm text-[#211d1a] truncate">{product.name}</p>
                   {product.price != null && (
-                    <p className="text-[10px] text-zinc-500">{new Intl.NumberFormat('hu-HU').format(product.price)} Ft / {product.unit}</p>
+                    <p className="text-[10px] text-[#6b5f52]">{new Intl.NumberFormat('hu-HU').format(product.price)} Ft / {product.unit}</p>
                   )}
                 </div>
               </div>
               <div className="text-right flex-shrink-0">
                 <p className="text-sm font-semibold text-[#7a1f2b]">{quantity} {product.unit}</p>
                 {product.price != null && (
-                  <p className="text-xs text-zinc-500">{new Intl.NumberFormat('hu-HU').format(product.price * quantity)} Ft</p>
+                  <p className="text-xs text-[#6b5f52]">{new Intl.NumberFormat('hu-HU').format(product.price * quantity)} Ft</p>
                 )}
               </div>
             </div>
@@ -619,7 +619,7 @@ function OrderModal({ cart, producer, onClose, onSent }: {
 
         {total > 0 && (
           <div className="flex items-center justify-between pt-1">
-            <span className="text-sm text-zinc-400">Becsült összeg</span>
+            <span className="text-sm text-[#6b5f52]">Becsült összeg</span>
             <span className="font-bold text-[#7a1f2b]">{new Intl.NumberFormat('hu-HU').format(total)} Ft</span>
           </div>
         )}
@@ -629,13 +629,13 @@ function OrderModal({ cart, producer, onClose, onSent }: {
           onChange={(e) => setNote(e.target.value)}
           placeholder="Megjegyzés a termelőnek (szállítás, átvétel, egyéb kérés…)" aria-label="Megjegyzés a termelőnek"
           rows={3} maxLength={1000}
-          className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none resize-none"
+          className="w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] text-sm focus:outline-none resize-none"
         />
 
         <button
           onClick={send}
           disabled={sending}
-          className="w-full py-3 glass-pill-active text-white rounded-xl font-medium text-sm hover:scale-[1.02] transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+          className="w-full py-3 piac-pill-active text-white rounded-xl font-medium text-sm hover:scale-[1.02] transition-all disabled:opacity-50 flex items-center justify-center gap-2"
         >
           <Send className="w-4 h-4" />
           {sending ? 'Küldés…' : 'Megrendelés elküldése'}
@@ -791,20 +791,20 @@ function ProductModal({
 
   return (
     <ModalPortal><div className="piac-modal-overlay fixed inset-0 z-50 flex overflow-y-auto overscroll-contain p-4 bg-black/70 backdrop-blur-sm" onClick={onClose}>
-      <div className="relative m-auto w-full max-w-lg glass rounded-3xl p-6 space-y-4" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={product ? 'Termék szerkesztése' : 'Új termék'}>
+      <div className="relative m-auto w-full max-w-lg piac-card rounded-3xl p-6 space-y-4" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={product ? 'Termék szerkesztése' : 'Új termék'}>
         <div className="piac-modal-header flex items-center justify-between gap-3">
-          <h3 className="font-bold text-zinc-100 text-lg">{product ? 'Termék szerkesztése' : 'Új termék'}</h3>
-          <button aria-label="Bezárás" onClick={onClose} className="flex h-11 w-11 shrink-0 glass-bubble rounded-full items-center justify-center text-zinc-400 hover:text-zinc-100">
+          <h3 className="font-bold text-[#211d1a] text-lg">{product ? 'Termék szerkesztése' : 'Új termék'}</h3>
+          <button aria-label="Bezárás" onClick={onClose} className="flex h-11 w-11 shrink-0 piac-bubble rounded-full items-center justify-center text-[#6b5f52] hover:text-[#211d1a]">
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Image upload area */}
         <div className="space-y-2">
-          <p className="text-xs text-zinc-500">Képek (több is feltölthető)</p>
+          <p className="text-xs text-[#6b5f52]">Képek (több is feltölthető)</p>
           <div className="grid grid-cols-3 gap-2">
             {allImages.map(({ url, isNew, idx }) => (
-              <div key={url} className="relative aspect-square rounded-xl overflow-hidden bg-zinc-800">
+              <div key={url} className="relative aspect-square rounded-xl overflow-hidden bg-[#fffaf0]">
                 <img src={url} alt="" className="w-full h-full object-cover" />
                 <button aria-label="Kép eltávolítása"
                   onClick={() => isNew ? removeNew(idx) : removeExisting(idx)}
@@ -816,7 +816,7 @@ function ProductModal({
             ))}
             <button
               onClick={() => fileRef.current?.click()}
-              className="aspect-square rounded-xl border-2 border-dashed border-zinc-700 hover:border-[#7a1f2b]/50 flex flex-col items-center justify-center gap-1 text-zinc-600 hover:text-[#7a1f2b] transition-colors"
+              className="aspect-square rounded-xl border-2 border-dashed border-[#d8c8ab] hover:border-[#7a1f2b]/50 flex flex-col items-center justify-center gap-1 text-[#5c5145] hover:text-[#7a1f2b] transition-colors"
             >
               <ImagePlus className="w-5 h-5" />
               <span className="text-[10px]">Kép hozzáadása</span>
@@ -828,25 +828,25 @@ function ProductModal({
         <div className="piac-modal-field">
           <label htmlFor="producer-product-name">Termék neve</label>
           <input id="producer-product-name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })}
-            placeholder="Pl. Akácméz" className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none" />
+            placeholder="Pl. Akácméz" className="w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] text-sm focus:outline-none" />
         </div>
         <div className="piac-modal-field">
           <label htmlFor="producer-product-description">Leírás</label>
           <textarea id="producer-product-description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })}
             placeholder="Méret, szín, íz, felhasználás, termelési mód…" rows={3}
-            className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none resize-none" />
+            className="w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] text-sm focus:outline-none resize-none" />
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="piac-modal-field">
             <label htmlFor="producer-product-price">Ár (Ft)</label>
             <input id="producer-product-price" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })}
               placeholder="Pl. 3500" type="number" min="0" step="1" inputMode="numeric"
-              className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none" />
+              className="w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] text-sm focus:outline-none" />
           </div>
           <div className="piac-modal-field">
             <label htmlFor="producer-product-unit">Mértékegység</label>
             <select id="producer-product-unit" value={form.unit} onChange={(e) => setForm({ ...form, unit: e.target.value })}
-              className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 text-sm focus:outline-none bg-transparent">
+              className="w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] text-sm focus:outline-none bg-transparent">
             {[
               { label: 'Súly', options: ['kg', 'dkg', 'g', 'tonna'] },
               { label: 'Folyadék', options: ['liter', 'dl', 'ml'] },
@@ -863,7 +863,7 @@ function ProductModal({
         <div className="piac-modal-field">
           <label htmlFor="producer-product-category">Kategória</label>
           <select id="producer-product-category" value={form.category_tag} onChange={(e) => setForm({ ...form, category_tag: e.target.value })}
-            className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 text-sm focus:outline-none bg-transparent">
+            className="w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] text-sm focus:outline-none bg-transparent">
             <option value="">Kategória kiválasztása</option>
             {Object.entries(CAT_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
@@ -874,7 +874,7 @@ function ProductModal({
             <div className="relative">
               <input id="producer-product-stock" value={form.stock_quantity} onChange={(e) => setForm({ ...form, stock_quantity: e.target.value })}
                 placeholder="Pl. 20" type="number" min="0" step="0.1" inputMode="decimal"
-                className="w-full pl-4 pr-14 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none" />
+                className="w-full pl-4 pr-14 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] text-sm focus:outline-none" />
               <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-[#7a1f2b] pointer-events-none">
                 {form.unit || 'kg'}
               </span>
@@ -884,7 +884,7 @@ function ProductModal({
             <label htmlFor="producer-product-stock-note">Megjegyzés</label>
             <input id="producer-product-stock-note" value={form.stock_note} onChange={(e) => setForm({ ...form, stock_note: e.target.value })}
               placeholder="Pl. heti szüret"
-              className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none" />
+              className="w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] text-sm focus:outline-none" />
           </div>
         </div>
 
@@ -892,7 +892,7 @@ function ProductModal({
           <label htmlFor="producer-product-availability">Szezon / elérhetőség</label>
           <input id="producer-product-availability" value={form.availability_note} onChange={(e) => setForm({ ...form, availability_note: e.target.value })}
             placeholder="Pl. Most van méz, tojás pénteken" maxLength={300}
-            className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none" />
+            className="w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] text-sm focus:outline-none" />
         </div>
         <div className="flex flex-wrap gap-4">
           {[
@@ -903,12 +903,12 @@ function ProductModal({
             <label key={key} className="flex items-center gap-2 cursor-pointer">
               <button aria-label={label} aria-pressed={Boolean(form[key as keyof ProductFormData])} type="button"
                 onClick={() => setForm((f) => ({ ...f, [key]: !f[key as keyof ProductFormData] }))}
-                className="text-zinc-400">
+                className="text-[#6b5f52]">
                 {form[key as keyof ProductFormData]
                   ? <ToggleRight className="w-5 h-5 text-[#7a1f2b]" />
                   : <ToggleLeft className="w-5 h-5" />}
               </button>
-              <span className="text-sm text-zinc-400">{label}</span>
+              <span className="text-sm text-[#6b5f52]">{label}</span>
             </label>
           ))}
         </div>
@@ -919,7 +919,7 @@ function ProductModal({
             Mégse
           </button>
           <button type="button" onClick={save} disabled={saving}
-            className="min-h-[48px] flex-[2] py-3 glass-pill-active text-white rounded-xl font-medium text-sm disabled:opacity-50 flex items-center justify-center gap-2">
+            className="min-h-[48px] flex-[2] py-3 piac-pill-active text-white rounded-xl font-medium text-sm disabled:opacity-50 flex items-center justify-center gap-2">
             <Save className="w-4 h-4" />
             {saving ? 'Mentés…' : product ? 'Változtatások mentése' : 'Termék hozzáadása'}
           </button>
@@ -1027,10 +1027,10 @@ function ProfileEditModal({ producer, onClose, onSaved }: {
 
   return (
     <ModalPortal><div className="piac-modal-overlay fixed inset-0 z-50 flex overflow-y-auto overscroll-contain p-4 bg-black/70 backdrop-blur-sm" onClick={onClose}>
-      <div className="relative m-auto w-full max-w-lg glass rounded-3xl p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
+      <div className="relative m-auto w-full max-w-lg piac-card rounded-3xl p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
         <div className="piac-modal-header flex items-center justify-between gap-3">
-          <h3 className="font-bold text-zinc-100 text-lg">Profil szerkesztése</h3>
-          <button aria-label="Bezárás" onClick={onClose} className="flex h-11 w-11 shrink-0 glass-bubble rounded-full items-center justify-center text-zinc-400 hover:text-zinc-100">
+          <h3 className="font-bold text-[#211d1a] text-lg">Profil szerkesztése</h3>
+          <button aria-label="Bezárás" onClick={onClose} className="flex h-11 w-11 shrink-0 piac-bubble rounded-full items-center justify-center text-[#6b5f52] hover:text-[#211d1a]">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -1045,7 +1045,7 @@ function ProfileEditModal({ producer, onClose, onSaved }: {
           >
             {coverPreview
               ? <img src={coverPreview} alt="borítókép" className="w-full h-full object-cover" />
-              : <div className="w-full h-full flex items-center justify-center"><Leaf className="w-10 h-10 text-zinc-600" /></div>
+              : <div className="w-full h-full flex items-center justify-center"><Leaf className="w-10 h-10 text-[#5c5145]" /></div>
             }
             <div className="absolute inset-0 bg-[#7a1f2b]/75 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100 transition-opacity flex items-center justify-center gap-2 text-white text-sm font-medium">
               <Camera className="w-4 h-4" /> Borítókép csere
@@ -1054,12 +1054,12 @@ function ProfileEditModal({ producer, onClose, onSaved }: {
           <button
             type="button"
             aria-label="Profilkép cseréje"
-            className="group absolute -bottom-5 left-4 h-14 w-14 overflow-hidden rounded-2xl border-2 border-zinc-900 bg-zinc-800"
+            className="group absolute -bottom-5 left-4 h-14 w-14 overflow-hidden rounded-2xl border-2 border-[#fffdf8] bg-[#fffaf0]"
             onClick={() => avatarRef.current?.click()}
           >
             {avatarPreview
               ? <img src={avatarPreview} alt="avatar" className="w-full h-full object-cover" />
-              : <div className="w-full h-full flex items-center justify-center"><User className="w-6 h-6 text-zinc-500" /></div>
+              : <div className="w-full h-full flex items-center justify-center"><User className="w-6 h-6 text-[#6b5f52]" /></div>
             }
             <div className="absolute inset-0 bg-black/60 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100 transition-opacity flex items-center justify-center">
               <Camera className="w-4 h-4 text-white" />
@@ -1077,26 +1077,26 @@ function ProfileEditModal({ producer, onClose, onSaved }: {
 
         <div className="pt-6 space-y-3">
           <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })}
-            placeholder="Termelő neve" className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none" />
+            placeholder="Termelő neve" className="w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] text-sm focus:outline-none" />
           <textarea value={form.bio} onChange={(e) => setForm({ ...form, bio: e.target.value })}
             placeholder="Bemutatkozás — gazdaságod, termelési módszerek, specialitások…" rows={4}
-            className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none resize-none" />
+            className="w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] text-sm focus:outline-none resize-none" />
           <LocationPicker value={locationVal} onChange={setLocationVal} />
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <input value={form.contact_phone} onChange={(e) => setForm({ ...form, contact_phone: e.target.value })}
-              placeholder="Telefon" className="w-full min-w-0 px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none" />
+              placeholder="Telefon" className="w-full min-w-0 px-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] text-sm focus:outline-none" />
             <input value={form.contact_email} onChange={(e) => setForm({ ...form, contact_email: e.target.value })}
-              placeholder="E-mail" className="w-full min-w-0 px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none" />
+              placeholder="E-mail" className="w-full min-w-0 px-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] text-sm focus:outline-none" />
           </div>
         </div>
 
         <div>
-          <p className="text-xs text-zinc-500 mb-2">Kategóriák</p>
+          <p className="text-xs text-[#6b5f52] mb-2">Kategóriák</p>
           <div className="flex flex-wrap gap-2">
             {CATEGORIES.map(({ key, label, icon: Icon }) => (
               <button key={key} type="button" onClick={() => toggleCategory(key)}
                 className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium transition-all ${
-                  form.categories.includes(key) ? 'glass-pill-active text-white' : 'glass-bubble text-zinc-400 hover:text-zinc-200'
+                  form.categories.includes(key) ? 'piac-pill-active text-white' : 'piac-bubble text-[#6b5f52] hover:text-[#211d1a]'
                 }`}>
                 <Icon className="w-3.5 h-3.5" /> {label}
               </button>
@@ -1107,20 +1107,20 @@ function ProfileEditModal({ producer, onClose, onSaved }: {
         <div className="space-y-3">
           <input value={form.availability_note} onChange={(e) => setForm({ ...form, availability_note: e.target.value })}
             placeholder="Szezon / elérhetőség (pl. Most van méz, tojás pénteken)" aria-label="Szezon és elérhetőség" maxLength={300}
-            className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none" />
+            className="w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] text-sm focus:outline-none" />
           <input value={form.pickup_info} onChange={(e) => setForm({ ...form, pickup_info: e.target.value })}
             placeholder="Átvételi idők és hely (pl. Péntek 16–18, Kesztölc, Szabadság tér)" aria-label="Átvételi idők és hely" maxLength={300}
-            className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none" />
+            className="w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] text-sm focus:outline-none" />
         </div>
         <label className="flex items-center gap-3 cursor-pointer">
-          <button aria-label="Ma elérhető" aria-pressed={form.is_available_today} type="button" className="flex h-11 w-11 items-center justify-center" onClick={() => setForm({ ...form, is_available_today: !form.is_available_today })}>
+          <button aria-label="Elérhetőnek jelölve" aria-pressed={form.is_available_today} type="button" className="flex h-11 w-11 items-center justify-center" onClick={() => setForm({ ...form, is_available_today: !form.is_available_today })}>
             {form.is_available_today
               ? <ToggleRight className="w-6 h-6 text-[#7a1f2b]" />
-              : <ToggleLeft className="w-6 h-6 text-zinc-500" />}
+              : <ToggleLeft className="w-6 h-6 text-[#6b5f52]" />}
           </button>
           <div>
-            <p className="text-sm text-zinc-300 font-medium">Ma elérhető</p>
-            <p className="text-xs text-zinc-600">Jelöld be, ha ma személyesen vagy átvételre elérhető vagy</p>
+            <p className="text-sm text-[#211d1a] font-medium">Elérhetőnek jelölve</p>
+            <p className="text-xs text-[#5c5145]">Jelöld be, ha személyesen vagy átvételre elérhető vagy. Nem jár le magától — kapcsold ki, ha már nem igaz.</p>
           </div>
         </label>
 
@@ -1128,7 +1128,7 @@ function ProfileEditModal({ producer, onClose, onSaved }: {
           <button type="button" onClick={onClose} disabled={saving}
             className="min-h-[48px] flex-1 rounded-xl border border-[#e3d5bd] bg-white px-4 py-3 font-medium text-sm text-[#5c5145] disabled:opacity-50">Mégse</button>
           <button type="button" onClick={save} disabled={saving}
-            className="min-h-[48px] flex-[2] py-3 glass-pill-active text-white rounded-xl font-medium text-sm disabled:opacity-50 flex items-center justify-center gap-2">
+            className="min-h-[48px] flex-[2] py-3 piac-pill-active text-white rounded-xl font-medium text-sm disabled:opacity-50 flex items-center justify-center gap-2">
             <Save className="w-4 h-4" />
             {saving ? 'Mentés…' : 'Profil mentése'}
           </button>
@@ -1383,11 +1383,11 @@ export default function ProducerProfilePage() {
   if (loading) {
     return (
       <div role="status" aria-label="Termelői profil betöltése" className="max-w-5xl mx-auto space-y-4 animate-pulse">
-        <div className="h-56 glass rounded-3xl" />
-        <div className="h-32 glass rounded-3xl" />
+        <div className="h-56 piac-card rounded-3xl" />
+        <div className="h-32 piac-card rounded-3xl" />
         <div className="grid grid-cols-2 gap-4">
-          <div className="h-64 glass rounded-2xl" />
-          <div className="h-64 glass rounded-2xl" />
+          <div className="h-64 piac-card rounded-2xl" />
+          <div className="h-64 piac-card rounded-2xl" />
         </div>
       </div>
     );
@@ -1395,7 +1395,7 @@ export default function ProducerProfilePage() {
 
   if (!producer) {
     return (
-      <div className="max-w-5xl mx-auto glass rounded-3xl p-8 sm:p-12 text-center space-y-3">
+      <div className="max-w-5xl mx-auto piac-card rounded-3xl p-8 sm:p-12 text-center space-y-3">
         <div className="mx-auto flex justify-center"><PiacLogo variant="icon" alt="" className="h-16 w-16 rounded-2xl object-cover" /></div>
         <p role={loadError ? 'alert' : undefined} className="font-medium">{loadError ? 'A termelői profil betöltése nem sikerült.' : 'Ez a termelői profil nem található.'}</p>
         {loadError
@@ -1414,7 +1414,7 @@ export default function ProducerProfilePage() {
       ]} />
 
       {/* ── Cover + header ── */}
-      <div className="glass rounded-3xl overflow-hidden">
+      <div className="piac-card rounded-3xl overflow-hidden">
         <div className="relative h-56 bg-gradient-to-br from-[#f7f1e7] to-[#e9dcc3]">
           {producer.cover_url
             ? <img src={producer.cover_url} alt={producer.name} className="w-full h-full object-cover" />
@@ -1434,10 +1434,10 @@ export default function ProducerProfilePage() {
             )}
           </div>
           <div className="absolute -bottom-8 left-6">
-            <div className="w-16 h-16 rounded-2xl border-2 border-zinc-900 overflow-hidden bg-zinc-800 shadow-xl">
+            <div className="w-16 h-16 rounded-2xl border-2 border-[#fffdf8] overflow-hidden bg-[#fffaf0] shadow-xl">
               {producer.avatar_url
                 ? <img src={producer.avatar_url} alt={producer.name} className="w-full h-full object-cover" />
-                : <div className="w-full h-full flex items-center justify-center"><User className="w-8 h-8 text-zinc-500" /></div>
+                : <div className="w-full h-full flex items-center justify-center"><User className="w-8 h-8 text-[#6b5f52]" /></div>
               }
             </div>
           </div>
@@ -1447,14 +1447,14 @@ export default function ProducerProfilePage() {
           <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
             <div className="space-y-1.5">
               <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-xl font-bold text-zinc-100">{producer.name}</h1>
+                <h1 className="text-xl font-bold text-[#211d1a]">{producer.name}</h1>
                 {producer.is_available_today && (
                   <span className="text-xs px-2 py-0.5 rounded-full bg-green-500/20 text-green-400 border border-green-500/30 flex items-center gap-1">
-                    <Clock className="w-3 h-3" /> Ma elérhető
+                    <Clock className="w-3 h-3" /> Elérhetőnek jelölve
                   </span>
                 )}
               </div>
-              <div className="flex items-center gap-1 text-zinc-500 text-sm">
+              <div className="flex items-center gap-1 text-[#6b5f52] text-sm">
                 <MapPin className="w-3.5 h-3.5" /> {producer.location || 'Helyszín nem megadott'}
               </div>
               {producer.avg_rating != null && producer.avg_rating > 0 && <StarRow rating={producer.avg_rating} count={producer.review_count} />}
@@ -1478,14 +1478,14 @@ export default function ProducerProfilePage() {
               {isOwner ? (
                 <button
                   onClick={() => setShowEditProfile(true)}
-                  className="flex items-center gap-2 px-4 py-2 rounded-xl glass-bubble text-zinc-400 hover:text-zinc-200 text-sm font-medium transition-all"
+                  className="flex items-center gap-2 px-4 py-2 rounded-xl piac-bubble text-[#6b5f52] hover:text-[#211d1a] text-sm font-medium transition-all"
                 >
                   <Edit2 className="w-3.5 h-3.5" /> Profil szerkesztése
                 </button>
               ) : (
                 <button
                   onClick={startChat} disabled={chatBusy}
-                  className="flex items-center gap-2 px-5 py-2.5 rounded-xl glass-pill-active text-white text-sm font-medium transition-all hover:scale-[1.02] disabled:opacity-60"
+                  className="flex items-center gap-2 px-5 py-2.5 rounded-xl piac-pill-active text-white text-sm font-medium transition-all hover:scale-[1.02] disabled:opacity-60"
                 >
                   <MessageCircle className="w-4 h-4" /> {chatBusy ? 'Megnyitás…' : 'Üzenet küldése'}
                 </button>
@@ -1493,7 +1493,7 @@ export default function ProducerProfilePage() {
             </div>
           </div>
 
-          <p className="text-zinc-400 text-sm leading-relaxed max-w-2xl">{isMeaningfulText(producer.bio) ? producer.bio : 'Helyi termelő a PiacPrón. Termékei és átvételi lehetőségei alább láthatók.'}</p>
+          <p className="text-[#6b5f52] text-sm leading-relaxed max-w-2xl">{isMeaningfulText(producer.bio) ? producer.bio : 'Helyi termelő a PiacPrón. Termékei és átvételi lehetőségei alább láthatók.'}</p>
           {(producer.availability_note || producer.pickup_info) && (
             <div className="flex flex-wrap gap-2">
               {producer.availability_note && (
@@ -1514,18 +1514,18 @@ export default function ProducerProfilePage() {
               {user ? (
                 <>
                   {producer.contact_phone && (
-                    <a href={`tel:${producer.contact_phone}`} className="flex items-center gap-1.5 text-zinc-500 hover:text-[#7a1f2b] transition-colors">
+                    <a href={`tel:${producer.contact_phone}`} className="flex items-center gap-1.5 text-[#6b5f52] hover:text-[#7a1f2b] transition-colors">
                       <Phone className="w-3.5 h-3.5" /> {producer.contact_phone}
                     </a>
                   )}
                   {producer.contact_email && (
-                    <a href={`mailto:${producer.contact_email}`} className="flex items-center gap-1.5 text-zinc-500 hover:text-[#7a1f2b] transition-colors">
+                    <a href={`mailto:${producer.contact_email}`} className="flex items-center gap-1.5 text-[#6b5f52] hover:text-[#7a1f2b] transition-colors">
                       <Mail className="w-3.5 h-3.5" /> {producer.contact_email}
                     </a>
                   )}
                 </>
               ) : (
-                <button onClick={() => navigate('/login?next=' + encodeURIComponent(window.location.pathname))} className="flex items-center gap-1.5 text-zinc-600 hover:text-[#7a1f2b] transition-colors text-xs">
+                <button onClick={() => navigate('/login?next=' + encodeURIComponent(window.location.pathname))} className="flex items-center gap-1.5 text-[#5c5145] hover:text-[#7a1f2b] transition-colors text-xs">
                   <Lock className="w-3.5 h-3.5" /> Bejelentkezés az elérhetőség megtekintéséhez
                 </button>
               )}
@@ -1537,7 +1537,7 @@ export default function ProducerProfilePage() {
               {(producer.categories ?? []).map((cat) => {
                 const Icon = CAT_ICONS[cat] ?? Tag;
                 return (
-                  <span key={cat} className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-xl glass-bubble text-zinc-400">
+                  <span key={cat} className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-xl piac-bubble text-[#6b5f52]">
                     <Icon className="w-3 h-3" /> {CAT_LABELS[cat] ?? cat}
                   </span>
                 );
@@ -1551,14 +1551,14 @@ export default function ProducerProfilePage() {
       <div className="space-y-4">
         {!isOwner && products.length > 0 && <FlowInfoBar variant="producer" />}
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold text-zinc-100 flex items-center gap-2">
+          <h2 className="text-lg font-bold text-[#211d1a] flex items-center gap-2">
             <Package className="w-5 h-5 text-[#7a1f2b]" /> Termékek
-            <span className="text-sm font-normal text-zinc-500">({products.length})</span>
+            <span className="text-sm font-normal text-[#6b5f52]">({products.length})</span>
           </h2>
           {isOwner && (
             <button
               onClick={() => { setEditingProduct(null); setShowProductModal(true); }}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl glass-pill-active text-white text-sm font-medium hover:scale-[1.02] transition-all"
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl piac-pill-active text-white text-sm font-medium hover:scale-[1.02] transition-all"
             >
               <Plus className="w-4 h-4" /> Új termék
             </button>
@@ -1566,20 +1566,20 @@ export default function ProducerProfilePage() {
         </div>
 
         {productsError && products.length === 0 ? (
-          <div role="alert" className="glass rounded-2xl p-8 sm:p-10 text-center space-y-3">
-            <p className="text-zinc-500 text-sm">A termékek betöltése nem sikerült.</p>
+          <div role="alert" className="piac-card rounded-2xl p-8 sm:p-10 text-center space-y-3">
+            <p className="text-[#6b5f52] text-sm">A termékek betöltése nem sikerült.</p>
             <button type="button" onClick={fetchProducer} className="rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Újrapróbálom</button>
           </div>
         ) : products.length === 0 ? (
-          <div className="glass rounded-2xl p-8 sm:p-10 text-center space-y-3">
+          <div className="piac-card rounded-2xl p-8 sm:p-10 text-center space-y-3">
             <div className="mx-auto flex justify-center"><PiacLogo variant="icon" alt="" className="h-14 w-14 rounded-2xl object-cover" /></div>
-            <p className="text-zinc-500 text-sm">
+            <p className="text-[#6b5f52] text-sm">
               {isOwner ? 'Adj hozzá terméket a profilodhoz!' : 'Ez a termelő még nem adott hozzá termékeket.'}
             </p>
             {isOwner && (
               <button
                 onClick={() => { setEditingProduct(null); setShowProductModal(true); }}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl glass-pill-active text-white text-sm font-medium"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl piac-pill-active text-white text-sm font-medium"
               >
                 <Plus className="w-4 h-4" /> Termék hozzáadása
               </button>
@@ -1608,20 +1608,20 @@ export default function ProducerProfilePage() {
 
       {producerReviews.length > 0 && (
         <div className="space-y-3">
-          <h2 className="text-lg font-bold text-zinc-100 flex items-center gap-2">
+          <h2 className="text-lg font-bold text-[#211d1a] flex items-center gap-2">
             <Star className="w-5 h-5 text-[#7a1f2b]" /> Értékelések
-            <span className="text-sm font-normal text-zinc-500">({producerReviews.length})</span>
+            <span className="text-sm font-normal text-[#6b5f52]">({producerReviews.length})</span>
           </h2>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {producerReviews.map((review) => (
-              <div key={review.id} className="glass rounded-2xl p-4 space-y-1.5">
+              <div key={review.id} className="piac-card rounded-2xl p-4 space-y-1.5">
                 <p aria-label={`${review.rating} csillag`} className="flex gap-0.5">
                   {[1, 2, 3, 4, 5].map((star) => (
-                    <Star key={star} className={`h-4 w-4 ${star <= review.rating ? 'fill-amber-400 text-[#8a5a00]' : 'text-zinc-600'}`} aria-hidden="true" />
+                    <Star key={star} className={`h-4 w-4 ${star <= review.rating ? 'fill-amber-400 text-[#8a5a00]' : 'text-[#5c5145]'}`} aria-hidden="true" />
                   ))}
                 </p>
-                {review.comment && <p className="text-sm text-zinc-400">{review.comment}</p>}
-                <p className="text-xs text-zinc-600">{new Date(review.created_at).toLocaleDateString('hu-HU')}</p>
+                {review.comment && <p className="text-sm text-[#6b5f52]">{review.comment}</p>}
+                <p className="text-xs text-[#5c5145]">{new Date(review.created_at).toLocaleDateString('hu-HU')}</p>
               </div>
             ))}
           </div>

@@ -233,7 +233,7 @@ export default function DeveloperStudioTab() {
 
   return (
     <div className="space-y-5">
-      <div className="glass rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-5">
+      <div className="piac-card rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div>
             <h3 className="flex items-center gap-2 font-serif text-lg font-bold text-[#211d1a]">
@@ -295,7 +295,7 @@ export default function DeveloperStudioTab() {
       </div>
 
       <div className="flex flex-col gap-4 xl:flex-row">
-        <div className="glass flex flex-row gap-1 overflow-x-auto rounded-2xl bg-[#fffdf8] p-1.5 xl:w-52 xl:flex-col">
+        <div className="piac-card flex flex-row gap-1 overflow-x-auto rounded-2xl bg-[#fffdf8] p-1.5 xl:w-52 xl:flex-col">
           {sections.map((item) => (
             <button
               key={item.id}
@@ -314,7 +314,7 @@ export default function DeveloperStudioTab() {
           ))}
         </div>
 
-        <div className="glass min-w-0 flex-1 space-y-5 rounded-2xl bg-[#fffdf8] p-5">
+        <div className="piac-card min-w-0 flex-1 space-y-5 rounded-2xl bg-[#fffdf8] p-5">
           {section === 'messages' && (
             <>
               <div className="space-y-3">
@@ -449,7 +449,7 @@ export default function DeveloperStudioTab() {
                 rows={18}
                 spellCheck={false}
                 className="w-full rounded-xl border border-[#e3d5bd] bg-[#fffdf8] px-3 py-3 font-mono text-xs leading-relaxed text-[#211d1a] focus:outline-none focus:ring-2 focus:ring-[#7a1f2b]/35"
-                placeholder="/* Példa: .glass { box-shadow: 0 8px 30px rgba(90,60,30,0.08); } */"
+                placeholder="/* Példa: .piac-card { box-shadow: 0 8px 30px rgba(90,60,30,0.08); } */"
               />
             </>
           )}

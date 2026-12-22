@@ -9,6 +9,6 @@ check('belső input külön osztályt kap', box.includes('piac-global-search__in
 check('belső input keret/háttér nélküli', /\.piac-global-search__input\{[^}]*border:none!important[^}]*background:transparent!important/.test(css));
 check('belső input fókuszban sem rajzol dobozt', css.includes('.piac-global-search__input:focus') && css.includes('box-shadow:none!important;outline:none!important'));
 check('külső doboz mutatja a fókuszt', css.includes('.piac-search-shell:focus-within'));
-check('keresőoldali külső doboz osztályozott', page.includes('piac-search-shell relative min-w-0 flex-1 glass-input'));
+check('keresőoldali külső doboz osztályozott', page.includes('piac-search-shell relative min-w-0 flex-1 piac-input'));
 console.log(`test-search-box: ${pass} PASS, ${fail} FAIL`);
 process.exit(fail ? 1 : 0);

@@ -152,22 +152,22 @@ export default function CheckoutPage() {
   if (done && convId) {
     return (
       <div className="max-w-md mx-auto text-center py-16 space-y-5">
-        <div className="w-20 h-20 glass-bubble rounded-full flex items-center justify-center mx-auto">
+        <div className="w-20 h-20 piac-bubble rounded-full flex items-center justify-center mx-auto">
           <CheckCircle className="w-10 h-10 text-[#7a1f2b]" />
         </div>
         <div>
           <h1 className="text-2xl font-bold mb-2">Üzenet elküldve!</h1>
-          <p className="text-zinc-400 text-sm leading-relaxed">
+          <p className="text-[#6b5f52] text-sm leading-relaxed">
             Üzeneted elküldve. Az eladó az üzenetek között válaszolhat.
           </p>
         </div>
         <div className="flex gap-3 justify-center">
           <button onClick={() => navigate(`/chat/${convId}`)}
-            className="flex items-center gap-2 glass-pill-active text-[#ffffff] px-5 py-3 rounded-xl font-medium text-sm">
+            className="flex items-center gap-2 piac-pill-active text-[#ffffff] px-5 py-3 rounded-xl font-medium text-sm">
             <MessageCircle className="w-4 h-4" />Üzenetek megnyitása
           </button>
           <button onClick={() => navigate('/')}
-            className="glass-pill text-zinc-400 px-5 py-3 rounded-xl font-medium text-sm hover:text-zinc-200 transition-colors">
+            className="piac-pill text-[#6b5f52] px-5 py-3 rounded-xl font-medium text-sm hover:text-[#211d1a] transition-colors">
             Főoldal
           </button>
         </div>
@@ -178,7 +178,7 @@ export default function CheckoutPage() {
   if (loadError) return <div className="text-center py-20"><p className="text-lg font-bold text-[#211d1a]">A hirdetést most nem sikerült betölteni.</p><p className="mt-2 text-sm text-[#6b5f52]">Ez betöltési hiba, nem azt jelenti, hogy a hirdetés megszűnt.</p><div className="mt-5 flex flex-wrap justify-center gap-3"><button type="button" onClick={() => setReloadKey((k) => k + 1)} className="rounded-full bg-[#7a1f2b] px-6 py-3 font-bold text-white">Újrapróbálom</button><button type="button" onClick={() => navigate(`/listing/${id}`)} className="rounded-full px-6 py-3 font-bold text-[#7a1f2b]" style={{ border: '1px solid #e3d5bd', background: '#fffdf8' }}>Vissza a hirdetéshez</button></div></div>;
   if (unavailable) return <div className="text-center py-20"><p className="text-lg font-bold text-[#211d1a]">Ez a hirdetés már nem elérhető.</p><button type="button" onClick={() => navigate('/search')} className="mt-5 rounded-full bg-[#7a1f2b] px-6 py-3 font-bold text-white">Hirdetések böngészése</button></div>;
   if (!listing) {
-    return <div className="text-center py-20 text-zinc-500">Betöltés…</div>;
+    return <div className="text-center py-20 text-[#6b5f52]">Betöltés…</div>;
   }
 
   return (
@@ -187,10 +187,10 @@ export default function CheckoutPage() {
         { label: 'Főoldal', path: '/' },
         { label: 'Hirdetések', path: '/search' },
         { label: listing.title, path: `/listing/${listing.id}` },
-        { label: 'Üzenet az eladónak' },
+        { label: 'Átvétel egyeztetése' },
       ]} />
 
-      <h1 className="text-2xl font-bold mb-4">Üzenet az eladónak</h1>
+      <h1 className="text-2xl font-bold mb-4">Átvétel egyeztetése</h1>
       <FlowInfoBar variant="checkout" />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
@@ -198,8 +198,8 @@ export default function CheckoutPage() {
         <div className="lg:col-span-2 space-y-4">
 
           {/* Delivery selection */}
-          <div className="glass rounded-3xl p-6 space-y-4">
-            <h2 className="font-semibold flex items-center gap-2 text-zinc-100">
+          <div className="piac-card rounded-3xl p-6 space-y-4">
+            <h2 className="font-semibold flex items-center gap-2 text-[#211d1a]">
               <Truck className="w-5 h-5 text-[#7a1f2b]" />Hogyan jut el hozzád?
             </h2>
             <p className="rounded-xl px-3.5 py-2.5 text-xs leading-relaxed text-[#5c554d]" style={{ background: '#fffaf0', border: '1px solid #e3d5bd' }}>{DELIVERY_CLARIFICATION}</p>
@@ -213,16 +213,16 @@ export default function CheckoutPage() {
                       className={`w-full flex items-center gap-4 p-4 rounded-2xl transition-all border ${
                         active
                           ? 'bg-[#7a1f2b]/10 border-[#7a1f2b]/30 text-[#5f1620]'
-                          : 'glass-pill border-transparent hover:border-white/10'
+                          : 'piac-pill border-transparent hover:border-white/10'
                       }`}>
-                      <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${active ? 'bg-[#7a1f2b]/20' : 'glass-bubble'}`}>
-                        <Icon className={`w-5 h-5 ${active ? 'text-[#7a1f2b]' : 'text-zinc-400'}`} />
+                      <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${active ? 'bg-[#7a1f2b]/20' : 'piac-bubble'}`}>
+                        <Icon className={`w-5 h-5 ${active ? 'text-[#7a1f2b]' : 'text-[#6b5f52]'}`} />
                       </div>
                       <div className="flex-1 text-left">
                         <p className={`font-medium text-sm ${active ? 'text-[#5f1620]' : 'text-[#211d1a]'}`}>{opt.name}</p>
-                        <p className="text-xs text-zinc-500 mt-0.5">{opt.desc}</p>
+                        <p className="text-xs text-[#6b5f52] mt-0.5">{opt.desc}</p>
                       </div>
-                      <span className={`font-semibold text-sm flex-shrink-0 ${active ? 'text-[#7a1f2b]' : 'text-zinc-400'}`}>
+                      <span className={`font-semibold text-sm flex-shrink-0 ${active ? 'text-[#7a1f2b]' : 'text-[#6b5f52]'}`}>
                         {opt.feeLabel}
                       </span>
                     </button>
@@ -239,30 +239,30 @@ export default function CheckoutPage() {
 
             {selectedDelivery && selectedDelivery !== 'personal' && (
               <div>
-                <label htmlFor="checkout-address" className="block text-sm font-medium text-zinc-300 mb-1.5 flex items-center gap-1.5">
-                  <MapPin className="w-3.5 h-3.5 text-zinc-500" />Szállítási cím
+                <label htmlFor="checkout-address" className="block text-sm font-medium text-[#211d1a] mb-1.5 flex items-center gap-1.5">
+                  <MapPin className="w-3.5 h-3.5 text-[#6b5f52]" />Szállítási cím
                 </label>
                 <textarea id="checkout-address" value={deliveryAddress} onChange={(e) => setDeliveryAddress(e.target.value)}
                   rows={2} placeholder="Irányítószám, város, utca, házszám"
-                  className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none resize-none text-sm" />
+                  className="w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none resize-none text-sm" />
               </div>
             )}
           </div>
 
           {/* Message to seller */}
-          <div className="glass rounded-3xl p-6 space-y-3">
-            <h2 className="font-semibold flex items-center gap-2 text-zinc-100">
+          <div className="piac-card rounded-3xl p-6 space-y-3">
+            <h2 className="font-semibold flex items-center gap-2 text-[#211d1a]">
               <MessageCircle className="w-5 h-5 text-[#7a1f2b]" />Üzenet az eladónak
             </h2>
             <textarea id="checkout-message" aria-label="Üzenet az eladónak" value={message} onChange={(e) => setMessage(e.target.value)}
               rows={4} placeholder="Írj üzenetet az eladónak…"
-              className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none resize-none text-sm leading-relaxed" />
-            <p className="text-xs text-zinc-600">Az átvételi mód és a megadott cím csak az eladónak szóló üzenetbe kerül be — futárnak a PiacPro nem továbbítja, a feladást az eladó intézi maga.</p>
+              className="w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none resize-none text-sm leading-relaxed" />
+            <p className="text-xs text-[#5c5145]">Az átvételi mód és a megadott cím csak az eladónak szóló üzenetbe kerül be — futárnak a PiacPro nem továbbítja, a feladást az eladó intézi maga.</p>
           </div>
 
           {/* Submit */}
           <button onClick={confirmAndContact} disabled={!canProceed || loading}
-            className="w-full py-4 glass-pill-active text-[#ffffff] font-semibold rounded-2xl transition-all hover:scale-[1.01] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2">
+            className="w-full py-4 piac-pill-active text-[#ffffff] font-semibold rounded-2xl transition-all hover:scale-[1.01] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2">
             <MessageCircle className="w-5 h-5" />
             {loading ? 'Küldés…' : 'Üzenet elküldése'}
           </button>
@@ -270,21 +270,21 @@ export default function CheckoutPage() {
 
         {/* Sidebar */}
         <div className="lg:col-span-1">
-          <div className="glass rounded-3xl p-5 sticky top-24 space-y-4">
+          <div className="piac-card rounded-3xl p-5 sticky top-24 space-y-4">
             {/* Product */}
             <div>
-              <p className="text-xs text-zinc-500 mb-2">Hirdetés</p>
+              <p className="text-xs text-[#6b5f52] mb-2">Hirdetés</p>
               <div className="flex gap-3">
                 {listing.images?.[0] ? (
                   <img src={listing.images[0]} alt={listing.title}
                     className="w-14 h-14 object-cover rounded-xl flex-shrink-0" />
                 ) : (
-                  <div className="w-14 h-14 glass-bubble rounded-xl flex items-center justify-center flex-shrink-0">
-                    <Package className="w-6 h-6 text-zinc-600" />
+                  <div className="w-14 h-14 piac-bubble rounded-xl flex items-center justify-center flex-shrink-0">
+                    <Package className="w-6 h-6 text-[#5c5145]" />
                   </div>
                 )}
                 <div className="flex-1 min-w-0">
-                  <p className="font-medium text-sm truncate text-zinc-200">{listing.title}</p>
+                  <p className="font-medium text-sm truncate text-[#211d1a]">{listing.title}</p>
                   <p className="text-[#7a1f2b] font-bold text-sm mt-0.5">{formatPrice(listing.price)}</p>
                 </div>
               </div>
@@ -293,15 +293,15 @@ export default function CheckoutPage() {
             {/* Seller info */}
             {listing.seller && (
               <div className="border-t border-white/5 pt-4">
-                <p className="text-xs text-zinc-500 mb-2">Eladó</p>
+                <p className="text-xs text-[#6b5f52] mb-2">Eladó</p>
                 <div className="flex items-center gap-2">
                   <Avatar src={listing.seller.avatar_url} name={listing.seller.full_name || listing.seller.username} size="sm" rounded="xl" />
                   <div className="min-w-0">
-                    <p className="text-sm font-medium text-zinc-200 truncate">
+                    <p className="text-sm font-medium text-[#211d1a] truncate">
                       {listing.seller.full_name || listing.seller.username || 'Névtelen'}
                     </p>
                     {listing.seller.location && (
-                      <p className="text-xs text-zinc-500 flex items-center gap-1">
+                      <p className="text-xs text-[#6b5f52] flex items-center gap-1">
                         <MapPin className="w-3 h-3" />{listing.seller.location}
                       </p>
                     )}
@@ -311,13 +311,13 @@ export default function CheckoutPage() {
                   <div className="mt-2 space-y-1">
                     {listing.phone && (
                       <a href={`tel:${listing.phone}`}
-                        className="flex items-center gap-2 text-xs text-zinc-400 hover:text-[#ffffff] transition-colors">
+                        className="flex items-center gap-2 text-xs text-[#6b5f52] hover:text-[#ffffff] transition-colors">
                         <Phone className="w-3.5 h-3.5 text-[#7a1f2b]" />{listing.phone}
                       </a>
                     )}
                     {listing.contact_email && (
                       <a href={`mailto:${listing.contact_email}`}
-                        className="flex items-center gap-2 text-xs text-zinc-400 hover:text-[#ffffff] transition-colors">
+                        className="flex items-center gap-2 text-xs text-[#6b5f52] hover:text-[#ffffff] transition-colors">
                         <Mail className="w-3.5 h-3.5 text-[#7a1f2b]" />{listing.contact_email}
                       </a>
                     )}
@@ -329,11 +329,11 @@ export default function CheckoutPage() {
             {/* Summary */}
             {deliveryOption && (
               <div className="border-t border-white/5 pt-4 space-y-1.5 text-sm">
-                <div className="flex justify-between text-zinc-400">
+                <div className="flex justify-between text-[#6b5f52]">
                   <span>Termék</span>
                   <span>{formatPrice(listing.price)}</span>
                 </div>
-                <div className="flex justify-between text-zinc-400">
+                <div className="flex justify-between text-[#6b5f52]">
                   <span>Szállítás</span>
                   <span>{deliveryOption.feeLabel}</span>
                 </div>

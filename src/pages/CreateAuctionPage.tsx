@@ -207,33 +207,33 @@ export default function CreateAuctionPage() {
   return (
     <div className="max-w-2xl mx-auto">
       <div className="flex items-center gap-3 mb-8">
-        <div className="w-10 h-10 glass-bubble rounded-xl flex items-center justify-center">
+        <div className="w-10 h-10 piac-bubble rounded-xl flex items-center justify-center">
           <Gavel className="w-5 h-5 text-[#7a1f2b]" />
         </div>
         <h1 className="text-2xl font-bold">Aukció indítása</h1>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-6 glass rounded-3xl p-6">
+      <form onSubmit={handleSubmit} className="space-y-6 piac-card rounded-3xl p-6">
         {/* Images */}
         <div>
-          <label className="block text-sm font-medium text-zinc-300 mb-2">
+          <label className="block text-sm font-medium text-[#211d1a] mb-2">
             <ImagePlus className="w-4 h-4 inline mr-1" />Képek (legfeljebb 5) — legalább egy fotó kötelező
           </label>
           <div className="grid grid-cols-4 gap-3">
             {imageUrls.map((url, i) => (
-              <div key={i} className="relative aspect-square rounded-2xl overflow-hidden glass-bubble">
+              <div key={i} className="relative aspect-square rounded-2xl overflow-hidden piac-bubble">
                 <img src={url} alt={`Feltöltött kép ${i + 1}`} className="w-full h-full object-cover" />
                 <button type="button" aria-label={`${i + 1}. kép törlése`} onClick={() => setImageUrls((p) => p.filter((_, j) => j !== i))}
                   className="absolute top-0 right-0 flex h-11 w-11 items-center justify-center"><span className="flex h-8 w-8 items-center justify-center rounded-full bg-red-600/90 transition-colors hover:bg-red-500">
                   <X className="w-3 h-3 text-white" /></span>
                 </button>
-                {i === 0 && <span className="absolute bottom-1 left-1 text-[10px] glass-pill-active text-white px-1.5 py-0.5 rounded-lg font-medium">Borító</span>}
+                {i === 0 && <span className="absolute bottom-1 left-1 text-[10px] piac-pill-active text-white px-1.5 py-0.5 rounded-lg font-medium">Borító</span>}
               </div>
             ))}
             {imageUrls.length < 5 && (
-              <label className="aspect-square rounded-2xl glass-subtle border-2 border-dashed border-white/10 hover:border-[#7a1f2b]/40 flex flex-col items-center justify-center cursor-pointer transition-all">
-                <Upload className="w-6 h-6 text-zinc-500 mb-1" />
-                <span className="text-xs text-zinc-500">{uploading ? 'Feltöltés…' : 'Feltöltés'}</span>
+              <label className="aspect-square rounded-2xl piac-subtle border-2 border-dashed border-white/10 hover:border-[#7a1f2b]/40 flex flex-col items-center justify-center cursor-pointer transition-all">
+                <Upload className="w-6 h-6 text-[#6b5f52] mb-1" />
+                <span className="text-xs text-[#6b5f52]">{uploading ? 'Feltöltés…' : 'Feltöltés'}</span>
                 <input type="file" accept={IMAGE_ACCEPT} multiple onChange={handleImageUpload} className="hidden" disabled={uploading} />
               </label>
             )}
@@ -242,65 +242,65 @@ export default function CreateAuctionPage() {
 
         {/* Title */}
         <div>
-          <label htmlFor="auction-title" className="block text-sm font-medium text-zinc-300 mb-1.5">
+          <label htmlFor="auction-title" className="block text-sm font-medium text-[#211d1a] mb-1.5">
             <Tag className="w-4 h-4 inline mr-1" />Termék neve
           </label>
           <input id="auction-title" type="text" value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={100}
-            className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none transition-all"
+            className="w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none transition-all"
             placeholder="pl. Vintage kerékpár" />
         </div>
 
         {/* Description */}
         <div>
-          <label htmlFor="auction-description" className="block text-sm font-medium text-zinc-300 mb-1.5">
+          <label htmlFor="auction-description" className="block text-sm font-medium text-[#211d1a] mb-1.5">
             <FileText className="w-4 h-4 inline mr-1" />Leírás
           </label>
           <textarea id="auction-description" value={description} onChange={(e) => setDescription(e.target.value)} rows={3} maxLength={5000}
-            className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none resize-none transition-all"
+            className="w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none resize-none transition-all"
             placeholder="Írd le az állapotát, méretét és az átvétel lehetőségeit…" />
         </div>
 
         {/* Starting price */}
         <div>
-          <label htmlFor="auction-price" className="block text-sm font-medium text-zinc-300 mb-1.5">
+          <label htmlFor="auction-price" className="block text-sm font-medium text-[#211d1a] mb-1.5">
             <TrendingUp className="w-4 h-4 inline mr-1" />Kikiáltási ár (Ft, kötelező)
           </label>
           <input id="auction-price" type="number" inputMode="numeric" value={startingPrice} onChange={(e) => setStartingPrice(e.target.value)} required min="1" step="1"
-            className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none transition-all"
+            className="w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none transition-all"
             placeholder="pl. 10000" />
         </div>
 
         {/* Optional hidden reserve */}
         <div>
-          <label htmlFor="auction-reserve" className="block text-sm font-medium text-zinc-300 mb-1.5">
+          <label htmlFor="auction-reserve" className="block text-sm font-medium text-[#211d1a] mb-1.5">
             Minimálár (Ft, nem kötelező)
           </label>
           <input id="auction-reserve" type="number" inputMode="numeric" value={reservePrice}
             onChange={(e) => setReservePrice(e.target.value)} min={startingPrice || 1} step="1"
-            className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none transition-all"
+            className="w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none transition-all"
             placeholder="pl. 25000" />
-          <p className="text-xs text-zinc-500 mt-1.5">
+          <p className="text-xs text-[#6b5f52] mt-1.5">
             Az összeg nem látszik nyilvánosan. Ha a legmagasabb maximum nem éri el, a termék nem kel el; a felületen csak a „minimálár még nincs elérve” jelzés jelenik meg.
           </p>
         </div>
 
         {/* Min increment */}
         <div>
-          <label className="block text-sm font-medium text-zinc-300 mb-2">Minimum licitlépés</label>
+          <label className="block text-sm font-medium text-[#211d1a] mb-2">Minimum licitlépés</label>
           <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
             {BID_INCREMENTS.map((inc) => (
               <button key={inc} type="button" aria-pressed={minIncrement === inc} onClick={() => setMinIncrement(inc)}
-                className={`py-2.5 rounded-xl text-sm font-medium transition-all ${minIncrement === inc ? 'glass-pill-active text-white' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}>
+                className={`py-2.5 rounded-xl text-sm font-medium transition-all ${minIncrement === inc ? 'piac-pill-active text-white' : 'piac-pill text-[#6b5f52] hover:text-[#211d1a]'}`}>
                 {inc.toLocaleString('hu-HU')} Ft
               </button>
             ))}
           </div>
-          <p className="text-xs text-zinc-600 mt-1.5">Kiválasztott licitlépés: {minIncrement.toLocaleString('hu-HU')} Ft</p>
+          <p className="text-xs text-[#5c5145] mt-1.5">Kiválasztott licitlépés: {minIncrement.toLocaleString('hu-HU')} Ft</p>
         </div>
 
         {/* Duration */}
         <div>
-          <label className="block text-sm font-medium text-zinc-300 mb-2">
+          <label className="block text-sm font-medium text-[#211d1a] mb-2">
             <Clock className="w-4 h-4 inline mr-1" />Aukció időtartama
           </label>
           <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
@@ -312,13 +312,13 @@ export default function CreateAuctionPage() {
               { hours: 72, label: '72 óra', note: '3 nap' },
             ] as const).map(({ hours, label, note }) => (
               <button key={hours} type="button" aria-pressed={durationHours === hours} onClick={() => setDurationHours(hours)}
-                className={`flex min-h-[64px] flex-col items-center justify-center rounded-2xl px-1 py-3 transition-all ${durationHours === hours ? 'glass-pill-active text-white' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}>
+                className={`flex min-h-[64px] flex-col items-center justify-center rounded-2xl px-1 py-3 transition-all ${durationHours === hours ? 'piac-pill-active text-white' : 'piac-pill text-[#6b5f52] hover:text-[#211d1a]'}`}>
                 <span className="text-base font-bold">{label}</span>
                 <span className="text-xs">{note}</span>
               </button>
             ))}
           </div>
-          <p className="text-xs text-zinc-500 mt-2 text-center">
+          <p className="text-xs text-[#6b5f52] mt-2 text-center">
             Első licit határideje: {previewEndTime.toLocaleString('hu-HU', { dateStyle: 'short', timeStyle: 'short' })}. A lezárás az első licittől számított {durationHours} óra. Utolsó 2 percben érkező licit 2 perccel hosszabbít.
           </p>
         </div>
@@ -326,9 +326,9 @@ export default function CreateAuctionPage() {
         {/* Category & Condition */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label htmlFor="auction-category" className="block text-sm font-medium text-zinc-300 mb-1.5">Kategória (kötelező)</label>
+            <label htmlFor="auction-category" className="block text-sm font-medium text-[#211d1a] mb-1.5">Kategória (kötelező)</label>
             <select id="auction-category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}
-              className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 focus:outline-none transition-all">
+              className="w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] focus:outline-none transition-all">
               <option value="">Válassz kategóriát</option>
               {categories.filter((c) => !c.parent_id).map((parent) => {
                 const children = categories.filter((c) => c.parent_id === parent.id);
@@ -347,12 +347,12 @@ export default function CreateAuctionPage() {
             {categoriesError && <p role="alert" className="text-xs text-red-700 mt-1.5">A kategórialista betöltése nem sikerült — frissítsd az oldalt, kategória nélkül aukció nem indítható.</p>}
           </div>
           <div>
-            <label className="block text-sm font-medium text-zinc-300 mb-2">Állapot</label>
+            <label className="block text-sm font-medium text-[#211d1a] mb-2">Állapot</label>
             <div className="flex flex-wrap gap-1">
               {conditions.map((c) => (
                 <button key={c.value} type="button" aria-pressed={condition === c.value} onClick={() => setCondition(c.value)}
                   title={c.label}
-                  className={`flex-1 py-3 px-1 rounded-xl text-xs font-semibold transition-all ${condition === c.value ? 'glass-pill-active scale-[1.03]' : 'glass-pill opacity-80 hover:opacity-100'}`}>
+                  className={`flex-1 py-3 px-1 rounded-xl text-xs font-semibold transition-all ${condition === c.value ? 'piac-pill-active scale-[1.03]' : 'piac-pill opacity-80 hover:opacity-100'}`}>
                   {c.label}
                 </button>
               ))}
@@ -365,25 +365,25 @@ export default function CreateAuctionPage() {
             vakon egy csak személyesen átvehető debreceni órára). */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label htmlFor="auction-settlement" className="block text-sm font-medium text-zinc-300 mb-1.5">
+            <label htmlFor="auction-settlement" className="block text-sm font-medium text-[#211d1a] mb-1.5">
               <MapPin className="w-4 h-4 inline mr-1" />Település (kötelező)
             </label>
             <input id="auction-settlement" type="text" value={settlement} required maxLength={80}
               list="piacpro-auction-settlements" autoComplete="off"
               onChange={(e) => { setSettlement(e.target.value); const found = findSettlement(e.target.value.trim()); if (found) setLocation(found.county); }}
-              className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none transition-all"
+              className="w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none transition-all"
               placeholder="pl. Kesztölc" />
             <datalist id="piacpro-auction-settlements">
               {SETTLEMENTS.map((item) => <option key={item.name} value={item.name} />)}
             </datalist>
-            <p className="text-xs text-zinc-500 mt-1.5">Itt van a termék — ez látszik majd az aukció kártyáján és oldalán is.</p>
+            <p className="text-xs text-[#6b5f52] mt-1.5">Itt van a termék — ez látszik majd az aukció kártyáján és oldalán is.</p>
           </div>
           <div>
-            <label htmlFor="auction-county" className="block text-sm font-medium text-zinc-300 mb-1.5">
+            <label htmlFor="auction-county" className="block text-sm font-medium text-[#211d1a] mb-1.5">
               Megye
             </label>
             <select id="auction-county" value={location} onChange={(e) => setLocation(e.target.value)}
-              className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 focus:outline-none transition-all">
+              className="w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] focus:outline-none transition-all">
               <option value="">Válassz megyét</option>
               {HUNGARIAN_COUNTIES.map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
@@ -391,7 +391,7 @@ export default function CreateAuctionPage() {
         </div>
 
         <fieldset>
-          <legend className="block text-sm font-medium text-zinc-300 mb-2">
+          <legend className="block text-sm font-medium text-[#211d1a] mb-2">
             <Truck className="w-4 h-4 inline mr-1" />Hogyan juttatod el a nyertesnek? (kötelező, több is választható)
           </legend>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -401,13 +401,13 @@ export default function CreateAuctionPage() {
               return (
                 <button key={opt.id} type="button" aria-pressed={active}
                   onClick={() => setSelectedDelivery(active ? selectedDelivery.filter((d) => d !== opt.id) : [...selectedDelivery, opt.id])}
-                  className={`flex min-h-[52px] items-center justify-center gap-2 rounded-2xl px-2 py-3 text-sm font-semibold transition-all ${active ? 'glass-pill-active text-white' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}>
+                  className={`flex min-h-[52px] items-center justify-center gap-2 rounded-2xl px-2 py-3 text-sm font-semibold transition-all ${active ? 'piac-pill-active text-white' : 'piac-pill text-[#6b5f52] hover:text-[#211d1a]'}`}>
                   <Icon className="w-4 h-4 shrink-0" />{opt.name}
                 </button>
               );
             })}
           </div>
-          <p className="text-xs text-zinc-500 mt-1.5">
+          <p className="text-xs text-[#6b5f52] mt-1.5">
             {selectedDelivery.length === 1 && selectedDelivery[0] === 'personal'
               ? 'Csak személyes átvétel — ezt külön kiemeljük a licitálóknak.'
               : `${DELIVERY_CLARIFICATION_SHORT} A feladás részleteit a nyertessel egyeztetitek.`}

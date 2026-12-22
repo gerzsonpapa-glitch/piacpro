@@ -12,8 +12,10 @@ ok(/@media\(min-width:768px\) and \(hover:hover\) and \(pointer:fine\)\{\s*\.pia
 ok((css.match(/^main\{/gm) ?? []).length === 1, 'main méretszabály egyszer');
 ok(!css.includes('main{max-width:1280px'), 'halott main max-width nincs');
 ok((css.match(/\.scrollbar-none \{/g) ?? []).length === 1, 'scrollbar-none egyszer');
-// !important plafon: nem nőhet (2026-12-21: 501)
-ok((css.match(/!important/g) ?? []).length <= 501, '!important plafon');
+// !important plafon: nem nőhet (2026-12-21 este: 445, halott zinc/glass felülírások ki)
+ok((css.match(/!important/g) ?? []).length <= 445, '!important plafon');
+ok(!css.includes('zinc'), 'halott zinc-felülírás nincs a CSS-ben');
+ok(!/\.glass(?![\w-])|\.glass-(pill|input|bubble|strong|subtle)/.test(css), 'halott glass-szabály nincs a CSS-ben');
 // > * szelektor méret/görgetés tulajdonsággal tilos (modal kivétel ellenőrzött fent)
 const starBlocks = [...css.matchAll(/([^{}]*> \*[^{}]*)\{([^}]*)\}/g)];
 ok(starBlocks.every(([, sel, body]) => sel.includes('piac-modal-overlay') || !/(width|height|overflow|overscroll)/.test(body)), '> * méret/görgetés felülírás nélkül');

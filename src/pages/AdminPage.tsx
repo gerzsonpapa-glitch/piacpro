@@ -127,7 +127,7 @@ function StatCard({ icon: Icon, label, value, color = 'text-[#7a1f2b]' }: {
   icon: React.ElementType; label: string; value: number | string; color?: string;
 }) {
   return (
-    <div className="glass rounded-2xl p-4 hover:bg-[#f7f1e7] transition-colors">
+    <div className="piac-card rounded-2xl p-4 hover:bg-[#f7f1e7] transition-colors">
       <div className="flex items-center justify-between mb-3">
         <p className="text-xs text-[#6b5f52] font-medium">{label}</p>
         <div className={`w-7 h-7 rounded-xl bg-[#f7f1e7] flex items-center justify-center`}>
@@ -305,7 +305,7 @@ function ScamTab({ reports, isAdmin, actionLoading, onModerate, onDelete, onBan 
 
   return (
     <div className="space-y-5">
-      <div className="glass rounded-2xl p-5 border border-[#7a1f2b]/15 flex items-start gap-3">
+      <div className="piac-card rounded-2xl p-5 border border-[#7a1f2b]/15 flex items-start gap-3">
         <div className="w-9 h-9 bg-[#7a1f2b]/10 rounded-xl flex items-center justify-center flex-shrink-0 mt-0.5">
           <ShieldAlert className="w-5 h-5 text-[#7a1f2b]" />
         </div>
@@ -320,7 +320,7 @@ function ScamTab({ reports, isAdmin, actionLoading, onModerate, onDelete, onBan 
         </div>
       </div>
 
-      <div className="glass rounded-2xl p-5 space-y-4">
+      <div className="piac-card rounded-2xl p-5 space-y-4">
         <div className="flex items-center justify-between">
           <SectionTitle>Extra vizsgálati kulcsszavak ({keywords.length})</SectionTitle>
           <button onClick={() => saveKeywords(DEFAULT_SCAM_KEYWORDS)} className="text-xs text-[#6b5f52] hover:text-[#7a1f2b] transition-colors flex items-center gap-1">
@@ -329,8 +329,8 @@ function ScamTab({ reports, isAdmin, actionLoading, onModerate, onDelete, onBan 
         </div>
         <div className="flex gap-2">
           <input type="text" value={newKw} onChange={(e) => setNewKw(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addKeyword()}
-            placeholder="Új kulcsszó…" className="flex-1 px-3 py-2.5 glass-input rounded-xl text-[#211d1a] placeholder-[#6b5f52] focus:outline-none text-sm" />
-          <button onClick={addKeyword} className="px-4 py-2.5 glass-pill-active text-[#7a1f2b] rounded-xl text-sm font-medium flex items-center gap-1.5">
+            placeholder="Új kulcsszó…" className="flex-1 px-3 py-2.5 piac-input rounded-xl text-[#211d1a] placeholder-[#6b5f52] focus:outline-none text-sm" />
+          <button onClick={addKeyword} className="px-4 py-2.5 piac-pill-active text-[#7a1f2b] rounded-xl text-sm font-medium flex items-center gap-1.5">
             <Plus className="w-4 h-4" />Hozzáad
           </button>
         </div>
@@ -345,7 +345,7 @@ function ScamTab({ reports, isAdmin, actionLoading, onModerate, onDelete, onBan 
       </div>
 
       <button onClick={scanListings} disabled={scanning}
-        className="w-full py-3.5 glass-pill-active text-[#7a1f2b] font-semibold rounded-2xl disabled:opacity-60 flex items-center justify-center gap-2 text-sm">
+        className="w-full py-3.5 piac-pill-active text-[#7a1f2b] font-semibold rounded-2xl disabled:opacity-60 flex items-center justify-center gap-2 text-sm">
         <Search className="w-4 h-4" />{scanning ? 'Vizsgálat…' : 'Újravizsgálat'}
       </button>
       {scanError && <div role="alert" className="rounded-2xl border border-[#7a1f2b]/40 bg-[#fffdf8] p-4 text-sm font-semibold text-[#7a1f2b]">{scanError}</div>}
@@ -357,7 +357,7 @@ function ScamTab({ reports, isAdmin, actionLoading, onModerate, onDelete, onBan 
       {assessed.length > 0 ? (
         <div className="space-y-2">
           {assessed.map(({ listing: l, score, reasons }) => (
-            <div key={l.id} className="glass rounded-2xl p-4 border border-[#7a1f2b]/10">
+            <div key={l.id} className="piac-card rounded-2xl p-4 border border-[#7a1f2b]/10">
               <div className="flex items-start justify-between gap-3 flex-wrap">
                 <div className="flex-1 min-w-[220px]">
                   <p className="font-medium text-[#211d1a] text-sm">{l.title}</p>
@@ -375,18 +375,18 @@ function ScamTab({ reports, isAdmin, actionLoading, onModerate, onDelete, onBan 
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
-                  <button onClick={() => navigate(`/listing/${l.id}`)} className="min-h-[36px] px-2.5 glass-pill rounded-lg text-xs text-[#6b5f52]">Megnyitás</button>
-                  <button onClick={() => navigate(`/profile/${l.seller_id}`)} className="min-h-[36px] px-2.5 glass-pill rounded-lg text-xs text-[#6b5f52]">Eladó</button>
+                  <button onClick={() => navigate(`/listing/${l.id}`)} className="min-h-[36px] px-2.5 piac-pill rounded-lg text-xs text-[#6b5f52]">Megnyitás</button>
+                  <button onClick={() => navigate(`/profile/${l.seller_id}`)} className="min-h-[36px] px-2.5 piac-pill rounded-lg text-xs text-[#6b5f52]">Eladó</button>
                   {l.moderation_status !== 'active' && (
                     <button disabled={actionLoading === l.id} onClick={() => onModerate(l.id, 'active')} className="min-h-[36px] px-2.5 rounded-lg bg-[#7a1f2b] text-white text-xs font-bold disabled:opacity-50">Jóváhagy</button>
                   )}
                   {l.moderation_status !== 'rejected' && (
-                    <button disabled={actionLoading === l.id} onClick={() => onModerate(l.id, 'rejected')} className="min-h-[36px] px-2.5 glass-pill rounded-lg text-xs text-[#7a1f2b] disabled:opacity-50">Elutasít</button>
+                    <button disabled={actionLoading === l.id} onClick={() => onModerate(l.id, 'rejected')} className="min-h-[36px] px-2.5 piac-pill rounded-lg text-xs text-[#7a1f2b] disabled:opacity-50">Elutasít</button>
                   )}
                   {isAdmin && (
                     <>
-                      <button disabled={actionLoading === l.id} onClick={() => onDelete(l.id)} className="min-h-[36px] px-2.5 glass-pill rounded-lg text-xs text-[#7a1f2b] disabled:opacity-50">Törlés</button>
-                      <button disabled={actionLoading === l.seller_id || !sellerInternalKnown} onClick={() => onBan(l.seller_id, !l.seller?.is_banned)} className="min-h-[36px] px-2.5 glass-pill rounded-lg text-xs text-[#7a1f2b] disabled:opacity-50">{sellerInternalKnown ? (l.seller?.is_banned ? 'Tiltás feloldása' : 'Eladó tiltása') : 'Tiltási állapot ismeretlen'}</button>
+                      <button disabled={actionLoading === l.id} onClick={() => onDelete(l.id)} className="min-h-[36px] px-2.5 piac-pill rounded-lg text-xs text-[#7a1f2b] disabled:opacity-50">Törlés</button>
+                      <button disabled={actionLoading === l.seller_id || !sellerInternalKnown} onClick={() => onBan(l.seller_id, !l.seller?.is_banned)} className="min-h-[36px] px-2.5 piac-pill rounded-lg text-xs text-[#7a1f2b] disabled:opacity-50">{sellerInternalKnown ? (l.seller?.is_banned ? 'Tiltás feloldása' : 'Eladó tiltása') : 'Tiltási állapot ismeretlen'}</button>
                     </>
                   )}
                 </div>
@@ -395,7 +395,7 @@ function ScamTab({ reports, isAdmin, actionLoading, onModerate, onDelete, onBan 
           ))}
         </div>
       ) : !scanning ? (
-        <div className="glass rounded-2xl p-10 text-center">
+        <div className="piac-card rounded-2xl p-10 text-center">
           <CheckCircle className="w-10 h-10 text-[#6b5f52] mx-auto mb-3" />
           <p className="text-[#6b5f52] text-sm">{scannedCount === null ? 'Vizsgálat indul…' : 'Nincs figyelendő hirdetés.'}</p>
         </div>
@@ -1676,7 +1676,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
         <AdminConfirmModal request={pendingConfirm} busy={confirmBusy} onCancel={() => setPendingConfirm(null)} onConfirm={() => void runPendingConfirm()} />
       )}
 
-      <header className="glass flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-5">
+      <header className="piac-card flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-5">
         <div>
           <h1 className="font-serif text-2xl font-bold text-[#211d1a]">Admin vezérlő</h1>
           <p className="mt-1 text-sm text-[#6b5f52]">
@@ -1695,7 +1695,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
       </header>
 
       {/* ── Gyors státusz ───────────────────────────────────────────── */}
-      <div className="glass rounded-2xl p-4 flex items-center justify-between flex-wrap gap-3">
+      <div className="piac-card rounded-2xl p-4 flex items-center justify-between flex-wrap gap-3">
         <div className="flex items-center gap-3">
           <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${isSuperAdmin ? 'bg-[#7a1f2b]/15 border border-[#7a1f2b]/25' : 'bg-[#7a1f2b]/15 border border-[#7a1f2b]/25'}`}>
             <Shield className={`w-5 h-5 ${isSuperAdmin ? 'text-[#7a1f2b]' : 'text-[#7a1f2b]'}`} />
@@ -1767,7 +1767,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
       </div>
 
       {/* ── Admin menü: minden funkció látható, csoportosítva ── */}
-      <nav id="admin-menu" aria-label="Admin funkciók" className="glass scroll-mt-28 rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-4 sm:p-5">
+      <nav id="admin-menu" aria-label="Admin funkciók" className="piac-card scroll-mt-28 rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-4 sm:p-5">
         <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
           <div>
             <h2 className="font-serif text-lg font-bold text-[#211d1a]">Mit szeretnél megnézni?</h2>
@@ -1838,7 +1838,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
       )}
       {loading ? (
         <div role="status" aria-live="polite" aria-label="Admin adatok betöltése" className="grid grid-cols-2 gap-3 animate-pulse">
-          {Array.from({ length: 4 }).map((_, i) => <div key={i} className="glass-bubble rounded-2xl h-24" />)}
+          {Array.from({ length: 4 }).map((_, i) => <div key={i} className="piac-bubble rounded-2xl h-24" />)}
         </div>
       ) : (
         <>
@@ -1860,7 +1860,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                     <StatCard icon={Users} label="Regisztráció hiba (200-as listában)" value={authFailures.filter((f) => f.action === 'register').length} />
                     <StatCard icon={RefreshCw} label="Jelszó-visszaállítás hiba" value={authFailures.filter((f) => f.action === 'password_reset').length} />
                   </div>
-                  <div className="glass rounded-2xl p-5">
+                  <div className="piac-card rounded-2xl p-5">
                     <SectionTitle>Okonként (utolsó 7 nap)</SectionTitle>
                     {authFailuresWeek === 0 ? <p className="text-sm text-[#6b5f52]">Nincs sikertelen próbálkozás az utolsó 7 napban.</p> : (
                       <ul className="space-y-1.5 text-sm">
@@ -1872,7 +1872,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                       </ul>
                     )}
                   </div>
-                  <div className="glass rounded-2xl p-5">
+                  <div className="piac-card rounded-2xl p-5">
                     <SectionTitle>Legutóbbi próbálkozások</SectionTitle>
                     {authFailures.length === 0 ? <p className="text-sm text-[#6b5f52]">Még nincs naplózott sikertelen próbálkozás.</p> : (
                       <ul className="divide-y divide-[#e3d5bd]">
@@ -1901,7 +1901,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
           )}
 
           {tab === 'authfailures' && (
-            <div className="glass mt-5 rounded-2xl p-5">
+            <div className="piac-card mt-5 rounded-2xl p-5">
               <SectionTitle>Megerősítésre váró regisztrációk</SectionTitle>
               <p className="mb-3 text-xs text-[#6b5f52]">Regisztrált, de a megerősítő linkre még nem kattintott. Jelszó és token nem látszik; moderátor maszkolt, tulajdonos/admin teljes e-mailt lát.</p>
               {unconfirmedMissing ? (
@@ -1942,7 +1942,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                     <StatCard icon={AlertTriangle} label="Sikertelen művelet (200-as listában)" value={siteErrors.filter((f) => f.source === 'operation').length} />
                     <StatCard icon={Users} label="Bejelentkezve történt" value={siteErrors.filter((f) => f.is_authenticated).length} />
                   </div>
-                  <div className="glass rounded-2xl p-5">
+                  <div className="piac-card rounded-2xl p-5">
                     <SectionTitle>Okonként (utolsó 7 nap)</SectionTitle>
                     {siteErrorsWeek === 0 ? <p className="text-sm text-[#6b5f52]">Nincs oldalhiba az utolsó 7 napban.</p> : (
                       <ul className="space-y-1.5 text-sm">
@@ -1954,7 +1954,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                       </ul>
                     )}
                   </div>
-                  <div className="glass rounded-2xl p-5">
+                  <div className="piac-card rounded-2xl p-5">
                     <SectionTitle>Legutóbbi oldalhibák</SectionTitle>
                     {siteErrors.length === 0 ? <p className="text-sm text-[#6b5f52]">Még nincs naplózott oldalhiba.</p> : (
                       <ul className="divide-y divide-[#e3d5bd]">
@@ -1995,11 +1995,11 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                   A napló tábla még nincs élesítve a Supabase-ben. Futtatni kell a 20261219190000_admin_overview_audit.sql migrációt, utána minden moderációs döntés itt látszik.
                 </div>
               ) : auditLog.length === 0 && tabLoading ? (
-                <div role="status" className="glass-bubble rounded-2xl p-8 text-center text-[#6b5f52] text-sm">Moderátor napló betöltése…</div>
+                <div role="status" className="piac-bubble rounded-2xl p-8 text-center text-[#6b5f52] text-sm">Moderátor napló betöltése…</div>
               ) : auditLog.length === 0 ? (
-                <div className="glass-bubble rounded-2xl p-8 text-center text-[#6b5f52] text-sm">Még nincs naplózott moderációs döntés.</div>
+                <div className="piac-bubble rounded-2xl p-8 text-center text-[#6b5f52] text-sm">Még nincs naplózott moderációs döntés.</div>
               ) : (
-                <div className="glass rounded-2xl p-5">
+                <div className="piac-card rounded-2xl p-5">
                   <ul className="divide-y divide-[#e3d5bd]">
                     {auditLog.map((entry) => {
                       const actor = users.find((u) => u.id === entry.actor_id);
@@ -2051,7 +2051,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                     ['Kérelem', daily.applications, 'producers'],
                   ] as [string, { today: number | null; yesterday: number | null } | undefined, Tab][]).map(([label, value, target]) => (
                     <button key={label} type="button" onClick={() => { setTab(target); setSearch(''); }}
-                      className="glass rounded-2xl p-4 text-left hover:bg-[#f7f1e7] transition-colors min-h-[44px]">
+                      className="piac-card rounded-2xl p-4 text-left hover:bg-[#f7f1e7] transition-colors min-h-[44px]">
                       <p className="text-xs text-[#6b5f52] font-medium">{label} ma</p>
                       <p className="mt-1 text-2xl font-bold tracking-tight text-[#7a1f2b]">{value?.today ?? '–'}</p>
                       <p className="mt-0.5 text-[11px] text-[#6b5f52]">{deltaLabel(value?.today ?? null, value?.yesterday ?? null)}</p>
@@ -2061,7 +2061,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
               </div>
 
               {/* Növekedési grafikon valós adatokból */}
-              <div className="glass rounded-2xl p-5">
+              <div className="piac-card rounded-2xl p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <SectionTitle>Növekedés: felhasználók és hirdetések</SectionTitle>
                   <div className="flex gap-1">
@@ -2099,7 +2099,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
               </div>
 
               {/* Automatikus eladói rangok (nem kézzel állítható) */}
-              <div className="glass rounded-2xl p-5">
+              <div className="piac-card rounded-2xl p-5">
                 <SectionTitle>PiacPro tag rangok (automatikus, eladások és értékelések alapján)</SectionTitle>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
                   {RANK_LEVELS.map((rank) => {
@@ -2120,14 +2120,14 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
               {/* Two column: banned + admins */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {/* Banned users */}
-                <div className="glass rounded-2xl p-5">
+                <div className="piac-card rounded-2xl p-5">
                   <SectionTitle>Tiltott felhasználók ({users.filter((u) => u.is_banned).length})</SectionTitle>
                   {users.filter((u) => u.is_banned).length === 0 ? (
                     <p className="text-[#6b5f52] text-sm">Nincs tiltott felhasználó</p>
                   ) : (
                     <div className="space-y-2">
                       {users.filter((u) => u.is_banned).map((u) => (
-                        <div key={u.id} className="flex items-center justify-between glass-pill px-3 py-2 rounded-xl">
+                        <div key={u.id} className="flex items-center justify-between piac-pill px-3 py-2 rounded-xl">
                           <div>
                             <p className="text-sm text-[#211d1a]">{u.full_name || u.username || u.id.slice(0, 8)}</p>
                             {u.username && <p className="text-[10px] text-[#6b5f52]">@{u.username}</p>}
@@ -2141,14 +2141,14 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
 
                 {/* Admins — super admin only */}
                 {isSuperAdmin && (
-                  <div className="glass rounded-2xl p-5 border border-[#7a1f2b]/10">
+                  <div className="piac-card rounded-2xl p-5 border border-[#7a1f2b]/10">
                     <SectionTitle>Adminisztrátorok</SectionTitle>
                     {users.filter((u) => u.is_admin && !u.is_super_admin).length === 0 ? (
                       <p className="text-[#6b5f52] text-sm">Nincs más admin</p>
                     ) : (
                       <div className="space-y-2">
                         {users.filter((u) => u.is_admin && !u.is_super_admin).map((u) => (
-                          <div key={u.id} className="flex items-center justify-between glass-pill px-3 py-2 rounded-xl">
+                          <div key={u.id} className="flex items-center justify-between piac-pill px-3 py-2 rounded-xl">
                             <span className="text-sm text-[#211d1a]">{u.full_name || u.username || u.id.slice(0, 8)}</span>
                             <button onClick={() => setRole(u.id, 'user')} disabled={actionLoading === u.id}
                               className="text-xs text-[#7a1f2b] hover:text-[#5f1620] transition-colors flex items-center gap-1">
@@ -2163,7 +2163,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="glass rounded-2xl p-5">
+                <div className="piac-card rounded-2xl p-5">
                   <SectionTitle>Helyi vállalkozással rendelkezők ({users.filter((u) => u.is_business_owner).length})</SectionTitle>
                   {users.filter((u) => u.is_business_owner).length === 0 ? (
                     <p className="text-[#6b5f52] text-sm">Még senki</p>
@@ -2174,7 +2174,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                           key={u.id}
                           type="button"
                           onClick={() => selectTab('businesses')}
-                          className="inline-flex min-h-[44px] items-center gap-2 glass-pill px-3 py-1.5 rounded-xl text-sm"
+                          className="inline-flex min-h-[44px] items-center gap-2 piac-pill px-3 py-1.5 rounded-xl text-sm"
                         >
                           <Building2 className="w-3.5 h-3.5 text-[#7a1f2b]" />
                           <span className="text-[#211d1a]">{u.full_name || u.username || u.id.slice(0, 8)}</span>
@@ -2188,14 +2188,14 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                   </p>
                 </div>
 
-                <div className="glass rounded-2xl p-5 border border-[#7a1f2b]/10">
+                <div className="piac-card rounded-2xl p-5 border border-[#7a1f2b]/10">
                   <SectionTitle>AI-hirdetéssegítő hozzáférés ({users.filter((u) => u.ai_access).length})</SectionTitle>
                   {users.filter((u) => u.ai_access).length === 0 ? (
                     <p className="text-[#6b5f52] text-sm">Az AI kitöltés rangtól függő heti kerettel jár (Megbízható heti 1, Profi heti 10, Kiemelt/Partner heti 30, admin/tulajdonos korlátlan).</p>
                   ) : (
                     <div className="flex flex-wrap gap-2">
                       {users.filter((u) => u.ai_access).map((u) => (
-                        <div key={u.id} className="inline-flex items-center gap-2 glass-pill px-3 py-1.5 rounded-xl text-sm border border-[#7a1f2b]/15">
+                        <div key={u.id} className="inline-flex items-center gap-2 piac-pill px-3 py-1.5 rounded-xl text-sm border border-[#7a1f2b]/15">
                           <Wifi className="w-3.5 h-3.5 text-[#7a1f2b]" />
                           <span className="text-[#211d1a]">{u.full_name || u.username || u.id.slice(0, 8)}</span>
                           <button
@@ -2215,7 +2215,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
               </div>
 
               {/* Recent registrations */}
-              <div className="glass rounded-2xl p-5">
+              <div className="piac-card rounded-2xl p-5">
                 <SectionTitle>Legutóbbi regisztrációk</SectionTitle>
                 <div className="space-y-2">
                   {users.slice(0, 10).map((u) => (
@@ -2241,7 +2241,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                 </div>
               )}
               {/* Search */}
-              <div className="glass rounded-2xl px-4 py-3 flex items-center gap-3">
+              <div className="piac-card rounded-2xl px-4 py-3 flex items-center gap-3">
                 <Search className="w-4 h-4 text-[#6b5f52] flex-shrink-0" />
                 <input type="text" value={search} onChange={(e) => setSearch(e.target.value)}
                   placeholder="Keresés neve vagy felhasználóneve alapján…"
@@ -2251,7 +2251,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
 
               {/* Banned users section */}
               {filteredUsers.some((u) => u.is_banned) && (
-                <div className="glass rounded-2xl overflow-hidden border border-[#7a1f2b]/10">
+                <div className="piac-card rounded-2xl overflow-hidden border border-[#7a1f2b]/10">
                   <div className="px-4 py-3 border-b border-[#e3d5bd] flex items-center gap-2">
                     <Ban className="w-4 h-4 text-[#7a1f2b]" />
                     <SectionTitle>Tiltott felhasználók</SectionTitle>
@@ -2266,7 +2266,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
               )}
 
               {/* Normal users */}
-              <div className="glass rounded-2xl overflow-hidden">
+              <div className="piac-card rounded-2xl overflow-hidden">
                 <div className="px-4 py-3 border-b border-[#e3d5bd] flex items-center gap-2">
                   <Users className="w-4 h-4 text-[#6b5f52]" />
                   <SectionTitle>Összes felhasználó</SectionTitle>
@@ -2284,14 +2284,14 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
           {/* ── LISTINGS TAB ──────────────────────────────────────────────── */}
           {tab === 'listings' && (
             <div className="space-y-4">
-              <div className="glass rounded-2xl px-4 py-3 flex items-center gap-3">
+              <div className="piac-card rounded-2xl px-4 py-3 flex items-center gap-3">
                 <Search className="w-4 h-4 text-[#6b5f52] flex-shrink-0" />
                 <input type="text" value={search} onChange={(e) => setSearch(e.target.value)}
                   placeholder="Hirdetés keresése…"
                   className="flex-1 bg-transparent text-[#211d1a] placeholder-[#6b5f52] focus:outline-none text-sm" />
                 <span className="text-xs text-[#6b5f52] flex-shrink-0">{filteredListings.length} db</span>
               </div>
-              <div className="glass rounded-2xl overflow-hidden">
+              <div className="piac-card rounded-2xl overflow-hidden">
                 <div className="piac-table-scroll">
                   <table className="w-full text-sm">
                     <thead>
@@ -2322,13 +2322,13 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                           </td>
                           <td className="px-4 py-3 text-right">
                             <div className="flex items-center justify-end gap-1">
-                              <button aria-label="Megnyitás" onClick={() => navigate(`/listing/${l.id}`)} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center glass-pill rounded-lg text-[#6b5f52] hover:text-[#7a1f2b] transition-colors"><Eye className="w-3.5 h-3.5" /></button>
-                              {isAdmin && <button aria-label={l.is_featured ? 'Kiemelés levétele' : 'Kiemelés 7 napra'} title={l.is_featured ? 'Kiemelés levétele' : 'Kiemelés 7 napra'} onClick={() => toggleListingFeatured(l)} disabled={actionLoading === l.id} className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center glass-pill rounded-lg disabled:opacity-50 ${l.is_featured ? 'text-[#7a1f2b]' : 'text-[#6b5f52] hover:text-[#7a1f2b]'}`}><Star className={`w-3.5 h-3.5 ${l.is_featured ? 'fill-[#7a1f2b]' : ''}`} /></button>}
-                              {l.moderation_status === 'pending' && <button aria-label="Jóváhagyás" title="Jóváhagyás" onClick={() => moderateListing(l.id, 'active')} disabled={actionLoading === l.id} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center glass-pill rounded-lg text-[#7a1f2b] disabled:opacity-50"><CheckCircle className="w-3.5 h-3.5" /></button>}
-                              {l.moderation_status !== 'rejected' && <button aria-label="Elutasítás" title="Elutasítás" onClick={() => moderateListing(l.id, 'rejected')} disabled={actionLoading === l.id} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center glass-pill rounded-lg text-[#7a1f2b] disabled:opacity-50"><XCircle className="w-3.5 h-3.5" /></button>}
-                              <button aria-label="Eladó tiltása" title="Eladó tiltása" onClick={() => banUser(l.seller_id, true)} disabled={actionLoading === l.seller_id} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center glass-pill rounded-lg text-[#7a1f2b] disabled:opacity-50"><Ban className="w-3.5 h-3.5" /></button>
+                              <button aria-label="Megnyitás" onClick={() => navigate(`/listing/${l.id}`)} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center piac-pill rounded-lg text-[#6b5f52] hover:text-[#7a1f2b] transition-colors"><Eye className="w-3.5 h-3.5" /></button>
+                              {isAdmin && <button aria-label={l.is_featured ? 'Kiemelés levétele' : 'Kiemelés 7 napra'} title={l.is_featured ? 'Kiemelés levétele' : 'Kiemelés 7 napra'} onClick={() => toggleListingFeatured(l)} disabled={actionLoading === l.id} className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center piac-pill rounded-lg disabled:opacity-50 ${l.is_featured ? 'text-[#7a1f2b]' : 'text-[#6b5f52] hover:text-[#7a1f2b]'}`}><Star className={`w-3.5 h-3.5 ${l.is_featured ? 'fill-[#7a1f2b]' : ''}`} /></button>}
+                              {l.moderation_status === 'pending' && <button aria-label="Jóváhagyás" title="Jóváhagyás" onClick={() => moderateListing(l.id, 'active')} disabled={actionLoading === l.id} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center piac-pill rounded-lg text-[#7a1f2b] disabled:opacity-50"><CheckCircle className="w-3.5 h-3.5" /></button>}
+                              {l.moderation_status !== 'rejected' && <button aria-label="Elutasítás" title="Elutasítás" onClick={() => moderateListing(l.id, 'rejected')} disabled={actionLoading === l.id} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center piac-pill rounded-lg text-[#7a1f2b] disabled:opacity-50"><XCircle className="w-3.5 h-3.5" /></button>}
+                              <button aria-label="Eladó tiltása" title="Eladó tiltása" onClick={() => banUser(l.seller_id, true)} disabled={actionLoading === l.seller_id} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center piac-pill rounded-lg text-[#7a1f2b] disabled:opacity-50"><Ban className="w-3.5 h-3.5" /></button>
                               <button aria-label="Törlés" onClick={() => deleteListing(l.id)} disabled={actionLoading === l.id}
-                                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center glass-pill rounded-lg text-[#7a1f2b] hover:text-[#5f1620] transition-colors disabled:opacity-50"><Trash2 className="w-3.5 h-3.5" /></button>
+                                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center piac-pill rounded-lg text-[#7a1f2b] hover:text-[#5f1620] transition-colors disabled:opacity-50"><Trash2 className="w-3.5 h-3.5" /></button>
                             </div>
                           </td>
                         </tr>
@@ -2385,7 +2385,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
               )}
 
               {reports.length === 0 && (
-                <div className="glass rounded-2xl p-12 text-center">
+                <div className="piac-card rounded-2xl p-12 text-center">
                   <Flag className="w-10 h-10 text-[#6b5f52] mx-auto mb-3" />
                   <p className="text-[#6b5f52]">Nincs bejelentés</p>
                 </div>
@@ -2396,14 +2396,14 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
           {/* ── AUCTIONS TAB ──────────────────────────────────────────────── */}
           {tab === 'auctions' && (
             <div className="space-y-4">
-              <div className="glass rounded-2xl px-4 py-3 flex items-center gap-3">
+              <div className="piac-card rounded-2xl px-4 py-3 flex items-center gap-3">
                 <Search className="w-4 h-4 text-[#6b5f52] flex-shrink-0" />
                 <input type="text" value={search} onChange={(e) => setSearch(e.target.value)}
                   placeholder="Aukció keresése…"
                   className="flex-1 bg-transparent text-[#211d1a] placeholder-[#6b5f52] focus:outline-none text-sm" />
                 <span className="text-xs text-[#6b5f52] flex-shrink-0">{filteredAuctions.length} db</span>
               </div>
-              <div className="glass rounded-2xl overflow-hidden">
+              <div className="piac-card rounded-2xl overflow-hidden">
                 <div className="piac-table-scroll">
                   <table className="w-full text-sm">
                     <thead>
@@ -2449,16 +2449,16 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                           <td className="px-4 py-3 text-[#6b5f52] text-xs">{a.ends_at ? new Date(a.ends_at).toLocaleDateString('hu-HU') : '—'}</td>
                           <td className="px-4 py-3 text-right">
                             <div className="flex items-center justify-end gap-1">
-                              {a.listing?.moderation_status === 'pending' && <button aria-label="Aukció jóváhagyása" title="Aukció jóváhagyása" onClick={() => moderateListing(a.listing_id, 'active')} disabled={actionLoading === a.listing_id} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center glass-pill rounded-lg text-[#7a1f2b] disabled:opacity-50"><CheckCircle className="w-3.5 h-3.5" /></button>}
-                              {a.listing?.moderation_status === 'pending' && <button aria-label="Aukció elutasítása" title="Aukció elutasítása" onClick={() => moderateListing(a.listing_id, 'rejected')} disabled={actionLoading === a.listing_id} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center glass-pill rounded-lg text-[#7a1f2b] disabled:opacity-50"><XCircle className="w-3.5 h-3.5" /></button>}
+                              {a.listing?.moderation_status === 'pending' && <button aria-label="Aukció jóváhagyása" title="Aukció jóváhagyása" onClick={() => moderateListing(a.listing_id, 'active')} disabled={actionLoading === a.listing_id} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center piac-pill rounded-lg text-[#7a1f2b] disabled:opacity-50"><CheckCircle className="w-3.5 h-3.5" /></button>}
+                              {a.listing?.moderation_status === 'pending' && <button aria-label="Aukció elutasítása" title="Aukció elutasítása" onClick={() => moderateListing(a.listing_id, 'rejected')} disabled={actionLoading === a.listing_id} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center piac-pill rounded-lg text-[#7a1f2b] disabled:opacity-50"><XCircle className="w-3.5 h-3.5" /></button>}
                               {a.listing?.id && (
                                 <button aria-label="Megnyitás" onClick={() => navigate(`/auction/${a.listing!.id}`)}
-                                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center glass-pill rounded-lg text-[#6b5f52] hover:text-[#7a1f2b] transition-colors">
+                                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center piac-pill rounded-lg text-[#6b5f52] hover:text-[#7a1f2b] transition-colors">
                                   <Eye className="w-3.5 h-3.5" />
                                 </button>
                               )}
                               <button aria-label="Törlés" onClick={() => deleteAuction(a.id, a.listing_id)} disabled={actionLoading === a.id}
-                                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center glass-pill rounded-lg text-[#7a1f2b] hover:text-[#5f1620] transition-colors disabled:opacity-50">
+                                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center piac-pill rounded-lg text-[#7a1f2b] hover:text-[#5f1620] transition-colors disabled:opacity-50">
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
                             </div>
@@ -2478,14 +2478,14 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
           {/* ── JOBS TAB ──────────────────────────────────────────────────── */}
           {tab === 'jobs' && (
             <div className="space-y-4">
-              <div className="glass rounded-2xl px-4 py-3 flex items-center gap-3">
+              <div className="piac-card rounded-2xl px-4 py-3 flex items-center gap-3">
                 <Search className="w-4 h-4 text-[#6b5f52] flex-shrink-0" />
                 <input type="text" value={search} onChange={(e) => setSearch(e.target.value)}
                   placeholder="Állás keresése…"
                   className="flex-1 bg-transparent text-[#211d1a] placeholder-[#6b5f52] focus:outline-none text-sm" />
                 <span className="text-xs text-[#6b5f52] flex-shrink-0">{filteredJobs.length} db</span>
               </div>
-              <div className="glass rounded-2xl overflow-hidden">
+              <div className="piac-card rounded-2xl overflow-hidden">
                 <div className="piac-table-scroll">
                   <table className="w-full text-sm">
                     <thead>
@@ -2528,9 +2528,9 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                           <td className="px-4 py-3 text-[#6b5f52] text-xs">{formatRelativeTime(j.created_at)}</td>
                           <td className="px-4 py-3 text-right">
                             <div className="flex items-center justify-end gap-1">
-                              <button type="button" aria-label="Álláshirdetés megnyitása" onClick={() => navigate(`/jobs/${j.id}`)} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center glass-pill rounded-lg text-[#6b5f52] hover:text-[#7a1f2b] transition-colors"><Eye className="w-3.5 h-3.5" /></button>
+                              <button type="button" aria-label="Álláshirdetés megnyitása" onClick={() => navigate(`/jobs/${j.id}`)} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center piac-pill rounded-lg text-[#6b5f52] hover:text-[#7a1f2b] transition-colors"><Eye className="w-3.5 h-3.5" /></button>
                               <button type="button" aria-label="Álláshirdetés törlése" onClick={() => deleteJob(j.id)} disabled={actionLoading === j.id}
-                              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center glass-pill rounded-lg text-[#7a1f2b] hover:text-[#5f1620] transition-colors disabled:opacity-50">
+                              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center piac-pill rounded-lg text-[#7a1f2b] hover:text-[#5f1620] transition-colors disabled:opacity-50">
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
                             </div>
@@ -2550,14 +2550,14 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
           {/* ── SEEKERS TAB ───────────────────────────────────────────────── */}
           {tab === 'seekers' && (
             <div className="space-y-4">
-              <div className="glass rounded-2xl px-4 py-3 flex items-center gap-3">
+              <div className="piac-card rounded-2xl px-4 py-3 flex items-center gap-3">
                 <Search className="w-4 h-4 text-[#6b5f52] flex-shrink-0" />
                 <input type="text" value={search} onChange={(e) => setSearch(e.target.value)}
                   placeholder="Munkakereső keresése…"
                   className="flex-1 bg-transparent text-[#211d1a] placeholder-[#6b5f52] focus:outline-none text-sm" />
                 <span className="text-xs text-[#6b5f52] flex-shrink-0">{filteredSeekers.length} db</span>
               </div>
-              <div className="glass rounded-2xl overflow-hidden">
+              <div className="piac-card rounded-2xl overflow-hidden">
                 <div className="piac-table-scroll">
                   <table className="w-full text-sm">
                     <thead>
@@ -2589,9 +2589,9 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                           <td className="px-4 py-3 text-[#6b5f52] text-xs">{formatRelativeTime(s.created_at)}</td>
                           <td className="px-4 py-3 text-right">
                             <div className="flex items-center justify-end gap-1">
-                              <button type="button" aria-label="Álláskereső hirdetés megnyitása" onClick={() => navigate(`/jobs/seeker/${s.id}`)} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center glass-pill rounded-lg text-[#6b5f52] hover:text-[#7a1f2b] transition-colors"><Eye className="w-3.5 h-3.5" /></button>
+                              <button type="button" aria-label="Álláskereső hirdetés megnyitása" onClick={() => navigate(`/jobs/seeker/${s.id}`)} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center piac-pill rounded-lg text-[#6b5f52] hover:text-[#7a1f2b] transition-colors"><Eye className="w-3.5 h-3.5" /></button>
                               <button type="button" aria-label="Álláskereső hirdetés törlése" onClick={() => deleteSeeker(s.id)} disabled={actionLoading === s.id}
-                              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center glass-pill rounded-lg text-[#7a1f2b] hover:text-[#5f1620] transition-colors disabled:opacity-50">
+                              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center piac-pill rounded-lg text-[#7a1f2b] hover:text-[#5f1620] transition-colors disabled:opacity-50">
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
                             </div>
@@ -2630,11 +2630,11 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                   </p>
                 )}
                 {producerApps.length === 0 ? (
-                  <div className="glass rounded-2xl p-8 text-center text-[#6b5f52]">Nincsenek termelői kérelmek.</div>
+                  <div className="piac-card rounded-2xl p-8 text-center text-[#6b5f52]">Nincsenek termelői kérelmek.</div>
                 ) : (
                   <div className="space-y-2">
                     {producerApps.map((app) => (
-                      <div key={app.id} className="glass rounded-2xl p-4 flex items-start gap-4">
+                      <div key={app.id} className="piac-card rounded-2xl p-4 flex items-start gap-4">
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
                             <p className="font-medium text-[#211d1a] text-sm">
@@ -2689,9 +2689,9 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                   <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#e3d5bd] text-[#6b5f52] font-semibold">{producers.length} db</span>
                 </h2>
                 {producers.length === 0 ? (
-                  <div className="glass rounded-2xl p-8 text-center text-[#6b5f52]">Még nincs létrehozott termelői profil. A jóváhagyott kérelem csak jogosultságot ad, a termelőnek külön létre kell hoznia profilját.</div>
+                  <div className="piac-card rounded-2xl p-8 text-center text-[#6b5f52]">Még nincs létrehozott termelői profil. A jóváhagyott kérelem csak jogosultságot ad, a termelőnek külön létre kell hoznia profilját.</div>
                 ) : (
-                  <div className="glass rounded-2xl piac-table-scroll">
+                  <div className="piac-card rounded-2xl piac-table-scroll">
                     <table className="w-full text-sm">
                       <thead>
                         <tr className="border-b border-[#e3d5bd] text-[#6b5f52] text-xs">
@@ -2725,7 +2725,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                                 <button
                                   onClick={() => revokeProducerRights(p.id, p.user_id)}
                                   disabled={!!actionLoading}
-                                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center glass-pill rounded-lg text-[#7a1f2b] hover:text-[#5f1620] transition-colors disabled:opacity-50"
+                                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center piac-pill rounded-lg text-[#7a1f2b] hover:text-[#5f1620] transition-colors disabled:opacity-50"
                                   title="Jog visszavonása (profil és termékek azonnal rejtve)" aria-label={`Jog visszavonása: ${p.name}`}
                                 >
                                   <ShieldOff className="w-3.5 h-3.5" />
@@ -2733,7 +2733,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                                 <button
                                   onClick={() => deleteProducer(p.id, p.user_id)}
                                   disabled={!!actionLoading}
-                                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center glass-pill rounded-lg text-[#7a1f2b] hover:text-[#5f1620] transition-colors disabled:opacity-50"
+                                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center piac-pill rounded-lg text-[#7a1f2b] hover:text-[#5f1620] transition-colors disabled:opacity-50"
                                   title="Termelő törlése (profil, termékek és képek törlése; rendelés anonimizálva marad)" aria-label={`Termelő törlése: ${p.name}`}
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
@@ -2762,7 +2762,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                   )}
                 </h3>
                 {pendingListings.length === 0 ? (
-                  <div className="glass-bubble rounded-2xl p-8 text-center text-[#6b5f52] text-sm">Nincs ellenőrzésre váró hirdetés</div>
+                  <div className="piac-bubble rounded-2xl p-8 text-center text-[#6b5f52] text-sm">Nincs ellenőrzésre váró hirdetés</div>
                 ) : (
                   <div className="space-y-3">
                     <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-[#f7f1e7] p-3">
@@ -2774,7 +2774,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                     {pendingListings.map((l) => {
                       const risk = assessListingRisk({ title: l.title, description: l.description, price: l.price, listingType: l.listing_type, imageCount: l.images?.length ?? 0, accountCreatedAt: l.seller?.created_at, accountVerified: l.seller?.verified, accountTotalSales: l.seller?.total_sales, accountTotalReviews: l.seller?.total_reviews });
                       return (
-                        <div key={l.id} className="glass-bubble rounded-2xl p-4">
+                        <div key={l.id} className="piac-bubble rounded-2xl p-4">
                           <div className="flex flex-wrap items-start justify-between gap-3">
                             <label className="flex min-h-[44px] min-w-[44px] items-center justify-center" aria-label="Hirdetés kijelölése tömeges művelethez">
                               <input type="checkbox" className="h-5 w-5 accent-[#7a1f2b]" checked={selectedPending.has(l.id)}
@@ -2789,11 +2789,11 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                               </div>
                             </div>
                             <div className="flex flex-wrap gap-1.5">
-                              <button onClick={() => navigate(`/listing/${l.id}`)} className="min-h-[36px] px-2.5 glass-pill rounded-lg text-xs text-[#6b5f52]">Megnyitás</button>
+                              <button onClick={() => navigate(`/listing/${l.id}`)} className="min-h-[36px] px-2.5 piac-pill rounded-lg text-xs text-[#6b5f52]">Megnyitás</button>
                               <button disabled={actionLoading === l.id} onClick={() => moderateListing(l.id, 'active')} className="min-h-[36px] px-2.5 rounded-lg bg-[#7a1f2b] text-white text-xs font-bold disabled:opacity-50">Jóváhagy</button>
-                              <button disabled={actionLoading === l.id} onClick={() => moderateListing(l.id, 'rejected')} className="min-h-[36px] px-2.5 glass-pill rounded-lg text-xs text-[#7a1f2b] disabled:opacity-50">Elutasít</button>
-                              {isAdmin && <button disabled={actionLoading === l.id} onClick={() => deleteListing(l.id)} className="min-h-[36px] px-2.5 glass-pill rounded-lg text-xs text-[#7a1f2b] disabled:opacity-50">Törlés</button>}
-                              {isAdmin && pendingInternalKnown && <button disabled={actionLoading === l.seller_id} onClick={() => banUser(l.seller_id, !l.seller?.is_banned)} className="min-h-[36px] px-2.5 glass-pill rounded-lg text-xs text-[#7a1f2b] disabled:opacity-50">{l.seller?.is_banned ? 'Tiltás feloldása' : 'Eladó tiltása'}</button>}
+                              <button disabled={actionLoading === l.id} onClick={() => moderateListing(l.id, 'rejected')} className="min-h-[36px] px-2.5 piac-pill rounded-lg text-xs text-[#7a1f2b] disabled:opacity-50">Elutasít</button>
+                              {isAdmin && <button disabled={actionLoading === l.id} onClick={() => deleteListing(l.id)} className="min-h-[36px] px-2.5 piac-pill rounded-lg text-xs text-[#7a1f2b] disabled:opacity-50">Törlés</button>}
+                              {isAdmin && pendingInternalKnown && <button disabled={actionLoading === l.seller_id} onClick={() => banUser(l.seller_id, !l.seller?.is_banned)} className="min-h-[36px] px-2.5 piac-pill rounded-lg text-xs text-[#7a1f2b] disabled:opacity-50">{l.seller?.is_banned ? 'Tiltás feloldása' : 'Eladó tiltása'}</button>}
                             </div>
                           </div>
                         </div>
@@ -2812,20 +2812,20 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                   )}
                 </h3>
                 {pendingUrgency.length === 0 ? (
-                  <div className="glass-bubble rounded-2xl p-8 text-center text-[#6b5f52] text-sm">Nincs elbírálásra váró sürgősségi kérelem</div>
+                  <div className="piac-bubble rounded-2xl p-8 text-center text-[#6b5f52] text-sm">Nincs elbírálásra váró sürgősségi kérelem</div>
                 ) : (
                   <div className="space-y-3">
                     {pendingUrgency.map((l) => (
-                      <div key={l.id} className="glass-bubble rounded-2xl p-4 flex flex-wrap items-start gap-4">
+                      <div key={l.id} className="piac-bubble rounded-2xl p-4 flex flex-wrap items-start gap-4">
                         <div className="flex-1 min-w-[220px]">
                           <p className="font-semibold text-[#211d1a] text-sm">{l.title}</p>
                           <p className="text-xs text-[#6b5f52] mt-0.5">{l.seller?.full_name || l.seller?.username || '—'} · {l.settlement || l.location} · {formatRelativeTime(l.created_at)}</p>
                           <p className="text-xs text-[#6b5f52] mt-1 line-clamp-2">{l.description}</p>
                         </div>
                         <div className="flex flex-wrap gap-1.5">
-                          <button onClick={() => navigate(`/listing/${l.id}`)} className="min-h-[44px] px-2.5 glass-pill rounded-lg text-xs text-[#6b5f52]">Megnyitás</button>
+                          <button onClick={() => navigate(`/listing/${l.id}`)} className="min-h-[44px] px-2.5 piac-pill rounded-lg text-xs text-[#6b5f52]">Megnyitás</button>
                           <button disabled={actionLoading === l.id} onClick={() => moderateHelpUrgency(l.id, true)} className="min-h-[44px] px-2.5 rounded-lg bg-[#7a1f2b] text-white text-xs font-bold disabled:opacity-50">Sürgősnek jóváhagy</button>
-                          <button disabled={actionLoading === l.id} onClick={() => moderateHelpUrgency(l.id, false)} className="min-h-[44px] px-2.5 glass-pill rounded-lg text-xs text-[#7a1f2b] disabled:opacity-50">Elutasít</button>
+                          <button disabled={actionLoading === l.id} onClick={() => moderateHelpUrgency(l.id, false)} className="min-h-[44px] px-2.5 piac-pill rounded-lg text-xs text-[#7a1f2b] disabled:opacity-50">Elutasít</button>
                         </div>
                       </div>
                     ))}
@@ -2844,13 +2844,13 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                   )}
                 </h3>
                 {pendingJobs.length === 0 ? (
-                  <div className="glass-bubble rounded-2xl p-8 text-center text-[#6b5f52] text-sm">
+                  <div className="piac-bubble rounded-2xl p-8 text-center text-[#6b5f52] text-sm">
                     Nincs jóváhagyásra váró állás
                   </div>
                 ) : (
                   <div className="space-y-3">
                     {pendingJobs.map((j) => (
-                      <div key={j.id} className="glass-bubble rounded-2xl p-4 flex items-start gap-4">
+                      <div key={j.id} className="piac-bubble rounded-2xl p-4 flex items-start gap-4">
                         <div className="flex-1 min-w-0">
                           <p className="font-semibold text-[#211d1a] text-sm">{j.title}</p>
                           <p className="text-xs text-[#6b5f52] mt-0.5">{j.company} — {j.location}</p>
@@ -2900,13 +2900,13 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                   )}
                 </h3>
                 {pendingSeekers.length === 0 ? (
-                  <div className="glass-bubble rounded-2xl p-8 text-center text-[#6b5f52] text-sm">
+                  <div className="piac-bubble rounded-2xl p-8 text-center text-[#6b5f52] text-sm">
                     Nincs jóváhagyásra váró álláskereső hirdetés
                   </div>
                 ) : (
                   <div className="space-y-3">
                     {pendingSeekers.map((s) => (
-                      <div key={s.id} className="glass-bubble rounded-2xl p-4 flex items-start gap-4">
+                      <div key={s.id} className="piac-bubble rounded-2xl p-4 flex items-start gap-4">
                         <div className="flex-1 min-w-0">
                           <p className="font-semibold text-[#211d1a] text-sm">{s.title}</p>
                           <p className="text-xs text-[#6b5f52] mt-0.5">{s.location} — {s.category}</p>
@@ -2945,7 +2945,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
           {tab === 'bugreports' && (
             <div className="space-y-4">
               {/* Filter bar */}
-              <div className="glass rounded-2xl px-4 py-3 flex items-center gap-3">
+              <div className="piac-card rounded-2xl px-4 py-3 flex items-center gap-3">
                 <Search className="w-4 h-4 text-[#6b5f52] flex-shrink-0" />
                 <input type="text" value={search} onChange={(e) => setSearch(e.target.value)}
                   placeholder="Keresés cím alapján…"
@@ -2994,7 +2994,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
               {feedbackBugs
                 .filter((f) => !search || f.message.toLowerCase().includes(search.toLowerCase()) || (f.title || '').toLowerCase().includes(search.toLowerCase()))
                 .map((f) => (
-                  <div key={`feedback-bug-${f.id}`} className="glass rounded-2xl p-4 space-y-2">
+                  <div key={`feedback-bug-${f.id}`} className="piac-card rounded-2xl p-4 space-y-2">
                     <div className="flex flex-wrap items-center gap-2 text-xs">
                       <span className="rounded-full bg-[#7a1f2b]/10 px-2 py-1 font-bold text-[#7a1f2b]">Hiba</span>
                       <span className="text-[#6b5f52]">{formatRelativeTime(f.created_at)}{(f.page_url || f.page_path) ? ` • ${f.page_url || f.page_path}` : ''}</span>
@@ -3002,7 +3002,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                     <p className="text-sm text-[#211d1a]">{f.message}</p>
                     <div className="flex flex-wrap gap-1.5">
                       {[['new','Új'],['reviewed','Vizsgáljuk'],['planned','Tervezve'],['done','Megvalósult'],['rejected','Elutasítva']].map(([value,label]) => (
-                        <button key={value} type="button" aria-pressed={f.status === value} onClick={() => setFeedbackStatus(f.id, value)} className={f.status === value ? 'rounded-full bg-[#7a1f2b] px-3 py-1.5 text-xs font-bold text-white' : 'glass-pill rounded-full px-3 py-1.5 text-xs text-[#6b5f52]'}>{label}</button>
+                        <button key={value} type="button" aria-pressed={f.status === value} onClick={() => setFeedbackStatus(f.id, value)} className={f.status === value ? 'rounded-full bg-[#7a1f2b] px-3 py-1.5 text-xs font-bold text-white' : 'piac-pill rounded-full px-3 py-1.5 text-xs text-[#6b5f52]'}>{label}</button>
                       ))}
                     </div>
                   </div>
@@ -3010,7 +3010,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
 
               {bugReports.filter((r) => !search || r.title.toLowerCase().includes(search.toLowerCase())).length === 0
                 && feedbackBugs.filter((f) => !search || f.message.toLowerCase().includes(search.toLowerCase())).length === 0 && (
-                <div className="glass rounded-2xl p-12 text-center">
+                <div className="piac-card rounded-2xl p-12 text-center">
                   <Bug className="w-10 h-10 text-[#6b5f52] mx-auto mb-3" />
                   <p className="text-[#6b5f52]">Nincs hibajelentés</p>
                 </div>
@@ -3021,9 +3021,9 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
           {tab === 'feedback' && (
             <div className="space-y-3">
               {feedbackError && <div role="alert" className="flex flex-wrap items-center gap-3 rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-4 text-sm text-[#7a1f2b]"><span className="flex-1">{feedbackError}</span><button type="button" onClick={loadFeedback} className="rounded-full bg-[#7a1f2b] px-4 py-2 font-bold text-white">Újrapróbálom</button></div>}
-              {!feedbackError && nonBugFeedback.length === 0 && <div className="glass rounded-2xl p-12 text-center"><p className="text-[#6b5f52]">Még nincs visszajelzés</p></div>}
+              {!feedbackError && nonBugFeedback.length === 0 && <div className="piac-card rounded-2xl p-12 text-center"><p className="text-[#6b5f52]">Még nincs visszajelzés</p></div>}
               {nonBugFeedback.map((f) => (
-                <div key={f.id} className="glass rounded-2xl p-4 space-y-2">
+                <div key={f.id} className="piac-card rounded-2xl p-4 space-y-2">
                   <div className="flex flex-wrap items-center gap-2 text-xs">
                     <span className="rounded-full bg-[#7a1f2b]/10 px-2 py-1 font-bold text-[#7a1f2b]">{{ bug: 'Hiba', idea: 'Ötlet', question: 'Kérdés' }[(f.category || f.type) as string] || f.category || f.type}</span>
                     <span className="text-[#6b5f52]">{formatRelativeTime(f.created_at)}{(f.page_url || f.page_path) ? ` • ${f.page_url || f.page_path}` : ''}{f.category === 'idea' && f.type === 'idea' ? ` • ${f.votes ?? 0} szavazat` : ''}{f.merged_into_id ? ' • összevonva' : ''}</span>
@@ -3032,7 +3032,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                   {f.category === 'idea' && f.type === 'idea' && <p className="text-xs text-[#6b5f52]">Nyilvános: Tervezve / Megvalósult. Új / Vizsgáljuk / Elutasítva: csak a beküldő és az admin látja.</p>}
                   <div className="flex flex-wrap gap-1.5">
                     {[['new','Új'],['reviewed','Vizsgáljuk'],['planned','Tervezve'],['done','Megvalósult'],['rejected','Elutasítva']].map(([value,label]) => (
-                      <button key={value} type="button" aria-pressed={f.status === value} onClick={() => setFeedbackStatus(f.id, value)} className={f.status === value ? 'rounded-full bg-[#7a1f2b] px-3 py-1.5 text-xs font-bold text-white' : 'glass-pill rounded-full px-3 py-1.5 text-xs text-[#6b5f52]'}>{label}</button>
+                      <button key={value} type="button" aria-pressed={f.status === value} onClick={() => setFeedbackStatus(f.id, value)} className={f.status === value ? 'rounded-full bg-[#7a1f2b] px-3 py-1.5 text-xs font-bold text-white' : 'piac-pill rounded-full px-3 py-1.5 text-xs text-[#6b5f52]'}>{label}</button>
                     ))}
                   </div>
                   {isAdmin && f.category === 'idea' && f.type === 'idea' && (
@@ -3075,11 +3075,11 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                   )}
                 </h2>
                 {businessApps.length === 0 ? (
-                  <div className="glass rounded-2xl p-8 text-center text-[#6b5f52]">Nincsenek vállalkozói ellenőrzési kérelmek.</div>
+                  <div className="piac-card rounded-2xl p-8 text-center text-[#6b5f52]">Nincsenek vállalkozói ellenőrzési kérelmek.</div>
                 ) : (
                   <div className="space-y-2">
                     {businessApps.map((app) => (
-                      <div key={app.id} className="glass rounded-2xl p-4 flex flex-wrap items-start gap-4">
+                      <div key={app.id} className="piac-card rounded-2xl p-4 flex flex-wrap items-start gap-4">
                         <div className="flex-1 min-w-[220px]">
                           <div className="flex items-center gap-2 flex-wrap">
                             <p className="font-medium text-[#211d1a] text-sm">
@@ -3126,7 +3126,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                   <Building2 className="w-5 h-5 text-[#7a1f2b]" /> Vállalkozásprofilok
                   <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#e3d5bd] text-[#6b5f52] font-semibold">{businesses.length} db</span>
                 </h2>
-                <div className="glass rounded-2xl px-4 py-3 flex items-center gap-3">
+                <div className="piac-card rounded-2xl px-4 py-3 flex items-center gap-3">
                   <Search className="w-4 h-4 text-[#6b5f52] flex-shrink-0" />
                   <input
                     type="text"
@@ -3139,7 +3139,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                     {businesses.filter((business) => !search || business.name.toLowerCase().includes(search.toLowerCase()) || business.location?.toLowerCase().includes(search.toLowerCase())).length} db
                   </span>
                 </div>
-                <div className="glass rounded-2xl overflow-hidden">
+                <div className="piac-card rounded-2xl overflow-hidden">
                   <div className="piac-table-scroll">
                     <table className="w-full text-sm">
                       <thead>
@@ -3178,7 +3178,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                                     type="button"
                                     aria-label={`${business.name} profiljának megnyitása`}
                                     onClick={() => navigate(`/helyi-vallalkozasok/${business.slug || business.id}`)}
-                                    className="flex min-h-[44px] min-w-[44px] items-center justify-center glass-pill rounded-lg text-[#6b5f52] hover:text-[#7a1f2b] transition-colors"
+                                    className="flex min-h-[44px] min-w-[44px] items-center justify-center piac-pill rounded-lg text-[#6b5f52] hover:text-[#7a1f2b] transition-colors"
                                   >
                                     <Eye className="w-3.5 h-3.5" />
                                   </button>
@@ -3195,7 +3195,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                                     aria-label={`${business.name} törlése`}
                                     onClick={() => deleteBusiness(business)}
                                     disabled={actionLoading === business.id}
-                                    className="flex min-h-[44px] min-w-[44px] items-center justify-center glass-pill rounded-lg text-[#7a1f2b] hover:text-[#5f1620] transition-colors disabled:opacity-50"
+                                    className="flex min-h-[44px] min-w-[44px] items-center justify-center piac-pill rounded-lg text-[#7a1f2b] hover:text-[#5f1620] transition-colors disabled:opacity-50"
                                   >
                                     <Trash2 className="w-3.5 h-3.5" />
                                   </button>
@@ -3298,24 +3298,24 @@ function BugReportAdminCard({ report, actionLoading, onUpdate, onDelete }: {
   const [expanded, setExpanded] = useState(false);
   const [adminNote, setAdminNote] = useState(report.admin_note || '');
   return (
-    <div className="glass rounded-2xl p-4">
+    <div className="piac-card rounded-2xl p-4">
       <div className="flex flex-wrap items-center gap-2">
         <p className="flex-1 min-w-[160px] text-sm font-semibold text-[#211d1a]">{report.title}</p>
-        <select aria-label="Prioritás" value={report.priority || 'medium'} onChange={(e) => onUpdate(report.id, { priority: e.target.value as BugReport['priority'] })} disabled={actionLoading === report.id} className="text-[10px] glass-input rounded-lg px-2 py-1 text-[#211d1a]">
+        <select aria-label="Prioritás" value={report.priority || 'medium'} onChange={(e) => onUpdate(report.id, { priority: e.target.value as BugReport['priority'] })} disabled={actionLoading === report.id} className="text-[10px] piac-input rounded-lg px-2 py-1 text-[#211d1a]">
           <option value="low">Alacsony</option><option value="medium">Közepes</option><option value="high">Magas</option><option value="critical">Kritikus</option>
         </select>
-        <select aria-label="Állapot" value={report.status} onChange={(e) => onUpdate(report.id, { status: e.target.value as BugReport['status'] })} disabled={actionLoading === report.id} className="text-[10px] glass-input rounded-lg px-2 py-1 text-[#211d1a]">
+        <select aria-label="Állapot" value={report.status} onChange={(e) => onUpdate(report.id, { status: e.target.value as BugReport['status'] })} disabled={actionLoading === report.id} className="text-[10px] piac-input rounded-lg px-2 py-1 text-[#211d1a]">
           <option value="open">Nyitott</option><option value="in_progress">Folyamatban</option><option value="resolved">Megoldva</option><option value="closed">Lezárva</option><option value="duplicate">Duplikált</option>
         </select>
-        <button aria-label="Részletek" onClick={() => setExpanded(!expanded)} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center glass-pill rounded-lg text-[#6b5f52]">{expanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}</button>
-        <button aria-label="Törlés" onClick={() => onDelete(report.id)} disabled={actionLoading === report.id} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center glass-pill rounded-lg text-[#7a1f2b] disabled:opacity-50"><Trash2 className="w-3.5 h-3.5" /></button>
+        <button aria-label="Részletek" onClick={() => setExpanded(!expanded)} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center piac-pill rounded-lg text-[#6b5f52]">{expanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}</button>
+        <button aria-label="Törlés" onClick={() => onDelete(report.id)} disabled={actionLoading === report.id} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center piac-pill rounded-lg text-[#7a1f2b] disabled:opacity-50"><Trash2 className="w-3.5 h-3.5" /></button>
       </div>
       {expanded && (
         <div className="mt-3 space-y-3 border-t border-[#e3d5bd] pt-3">
           <p className="text-xs text-[#6b5f52] whitespace-pre-wrap">{report.description}</p>
           {report.steps_to_reproduce && <p className="text-xs text-[#6b5f52] whitespace-pre-wrap">{report.steps_to_reproduce}</p>}
-          <textarea value={adminNote} onChange={(e) => setAdminNote(e.target.value)} rows={2} placeholder="Admin megjegyzés" className="w-full px-3 py-2 glass-input rounded-xl text-[#211d1a] text-xs resize-none" />
-          <button onClick={() => onUpdate(report.id, { admin_note: adminNote })} className="px-3 py-1.5 glass-pill-active text-[#7a1f2b] rounded-xl text-xs font-medium">Megjegyzés mentése</button>
+          <textarea value={adminNote} onChange={(e) => setAdminNote(e.target.value)} rows={2} placeholder="Admin megjegyzés" className="w-full px-3 py-2 piac-input rounded-xl text-[#211d1a] text-xs resize-none" />
+          <button onClick={() => onUpdate(report.id, { admin_note: adminNote })} className="px-3 py-1.5 piac-pill-active text-[#7a1f2b] rounded-xl text-xs font-medium">Megjegyzés mentése</button>
         </div>
       )}
     </div>
@@ -3342,12 +3342,12 @@ function ReportCard({ report, actionLoading, onResolve, onBan, onDeleteListing, 
     accountTotalReviews: report.reported_user?.total_reviews,
   }) : null;
   return (
-    <div className={`glass rounded-2xl p-4 border ${report.status === 'pending' ? 'border-[#7a1f2b]/10' : 'border-[#e3d5bd] opacity-60'}`}>
+    <div className={`piac-card rounded-2xl p-4 border ${report.status === 'pending' ? 'border-[#7a1f2b]/10' : 'border-[#e3d5bd] opacity-60'}`}>
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div className="flex-1 min-w-[240px]">
           <div className="flex items-center gap-2 mb-2 flex-wrap">
             <span className="text-[10px] font-semibold px-2 py-0.5 rounded-lg border bg-[#7a1f2b]/10 border-[#7a1f2b]/20 text-[#7a1f2b]">{{ pending: 'Függőben', reviewed: 'Átnézve', resolved: 'Megoldva', dismissed: 'Elutasítva' }[report.status] ?? translateStatus(report.status)}</span>
-            <span className="text-[10px] glass-pill px-2 py-0.5 rounded-lg text-[#6b5f52]">{{ spam: 'Spam', scam: 'Csalásgyanú', inappropriate: 'Nem megfelelő tartalom', duplicate: 'Duplikált', offensive: 'Sértő tartalom', other: 'Egyéb' }[report.reason] ?? report.reason}</span>
+            <span className="text-[10px] piac-pill px-2 py-0.5 rounded-lg text-[#6b5f52]">{{ spam: 'Spam', scam: 'Csalásgyanú', inappropriate: 'Nem megfelelő tartalom', duplicate: 'Duplikált', offensive: 'Sértő tartalom', other: 'Egyéb' }[report.reason] ?? report.reason}</span>
             <span className="text-[10px] text-[#6b5f52]">{formatRelativeTime(report.created_at)}</span>
             {risk && <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-[#7a1f2b] text-white">Kockázat: {risk.score}/100</span>}
           </div>
@@ -3375,24 +3375,24 @@ function ReportCard({ report, actionLoading, onResolve, onBan, onDeleteListing, 
           )}
         </div>
         <div className="flex flex-wrap gap-1.5">
-          {listing && <button onClick={() => navigate(`/listing/${listing.id}`)} className="min-h-[36px] px-2.5 glass-pill rounded-lg text-xs text-[#6b5f52]">Hirdetés</button>}
-          {report.reported_user_id && <button onClick={() => navigate(`/profile/${report.reported_user_id}`)} className="min-h-[36px] px-2.5 glass-pill rounded-lg text-xs text-[#6b5f52]">Felhasználó</button>}
+          {listing && <button onClick={() => navigate(`/listing/${listing.id}`)} className="min-h-[36px] px-2.5 piac-pill rounded-lg text-xs text-[#6b5f52]">Hirdetés</button>}
+          {report.reported_user_id && <button onClick={() => navigate(`/profile/${report.reported_user_id}`)} className="min-h-[36px] px-2.5 piac-pill rounded-lg text-xs text-[#6b5f52]">Felhasználó</button>}
           {report.status === 'pending' && (
             <>
               {listing && onModerateListing && listing.moderation_status !== 'active' && (
                 <button disabled={actionLoading === listing.id} onClick={() => onModerateListing(listing.id, 'active')} className="min-h-[36px] px-2.5 rounded-lg bg-[#7a1f2b] text-white text-xs font-bold disabled:opacity-50">Hirdetés jóváhagyása</button>
               )}
               {listing && onModerateListing && listing.moderation_status !== 'rejected' && (
-                <button disabled={actionLoading === listing.id} onClick={() => onModerateListing(listing.id, 'rejected')} className="min-h-[36px] px-2.5 glass-pill rounded-lg text-xs text-[#7a1f2b] disabled:opacity-50">Hirdetés elutasítása</button>
+                <button disabled={actionLoading === listing.id} onClick={() => onModerateListing(listing.id, 'rejected')} className="min-h-[36px] px-2.5 piac-pill rounded-lg text-xs text-[#7a1f2b] disabled:opacity-50">Hirdetés elutasítása</button>
               )}
               {listing && onDeleteListing && (
-                <button disabled={actionLoading === listing.id} onClick={() => onDeleteListing(listing.id)} className="min-h-[36px] px-2.5 glass-pill rounded-lg text-xs text-[#7a1f2b] disabled:opacity-50">Hirdetés törlése</button>
+                <button disabled={actionLoading === listing.id} onClick={() => onDeleteListing(listing.id)} className="min-h-[36px] px-2.5 piac-pill rounded-lg text-xs text-[#7a1f2b] disabled:opacity-50">Hirdetés törlése</button>
               )}
               {onBan && report.reported_user_id && (
-                <button disabled={actionLoading === report.reported_user_id} onClick={() => onBan(report.reported_user_id!, !report.reported_user?.is_banned)} className="min-h-[36px] px-2.5 glass-pill rounded-lg text-xs text-[#7a1f2b] disabled:opacity-50">{report.reported_user?.is_banned ? 'Tiltás feloldása' : 'Felhasználó tiltása'}</button>
+                <button disabled={actionLoading === report.reported_user_id} onClick={() => onBan(report.reported_user_id!, !report.reported_user?.is_banned)} className="min-h-[36px] px-2.5 piac-pill rounded-lg text-xs text-[#7a1f2b] disabled:opacity-50">{report.reported_user?.is_banned ? 'Tiltás feloldása' : 'Felhasználó tiltása'}</button>
               )}
-              <button onClick={() => onResolve(report.id, 'resolved')} disabled={actionLoading === report.id} className="min-h-[36px] px-2.5 glass-pill rounded-lg text-xs text-[#7a1f2b] disabled:opacity-50">Jelentés megoldva</button>
-              <button onClick={() => onResolve(report.id, 'dismissed')} disabled={actionLoading === report.id} className="min-h-[36px] px-2.5 glass-pill rounded-lg text-xs text-[#6b5f52] disabled:opacity-50">Jelentés elutasítása</button>
+              <button onClick={() => onResolve(report.id, 'resolved')} disabled={actionLoading === report.id} className="min-h-[36px] px-2.5 piac-pill rounded-lg text-xs text-[#7a1f2b] disabled:opacity-50">Jelentés megoldva</button>
+              <button onClick={() => onResolve(report.id, 'dismissed')} disabled={actionLoading === report.id} className="min-h-[36px] px-2.5 piac-pill rounded-lg text-xs text-[#6b5f52] disabled:opacity-50">Jelentés elutasítása</button>
             </>
           )}
         </div>

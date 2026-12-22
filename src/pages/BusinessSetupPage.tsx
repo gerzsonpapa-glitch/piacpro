@@ -62,20 +62,20 @@ function ImageUploader({ label, value, onFile, onClear, accept = IMAGE_ACCEPT }:
   }
   return (
     <div>
-      <label className="block text-xs text-zinc-500 mb-1.5">{label}</label>
+      <label className="block text-xs text-[#6b5f52] mb-1.5">{label}</label>
       <div className="relative">
         {preview ? (
           <div className="relative rounded-2xl overflow-hidden">
             <img src={preview} alt="" className="w-full h-32 object-cover" />
             <button type="button" aria-label="Kép törlése" onClick={() => { setPreview(null); onClear(); }}
-              className="absolute top-2 right-2 w-8 h-8 bg-black/60 rounded-lg flex items-center justify-center text-zinc-300 hover:text-red-400 transition-colors">
+              className="absolute top-2 right-2 w-8 h-8 bg-black/60 rounded-lg flex items-center justify-center text-[#211d1a] hover:text-red-400 transition-colors">
               <X className="w-3.5 h-3.5" />
             </button>
           </div>
         ) : (
-          <label className="flex flex-col items-center justify-center h-24 glass-bubble rounded-2xl border border-dashed border-zinc-700 cursor-pointer hover:border-[#7a1f2b]/40 transition-colors">
-            <Camera className="w-6 h-6 text-zinc-600 mb-1" />
-            <span className="text-xs text-zinc-600">Kattints a feltöltéshez</span>
+          <label className="flex flex-col items-center justify-center h-24 piac-bubble rounded-2xl border border-dashed border-[#d8c8ab] cursor-pointer hover:border-[#7a1f2b]/40 transition-colors">
+            <Camera className="w-6 h-6 text-[#5c5145] mb-1" />
+            <span className="text-xs text-[#5c5145]">Kattints a feltöltéshez</span>
             <input type="file" accept={accept} onChange={handleChange} className="hidden" />
           </label>
         )}
@@ -98,24 +98,24 @@ function TagInput({ tags, onChange, placeholder }: { tags: string[]; onChange: (
     <div className="space-y-2">
       <div className="flex gap-2">
         <div className="relative flex-1">
-          <Tag className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
+          <Tag className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6b5f52]" />
           <input type="text" value={input} onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }}
             placeholder={placeholder} maxLength={40}
-            className="w-full pl-9 pr-4 py-2.5 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
+            className="w-full pl-9 pr-4 py-2.5 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none text-sm" />
         </div>
         <button type="button" aria-label="Kategória hozzáadása" onClick={add}
-          className="px-3 py-2.5 glass-pill text-zinc-400 hover:text-zinc-200 rounded-xl text-sm transition-colors">
+          className="px-3 py-2.5 piac-pill text-[#6b5f52] hover:text-[#211d1a] rounded-xl text-sm transition-colors">
           <PlusCircle className="w-4 h-4" />
         </button>
       </div>
       {tags.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {tags.map((tag) => (
-            <span key={tag} className="flex items-center gap-1 text-xs px-2.5 py-1 rounded-xl glass-pill text-zinc-400">
+            <span key={tag} className="flex items-center gap-1 text-xs px-2.5 py-1 rounded-xl piac-pill text-[#6b5f52]">
               {tag}
               <button type="button" aria-label={`${tag} törlése`} onClick={() => onChange(tags.filter((t) => t !== tag))}
-                className="p-1 text-zinc-600 hover:text-red-400 transition-colors ml-0.5">
+                className="p-1 text-[#5c5145] hover:text-red-400 transition-colors ml-0.5">
                 <X className="w-3 h-3" />
               </button>
             </span>
@@ -404,7 +404,7 @@ export default function BusinessSetupPage() {
   if (loading) {
     return (
       <div role="status" aria-label="Vállalkozás betöltése" className="max-w-2xl mx-auto space-y-4">
-        {[1, 2, 3].map((i) => <div key={i} className="glass rounded-3xl h-28 animate-pulse" />)}
+        {[1, 2, 3].map((i) => <div key={i} className="piac-card rounded-3xl h-28 animate-pulse" />)}
       </div>
     );
   }
@@ -412,14 +412,14 @@ export default function BusinessSetupPage() {
   return (
     <div className="max-w-2xl mx-auto space-y-6">
       {loadError && (
-        <div role="alert" className="glass rounded-2xl p-4 text-sm mb-4">
+        <div role="alert" className="piac-card rounded-2xl p-4 text-sm mb-4">
           <p className="font-medium">A vállalkozásod adatainak betöltése nem sikerült.</p>
-          <p className="text-zinc-500 mt-1">Ez betöltési hiba is lehet — mentés előtt frissítsd az oldalt, nehogy felülírd a meglévő adatokat.</p>
+          <p className="text-[#6b5f52] mt-1">Ez betöltési hiba is lehet — mentés előtt frissítsd az oldalt, nehogy felülírd a meglévő adatokat.</p>
           <button type="button" onClick={() => load()} className="mt-2 rounded-full bg-[#7a1f2b] px-4 py-2 text-sm font-bold text-white">Újrapróbálom</button>
         </div>
       )}
       <button onClick={() => navigate('/helyi-vallalkozasok')}
-        className="flex items-center gap-2 glass-pill px-4 py-2 rounded-xl text-zinc-400 hover:text-zinc-200 transition-colors text-sm">
+        className="flex items-center gap-2 piac-pill px-4 py-2 rounded-xl text-[#6b5f52] hover:text-[#211d1a] transition-colors text-sm">
         <ArrowLeft className="w-4 h-4" />Vissza
       </button>
 
@@ -428,7 +428,7 @@ export default function BusinessSetupPage() {
           <Store className="w-6 h-6 text-[#7a1f2b]" />
           {myBusiness ? 'Vállalkozásom' : 'Vállalkozás regisztrálása'}
         </h1>
-        <p className="text-zinc-500 text-sm mt-1">
+        <p className="text-[#6b5f52] text-sm mt-1">
           {myBusiness ? 'Kezeld vállalkozásod profilját és termékeit.' : 'Hozz létre egy digitális profilt a helyi közösség számára.'}
         </p>
       </div>
@@ -438,13 +438,13 @@ export default function BusinessSetupPage() {
         <div className="flex gap-2">
           {(['info', 'apply'] as const).map((tab) => (
             <button key={tab} onClick={() => setActiveTab(tab)}
-              className={`px-4 py-2 rounded-xl text-sm font-medium transition-all ${activeTab === tab ? 'glass-pill-active text-[#d4af37]' : 'glass-pill text-zinc-400 hover:text-zinc-200'}`}>
+              className={`px-4 py-2 rounded-xl text-sm font-medium transition-all ${activeTab === tab ? 'piac-pill-active text-white' : 'piac-pill text-[#6b5f52] hover:text-[#211d1a]'}`}>
               {tab === 'info' ? 'Profiladatok' : 'Státusz / Ellenőrzés'}
             </button>
           ))}
           <button
             onClick={() => navigate(`/helyi-vallalkozasok/${myBusiness.slug || myBusiness.id}`)}
-            className="ml-auto px-4 py-2 rounded-xl text-sm font-medium glass-pill text-zinc-400 hover:text-zinc-200 transition-all flex items-center gap-1.5"
+            className="ml-auto px-4 py-2 rounded-xl text-sm font-medium piac-pill text-[#6b5f52] hover:text-[#211d1a] transition-all flex items-center gap-1.5"
           >
             Profil megtekintése →
           </button>
@@ -455,7 +455,7 @@ export default function BusinessSetupPage() {
       {myBusiness && activeTab === 'apply' && (
         <div className="space-y-4">
           {application && application.status !== 'rejected' ? (
-            <div className="glass rounded-3xl p-6 space-y-3">
+            <div className="piac-card rounded-3xl p-6 space-y-3">
               <div className={`w-12 h-12 rounded-2xl flex items-center justify-center mx-auto ${
                 application.status === 'approved' ? 'bg-[#7a1f2b]/15' :
                 (application.status as string) === 'rejected' ? 'bg-red-500/15' : 'bg-amber-500/15'
@@ -465,11 +465,11 @@ export default function BusinessSetupPage() {
                  <Clock className="w-6 h-6 text-amber-400" />}
               </div>
               <div className="text-center">
-                <p className="font-semibold text-zinc-100">
+                <p className="font-semibold text-[#211d1a]">
                   {application.status === 'approved' ? 'Ellenőrzött vállalkozás' :
                    (application.status as string) === 'rejected' ? 'Kérelem elutasítva' : 'Kérelem elbírálás alatt'}
                 </p>
-                <p className="text-zinc-500 text-sm mt-1">
+                <p className="text-[#6b5f52] text-sm mt-1">
                   {application.status === 'approved' ? 'Vállalkozásod "Ellenőrzött" jelzést kapott.' :
                    (application.status as string) === 'rejected' ? 'A kérelem nem felelt meg a feltételeknek.' :
                    'A kérelem állapota ezen az oldalon követhető.'}
@@ -479,7 +479,7 @@ export default function BusinessSetupPage() {
           ) : (
             <div className="space-y-3">
               {application?.status === 'rejected' && (
-                <p role="status" className="glass rounded-2xl p-4 text-sm text-[#b42318]">A korábbi ellenőrzési kérelmed elutasítva. Új bemutatkozással újra kérheted.</p>
+                <p role="status" className="piac-card rounded-2xl p-4 text-sm text-[#b42318]">A korábbi ellenőrzési kérelmed elutasítva. Új bemutatkozással újra kérheted.</p>
               )}
               <VerificationRequest onSubmit={handleApply} businessType={myBusiness.business_type} />
             </div>
@@ -489,10 +489,10 @@ export default function BusinessSetupPage() {
 
       {!myBusiness && !isApproved && (
         <div className="space-y-4">
-          <div className="glass rounded-3xl p-6 space-y-3">
-            <h2 className="font-semibold text-zinc-100 flex items-center gap-2"><Briefcase className="w-5 h-5 text-[#7a1f2b]" />Vállalkozói jogosultság kérése</h2>
-            <p className="text-zinc-500 text-sm leading-relaxed">Vállalkozásként/szakemberként csak jóváhagyott jogosultsággal jelenhetsz meg. A jóváhagyás után készítheted el a prémium profilod: szolgáltatások árakkal, referencia galéria, nyitvatartás, weboldal és értékelések.</p>
-            <p className="text-zinc-500 text-sm leading-relaxed">Termelő vagy? Az külön jog és külön profil termékekkel, kosárral és rendeléssel — azt a Termelők oldalon kérheted. Aki mindkettő, mindkét jogot külön megkaphatja.</p>
+          <div className="piac-card rounded-3xl p-6 space-y-3">
+            <h2 className="font-semibold text-[#211d1a] flex items-center gap-2"><Briefcase className="w-5 h-5 text-[#7a1f2b]" />Vállalkozói jogosultság kérése</h2>
+            <p className="text-[#6b5f52] text-sm leading-relaxed">Vállalkozásként/szakemberként csak jóváhagyott jogosultsággal jelenhetsz meg. A jóváhagyás után készítheted el a részletes vállalkozói profilod: szolgáltatások árakkal, referencia galéria, nyitvatartás, weboldal és értékelések.</p>
+            <p className="text-[#6b5f52] text-sm leading-relaxed">Termelő vagy? Az külön jog és külön profil termékekkel, kosárral és rendeléssel — azt a Termelők oldalon kérheted. Aki mindkettő, mindkét jogot külön megkaphatja.</p>
             {application?.status === 'pending' && <p role="status" className="rounded-2xl bg-amber-500/10 border border-amber-500/20 p-4 text-sm">Kérelmed elbírálás alatt van. Amint jóváhagyjuk, itt tudod létrehozni a profilod.</p>}
             {application?.status === 'rejected' && <p role="status" className="rounded-2xl bg-red-500/10 border border-red-500/20 p-4 text-sm text-[#b42318]">Korábbi kérelmed elutasítva. Új bemutatkozással újra kérheted.</p>}
           </div>
@@ -505,19 +505,19 @@ export default function BusinessSetupPage() {
         <form onSubmit={handleSave} className="space-y-5">
           {/* Business type */}
           {!myBusiness && (
-            <div className="glass rounded-3xl p-5 space-y-3">
-              <h2 className="font-semibold text-zinc-200 text-sm">Vállalkozás típusa *</h2>
+            <div className="piac-card rounded-3xl p-5 space-y-3">
+              <h2 className="font-semibold text-[#211d1a] text-sm">Vállalkozás típusa *</h2>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 {ALL_TYPES.map((t) => {
                   const Icon = TYPE_ICONS[t];
                   const selected = form.businessType === t;
                   return (
                     <button type="button" key={t} onClick={() => setForm({ ...form, businessType: t })}
-                      className={`flex flex-col items-start gap-2 p-3 rounded-2xl border text-left transition-all ${selected ? 'border-[#7a1f2b]/40 bg-[#7a1f2b]/5 text-[#d4af37]' : 'border-transparent glass-bubble text-zinc-400 hover:text-zinc-200'}`}>
-                      <Icon className={`w-5 h-5 ${selected ? 'text-[#7a1f2b]' : 'text-zinc-500'}`} />
+                      className={`flex flex-col items-start gap-2 p-3 rounded-2xl border text-left transition-all ${selected ? 'border-[#7a1f2b]/40 bg-[#7a1f2b]/5 text-white' : 'border-transparent piac-bubble text-[#6b5f52] hover:text-[#211d1a]'}`}>
+                      <Icon className={`w-5 h-5 ${selected ? 'text-[#7a1f2b]' : 'text-[#6b5f52]'}`} />
                       <div>
                         <p className="text-xs font-semibold">{BUSINESS_TYPE_LABELS[t]}</p>
-                        <p className="text-[10px] text-zinc-600 leading-snug mt-0.5">{TYPE_DESCRIPTIONS[t]}</p>
+                        <p className="text-[10px] text-[#5c5145] leading-snug mt-0.5">{TYPE_DESCRIPTIONS[t]}</p>
                       </div>
                     </button>
                   );
@@ -527,28 +527,28 @@ export default function BusinessSetupPage() {
           )}
 
           {/* Basic info */}
-          <div className="glass rounded-3xl p-5 space-y-4">
-            <h2 className="font-semibold text-zinc-200 text-sm">Alapadatok</h2>
+          <div className="piac-card rounded-3xl p-5 space-y-4">
+            <h2 className="font-semibold text-[#211d1a] text-sm">Alapadatok</h2>
             <div>
-              <label className="block text-xs text-zinc-500 mb-1.5">Vállalkozás neve *</label>
+              <label className="block text-xs text-[#6b5f52] mb-1.5">Vállalkozás neve *</label>
               <input type="text" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} maxLength={100}
                 placeholder="pl. Kovács Kertészet"
-                className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
+                className="w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none text-sm" />
             </div>
             <div>
-              <label className="block text-xs text-zinc-500 mb-1.5">Rövid bemutatkozó mondat</label>
+              <label className="block text-xs text-[#6b5f52] mb-1.5">Rövid bemutatkozó mondat</label>
               <input type="text" value={form.tagline} onChange={(e) => setForm({ ...form, tagline: e.target.value })} maxLength={120}
                 placeholder="pl. Friss zöldségek egyenesen a kertből"
-                className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
+                className="w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none text-sm" />
             </div>
             <div>
-              <label className="block text-xs text-zinc-500 mb-1.5">Bemutatkozó szöveg</label>
+              <label className="block text-xs text-[#6b5f52] mb-1.5">Bemutatkozó szöveg</label>
               <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={4} maxLength={1000}
                 placeholder="Mesélj rólad és vállalkozásodról…"
-                className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm resize-none" />
+                className="w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none text-sm resize-none" />
             </div>
             <div>
-              <label className="block text-xs text-zinc-500 mb-1.5">Kategóriák / szakterületek</label>
+              <label className="block text-xs text-[#6b5f52] mb-1.5">Kategóriák / szakterületek</label>
               <TagInput
                 tags={form.categories}
                 onChange={(cats) => setForm({ ...form, categories: cats })}
@@ -558,8 +558,8 @@ export default function BusinessSetupPage() {
           </div>
 
           {/* Images */}
-          <div className="glass rounded-3xl p-5 space-y-4">
-            <h2 className="font-semibold text-zinc-200 text-sm">Képek</h2>
+          <div className="piac-card rounded-3xl p-5 space-y-4">
+            <h2 className="font-semibold text-[#211d1a] text-sm">Képek</h2>
             <div className="grid grid-cols-2 gap-4">
               <ImageUploader
                 label="Logó / Profilkép"
@@ -577,129 +577,129 @@ export default function BusinessSetupPage() {
           </div>
 
           {/* Location */}
-          <div className="glass rounded-3xl p-5 space-y-4">
-            <h2 className="font-semibold text-zinc-200 text-sm">Helyszín</h2>
+          <div className="piac-card rounded-3xl p-5 space-y-4">
+            <h2 className="font-semibold text-[#211d1a] text-sm">Helyszín</h2>
             <select value={form.county} onChange={(e) => setForm({ ...form, county: e.target.value })}
-              className="w-full px-3 py-3 glass-input rounded-xl text-zinc-100 focus:outline-none text-sm appearance-none">
+              className="w-full px-3 py-3 piac-input rounded-xl text-[#211d1a] focus:outline-none text-sm appearance-none">
               <option value="">Válassz megyét (opcionális)</option>
               {HUNGARIAN_COUNTIES.map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
             <div className="relative">
-              <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
+              <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6b5f52]" />
               <input type="text" value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })} maxLength={100}
                 placeholder="Város, utca (opcionális)"
-                className="w-full pl-10 pr-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
+                className="w-full pl-10 pr-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none text-sm" />
             </div>
             <div>
-              <label className="block text-xs text-zinc-500 mb-1.5">Kiszállási terület</label>
+              <label className="block text-xs text-[#6b5f52] mb-1.5">Kiszállási terület</label>
               <input type="text" value={form.serviceArea} onChange={(e) => setForm({ ...form, serviceArea: e.target.value })} maxLength={300}
                 placeholder="pl. Esztergom, Dorog, Kesztölc és 20 km körzet"
-                className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
+                className="w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none text-sm" />
             </div>
           </div>
 
           {/* Contact */}
-          <div className="glass rounded-3xl p-5 space-y-4">
-            <h2 className="font-semibold text-zinc-200 text-sm">Elérhetőségek</h2>
+          <div className="piac-card rounded-3xl p-5 space-y-4">
+            <h2 className="font-semibold text-[#211d1a] text-sm">Elérhetőségek</h2>
             <div className="relative">
-              <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
+              <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6b5f52]" />
               <input type="tel" value={form.contactPhone} onChange={(e) => setForm({ ...form, contactPhone: e.target.value })} maxLength={30}
                 placeholder="+36 30 123 4567"
-                className="w-full pl-10 pr-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
+                className="w-full pl-10 pr-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none text-sm" />
             </div>
             <div className="relative">
-              <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
+              <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6b5f52]" />
               <input type="email" value={form.contactEmail} onChange={(e) => setForm({ ...form, contactEmail: e.target.value })} maxLength={100}
                 placeholder="email@pelda.hu"
-                className="w-full pl-10 pr-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
+                className="w-full pl-10 pr-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none text-sm" />
             </div>
             <div className="relative">
-              <Globe className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
+              <Globe className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6b5f52]" />
               <input type="text" inputMode="url" autoComplete="url" value={form.website} onChange={(e) => setForm({ ...form, website: e.target.value })} maxLength={200}
                 placeholder="https://weboldalam.hu (opcionális)"
-                className="w-full pl-10 pr-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
+                className="w-full pl-10 pr-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none text-sm" />
             </div>
           </div>
 
           {/* Services with prices */}
-          <div className="glass rounded-3xl p-5 space-y-4">
-            <div className="flex items-center justify-between"><h2 className="font-semibold text-zinc-200 text-sm">Szolgáltatások és árak</h2>
-            <button type="button" onClick={() => setForm({ ...form, services: [...form.services, { name:'', description:'', price:null, price_note:'' }] })} className="glass-pill px-3 py-1.5 rounded-xl text-xs text-zinc-300">+ Szolgáltatás</button></div>
-            {form.services.length === 0 && <p className="text-xs text-zinc-600">Add meg, mit vállalsz és mennyiért — ez fogja meg a vevőt.</p>}
+          <div className="piac-card rounded-3xl p-5 space-y-4">
+            <div className="flex items-center justify-between"><h2 className="font-semibold text-[#211d1a] text-sm">Szolgáltatások és árak</h2>
+            <button type="button" onClick={() => setForm({ ...form, services: [...form.services, { name:'', description:'', price:null, price_note:'' }] })} className="piac-pill px-3 py-1.5 rounded-xl text-xs text-[#211d1a]">+ Szolgáltatás</button></div>
+            {form.services.length === 0 && <p className="text-xs text-[#5c5145]">Add meg, mit vállalsz és mennyiért — ez fogja meg a vevőt.</p>}
             {form.services.map((s, i) => (
-              <div key={i} className="space-y-2 rounded-2xl glass-bubble p-3">
+              <div key={i} className="space-y-2 rounded-2xl piac-bubble p-3">
                 <div className="flex gap-2">
-                  <input value={s.name} maxLength={80} placeholder="Szolgáltatás neve" aria-label="Szolgáltatás neve" onChange={(e)=>{const v=[...form.services];v[i]={...s,name:e.target.value};setForm({...form,services:v});}} className="flex-1 px-3 py-2.5 glass-input rounded-xl text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none" />
-                  <button type="button" aria-label="Szolgáltatás törlése" onClick={()=>setForm({...form,services:form.services.filter((_,j)=>j!==i)})} className="px-2 text-zinc-500 hover:text-red-400"><Trash2 className="w-4 h-4" /></button>
+                  <input value={s.name} maxLength={80} placeholder="Szolgáltatás neve" aria-label="Szolgáltatás neve" onChange={(e)=>{const v=[...form.services];v[i]={...s,name:e.target.value};setForm({...form,services:v});}} className="flex-1 px-3 py-2.5 piac-input rounded-xl text-sm text-[#211d1a] placeholder-[#8a7a68] focus:outline-none" />
+                  <button type="button" aria-label="Szolgáltatás törlése" onClick={()=>setForm({...form,services:form.services.filter((_,j)=>j!==i)})} className="px-2 text-[#6b5f52] hover:text-red-400"><Trash2 className="w-4 h-4" /></button>
                 </div>
-                <input value={s.description} maxLength={200} placeholder="Rövid leírás" aria-label="Szolgáltatás leírása" onChange={(e)=>{const v=[...form.services];v[i]={...s,description:e.target.value};setForm({...form,services:v});}} className="w-full px-3 py-2.5 glass-input rounded-xl text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none" />
+                <input value={s.description} maxLength={200} placeholder="Rövid leírás" aria-label="Szolgáltatás leírása" onChange={(e)=>{const v=[...form.services];v[i]={...s,description:e.target.value};setForm({...form,services:v});}} className="w-full px-3 py-2.5 piac-input rounded-xl text-sm text-[#211d1a] placeholder-[#8a7a68] focus:outline-none" />
                 <div className="grid grid-cols-2 gap-2">
-                  <input type="number" min="0" value={s.price ?? ''} placeholder="Ár (Ft)" aria-label="Ár forintban" onChange={(e)=>{const v=[...form.services];v[i]={...s,price:e.target.value?Number(e.target.value):null};setForm({...form,services:v});}} className="px-3 py-2.5 glass-input rounded-xl text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none" />
-                  <input value={s.price_note} maxLength={60} placeholder="pl. /alkalom, -tól" aria-label="Ár megjegyzés" onChange={(e)=>{const v=[...form.services];v[i]={...s,price_note:e.target.value};setForm({...form,services:v});}} className="px-3 py-2.5 glass-input rounded-xl text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none" />
+                  <input type="number" min="0" value={s.price ?? ''} placeholder="Ár (Ft)" aria-label="Ár forintban" onChange={(e)=>{const v=[...form.services];v[i]={...s,price:e.target.value?Number(e.target.value):null};setForm({...form,services:v});}} className="px-3 py-2.5 piac-input rounded-xl text-sm text-[#211d1a] placeholder-[#8a7a68] focus:outline-none" />
+                  <input value={s.price_note} maxLength={60} placeholder="pl. /alkalom, -tól" aria-label="Ár megjegyzés" onChange={(e)=>{const v=[...form.services];v[i]={...s,price_note:e.target.value};setForm({...form,services:v});}} className="px-3 py-2.5 piac-input rounded-xl text-sm text-[#211d1a] placeholder-[#8a7a68] focus:outline-none" />
                 </div>
               </div>
             ))}
           </div>
 
           {/* References */}
-          <div className="glass rounded-3xl p-5 space-y-4">
-            <div className="flex items-center justify-between"><h2 className="font-semibold text-zinc-200 text-sm">Referenciák — korábbi munkáid</h2>
-            <button type="button" onClick={() => setForm({ ...form, references: [...form.references, { title:'', description:'', image_url:'', year:'' }] })} className="glass-pill px-3 py-1.5 rounded-xl text-xs text-zinc-300">+ Referencia</button></div>
-            {form.references.length === 0 && <p className="text-xs text-zinc-600">Képpel és leírással mutasd meg, mit csináltál már — ez épít bizalmat.</p>}
+          <div className="piac-card rounded-3xl p-5 space-y-4">
+            <div className="flex items-center justify-between"><h2 className="font-semibold text-[#211d1a] text-sm">Referenciák — korábbi munkáid</h2>
+            <button type="button" onClick={() => setForm({ ...form, references: [...form.references, { title:'', description:'', image_url:'', year:'' }] })} className="piac-pill px-3 py-1.5 rounded-xl text-xs text-[#211d1a]">+ Referencia</button></div>
+            {form.references.length === 0 && <p className="text-xs text-[#5c5145]">Képpel és leírással mutasd meg, mit csináltál már — ez épít bizalmat.</p>}
             {form.references.map((r, i) => (
-              <div key={i} className="space-y-2 rounded-2xl glass-bubble p-3">
+              <div key={i} className="space-y-2 rounded-2xl piac-bubble p-3">
                 <div className="flex gap-2">
-                  <input value={r.title} maxLength={100} placeholder="Munka címe" aria-label="Referencia címe" onChange={(e)=>{const v=[...form.references];v[i]={...r,title:e.target.value};setForm({...form,references:v});}} className="flex-1 px-3 py-2.5 glass-input rounded-xl text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none" />
-                  <input value={r.year} maxLength={10} placeholder="Év" aria-label="Referencia éve" onChange={(e)=>{const v=[...form.references];v[i]={...r,year:e.target.value};setForm({...form,references:v});}} className="w-20 px-3 py-2.5 glass-input rounded-xl text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none" />
-                  <button type="button" aria-label="Referencia törlése" onClick={()=>setForm({...form,references:form.references.filter((_,j)=>j!==i)})} className="px-2 text-zinc-500 hover:text-red-400"><Trash2 className="w-4 h-4" /></button>
+                  <input value={r.title} maxLength={100} placeholder="Munka címe" aria-label="Referencia címe" onChange={(e)=>{const v=[...form.references];v[i]={...r,title:e.target.value};setForm({...form,references:v});}} className="flex-1 px-3 py-2.5 piac-input rounded-xl text-sm text-[#211d1a] placeholder-[#8a7a68] focus:outline-none" />
+                  <input value={r.year} maxLength={10} placeholder="Év" aria-label="Referencia éve" onChange={(e)=>{const v=[...form.references];v[i]={...r,year:e.target.value};setForm({...form,references:v});}} className="w-20 px-3 py-2.5 piac-input rounded-xl text-sm text-[#211d1a] placeholder-[#8a7a68] focus:outline-none" />
+                  <button type="button" aria-label="Referencia törlése" onClick={()=>setForm({...form,references:form.references.filter((_,j)=>j!==i)})} className="px-2 text-[#6b5f52] hover:text-red-400"><Trash2 className="w-4 h-4" /></button>
                 </div>
-                <textarea value={r.description} rows={2} maxLength={400} placeholder="Mit csináltál, hol, kinek?" aria-label="Referencia leírása" onChange={(e)=>{const v=[...form.references];v[i]={...r,description:e.target.value};setForm({...form,references:v});}} className="w-full px-3 py-2.5 glass-input rounded-xl text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none resize-none" />
+                <textarea value={r.description} rows={2} maxLength={400} placeholder="Mit csináltál, hol, kinek?" aria-label="Referencia leírása" onChange={(e)=>{const v=[...form.references];v[i]={...r,description:e.target.value};setForm({...form,references:v});}} className="w-full px-3 py-2.5 piac-input rounded-xl text-sm text-[#211d1a] placeholder-[#8a7a68] focus:outline-none resize-none" />
                 {r.image_url && <img src={r.image_url} alt="" className="h-28 w-full rounded-xl object-cover" />}
-                <label className="flex items-center gap-2 text-xs text-zinc-400 cursor-pointer"><Camera className="w-4 h-4" />{refFiles[i] ? refFiles[i].name : 'Referencia kép feltöltése'}<input type="file" accept={IMAGE_ACCEPT} className="hidden" onChange={(e)=>{const f=e.target.files?.[0]; if(f) setRefFiles({...refFiles,[i]:f});}} /></label>
+                <label className="flex items-center gap-2 text-xs text-[#6b5f52] cursor-pointer"><Camera className="w-4 h-4" />{refFiles[i] ? refFiles[i].name : 'Referencia kép feltöltése'}<input type="file" accept={IMAGE_ACCEPT} className="hidden" onChange={(e)=>{const f=e.target.files?.[0]; if(f) setRefFiles({...refFiles,[i]:f});}} /></label>
               </div>
             ))}
           </div>
 
           {/* Opening hours */}
-          <div className="glass rounded-3xl p-5 space-y-3">
-            <h2 className="font-semibold text-zinc-200 text-sm flex items-center gap-2"><Clock className="w-4 h-4 text-[#7a1f2b]" />Nyitvatartás</h2>
+          <div className="piac-card rounded-3xl p-5 space-y-3">
+            <h2 className="font-semibold text-[#211d1a] text-sm flex items-center gap-2"><Clock className="w-4 h-4 text-[#7a1f2b]" />Nyitvatartás</h2>
             {DAYS.map((day) => (
               <div key={day} className="flex items-center gap-3">
-                <span className="w-24 text-sm text-zinc-400">{day}</span>
-                <input value={form.openingHours[day] || ''} maxLength={40} placeholder="pl. 8:00–17:00 vagy Zárva" aria-label={`${day} nyitvatartás`} onChange={(e)=>setForm({...form,openingHours:{...form.openingHours,[day]:e.target.value}})} className="flex-1 px-3 py-2.5 glass-input rounded-xl text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none" />
+                <span className="w-24 text-sm text-[#6b5f52]">{day}</span>
+                <input value={form.openingHours[day] || ''} maxLength={40} placeholder="pl. 8:00–17:00 vagy Zárva" aria-label={`${day} nyitvatartás`} onChange={(e)=>setForm({...form,openingHours:{...form.openingHours,[day]:e.target.value}})} className="flex-1 px-3 py-2.5 piac-input rounded-xl text-sm text-[#211d1a] placeholder-[#8a7a68] focus:outline-none" />
               </div>
             ))}
           </div>
 
           {/* Availability toggle */}
-          <div className="glass rounded-3xl p-5">
+          <div className="piac-card rounded-3xl p-5">
             <label className="flex min-h-[44px] items-center gap-3 cursor-pointer select-none">
-              <div role="switch" aria-checked={form.isAvailableToday} aria-label="Ma elérhető" tabIndex={0} onClick={() => setForm({ ...form, isAvailableToday: !form.isAvailableToday })} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setForm({ ...form, isAvailableToday: !form.isAvailableToday }); } }}
-                className={`w-11 h-6 rounded-full transition-all relative flex-shrink-0 ${form.isAvailableToday ? 'bg-[#7a1f2b]' : 'bg-zinc-700'}`}>
+              <div role="switch" aria-checked={form.isAvailableToday} aria-label="Elérhetőnek jelölve" tabIndex={0} onClick={() => setForm({ ...form, isAvailableToday: !form.isAvailableToday })} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setForm({ ...form, isAvailableToday: !form.isAvailableToday }); } }}
+                className={`w-11 h-6 rounded-full transition-all relative flex-shrink-0 ${form.isAvailableToday ? 'bg-[#7a1f2b]' : 'bg-[#d8c8ab]'}`}>
                 <span className={`absolute top-1 w-4 h-4 bg-white rounded-full shadow transition-all ${form.isAvailableToday ? 'left-6' : 'left-1'}`} />
               </div>
               <div>
-                <p className="text-sm text-zinc-300 flex items-center gap-1.5 font-medium">
-                  <Zap className="w-4 h-4 text-[#7a1f2b]" />Ma elérhető
+                <p className="text-sm text-[#211d1a] flex items-center gap-1.5 font-medium">
+                  <Zap className="w-4 h-4 text-[#7a1f2b]" />Elérhetőnek jelölve
                 </p>
-                <p className="text-xs text-zinc-600 mt-0.5">Jelzi, hogy ma nyitva vagy / elérhető vagy személyesen is</p>
+                <p className="text-xs text-[#5c5145] mt-0.5">Addig látszik, amíg ki nem kapcsolod — nem jár le magától. Kapcsold ki, ha már nem vagy elérhető.</p>
               </div>
             </label>
             <div className="mt-4">
-              <label className="block text-xs text-zinc-500 mb-1.5">Elérhetőség megjegyzés</label>
+              <label className="block text-xs text-[#6b5f52] mb-1.5">Elérhetőség megjegyzés</label>
               <input type="text" value={form.availabilityNote} onChange={(e) => setForm({ ...form, availabilityNote: e.target.value })} maxLength={300}
                 placeholder="pl. Ma 17 óráig elérhető, sürgős munkát is vállalok"
-                className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm" />
+                className="w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none text-sm" />
             </div>
           </div>
 
           <div className="flex gap-3">
             <button type="submit" disabled={saving || loadError || form.name.trim().length < 2}
-              className="flex-1 py-4 glass-pill-active text-[#d4af37] font-semibold rounded-2xl transition-all hover:scale-[1.01] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2">
+              className="flex-1 py-4 piac-pill-active text-white font-semibold rounded-2xl transition-all hover:scale-[1.01] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2">
               <Save className="w-5 h-5" />{saving ? 'Mentés…' : myBusiness ? 'Változások mentése' : 'Vállalkozás létrehozása'}
             </button>
             <button type="button" onClick={() => navigate('/helyi-vallalkozasok')}
-              className="px-6 py-4 glass-pill text-zinc-400 font-medium rounded-2xl hover:text-zinc-200 transition-colors">
+              className="px-6 py-4 piac-pill text-[#6b5f52] font-medium rounded-2xl hover:text-[#211d1a] transition-colors">
               Mégse
             </button>
           </div>
@@ -734,22 +734,22 @@ function VerificationRequest({ onSubmit, businessType }: { onSubmit: (msg: strin
   }
 
   return (
-    <div className="glass rounded-3xl p-6 space-y-4">
-      <h2 className="font-semibold text-zinc-100 flex items-center gap-2">
+    <div className="piac-card rounded-3xl p-6 space-y-4">
+      <h2 className="font-semibold text-[#211d1a] flex items-center gap-2">
         <CheckCircle className="w-5 h-5 text-[#7a1f2b]" />Vállalkozói jogosultság kérése
       </h2>
-      <p className="text-zinc-500 text-sm leading-relaxed">
+      <p className="text-[#6b5f52] text-sm leading-relaxed">
         A kérelmet a PiacPro tulajdonosa/adminja bírálja el. Jóváhagyás után hozhatod létre a vállalkozói profilod szolgáltatásokkal, referenciákkal és nyitvatartással.
       </p>
       <form onSubmit={handle} className="space-y-3">
         <div>
-          <label className="block text-xs text-zinc-500 mb-1.5">Mutatkozz be röviden *</label>
+          <label className="block text-xs text-[#6b5f52] mb-1.5">Mutatkozz be röviden *</label>
           <textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={4} maxLength={500}
             placeholder="Mi a vállalkozásod/szakmád, hol dolgozol, mit vállalsz?…"
-            className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none text-sm resize-none" />
+            className="w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none text-sm resize-none" />
         </div>
         <button type="submit" disabled={message.trim().length < 10 || sending}
-          className="w-full py-3 glass-pill-active text-[#d4af37] rounded-xl font-medium text-sm disabled:opacity-40 disabled:cursor-not-allowed">
+          className="w-full py-3 piac-pill-active text-white rounded-xl font-medium text-sm disabled:opacity-40 disabled:cursor-not-allowed">
           {sending ? 'Küldés…' : 'Kérelem beküldése'}
         </button>
       </form>

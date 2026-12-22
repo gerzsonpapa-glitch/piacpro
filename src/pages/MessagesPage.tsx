@@ -183,8 +183,8 @@ function ConfirmOrderModal({
 
   return (
     <ModalPortal><div className="piac-modal-overlay fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-sm" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label="Rendelés elfogadása" className="relative w-full sm:max-w-md glass rounded-t-3xl sm:rounded-3xl p-6 space-y-4 max-h-[92dvh] overflow-y-auto" style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom, 0px))' }} onClick={(e) => e.stopPropagation()}>
-        <button type="button" aria-label="Bezárás" onClick={onClose} className="absolute top-3 right-3 min-h-[44px] min-w-[44px] glass-bubble rounded-full flex items-center justify-center text-[#4a4239] hover:text-[#7a1f2b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
+      <div role="dialog" aria-modal="true" aria-label="Rendelés elfogadása" className="relative w-full sm:max-w-md piac-card rounded-t-3xl sm:rounded-3xl p-6 space-y-4 max-h-[92dvh] overflow-y-auto" style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom, 0px))' }} onClick={(e) => e.stopPropagation()}>
+        <button type="button" aria-label="Bezárás" onClick={onClose} className="absolute top-3 right-3 min-h-[44px] min-w-[44px] piac-bubble rounded-full flex items-center justify-center text-[#4a4239] hover:text-[#7a1f2b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
           <X aria-hidden="true" className="w-4 h-4" />
         </button>
         <div className="flex items-center gap-3">
@@ -198,7 +198,7 @@ function ConfirmOrderModal({
         )}
         {loadingProducts ? (
           <div className="space-y-2 animate-pulse">
-            {parsedItems.map((_, i) => <div key={i} className="h-12 glass rounded-xl" />)}
+            {parsedItems.map((_, i) => <div key={i} className="h-12 piac-card rounded-xl" />)}
           </div>
         ) : (
           <div className="space-y-3">
@@ -227,17 +227,17 @@ function ConfirmOrderModal({
                   </div>
                   <div className="flex items-center gap-2">
                     <button type="button" aria-label="Mennyiség csökkentése" onClick={() => setQuantities((q) => ({ ...q, [i]: String(Math.max(0, (parseFloat(q[i]) || 0) - 1) )}))}
-                      className="min-h-[44px] min-w-[44px] flex-shrink-0 glass rounded-xl flex items-center justify-center text-[#4a4239] hover:text-[#7a1f2b] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
+                      className="min-h-[44px] min-w-[44px] flex-shrink-0 piac-card rounded-xl flex items-center justify-center text-[#4a4239] hover:text-[#7a1f2b] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
                       <Minus aria-hidden="true" className="w-3.5 h-3.5" />
                     </button>
                     <input
                       type="number" min="0" step="0.1" inputMode="decimal" aria-label="Mennyiség"
                       value={quantities[i]}
                       onChange={(e) => setQuantities((q) => ({ ...q, [i]: e.target.value }))}
-                      className="min-w-0 flex-1 min-h-[44px] text-center px-2 py-1.5 glass-input rounded-xl text-[#211d1a] text-sm focus:outline-none"
+                      className="min-w-0 flex-1 min-h-[44px] text-center px-2 py-1.5 piac-input rounded-xl text-[#211d1a] text-sm focus:outline-none"
                     />
                     <button type="button" aria-label="Mennyiség növelése" onClick={() => setQuantities((q) => ({ ...q, [i]: String((parseFloat(q[i]) || 0) + 1)}))}
-                      className="min-h-[44px] min-w-[44px] flex-shrink-0 glass rounded-xl flex items-center justify-center text-[#4a4239] hover:text-[#7a1f2b] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
+                      className="min-h-[44px] min-w-[44px] flex-shrink-0 piac-card rounded-xl flex items-center justify-center text-[#4a4239] hover:text-[#7a1f2b] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
                       <Plus aria-hidden="true" className="w-3.5 h-3.5" />
                     </button>
                     <span className="text-xs text-[#6b5f52] min-w-8 flex-shrink-0">{matched?.unit ?? item.unit}</span>
@@ -253,14 +253,14 @@ function ConfirmOrderModal({
           onChange={(e) => setNote(e.target.value)}
           placeholder="Megjegyzés a vevőnek (szállítási idő, átvétel helye...)" aria-label="Megjegyzés a vevőnek"
           rows={2}
-          className="w-full px-4 py-3 glass-input rounded-xl text-[#211d1a] placeholder-[#6b5f52] text-sm focus:outline-none resize-none"
+          className="w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#6b5f52] text-sm focus:outline-none resize-none"
         />
 
         <button
           type="button"
           onClick={confirm}
           disabled={confirming || loadingProducts || productsError}
-          className="w-full min-h-[44px] py-3 glass-pill-active text-white rounded-xl font-medium text-sm transition-all disabled:opacity-50 flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2"
+          className="w-full min-h-[44px] py-3 piac-pill-active text-white rounded-xl font-medium text-sm transition-all disabled:opacity-50 flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2"
         >
           <CheckCircle2 className="w-4 h-4" />
           {confirming ? 'Feldolgozás…' : 'Rendelés jóváhagyása'}
@@ -343,18 +343,18 @@ function ReviewModal({
 
   return (
     <ModalPortal><div className="piac-modal-overlay fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-sm">
-      <div role="dialog" aria-modal="true" aria-label="Értékeld az eladót" className="glass rounded-t-3xl sm:rounded-3xl p-6 w-full max-w-md space-y-5 max-h-[92dvh] overflow-y-auto" style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom, 0px))' }}>
+      <div role="dialog" aria-modal="true" aria-label="Értékeld az eladót" className="piac-card rounded-t-3xl sm:rounded-3xl p-6 w-full max-w-md space-y-5 max-h-[92dvh] overflow-y-auto" style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom, 0px))' }}>
         <div className="flex items-start justify-between">
           <div>
             <h2 className="text-lg font-bold text-[#211d1a]">Értékeld az eladót</h2>
             <p className="text-sm text-[#6b5f52] mt-0.5">Sikeresen megvásároltad: <span className="text-[#211d1a]">{listingTitle}</span></p>
           </div>
-          <button type="button" aria-label="Bezárás" onClick={onClose} className="flex min-h-[44px] min-w-[44px] flex-shrink-0 items-center justify-center glass-pill rounded-xl text-[#4a4239] hover:text-[#7a1f2b] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
+          <button type="button" aria-label="Bezárás" onClick={onClose} className="flex min-h-[44px] min-w-[44px] flex-shrink-0 items-center justify-center piac-pill rounded-xl text-[#4a4239] hover:text-[#7a1f2b] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
             <X aria-hidden="true" className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="glass-bubble rounded-2xl p-4 space-y-1">
+        <div className="piac-bubble rounded-2xl p-4 space-y-1">
           <p className="text-xs text-[#6b5f52]">Eladó</p>
           <p className="font-semibold text-[#211d1a]">{reviewedName}</p>
         </div>
@@ -379,7 +379,7 @@ function ReviewModal({
               onChange={(e) => setComment(e.target.value)}
               placeholder="Pl. Gyors és korrekt eladó, pont olyan volt mint a képen…" aria-label="Vélemény"
               rows={3} maxLength={1000}
-              className="w-full px-4 py-3 glass-input rounded-xl text-[#211d1a] placeholder-[#6b5f52] focus:outline-none text-sm resize-none"
+              className="w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#6b5f52] focus:outline-none text-sm resize-none"
             />
           </div>
 
@@ -395,11 +395,11 @@ function ReviewModal({
 
           <div className="flex gap-3 pt-1">
             <button type="button" onClick={onClose}
-              className="flex-1 min-h-[44px] py-3 glass-pill rounded-xl text-[#4a4239] hover:text-[#7a1f2b] text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
+              className="flex-1 min-h-[44px] py-3 piac-pill rounded-xl text-[#4a4239] hover:text-[#7a1f2b] text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
               Kihagyom most
             </button>
             <button type="submit" disabled={!comment.trim() || score < 1 || submitting}
-              className="flex-1 min-h-[44px] py-3 glass-pill-active text-white rounded-xl text-sm font-medium disabled:opacity-50 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
+              className="flex-1 min-h-[44px] py-3 piac-pill-active text-white rounded-xl text-sm font-medium disabled:opacity-50 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
               {submitting ? 'Küldés…' : 'Értékelés elküldése'}
             </button>
           </div>
@@ -426,7 +426,7 @@ function CloseSaleModal({
   useEscapeClose(onCancel);
   return (
     <ModalPortal><div className="piac-modal-overlay fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-sm">
-      <div role="dialog" aria-modal="true" aria-label="Eladás lezárása" className="glass rounded-t-3xl sm:rounded-3xl p-6 w-full max-w-sm space-y-5 max-h-[92dvh] overflow-y-auto" style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom, 0px))' }}>
+      <div role="dialog" aria-modal="true" aria-label="Eladás lezárása" className="piac-card rounded-t-3xl sm:rounded-3xl p-6 w-full max-w-sm space-y-5 max-h-[92dvh] overflow-y-auto" style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom, 0px))' }}>
         <div className="w-14 h-14 rounded-2xl bg-[#7a1f2b]/15 flex items-center justify-center mx-auto">
           <CheckCircle2 className="w-7 h-7 text-[#7a1f2b]" />
         </div>
@@ -437,16 +437,16 @@ function CloseSaleModal({
             <span className="text-[#211d1a] font-medium">{buyerName}</span> vásárlónak?
           </p>
         </div>
-        <p className="text-xs text-[#6b5f52] text-center glass-bubble rounded-xl p-3">
+        <p className="text-xs text-[#6b5f52] text-center piac-bubble rounded-xl p-3">
           A hirdetés „Elkelt" státuszra vált, 48 óra után a hirdetés törlődik.
         </p>
         <div className="flex gap-3">
           <button onClick={onCancel} disabled={loading}
-            className="flex-1 min-h-[44px] py-3 glass-pill rounded-xl text-[#4a4239] hover:text-[#7a1f2b] text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
+            className="flex-1 min-h-[44px] py-3 piac-pill rounded-xl text-[#4a4239] hover:text-[#7a1f2b] text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
             Mégsem
           </button>
           <button onClick={onConfirm} disabled={loading}
-            className="flex-1 min-h-[44px] py-3 glass-pill-active text-white rounded-xl text-sm font-medium transition-all disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
+            className="flex-1 min-h-[44px] py-3 piac-pill-active text-white rounded-xl text-sm font-medium transition-all disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
             {loading ? 'Feldolgozás…' : 'Igen, eladtam'}
           </button>
         </div>
@@ -1182,7 +1182,7 @@ export default function MessagesPage() {
             {/* Chat header */}
             <div className="flex items-center gap-1.5 sm:gap-3 px-2 py-1.5 sm:p-4 border-b border-[#e3d5bd] bg-[#f7f1e7] flex-shrink-0">
               <button type="button" aria-label="Vissza a beszélgetésekhez" onClick={() => { setActiveConversation(null); goBack('/messages'); }}
-                className="md:hidden flex min-h-[40px] min-w-[40px] items-center justify-center glass-pill rounded-lg text-[#4a4239] hover:text-[#7a1f2b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
+                className="md:hidden flex min-h-[40px] min-w-[40px] items-center justify-center piac-pill rounded-lg text-[#4a4239] hover:text-[#7a1f2b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
                 <ArrowLeft aria-hidden="true" className="w-5 h-5" />
               </button>
               <button type="button" aria-label="Partner profilja" onClick={() => otherUser && navigate(`/profile/${otherUser.id}`)} className="flex min-h-[40px] min-w-[40px] sm:min-h-[44px] sm:min-w-[44px] flex-shrink-0 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
@@ -1207,19 +1207,19 @@ export default function MessagesPage() {
               <div className="flex items-center gap-1">
                 {otherUser && (
                   <button type="button" onClick={() => void toggleBlock()} disabled={blockBusy || blockStateConvId !== activeConversation.id} aria-label={blockState.blockedByMe ? 'Blokkolás feloldása' : 'Felhasználó blokkolása'}
-                    className="flex min-h-[40px] sm:min-h-[44px] items-center justify-center gap-1 glass-pill rounded-xl px-2 text-[#6b5f52] hover:text-[#7a1f2b] transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2" title={blockState.blockedByMe ? 'Blokkolás feloldása' : 'Felhasználó blokkolása'}>
+                    className="flex min-h-[40px] sm:min-h-[44px] items-center justify-center gap-1 piac-pill rounded-xl px-2 text-[#6b5f52] hover:text-[#7a1f2b] transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2" title={blockState.blockedByMe ? 'Blokkolás feloldása' : 'Felhasználó blokkolása'}>
                     <Ban aria-hidden="true" className="w-4 h-4" /><span className="hidden sm:inline text-xs font-semibold">{blockState.blockedByMe ? 'Feloldás' : 'Blokkolás'}</span>
                   </button>
                 )}
                 {otherUser && (
                   <button type="button" aria-label="Felhasználó bejelentése" onClick={() => setReportTarget({ userId: otherUser.id })}
-                    className="flex min-h-[44px] min-w-[44px] items-center justify-center glass-pill rounded-xl text-[#6b5f52] hover:text-[#7a1f2b] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2" title="Felhasználó bejelentése">
+                    className="flex min-h-[44px] min-w-[44px] items-center justify-center piac-pill rounded-xl text-[#6b5f52] hover:text-[#7a1f2b] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2" title="Felhasználó bejelentése">
                     <Flag className="w-4 h-4" />
                   </button>
                 )}
                 {listing && (
                   <button type="button" aria-label="Hirdetés bejelentése" onClick={() => setReportTarget({ listingId: listing.id })}
-                    className="flex min-h-[44px] min-w-[44px] items-center justify-center glass-pill rounded-xl text-[#6b5f52] hover:text-[#7a1f2b] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2" title="Hirdetés bejelentése">
+                    className="flex min-h-[44px] min-w-[44px] items-center justify-center piac-pill rounded-xl text-[#6b5f52] hover:text-[#7a1f2b] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2" title="Hirdetés bejelentése">
                     <Shield className="w-4 h-4" />
                   </button>
                 )}
@@ -1510,7 +1510,7 @@ export default function MessagesPage() {
                   <div className="flex gap-2">
                     <textarea rows={1} disabled={blockState.blockedByMe || blockState.blockedMe} value={newMessage} onChange={(e) => setNewMessage(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && window.innerWidth >= 768) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }}
                       placeholder={listing?.listing_type === 'swap' ? 'Írd le, mire cserélnél…' : 'Írj üzenetet…'} aria-label="Üzenet szövege" maxLength={2000}
-                      className="min-w-0 flex-1 min-h-[44px] max-h-32 resize-none overflow-y-auto px-3.5 py-2.5 glass-input rounded-xl text-[#211d1a] placeholder-[#6b5f52] focus:outline-none text-base sm:text-sm transition-all" />
+                      className="min-w-0 flex-1 min-h-[44px] max-h-32 resize-none overflow-y-auto px-3.5 py-2.5 piac-input rounded-xl text-[#211d1a] placeholder-[#6b5f52] focus:outline-none text-base sm:text-sm transition-all" />
                     <button type="submit" aria-label="Üzenet küldése" disabled={sending || (!newMessage.trim() && !pendingImage && !pendingCv)}
                       className="flex min-h-[44px] min-w-[44px] flex-shrink-0 items-center justify-center px-3.5 py-2.5 bg-[#7a1f2b] text-white rounded-xl transition-all disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
                       <Send aria-hidden="true" className="w-5 h-5" />
@@ -1534,7 +1534,7 @@ export default function MessagesPage() {
                       )}
                     </div>
                   ) : (
-                    <div className="aspect-square glass-bubble rounded-2xl flex items-center justify-center">
+                    <div className="aspect-square piac-bubble rounded-2xl flex items-center justify-center">
                       <Package aria-hidden="true" className="w-10 h-10 text-[#c9b48c]" />
                     </div>
                   )}
@@ -1560,7 +1560,7 @@ export default function MessagesPage() {
                     </div>
                     {productPanel.subtitle && (
                       <div className="flex items-center gap-1.5">
-                        <ShoppingBag className="w-3 h-3 text-zinc-500" />
+                        <ShoppingBag className="w-3 h-3 text-[#6b5f52]" />
                         <span className="text-xs text-[#6b5f52]">{productPanel.subtitle}</span>
                       </div>
                     )}
@@ -1577,7 +1577,7 @@ export default function MessagesPage() {
                   {isSeller && !isSold && !productPanel.isShop && (
                     <button
                       onClick={() => setShowCloseSale(true)}
-                      className="w-full flex min-h-[44px] items-center justify-center gap-2 py-3 glass-pill-active text-white rounded-xl text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2"
+                      className="w-full flex min-h-[44px] items-center justify-center gap-2 py-3 piac-pill-active text-white rounded-xl text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2"
                     >
                       <CheckCircle2 className="w-4 h-4" />
                       Eladás lezárása
@@ -1603,7 +1603,7 @@ export default function MessagesPage() {
 
                   {/* Other user's rank */}
                   {otherUser && (
-                    <div className="glass-bubble rounded-xl p-3 space-y-1">
+                    <div className="piac-bubble rounded-xl p-3 space-y-1">
                       <p className="text-xs text-[#6b5f52]">{isSeller ? 'Vásárló' : 'Eladó'} rangja</p>
                       <div className="flex items-center gap-1.5">
                         <Award className="w-3.5 h-3.5 text-[#7a1f2b]" />

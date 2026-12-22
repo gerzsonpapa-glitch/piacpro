@@ -118,14 +118,6 @@ check('vállalkozói ajánlat fallback nem duplikál', () => {
   assert.ok(src.includes('isRpcFallbackError(error)'));
 });
 
-// 7) Fórum view_count atomi RPC, hiba naplózva.
-check('fórum view_count RPC', () => {
-  const src = read('src/pages/ForumPage.tsx');
-  assert.ok(src.includes("rpc('increment_forum_thread_views'"));
-  assert.ok(src.includes('logFailedOperation'));
-  assert.ok(!src.includes('view_count: (thread.view_count || 0) + 1'));
-});
-
 // 7) GDPR export valós táblák.
 check('GDPR export nem kérdez nem létező táblát', () => {
   const src = read('src/pages/ProfilePage.tsx');

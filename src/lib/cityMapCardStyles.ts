@@ -38,7 +38,7 @@ export interface BuildingCardPresentation {
 }
 
 const baseLabel = 'font-black uppercase tracking-wide leading-tight piac-neon-text';
-const baseSub = 'text-zinc-400 leading-snug mt-0.5 line-clamp-2';
+const baseSub = 'text-[#6b5f52] leading-snug mt-0.5 line-clamp-2';
 
 function glassLike(color: string): BuildingCardPresentation {
   return {
@@ -57,7 +57,7 @@ function glassLike(color: string): BuildingCardPresentation {
       boxShadow: 'none',
     },
     labelClass: `${baseLabel} text-[10px] sm:text-[11px]`,
-    sublabelClass: `${baseSub} text-[9px] sm:text-[10px] text-zinc-500`,
+    sublabelClass: `${baseSub} text-[9px] sm:text-[10px] text-[#6b5f52]`,
     iconSvgClass: 'w-5 h-5',
     cardPadding: 'px-3.5 py-3 gap-3',
   };
@@ -89,7 +89,7 @@ export function getBuildingCardPresentation(
           boxShadow: `0 0 22px ${glowStrong}, inset 0 0 12px ${hexToRgba(color, 0.2)}`,
         },
         labelClass: `${baseLabel} text-[12px]`,
-        sublabelClass: `${baseSub} text-[10px] text-zinc-300`,
+        sublabelClass: `${baseSub} text-[10px] text-[#211d1a]`,
         iconSvgClass: 'w-5 h-5',
         cardPadding: 'px-3.5 py-3 gap-3',
       };
@@ -133,7 +133,7 @@ export function getBuildingCardPresentation(
           boxShadow: `0 0 24px ${glow}`,
         },
         labelClass: `${baseLabel} text-[13px]`,
-        sublabelClass: `${baseSub} text-[11px] text-zinc-300`,
+        sublabelClass: `${baseSub} text-[11px] text-[#211d1a]`,
         iconSvgClass: 'w-6 h-6',
         cardPadding: 'px-4 py-4 gap-3.5',
       };
@@ -154,7 +154,7 @@ export function getBuildingCardPresentation(
           border: `1px solid ${hexToRgba(color, 0.28)}`,
         },
         labelClass: `${baseLabel} text-[10px]`,
-        sublabelClass: `${baseSub} text-[9px] text-zinc-500`,
+        sublabelClass: `${baseSub} text-[9px] text-[#6b5f52]`,
         iconSvgClass: 'w-[1.125rem] h-[1.125rem]',
         cardPadding: 'px-3 py-2.5 gap-2.5',
       };
@@ -235,7 +235,7 @@ export function getBuildingCardPresentation(
           border: `1px solid ${hexToRgba(color, 0.45)}`,
         },
         labelClass: `${baseLabel} text-[11px]`,
-        sublabelClass: `${baseSub} text-[10px] text-zinc-400`,
+        sublabelClass: `${baseSub} text-[10px] text-[#6b5f52]`,
         iconSvgClass: 'w-5 h-5',
         cardPadding: 'px-3.5 py-3 gap-3',
       };

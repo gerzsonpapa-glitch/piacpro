@@ -29,13 +29,13 @@ export default function FlowInfoBar({ variant }: { variant: FlowInfoVariant }) {
   const msg = FLOW_MESSAGES[variant];
   return (
     <div
-      className="flex items-start gap-3 rounded-2xl px-4 py-3 mb-5 border border-[#0e6b4f]/20 bg-[#0e6b4f]/8"
+      className="flex items-start gap-3 rounded-2xl px-4 py-3 mb-5 border border-[#7a1f2b]/20 bg-[#7a1f2b]/5"
       role="note"
     >
       <Info className="w-4 h-4 text-[#35a37c] flex-shrink-0 mt-0.5" aria-hidden />
       <div className="min-w-0">
         <p className="text-xs font-semibold text-[#d4af37]">{msg.title}</p>
-        <p className="text-xs text-zinc-400 leading-relaxed mt-0.5">{msg.text}</p>
+        <p className="text-xs text-[#6b5f52] leading-relaxed mt-0.5">{msg.text}</p>
       </div>
     </div>
   );

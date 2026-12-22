@@ -19,6 +19,6 @@ ok(dock.includes("background: '#7a1f2b'")&&dock.includes("aria-current={active ?
 ok(card.includes("background: '#f3e7cf'")&&card.includes('p-4 sm:p-5'),'card premium');
 ok(auction.includes("bg-[#7a1f2b] hover:bg-[#5f1620]"),'bid burgundy');
 ok(!auction.includes('text-amber-300')&&!jobs.includes('bg-emerald-50'),'contrast remnants');
-ok(css.includes('.glass-pill-active{background:var(--piac-burgundy)!important;color:#fff!important'),'active pill');
+ok(css.includes('.piac-pill-active{background:var(--piac-burgundy)!important;color:#fff!important'),'active pill');
 ok(idea.includes('mx-auto w-full max-w-[680px]')&&idea.includes('piac-folk-divider'),'idea wall centered narrow pc');
 console.log(`test-premium-design: ${pass} PASS`);

@@ -97,7 +97,7 @@ const sections = [
       'Az olvasott/olvasatlan státusz nyomon követhető.',
       'Zaklatás, sértő üzenetek küldése szigorúan tilos és fiókfelfüggesztéssel jár.',
       'Képet chatben csak a partnered engedélyével küldhetsz: előbb fotóküldési kérést küldesz (pl. cserefelajánláshoz), és a partnered engedélyezi vagy elutasítja. Egy engedély egy képre szól.',
-      'Önéletrajzot (PDF, DOC vagy DOCX, legfeljebb 8 MB) csak álláshirdetésnél vagy álláskeresésnél indított beszélgetésben csatolhatsz. Az önéletrajz nem nyilvános: csak a beszélgetés résztvevői érhetik el.',
+      'Önéletrajzot (PDF, DOC vagy DOCX, legfeljebb 5 MB) csak álláshirdetésnél vagy álláskeresésnél indított beszélgetésben csatolhatsz. Az önéletrajz nem nyilvános: csak a beszélgetés résztvevői érhetik el.',
     ],
   },
   {
@@ -132,7 +132,7 @@ const sections = [
       'A vásárló joga ellenőrizni a terméket átvétel előtt.',
       'Megtévesztő leírás esetén jogod van visszalépni az üzlettől.',
       'Gyanús hirdetést a Bejelentés gombbal jelezz nekünk.',
-      'Az „Ellenőrzött” jelvényt az adminisztrátor állítja be; önmagában nem garancia, a személyes átvételt javasoljuk.',
+      'Az „Ellenőrzött” jelvényt az adminisztrátor állítja be; a „Jóváhagyott termelő” a termelői kérelem jóváhagyását, a „Megbízható” az aktivitást és értékeléseket jelenti. Egyik sem garancia, a személyes átvételt javasoljuk.',
     ],
   },
   {
@@ -165,7 +165,7 @@ const sections = [
   {
     icon: Mail,
     title: 'Adatvédelem és kapcsolat',
-    color: 'text-zinc-400',
+    color: 'text-[#6b5f52]',
     items: [
       'Adataidat bizalmasan kezeljük, harmadik félnek nem adjuk el.',
       'Adataid letöltését és fiókod törlését a Profil oldal „Adataid és fiókod” részében kezdeményezheted.',
@@ -241,30 +241,30 @@ export default function RulesPage() {
   return (
     <div className="max-w-3xl mx-auto space-y-8">
       {/* Header */}
-      <div className="glass rounded-3xl p-8 relative overflow-hidden">
+      <div className="piac-card rounded-3xl p-8 relative overflow-hidden">
         <div className="absolute -top-20 -right-20 w-60 h-60 bg-[#7a1f2b]/5 rounded-full blur-[80px] pointer-events-none" />
         <div className="relative flex items-start gap-5">
-          <div className="w-14 h-14 glass-bubble rounded-2xl flex items-center justify-center flex-shrink-0">
+          <div className="w-14 h-14 piac-bubble rounded-2xl flex items-center justify-center flex-shrink-0">
             <ScrollText className="w-7 h-7 text-[#7a1f2b]" aria-hidden="true" />
           </div>
           <div>
             <p className="text-[#7a1f2b] text-xs font-semibold uppercase tracking-widest mb-1">PiacPro</p>
             <h1 className="text-2xl font-bold text-[#211d1a]">{isPrivacy ? 'Adatvédelem' : 'Felhasználási szabályzat'}</h1>
-            <p className="text-zinc-400 text-sm mt-2 leading-relaxed">
+            <p className="text-[#6b5f52] text-sm mt-2 leading-relaxed">
 {isPrivacy
                 ? 'Ez a tájékoztató összefoglalja, milyen személyes adatokat kezel a PiacPro, milyen célból, és milyen jogaid vannak.'
                 : 'A PiacPro reklámmentes magyar közösségi piactér: hirdetések, aukciók, helyi vállalkozások, termelők, állások, üzenetek és ötletfal egy helyen. Kérjük, olvasd el az alábbi szabályokat.'}
             </p>
-            <p className="text-zinc-600 text-xs mt-3">{`Hatályos: ${LEGAL_EFFECTIVE_FROM}`}</p>
+            <p className="text-[#5c5145] text-xs mt-3">{`Hatályos: ${LEGAL_EFFECTIVE_FROM}`}</p>
           </div>
         </div>
       </div>
 
-      <section aria-labelledby="plain-summary" className="glass-bubble rounded-3xl p-6">
-        <h2 id="plain-summary" className="font-semibold text-zinc-200 mb-3 flex items-center gap-2">
+      <section aria-labelledby="plain-summary" className="piac-bubble rounded-3xl p-6">
+        <h2 id="plain-summary" className="font-semibold text-[#211d1a] mb-3 flex items-center gap-2">
           <Info className="w-4 h-4 text-[#7a1f2b]" aria-hidden="true" /> Röviden, egyszerűen
         </h2>
-        <ul className="space-y-2 text-sm text-zinc-400 leading-relaxed">
+        <ul className="space-y-2 text-sm text-[#6b5f52] leading-relaxed">
           {(isPrivacy ? [
             'Adataidat nem adjuk el, reklámra nem használjuk.',
             'Google belépésnél a jelszavadat sosem látjuk; csak nevet, e-mailt és profilképet kapunk, ha engedélyezed.',
@@ -280,16 +280,16 @@ export default function RulesPage() {
           ]).map((line) => <li key={line} className="flex gap-2"><CheckCircle className="w-4 h-4 text-[#7a1f2b] shrink-0 mt-0.5" aria-hidden="true" /><span>{line}</span></li>)}
         </ul>
         <div className="mt-4 flex flex-wrap gap-2">
-          <Link to="/biztonsag" className="px-4 py-2 glass-pill text-sm font-medium rounded-xl">Biztonsági tippek</Link>
-          <Link to="/hogyan-mukodik" className="px-4 py-2 glass-pill text-sm font-medium rounded-xl">Képes útmutató és GYIK</Link>
+          <Link to="/biztonsag" className="px-4 py-2 piac-pill text-sm font-medium rounded-xl">Biztonsági tippek</Link>
+          <Link to="/hogyan-mukodik" className="px-4 py-2 piac-pill text-sm font-medium rounded-xl">Képes útmutató és GYIK</Link>
         </div>
-        <p className="mt-3 text-xs text-zinc-500">Ez rövid összefoglaló, a részletes szabályok és adatkezelési pontok alatta olvashatók.</p>
+        <p className="mt-3 text-xs text-[#6b5f52]">Ez rövid összefoglaló, a részletes szabályok és adatkezelési pontok alatta olvashatók.</p>
       </section>
 
       {!isPrivacy && (<>
       {/* Platform modules quick overview */}
-      <div className="glass-bubble rounded-3xl p-6 space-y-4">
-        <h2 className="font-semibold text-zinc-200 flex items-center gap-2">
+      <div className="piac-bubble rounded-3xl p-6 space-y-4">
+        <h2 className="font-semibold text-[#211d1a] flex items-center gap-2">
           <CheckCircle className="w-4 h-4 text-[#7a1f2b]" aria-hidden="true" />
           Mit találsz a PiacPrón?
         </h2>
@@ -304,15 +304,15 @@ export default function RulesPage() {
           ].map(({ icon: Icon, label, color, bg }) => (
             <div key={label} className={`flex items-center gap-2 px-3 py-2.5 rounded-xl ${bg}`}>
               <Icon className={`w-4 h-4 ${color} flex-shrink-0`} aria-hidden="true" />
-              <span className="text-zinc-300 text-sm">{label}</span>
+              <span className="text-[#211d1a] text-sm">{label}</span>
             </div>
           ))}
         </div>
       </div>
 
       {/* Quick summary */}
-      <div className="glass-bubble rounded-3xl p-6">
-        <h2 className="font-semibold text-zinc-200 mb-4 flex items-center gap-2">
+      <div className="piac-bubble rounded-3xl p-6">
+        <h2 className="font-semibold text-[#211d1a] mb-4 flex items-center gap-2">
           <CheckCircle className="w-4 h-4 text-[#7a1f2b]" aria-hidden="true" />
           Rövid összefoglaló
         </h2>
@@ -334,7 +334,7 @@ export default function RulesPage() {
               {item.ok
                 ? <CheckCircle className="w-4 h-4 text-[#7a1f2b] flex-shrink-0" aria-hidden="true" />
                 : <XCircle className="w-4 h-4 text-red-400 flex-shrink-0" aria-hidden="true" />}
-              <span className={item.ok ? 'text-zinc-300' : 'text-zinc-400'}>{item.text}</span>
+              <span className={item.ok ? 'text-[#211d1a]' : 'text-[#6b5f52]'}>{item.text}</span>
             </div>
           ))}
         </div>
@@ -347,16 +347,16 @@ export default function RulesPage() {
           <section
             key={section.title}
             aria-labelledby={`legal-section-${sectionIndex}`}
-            className="glass rounded-2xl overflow-hidden"
+            className="piac-card rounded-2xl overflow-hidden"
           >
             <div className="flex items-center gap-3 px-6 py-4 border-b border-white/5">
               <section.icon className={`w-5 h-5 ${section.color}`} aria-hidden="true" />
-              <h2 id={`legal-section-${sectionIndex}`} className="font-semibold text-zinc-100">{section.title}</h2>
+              <h2 id={`legal-section-${sectionIndex}`} className="font-semibold text-[#211d1a]">{section.title}</h2>
             </div>
             <ul className="px-6 py-4 space-y-2.5">
               {section.items.map((item) => (
-                <li key={item} className="flex items-start gap-2.5 text-sm text-zinc-400 leading-relaxed">
-                  <ChevronRight className="w-3.5 h-3.5 text-zinc-600 mt-0.5 flex-shrink-0" aria-hidden="true" />
+                <li key={item} className="flex items-start gap-2.5 text-sm text-[#6b5f52] leading-relaxed">
+                  <ChevronRight className="w-3.5 h-3.5 text-[#5c5145] mt-0.5 flex-shrink-0" aria-hidden="true" />
                   <span>{renderItem(item)}</span>
                 </li>
               ))}
@@ -366,46 +366,46 @@ export default function RulesPage() {
       </div>
 
       {/* Üzemeltetői adatok */}
-      <section aria-labelledby="operator-heading" className="glass rounded-3xl p-6">
-        <h2 id="operator-heading" className="font-semibold text-zinc-100 flex items-center gap-2">
+      <section aria-labelledby="operator-heading" className="piac-card rounded-3xl p-6">
+        <h2 id="operator-heading" className="font-semibold text-[#211d1a] flex items-center gap-2">
           <Info className="w-5 h-5 text-[#7a1f2b]" aria-hidden="true" />
           Üzemeltetői adatok
         </h2>
-        <p className="mt-3 text-sm text-zinc-400 leading-relaxed">
+        <p className="mt-3 text-sm text-[#6b5f52] leading-relaxed">
           A PiacPrót magánszemély üzemelteti. {LEGAL_CONTACT_TEXT}
         </p>
         <dl className="mt-4 space-y-2.5">
           {OPERATOR_FIELDS.map((item) => (
             <div key={item.label} className="flex flex-col gap-0.5 text-sm leading-relaxed sm:flex-row sm:gap-3">
-              <dt className="font-medium text-zinc-300 sm:w-48 sm:flex-shrink-0">{item.label}</dt>
-              <dd className="text-zinc-400">{renderItem(item.value)}</dd>
+              <dt className="font-medium text-[#211d1a] sm:w-48 sm:flex-shrink-0">{item.label}</dt>
+              <dd className="text-[#6b5f52]">{renderItem(item.value)}</dd>
             </div>
           ))}
         </dl>
-        <p className="mt-4 text-xs text-zinc-500 leading-relaxed">
+        <p className="mt-4 text-xs text-[#6b5f52] leading-relaxed">
           Ez a szabályzat és az adatvédelmi tájékoztató {LEGAL_EFFECTIVE_FROM} hatályos. Ha később ügyfélszolgálati e-mail-cím vagy más
           kapcsolati lehetőség indul, azt ezen az oldalon tüntetjük fel.
         </p>
       </section>
 
       {/* Footer CTA */}
-      <div className="glass rounded-3xl p-6 text-center">
-        <p className="text-zinc-400 text-sm leading-relaxed mb-4">
+      <div className="piac-card rounded-3xl p-6 text-center">
+        <p className="text-[#6b5f52] text-sm leading-relaxed mb-4">
           {isPrivacy
             ? 'Ha adatvédelmi kérdésed van, jelezd a „Hiba vagy ötlet?” gombbal vagy postai úton az üzemeltető címén.'
             : 'A PiacPro használatával elfogadod a fenti szabályzatot. Kérdést az Ötletfalon vagy a „Hiba vagy ötlet?” gombbal jelezhetsz.'}
         </p>
         <div className="flex flex-wrap items-center justify-center gap-3">
           <Link to="/"
-            className="px-5 py-2.5 glass-pill text-zinc-300 text-sm font-medium rounded-xl hover:text-zinc-100 transition-colors">
+            className="px-5 py-2.5 piac-pill text-[#211d1a] text-sm font-medium rounded-xl hover:text-[#211d1a] transition-colors">
             Vissza a főoldalra
           </Link>
           <Link to={isPrivacy ? '/rules' : '/adatvedelem'}
-            className="px-5 py-2.5 glass-pill text-zinc-300 text-sm font-medium rounded-xl hover:text-zinc-100 transition-colors">
+            className="px-5 py-2.5 piac-pill text-[#211d1a] text-sm font-medium rounded-xl hover:text-[#211d1a] transition-colors">
             {isPrivacy ? 'Felhasználási szabályzat' : 'Adatvédelem'}
           </Link>
           <Link to="/otletfal"
-            className="px-5 py-2.5 glass-pill-active text-white text-sm font-medium rounded-xl transition-all hover:scale-[1.02]">
+            className="px-5 py-2.5 piac-pill-active text-white text-sm font-medium rounded-xl transition-all hover:scale-[1.02]">
             Ötletfal megnyitása
           </Link>
         </div>

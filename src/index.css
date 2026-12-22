@@ -80,165 +80,22 @@
   ═══════════════════════════════════════════════════════════════ */
 
   /* Base glass — for panels, sections */
-  .glass {
-    background: linear-gradient(
-      145deg,
-      rgba(14,107,79,0.055) 0%,
-      rgba(10,22,38,0.72) 35%,
-      rgba(7,19,15,0.78) 65%,
-      rgba(14,107,79,0.03) 100%
-    );
-    backdrop-filter: blur(28px) saturate(190%) brightness(1.04);
-    -webkit-backdrop-filter: blur(28px) saturate(190%) brightness(1.04);
-    border: 1px solid rgba(14,107,79,0.13);
-    box-shadow:
-      inset 0 1px 0 rgba(14,107,79,0.1),
-      inset 0 -1px 0 rgba(0,0,0,0.3),
-      0 4px 32px -6px rgba(0,0,0,0.65),
-      0 0 0 0 transparent;
-  }
 
   /* Strong glass — modals, overlays */
-  .glass-strong {
-    background: linear-gradient(
-      145deg,
-      rgba(14,107,79,0.08) 0%,
-      rgba(7,19,15,0.9) 40%,
-      rgba(7,19,15,0.92) 60%,
-      rgba(14,107,79,0.04) 100%
-    );
-    backdrop-filter: blur(48px) saturate(220%) brightness(1.06);
-    -webkit-backdrop-filter: blur(48px) saturate(220%) brightness(1.06);
-    border: 1px solid rgba(14,107,79,0.18);
-    box-shadow:
-      inset 0 1px 0 rgba(14,107,79,0.15),
-      inset 0 -1px 0 rgba(0,0,0,0.4),
-      0 12px 56px -8px rgba(0,0,0,0.8),
-      0 0 80px rgba(14,107,79,0.03);
-  }
 
   /* Subtle glass — nested items */
-  .glass-subtle {
-    background: rgba(10,22,38,0.5);
-    backdrop-filter: blur(16px) saturate(160%);
-    -webkit-backdrop-filter: blur(16px) saturate(160%);
-    border: 1px solid rgba(255,255,255,0.055);
-  }
 
   /* Navbar glass */
-  .glass-nav {
-    background: rgba(7,19,15,0.92);
-    backdrop-filter: blur(48px) saturate(220%) brightness(1.02);
-    -webkit-backdrop-filter: blur(48px) saturate(220%) brightness(1.02);
-    border-bottom: 1px solid rgba(14,107,79,0.1);
-    box-shadow:
-      0 4px 40px rgba(0,0,0,0.55),
-      0 1px 0 rgba(14,107,79,0.08) inset,
-      0 0 80px rgba(14,107,79,0.02);
-  }
 
   /* Mobile bottom nav glass */
-  .glass-bottom {
-    background: rgba(7,19,15,0.96);
-    backdrop-filter: blur(48px) saturate(200%);
-    -webkit-backdrop-filter: blur(48px) saturate(200%);
-    border-top: 1px solid rgba(14,107,79,0.1);
-    box-shadow:
-      0 -4px 32px rgba(0,0,0,0.5),
-      0 -1px 0 rgba(14,107,79,0.06) inset;
-  }
 
   /* ═══════════════════════════════════════════════════════════════
      INTERACTIVE CARDS
   ═══════════════════════════════════════════════════════════════ */
 
-  .glass-bubble {
-    background: linear-gradient(
-      150deg,
-      rgba(14,107,79,0.062) 0%,
-      rgba(10,22,38,0.78) 45%,
-      rgba(7,19,15,0.82) 70%,
-      rgba(14,107,79,0.038) 100%
-    );
-    backdrop-filter: blur(24px) saturate(180%) brightness(1.03);
-    -webkit-backdrop-filter: blur(24px) saturate(180%) brightness(1.03);
-    border: 1px solid rgba(14,107,79,0.1);
-    box-shadow:
-      inset 0 1px 0 rgba(14,107,79,0.09),
-      inset 0 -1px 0 rgba(0,0,0,0.25),
-      0 2px 20px -4px rgba(0,0,0,0.55);
-    transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  .glass-bubble:hover {
-    background: linear-gradient(
-      150deg,
-      rgba(14,107,79,0.1) 0%,
-      rgba(10,22,38,0.82) 45%,
-      rgba(7,19,15,0.86) 70%,
-      rgba(14,107,79,0.06) 100%
-    );
-    border-color: rgba(14,107,79,0.2);
-    box-shadow:
-      inset 0 1px 0 rgba(14,107,79,0.15),
-      inset 0 -1px 0 rgba(0,0,0,0.3),
-      0 10px 40px -6px rgba(0,0,0,0.7),
-      0 0 24px rgba(14,107,79,0.07);
-    transform: translateY(-2px);
-  }
-
   /* ── INPUT ─────────────────────────────────────────────────────── */
-  .glass-input {
-    background: rgba(10,22,38,0.72);
-    backdrop-filter: blur(16px) saturate(160%);
-    -webkit-backdrop-filter: blur(16px) saturate(160%);
-    border: 1px solid rgba(14,107,79,0.14);
-    transition: all 0.22s ease;
-    color: #e4e4e7;
-  }
-
-  .glass-input::placeholder { color: rgba(113,113,122,0.7); }
-
-  .glass-input:focus {
-    background: rgba(10,22,38,0.88);
-    border-color: rgba(14,107,79,0.48);
-    box-shadow:
-      0 0 0 3px rgba(14,107,79,0.09),
-      0 0 24px rgba(14,107,79,0.07),
-      inset 0 1px 0 rgba(14,107,79,0.06);
-    outline: none;
-  }
 
   /* ── PILL BUTTONS ──────────────────────────────────────────────── */
-  .glass-pill {
-    background: rgba(10,22,38,0.65);
-    backdrop-filter: blur(20px) saturate(160%);
-    -webkit-backdrop-filter: blur(20px) saturate(160%);
-    border: 1px solid rgba(255,255,255,0.07);
-    transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  .glass-pill:hover {
-    background: rgba(14,107,79,0.07);
-    border-color: rgba(14,107,79,0.2);
-  }
-
-  .glass-pill-active {
-    background: linear-gradient(135deg, rgba(14,107,79,0.2) 0%, rgba(14,107,79,0.09) 100%);
-    backdrop-filter: blur(20px) saturate(180%);
-    -webkit-backdrop-filter: blur(20px) saturate(180%);
-    border: 1px solid rgba(14,107,79,0.38);
-    box-shadow:
-      inset 0 1px 0 rgba(14,107,79,0.22),
-      0 0 20px rgba(14,107,79,0.14);
-    transition: all 0.22s ease;
-  }
-  .glass-pill-active:hover {
-    background: linear-gradient(135deg, rgba(14,107,79,0.28) 0%, rgba(14,107,79,0.14) 100%);
-    border-color: rgba(14,107,79,0.5);
-    box-shadow:
-      inset 0 1px 0 rgba(14,107,79,0.28),
-      0 0 28px rgba(14,107,79,0.2);
-  }
 
   /* ═══════════════════════════════════════════════════════════════
      PAGE HERO SYSTEM — District zoom views
@@ -596,14 +453,7 @@ html[data-piac-kenburns='1'] .piac-hero-bg {
   animation: piac-kenburns 28s ease-in-out infinite alternate;
 }
 
-html[data-piac-cardfloat='1'] .glass:hover,
-html[data-piac-cardfloat='1'] button.glass-pill:hover {
-  transform: translateY(-3px);
-  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-html[data-piac-neonpulse='1'] .breathe-green,
-html[data-piac-neonpulse='1'] .glass-pill-active {
+html[data-piac-neonpulse='1'] .breathe-green {
   animation: piac-neon-pulse 3s ease-in-out infinite;
 }
 
@@ -617,11 +467,6 @@ html[data-piac-grid='0'] body::after {
 
 html[data-piac-grid='1'] body::after {
   opacity: var(--piac-grid-opacity, 0.35);
-}
-
-.glass {
-  backdrop-filter: blur(var(--piac-glass-blur, 48px)) saturate(180%);
-  -webkit-backdrop-filter: blur(var(--piac-glass-blur, 48px)) saturate(180%);
 }
 
 /* Fejlesztői inline szerkesztés */
@@ -658,7 +503,7 @@ body.piac-dev-edit-active header button:not([data-piac-edit]) {
 }
 
 /* ═══ PiacPro Digital World UI ═══ */
-.piac-glass-panel {
+.piac-panel {
   background: linear-gradient(145deg, rgba(14,107,79,0.06) 0%, rgba(11,15,20,0.88) 40%, rgba(11,15,20,0.92) 100%);
   backdrop-filter: blur(24px) saturate(180%);
   -webkit-backdrop-filter: blur(24px) saturate(180%);
@@ -923,7 +768,7 @@ body.piac-dev-edit-active header button:not([data-piac-edit]) {
   min-height: 100dvh;
 }
 
-.home-glass-panel {
+.home-panel {
   background: rgba(12, 20, 32, 0.72);
   border: 1px solid rgba(255, 255, 255, 0.08);
   backdrop-filter: blur(16px) saturate(150%);
@@ -1080,7 +925,7 @@ body.piac-dev-edit-active header button:not([data-piac-edit]) {
   box-shadow: 0 0 0 3px rgba(0, 230, 118, 0.08), 0 0 40px rgba(0, 230, 118, 0.12);
 }
 
-.home-hero-dock .piac-glass-panel {
+.home-hero-dock .piac-panel {
   background: linear-gradient(145deg, rgba(14,107,79,0.04) 0%, rgba(7,19,15,0.88) 40%, rgba(7,19,15,0.94) 100%);
 }
 
@@ -3812,26 +3657,19 @@ input::placeholder,textarea::placeholder{color:#9db3a6!important}
 button{font-weight:700}
 .piaci-button-primary,[class*="bg-[#0e6b4f]"]{color:#fff!important}
 a{color:#e9dfc9}
-.text-zinc-500,.text-zinc-400{color:#b7c6bb!important}
 .rounded-2xl,.rounded-3xl{box-shadow:0 18px 50px rgba(0,0,0,.28)}
 
 body{background:linear-gradient(180deg,#143326,#0d2419 55%,#0a1d14)!important}
 
 /* Prémium oldalfejléc és kártyák — aukció, állás, vállalkozás, termelő, üzenet */
-.world-zone-header,.glass,.glass-strong,.glass-bubble{background:linear-gradient(160deg,rgba(20,51,38,.92),rgba(10,26,19,.94))!important;border:1px solid rgba(212,175,55,.18)!important;border-radius:1.5rem!important;box-shadow:0 24px 60px rgba(0,0,0,.35)!important}
-.glass-pill{background:rgba(18,38,28,.9)!important;border:1px solid rgba(212,175,55,.16)!important;color:#e9dfc9!important}
-.glass-pill-active{background:#0e6b4f!important;color:#fff!important;border:1px solid rgba(212,175,55,.45)!important}
+.world-zone-header{background:linear-gradient(160deg,rgba(20,51,38,.92),rgba(10,26,19,.94))!important;border:1px solid rgba(212,175,55,.18)!important;border-radius:1.5rem!important;box-shadow:0 24px 60px rgba(0,0,0,.35)!important}
 h1{color:#f7f2e7}
 
 /* Világos prémium arculat — elefántcsont alap, kevés zöld, arany részlet */
 body{background:#f6f1e7!important;color:#17211b!important}
-.world-zone-header,.glass,.glass-strong,.glass-bubble{background:#fffdf8!important;border:1px solid #e5d9bd!important;box-shadow:0 18px 45px rgba(60,45,20,.10)!important;color:#17211b!important}
-.glass-pill{background:#fffdf8!important;border:1px solid #ddd2b8!important;color:#24352b!important}
-.glass-pill-active{background:#0e6b4f!important;color:#fff!important}
+.world-zone-header{background:#fffdf8!important;border:1px solid #e5d9bd!important;box-shadow:0 18px 45px rgba(60,45,20,.10)!important;color:#17211b!important}
 input,select,textarea{background:#fff!important;color:#17211b!important;border:1px solid #d8cdb2!important}
 h1,h2,h3{color:#17211b!important}
-.text-zinc-100,.text-zinc-200,.text-zinc-300{color:#24352b!important}
-.text-zinc-400,.text-zinc-500{color:#5d6b61!important}
 
 /* Újragondolt prémium kinézet */
 body{background:#faf8f4!important;color:#14181a!important}
@@ -3849,9 +3687,8 @@ body{background:#f4f1ea!important;color:#1c1c1e!important}
 header{background:#17181c!important;color:#fff!important}
 footer{background:#17181c!important;color:#f4f1ea!important}
 h1,h2,h3{color:#1c1c1e!important}
-button[class*="bg-[#0e"],.glass-pill-active{background:#7a1f2b!important;color:#fff!important;border-color:#7a1f2b!important}
-.glass,.glass-strong,.glass-bubble,.world-zone-header{background:#fff!important;border:1px solid #e2ddd2!important;box-shadow:0 16px 40px rgba(28,28,30,.08)!important;color:#1c1c1e!important}
-.glass-pill{background:#fff!important;border:1px solid #ddd6c8!important;color:#1c1c1e!important}
+button[class*="bg-[#0e"]{background:#7a1f2b!important;color:#fff!important;border-color:#7a1f2b!important}
+.world-zone-header{background:#fff!important;border:1px solid #e2ddd2!important;box-shadow:0 16px 40px rgba(28,28,30,.08)!important;color:#1c1c1e!important}
 input,select,textarea{background:#fff!important;color:#1c1c1e!important;border:1px solid #d8d0bf!important}
 a{color:#7a1f2b}
 body{background:#f7f3ec!important}
@@ -3866,7 +3703,6 @@ h3{font-size:1.25rem;font-weight:750}
 p{line-height:1.65}
 button{padding:.8rem 1.2rem}
 /* main méretet a végleges alap szabályozza lentebb */
-.glass,.glass-strong{border-radius:1.75rem!important;padding:1.5rem}
 img{border-radius:1.25rem}
 *{border-color:#e2ddd2!important}
 body{background:#f7f3ec!important;color:#1c1c1e!important}
@@ -3874,7 +3710,6 @@ header a,header button{color:#1c1c1e!important}
 footer{padding:4rem 1.25rem}
 @media(max-width:768px){h1{font-size:2.4rem}}
 input[type="search"]{border-radius:999px!important;padding:1rem 1.25rem}
-.glass:hover{transform:translateY(-2px);transition:.2s}
 
 /* ── Referenciakép szerinti végleges alap (2026-12-16 esti kör) ──
    Elefántcsont + bordó + serif. A korábbi globális szabályok
@@ -3891,9 +3726,7 @@ footer{background:#f1e8d8!important;border-top:1px solid #e3d5bd!important;paddi
 footer *{color:#4a4239!important}
 footer h2,footer h3{color:#211d1a!important}
 footer a:hover{color:#7a1f2b!important}
-.glass,.glass-strong,.glass-bubble,.world-zone-header{background:#fffdf8!important;border:1px solid #e3d5bd!important;color:#211d1a!important;box-shadow:0 14px 36px rgba(90,60,30,.08)!important}
-.glass-pill{background:#fffdf8!important;border:1px solid #e3d5bd!important;color:#211d1a!important}
-.glass-pill-active{background:#7a1f2b!important;color:#fff!important;border-color:#7a1f2b!important}
+.world-zone-header{background:#fffdf8!important;border:1px solid #e3d5bd!important;color:#211d1a!important;box-shadow:0 14px 36px rgba(90,60,30,.08)!important}
 input,select,textarea{background:#fffdf8!important;color:#211d1a!important;border:1px solid #e3d5bd!important}
 input::placeholder,textarea::placeholder{color:#8a7a68!important}
 h1,h2{font-family:Georgia,'Times New Roman',serif}
@@ -3910,9 +3743,6 @@ h1,h2{font-family:Georgia,'Times New Roman',serif}
 .world-mobile-dock{background:rgba(255,253,248,.97)!important;border-top:1px solid #e3d5bd!important;box-shadow:0 -10px 32px rgba(90,60,30,.12)!important;padding-bottom:env(safe-area-inset-bottom)}
 .world-dock-item{color:#6b5f52!important;border-radius:0!important}
 .world-dock-item-active{color:#7a1f2b!important}
-.glass-input{background:#fffdf8!important;color:#211d1a!important;border:1px solid #e3d5bd!important}
-.glass-input::placeholder{color:#8a7a68!important}
-.glass-input:focus{background:#fff!important;border-color:#7a1f2b!important;box-shadow:0 0 0 3px rgba(122,31,43,.12)!important}
 .piac-listing-card{border-radius:18px!important;padding:0!important;text-align:left}
 .piac-listing-card img{border-radius:0!important}
 footer{margin-top:0!important}
@@ -3925,22 +3755,17 @@ nav{background:#fffaf0!important}
 /* Kontraszt-kör (2026-12-17): bordó gombon mindig fehér felirat.
    A fejléc sötét szövegszabálya eddig a bordó gombokat is sötétre
    festette (Keresés / Hirdetés feladása / Bejelentkezés). */
-header .glass-pill-active,
 header button[class*="bg-[#7a1f2b]"],
-header a[class*="bg-[#7a1f2b]"],
-.glass-pill-active {
+header a[class*="bg-[#7a1f2b]"] {
   background: #7a1f2b !important;
   color: #fff !important;
   border-color: #7a1f2b !important;
 }
-header .glass-pill-active *,
 header button[class*="bg-[#7a1f2b]"] *,
-header a[class*="bg-[#7a1f2b]"] *,
-.glass-pill-active * {
+header a[class*="bg-[#7a1f2b]"] * {
   color: #fff !important;
 }
 /* Chat és főoldal PC javítás */
-[class*="bg-zinc-9"],[class*="bg-slate-9"],[class*="bg-gray-9"]{background:#fffaf0!important;color:#2b2118!important}
 h1{letter-spacing:-.02em}
 
 /* PC hero igazitas (2026-12-17): a section{margin:0!important} eddig
@@ -3973,8 +3798,6 @@ header button.piac-btn-burgundy * {
 .piac-chat-compose{background:#fffdf8!important;border-top:1px solid #e3d5bd!important}
 .piac-chat-compose__input{background:#fff!important;border:1px solid #e3d5bd!important;color:#211d1a!important}
 .piac-chat-compose__send{background:#7a1f2b!important;color:#fff!important}
-.piac-chat-page .text-zinc-100,.piac-chat-page .text-zinc-200,.piac-chat-page .text-zinc-300{color:#211d1a!important}
-.piac-chat-page .text-zinc-400,.piac-chat-page .text-zinc-500,.piac-chat-page .text-zinc-600{color:#6b5f52!important}
 .piac-chat-page .bg-black\/20,.piac-chat-page .bg-black\/15{background:#f7f1e7!important}
 header input::placeholder{text-overflow:ellipsis}
 .piac-listing-card>div:first-child{background:#e8dcc4!important}
@@ -3987,8 +3810,6 @@ form label{color:#5c554d!important}
 form input,form select,form textarea{border-radius:14px}
 form select option{background:#fffdf8;color:#211d1a}
 .world-identity-card{background:#fffdf8!important;border:1px solid #e3d5bd!important;color:#211d1a!important}
-.world-identity-card .text-zinc-100,.world-identity-card .text-zinc-200,.world-identity-card .text-zinc-300{color:#211d1a!important}
-.world-identity-card .text-zinc-400,.world-identity-card .text-zinc-500,.world-identity-card .text-zinc-600{color:#6b5f52!important}
 
 /* Folytatás kör (2026-12-17): végső csiszolás — kontraszt, görgetősáv, tördelés */
 input::placeholder,textarea::placeholder{color:#6b5f52!important;opacity:1}
@@ -4027,9 +3848,7 @@ body::after{background-image:
   linear-gradient(rgba(122,31,43,.016) 1px, transparent 1px),
   linear-gradient(90deg, rgba(122,31,43,.016) 1px, transparent 1px)}
 /* Sötét panel-osztályok, amiket a korábbi körök nem írtak felül */
-.piac-glass-panel,.home-hero-dock .piac-glass-panel,.piac-rec-card,
-.world-system-menu,.world-ai-panel,.home-live-pulse-bar__inner,
-.city-pin-preview,.glass-nav,.glass-bottom,.holo-panel,.quarter-card{
+.piac-panel,.home-hero-dock .piac-panel,.piac-rec-card,.world-system-menu,.world-ai-panel,.home-live-pulse-bar__inner,.city-pin-preview,.holo-panel,.quarter-card{
   background:#fffdf8!important;border:1px solid #e3d5bd!important;
   color:#211d1a!important;box-shadow:0 14px 36px rgba(90,60,30,.10)!important;
   backdrop-filter:none!important}
@@ -4074,18 +3893,6 @@ body::after{background-image:
 [class*="hover:bg-[#0e6b4f]/"]:hover,[class*="hover:bg-[#35a37c]/"]:hover{
   background:rgba(122,31,43,.16)!important}
 .group:hover [class*="group-hover:bg-[#0e6b4f]/"]{background:rgba(122,31,43,.16)!important}
-/* Sötét utility felületek: belső fehér/világos szöveg ne tűnjön el elefántcsonton */
-[class*="bg-zinc-8"],[class*="bg-zinc-9"],[class*="bg-slate-8"],[class*="bg-slate-9"],
-[class*="bg-gray-8"],[class*="bg-gray-9"]{background:#fffaf0!important;color:#2b2118!important}
-[class*="bg-zinc-8"] .text-white,[class*="bg-zinc-9"] .text-white,
-[class*="bg-slate-8"] .text-white,[class*="bg-slate-9"] .text-white,
-[class*="bg-gray-8"] .text-white,[class*="bg-gray-9"] .text-white{color:#211d1a!important}
-.bg-zinc-50,.bg-zinc-100{background:#f7f1e7!important}
-.bg-zinc-200{background:#f3e7cf!important}
-.border-zinc-200,.border-zinc-100{border-color:#e3d5bd!important}
-.text-zinc-400,.text-zinc-500{color:#6b5f52!important}
-.text-zinc-600{color:#5c5145!important}
-.text-zinc-700,.text-zinc-800,.text-zinc-900{color:#211d1a!important}
 /* Láblécben bordó gomb/link felirata fehér (footer * sötétre festette) */
 footer button[class*="bg-[#7a1f2b]"],footer a[class*="bg-[#7a1f2b]"],
 footer button[class*="bg-[#7a1f2b]"] *,footer a[class*="bg-[#7a1f2b]"] *{color:#fff!important}
@@ -4113,7 +3920,6 @@ footer{padding-bottom:env(safe-area-inset-bottom,0px)!important}
 @media(hover:none){
   [class*="hover:scale"]:hover{transform:none!important}
   .piac-listing-card:hover img{transform:none!important}
-  .glass:hover{transform:none!important}
 }
 /* Chat-indító ne ússzon dialogok fölé (volt z-index:2147483647);
    fejléc és feedback-dialog z-50, így azok fölötte maradnak. */
@@ -4162,14 +3968,14 @@ a[href="#piac-main"]:focus-visible{
     animation-delay:0s!important;
     transition-delay:0s!important;
   }
-  button:hover,.glass:hover,.piac-listing-card:hover{transform:none!important}
+  button:hover,.piac-listing-card:hover{transform:none!important}
 }
 /* Erősebb kontrasztot kérő felhasználóknál: sötétebb másodlagos szöveg
    és placeholder, vastagabb fókuszgyűrű. */
 @media (prefers-contrast:more){
   :focus-visible{outline:3px solid #5f1620;outline-offset:2px}
   input::placeholder,textarea::placeholder{color:#4a4239!important}
-  .text-zinc-400,.text-zinc-500{color:#4a4239!important}
+  [class*="text-[#6b5f52]"]{color:#4a4239!important}
 }
 /* Windows nagy kontrasztú (forced-colors) mód: a fókusz rendszer-
    színnel jelenjen meg, a skip-link kapjon látható keretet. */
@@ -4357,10 +4163,6 @@ footer{padding-bottom:calc(7rem + env(safe-area-inset-bottom,0px))!important}
   .home-header-quick-nav{padding-right:3.5rem;scrollbar-width:none}
   .piac-dev-top-bar--collapsed{top:calc(7.25rem + env(safe-area-inset-top,0px))!important;right:.35rem!important}
 }
-[data-world-zone='admin'] .glass,[data-world-zone='admin'] .glass-strong,[data-world-zone='admin'] .glass-subtle{
-  background:#fffdf8!important;color:#211d1a!important;border:1px solid #e3d5bd!important;box-shadow:0 10px 30px rgba(90,60,30,.08)!important;backdrop-filter:none!important}
-[data-world-zone='admin'] .text-zinc-100,[data-world-zone='admin'] .text-zinc-200,[data-world-zone='admin'] .text-zinc-300{color:#211d1a!important}
-[data-world-zone='admin'] .text-zinc-400,[data-world-zone='admin'] .text-zinc-500{color:#5c5145!important}
 
 /* Fejléc gombok: Üzenetek-stílus, keret nélkül (nincs inset árnyék-keret); aktív bordó, fehér szöveggel.
    A szülő nav globális nav{background:#fffaf0} szabálya egy nagy kockává olvasztotta
@@ -4398,8 +4200,7 @@ html{scroll-behavior:auto!important}
 [class*="home-live"],[class*="pin-live"],[class*="pin-ignite"]{
   animation:none!important;
 }
-button:hover,button:active,.glass:hover,.card-hover:hover,
-.piac-listing-card:hover{
+button:hover,button:active,.card-hover:hover,.piac-listing-card:hover{
   transform:none!important;
 }
 [class*="hover:scale"]:hover,[class*="active:scale"]:active{
@@ -4650,20 +4451,34 @@ h1,h2,h3{font-family:Georgia,'Times New Roman',serif;color:var(--piac-graphite);
   border-radius:var(--piac-radius-lg);box-shadow:var(--piac-shadow)}
 .piac-listing-card{border-radius:var(--piac-radius)!important;box-shadow:var(--piac-shadow)!important}
 .piac-listing-card:hover{border-color:rgba(122,31,43,.38)!important;box-shadow:var(--piac-shadow-lg)!important}
-.glass,.glass-strong,.glass-subtle,.glass-bubble{
+/* Tervkép-osztályok: elefántcsont papír, grafit szöveg, bordó aktív.
+   A glass-* nevek régi maradványok ugyanerre; új kód piac-*-ot használ,
+   oldalanként állunk át, a glass-* csak akkor törölhető, ha már sehol
+   nem szerepel. */
+.piac-card,.piac-bubble,.piac-panel,.piac-subtle{
   background:var(--piac-paper)!important;color:var(--piac-graphite)!important;
   border:1px solid var(--piac-line)!important;box-shadow:var(--piac-shadow)!important;
   backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-.glass-input{background:var(--piac-paper)!important;color:var(--piac-graphite)!important;
+.piac-input{background:var(--piac-paper)!important;color:var(--piac-graphite)!important;
   border:1px solid var(--piac-line)!important;backdrop-filter:none!important}
-.glass-input:focus{border-color:var(--piac-burgundy)!important;
+.piac-input:focus{border-color:var(--piac-burgundy)!important;
   box-shadow:0 0 0 3px rgba(122,31,43,.14)!important}
-.glass-pill{background:var(--piac-paper)!important;color:var(--piac-graphite)!important;
+.piac-pill{background:var(--piac-paper)!important;color:var(--piac-graphite)!important;
   border:1px solid var(--piac-line)!important;backdrop-filter:none!important}
-.glass-pill-active{background:var(--piac-burgundy)!important;color:#fff!important;
+.piac-pill-active{background:var(--piac-burgundy)!important;color:#fff!important;
   border:none!important;box-shadow:none!important;backdrop-filter:none!important}
-[class*="bg-zinc-700"]{background-color:#d8c8ab!important}
-[class*="text-zinc-400"],[class*="text-zinc-500"]{color:var(--piac-muted)!important}
+.piac-pill-active *{color:#fff}
+/* Egy kártya minden listán: papír, vonal, nagy lekerekítés, bordó hover. */
+.piac-list-card{background:var(--piac-paper);border:1px solid var(--piac-line);
+  border-radius:var(--piac-radius-lg);box-shadow:var(--piac-shadow);
+  color:var(--piac-graphite);transition:border-color .25s,box-shadow .25s}
+.piac-list-card:hover{border-color:rgba(122,31,43,.38);box-shadow:var(--piac-shadow-lg)}
+/* A régi üvegpanel mindenhol 24px belső térrel és 28px lekerekítéssel
+   renderelődött (globális szabály írta felül a padding/lekerekítés osztályokat);
+   az átnevezés után is így marad, hogy a jóváhagyott kinézet ne változzon.
+   A piac-subtle (volt glass-subtle) ezt nem kapta, ezért külön osztály. */
+.piac-card{border-radius:1.75rem;padding:1.5rem}
+.piac-input::placeholder{color:#8a7a68}
 .world-dock-item-active{margin:.35rem .2rem}
 @media(max-width:767px){
   .piac-premium-hero{padding-bottom:4.5rem}

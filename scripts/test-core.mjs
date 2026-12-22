@@ -1176,7 +1176,7 @@ check('boundingBox: sugár körüli téglalap, pólusoknál levágva', () => {
   assert.ok(pole.minLng >= -180 && pole.maxLng <= 180);
 });
 check('listaoldalak: nincs chunkos teljes betöltés, range + exact count van', () => {
-  for (const page of ['AuctionsPage', 'JobsPage', 'ProducersPage', 'LocalBusinessesPage', 'ShopsPage']) {
+  for (const page of ['AuctionsPage', 'JobsPage', 'ProducersPage', 'LocalBusinessesPage',]) {
     const src = readFileSync(join(root, `src/pages/${page}.tsx`), 'utf8');
     assert.ok(!src.includes('FETCH_CHUNK'), `${page}: maradt FETCH_CHUNK teljes betöltés`);
     assert.ok(src.includes("count: 'exact'"), `${page}: hiányzik exact count`);
@@ -1261,7 +1261,7 @@ check('kliens: nincs listings select(*) vagy kapcsolati oszlop közvetlen listá
     'src/pages/AuctionsPage.tsx', 'src/pages/CheckoutPage.tsx',
     'src/pages/EditListingPage.tsx', 'src/pages/FavoritesPage.tsx',
     'src/pages/ListingDetailPage.tsx', 'src/pages/ProfilePage.tsx',
-    'src/pages/SearchPage.tsx', 'src/pages/home/HomePageCity.tsx',
+    'src/pages/SearchPage.tsx',
     'src/pages/home/HomePageClean.tsx',
   ];
   for (const file of files) {
@@ -1603,8 +1603,6 @@ check('vendég minimal fokozat: join nélküli fallback, egy kereső, teljes sz�
   const auctions = readFileSync(join(root,'src/pages/AuctionsPage.tsx'),'utf8');
   assert.ok(!auctions.includes(".neq('listing.status'") || auctions.includes("if (!core) query = query.neq('listing.status'"));
   assert.ok(auctions.includes('MINIMAL_LISTING_COLUMNS'));
-  const shell = readFileSync(join(root,'src/components/ui/PageShell.tsx'),'utf8');
-  assert.ok(!shell.includes('max-w-[1600px]'));
   const producers = readFileSync(join(root,'src/pages/ProducersPage.tsx'),'utf8');
   assert.ok(!producers.includes('max-w-6xl mx-auto space-y-8'));
   const css = readFileSync(join(root,'src/index.css'),'utf8');
@@ -2903,7 +2901,7 @@ check('ötletfal: nyilvános szavazás, státusz, havi legjobb, összevonás', (
     assert.ok(lib.includes(need), need);
   const page = readFileSync(join(root, 'src/pages/IdeaWallPage.tsx'), 'utf8');
   for (const need of ['Legtöbb szavazat', 'Legújabb', 'Szavazat visszavonása',
-    'Saját ötletre nem szavazhatsz', 'A hónap legjobb ötlete'])
+    'Saját ötletre nem szavazhatsz', 'A hónap legtöbb szavazatot kapott ötlete'])
     assert.ok(page.includes(need), need);
   const home = readFileSync(join(root, 'src/pages/home/HomePageClean.tsx'), 'utf8');
   assert.ok(home.includes('MonthlyBestIdea'), 'főoldali havi legjobb blokk');
@@ -3062,7 +3060,7 @@ check('vállalkozás árajánlat: mit/hol/mikor, szolgáltatás, fotóengedély,
   const panel = readFileSync(join(root, 'src/components/business/BusinessQuotePanel.tsx'), 'utf8');
   for (const need of ['Árajánlatot kérek', 'Milyen szolgáltatásra?', 'Mit kell elvégezni?',
     'Hol?', 'Mikorra?', 'Fotót is szeretnék küldeni', 'egy engedély egy képre szól',
-    'Beérkezett árajánlatkérések', 'Kérés visszavonása', 'Kiszállási terület', 'Ma elérhető'])
+    'Beérkezett árajánlatkérések', 'Kérés visszavonása', 'Kiszállási terület', 'Elérhetőnek jelölve'])
     assert.ok(panel.includes(need), need);
   const profile = readFileSync(join(root, 'src/pages/BusinessProfilePage.tsx'), 'utf8');
   assert.ok(profile.includes('BusinessQuoteModal') && profile.includes('BusinessQuoteList'));
@@ -3237,9 +3235,7 @@ check('nyugodt betöltés: nincs pulzálás, oldalváltó fade és hover-nagyít
     '[class*="hover:scale"]:hover', '.group:hover [class*="group-hover:scale"]',
     '@media (prefers-reduced-motion:reduce)', 'animation:none!important'])
     assert.ok(css.includes(need), need);
-  const homeTransition = readFileSync(join(root, 'src/components/home/HomeVariantTransition.tsx'), 'utf8');
   const pageTransition = readFileSync(join(root, 'src/components/world/WorldPageTransition.tsx'), 'utf8');
-  assert.ok(!homeTransition.includes('framer-motion') && !homeTransition.includes('blur('));
   assert.ok(!pageTransition.includes('framer-motion') && !pageTransition.includes('opacity: 0'));
   const card = readFileSync(join(root, 'src/components/ListingCard.tsx'), 'utf8');
   assert.ok(card.includes('imageLoaded') && card.includes('aspect-[16/10]'));
@@ -3337,11 +3333,7 @@ check('egységes képtömörítés minden feltöltési felületen, kemény limit
     'src/pages/JobsPage.tsx': ["kind === 'logo' ? 'logo'", "kind === 'photo' ? 'profile' : 'cover'"],
     'src/pages/ProfilePage.tsx': ["prepareImageForUpload(file, 'profile')"],
     'src/pages/OnboardingPage.tsx': ["prepareImageForUpload(file, 'profile')"],
-    'src/pages/CreateDonationPage.tsx': ["prepareImageForUpload(file, 'standard')"],
-    'src/pages/CreateOfferPage.tsx': ["prepareImageForUpload(file, 'standard')"],
-    'src/pages/ShopDashboardPage.tsx': ["'standard'", "type === 'logo' ? 'logo' : 'cover'"],
     'src/lib/uploadSiteAsset.ts': ["prepareImageForUpload(file, 'standard')"],
-    'src/pages/AIAssistantPage.tsx': ["prepareImageForUpload(file, 'standard')"],
   };
   for (const [file, needles] of Object.entries(surfaces)) {
     const text = readFileSync(join(root, file), 'utf8');

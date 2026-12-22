@@ -24,22 +24,22 @@ export default function SafetyPage() {
           <Shield className="w-7 h-7 text-[#7a1f2b]" aria-hidden="true" />
         </div>
         <h1 className="text-2xl md:text-3xl font-black" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>Biztonsági tippek csalás ellen</h1>
-        <p className="text-sm text-zinc-400 leading-relaxed max-w-lg mx-auto">A PiacPrón nincs online fizetés, pénzt nem kezelünk és futárt sem rendelünk: szállításnál az eladó adja fel maga a csomagot. A legbiztonságosabb a személyes átvétel és a beszélgetés az oldalon belül.</p>
-        <p className="text-xs text-zinc-400 leading-relaxed max-w-lg mx-auto">{PIACPRO_FEELING_LINE}</p>
+        <p className="text-sm text-[#6b5f52] leading-relaxed max-w-lg mx-auto">A PiacPrón nincs online fizetés, pénzt nem kezelünk és futárt sem rendelünk: szállításnál az eladó adja fel maga a csomagot. A legbiztonságosabb a személyes átvétel és a beszélgetés az oldalon belül.</p>
+        <p className="text-xs text-[#6b5f52] leading-relaxed max-w-lg mx-auto">{PIACPRO_FEELING_LINE}</p>
       </div>
       <section className="grid grid-cols-1 sm:grid-cols-2 gap-3" aria-label="Biztonsági tippek">
         {TIPS.map(({ icon: Icon, title, text }) => (
-          <article key={title} className="glass rounded-3xl p-5 space-y-2">
+          <article key={title} className="piac-card rounded-3xl p-5 space-y-2">
             <Icon className="w-6 h-6 text-[#7a1f2b]" aria-hidden="true" />
             <h2 className="font-bold text-sm">{title}</h2>
-            <p className="text-sm text-zinc-400 leading-relaxed">{text}</p>
+            <p className="text-sm text-[#6b5f52] leading-relaxed">{text}</p>
           </article>
         ))}
       </section>
       <div className="flex flex-wrap gap-3 justify-center">
         <Link to="/hogyan-mukodik" className="px-5 py-3 rounded-xl text-white text-sm font-medium" style={{ background: '#7a1f2b' }}>Képes útmutató</Link>
-        <Link to="/rules" className="px-5 py-3 rounded-xl glass-pill text-sm font-medium">Szabályzat</Link>
-        <Link to="/adatvedelem" className="px-5 py-3 rounded-xl glass-pill text-sm font-medium">Adatvédelem</Link>
+        <Link to="/rules" className="px-5 py-3 rounded-xl piac-pill text-sm font-medium">Szabályzat</Link>
+        <Link to="/adatvedelem" className="px-5 py-3 rounded-xl piac-pill text-sm font-medium">Adatvédelem</Link>
       </div>
     </div>
   );

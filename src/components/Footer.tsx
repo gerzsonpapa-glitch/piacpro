@@ -200,9 +200,9 @@ export default function Footer() {
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {FEATURES.map((f) => (
-                  <div key={f.title} className="glass rounded-2xl p-4 space-y-3">
+                  <div key={f.title} className="piac-card rounded-2xl p-4 space-y-3">
                     <div className="flex items-center gap-2">
-                      <div className="w-8 h-8 glass-bubble rounded-xl flex items-center justify-center flex-shrink-0">
+                      <div className="w-8 h-8 piac-bubble rounded-xl flex items-center justify-center flex-shrink-0">
                         <f.icon aria-hidden="true" className={`w-4 h-4 ${f.color}`} />
                       </div>
                       <h3 className={`font-semibold text-sm ${f.color}`}>{f.title}</h3>
@@ -242,7 +242,7 @@ export default function Footer() {
             </div>
 
             {/* AI feature note */}
-            <div className="flex flex-wrap items-start gap-4 glass rounded-2xl p-5">
+            <div className="flex flex-wrap items-start gap-4 piac-card rounded-2xl p-5">
               <div className="w-10 h-10 bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 rounded-xl flex items-center justify-center flex-shrink-0">
                 <Sparkles aria-hidden="true" className="w-5 h-5 text-[#7a1f2b]" />
               </div>
@@ -264,7 +264,7 @@ export default function Footer() {
                 <Package aria-hidden="true" className="w-5 h-5 text-[#7a1f2b]" />
                 Gyakran ismételt kérdések
               </h2>
-              <div className="glass rounded-2xl px-5">
+              <div className="piac-card rounded-2xl px-5">
                 {GUIDE_SECTIONS.map((s) => (
                   <GuideAccordion key={s.title} title={s.title} content={s.content} />
                 ))}

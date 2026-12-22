@@ -209,10 +209,12 @@ export default function NotificationsPanel() {
     setPushBusy(false);
   }
 
-  // Csak az aktív jelzések számítanak: kikapcsolt keresés/figyelés nem növeli a számot.
+  // A harangon nincs számjelvény: korábban az aktív mentett keresések és
+  // árfigyelések számát mutatta, ami olvasatlan értesítésnek látszott,
+  // pedig nem az volt. Szám csak valódi olvasatlanra jár (az üzenetek
+  // jelvénye a fejlécben ilyen); az aktív keresések/figyelések száma
+  // bent, a panelben látszik.
   useEffect(() => { const openPanel = () => setOpen(true); window.addEventListener('piacpro:open-notifications', openPanel); return () => window.removeEventListener('piacpro:open-notifications', openPanel); }, []);
-  const badgeCount =
-    searches.filter((s) => s.notify).length + alerts.filter((a) => a.active).length;
 
   return (
     <>
@@ -221,21 +223,12 @@ export default function NotificationsPanel() {
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-haspopup="dialog"
-        aria-label={badgeCount ? `Értesítések és mentett keresések (${badgeCount} aktív)` : 'Értesítések és mentett keresések'}
+        aria-label="Értesítések és mentett keresések"
         title="Értesítések és mentett keresések"
         className="piac-floating-bell fixed bottom-[calc(8.5rem+env(safe-area-inset-bottom,0px))] right-[max(0.5rem,env(safe-area-inset-right,0px))] z-40 flex h-11 w-11 items-center justify-center rounded-full shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2 md:bottom-[calc(8.5rem+env(safe-area-inset-bottom,0px))] md:right-[max(1rem,env(safe-area-inset-right,0px))]"
         style={{ background: '#fffdf8', border: `1px solid ${LINE}`, color: BURGUNDY }}
       >
         <Bell className="h-5 w-5" aria-hidden="true" />
-        {badgeCount > 0 && (
-          <span
-            aria-hidden="true"
-            className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-bold text-white"
-            style={{ background: BURGUNDY }}
-          >
-            {badgeCount > 9 ? '9+' : badgeCount}
-          </span>
-        )}
       </button>
 
       {open && (

@@ -533,7 +533,7 @@ export function applySiteTheme(config: SiteCustomizationConfig) {
         linear-gradient(rgba(${accentRgb},0.04) 1px, transparent 1px),
         linear-gradient(90deg, rgba(${accentRgb},0.04) 1px, transparent 1px) !important;
     }
-    .glass, .glass-strong, .glass-subtle, .glass-bubble, .glass-pill {
+    .piac-card, .piac-bubble, .piac-panel, .piac-pill {
       background: #fffdf8 !important;
       border: 1px solid var(--piac-glass-border, rgba(227,213,189,1)) !important;
       color: #211d1a;
@@ -541,21 +541,21 @@ export function applySiteTheme(config: SiteCustomizationConfig) {
       -webkit-backdrop-filter: none !important;
       box-shadow: 0 1px 2px rgba(33,29,26,0.05) !important;
     }
-    .glass-pill:hover, .glass-bubble:hover { background: #f7f1e7 !important; border-color: rgba(122,31,43,0.45) !important; }
-    .glass-input {
+    .piac-pill:hover, .piac-bubble:hover { background: #f7f1e7 !important; border-color: rgba(122,31,43,0.45) !important; }
+    .piac-input {
       background: #fff !important; border: 1px solid #e3d5bd !important; color: #211d1a !important;
       backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
     }
-    .glass-input::placeholder { color: #6b5f52 !important; }
-    .glass-input:focus { border-color: #7a1f2b !important; box-shadow: 0 0 0 3px rgba(122,31,43,0.16) !important; outline: none !important; }
+    .piac-input::placeholder { color: #6b5f52 !important; }
+    .piac-input:focus { border-color: #7a1f2b !important; box-shadow: 0 0 0 3px rgba(122,31,43,0.16) !important; outline: none !important; }
     :focus-visible { outline: 2px solid #7a1f2b !important; outline-offset: 2px; }
     ::selection { background: rgba(122,31,43,0.18); }
-    .glass-pill-active {
+    .piac-pill-active {
       background: #7a1f2b !important;
       color: #fff !important;
       border-color: #7a1f2b !important;
     }
-    .glass-pill-active * {
+    .piac-pill-active * {
       color: #fff !important;
     }
     .breathe-green {

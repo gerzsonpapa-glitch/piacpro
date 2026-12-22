@@ -192,16 +192,16 @@ export default function ProducerSetupPage() {
   if (authLoading) return <div role="status" className="py-20 text-center text-[#6b5f52]">Betöltés…</div>;
   if (!user) {
     return (
-      <div className="max-w-lg mx-auto glass rounded-3xl p-6 sm:p-10 text-center space-y-4">
+      <div className="max-w-lg mx-auto piac-card rounded-3xl p-6 sm:p-10 text-center space-y-4">
         <div className="mx-auto flex justify-center"><PiacLogo variant="icon" alt="" className="h-14 w-14 rounded-2xl object-cover" /></div>
         <p className="font-serif text-2xl text-[#211d1a]">Termelői jelentkezés</p><p className="text-[#6b5f52] text-sm">A jelentkezéshez jelentkezz be, vagy hozz létre fiókot — utána rövid bemutatkozással kérheted a termelői profilt.</p>
-        <div className="flex flex-wrap justify-center gap-2"><button type="button" onClick={() => navigate('/login?next=/producers/apply')} className="px-5 py-2.5 bg-[#7a1f2b] text-white rounded-full text-sm font-semibold">Bejelentkezés</button><button onClick={() => navigate('/register')} className="px-5 py-2.5 glass-pill rounded-full text-sm font-semibold">Regisztráció</button></div>
+        <div className="flex flex-wrap justify-center gap-2"><button type="button" onClick={() => navigate('/login?next=/producers/apply')} className="px-5 py-2.5 bg-[#7a1f2b] text-white rounded-full text-sm font-semibold">Bejelentkezés</button><button onClick={() => navigate('/register')} className="px-5 py-2.5 piac-pill rounded-full text-sm font-semibold">Regisztráció</button></div>
       </div>
     );
   }
 
   if (loadingState) {
-    return <div role="status" aria-label="Termelői állapot betöltése" className="max-w-lg mx-auto glass rounded-3xl h-64 animate-pulse" />;
+    return <div role="status" aria-label="Termelői állapot betöltése" className="max-w-lg mx-auto piac-card rounded-3xl h-64 animate-pulse" />;
   }
 
   const isApproved = (profile?.id === user.id && profile?.is_producer_approved) || application?.status === 'approved';
@@ -209,12 +209,12 @@ export default function ProducerSetupPage() {
   return (
     <div className="max-w-lg mx-auto space-y-6">
       {checkError && (
-        <div role="alert" className="glass rounded-2xl p-4 text-sm">
+        <div role="alert" className="piac-card rounded-2xl p-4 text-sm">
           <p className="font-medium">Az állapot betöltése nem sikerült.</p>
           <button type="button" onClick={() => checkStatus()} className="mt-2 rounded-full bg-[#7a1f2b] px-4 py-2 text-sm font-bold text-white">Újrapróbálom</button>
         </div>
       )}
-      <button type="button" onClick={() => navigate('/producers')} className="flex items-center gap-1.5 text-zinc-500 hover:text-zinc-300 text-sm transition-colors">
+      <button type="button" onClick={() => navigate('/producers')} className="flex items-center gap-1.5 text-[#6b5f52] hover:text-[#211d1a] text-sm transition-colors">
         <ChevronLeft className="w-4 h-4" /> Vissza a termelőkhöz
       </button>
 
@@ -223,18 +223,18 @@ export default function ProducerSetupPage() {
           <Leaf className="w-7 h-7 text-[#7a1f2b]" />
           <h1 className="text-3xl font-bold" style={{fontFamily:"Georgia, 'Times New Roman', serif"}}>Termelői profil</h1>
         </div>
-        <p className="text-zinc-500 text-sm">Regisztrálj kistermelőként és érd el a helyi vásárlókat</p>
+        <p className="text-[#6b5f52] text-sm">Regisztrálj kistermelőként és érd el a helyi vásárlókat</p>
       </div>
 
       {/* Already has producer profile */}
       {hasProducer && (
-        <div className="glass rounded-2xl p-4 border border-[#7a1f2b]/20 flex items-center gap-3">
+        <div className="piac-card rounded-2xl p-4 border border-[#7a1f2b]/20 flex items-center gap-3">
           <CheckCircle2 className="w-5 h-5 text-[#7a1f2b] flex-shrink-0" />
           <div>
-            <p className="text-sm font-medium text-zinc-200">Aktív termelői profilod van</p>
-            <p className="text-xs text-zinc-500">Szerkesztheted az adatokat lentebb, vagy megnyithatod a profiloldalad.</p>
+            <p className="text-sm font-medium text-[#211d1a]">Aktív termelői profilod van</p>
+            <p className="text-xs text-[#6b5f52]">Szerkesztheted az adatokat lentebb, vagy megnyithatod a profiloldalad.</p>
           </div>
-          <button type="button" onClick={() => navigate(`/producers/${producerId}`)} className="ml-auto text-xs px-3 py-1.5 glass-bubble text-white hover:text-[#5f1620] rounded-xl transition-colors flex-shrink-0">
+          <button type="button" onClick={() => navigate(`/producers/${producerId}`)} className="ml-auto text-xs px-3 py-1.5 piac-bubble text-white hover:text-[#5f1620] rounded-xl transition-colors flex-shrink-0">
             Termelő megnyitása
           </button>
         </div>
@@ -243,21 +243,21 @@ export default function ProducerSetupPage() {
       {/* Jóváhagyva, de profil még nincs: a jóváhagyás csak jogosultság,
           a következő lépés az alábbi űrlap kitöltése és mentése. */}
       {isApproved && !hasProducer && (
-        <div role="status" className="glass rounded-2xl p-4 border border-[#7a1f2b]/20 flex items-start gap-3">
+        <div role="status" className="piac-card rounded-2xl p-4 border border-[#7a1f2b]/20 flex items-start gap-3">
           <CheckCircle2 className="w-5 h-5 text-[#7a1f2b] flex-shrink-0 mt-0.5" />
           <div>
-            <p className="text-sm font-medium text-zinc-200">Kérelmed jóváhagyva — már csak a profil létrehozása van hátra</p>
-            <p className="text-xs text-zinc-500 mt-0.5">A jóváhagyás önmagában még nem hoz létre termelői profilt. Töltsd ki az alábbi űrlapot, és nyomd meg a „Profil létrehozása” gombot — a profilod csak mentés után jelenik meg a Termelők listájában, és utána tudsz terméket feltölteni.</p>
+            <p className="text-sm font-medium text-[#211d1a]">Kérelmed jóváhagyva — már csak a profil létrehozása van hátra</p>
+            <p className="text-xs text-[#6b5f52] mt-0.5">A jóváhagyás önmagában még nem hoz létre termelői profilt. Töltsd ki az alábbi űrlapot, és nyomd meg a „Profil létrehozása” gombot — a profilod csak mentés után jelenik meg a Termelők listájában, és utána tudsz terméket feltölteni.</p>
           </div>
         </div>
       )}
 
       {/* Application status — only if not yet approved and no producer profile */}
       {!isApproved && !hasProducer && (
-        <div className="glass rounded-3xl p-6 space-y-5">
+        <div className="piac-card rounded-3xl p-6 space-y-5">
           <div>
-            <h2 className="font-bold text-zinc-100 mb-1">Termelői jog igénylése</h2>
-            <p className="text-zinc-500 text-sm">Termelői profil létrehozásához adminisztrátori jóváhagyás szükséges. Küldj egy rövid bemutatkozást; a kérelem állapota ezen az oldalon követhető.</p>
+            <h2 className="font-bold text-[#211d1a] mb-1">Termelői jog igénylése</h2>
+            <p className="text-[#6b5f52] text-sm">Termelői profil létrehozásához adminisztrátori jóváhagyás szükséges. Küldj egy rövid bemutatkozást; a kérelem állapota ezen az oldalon követhető.</p>
           </div>
 
           {application ? (
@@ -270,12 +270,12 @@ export default function ProducerSetupPage() {
               {application.status === 'rejected' && <XCircle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />}
               {application.status === 'approved' && <CheckCircle2 className="w-5 h-5 text-[#7a1f2b] flex-shrink-0 mt-0.5" />}
               <div>
-                <p className="text-sm font-medium text-zinc-200">
+                <p className="text-sm font-medium text-[#211d1a]">
                   {application.status === 'pending' && 'Kérelem elbírálás alatt'}
                   {application.status === 'rejected' && 'Kérelem elutasítva'}
                   {application.status === 'approved' && 'Kérelem jóváhagyva!'}
                 </p>
-                <p className="text-xs text-zinc-500 mt-0.5">
+                <p className="text-xs text-[#6b5f52] mt-0.5">
                   {application.status === 'pending' && 'A kérelmed elbírálásra vár.'}
                   {application.status === 'rejected' && 'Sajnos a kérelmed nem lett jóváhagyva. Új kérelem jelenleg nem adható be az alkalmazásban; felülvizsgálatot a „Hiba vagy ötlet?” gombbal kérhetsz.'}
                   {application.status === 'approved' && 'Már létrehozhatod a termelői profilodat!'}
@@ -291,12 +291,12 @@ export default function ProducerSetupPage() {
                 onChange={(e) => setAppMessage(e.target.value)}
                 placeholder="Mutatkozz be röviden: milyen termékeket árulsz, hol gazdálkodsz, mióta termelő vagy…"
                 rows={4}
-                className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none resize-none"
+                className="w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] text-sm focus:outline-none resize-none"
               />
               <button
                 onClick={submitApplication}
                 disabled={submitting}
-                className="w-full py-3 glass-pill-active text-white rounded-xl font-medium text-sm hover:scale-[1.02] transition-all disabled:opacity-50"
+                className="w-full py-3 piac-pill-active text-white rounded-xl font-medium text-sm hover:scale-[1.02] transition-all disabled:opacity-50"
               >
                 {submitting ? 'Küldés…' : 'Kérelem elküldése'}
               </button>
@@ -307,8 +307,8 @@ export default function ProducerSetupPage() {
 
       {/* Producer profile form — show if approved OR already has profile */}
       {(isApproved || hasProducer) && (
-        <div className="glass rounded-3xl p-6 space-y-5">
-          <h2 className="font-bold text-zinc-100">{hasProducer ? 'Profil szerkesztése' : 'Termelői profil létrehozása'}</h2>
+        <div className="piac-card rounded-3xl p-6 space-y-5">
+          <h2 className="font-bold text-[#211d1a]">{hasProducer ? 'Profil szerkesztése' : 'Termelői profil létrehozása'}</h2>
 
           <div className="space-y-3">
             <label htmlFor="producer-name" className="block text-sm font-medium">Termelő neve</label>
@@ -317,7 +317,7 @@ export default function ProducerSetupPage() {
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
               placeholder="Termelő neve (pl. Kovács Méhészet)"
-              className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none"
+              className="w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] text-sm focus:outline-none"
             />
             <label htmlFor="producer-bio" className="block text-sm font-medium">Rövid bemutatkozás</label>
             <textarea
@@ -326,7 +326,7 @@ export default function ProducerSetupPage() {
               onChange={(e) => setForm({ ...form, bio: e.target.value })}
               placeholder="Rövid bemutatkozás — gazdaságod, termelési módszerek, specialitások…"
               rows={3}
-              className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none resize-none"
+              className="w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] text-sm focus:outline-none resize-none"
             />
             <label htmlFor="producer-location" className="block text-sm font-medium">Helyszín</label>
             <input
@@ -334,7 +334,7 @@ export default function ProducerSetupPage() {
               value={form.location}
               onChange={(e) => setForm({ ...form, location: e.target.value })}
               placeholder="Helyszín (pl. Eger, Heves megye)"
-              className="w-full px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none"
+              className="w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] text-sm focus:outline-none"
             />
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <input
@@ -342,21 +342,21 @@ export default function ProducerSetupPage() {
                 value={form.contact_phone}
                 onChange={(e) => setForm({ ...form, contact_phone: e.target.value })}
                 placeholder="Telefon (opcionális)"
-                className="px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none"
+                className="px-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] text-sm focus:outline-none"
               />
               <input
                 id="producer-email" type="email" autoComplete="email" aria-label="E-mail (nem kötelező)"
                 value={form.contact_email}
                 onChange={(e) => setForm({ ...form, contact_email: e.target.value })}
                 placeholder="E-mail (opcionális)"
-                className="px-4 py-3 glass-input rounded-xl text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none"
+                className="px-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] text-sm focus:outline-none"
               />
             </div>
           </div>
 
           {/* Categories */}
           <div>
-            <p className="text-sm text-zinc-400 mb-2">Termékkategóriák</p>
+            <p className="text-sm text-[#6b5f52] mb-2">Termékkategóriák</p>
             <div className="flex flex-wrap gap-2">
               {PRODUCER_CATEGORIES.map(({ key, label }) => { const Icon = Sprout; return (
                 <button
@@ -364,7 +364,7 @@ export default function ProducerSetupPage() {
                   type="button"
                   aria-pressed={form.categories.includes(key)} onClick={() => toggleCategory(key)}
                   className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium transition-all ${
-                    form.categories.includes(key) ? 'glass-pill-active text-white' : 'glass-bubble text-zinc-400 hover:text-zinc-200'
+                    form.categories.includes(key) ? 'piac-pill-active text-white' : 'piac-bubble text-[#6b5f52] hover:text-[#211d1a]'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" /> {label}
@@ -376,9 +376,9 @@ export default function ProducerSetupPage() {
           {/* Available today toggle */}
           <div className="flex items-center gap-3">
             <button
-              type="button" aria-label="Ma elérhető vagyok" aria-pressed={form.is_available_today}
+              type="button" aria-label="Elérhetőnek jelölöm magam" aria-pressed={form.is_available_today}
               onClick={() => setForm({ ...form, is_available_today: !form.is_available_today })}
-              className="text-zinc-400"
+              className="text-[#6b5f52]"
             >
               {form.is_available_today
                 ? <ToggleRight className="w-6 h-6 text-[#7a1f2b]" />
@@ -386,15 +386,15 @@ export default function ProducerSetupPage() {
               }
             </button>
             <div>
-              <p className="text-sm text-zinc-300 font-medium">Ma elérhető</p>
-              <p className="text-xs text-zinc-600">Jelöld be, ha ma személyesen vagy átvételre elérhető vagy</p>
+              <p className="text-sm text-[#211d1a] font-medium">Elérhetőnek jelölve</p>
+              <p className="text-xs text-[#5c5145]">Jelöld be, ha személyesen vagy átvételre elérhető vagy. Nem jár le magától — kapcsold ki, ha már nem igaz.</p>
             </div>
           </div>
 
           <button
             onClick={saveProducerProfile}
             disabled={saving}
-            className="w-full py-3 glass-pill-active text-white rounded-xl font-medium text-sm hover:scale-[1.02] transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+            className="w-full py-3 piac-pill-active text-white rounded-xl font-medium text-sm hover:scale-[1.02] transition-all disabled:opacity-50 flex items-center justify-center gap-2"
           >
             <Save className="w-4 h-4" />
             {saving ? 'Mentés…' : hasProducer ? 'Változtatások mentése' : 'Profil létrehozása'}

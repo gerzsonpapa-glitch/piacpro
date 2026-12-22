@@ -14,14 +14,14 @@ check('állás jelentkezés marad',/Jelentkez/.test(jobs));
 // Vállalkozás: típusgomb csak egyszer, darabszám megmarad, szűrők maradnak
 check('vállalkozás típusgomb egyszer',(biz.match(/BUSINESS_TYPE_LABELS\[t\]/g)||[]).length===1);
 check('vállalkozás darabszám megmarad',biz.includes('typeCounts[t]'));
-check('vállalkozás szűrők maradnak',biz.includes('Ma elérhető')&&biz.includes('Csak ellenőrzöttek'));
+check('vállalkozás szűrők maradnak',biz.includes('Elérhetőnek jelölve')&&biz.includes('Csak ellenőrzöttek'));
 check('vállalkozás regisztráció marad',biz.includes('/vallalkozas-regisztracio'));
 // Termelő: kereső elöl, kategória utána, térkép+szűrők maradnak
 check('termelő kereső kategória előtt',prod.indexOf('Search + toolbar')<prod.indexOf('Category filters'));
 check('termelő térkép marad',prod.includes('Térkép nézet')&&prod.includes('Helymeghatározás bekapcsolása'));
-check('termelő szűrők maradnak',prod.includes('Ma elérhető')&&prod.includes('Csak jóváhagyottak'));
+check('termelő szűrők maradnak',prod.includes('Elérhetőnek jelölve')&&prod.includes('Csak jóváhagyottak'));
 check('termelő profil gomb marad',prod.includes('/producers/apply'));
 // Egységes fejléc mindhárom oldalon
 check('egységes fejléc',jobs.includes('Munka, ami közel van hozzád')&&biz.includes('WorldZonePageHeader')&&prod.includes('WorldZonePageHeader'));
-check('meleg bizalmi szöveg',home.includes('Figyelünk egymásra, nem automata töröl')&&!home.includes('Ember dönt, nem automatikus törlés'));
+check('meleg bizalmi szöveg',home.includes('Gyanús tartalmat ember vizsgál felül')&&!home.includes('Ember dönt, nem automatikus törlés'));
 process.exit(fail?1:0);

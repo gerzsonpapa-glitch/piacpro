@@ -12,7 +12,7 @@ import { GUIDE_TOPICS, FAQ_ITEMS, filterFaq, type GuideTopic } from '../lib/guid
 
 /* Képes útmutató (2026-12-19 javítás): az oldal saját, explicit
    elefántcsont/grafit/bordó színrendszert használ, nem a globális
-   glass/text-zinc rétegeket — azok ütközése miatt volt a fejléc
+   piac-card/text-zinc rétegeket — azok ütközése miatt volt a fejléc
    címe sötét alapon sötét és üres keret látszott. Minden lépés
    saját jelenetet kap (ikon + felirat + tónus), témánként eltérőt. */
 
@@ -23,7 +23,7 @@ const TOPIC_SHORT: Record<GuideTopic, string> = {
   allas: 'Állás',
   termelo: 'Termelő',
   vallalkozas: 'Vállalkozás',
-  kozosseg: 'Közösség',
+  kozosseg: 'Segítség és csere',
 };
 
 interface StepScene { icon: LucideIcon; chip: string; tone: string; ring: string }

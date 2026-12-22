@@ -24,7 +24,7 @@ export default function MonthlyBestIdea() {
           <Trophy aria-hidden="true" className="h-5 w-5" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-bold uppercase tracking-wide text-[#7a1f2b]">A hónap legjobb ötlete · {idea.votes} szavazat</p>
+          <p className="text-xs font-bold uppercase tracking-wide text-[#7a1f2b]">A hónap legtöbb szavazatot kapott ötlete · {idea.votes} szavazat</p>
           <p className="mt-1 break-words font-serif text-lg font-bold text-[#211d1a]">{idea.message}</p>
         </div>
         <button type="button" onClick={() => navigate('/otletfal')}

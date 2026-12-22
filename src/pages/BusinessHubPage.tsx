@@ -50,7 +50,7 @@ export default function BusinessHubPage() {
         zoneId="business"
         title="Üzleti központ"
         subtitle="Válaszd ki, melyik modell illik hozzád"
-        variant="glass"
+        variant="plain"
         compact
       />
 
@@ -95,7 +95,7 @@ export default function BusinessHubPage() {
       <button
         type="button"
         onClick={() => navigate('/')}
-        className="flex items-center gap-2 text-sm text-zinc-500 hover:text-zinc-300 transition-colors"
+        className="flex items-center gap-2 text-sm text-[#6b5f52] hover:text-[#211d1a] transition-colors"
       >
         <ArrowLeft className="w-4 h-4" /> Vissza a főoldalra
       </button>

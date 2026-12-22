@@ -308,32 +308,44 @@ export interface VerifiedProfileLike extends RankProfileLike {
 }
 
 export interface VerifiedInfo {
-  level: 'verified' | 'trusted';
+  level: 'verified' | 'approved' | 'trusted';
   label: string;
   description: string;
 }
 
 /**
- * Jelvény csak valós jel alapján jár: admin által ellenőrzött profil
- * (verified), jóváhagyott termelő, magas trust_level, vagy a rangrendszer
- * (rank.ts) szerint legalább „Aktív PiacPro tag” szint. Új felhasználó
- * nem kap jelvényt — a hiányát nem is tüntetjük fel negatívumként.
+ * A jelvények jelentése szétválik, nem mosódik össze:
+ * - „Ellenőrzött” csak admin által beállított jelre jár (verified /
+ *   is_verified) — ez az egyetlen, amit a PiacPro tényleg ellenőrzött.
+ * - „Jóváhagyott termelő” a termelői kérelem jóváhagyását jelenti,
+ *   nem személyazonosság-ellenőrzést.
+ * - „Megbízható (eladó)” aktivitásból számolódik (trust_level / rang),
+ *   ezért nem kaphatja az „Ellenőrzött” nevet.
+ * Új felhasználó nem kap jelvényt — a hiányát nem tüntetjük fel
+ * negatívumként.
  */
 export function resolveVerified(profile: VerifiedProfileLike | null | undefined): VerifiedInfo | null {
   if (!profile) return null;
-  if (profile.verified || profile.is_verified || profile.is_producer_approved) {
+  if (profile.verified || profile.is_verified) {
     return {
       level: 'verified',
       label: 'Ellenőrzött',
-      description: 'A PiacPro ellenőrizte ezt a profilt.',
+      description: 'A PiacPro adminisztrátora ellenőrizte ezt a profilt. Ez sem garancia: személyes átvételnél helyben ellenőrizz.',
+    };
+  }
+  if (profile.is_producer_approved) {
+    return {
+      level: 'approved',
+      label: 'Jóváhagyott termelő',
+      description: 'A PiacPro jóváhagyta a termelői kérelmét. Ez nem személyazonosság-ellenőrzés.',
     };
   }
   const rank = resolveRank(profile);
   if (Number(profile.trust_level ?? 0) >= 3 || rank.level >= 3) {
     return {
-      level: 'verified',
-      label: 'Ellenőrzött eladó',
-      description: `Sok sikeres eladás és jó értékelések alapján (${rank.title}).`,
+      level: 'trusted',
+      label: 'Megbízható eladó',
+      description: `Sok sikeres eladás és jó értékelések alapján (${rank.title}). Nem admin-ellenőrzés.`,
     };
   }
   if (Number(profile.trust_level ?? 0) >= 2 || rank.level >= 2) {

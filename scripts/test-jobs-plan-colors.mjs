@@ -1,0 +1,11 @@
+import fs from 'node:fs';
+const read = (f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+let n = 0;
+const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exit(1); } n++; console.log('PASS', m); };
+const jobs = read('src/pages/JobsPage.tsx');
+const css = read('src/index.css');
+ok(!jobs.includes('zinc-'), 'JobsPage zinc nélkül');
+ok(!jobs.includes('glass'), 'JobsPage glass nélkül');
+ok(jobs.includes('piac-input') && jobs.includes('piac-pill-active') && jobs.includes('piac-card'), 'JobsPage tervkép-osztályokat használ');
+ok(css.includes('.piac-input:focus') && css.includes('.piac-pill-active'), 'piac-osztályok definiálva a CSS-ben');
+console.log(`jobs-plan-colors: ${n} PASS, 0 FAIL`);
