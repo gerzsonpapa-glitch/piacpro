@@ -24,7 +24,7 @@ export default function ListSearchField({
 }) {
   const hero = variant === 'hero';
   return (
-    <div className={`relative min-w-0 ${className}`}>
+    <div className={`relative min-w-0 max-w-full ${className}`}>
       <Search
         aria-hidden="true"
         className={`pointer-events-none absolute top-1/2 h-4 w-4 -translate-y-1/2 text-[#6b5f52] ${hero ? 'left-3.5' : 'left-3.5'}`}
@@ -38,8 +38,8 @@ export default function ListSearchField({
         aria-label={ariaLabel}
         className={
           hero
-            ? 'piac-input w-full rounded-full py-4 pl-11 pr-11 text-base text-[#211d1a] placeholder-[#8a7a68] focus:outline-none'
-            : 'piac-input min-h-[44px] w-full rounded-2xl py-3 pl-10 pr-11 text-base text-[#211d1a] placeholder-[#8a7a68] focus:outline-none sm:text-sm'
+            ? 'piac-input w-full min-w-0 rounded-full py-4 pl-11 pr-11 text-base text-[#211d1a] placeholder-[#8a7a68] focus:outline-none'
+            : 'piac-input min-h-[44px] w-full min-w-0 rounded-2xl py-3 pl-10 pr-11 text-base text-[#211d1a] placeholder-[#8a7a68] focus:outline-none sm:text-sm'
         }
       />
       {value && (

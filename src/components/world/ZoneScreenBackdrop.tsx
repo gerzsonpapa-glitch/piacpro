@@ -98,7 +98,7 @@ export default function ZoneScreenBackdrop({
           className="absolute inset-0 zone-screen-overlay"
           style={{
             background: dimmed
-              ? `linear-gradient(to bottom, rgba(247,241,231,0.72) 0%, rgba(247,241,231,0.92) 100%)`
+              ? `linear-gradient(to bottom, rgba(247,241,231,0.9) 0%, rgba(247,241,231,0.97) 100%)`
               : `linear-gradient(to top, rgba(20,12,8,0.35) 0%, rgba(247,241,231,0.08) 40%, transparent 55%), linear-gradient(to bottom, rgba(247,241,231,0.65) 0%, rgba(247,241,231,0.92) 100%)`,
           }}
         />

@@ -722,13 +722,13 @@ export default function AuctionsPage() {
           id: listing.id, kind: 'auction' as const, title: listing.title,
           subtitle: formatPrice(listing.auction?.current_price ?? listing.price),
           settlement: listing.settlement, location: listing.location,
-          lat: listing.lat, lng: listing.lng, href: `/auction/${listing.id}`,
+          lat: listing.lat, lng: listing.lng, href: `/auction/${listing.id}`, imageUrl: listing.images?.[0] ?? null,
         }))}
       />
 
       {/* Grid */}
       {loadError && !loading ? (
-        <div role="alert" className="text-center py-16 piac-card rounded-3xl px-4">
+        <div role="alert" className="mx-auto w-full max-w-2xl text-center py-8 sm:py-10 piac-card rounded-3xl px-4">
           <div className="mx-auto mb-3 flex justify-center"><PiacLogo variant="icon" alt="" className="h-14 w-14 rounded-2xl object-cover" /></div>
           <p className="text-lg font-medium">Az aukciók betöltése nem sikerült.</p>
           <p className="text-sm mt-1 text-[#6b5f52]">Ez betöltési hiba, nem azt jelenti, hogy nincs aukció.</p>
@@ -767,7 +767,7 @@ export default function AuctionsPage() {
           )}
         </>
       ) : (
-        <div className="text-center py-20 piac-card rounded-3xl">
+        <div className="mx-auto w-full max-w-2xl text-center px-4 py-8 sm:py-10 piac-card rounded-3xl">
           <div className="mx-auto mb-3 flex justify-center"><PiacLogo variant="icon" className="h-14 w-14 rounded-2xl object-cover" /></div>
           <p className="text-[#6b5f52] text-lg font-medium">
             {search || place || delivery ? 'Nincs találat a szűrésre' : tab === 'active' ? 'Nincs aktív aukció' : 'Nincs lezárult aukció'}

@@ -302,7 +302,7 @@ export default function FavoritesPage() {
           title: listing.title,
           settlement: listing.settlement, location: listing.location,
           lat: listing.lat, lng: listing.lng,
-          href: listing.listing_type === 'auction' ? `/auction/${listing.id}` : `/listing/${listing.id}`,
+          href: listing.listing_type === 'auction' ? `/auction/${listing.id}` : `/listing/${listing.id}`, imageUrl: listing.images?.[0] ?? null,
         }))}
       />
 

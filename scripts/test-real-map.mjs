@@ -36,7 +36,7 @@ ok(fitZ===10 && 270+8200/mpp<540,'25 km-es kör és Kesztölc-jelölő belefér 
 // Jelölő-kattintás (2026-12-22): a „3” jelölőre kattintva nem látszottak a
 // hirdetések, mert a lista az oldalsáv alján nyílt görgetés nélkül; a felugró
 // ablaknak nem volt magasságkorlátja, a kör meg a tartalom fölé kerülhetett.
-ok(map.includes('max-h-[calc(100%-8rem)]')&&map.includes('overflow-y-auto'),'felugró ablak nem lóg ki a térképből');
+ok(map.includes('maxHeight: Math.max(140, size.h - 128)')&&map.includes('overflow-y-auto'),'felugró ablak nem lóg ki a térképből');
 ok(map.includes('selectedScreen.left - popupWidth / 2')&&map.includes('z-40'),'felugró ablak a kör, jelölők és attribution fölött, térképen belül');
 ok(map.includes('aria-hidden="true"')&&map.includes('pointer-events-none'),'keresési kör nem takar és nem fog kattintást');
 ok(ms.includes('scrollToClusterPanel')&&ms.includes('clusterPanelRef'),'jelölő-kattintás a hirdetéslistához görget');

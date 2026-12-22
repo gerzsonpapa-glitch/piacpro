@@ -476,7 +476,7 @@ export default function ProducersPage() {
       </div>
 
       {/* Category filters */}
-      <div className="flex gap-2 overflow-x-auto pb-1 pr-10 [mask-image:linear-gradient(to_right,black_92%,transparent)] scrollbar-hide">
+      <div className="flex gap-2 overflow-x-auto pb-2 pr-2 scrollbar-hide">
         <button
           type="button" aria-pressed={activeCategory === null}
           onClick={() => setActiveCategory(null)}
@@ -512,7 +512,7 @@ export default function ProducersPage() {
           subtitle: producer.is_available_today ? 'Elérhetőnek jelölve' : undefined,
           settlement: producer.settlement, location: producer.location,
           lat: producer.lat, lng: producer.lng,
-          href: `/producers/${producer.slug || producer.id}`,
+          href: `/producers/${producer.slug || producer.id}`, imageUrl: producer.avatar_url || producer.cover_url || null,
         }))}
       />
 

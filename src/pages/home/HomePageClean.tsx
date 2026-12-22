@@ -249,16 +249,16 @@ export default function HomePageClean() {
       void Promise.allSettled([
         runResilient((s, core, minimal) => listingQuery(s, core, 'map', minimal),
           PUBLIC_LISTING_COLUMNS, CORE_LISTING_COLUMNS, MINIMAL_LISTING_COLUMNS),
-        supabase.from('listings').select('id,title,location,settlement,lat,lng,price,listing_type,status,moderation_status')
+        supabase.from('listings').select('id,title,location,settlement,lat,lng,price,listing_type,status,moderation_status,images')
           .or(publicListingOrFilter()).eq('listing_type', 'auction')
           .order('created_at', { ascending: false }).limit(60),
-        applyPublicJobCriteria(supabase.from('jobs').select('id,title,company,location,remote'))
+        applyPublicJobCriteria(supabase.from('jobs').select('id,title,company,location,remote,logo_url,cover_url'))
           .order('created_at', { ascending: false }).limit(60),
-        applyPublicJobCriteria(supabase.from('job_seeker_ads').select('id,title,location,category'))
+        applyPublicJobCriteria(supabase.from('job_seeker_ads').select('id,title,location,category,photo_url,cover_url'))
           .order('created_at', { ascending: false }).limit(60),
-        supabase.from('producers').select('id,name,slug,location,lat,lng,is_active,is_available_today')
+        supabase.from('producers').select('id,name,slug,location,lat,lng,is_active,is_available_today,avatar_url,cover_url')
           .eq('is_active', true).order('created_at', { ascending: false }).limit(60),
-        supabase.from('local_businesses').select('id,name,slug,location,lat,lng,is_active,is_available_today')
+        supabase.from('local_businesses').select('id,name,slug,location,lat,lng,is_active,is_available_today,logo_url,cover_url')
           .eq('is_active', true).order('created_at', { ascending: false }).limit(60),
       ]).then(([listingsRes, auctionsRes, jobsRes, seekersRes, producersRes, businessesRes]) => {
         if (!alive) return;
@@ -272,7 +272,7 @@ export default function HomePageClean() {
           id: l.id, kind: l.listing_type === 'auction' ? 'auction' : 'listing',
           title: l.title, subtitle: l.price ? formatPrice(l.price) : undefined,
           settlement: l.settlement, location: l.location, lat: l.lat, lng: l.lng,
-          href: l.listing_type === 'auction' ? `/auction/${l.id}` : `/listing/${l.id}`,
+          href: l.listing_type === 'auction' ? `/auction/${l.id}` : `/listing/${l.id}`, imageUrl: l.images?.[0] ?? null,
         }));
         const auctions = (row(auctionsRes as never) ?? []).filter((r) => isPubliclyVisibleListing({
           status: str(r, 'status') || null,
@@ -282,24 +282,24 @@ export default function HomePageClean() {
           if (items.some((i) => i.id === str(r, 'id'))) continue;
           items.push({ id: str(r, 'id'), kind: 'auction', title: str(r, 'title'),
             settlement: str(r, 'settlement') || null, location: str(r, 'location') || null,
-            lat: num(r, 'lat'), lng: num(r, 'lng'), href: `/auction/${str(r, 'id')}` });
+            lat: num(r, 'lat'), lng: num(r, 'lng'), href: `/auction/${str(r, 'id')}`, imageUrl: Array.isArray(r.images) && typeof r.images[0] === 'string' ? r.images[0] : null });
         }
         for (const r of row(jobsRes as never) ?? []) items.push({
           id: str(r, 'id'), kind: 'job', title: str(r, 'title'), subtitle: str(r, 'company'),
-          location: str(r, 'location') || null, href: `/jobs/${str(r, 'id')}` });
+          location: str(r, 'location') || null, href: `/jobs/${str(r, 'id')}`, imageUrl: str(r, 'logo_url') || str(r, 'cover_url') || null });
         for (const r of row(seekersRes as never) ?? []) items.push({
           id: str(r, 'id'), kind: 'seeker', title: str(r, 'title'), subtitle: str(r, 'category'),
-          location: str(r, 'location') || null, href: `/jobs/seeker/${str(r, 'id')}` });
+          location: str(r, 'location') || null, href: `/jobs/seeker/${str(r, 'id')}`, imageUrl: str(r, 'photo_url') || str(r, 'cover_url') || null });
         for (const r of row(producersRes as never) ?? []) items.push({
           id: str(r, 'id'), kind: 'producer', title: str(r, 'name'),
           subtitle: r.is_available_today ? 'Elérhetőnek jelölve' : undefined,
           location: str(r, 'location') || null, lat: num(r, 'lat'), lng: num(r, 'lng'),
-          href: `/producers/${str(r, 'slug') || str(r, 'id')}` });
+          href: `/producers/${str(r, 'slug') || str(r, 'id')}`, imageUrl: str(r, 'avatar_url') || str(r, 'cover_url') || null });
         for (const r of row(businessesRes as never) ?? []) items.push({
           id: str(r, 'id'), kind: 'business', title: str(r, 'name'),
           subtitle: r.is_available_today ? 'Elérhetőnek jelölve' : undefined,
           location: str(r, 'location') || null, lat: num(r, 'lat'), lng: num(r, 'lng'),
-          href: `/helyi-vallalkozasok/${str(r, 'slug') || str(r, 'id')}` });
+          href: `/helyi-vallalkozasok/${str(r, 'slug') || str(r, 'id')}`, imageUrl: str(r, 'logo_url') || str(r, 'cover_url') || null });
         const typeResults: Array<[string, PromiseSettledResult<unknown>]> = [
           ['hirdetések', listingsRes], ['aukciók', auctionsRes], ['állások', jobsRes],
           ['munkát keresők', seekersRes], ['termelők', producersRes], ['vállalkozások', businessesRes],
@@ -475,7 +475,7 @@ export default function HomePageClean() {
             id: l.id, kind: l.listing_type === 'auction' ? 'auction' as const : 'listing' as const,
             title: l.title, settlement: l.settlement, location: l.location,
             lat: l.lat, lng: l.lng,
-            href: l.listing_type === 'auction' ? `/auction/${l.id}` : `/listing/${l.id}`,
+            href: l.listing_type === 'auction' ? `/auction/${l.id}` : `/listing/${l.id}`, imageUrl: l.images?.[0] ?? null,
           }))}
           loading={mapLoading}
           error={mapError}

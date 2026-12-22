@@ -202,7 +202,13 @@ export default function IdeaWallPage() {
       )}
       {loading ? (
         <div role="status" aria-label="Ötletek betöltése" className="space-y-3">
-          {Array.from({ length: 3 }).map((_, i) => <div key={i} className="piac-skeleton h-24 rounded-2xl" />)}
+          <div className="flex min-h-20 items-center justify-center rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] px-4 text-sm font-bold text-[#7a1f2b]">Ötletek betöltése…</div>
+          {Array.from({ length: 2 }).map((_, i) => (
+            <div key={i} aria-hidden="true" className="rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-4">
+              <div className="h-4 w-3/4 rounded bg-[#f3e7cf]" />
+              <div className="mt-3 h-3 w-1/3 rounded bg-[#f3e7cf]" />
+            </div>
+          ))}
         </div>
       ) : error && ideas.length === 0 ? (
         <div role="alert" className="rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-6 text-center">

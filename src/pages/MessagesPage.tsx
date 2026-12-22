@@ -1149,7 +1149,8 @@ export default function MessagesPage() {
           {loadError && <div role="alert" className="m-4 rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-4 text-sm text-[#7a1f2b]">{loadError} <button type="button" onClick={fetchConversations} className="inline-flex min-h-[44px] items-center px-2 font-bold underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">Újrapróbálom</button></div>}
           {loading ? (
             <div role="status" aria-label="Beszélgetések betöltése" className="p-4 space-y-3">
-              {Array.from({ length: 4 }).map((_, i) => (
+              <p className="rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] px-4 py-3 text-center text-sm font-bold text-[#7a1f2b]">Beszélgetések betöltése…</p>
+              {Array.from({ length: 3 }).map((_, i) => (
                 <div key={i} className="flex gap-3 animate-pulse">
                   <div aria-hidden="true" className="w-12 h-12 bg-[#f3e7cf] rounded-full flex-shrink-0" />
                   <div className="flex-1 space-y-2">

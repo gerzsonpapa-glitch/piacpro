@@ -23,7 +23,7 @@ export default function ChatWidget() {
   const { user, unreadCount, refreshUnread, markAllMessagesRead } = useAuth();
   const { devModeActive } = useSiteCustomization();
   const { showToast } = useNotification();
-  const { path, navigate } = useRouter();
+  const { path, search, navigate } = useRouter();
   const [mounted, setMounted] = useState(false);
   const [mountNode, setMountNode] = useState<HTMLElement | null>(null);
   const anchorRef = useRef<HTMLDivElement>(null);
@@ -77,8 +77,8 @@ export default function ChatWidget() {
   useEffect(() => {
     if (open) { setLauncherCovered(false); return; }
     const check = () => {
-      const zone = { left: window.innerWidth - 260, top: window.innerHeight - 150 };
-      const covered = [...document.querySelectorAll<HTMLElement>('.piac-content-map,[data-hide-chat-launcher="true"]')]
+      const zone = { left: window.innerWidth - 210, top: window.innerHeight - 180 };
+      const covered = [...document.querySelectorAll<HTMLElement>('.piac-content-map,.piac-real-map,[data-hide-chat-launcher="true"]')]
         .some((el) => { const r = el.getBoundingClientRect(); return r.right > zone.left && r.bottom > zone.top && r.left < window.innerWidth && r.top < window.innerHeight; });
       setLauncherCovered(covered);
     };
@@ -93,6 +93,8 @@ export default function ChatWidget() {
 
   const isMessagesPage = path === '/messages' || path.startsWith('/chat/')
     || ['/login', '/register', '/onboarding', '/reset-password'].includes(path);
+  const hideLauncherForPage = path === '/profile' || path.startsWith('/profile/')
+    || (path === '/search' && new URLSearchParams(search).get('view') === 'map');
   const isMobile = useMediaQuery('(max-width: 767px)');
   const bottomPx = computeChatBottomPx({ path, devModeActive, isMobile });
 
@@ -369,7 +371,7 @@ export default function ChatWidget() {
 
   const ui = (
     <div ref={anchorRef} className="piac-chat-anchor" style={anchorStyle} data-piac-chat-anchor>
-      {!open && !launcherCovered && (
+      {!open && !launcherCovered && !hideLauncherForPage && (
         <button
           type="button"
           onClick={() => { setOpen(true); setMinimized(false); }}

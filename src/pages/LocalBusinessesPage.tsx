@@ -386,7 +386,7 @@ export default function LocalBusinessesPage() {
       {/* ── Search & Filters ── */}
       <div className="space-y-3">
         <div className="flex flex-wrap gap-2">
-          <ListSearchField value={search} onChange={setSearch} className="flex-1"
+          <ListSearchField value={search} onChange={setSearch} className="min-w-0 flex-1 basis-full sm:basis-auto"
             placeholder="Keresés…" ariaLabel="Keresés a vállalkozások között" />
           <button
             type="button" aria-expanded={showFilters} onClick={() => setShowFilters(!showFilters)}
@@ -402,7 +402,7 @@ export default function LocalBusinessesPage() {
         </div>
 
         {/* Type filter pills */}
-        <div className="flex gap-2 overflow-x-auto pb-1 pr-10 [mask-image:linear-gradient(to_right,black_92%,transparent)] no-scrollbar">
+        <div className="flex gap-2 overflow-x-auto pb-2 pr-2 no-scrollbar">
           <button
             type="button" aria-pressed={typeFilter === 'all'}
             onClick={() => setTypeFilter('all')}
@@ -498,7 +498,7 @@ export default function LocalBusinessesPage() {
           id: business.id, kind: 'business' as const, title: formatBusinessName(business.name),
           subtitle: business.is_available_today ? 'Elérhetőnek jelölve' : undefined,
           location: business.location, lat: business.lat, lng: business.lng,
-          href: `/helyi-vallalkozasok/${business.slug || business.id}`,
+          href: `/helyi-vallalkozasok/${business.slug || business.id}`, imageUrl: business.logo_url || business.cover_url || null,
         }))}
       />
 

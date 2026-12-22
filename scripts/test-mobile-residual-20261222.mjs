@@ -12,7 +12,7 @@ check('kártyakép nem rejtett töltés közben', !card.includes("imageLoaded ||
 const detail = read('src/pages/ListingDetailPage.tsx');
 check('részletkép eredeti fallback', detail.includes('imageFallback') && !detail.includes('onError={() => markImageBroken'));
 for (const p of ['src/pages/SearchPage.tsx','src/pages/LocalBusinessesPage.tsx','src/pages/ProducersPage.tsx'])
-  check(`${p} chip fade`, read(p).includes('[mask-image:linear-gradient(to_right,black_92%,transparent)]'));
+  check(`${p} chip sor fekete maszk/sáv nélkül görgethető`, read(p).includes('overflow-x-auto') && !read(p).includes('mask-image:linear-gradient(to_right,black'));
 for (const p of ['src/pages/SearchPage.tsx','src/pages/LocalBusinessesPage.tsx','src/pages/JobsPage.tsx'])
   check(`${p} szűrő fix magasság`, read(p).includes('h-12 min-h-[44px] shrink-0 self-start'));
 check('profil borító padding nélkül', read('src/pages/ProfilePage.tsx').includes('world-identity-card piac-card !p-0'));

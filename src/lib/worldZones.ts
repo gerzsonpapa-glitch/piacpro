@@ -45,7 +45,7 @@ export const PRIMARY_WORLD_ZONES: WorldZone[] = [
     border: 'rgba(14,107,79,0.35)',
     bg: 'rgba(14,107,79,0.12)',
     gradient: 'linear-gradient(135deg, #fffdf8, #f7f1e7)',
-    paths: ['/search', '/discover', '/favorites', '/create', '/listing', '/edit-listing', '/checkout'],
+    paths: ['/search', '/discover', '/favorites', '/listing', '/edit-listing', '/checkout'],
     tier: 'primary',
   },
   {
@@ -99,10 +99,10 @@ export const PRIMARY_WORLD_ZONES: WorldZone[] = [
   {
     id: 'business',
     emoji: '',
-    label: 'Vállalkozás',
+    label: 'Vállalkozások',
     title: 'Vállalkozások',
     subtitle: 'Helyi cégek és termelők',
-    path: '/uzleti',
+    path: '/helyi-vallalkozasok',
     icon: Store,
     color: '#5c1720',
     glow: 'rgba(92,23,32,0.25)',

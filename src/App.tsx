@@ -124,21 +124,14 @@ function PageLoader() {
   // Azonnali váz spinner helyett: lapozáskor rögtön látszik az oldal
   // szerkezete, nem üres képernyő pörög (dizájn színei változatlanok).
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-6" role="status" aria-live="polite" aria-label="Betöltés…">
-      <div className="h-8 w-56 max-w-[70%] rounded-lg bg-[#e9dcc3]/70" aria-hidden />
-      <div className="mt-3 h-4 w-80 max-w-[85%] rounded bg-[#e9dcc3]/50" aria-hidden />
-      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-hidden>
-        {[0, 1, 2, 3, 4, 5].map((i) => (
-          <div key={i} className="overflow-hidden rounded-2xl border border-[#e3d5bd] bg-[#fffdf8]">
-            <div className="aspect-[16/10] bg-[#efe3cb]/80" />
-            <div className="space-y-2 p-4">
-              <div className="h-4 w-3/4 rounded bg-[#e9dcc3]/70" />
-              <div className="h-4 w-1/3 rounded bg-[#e9dcc3]/50" />
-            </div>
-          </div>
-        ))}
+    <div className="mx-auto w-full max-w-3xl px-4 py-8" role="status" aria-live="polite" aria-label="Oldal betöltése">
+      <div className="rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] px-5 py-6 text-center shadow-[0_14px_36px_rgba(90,60,30,0.08)]">
+        <p className="font-serif text-xl font-bold text-[#211d1a]">Oldal betöltése…</p>
+        <p className="mt-1 text-sm text-[#6b5f52]">Egy pillanat, a tartalom érkezik.</p>
+        <div className="mx-auto mt-5 h-2 max-w-sm overflow-hidden rounded-full bg-[#f3e7cf]" aria-hidden="true">
+          <div className="h-full w-1/2 animate-pulse rounded-full bg-[#7a1f2b]" />
+        </div>
       </div>
-      <span className="sr-only">Betöltés…</span>
     </div>
   );
 }

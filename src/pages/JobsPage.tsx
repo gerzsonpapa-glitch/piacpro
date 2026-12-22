@@ -298,17 +298,19 @@ function OptionalImageField({ label, help, preview, fallbackLabel, wide = false,
     <div className="space-y-2">
       <p className="text-xs font-medium text-[#6b5f52]">{label} <span className="font-normal text-[#5c5145]">(opcionális)</span></p>
       <button type="button" onClick={() => inputRef.current?.click()}
-        className={`relative block w-full overflow-hidden rounded-2xl border border-dashed border-[#c9b48c] bg-[#f7f1e7] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] ${wide ? 'h-36' : 'h-28'}`}>
-        {preview && !isLegacyZoneImage(preview)
-          ? <img src={preview} alt="" className="h-full w-full object-cover" />
-          : <img src={JOB_DEFAULT_IMAGE} alt="" aria-hidden="true" className="h-full w-full object-cover" />}
+        className={`relative flex w-full flex-col overflow-hidden rounded-2xl border border-dashed border-[#c9b48c] bg-[#f7f1e7] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] ${wide ? 'h-44' : 'h-36'}`}>
+        <span className="relative block min-h-0 flex-1 overflow-hidden">
+          {preview && !isLegacyZoneImage(preview)
+            ? <img src={preview} alt="" className="h-full w-full object-cover" />
+            : <img src={JOB_DEFAULT_IMAGE} alt="" aria-hidden="true" className="piac-job-default-image h-full w-full object-contain object-center" />}
+        </span>
         {!preview && category && (
           <span className="absolute left-3 top-3 rounded-full bg-[#fffdf8]/95 px-2.5 py-1 text-[11px] font-bold text-[#7a1f2b] shadow-sm">{category}</span>
         )}
         {!preview && initials && (
           <span className="absolute right-3 top-3 flex h-9 min-w-9 items-center justify-center rounded-xl border-2 border-white bg-[#7a1f2b] px-1 text-xs font-bold text-white shadow">{initials}</span>
         )}
-        <span className="absolute inset-x-0 bottom-0 flex items-center gap-2 bg-black/50 px-3 py-2 text-xs font-semibold text-white">
+        <span className="flex shrink-0 items-center gap-2 bg-[#7a1f2b] px-3 py-2.5 text-xs font-semibold text-white">
           <Camera className="h-4 w-4" aria-hidden="true" />
           {preview ? 'Kép cseréje' : fallbackLabel}
         </span>
@@ -3095,11 +3097,11 @@ export default function JobsPage() {
           ...filteredJobs.map((job) => ({
             id: job.id, kind: 'job' as const, title: job.title,
             subtitle: [job.company, job.remote ? 'Távmunka is' : ''].filter(Boolean).join(' · '),
-            location: job.location, href: `/jobs/${job.id}`,
+            location: job.location, href: `/jobs/${job.id}`, imageUrl: job.logo_url || job.cover_url || null,
           })),
           ...filteredSeekers.map((ad) => ({
             id: ad.id, kind: 'seeker' as const, title: ad.title,
-            subtitle: ad.category, location: ad.location, href: `/jobs/seeker/${ad.id}`,
+            subtitle: ad.category, location: ad.location, href: `/jobs/seeker/${ad.id}`, imageUrl: ad.photo_url || ad.cover_url || null,
           })),
         ]}
       />
@@ -3250,7 +3252,7 @@ export default function JobsPage() {
           <div className="min-w-0 space-y-6">
           {/* Category quick chips */}
           {!showFilters && (
-            <div className="flex gap-2 overflow-x-auto pb-1 pr-10 no-scrollbar [mask-image:linear-gradient(to_right,black_92%,transparent)]" role="group" aria-label="Kategóriák — oldalra görgethető">
+            <div className="flex gap-2 overflow-x-auto pb-2 pr-2 no-scrollbar" role="group" aria-label="Kategóriák — oldalra görgethető">
               {JOB_CATEGORIES.map((cat) => (
                 <button key={cat} onClick={() => selectJobCategory(cat)}
                   className={`inline-flex min-h-[44px] items-center flex-shrink-0 px-3.5 py-2 rounded-xl text-xs font-medium transition-all ${category === cat ? 'piac-pill-active text-white' : 'piac-pill text-[#6b5f52] hover:text-[#211d1a]'}`}>
@@ -3533,7 +3535,7 @@ export default function JobsPage() {
           </div>
 
           {/* Category chips */}
-          <div className="flex gap-2 overflow-x-auto pb-1 pr-10 no-scrollbar [mask-image:linear-gradient(to_right,black_92%,transparent)]" role="group" aria-label="Kategóriák — oldalra görgethető">
+          <div className="flex gap-2 overflow-x-auto pb-2 pr-2 no-scrollbar" role="group" aria-label="Kategóriák — oldalra görgethető">
             {JOB_CATEGORIES.map((cat) => (
               <button key={cat} onClick={() => selectSeekerCategory(cat)}
                 className={`inline-flex min-h-[44px] items-center flex-shrink-0 px-3.5 py-2 rounded-xl text-xs font-medium transition-all ${seekerCategory === cat ? 'bg-[#7a1f2b]/15 border border-[#7a1f2b]/25 text-[#7a1f2b]' : 'piac-pill text-[#6b5f52] hover:text-[#211d1a]'}`}>

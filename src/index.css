@@ -3706,7 +3706,7 @@ button{padding:.8rem 1.2rem}
 img{border-radius:1.25rem}
 *{border-color:#e2ddd2!important}
 body{background:#f7f3ec!important;color:#1c1c1e!important}
-header a,header button:not(.piac-section-nav button[aria-current="page"]){color:#1c1c1e!important}
+header a:not([class*="bg-[#7a1f2b]"]),header button:not(.piac-section-nav button[aria-current="page"]):not(.piac-btn-burgundy):not([class*="bg-[#7a1f2b]"]):not([aria-current="page"]){color:#1c1c1e!important}
 footer{padding:4rem 1.25rem}
 @media(max-width:768px){h1{font-size:2.4rem}}
 input[type="search"]{border-radius:999px!important;padding:1rem 1.25rem}
@@ -3779,7 +3779,7 @@ section.mx-auto, nav.mx-auto {
    szovegszabalya eddig ezeket is sotetre festette. */
 header button.piac-btn-burgundy,
 header button.piac-btn-burgundy * {
-  color: #fff !important;
+  color: #fff;
 }
 
 /* Következő kör (2026-12-17): chat/admin/kedvencek összhang, lebegő gombok */
@@ -4535,3 +4535,20 @@ html,body{background:#f7f1e7}
 header .piac-section-nav button[aria-current="page"]{color:#fff}
 .piac-content-map aside{align-self:start}
 .piac-real-map__popup{max-width:calc(100% - 1.5rem)}
+
+/* Mobil maradék hibák 2026-12-22: navigáció, gombkontraszt, fekete ékek. */
+button.piac-btn-burgundy,button.piac-btn-burgundy *,a.piac-btn-burgundy,a.piac-btn-burgundy *,
+button.piac-pill-active,button.piac-pill-active *,a.piac-pill-active,a.piac-pill-active *,
+button[class*="bg-[#7a1f2b]"]:not([class*="bg-[#7a1f2b]/"]),button[class*="bg-[#7a1f2b]"]:not([class*="bg-[#7a1f2b]/"]) *,
+a[class*="bg-[#7a1f2b]"]:not([class*="bg-[#7a1f2b]/"]),a[class*="bg-[#7a1f2b]"]:not([class*="bg-[#7a1f2b]/"]) *{color:#fff!important}
+.piac-folk-divider{height:7px;opacity:.45}
+.zone-screen-backdrop:not(.zone-screen-backdrop--hero) .zone-screen-media{opacity:.22}
+.zone-screen-backdrop:not(.zone-screen-backdrop--hero) .zone-screen-overlay{background:linear-gradient(to bottom,rgba(247,241,231,.9),rgba(247,241,231,.97))}
+.page-hero,.world-zone-glass-header,.world-identity-card{box-shadow:0 10px 28px rgba(90,60,30,.08)}
+.overflow-x-auto{scrollbar-width:none;-ms-overflow-style:none}
+.overflow-x-auto::-webkit-scrollbar{display:none;width:0;height:0}
+@media(max-width:767px){
+  .piac-section-nav{flex-wrap:wrap;overflow-x:visible;padding:.35rem .5rem;row-gap:.3rem}
+  .piac-section-nav button{flex:1 1 30%;justify-content:center;font-size:12.5px}
+  .piac-section-nav-wrap::before,.piac-section-nav-wrap::after{display:none}
+}

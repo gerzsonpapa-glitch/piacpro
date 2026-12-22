@@ -16,7 +16,7 @@ check('route loaders registered', app.includes("registerRouteLoader('/search'") 
 check('idle prefetch main routes', app.includes('prefetchMainRoutesIdle'));
 check('link hover/focus/touch prefetch', router.includes('onMouseEnter') && router.includes('prefetchRoute(to)'));
 check('save-data respected', prefetch.includes('saveData'));
-check('skeleton fallback', app.includes('aspect-[16/10]') && app.includes('aria-label="Betöltés…"'));
+check('labeled loader fallback', app.includes('Oldal betöltése…') && app.includes('aria-label="Oldal betöltése"') && !app.includes('aspect-[16/10]'));
 check('hero not base64 in JS', !hero.includes('data:image') && hero.includes('/hero-piaci.webp'));
 check('hero source exists', existsSync('scripts/hero-piaci.webp.b64') && statSync('scripts/hero-piaci.webp.b64').size > 50000);
 check('hero generated at build', readFileSync('scripts/generate-hero.mjs','utf8').includes('hero-piaci.webp') && readFileSync('package.json','utf8').includes('generate-hero.mjs'));

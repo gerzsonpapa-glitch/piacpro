@@ -35,8 +35,11 @@ function project(lat: number, lng: number, z: number) {
  */
 function fitZoomForRadius(lat: number, radiusKm: number, size: { w: number; h: number }) {
   const usable = Math.max(160, Math.min(size.w, size.h) - 48);
-  const z = Math.log2((156543.03392 * Math.cos((lat * Math.PI) / 180) * usable) / (2000 * radiusKm));
-  return Math.min(MAX_Z, Math.max(MIN_Z, Math.floor(z)));
+  const z = Math.log2((156543.03392 * Math.cos((lat * Math.PI) / 180) * usable) / (1400 * radiusKm));
+  // Alapnézet ne országos legyen utcák nélkül: helyi körben legalább
+  // település/utcaszint, távoli találatnál „Mutasd mindet” segít.
+  const minInitial = radiusKm <= 10 ? 12 : radiusKm <= 25 ? 11 : radiusKm <= 60 ? 10 : 8;
+  return Math.min(MAX_Z, Math.max(minInitial, Math.floor(z)));
 }
 function unproject(x: number, y: number, z: number) {
   const scale = TILE * 2 ** z;
@@ -65,7 +68,7 @@ export default function RealMap({
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 800, h: height });
-  const [zoom, setZoom] = useState(10);
+  const [zoom, setZoom] = useState(11);
   const [view, setView] = useState<{ lat: number; lng: number }>(
     center ?? points[0] ?? { lat: 47.16, lng: 19.5 },
   );
@@ -192,12 +195,59 @@ export default function RealMap({
     ? (radiusKm * 1000) / (156543.03392 * Math.cos((center.lat * Math.PI) / 180) / 2 ** zoom)
     : 0;
   const centerScreen = center ? toScreen(center.lat, center.lng) : null;
-  const selectedScreen = selected ? toScreen(selected.lat, selected.lng) : null;
+  // Átfedő jelölők szétcsúsztatása képernyő-térben, hogy mindegyik
+  // kattintható maradjon; a popup farka a megjelenített jelölőre mutat.
+  const markerPositions = (() => {
+    const placed: { left: number; top: number }[] = [];
+    const map = new Map<string, { left: number; top: number }>();
+    for (const p of points) {
+      const s = toScreen(p.lat, p.lng);
+      let { left, top } = s;
+      for (let attempt = 0; attempt < 12; attempt += 1) {
+        const clash = placed.some((q) => Math.abs(q.left - left) < 48 && Math.abs(q.top - top) < 48);
+        if (!clash) break;
+        const angle = attempt * 2.399963;
+        const dist = 34 + attempt * 10;
+        left = s.left + Math.cos(angle) * dist;
+        top = s.top + Math.sin(angle) * dist * 0.72;
+      }
+      placed.push({ left, top });
+      map.set(p.id, { left, top });
+    }
+    return map;
+  })();
+  const selectedScreen = selected ? markerPositions.get(selected.id) ?? toScreen(selected.lat, selected.lng) : null;
   const popupWidth = Math.min(320, Math.max(240, size.w - 24));
   const popupLeft = selectedScreen
     ? Math.min(Math.max(12, selectedScreen.left - popupWidth / 2), Math.max(12, size.w - popupWidth - 12))
     : 12;
   const popupAbove = selectedScreen ? selectedScreen.top > size.h * 0.52 : false;
+  const popupTailLeft = selectedScreen
+    ? Math.min(Math.max(24, selectedScreen.left - popupLeft), popupWidth - 24)
+    : popupWidth / 2;
+
+  // Kiválasztáskor a jelölőt a popuphoz illő helyre hozzuk: középre és
+  // kicsit lejjebb, így a popup nem tolódik el oldalra a markertől,
+  // csak a térképen belül maradáshoz szükséges mértékben.
+  const centeredSelectionRef = useRef<string | null>(null);
+  const centerSelectedPoint = (point: MapPoint) => {
+    const screen = toScreen(point.lat, point.lng);
+    const desiredX = size.w / 2;
+    const desiredY = size.h * 0.58;
+    const dx = screen.left - desiredX;
+    const dy = screen.top - desiredY;
+    if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+    interactedRef.current = true;
+    setView(unproject(centerPx.x + dx, centerPx.y + dy, zoom));
+  };
+  useEffect(() => {
+    if (!selected) { centeredSelectionRef.current = null; return; }
+    if (centeredSelectionRef.current === selected.id) return;
+    centeredSelectionRef.current = selected.id;
+    centerSelectedPoint(selected);
+    // Csak kiválasztásváltáskor igazítunk; húzáskor a popup követi a markert.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selected?.id]);
 
   return (
     <div
@@ -257,7 +307,7 @@ export default function RealMap({
       )}
 
       {points.map((p) => {
-        const s = toScreen(p.lat, p.lng);
+        const s = markerPositions.get(p.id) ?? toScreen(p.lat, p.lng);
         if (s.left < -40 || s.top < -40 || s.left > size.w + 40 || s.top > size.h + 40) return null;
         const active = selected?.id === p.id;
         return (
@@ -265,9 +315,9 @@ export default function RealMap({
             key={p.id}
             type="button"
             aria-label={p.title}
-            onClick={() => { if (dragMovedRef.current) { dragMovedRef.current = false; return; } setSelected(p); }}
-            className="absolute z-20 flex min-h-[44px] min-w-[44px] -translate-x-1/2 -translate-y-full flex-col items-center justify-end group"
-            style={{ left: s.left, top: s.top }}
+            onClick={() => { if (dragMovedRef.current) { dragMovedRef.current = false; return; } centeredSelectionRef.current = p.id; centerSelectedPoint(p); setSelected(p); }}
+            className="absolute flex min-h-[44px] min-w-[44px] -translate-x-1/2 -translate-y-full flex-col items-center justify-end group"
+            style={{ left: s.left, top: s.top, zIndex: active ? 35 : 20 }}
           >
             <span
               className={`flex items-center justify-center min-w-9 h-9 px-2 rounded-full border-[2.5px] border-[#fffdf8] text-xs font-black text-white shadow-[0_8px_20px_rgba(95,22,32,0.42)] ring-1 ring-[#c9a86a]/70 transition group-hover:-translate-y-0.5 group-hover:scale-110 group-focus-visible:outline-none group-focus-visible:ring-2 group-focus-visible:ring-[#7a1f2b] ${active ? 'scale-110' : ''}`}
@@ -303,8 +353,10 @@ export default function RealMap({
       </div>
 
       {selected && (
-        <div className="piac-real-map__popup absolute z-40 max-h-[calc(100%-8rem)] overflow-y-auto overscroll-contain rounded-3xl bg-[#fffdf8] shadow-[0_20px_45px_rgba(90,60,30,0.38)] border-2 border-[#c9a86a] p-4" style={{ width: popupWidth, left: popupLeft, ...(popupAbove ? { bottom: Math.max(56, size.h - (selectedScreen?.top ?? size.h) + 14) } : { top: Math.min(size.h - 150, (selectedScreen?.top ?? 0) + 14) }) }}>
+        <div className="piac-real-map__popup absolute z-40 rounded-3xl bg-[#fffdf8] shadow-[0_20px_45px_rgba(90,60,30,0.38)] border-2 border-[#c9a86a]" style={{ width: popupWidth, left: popupLeft, ...(popupAbove ? { bottom: Math.max(56, size.h - (selectedScreen?.top ?? size.h) + 14) } : { top: Math.min(size.h - 150, (selectedScreen?.top ?? 0) + 14) }) }}>
+          <span aria-hidden="true" className={`absolute h-4 w-4 rotate-45 border-[#c9a86a] bg-[#fffdf8] ${popupAbove ? '-bottom-2 border-b-2 border-r-2' : '-top-2 border-l-2 border-t-2'}`} style={{ left: popupTailLeft - 8 }} />
           <button type="button" aria-label="Bezárás" onClick={() => setSelected(null)} className="absolute right-1 top-1 flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-[#6b5f52] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]"><X className="w-4 h-4" /></button>
+          <div className="overflow-y-auto overscroll-contain rounded-3xl p-4" style={{ maxHeight: Math.max(140, size.h - 128) }}>
           <p className="font-bold text-[#26221f] pr-11 [overflow-wrap:anywhere]">{selected.title}</p>
           {selected.subtitle && <p className="text-sm text-[#6b5f52] mt-0.5 [overflow-wrap:anywhere]">{selected.subtitle}</p>}
           {onOpen && (
@@ -316,6 +368,7 @@ export default function RealMap({
               Megnézem
             </button>
           )}
+          </div>
         </div>
       )}
 

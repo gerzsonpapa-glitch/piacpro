@@ -881,7 +881,7 @@ export default function SearchPage() {
       </div>
 
       {/* Community type filter */}
-      <div className="flex flex-nowrap gap-2 overflow-x-auto pb-1 pr-10 [mask-image:linear-gradient(to_right,black_92%,transparent)] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Hirdetéstípus">
+      <div className="flex flex-nowrap gap-2 overflow-x-auto pb-2 pr-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Hirdetéstípus">
         {TYPE_FILTERS.map(({ value, label }) => (
           <button
             key={value || 'all'}

@@ -4,7 +4,7 @@ type Variant = 'primary' | 'secondary' | 'ghost' | 'outline';
 
 const variants: Record<Variant, string> = {
   primary:
-    'text-white font-bold bg-[#7a1f2b] shadow-[0_10px_28px_rgba(122,31,43,0.25)] hover:bg-[#651824] hover:scale-[1.03] active:scale-[0.97]',
+    'piac-btn-burgundy text-white font-bold bg-[#7a1f2b] shadow-[0_10px_28px_rgba(122,31,43,0.25)] hover:bg-[#651824] hover:scale-[1.03] active:scale-[0.97]',
   secondary:
     'text-[#211d1a] bg-[#fffdf8] border border-[#e3d5bd] hover:border-[#7a1f2b]/50 hover:scale-[1.03] active:scale-[0.97]',
   ghost: 'text-[#4a4239] hover:text-[#7a1f2b] hover:bg-[#f3e7cf] hover:scale-[1.03] active:scale-[0.97]',

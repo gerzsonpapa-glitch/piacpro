@@ -189,6 +189,7 @@ export default function MapSearch({
 
   return (
     <section
+      data-hide-chat-launcher="true"
       aria-label="Térképes keresés"
       className="overflow-hidden rounded-[2rem] shadow-[0_24px_60px_-32px_rgba(38,34,31,0.45)]"
       style={{ background: IVORY, border: `1px solid ${LINE}` }}
@@ -430,9 +431,14 @@ export default function MapSearch({
                 {activeCluster.listings.slice(0, 8).map((listing) => (
                   <li key={listing.id} style={{ borderColor: LINE }}>
                     <button type="button" onClick={() => navigate(`/listing/${listing.id}`)}
-                      className="flex min-h-[48px] w-full items-center justify-between gap-3 rounded-lg py-2 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]"
+                      className="flex min-h-[56px] w-full items-center gap-3 rounded-lg py-2 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]"
                       style={{ background: 'transparent', color: INK }}>
-                      <span className="min-w-0 font-semibold [overflow-wrap:anywhere]">{listing.title}</span>
+                      {listing.images?.[0] ? (
+                        <img src={listing.images[0]} alt="" loading="lazy" className="h-12 w-12 shrink-0 rounded-xl border border-[#e3d5bd] object-cover" />
+                      ) : (
+                        <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[#e3d5bd] bg-[#f7f1e7] font-serif text-base font-bold text-[#7a1f2b]">{listing.title.trim().charAt(0).toUpperCase() || 'P'}</span>
+                      )}
+                      <span className="min-w-0 flex-1 font-semibold [overflow-wrap:anywhere]">{listing.title}</span>
                       <span className="shrink-0 font-bold" style={{ color: BURGUNDY }}>
                         {communityPriceLabel(listing.listing_type, listing.price, formatPrice)}
                       </span>

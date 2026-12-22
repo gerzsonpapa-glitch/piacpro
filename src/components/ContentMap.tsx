@@ -75,10 +75,16 @@ export default function ContentMap({
   };
 
   const center = clusters.length
-    ? {
-        lat: clusters.reduce((s, c) => s + c.settlement.lat, 0) / clusters.length,
-        lng: clusters.reduce((s, c) => s + c.settlement.lng, 0) / clusters.length,
-      }
+    ? (() => {
+        // Találatszámmal súlyozott középpont: egy távoli egyes találat
+        // ne húzza országos zoomra a térképet a sűrű helyi találatokról.
+        const weight = (c: (typeof clusters)[number]) => Math.sqrt(c.items.length);
+        const total = clusters.reduce((s, c) => s + weight(c), 0);
+        return {
+          lat: clusters.reduce((s, c) => s + c.settlement.lat * weight(c), 0) / total,
+          lng: clusters.reduce((s, c) => s + c.settlement.lng * weight(c), 0) / total,
+        };
+      })()
     : { lat: 47.7856, lng: 18.7403 };
   const spreadKm = clusters.length
     ? Math.max(8, ...clusters.map((c) => {
@@ -226,8 +232,13 @@ export default function ContentMap({
                 {active.items.slice(0, 12).map((item) => (
                   <li key={`${item.kind}-${item.id}`}>
                     <button type="button" onClick={() => openItem(item)}
-                      className="flex min-h-[48px] w-full items-center justify-between gap-3 rounded-lg py-2 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]">
-                      <span className="min-w-0">
+                      className="flex min-h-[56px] w-full items-center gap-3 rounded-lg py-2 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]">
+                      {item.imageUrl ? (
+                        <img src={item.imageUrl} alt="" loading="lazy" className="h-12 w-12 shrink-0 rounded-xl border border-[#e3d5bd] object-cover" />
+                      ) : (
+                        <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[#e3d5bd] bg-[#f7f1e7] font-serif text-base font-bold text-[#7a1f2b]">{item.title.trim().charAt(0).toUpperCase() || 'P'}</span>
+                      )}
+                      <span className="min-w-0 flex-1">
                         <span className="block font-semibold text-[#211d1a] [overflow-wrap:anywhere]">{item.title}</span>
                         <span className="block text-xs text-[#6b5f52] [overflow-wrap:anywhere]">
                           {CONTENT_MAP_KIND_LABELS[item.kind]}{item.subtitle ? ` · ${item.subtitle}` : ''}

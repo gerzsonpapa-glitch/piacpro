@@ -922,10 +922,18 @@ export default function ProfilePage() {
 
   if (loading || authLoading) {
     return (
-      <div role="status" aria-label="Profil betöltése" className="mx-auto w-full max-w-6xl space-y-6 animate-pulse">
-        <div className="h-64 piac-bubble rounded-3xl" />
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {Array.from({ length: 3 }).map((_, i) => <div key={i} className="flex h-32 items-center justify-center piac-bubble rounded-2xl text-sm font-bold text-[#7a1f2b]">Profil betöltése…</div>)}
+      <div role="status" aria-label="Profil betöltése" className="mx-auto w-full max-w-6xl space-y-4">
+        <div className="flex min-h-40 flex-col items-center justify-center rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] px-5 text-center">
+          <p className="font-serif text-xl font-bold text-[#211d1a]">Profil betöltése…</p>
+          <p className="mt-1 text-sm text-[#6b5f52]">Egy pillanat, a profil adatai érkeznek.</p>
+        </div>
+        <div aria-hidden="true" className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-4">
+              <div className="h-4 w-2/3 animate-pulse rounded bg-[#f3e7cf]" />
+              <div className="mt-3 h-3 w-1/3 animate-pulse rounded bg-[#f3e7cf]" />
+            </div>
+          ))}
         </div>
       </div>
     );
@@ -1043,10 +1051,10 @@ export default function ProfilePage() {
         <div className="relative h-32 sm:h-36" style={{ background: 'linear-gradient(135deg,#f3e7cf 0%,#f7f1e7 55%,rgba(122,31,43,.16) 100%)' }}>
           <div
             aria-hidden="true"
-            className="absolute inset-x-0 bottom-0 h-3 opacity-70"
+            className="absolute inset-x-0 bottom-0 h-2 opacity-35"
             style={{
               background:
-                'repeating-linear-gradient(45deg, rgba(122,31,43,.55) 0 2px, transparent 2px 10px), repeating-linear-gradient(-45deg, rgba(169,130,75,.55) 0 2px, transparent 2px 10px)',
+                'repeating-linear-gradient(45deg, rgba(122,31,43,.28) 0 1px, transparent 1px 12px), repeating-linear-gradient(-45deg, rgba(169,130,75,.28) 0 1px, transparent 1px 12px)',
             }}
           />
           <div className="absolute right-6 top-6 hidden text-[11px] font-semibold uppercase tracking-[.22em] text-[#7a1f2b]/70 sm:block">PiacPro · magyar közösség</div>
@@ -1573,7 +1581,7 @@ export default function ProfilePage() {
                 title: listing.title,
                 settlement: listing.settlement, location: listing.location,
                 lat: listing.lat, lng: listing.lng,
-                href: listing.listing_type === 'auction' ? `/auction/${listing.id}` : `/listing/${listing.id}`,
+                href: listing.listing_type === 'auction' ? `/auction/${listing.id}` : `/listing/${listing.id}`, imageUrl: listing.images?.[0] ?? null,
               }))}
             />
           </div>

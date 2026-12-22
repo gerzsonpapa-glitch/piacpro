@@ -30,6 +30,7 @@ export interface ContentMapItem {
   lat?: number | null;
   lng?: number | null;
   href?: string;
+  imageUrl?: string | null;
 }
 
 export interface ContentMapCluster {
