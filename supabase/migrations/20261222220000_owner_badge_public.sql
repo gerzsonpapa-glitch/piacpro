@@ -2,6 +2,46 @@
 -- szerepkör/jogosultsági mezők továbbra sem nyilvánosak.
 begin;
 
+-- Előfeltétel-oszlopok az élő sémára (20261217190000 alapján): ha valamelyik
+-- hiányzik, a get_public_profile RPC 42703 hibával állna le. A település
+-- oszlopa location/settlement. Tulajdonos azonosítása kizárólag
+-- szerepkör alapján (role = 'owner'), beégetett UUID nélkül.
+alter table public.profiles
+  add column if not exists role text not null default 'user',
+  add column if not exists bio text,
+  add column if not exists location text,
+  add column if not exists settlement text,
+  add column if not exists settlement_visible boolean not null default false,
+  add column if not exists verified boolean not null default false,
+  add column if not exists is_business_owner boolean not null default false,
+  add column if not exists is_producer_approved boolean not null default false,
+  add column if not exists response_speed text not null default 'unknown',
+  add column if not exists level integer not null default 1,
+  add column if not exists level_title text,
+  add column if not exists badge_color text,
+  add column if not exists last_seen timestamptz,
+  add column if not exists total_sales integer not null default 0,
+  add column if not exists avg_rating numeric(3,2) not null default 0,
+  add column if not exists total_reviews integer not null default 0,
+  add column if not exists positive_ratio integer not null default 0,
+  add column if not exists rank_level integer not null default 1,
+  add column if not exists rank_title text not null default 'Újonc',
+  add column if not exists trust_level integer not null default 1;
+
+
+-- Ha a jelvényoszlop korábbi próbából nem generáltként létezik, származtatott
+-- oszlopként újra létrehozzuk, hogy mindig a role-t kövesse.
+do $$
+begin
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'profiles'
+      and column_name = 'is_piacpro_owner' and is_generated = 'NEVER'
+  ) then
+    alter table public.profiles drop column is_piacpro_owner;
+  end if;
+end $$;
+
 alter table public.profiles
   add column if not exists is_piacpro_owner boolean
   generated always as (role = 'owner') stored;
@@ -40,6 +80,8 @@ revoke all on function public.get_public_profile(uuid) from public;
 grant execute on function public.get_public_profile(uuid) to anon, authenticated;
 
 commit;
+
+notify pgrst, 'reload schema';
 
 select
   (select count(*) from information_schema.columns where table_schema='public' and table_name='profiles' and column_name='is_piacpro_owner') as owner_badge_column,
