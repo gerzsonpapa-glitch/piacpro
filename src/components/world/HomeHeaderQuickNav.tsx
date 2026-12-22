@@ -1,26 +1,22 @@
 import {
-  Home, User, MessageCircle, PlusCircle, LayoutDashboard,
+  Home, User, MessageCircle, PlusCircle,
 } from 'lucide-react';
 import { useRouter } from '../../lib/router';
 import { useAuth } from '../../contexts/AuthContext';
 
 export default function HomeHeaderQuickNav({ compact = false }: { compact?: boolean }) {
   const { navigate, path } = useRouter();
-  const { user, profile, unreadCount } = useAuth();
+  const { user, unreadCount } = useAuth();
 
   if (!user) return null;
 
   const profilePath = `/profile/${user.id}`;
-  const isAdmin = profile?.is_admin || profile?.is_super_admin;
-
   const allItems = [
     { icon: Home, label: 'Főoldal', path: '/', match: path === '/' },
     { icon: User, label: 'Profilom', path: profilePath, match: path === profilePath },
     { icon: MessageCircle, label: 'Üzenetek', path: '/messages', badge: unreadCount, match: path === '/messages' },
     { icon: PlusCircle, label: 'Hirdetés feladása', path: '/create', match: path === '/create' },
-    ...(isAdmin
-      ? [{ icon: LayoutDashboard, label: 'Admin vezérlő', path: '/admin', match: path === '/admin' }]
-      : []),
+    // Admin vezérlő csak egy van: a fejléc jelvényes Admin gombja (Layout).
   ];
   // PC-n az Üzenetek és a Hirdetés feladása már a fejléc jobb oldalán
   // szerepel egyetlen jelvénnyel — itt nem duplikáljuk. Compact nézetben

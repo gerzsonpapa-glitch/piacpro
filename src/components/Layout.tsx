@@ -242,9 +242,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       { label: 'Kedvenceim', path: '/favorites', Icon: Heart, badge: 0 },
     ] : []),
     { label: 'Hirdetés feladása', path: '/create', Icon: Plus, badge: 0 },
-    ...(user && profile?.id === user.id && canModerate(profile)
-      ? [{ label: 'Admin / moderálás', path: '/admin', Icon: Shield, badge: pendingApps }]
-      : []),
+    // Admin vezérlő csak egy van: a fejléc jelvényes Admin gombja felül.
     { label: 'Aukciók', path: '/auctions', Icon: Gavel, badge: 0 },
     { label: 'Ötletfal', path: '/otletfal', Icon: MessageCircle, badge: 0 },
     { label: 'Hogyan működik?', path: '/hogyan-mukodik', Icon: HelpCircle, badge: 0 },
@@ -400,7 +398,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               </>
             )}
             {user ? (
-              <SystemIdentityMenu pendingApps={pendingApps} />
+              <SystemIdentityMenu />
             ) : (
               <>
                 <button

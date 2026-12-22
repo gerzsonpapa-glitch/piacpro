@@ -21,4 +21,12 @@ assert.ok(admin.includes('isOpenReportStatus(r.status)'), 'admin bejelentés-jel
 for (const text of ['új regisztráció', 'új hirdetés', 'új kérelem', 'látogató', 'visszajelzés vár']) {
   assert.ok(admin.includes(text), `admin mai bontás hiányzik: ${text}`);
 }
+// Csak EGY admin vezérlő: a fejléc jelvényes gombja. A régi gyorsmenü-,
+// profilmenü- és mobilmenü-pont nem jöhet vissza duplikátumként.
+const quickNav = readFileSync('src/components/world/HomeHeaderQuickNav.tsx', 'utf8');
+const identityMenu = readFileSync('src/components/world/SystemIdentityMenu.tsx', 'utf8');
+assert.ok(!quickNav.includes('/admin'), 'gyorsmenüben nincs második Admin vezérlő');
+assert.ok(!identityMenu.includes('/admin'), 'profilmenüben nincs második Admin vezérlő');
+assert.ok(!layout.includes('Admin / moderálás'), 'mobil menüben nincs második Admin vezérlő');
+assert.equal((layout.match(/navigate\('\/admin'\)/g) || []).length, 1, 'fejlécben pontosan egy Admin gomb');
 console.log('test-admin-badge: PASS');

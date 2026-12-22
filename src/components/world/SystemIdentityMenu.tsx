@@ -1,17 +1,13 @@
 import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  User, Shield, LogOut, PlusCircle, ChevronDown, Home, HelpCircle, Bell,
+  User, LogOut, PlusCircle, ChevronDown, Home, HelpCircle, Bell,
 } from 'lucide-react';
 import { useRouter } from '../../lib/router';
 import { useAuth } from '../../contexts/AuthContext';
 import { formatPersonName } from '../../lib/displayText';
 
-export default function SystemIdentityMenu({
-  pendingApps = 0,
-}: {
-  pendingApps?: number;
-}) {
+export default function SystemIdentityMenu() {
   const { user, profile, signOut } = useAuth();
   const { navigate, path } = useRouter();
   const [open, setOpen] = useState(false);
@@ -37,8 +33,6 @@ export default function SystemIdentityMenu({
   if (!user) return null;
 
   const profilePath = `/profile/${user.id}`;
-  const isAdmin = profile?.is_admin || profile?.is_super_admin;
-
   return (
     <div ref={ref} className="relative">
       <button
@@ -73,7 +67,6 @@ export default function SystemIdentityMenu({
                 { icon: PlusCircle, label: 'Hirdetés feladása', action: () => navigate('/create') },
                 { icon: Bell, label: 'Értesítések', action: () => window.dispatchEvent(new CustomEvent('piacpro:open-notifications')) },
                 { icon: HelpCircle, label: 'Hogyan működik?', action: () => navigate('/hogyan-mukodik') },
-                ...(isAdmin ? [{ icon: Shield, label: 'Admin vezérlő', action: () => navigate('/admin'), badge: pendingApps }] : []),
               ].map((item) => (
                 <button
                   key={item.label}
