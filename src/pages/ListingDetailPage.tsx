@@ -221,6 +221,12 @@ export default function ListingDetailPage() {
   const pinchRef = useRef<number | null>(null);
   const lightboxWheelRef = useRef(0);
   const [attendance, setAttendance] = useState<{ count: number; attending: boolean } | null>(null);
+  const [attendanceError, setAttendanceError] = useState(false);
+  const [brokenImages, setBrokenImages] = useState<Set<string>>(new Set());
+  const markImageBroken = (src: string) => setBrokenImages((prev) => {
+    if (prev.has(src)) return prev;
+    const next = new Set(prev); next.add(src); return next;
+  });
   const [attendanceBusy, setAttendanceBusy] = useState(false);
   const [communityCloseBusy, setCommunityCloseBusy] = useState(false);
 
@@ -279,14 +285,17 @@ export default function ListingDetailPage() {
   const listingId = listing?.id;
   const listingType = listing?.listing_type;
   useEffect(() => {
-    if (!listingId || listingType !== 'event') { setAttendance(null); return; }
+    if (!listingId || listingType !== 'event') { setAttendance(null); setAttendanceError(false); return; }
     let cancelled = false;
+    setAttendanceError(false);
     supabase.rpc('get_event_attendance', { p_listing_id: listingId })
       .then(({ data, error }) => {
-        if (cancelled || error || !data) return;
+        if (cancelled) return;
+        if (error || !data) { setAttendanceError(true); return; }
         const row = Array.isArray(data) ? data[0] : data;
         if (row) setAttendance({ count: Number(row.attendee_count ?? 0), attending: row.attending === true });
-      }, () => undefined);
+        else setAttendanceError(true);
+      }, () => { if (!cancelled) setAttendanceError(true); });
     return () => { cancelled = true; };
   }, [listingId, listingType, user?.id]);
 
@@ -295,13 +304,21 @@ export default function ListingDetailPage() {
     if (!user) { navigate(`/login?next=${encodeURIComponent(`/listing/${listing.id}`)}`); return; }
     if (attendanceBusy) return;
     setAttendanceBusy(true);
-    const { data, error } = await supabase.rpc('toggle_event_attendance', { p_listing_id: listing.id });
-    setAttendanceBusy(false);
+    let data: unknown = null;
+    let error: { message?: string } | null = null;
+    try {
+      ({ data, error } = await supabase.rpc('toggle_event_attendance', { p_listing_id: listing.id }));
+    } catch {
+      error = { message: 'network' };
+    } finally {
+      setAttendanceBusy(false);
+    }
     if (error || !data) {
       showToast('error', 'Nem sikerült menteni', 'Az „Ott leszek” jelölés az adatbázis-frissítés után aktiválódik, vagy próbáld újra.');
       return;
     }
-    const row = Array.isArray(data) ? data[0] : data;
+    const row = (Array.isArray(data) ? data[0] : data) as { attendee_count?: number; attending?: boolean };
+    setAttendanceError(false);
     setAttendance({ count: Number(row.attendee_count ?? 0), attending: row.attending === true });
     showToast('success', row.attending ? 'Ott leszel — jeleztük' : 'Jelölés visszavonva');
   }
@@ -311,10 +328,17 @@ export default function ListingDetailPage() {
     const action = communityCloseAction(listing.listing_type);
     if (!action) return;
     setCommunityCloseBusy(true);
-    const { data, error } = await supabase.rpc('close_community_listing', {
-      p_listing_id: listing.id, p_resolution: action.value,
-    });
-    setCommunityCloseBusy(false);
+    let data: unknown = null;
+    let error: { message?: string } | null = null;
+    try {
+      ({ data, error } = await supabase.rpc('close_community_listing', {
+        p_listing_id: listing.id, p_resolution: action.value,
+      }));
+    } catch {
+      error = { message: 'network' };
+    } finally {
+      setCommunityCloseBusy(false);
+    }
     if (error || !data) {
       showToast('error', 'Lezárás nem sikerült', 'A közösségi zárás az adatbázis-frissítés után aktiválódik, vagy próbáld újra.');
       return;
@@ -735,8 +759,14 @@ export default function ListingDetailPage() {
               onWheel={lightboxWheel}
               onTouchStart={galleryTouchStart} onTouchMove={galleryTouchMove} onTouchEnd={(e) => galleryTouchEnd(e, true)}
               onDoubleClick={() => setZoom((z) => z > 1 ? 1 : 2)}>
-              {images.map((src, i) => (
+              {images.map((src, i) => brokenImages.has(src) ? (
+                <div key={src} className={i === lightboxIndex ? 'relative flex min-h-[240px] w-full flex-col items-center justify-center gap-3 bg-[#f7f1e7]' : 'hidden'}>
+                  <PiacLogo variant="icon" alt="" className="h-16 w-16 rounded-2xl object-cover" />
+                  <span className="text-sm text-[#6b5f52]">Ez a kép nem tölthető be</span>
+                </div>
+              ) : (
                 <img key={src} src={getOptimizedImageUrl(src,1920)} srcSet={getImageSrcSet(src,[960,1440,1920])} sizes="(max-width: 896px) 95vw, 896px" alt={listing?.title}
+                  onError={() => markImageBroken(src)}
                   className={`object-contain transition-opacity duration-300 ${i === lightboxIndex ? 'opacity-100 relative block w-full h-auto max-h-[calc(94dvh-8.5rem)]' : 'opacity-0 absolute inset-0 h-full w-full pointer-events-none'}`} style={i === lightboxIndex ? { transform: `scale(${zoom})` } : undefined} />
               ))}
               {images.length > 1 && (
@@ -757,7 +787,7 @@ export default function ListingDetailPage() {
                 {images.map((_, i) => (
                   <button key={i} type="button" aria-label={`${i + 1}. kép`} aria-current={i === lightboxIndex}
                     onClick={(e) => { e.stopPropagation(); setZoom(1); setLightboxIndex(i); }}
-                    className="flex h-8 w-8 items-center justify-center touch-manipulation">
+                    className="flex h-11 w-11 items-center justify-center touch-manipulation">
                     <span className={`block h-2 w-2 rounded-full transition-colors ${i === lightboxIndex ? 'bg-white' : 'bg-white/30'}`} />
                   </button>
                 ))}
@@ -794,9 +824,16 @@ export default function ListingDetailPage() {
           <div className="relative aspect-[4/3] piac-bubble rounded-3xl overflow-hidden group/img touch-pan-y" onTouchStart={galleryTouchStart} onTouchEnd={(e) => galleryTouchEnd(e, false)}>
             {images.length > 0 ? (
               <>
-                {images.map((src, i) => (
+                {images.map((src, i) => brokenImages.has(src) ? (
+                  <div key={src} aria-hidden={i !== currentImage}
+                    className={`absolute inset-0 flex h-full w-full flex-col items-center justify-center gap-3 bg-[#f7f1e7] transition-opacity duration-300 ${i === currentImage ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
+                    <PiacLogo variant="icon" alt="" className="h-16 w-16 rounded-2xl object-cover" />
+                    <span className="text-sm text-[#6b5f52]">Ez a kép nem tölthető be</span>
+                  </div>
+                ) : (
                   <img key={src} src={getOptimizedImageUrl(src,1440)} srcSet={getImageSrcSet(src,[720,1080,1440])} sizes="(max-width:1024px) 100vw, 60vw" alt={listing.title}
                     className={`absolute inset-0 w-full h-full object-cover cursor-zoom-in transition-opacity duration-300 ${i === currentImage ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}
+                    onError={() => markImageBroken(src)}
                     onClick={() => openLightbox(currentImage)} />
                 ))}
                 <button type="button" aria-label="Kép nagyítása"
@@ -822,10 +859,12 @@ export default function ListingDetailPage() {
                       <ChevronRight className="w-5 h-5 text-white" />
                     </button>
                     <div aria-live="polite" className="absolute bottom-3 right-3 z-20 rounded-full bg-black/65 px-2.5 py-1 text-xs font-bold text-white">{currentImage + 1} / {images.length}</div>
-                    <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5 z-10">
+                    <div className="absolute bottom-0 left-1/2 -translate-x-1/2 flex z-10">
                       {images.map((_, i) => (
                         <button key={i} type="button" aria-label={`${i + 1}. kép`} aria-current={i === currentImage} onClick={() => setCurrentImage(i)}
-                          className={`h-2 rounded-full transition-all ${i === currentImage ? 'bg-white w-4' : 'w-2 bg-white/40'}`} />
+                          className="flex h-11 min-w-[44px] items-center justify-center touch-manipulation">
+                          <span className={`block h-2 rounded-full transition-all ${i === currentImage ? 'bg-white w-4' : 'w-2 bg-white/40'}`} />
+                        </button>
                       ))}
                     </div>
                   </>
@@ -842,7 +881,9 @@ export default function ListingDetailPage() {
                   onClick={() => { setCurrentImage(i); }}
                   onDoubleClick={() => openLightbox(i)}
                   className={`flex-shrink-0 w-16 h-16 rounded-xl overflow-hidden transition-all hover:opacity-90 ${i === currentImage ? 'ring-2 ring-[#7a1f2b]' : 'ring-1 ring-white/10'}`}>
-                  <img src={getOptimizedImageUrl(url,240)} srcSet={getImageSrcSet(url,[160,240])} sizes="64px" alt="" className="w-full h-full object-cover" />
+                  {brokenImages.has(url)
+                    ? <span className="flex h-full w-full items-center justify-center bg-[#f7f1e7]"><PiacLogo variant="icon" alt="" className="h-8 w-8 rounded-lg object-cover" /></span>
+                    : <img src={getOptimizedImageUrl(url,240)} srcSet={getImageSrcSet(url,[160,240])} sizes="64px" alt="" className="w-full h-full object-cover" onError={() => markImageBroken(url)} />}
                 </button>
               ))}
               <button type="button" aria-label="Kép nagyítása"
@@ -946,13 +987,18 @@ export default function ListingDetailPage() {
                       style={{ background: attendance?.attending ? '#5f1620' : '#7a1f2b' }}>
                       {attendanceBusy ? 'Mentés…' : attendance?.attending ? 'Ott leszek ✓ (visszavonás)' : 'Ott leszek'}
                     </button>
-                    <span className="text-sm font-semibold text-[#6b5f52]">
-                      {attendance ? `${attendance.count} ember jelezte, hogy ott lesz` : 'Résztvevők betöltése…'}
+                    <span role={attendanceError && !attendance ? 'alert' : undefined} className="text-sm font-semibold text-[#6b5f52]">
+                      {attendance ? `${attendance.count} ember jelezte, hogy ott lesz`
+                        : attendanceError ? 'A résztvevők száma most nem tölthető be.'
+                        : 'Résztvevők betöltése…'}
                     </span>
                   </div>
                 )}
                 {listing.listing_type === 'event' && isOwner && attendance && (
                   <p className="mt-2 text-sm font-semibold text-[#6b5f52]">{attendance.count} ember jelezte, hogy ott lesz</p>
+                )}
+                {listing.listing_type === 'event' && isOwner && !attendance && attendanceError && (
+                  <p role="alert" className="mt-2 text-sm font-semibold text-[#6b5f52]">A résztvevők száma most nem tölthető be.</p>
                 )}
               </div>
             )}
@@ -1207,9 +1253,9 @@ export default function ListingDetailPage() {
                     );
                   })()}
                 </div>
-                <div className="text-left flex-1">
+                <div className="text-left flex-1 min-w-0">
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <p className="font-medium text-[#211d1a]">
+                    <p className="font-medium text-[#211d1a] [overflow-wrap:anywhere]">
                       {listing.seller.full_name || listing.seller.username || 'Felhasználó'}
                     </p>
                     {listing.seller.verified && (
@@ -1256,20 +1302,20 @@ export default function ListingDetailPage() {
                 <div className="space-y-2">
                   {listing.phone && (
                     <a href={`tel:${listing.phone}`}
-                      className="flex items-center gap-3 piac-pill p-3 rounded-xl text-[#211d1a] hover:text-[#7a1f2b] transition-colors">
-                      <div className="w-10 h-10 piac-bubble rounded-full flex items-center justify-center">
+                      className="flex min-h-[44px] items-center gap-3 piac-pill p-3 rounded-xl text-[#211d1a] hover:text-[#7a1f2b] transition-colors">
+                      <div className="w-10 h-10 shrink-0 piac-bubble rounded-full flex items-center justify-center">
                         <Phone className="w-4 h-4 text-[#7a1f2b]" />
                       </div>
-                      <span className="text-sm">{listing.phone}</span>
+                      <span className="min-w-0 text-sm [overflow-wrap:anywhere]">{listing.phone}</span>
                     </a>
                   )}
                   {listing.contact_email && (
                     <a href={`mailto:${listing.contact_email}`}
-                      className="flex items-center gap-3 piac-pill p-3 rounded-xl text-[#211d1a] hover:text-[#7a1f2b] transition-colors">
-                      <div className="w-10 h-10 piac-bubble rounded-full flex items-center justify-center">
+                      className="flex min-h-[44px] items-center gap-3 piac-pill p-3 rounded-xl text-[#211d1a] hover:text-[#7a1f2b] transition-colors">
+                      <div className="w-10 h-10 shrink-0 piac-bubble rounded-full flex items-center justify-center">
                         <Mail className="w-4 h-4 text-[#7a1f2b]" />
                       </div>
-                      <span className="text-sm">{listing.contact_email}</span>
+                      <span className="min-w-0 text-sm [overflow-wrap:anywhere]">{listing.contact_email}</span>
                     </a>
                   )}
                 </div>

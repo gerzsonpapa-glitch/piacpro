@@ -53,7 +53,7 @@ function StarRow({ rating, count }: { rating: number; count: number }) {
   );
 }
 
-function ProducerCard({ producer, onChat }: { producer: Producer; onChat: () => void }) {
+function ProducerCard({ producer, onChat, chatBusy }: { producer: Producer; onChat: () => void; chatBusy?: boolean }) {
   const { navigate } = useRouter();
   const sampleProducts = (producer.products ?? []).slice(0, 3).map((p) => p.name);
 
@@ -101,27 +101,27 @@ function ProducerCard({ producer, onChat }: { producer: Producer; onChat: () => 
       {/* Body */}
       <div className="p-4 pt-7 flex flex-col flex-1 gap-3">
         <div>
-          <h3 className="font-semibold text-[#211d1a] text-sm leading-snug">{producer.name}</h3>
-          <div className="flex items-center gap-1 mt-0.5 text-[#6b5f52] text-xs">
-            <MapPin className="w-3 h-3" /> {producer.location ? producer.location.charAt(0).toUpperCase()+producer.location.slice(1) : 'Ismeretlen helyszín'}
+          <h3 className="font-semibold text-[#211d1a] text-sm leading-snug break-words [overflow-wrap:anywhere]">{producer.name}</h3>
+          <div className="flex items-start gap-1 mt-0.5 text-[#6b5f52] text-xs">
+            <MapPin className="w-3 h-3 mt-0.5 flex-shrink-0" /> <span className="break-words [overflow-wrap:anywhere]">{producer.location ? producer.location.charAt(0).toUpperCase()+producer.location.slice(1) : 'Ismeretlen helyszín'}</span>
           </div>
         </div>
         {producer.avg_rating != null && producer.avg_rating > 0 && <StarRow rating={producer.avg_rating} count={producer.review_count} />}
         {sampleProducts.length > 0 && (
-          <p className="text-xs text-[#6b5f52] leading-snug">{sampleProducts.join(', ')}{(producer.products?.length ?? 0) > 3 ? ' …' : ''}</p>
+          <p className="text-xs text-[#6b5f52] leading-snug break-words [overflow-wrap:anywhere]">{sampleProducts.join(', ')}{(producer.products?.length ?? 0) > 3 ? ' …' : ''}</p>
         )}
         <div className="flex gap-2 mt-auto pt-1">
           <button
             onClick={() => navigate(`/producers/${producer.id}`)}
-            className="flex-1 py-2 rounded-xl piac-bubble text-[#211d1a] text-xs font-medium hover:text-[#7a1f2b] transition-colors flex items-center justify-center gap-1.5"
+            className="flex-1 min-h-[44px] py-2 rounded-xl piac-bubble text-[#211d1a] text-xs font-medium hover:text-[#7a1f2b] transition-colors flex items-center justify-center gap-1.5"
           >
             <Store className="w-3.5 h-3.5" /> Termelő megnyitása
           </button>
           <button
-            onClick={onChat}
-            className="flex-1 py-2 rounded-xl piac-pill-active text-white text-xs font-medium transition-all hover:scale-[1.02] flex items-center justify-center gap-1.5"
+            type="button" onClick={onChat} disabled={chatBusy} aria-busy={chatBusy || undefined}
+            className="flex-1 min-h-[44px] py-2 rounded-xl piac-pill-active text-white text-xs font-medium transition-all hover:scale-[1.02] flex items-center justify-center gap-1.5 disabled:opacity-60"
           >
-            <MessageCircle className="w-3.5 h-3.5" /> Üzenet
+            <MessageCircle className="w-3.5 h-3.5" /> {chatBusy ? 'Megnyitás…' : 'Üzenet'}
           </button>
         </div>
       </div>
@@ -139,12 +139,16 @@ export default function ProducersPage() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [loadMoreError, setLoadMoreError] = useState(false);
-  const [totalCount, setTotalCount] = useState(0);
+  const [totalCount, setTotalCount] = useState<number | null>(null);
+  const [moreAvailable, setMoreAvailable] = useState(false);
   const [fetchedCount, setFetchedCount] = useState(0);
   const [allCount, setAllCount] = useState<number | null>(null);
+  const [allCountError, setAllCountError] = useState(false);
+  const [chatBusyId, setChatBusyId] = useState<string | null>(null);
   const [nearby, setNearby] = useState<Array<Producer & { distKm: number }>>([]);
   const [nearbyHasCoords, setNearbyHasCoords] = useState(0);
   const [nearbyLoading, setNearbyLoading] = useState(false);
+  const [nearbyError, setNearbyError] = useState(false);
   const [nearbyVisible, setNearbyVisible] = useState(PAGE_SIZE);
   const requestSeq = useRef(0);
   const nearbySeq = useRef(0);
@@ -194,7 +198,10 @@ export default function ProducersPage() {
 
   useEffect(() => {
     supabase.from('producers').select('id', { count: 'exact', head: true }).eq('is_active', true)
-      .then(({ count, error }) => { if (!error) setAllCount(count ?? 0); });
+      .then(({ count, error }) => {
+        if (error) { setAllCount(null); setAllCountError(true); }
+        else { setAllCount(count ?? 0); setAllCountError(false); }
+      }, () => { setAllCount(null); setAllCountError(true); });
   }, []);
 
   // Közeli nézet: csak térkép módban, megadott koordinátával töltünk.
@@ -283,7 +290,7 @@ export default function ProducersPage() {
     } catch {
       if (seq !== requestSeq.current) return;
       if (append) setLoadMoreError(true);
-      else { setLoadError(true); setProducers([]); setTotalCount(0); setFetchedCount(0); }
+      else { setLoadError(true); setProducers([]); setTotalCount(null); setMoreAvailable(false); setFetchedCount(0); }
       setLoading(false); setLoadingMore(false);
       return;
     }
@@ -297,20 +304,23 @@ export default function ProducersPage() {
     } catch {
       if (seq !== requestSeq.current) return;
       if (append) setLoadMoreError(true);
-      else { setLoadError(true); setProducers([]); setTotalCount(0); setFetchedCount(0); }
+      else { setLoadError(true); setProducers([]); setTotalCount(null); setMoreAvailable(false); setFetchedCount(0); }
       setLoading(false); setLoadingMore(false);
       return;
     }
     if (seq !== requestSeq.current) return; // elavult válasz
     if (error) {
       if (append) setLoadMoreError(true);
-      else { setLoadError(true); setProducers([]); setTotalCount(0); setFetchedCount(0); }
+      else { setLoadError(true); setProducers([]); setTotalCount(null); setMoreAvailable(false); setFetchedCount(0); }
       setLoading(false); setLoadingMore(false);
       return;
     }
     const rows = (data ?? []) as unknown as Producer[];
     setLoadError(false);
-    setTotalCount(count ?? offset + rows.length);
+    // Minimal fokozaton nincs exact count: tele oldal = lehet még további,
+    // különben a lapozás az első 48-nál némán megállna.
+    setTotalCount(count ?? null);
+    setMoreAvailable(count != null ? offset + rows.length < count : rows.length === PAGE_SIZE);
     setFetchedCount(offset + rows.length);
     setProducers((prev) => (append ? appendUniqueById(prev, rows) : rows));
     setLoading(false); setLoadingMore(false);
@@ -323,16 +333,18 @@ export default function ProducersPage() {
     if (!userCoords) return;
     const seq = ++nearbySeq.current;
     setNearbyLoading(true);
+    setNearbyError(false);
     setNearbyVisible(PAGE_SIZE);
     let match;
     try {
       match = await productMatchIds();
     } catch {
-      if (seq === nearbySeq.current) { setNearby([]); setNearbyHasCoords(0); setNearbyLoading(false); }
+      if (seq === nearbySeq.current) { setNearbyError(true); setNearbyLoading(false); }
       return;
     }
     if (seq !== nearbySeq.current) return;
-    if (!match) { setNearby([]); setNearbyHasCoords(0); setNearbyLoading(false); return; }
+    // Termék-egyezés hibája nem hamis üres lista: hibaállapot újrapróbálással.
+    if (!match) { setNearbyError(true); setNearbyLoading(false); return; }
     const box = boundingBox(userCoords.lat, userCoords.lng, radiusKm);
     let nearbyQuery = producerListQuery(match)
       .gte('lat', box.minLat).lte('lat', box.maxLat)
@@ -343,19 +355,19 @@ export default function ProducersPage() {
       match,
     ).not('lat', 'is', null).not('lng', 'is', null);
     if (user) coordsQuery = coordsQuery.neq('user_id', user.id);
-    let data, error, coordsCount;
+    let data, error, coordsCount, coordsError;
     try {
-      [{ data, error }, { count: coordsCount }] = await Promise.all([
+      [{ data, error }, { count: coordsCount, error: coordsError }] = await Promise.all([
         nearbyQuery.range(0, NEARBY_CAP - 1),
         coordsQuery,
       ]);
     } catch {
-      if (seq === nearbySeq.current) { setNearby([]); setNearbyLoading(false); }
+      if (seq === nearbySeq.current) { setNearbyError(true); setNearbyLoading(false); }
       return;
     }
     if (seq !== nearbySeq.current) return;
+    if (error || coordsError) { setNearbyError(true); setNearbyLoading(false); return; }
     setNearbyHasCoords(coordsCount ?? 0);
-    if (error) { setNearby([]); setNearbyLoading(false); return; }
     const withDist = ((data ?? []) as unknown as Producer[])
       .filter((prod) => prod.lat && prod.lng)
       .map((prod) => ({ ...prod, distKm: haversineKm(userCoords.lat, userCoords.lng, prod.lat!, prod.lng!) }))
@@ -370,15 +382,18 @@ export default function ProducersPage() {
     if (user.id === producer.user_id) { navigate(`/producers/${producer.id}`); return; }
     if (chatBusyRef.current) return; // dupla kattintásra ne induljon két insert
     chatBusyRef.current = true;
+    setChatBusyId(producer.id);
     try {
-    const { data: existing, error: existingError } = await supabase
+    const { data: existingRows, error: existingError } = await supabase
       .from('conversations')
       .select('id')
       .eq('buyer_id', user.id)
       .eq('seller_id', producer.user_id)
       .is('listing_id', null)
       .is('shop_product_id', null)
-      .maybeSingle();
+      .order('created_at', { ascending: false })
+      .limit(1);
+    const existing = existingRows?.[0] ?? null;
     if (existingError) { showToast('error', 'Hiba', 'A beszélgetés megnyitása sikertelen. Próbáld újra.'); return; }
     if (existing) {
       navigate(`/chat/${existing.id}`);
@@ -394,11 +409,12 @@ export default function ProducersPage() {
       showToast('error', 'Hiba', 'A beszélgetés megnyitása sikertelen. Próbáld újra.');
     } finally {
       chatBusyRef.current = false;
+      setChatBusyId(null);
     }
   }
 
   const filtered = producers;
-  const hasMore = hasMorePages(fetchedCount, totalCount);
+  const hasMore = totalCount != null ? hasMorePages(fetchedCount, totalCount) : moreAvailable;
 
   return (
     <div className="w-full space-y-8">
@@ -406,12 +422,12 @@ export default function ProducersPage() {
         zoneId="producers"
         title="Termelők"
         subtitle="Helyi termelők és termékeik egy helyen"
-        meta={[{ label: 'termelő', value: allCount ?? '…' }]}
+        meta={[{ label: 'termelő', value: allCount ?? (allCountError ? 'nem elérhető' : '…') }]}
         showLiveCount={false}
         actions={
           <button
             onClick={() => navigate('/producers/apply')}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-sm transition-all hover:scale-[1.03] whitespace-nowrap piac-pill-active text-white"
+            className="flex min-h-[44px] items-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-sm transition-all hover:scale-[1.03] whitespace-nowrap piac-pill-active text-white"
           >
             <Sprout className="w-4 h-4" />
             Termelői profil
@@ -426,27 +442,27 @@ export default function ProducersPage() {
         <button
           type="button" aria-pressed={filterAvailable}
           onClick={() => setFilterAvailable(!filterAvailable)}
-          className={`flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${filterAvailable ? 'piac-pill-active text-white' : 'piac-bubble text-[#6b5f52] hover:text-[#211d1a]'}`}
+          className={`flex min-h-[44px] items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${filterAvailable ? 'piac-pill-active text-white' : 'piac-bubble text-[#6b5f52] hover:text-[#211d1a]'}`}
         >
           <Clock className="w-3.5 h-3.5" /> Elérhetőnek jelölve
         </button>
         <button
           type="button" aria-pressed={filterVerified}
           onClick={() => setFilterVerified(!filterVerified)}
-          className={`flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${filterVerified ? 'piac-pill-active text-white' : 'piac-bubble text-[#6b5f52] hover:text-[#211d1a]'}`}
+          className={`flex min-h-[44px] items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${filterVerified ? 'piac-pill-active text-white' : 'piac-bubble text-[#6b5f52] hover:text-[#211d1a]'}`}
         >
           <CheckCircle2 className="w-3.5 h-3.5" /> Csak jóváhagyottak
         </button>
         <div className="flex rounded-xl overflow-hidden piac-bubble">
           <button
             type="button" aria-label="Rács nézet" aria-pressed={viewMode === 'grid'} onClick={() => setViewMode('grid')}
-            className={`px-3 py-2.5 transition-colors ${viewMode === 'grid' ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-[#6b5f52] hover:text-[#211d1a]'}`}
+            className={`flex min-h-[44px] min-w-[44px] items-center justify-center px-3 py-2.5 transition-colors ${viewMode === 'grid' ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-[#6b5f52] hover:text-[#211d1a]'}`}
           >
             <Grid className="w-4 h-4" />
           </button>
           <button
             type="button" aria-label="Térkép nézet" aria-pressed={viewMode === 'map'} onClick={() => setViewMode('map')}
-            className={`px-3 py-2.5 transition-colors ${viewMode === 'map' ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-[#6b5f52] hover:text-[#211d1a]'}`}
+            className={`flex min-h-[44px] min-w-[44px] items-center justify-center px-3 py-2.5 transition-colors ${viewMode === 'map' ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-[#6b5f52] hover:text-[#211d1a]'}`}
           >
             <Map className="w-4 h-4" />
           </button>
@@ -458,7 +474,7 @@ export default function ProducersPage() {
         <button
           type="button" aria-pressed={activeCategory === null}
           onClick={() => setActiveCategory(null)}
-          className={`flex-shrink-0 px-4 py-2 rounded-xl text-sm font-medium transition-all ${activeCategory === null ? 'piac-pill-active text-white' : 'piac-bubble text-[#6b5f52] hover:text-[#211d1a]'}`}
+          className={`flex-shrink-0 min-h-[44px] px-4 py-2 rounded-xl text-sm font-medium transition-all ${activeCategory === null ? 'piac-pill-active text-white' : 'piac-bubble text-[#6b5f52] hover:text-[#211d1a]'}`}
         >
           Összes
         </button>
@@ -467,7 +483,7 @@ export default function ProducersPage() {
             key={key}
             type="button" aria-pressed={activeCategory === key}
             onClick={() => setActiveCategory(activeCategory === key ? null : key)}
-            className={`flex-shrink-0 flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium transition-all ${activeCategory === key ? 'piac-pill-active text-white' : 'piac-bubble text-[#6b5f52] hover:text-[#211d1a]'}`}
+            className={`flex-shrink-0 flex min-h-[44px] items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium transition-all ${activeCategory === key ? 'piac-pill-active text-white' : 'piac-bubble text-[#6b5f52] hover:text-[#211d1a]'}`}
           >
             <Icon className="w-3.5 h-3.5" />
             {label}
@@ -501,7 +517,7 @@ export default function ProducersPage() {
                   </div>
                   <button
                     onClick={requestLocation}
-                    className="flex items-center gap-2.5 px-6 py-3 rounded-2xl bg-[#7a1f2b] hover:bg-[#7a1f2b] text-white font-semibold text-sm shadow-lg shadow-[#7a1f2b]/40 transition-all hover:scale-[1.03]"
+                    className="flex min-h-[44px] items-center gap-2.5 px-6 py-3 rounded-2xl bg-[#7a1f2b] hover:bg-[#7a1f2b] text-white font-semibold text-sm shadow-lg shadow-[#7a1f2b]/40 transition-all hover:scale-[1.03]"
                   >
                     <LocateFixed className="w-4 h-4" />
                     Helymeghatározás bekapcsolása
@@ -521,7 +537,7 @@ export default function ProducersPage() {
                   </div>
                   <button
                     onClick={requestLocation}
-                    className="flex items-center gap-2 px-5 py-2.5 rounded-xl piac-bubble text-[#211d1a] hover:text-[#7a1f2b] text-sm font-medium transition-all"
+                    className="flex min-h-[44px] items-center gap-2 px-5 py-2.5 rounded-xl piac-bubble text-[#211d1a] hover:text-[#7a1f2b] text-sm font-medium transition-all"
                   >
                     <LocateFixed className="w-4 h-4" /> Újra megpróbálom
                   </button>
@@ -558,20 +574,20 @@ export default function ProducersPage() {
                     <span className="text-sm font-semibold text-[#211d1a]">Termelők a közeledben</span>
                     <span className="text-xs px-2 py-0.5 rounded-lg bg-[#7a1f2b]/15 text-[#7a1f2b] border border-[#7a1f2b]/20">{nearby.length} db</span>
                   </div>
-                  <div className="flex items-center gap-3">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="text-xs text-[#6b5f52]">Sugár:</span>
                     {[10, 25, 50, 100].map((km) => (
                       <button
                         key={km}
                         onClick={() => setRadiusKm(km)}
-                        className={`px-3 py-1 rounded-lg text-xs font-medium transition-all ${radiusKm === km ? 'bg-[#7a1f2b]/20 text-[#7a1f2b] border border-[#7a1f2b]/30' : 'piac-bubble text-[#6b5f52] hover:text-[#211d1a]'}`}
+                        className={`min-h-[44px] px-3.5 py-1 rounded-lg text-xs font-medium transition-all ${radiusKm === km ? 'bg-[#7a1f2b]/20 text-[#7a1f2b] border border-[#7a1f2b]/30' : 'piac-bubble text-[#6b5f52] hover:text-[#211d1a]'}`}
                       >
                         {km} km
                       </button>
                     ))}
                     <button
                       onClick={() => { setGeoState('idle'); setUserCoords(null); }}
-                      className="text-xs text-[#5c5145] hover:text-[#211d1a] transition-colors ml-1"
+                      className="min-h-[44px] px-2 text-xs text-[#5c5145] hover:text-[#211d1a] transition-colors ml-1"
                     >
                       Kikapcsolás
                     </button>
@@ -592,6 +608,12 @@ export default function ProducersPage() {
 
                 {nearbyLoading ? (
                   <p role="status" className="py-10 text-center text-sm text-[#6b5f52]">Közeli termelők betöltése…</p>
+                ) : nearbyError ? (
+                  <div role="alert" className="py-10 text-center space-y-3">
+                    <AlertCircle className="w-8 h-8 text-[#7a1f2b] mx-auto" />
+                    <p className="text-sm text-[#6b5f52]">A közeli termelők betöltése nem sikerült. Ez betöltési hiba, nem azt jelenti, hogy nincs termelő a közeledben.</p>
+                    <button type="button" onClick={() => fetchNearby()} className="min-h-[44px] rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Újrapróbálom</button>
+                  </div>
                 ) : hasCoords === 0 ? (
                   <div className="py-10 text-center space-y-3">
                     <MapPin className="w-8 h-8 text-[#211d1a] mx-auto" />
@@ -626,10 +648,10 @@ export default function ProducersPage() {
                         </div>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <p className="font-semibold text-[#211d1a] text-sm group-hover:text-[#7a1f2b] transition-colors truncate">{p.name}</p>
+                            <p className="font-semibold text-[#211d1a] text-sm group-hover:text-[#7a1f2b] transition-colors break-words [overflow-wrap:anywhere]">{p.name}</p>
                             {p.is_verified && <CheckCircle2 className="w-3.5 h-3.5 text-[#7a1f2b] flex-shrink-0" />}
                           </div>
-                          <p className="text-xs text-[#6b5f52] truncate">{p.location}</p>
+                          <p className="text-xs text-[#6b5f52] break-words [overflow-wrap:anywhere]">{p.location}</p>
                         </div>
                         <div className="flex flex-col items-end gap-1 flex-shrink-0">
                           <span className="text-sm font-bold text-[#7a1f2b]">{p.distKm < 1 ? 'kb. 1 km' : `kb. ${p.distKm.toFixed(1).replace('.', ',')} km`}</span>
@@ -642,7 +664,7 @@ export default function ProducersPage() {
                     ))}
                     {nearby.length > nearbyVisible && (
                       <div className="pt-2 text-center">
-                        <button type="button" onClick={() => setNearbyVisible((c) => c + PAGE_SIZE)} className="rounded-full bg-[#7a1f2b] px-6 py-3 text-sm font-bold text-white">
+                        <button type="button" onClick={() => setNearbyVisible((c) => c + PAGE_SIZE)} className="min-h-[44px] rounded-full bg-[#7a1f2b] px-6 py-3 text-sm font-bold text-white">
                           További termelők ({nearby.length - nearbyVisible} maradt)
                         </button>
                       </div>
@@ -669,7 +691,7 @@ export default function ProducersPage() {
               <div className="mx-auto flex justify-center"><PiacLogo variant="icon" alt="" className="h-14 w-14 rounded-2xl object-cover" /></div>
               <p className="text-[#6b5f52] font-medium">Nem sikerült betölteni a termelőket</p>
               <p className="text-[#5c5145] text-sm">Ez betöltési hiba, nem azt jelenti, hogy nincs termelő.</p>
-              <button onClick={() => fetchProducers(0)} className="piac-pill-active px-5 py-2.5 rounded-xl text-sm font-semibold">Újrapróbálom</button>
+              <button onClick={() => fetchProducers(0)} className="piac-pill-active min-h-[44px] px-5 py-2.5 rounded-xl text-sm font-semibold">Újrapróbálom</button>
             </div>
           ) : filtered.length === 0 ? (
             <div className="piac-card rounded-3xl p-8 sm:p-12 text-center space-y-3">
@@ -688,7 +710,7 @@ export default function ProducersPage() {
             <>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                 {filtered.map((p) => (
-                  <ProducerCard key={p.id} producer={p} onChat={() => startChat(p)} />
+                  <ProducerCard key={p.id} producer={p} chatBusy={chatBusyId === p.id} onChat={() => startChat(p)} />
                 ))}
               </div>
               {loadMoreError && (
@@ -696,8 +718,8 @@ export default function ProducersPage() {
               )}
               {hasMore && (
                 <div className="mt-6 text-center">
-                  <button type="button" disabled={loadingMore} onClick={() => fetchProducers(fetchedCount)} className="rounded-full bg-[#7a1f2b] px-6 py-3 text-sm font-bold text-white disabled:opacity-60">
-                    {loadingMore ? 'Betöltés…' : `További termelők (${remainingCount(fetchedCount, totalCount)} maradt)`}
+                  <button type="button" disabled={loadingMore} onClick={() => fetchProducers(fetchedCount)} className="min-h-[44px] rounded-full bg-[#7a1f2b] px-6 py-3 text-sm font-bold text-white disabled:opacity-60">
+                    {loadingMore ? 'Betöltés…' : totalCount != null ? `További termelők (${remainingCount(fetchedCount, totalCount)} maradt)` : 'További termelők'}
                   </button>
                 </div>
               )}

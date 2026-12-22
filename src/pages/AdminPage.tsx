@@ -22,7 +22,7 @@ import {
 } from 'lucide-react';
 import { useSEO, SEO_PAGES } from '../lib/seo';
 import { isSiteDeveloper } from '../lib/developer';
-import { runResilient, MINIMAL_JOB_COLUMNS, MINIMAL_SEEKER_COLUMNS } from '../lib/resilientQuery';
+import { runResilient, withTimeout, QUERY_TIMEOUT_MS, MINIMAL_JOB_COLUMNS, MINIMAL_SEEKER_COLUMNS } from '../lib/resilientQuery';
 import { jobColumns, seekerColumns } from '../lib/publicColumns';
 import DeveloperStudioTab from './DeveloperStudioTab';
 import { assessListingRisk } from '../lib/listingRisk';
@@ -34,7 +34,7 @@ import { isBugFeedback, isPendingAdminFeedback } from '../lib/adminFeedback';
 import { countPublicBusinesses, countPublicJobSeekers, countPublicJobs, countPublicProducers } from '../lib/publicCounts';
 import ModalPortal from '../components/ModalPortal';
 import { normalizeSiteVisitorStats, SITE_VISITOR_PATH_LABELS, type SiteVisitorStats } from '../lib/siteVisitors';
-import { isOpenReportStatus } from '../lib/adminBadge';
+import { isOpenReportStatus, OPEN_REPORT_STATUSES } from '../lib/adminBadge';
 
 type Tab = 'stats' | 'auditlog' | 'authfailures' | 'siteerrors' | 'users' | 'listings' | 'auctions' | 'jobs' | 'seekers' | 'reports' | 'scam' | 'producers' | 'businesses' | 'moderation' | 'bugreports' | 'feedback' | 'developer';
 
@@ -225,6 +225,7 @@ function ScamTab({ reports, isAdmin, actionLoading, onModerate, onDelete, onBan 
   const [scanError, setScanError] = useState('');
   const [scannedCount, setScannedCount] = useState<number | null>(null);
   const [sellerInternalKnown, setSellerInternalKnown] = useState(!isAdmin);
+  const scanSeqRef = useRef(0);
   const { navigate } = useRouter();
   const { showToast } = useNotification();
 
@@ -237,41 +238,65 @@ function ScamTab({ reports, isAdmin, actionLoading, onModerate, onDelete, onBan 
   function removeKeyword(kw: string) { saveKeywords(keywords.filter((k) => k !== kw)); }
 
   async function scanListings() {
+    const seq = ++scanSeqRef.current;
     setScanning(true);
     setScanError('');
-    const rich = await supabase.from('listings')
-      .select(`${PUBLIC_LISTING_COLUMNS}, ${ADMIN_PUBLIC_SELLER_JOIN}`)
-      .neq('status', 'deleted').order('created_at', { ascending: false }).limit(500);
-    let data = rich.data as unknown as Listing[] | null;
-    if (rich.error) {
-      const basic = await supabase.from('listings')
-        .select(`${PUBLIC_LISTING_COLUMNS}, seller:profiles(id, username, full_name)`)
-        .neq('status', 'deleted').order('created_at', { ascending: false }).limit(500);
-      if (basic.error) {
-        setRows([]); setScannedCount(null); setScanning(false);
-        setScanError('A hirdetések lekérdezése sikertelen, ezért a vizsgálat nem futott le. Próbáld újra.');
-        return;
+    try {
+      const rich = await withTimeout(
+        supabase.from('listings')
+          .select(`${PUBLIC_LISTING_COLUMNS}, ${ADMIN_PUBLIC_SELLER_JOIN}`)
+          .neq('status', 'deleted').order('created_at', { ascending: false }).limit(500),
+        QUERY_TIMEOUT_MS, { data: null, error: { message: 'timeout' } } as never,
+      );
+      if (seq !== scanSeqRef.current) return;
+      let data = rich.data as unknown as Listing[] | null;
+      if (rich.error) {
+        const basic = await withTimeout(
+          supabase.from('listings')
+            .select(`${PUBLIC_LISTING_COLUMNS}, seller:profiles(id, username, full_name)`)
+            .neq('status', 'deleted').order('created_at', { ascending: false }).limit(500),
+          QUERY_TIMEOUT_MS, { data: null, error: { message: 'timeout' } } as never,
+        );
+        if (seq !== scanSeqRef.current) return;
+        if (basic.error) {
+          setRows([]); setScannedCount(null);
+          setScanError('A hirdetések lekérdezése sikertelen vagy időtúllépés történt, ezért a vizsgálat nem futott le. Próbáld újra.');
+          return;
+        }
+        data = basic.data as unknown as Listing[];
+        setScanError('Az eladói adatok egy része nem olvasható; a vizsgálat a hirdetés szövege, ára és ismétlése alapján futott.');
       }
-      data = basic.data as unknown as Listing[];
-      setScanError('Az eladói adatok egy része nem olvasható; a vizsgálat a hirdetés szövege, ára és ismétlése alapján futott.');
+      let baseRows = data || [];
+      const warnings: string[] = [];
+      if (isAdmin) {
+        const internals = await withTimeout(
+          loadAdminProfileInternals(baseRows.map((l) => l.seller_id)),
+          QUERY_TIMEOUT_MS, { byId: new Map<string, AdminProfileInternal>(), error: true },
+        );
+        if (seq !== scanSeqRef.current) return;
+        baseRows = mergeListingSellerInternals(baseRows, internals.byId);
+        setSellerInternalKnown(!internals.error);
+        if (internals.error) warnings.push('Az eladók tiltási állapota nem olvasható az admin RPC-ből, ezért a tiltás gomb letiltva marad.');
+      } else {
+        setSellerInternalKnown(true);
+      }
+      const { contacts, error: contactError } = await withTimeout(
+        fetchAdminListingContacts(supabase, baseRows.map((l) => l.id)),
+        QUERY_TIMEOUT_MS, { contacts: [], error: { message: 'timeout' } },
+      );
+      if (seq !== scanSeqRef.current) return;
+      const contactById = new Map(contacts.map((c) => [c.id, c]));
+      setRows(baseRows.map((l) => mergeListingContact(l, contactById.get(l.id) ?? EMPTY_LISTING_CONTACT)));
+      if (contactError) warnings.push('Az elérhetőségek lekérdezése sikertelen, ezért a vizsgálat csak a cím és leírás alapján futott.');
+      if (warnings.length) setScanError(warnings.join(' '));
+      setScannedCount(baseRows.length);
+    } catch {
+      if (seq !== scanSeqRef.current) return;
+      setRows([]); setScannedCount(null);
+      setScanError('A vizsgálat nem futott le (hálózati hiba). Próbáld újra.');
+    } finally {
+      if (seq === scanSeqRef.current) setScanning(false);
     }
-    let baseRows = data || [];
-    const warnings: string[] = [];
-    if (isAdmin) {
-      const internals = await loadAdminProfileInternals(baseRows.map((l) => l.seller_id));
-      baseRows = mergeListingSellerInternals(baseRows, internals.byId);
-      setSellerInternalKnown(!internals.error);
-      if (internals.error) warnings.push('Az eladók tiltási állapota nem olvasható az admin RPC-ből, ezért a tiltás gomb letiltva marad.');
-    } else {
-      setSellerInternalKnown(true);
-    }
-    const { contacts, error: contactError } = await fetchAdminListingContacts(supabase, baseRows.map((l) => l.id));
-    const contactById = new Map(contacts.map((c) => [c.id, c]));
-    setRows(baseRows.map((l) => mergeListingContact(l, contactById.get(l.id) ?? EMPTY_LISTING_CONTACT)));
-    if (contactError) warnings.push('Az elérhetőségek lekérdezése sikertelen, ezért a vizsgálat csak a cím és leírás alapján futott.');
-    if (warnings.length) setScanError(warnings.join(' '));
-    setScannedCount(baseRows.length);
-    setScanning(false);
   }
 
   // Automatikus vizsgálat megnyitáskor, nem csak kézi gombra.
@@ -325,22 +350,22 @@ function ScamTab({ reports, isAdmin, actionLoading, onModerate, onDelete, onBan 
       <div className="piac-card rounded-2xl p-5 space-y-4">
         <div className="flex items-center justify-between">
           <SectionTitle>Extra vizsgálati kulcsszavak ({keywords.length})</SectionTitle>
-          <button onClick={() => saveKeywords(DEFAULT_SCAM_KEYWORDS)} className="text-xs text-[#6b5f52] hover:text-[#7a1f2b] transition-colors flex items-center gap-1">
+          <button onClick={() => saveKeywords(DEFAULT_SCAM_KEYWORDS)} className="flex min-h-[44px] items-center gap-1 px-2 text-xs text-[#6b5f52] hover:text-[#7a1f2b] transition-colors">
             <RefreshCw className="w-3 h-3" />Alapértelmezett
           </button>
         </div>
         <div className="flex gap-2">
           <input type="text" value={newKw} onChange={(e) => setNewKw(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addKeyword()}
-            placeholder="Új kulcsszó…" className="flex-1 px-3 py-2.5 piac-input rounded-xl text-[#211d1a] placeholder-[#6b5f52] focus:outline-none text-sm" />
-          <button onClick={addKeyword} className="px-4 py-2.5 piac-pill-active text-[#7a1f2b] rounded-xl text-sm font-medium flex items-center gap-1.5">
+            placeholder="Új kulcsszó…" className="min-h-[44px] min-w-0 flex-1 px-3 py-2.5 piac-input rounded-xl text-[#211d1a] placeholder-[#6b5f52] focus:outline-none text-sm" />
+          <button onClick={addKeyword} className="flex min-h-[44px] items-center gap-1.5 px-4 py-2.5 piac-pill-active text-[#7a1f2b] rounded-xl text-sm font-medium">
             <Plus className="w-4 h-4" />Hozzáad
           </button>
         </div>
         <div className="flex flex-wrap gap-2">
           {keywords.map((kw) => (
-            <div key={kw} className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 rounded-xl text-xs text-[#7a1f2b] font-medium">
+            <div key={kw} className="inline-flex min-h-[44px] items-center gap-1.5 py-1 pl-2.5 pr-1 bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 rounded-xl text-xs text-[#7a1f2b] font-medium">
               <AlertTriangle className="w-3 h-3" />{kw}
-              <button aria-label="Kulcsszó eltávolítása" onClick={() => removeKeyword(kw)} className="ml-0.5 text-[#7a1f2b] hover:text-[#5f1620] transition-colors"><X className="w-3 h-3" /></button>
+              <button aria-label="Kulcsszó eltávolítása" onClick={() => removeKeyword(kw)} className="flex min-h-[44px] min-w-[44px] items-center justify-center text-[#7a1f2b] hover:text-[#5f1620] transition-colors"><X className="w-4 h-4" /></button>
             </div>
           ))}
         </div>
@@ -377,18 +402,18 @@ function ScamTab({ reports, isAdmin, actionLoading, onModerate, onDelete, onBan 
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
-                  <button onClick={() => navigate(`/listing/${l.id}`)} className="min-h-[36px] px-2.5 piac-pill rounded-lg text-xs text-[#6b5f52]">Megnyitás</button>
-                  <button onClick={() => navigate(`/profile/${l.seller_id}`)} className="min-h-[36px] px-2.5 piac-pill rounded-lg text-xs text-[#6b5f52]">Eladó</button>
+                  <button onClick={() => navigate(`/listing/${l.id}`)} className="min-h-[44px] px-2.5 piac-pill rounded-lg text-xs text-[#6b5f52]">Megnyitás</button>
+                  <button onClick={() => navigate(`/profile/${l.seller_id}`)} className="min-h-[44px] px-2.5 piac-pill rounded-lg text-xs text-[#6b5f52]">Eladó</button>
                   {l.moderation_status !== 'active' && (
-                    <button disabled={actionLoading === l.id} onClick={() => onModerate(l.id, 'active')} className="min-h-[36px] px-2.5 rounded-lg bg-[#7a1f2b] text-white text-xs font-bold disabled:opacity-50">Jóváhagy</button>
+                    <button disabled={actionLoading === l.id} onClick={() => onModerate(l.id, 'active')} className="min-h-[44px] px-2.5 rounded-lg bg-[#7a1f2b] text-white text-xs font-bold disabled:opacity-50">Jóváhagy</button>
                   )}
                   {l.moderation_status !== 'rejected' && (
-                    <button disabled={actionLoading === l.id} onClick={() => onModerate(l.id, 'rejected')} className="min-h-[36px] px-2.5 piac-pill rounded-lg text-xs text-[#7a1f2b] disabled:opacity-50">Elutasít</button>
+                    <button disabled={actionLoading === l.id} onClick={() => onModerate(l.id, 'rejected')} className="min-h-[44px] px-2.5 piac-pill rounded-lg text-xs text-[#7a1f2b] disabled:opacity-50">Elutasít</button>
                   )}
                   {isAdmin && (
                     <>
-                      <button disabled={actionLoading === l.id} onClick={() => onDelete(l.id)} className="min-h-[36px] px-2.5 piac-pill rounded-lg text-xs text-[#7a1f2b] disabled:opacity-50">Törlés</button>
-                      <button disabled={actionLoading === l.seller_id || !sellerInternalKnown} onClick={() => onBan(l.seller_id, !l.seller?.is_banned)} className="min-h-[36px] px-2.5 piac-pill rounded-lg text-xs text-[#7a1f2b] disabled:opacity-50">{sellerInternalKnown ? (l.seller?.is_banned ? 'Tiltás feloldása' : 'Eladó tiltása') : 'Tiltási állapot ismeretlen'}</button>
+                      <button disabled={actionLoading === l.id} onClick={() => onDelete(l.id)} className="min-h-[44px] px-2.5 piac-pill rounded-lg text-xs text-[#7a1f2b] disabled:opacity-50">Törlés</button>
+                      <button disabled={actionLoading === l.seller_id || !sellerInternalKnown} onClick={() => onBan(l.seller_id, !l.seller?.is_banned)} className="min-h-[44px] px-2.5 piac-pill rounded-lg text-xs text-[#7a1f2b] disabled:opacity-50">{sellerInternalKnown ? (l.seller?.is_banned ? 'Tiltás feloldása' : 'Eladó tiltása') : 'Tiltási állapot ismeretlen'}</button>
                     </>
                   )}
                 </div>
@@ -497,6 +522,11 @@ export default function AdminPage() {
   const [selectedPending, setSelectedPending] = useState<Set<string>>(new Set());
   const [selectedReports, setSelectedReports] = useState<Set<string>>(new Set());
   const [loadError, setLoadError] = useState('');
+  // Pontos (exact) számlálók státuszonként: a listák limitáltak
+  // (100 bejelentés, 200-as listák), a jelvény nem a betöltött sorok száma.
+  // Definíciók egyeznek a fejléc-jelvénnyel (Layout/adminBadge).
+  const [exactCounts, setExactCounts] = useState<Record<string, number | null>>({});
+  const loadAllSeqRef = useRef(0);
   const [loading, setLoading] = useState(true);
   // Melyik fiók+szerep adatai töltődtek be utoljára. Tokenfrissítéskor
   // vagy fókuszváltáskor új user/profile objektum érkezik ugyanazzal az
@@ -587,6 +617,7 @@ export default function AdminPage() {
     // Moderátor (nem admin) csak a moderációs részeket tölti; korábban
     // requireAdmin() miatt a panel örök töltésben maradt nála.
     if (!isModerator) { setLoading(false); return; }
+    const seq = ++loadAllSeqRef.current;
     setLoading(true);
     setLoadError('');
     try {
@@ -595,29 +626,70 @@ export default function AdminPage() {
       // állások, munkakeresők, termelők, vállalkozások, napló) fülre
       // kattintáskor töltődnek, egyszer (lásd tabLoaders lentebb).
       const sections: [string, () => Promise<boolean>][] = isAdmin ? [
-        ['statisztika', loadStats], ['felhasználók', loadUsers],
+        ['számlálók', loadExactCounts], ['statisztika', loadStats], ['felhasználók', loadUsers],
         ['bejelentések', loadReports], ['termelői kérelmek', loadProducerApps],
         ['vállalkozói kérelmek', loadBusinessApps],
         ['moderálás', loadPendingModeration], ['hibajelentések', loadBugReports], ['visszajelzések', loadFeedback], ['regisztrációs hibák', loadAuthFailures], ['oldalhibák', loadSiteErrors], ['napi összefoglaló', loadDailyOverview], ['látogatószám', loadVisitorStats],
         ...tabSections(tab),
       ] : [
+        ['számlálók', loadExactCounts],
         ['bejelentések', loadReports], ['moderálás', loadPendingModeration], ['hibajelentések', loadBugReports],
         ['regisztrációs hibák', loadAuthFailures], ['oldalhibák', loadSiteErrors],
       ];
+      // Szekciónkénti időkorlát: egy elakadt lekérdezés nem tartja
+      // örökre betöltésben az egész panelt.
       const results = await Promise.all(sections.map(async ([name, fn]) => {
-        try { return (await fn()) ? name : null; } catch { return name; }
+        try { return (await withTimeout(fn(), 20_000, true)) ? name : null; } catch { return name; }
       }));
+      if (seq !== loadAllSeqRef.current) return;
       const failed = results.filter(Boolean) as string[];
       if (failed.length) setLoadError(`Egyes admin adatok nem tölthetők be: ${failed.join(', ')}. A többi adat látszik; ellenőrizd a Supabase jogosultságokat, majd próbáld újra.`);
     } catch {
-      setLoadError('Az admin adatok betöltése sikertelen. Ellenőrizd a kapcsolatot, majd próbáld újra.');
+      if (seq === loadAllSeqRef.current) setLoadError('Az admin adatok betöltése sikertelen. Ellenőrizd a kapcsolatot, majd próbáld újra.');
     } finally {
-      setLoading(false);
+      if (seq === loadAllSeqRef.current) setLoading(false);
       // Innentől a tartalom marad a képernyőn frissítéskor is, nem
       // vált csontvázra (villogás ellen). Kézi Frissítés továbbra is
       // újratölt, csak a megjelenítés nem ugrik.
-      setLoadedForKey(adminIdentityKey);
+      if (seq === loadAllSeqRef.current) setLoadedForKey(adminIdentityKey);
     }
+  }
+
+  async function loadExactCounts(): Promise<boolean> {
+    const { todayStart } = todayYesterdayBounds();
+    const head = (table: string) => supabase.from(table).select('id', { count: 'exact', head: true });
+    const countOf = async (query: PromiseLike<{ count: number | null; error: unknown }>) => {
+      try {
+        const { count, error } = await withTimeout(query, QUERY_TIMEOUT_MS, { count: null, error: { message: 'timeout' } });
+        return error ? null : count ?? 0;
+      } catch { return null; }
+    };
+    const pendingFeedback = ['new', 'pending', 'open'];
+    const entries: [string, Promise<number | null>][] = [
+      ['openReports', countOf(head('reports').in('status', [...OPEN_REPORT_STATUSES]))],
+      ['pendingListings', countOf(head('listings').eq('moderation_status', 'pending').neq('status', 'deleted'))],
+      ['pendingJobs', countOf(head('jobs').eq('moderation_status', 'pending'))],
+      ['pendingSeekers', countOf(head('job_seeker_ads').eq('moderation_status', 'pending'))],
+      ['pendingUrgency', countOf(head('listings').eq('listing_type', 'help').eq('help_urgency_status', 'pending').eq('status', 'active'))],
+      ['pendingProducerApps', countOf(head('producer_applications').eq('status', 'pending'))],
+      ['pendingBusinessApps', countOf(head('local_business_applications').eq('status', 'pending'))],
+      ['pendingBugReports', countOf(head('bug_reports').in('status', pendingFeedback))],
+      ['pendingFeedbackBugs', countOf(head('feedback').in('status', pendingFeedback).or('category.eq.bug,type.eq.bug'))],
+      ['pendingFeedback', countOf(head('feedback').in('status', pendingFeedback)
+        .or('category.is.null,category.neq.bug').or('type.is.null,type.neq.bug'))],
+      ['bugReportsTotal', countOf(head('bug_reports'))],
+      ['feedbackBugsTotal', countOf(head('feedback').or('category.eq.bug,type.eq.bug'))],
+      ['authFailuresToday', countOf(head('auth_failure_log').gte('created_at', todayStart))],
+      ['siteErrorsToday', countOf(head('site_error_log').gte('created_at', todayStart))],
+      ['bannedUsers', countOf(head('profiles').eq('is_banned', true))],
+    ];
+    const values = await Promise.all(entries.map(([, promise]) => promise));
+    setExactCounts((prev) => {
+      const next = { ...prev };
+      entries.forEach(([key], i) => { if (values[i] !== null) next[key] = values[i]; });
+      return next;
+    });
+    return false;
   }
 
   async function loadStats() {
@@ -642,7 +714,7 @@ export default function AdminPage() {
       Promise.resolve(auctionTotal.error ? null : auctionTotal.count ?? 0),
       Promise.resolve(jobTotal.error ? null : jobTotal.count ?? 0),
       Promise.resolve({ count: publicSeekers, error: publicSeekers === null }),
-      supabase.from('reports').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
+      supabase.from('reports').select('id', { count: 'exact', head: true }).in('status', [...OPEN_REPORT_STATUSES]),
       countPublicBusinesses(),
       countPublicProducers(),
     ]);
@@ -1656,6 +1728,14 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
 
   const pendingProducerApps = producerApps.filter((a) => a.status === 'pending');
   const pendingBusinessApps = businessApps.filter((a) => a.status === 'pending');
+  // Jelvény/teendő számok: exact count, ha elérhető; különben a lista hossza.
+  const pendingReportCount = exactCounts.openReports ?? pendingReports.length;
+  const pendingListingCount = exactCounts.pendingListings ?? pendingListings.length;
+  const pendingJobCount = exactCounts.pendingJobs ?? pendingJobs.length;
+  const pendingSeekerCount = exactCounts.pendingSeekers ?? pendingSeekers.length;
+  const pendingUrgencyCount = exactCounts.pendingUrgency ?? pendingUrgency.length;
+  const pendingProducerAppCount = exactCounts.pendingProducerApps ?? pendingProducerApps.length;
+  const pendingBusinessAppCount = exactCounts.pendingBusinessApps ?? pendingBusinessApps.length;
   // A jóváhagyott kérelem csak jogosultság: aktív termelőnek az számít,
   // akinek már létrejött a producers-profilja. A kettő eltérhet, ezért
   // az admin kérelmenként is látja, kinél hiányzik még a profil.
@@ -1664,33 +1744,35 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
     (a) => a.status === 'approved' && !producerProfileUserIds.has(a.user_id),
   );
 
-  const authFailuresToday = authFailures.filter((f) => new Date(f.created_at).toDateString() === new Date().toDateString()).length;
+  const authFailuresToday = exactCounts.authFailuresToday ?? authFailures.filter((f) => new Date(f.created_at).toDateString() === new Date().toDateString()).length;
   const authFailuresWeek = authFailures.filter((f) => Date.now() - new Date(f.created_at).getTime() < 7 * 24 * 3600 * 1000).length;
-  const siteErrorsToday = siteErrors.filter((f) => new Date(f.created_at).toDateString() === new Date().toDateString()).length;
+  const siteErrorsToday = exactCounts.siteErrorsToday ?? siteErrors.filter((f) => new Date(f.created_at).toDateString() === new Date().toDateString()).length;
   const siteErrorsWeek = siteErrors.filter((f) => Date.now() - new Date(f.created_at).getTime() < 7 * 24 * 3600 * 1000).length;
 
   // Egy hibahalmaz: bug_reports + feedback-bug (bármelyik mező bug).
   // Jelvény csak függő teendő, fejléc/lista ugyanabból a halmazból.
   const feedbackBugs = feedbackItems.filter((f) => isBugFeedback(f.category, f.type));
   const nonBugFeedback = feedbackItems.filter((f) => !isBugFeedback(f.category, f.type));
-  const pendingBugCount = bugReports.filter((r) => isPendingAdminFeedback(r.status)).length
-    + feedbackBugs.filter((f) => isPendingAdminFeedback(f.status)).length;
-  const totalBugCount = bugReports.length + feedbackBugs.length;
-  const pendingFeedbackCount = nonBugFeedback.filter((f) => isPendingAdminFeedback(f.status)).length;
+  const pendingBugCount = (exactCounts.pendingBugReports ?? bugReports.filter((r) => isPendingAdminFeedback(r.status)).length)
+    + (exactCounts.pendingFeedbackBugs ?? feedbackBugs.filter((f) => isPendingAdminFeedback(f.status)).length);
+  const totalBugCount = (exactCounts.bugReportsTotal ?? bugReports.length)
+    + (exactCounts.feedbackBugsTotal ?? feedbackBugs.length);
+  const pendingFeedbackCount = exactCounts.pendingFeedback
+    ?? nonBugFeedback.filter((f) => isPendingAdminFeedback(f.status)).length;
 
   const tabs: { id: Tab; label: string; icon: React.ElementType; badge?: number; group: string; hint: string }[] = [
     { id: 'stats', label: 'Áttekintés', icon: BarChart3, group: '2 · Áttekintés', hint: 'Számok és napi kép' },
     { id: 'auditlog', label: 'Moderátor napló', icon: ScrollText, group: '2 · Áttekintés', hint: 'Ki mit döntött' },
-    { id: 'users', label: 'Felhasználók', icon: Users, badge: users.filter((u) => u.is_banned).length || undefined, group: '3 · Emberek és tartalom', hint: 'Jogok, tiltás, ellenőrzés' },
+    { id: 'users', label: 'Felhasználók', icon: Users, badge: (exactCounts.bannedUsers ?? users.filter((u) => u.is_banned).length) || undefined, group: '3 · Emberek és tartalom', hint: 'Jogok, tiltás, ellenőrzés' },
     { id: 'listings', label: 'Hirdetések', icon: LayoutGrid, group: '3 · Emberek és tartalom', hint: 'Összes hirdetés' },
     { id: 'auctions', label: 'Aukciók', icon: Gavel, group: '3 · Emberek és tartalom', hint: 'Licitek és lezárás' },
     { id: 'jobs', label: 'Állások', icon: Briefcase, group: '3 · Emberek és tartalom', hint: 'Munkaadói hirdetések' },
     { id: 'seekers', label: 'Munkakeresők', icon: UserSearch, group: '3 · Emberek és tartalom', hint: 'Állást keresők' },
-    { id: 'producers', label: 'Termelők', icon: Leaf, badge: pendingProducerApps.length || undefined, group: '3 · Emberek és tartalom', hint: 'Kérelmek és boltok' },
-    { id: 'businesses', label: 'Helyi vállalkozások', icon: Building2, badge: pendingBusinessApps.length || undefined, group: '3 · Emberek és tartalom', hint: 'Kérelmek és profilok' },
-    { id: 'moderation', label: 'Moderáció', icon: ShieldCheck, badge: (pendingListings.length + pendingJobs.length + pendingSeekers.length + pendingUrgency.length) || undefined, group: '1 · Teendő', hint: 'Jóváhagyásra vár' },
-    { id: 'reports', label: 'Bejelentések', icon: Flag, badge: pendingReports.length || undefined, group: '1 · Teendő', hint: 'Felhasználói jelzések' },
-    { id: 'scam', label: 'Csalásfigyelő', icon: ShieldAlert, badge: pendingListings.length || undefined, group: '1 · Teendő', hint: 'Gyanús tartalom' },
+    { id: 'producers', label: 'Termelők', icon: Leaf, badge: pendingProducerAppCount || undefined, group: '3 · Emberek és tartalom', hint: 'Kérelmek és boltok' },
+    { id: 'businesses', label: 'Helyi vállalkozások', icon: Building2, badge: pendingBusinessAppCount || undefined, group: '3 · Emberek és tartalom', hint: 'Kérelmek és profilok' },
+    { id: 'moderation', label: 'Moderáció', icon: ShieldCheck, badge: (pendingListingCount + pendingJobCount + pendingSeekerCount + pendingUrgencyCount) || undefined, group: '1 · Teendő', hint: 'Jóváhagyásra vár' },
+    { id: 'reports', label: 'Bejelentések', icon: Flag, badge: pendingReportCount || undefined, group: '1 · Teendő', hint: 'Felhasználói jelzések' },
+    { id: 'scam', label: 'Csalásfigyelő', icon: ShieldAlert, group: '1 · Teendő', hint: 'Megnyitáskor vizsgál' },
     { id: 'authfailures', label: 'Regisztrációs hibák', icon: AlertTriangle, badge: authFailuresToday || undefined, group: '1 · Teendő', hint: 'Ki nem tud belépni' },
     { id: 'siteerrors', label: 'Oldalhibák', icon: Bug, badge: siteErrorsToday || undefined, group: '1 · Teendő', hint: 'Technikai hibák' },
     { id: 'bugreports', label: 'Hibajelentések', icon: Bug, badge: pendingBugCount || undefined, group: '4 · Visszajelzés', hint: 'Amit jeleztek nekünk' },
@@ -1702,7 +1784,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
   const tabGroups = [...new Set(visibleTabs.map((t) => t.group))].sort();
   // Csontváz csak az első betöltéskor; frissítéskor a tartalom marad.
   const initialLoading = loading && loadedForKey !== adminIdentityKey;
-  const totalPending = pendingReports.length + pendingListings.length + pendingJobs.length + pendingSeekers.length + pendingUrgency.length + pendingProducerApps.length + pendingBusinessApps.length + pendingBugCount + pendingFeedbackCount + authFailuresToday + siteErrorsToday;
+  const totalPending = pendingReportCount + pendingListingCount + pendingJobCount + pendingSeekerCount + pendingUrgencyCount + pendingProducerAppCount + pendingBusinessAppCount + pendingBugCount + pendingFeedbackCount + authFailuresToday + siteErrorsToday;
 
   return (
     <div className="piac-page-content max-w-6xl mx-auto space-y-5 px-3 sm:px-4 py-4 sm:py-6">
@@ -1799,51 +1881,51 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
               <Eye className="w-3.5 h-3.5" />Ma {visitorStats.today_visitors.toLocaleString('hu-HU')} látogató
             </button>
           )}
-          {pendingReports.length > 0 && (
-            <button aria-label={`Függő bejelentések: ${pendingReports.length}`} onClick={() => selectTab('reports')}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/15 transition-colors">
-              <Flag className="w-3.5 h-3.5" />{pendingReports.length}
+          {pendingReportCount > 0 && (
+            <button aria-label={`Függő bejelentések: ${pendingReportCount}`} onClick={() => selectTab('reports')}
+              className="flex min-h-[44px] items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/15 transition-colors">
+              <Flag className="w-3.5 h-3.5" />{pendingReportCount}
             </button>
           )}
-          {pendingListings.length > 0 && (
-            <button aria-label={`Ellenőrzésre váró hirdetések: ${pendingListings.length}`} onClick={() => selectTab('moderation')}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/15 transition-colors">
-              <ShieldAlert className="w-3.5 h-3.5" />{pendingListings.length} ellenőrzésre vár
+          {pendingListingCount > 0 && (
+            <button aria-label={`Ellenőrzésre váró hirdetések: ${pendingListingCount}`} onClick={() => selectTab('moderation')}
+              className="flex min-h-[44px] items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/15 transition-colors">
+              <ShieldAlert className="w-3.5 h-3.5" />{pendingListingCount} ellenőrzésre vár
             </button>
           )}
-          {isAdmin && pendingProducerApps.length > 0 && (
-            <button aria-label={`Függő termelői kérelmek: ${pendingProducerApps.length}`} onClick={() => selectTab('producers')}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/15 transition-colors">
-              <Leaf className="w-3.5 h-3.5" />{pendingProducerApps.length}
+          {isAdmin && pendingProducerAppCount > 0 && (
+            <button aria-label={`Függő termelői kérelmek: ${pendingProducerAppCount}`} onClick={() => selectTab('producers')}
+              className="flex min-h-[44px] items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/15 transition-colors">
+              <Leaf className="w-3.5 h-3.5" />{pendingProducerAppCount}
             </button>
           )}
-          {isAdmin && pendingBusinessApps.length > 0 && (
-            <button aria-label={`Függő vállalkozói kérelmek: ${pendingBusinessApps.length}`} onClick={() => selectTab('businesses')}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/15 transition-colors">
-              <Building2 className="w-3.5 h-3.5" />{pendingBusinessApps.length} vállalkozói kérelem
+          {isAdmin && pendingBusinessAppCount > 0 && (
+            <button aria-label={`Függő vállalkozói kérelmek: ${pendingBusinessAppCount}`} onClick={() => selectTab('businesses')}
+              className="flex min-h-[44px] items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/15 transition-colors">
+              <Building2 className="w-3.5 h-3.5" />{pendingBusinessAppCount} vállalkozói kérelem
             </button>
           )}
-          {(pendingJobs.length + pendingSeekers.length) > 0 && (
-            <button aria-label={`Függő állás és munkakereső: ${pendingJobs.length + pendingSeekers.length}`} onClick={() => selectTab('moderation')}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/15 transition-colors">
-              <Briefcase className="w-3.5 h-3.5" />{pendingJobs.length} állás + {pendingSeekers.length} munkakereső ellenőrzésre vár
+          {(pendingJobCount + pendingSeekerCount) > 0 && (
+            <button aria-label={`Függő állás és munkakereső: ${pendingJobCount + pendingSeekerCount}`} onClick={() => selectTab('moderation')}
+              className="flex min-h-[44px] items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/15 transition-colors">
+              <Briefcase className="w-3.5 h-3.5" />{pendingJobCount} állás + {pendingSeekerCount} munkakereső ellenőrzésre vár
             </button>
           )}
           {authFailuresToday > 0 && (
             <button aria-label={`Sikertelen regisztráció ma: ${authFailuresToday}`} onClick={() => selectTab('authfailures')}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/15 transition-colors">
+              className="flex min-h-[44px] items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/15 transition-colors">
               <AlertTriangle className="w-3.5 h-3.5" />{authFailuresToday} sikertelen regisztráció ma
             </button>
           )}
           {siteErrorsToday > 0 && (
             <button aria-label={`Oldalhiba ma: ${siteErrorsToday}`} onClick={() => selectTab('siteerrors')}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/15 transition-colors">
+              className="flex min-h-[44px] items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/15 transition-colors">
               <Bug className="w-3.5 h-3.5" />{siteErrorsToday} oldalhiba ma
             </button>
           )}
           {totalBugCount > 0 && (
             <button aria-label={`Hibajelentések: ${pendingBugCount} függő, ${totalBugCount} összesen`} onClick={() => selectTab('bugreports')}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/15 transition-colors">
+              className="flex min-h-[44px] items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/15 transition-colors">
               <Bug className="w-3.5 h-3.5" />{pendingBugCount} függő hiba / {totalBugCount} összesen
             </button>
           )}
@@ -1854,7 +1936,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
             </button>
           )}
           {initialLoading && (<span className="text-xs font-semibold text-[#6b5f52]">Admin adatok betöltése…</span>)}
-          {!initialLoading && pendingReports.length === 0 && pendingListings.length === 0 && pendingProducerApps.length === 0 && pendingBusinessApps.length === 0 && pendingJobs.length === 0 && pendingSeekers.length === 0 && pendingBugCount === 0 && pendingFeedbackCount === 0 && authFailuresToday === 0 && siteErrorsToday === 0 && (
+          {!initialLoading && pendingReportCount === 0 && pendingListingCount === 0 && pendingProducerAppCount === 0 && pendingBusinessAppCount === 0 && pendingJobCount === 0 && pendingSeekerCount === 0 && pendingBugCount === 0 && pendingFeedbackCount === 0 && authFailuresToday === 0 && siteErrorsToday === 0 && (
             <span className="text-xs font-semibold text-[#6b5f52]">Minden rendben, nincs függő teendő.</span>
           )}
         </div>
@@ -1909,7 +1991,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
       {/* ── Content ─────────────────────────────────────────────────── */}
       <div>
         {/* Active section label */}
-        <div className="sticky top-[calc(env(safe-area-inset-top,0px)+4.5rem)] z-30 mb-4 flex items-center gap-2 rounded-2xl border border-[#e3d5bd] bg-[#fffdf8]/95 px-3 py-2 shadow-sm backdrop-blur">
+        <div className="sticky top-[var(--piac-sticky-header-h,4.5rem)] z-30 mb-4 flex items-center gap-2 rounded-2xl border border-[#e3d5bd] bg-[#fffdf8]/95 px-3 py-2 shadow-sm backdrop-blur">
           {activeTab && <activeTab.icon className="w-4 h-4 text-[#7a1f2b]" />}
           <h2 className="font-serif font-semibold text-[#211d1a] text-sm">{activeTab?.label}</h2>
           {activeTab?.badge ? (
@@ -1926,7 +2008,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
           <p className="mb-3 text-[11px] text-[#6b5f52]">A lista a legfrissebb 100 bejelentést mutatja.</p>
         )}
 
-      {loadError && !initialLoading && (<div role="alert" className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-[#7a1f2b]/40 bg-[#fffdf8] p-4 text-sm text-[#7a1f2b]"><span className="flex-1">{loadError}</span><button type="button" onClick={loadAll} className="rounded-full bg-[#7a1f2b] px-4 py-2 font-bold text-white">Újrapróbálom</button></div>)}
+      {loadError && !initialLoading && (<div role="alert" className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-[#7a1f2b]/40 bg-[#fffdf8] p-4 text-sm text-[#7a1f2b]"><span className="flex-1">{loadError}</span><button type="button" onClick={loadAll} className="min-h-[44px] rounded-full bg-[#7a1f2b] px-4 py-2 font-bold text-white">Újrapróbálom</button></div>)}
       {tabLoading && !initialLoading && (
         <p role="status" aria-live="polite" className="mb-3 text-xs font-semibold text-[#6b5f52]">Fül adatainak frissítése…</p>
       )}
@@ -2370,7 +2452,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                             aria-label={`AI-jog elvétele: ${u.full_name || u.username || u.id}`}
                             onClick={() => toggleAiAccess(u.id, false)}
                             disabled={actionLoading === u.id + '-ai'}
-                            className="ml-1 flex min-h-[36px] min-w-[36px] items-center justify-center text-[#6b5f52] hover:text-[#5f1620] transition-colors disabled:opacity-50"
+                            className="ml-1 flex min-h-[44px] min-w-[44px] items-center justify-center text-[#6b5f52] hover:text-[#5f1620] transition-colors disabled:opacity-50"
                           >
                             <X className="w-3 h-3" />
                           </button>
@@ -2412,9 +2494,19 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                 <Search className="w-4 h-4 text-[#6b5f52] flex-shrink-0" />
                 <input type="text" value={search} onChange={(e) => setSearch(e.target.value)}
                   placeholder="Keresés neve vagy felhasználóneve alapján…"
-                  className="flex-1 bg-transparent text-[#211d1a] placeholder-[#6b5f52] focus:outline-none text-sm" />
+                  className="min-h-[44px] min-w-0 flex-1 bg-transparent text-[#211d1a] placeholder-[#6b5f52] focus:outline-none text-sm" />
                 <span className="text-xs text-[#6b5f52] flex-shrink-0">{filteredUsers.length} fő</span>
               </div>
+
+              {filteredUsers.length === 0 && (
+                <div className="piac-card rounded-2xl p-8 text-center" role="status">
+                  <p className="text-sm font-semibold text-[#211d1a]">Nincs találat{search ? ` erre: „${search}”` : ''}.</p>
+                  <p className="mt-1 text-xs text-[#6b5f52]">A keresés a betöltött felhasználók között keres név, felhasználónév, e-mail, telefon, település és azonosító alapján.</p>
+                  {search && (
+                    <button type="button" onClick={() => setSearch('')} className="mt-4 min-h-[44px] rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Keresés törlése</button>
+                  )}
+                </div>
+              )}
 
               {/* Banned users section */}
               {filteredUsers.some((u) => u.is_banned) && (
@@ -2455,7 +2547,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                 <Search className="w-4 h-4 text-[#6b5f52] flex-shrink-0" />
                 <input type="text" value={search} onChange={(e) => setSearch(e.target.value)}
                   placeholder="Hirdetés keresése…"
-                  className="flex-1 bg-transparent text-[#211d1a] placeholder-[#6b5f52] focus:outline-none text-sm" />
+                  className="min-h-[44px] min-w-0 flex-1 bg-transparent text-[#211d1a] placeholder-[#6b5f52] focus:outline-none text-sm" />
                 <span className="text-xs text-[#6b5f52] flex-shrink-0">{filteredListings.length} db</span>
               </div>
               <div className="piac-card rounded-2xl overflow-hidden">
@@ -2516,7 +2608,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
               {/* Pending */}
               {pendingReports.length > 0 && (
                 <div>
-                  <SectionTitle>Függő bejelentések ({pendingReports.length})</SectionTitle>
+                  <SectionTitle>Függő bejelentések ({pendingReportCount})</SectionTitle>
                   <div className="mb-3 flex flex-wrap items-center gap-2 rounded-2xl bg-[#f7f1e7] p-3">
                     <span className="text-xs font-semibold text-[#6b5f52]">Kijelölve: {selectedReports.size} · Tömeges művelet csak kijelölt, átnézett elemekre</span>
                     <button type="button" disabled={selectedReports.size === 0} onClick={() => bulkResolveReports('resolved')} className="min-h-[44px] rounded-xl bg-[#7a1f2b] px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50">Kijelöltek lezárása</button>
@@ -2567,7 +2659,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                 <Search className="w-4 h-4 text-[#6b5f52] flex-shrink-0" />
                 <input type="text" value={search} onChange={(e) => setSearch(e.target.value)}
                   placeholder="Aukció keresése…"
-                  className="flex-1 bg-transparent text-[#211d1a] placeholder-[#6b5f52] focus:outline-none text-sm" />
+                  className="min-h-[44px] min-w-0 flex-1 bg-transparent text-[#211d1a] placeholder-[#6b5f52] focus:outline-none text-sm" />
                 <span className="text-xs text-[#6b5f52] flex-shrink-0">{filteredAuctions.length} db</span>
               </div>
               <div className="piac-card rounded-2xl overflow-hidden">
@@ -2649,7 +2741,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                 <Search className="w-4 h-4 text-[#6b5f52] flex-shrink-0" />
                 <input type="text" value={search} onChange={(e) => setSearch(e.target.value)}
                   placeholder="Állás keresése…"
-                  className="flex-1 bg-transparent text-[#211d1a] placeholder-[#6b5f52] focus:outline-none text-sm" />
+                  className="min-h-[44px] min-w-0 flex-1 bg-transparent text-[#211d1a] placeholder-[#6b5f52] focus:outline-none text-sm" />
                 <span className="text-xs text-[#6b5f52] flex-shrink-0">{filteredJobs.length} db</span>
               </div>
               <div className="piac-card rounded-2xl overflow-hidden">
@@ -2721,7 +2813,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                 <Search className="w-4 h-4 text-[#6b5f52] flex-shrink-0" />
                 <input type="text" value={search} onChange={(e) => setSearch(e.target.value)}
                   placeholder="Munkakereső keresése…"
-                  className="flex-1 bg-transparent text-[#211d1a] placeholder-[#6b5f52] focus:outline-none text-sm" />
+                  className="min-h-[44px] min-w-0 flex-1 bg-transparent text-[#211d1a] placeholder-[#6b5f52] focus:outline-none text-sm" />
                 <span className="text-xs text-[#6b5f52] flex-shrink-0">{filteredSeekers.length} db</span>
               </div>
               <div className="piac-card rounded-2xl overflow-hidden">
@@ -2830,14 +2922,14 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                             <button
                               onClick={() => approveProducerApp(app.id, app.user_id, true)}
                               disabled={actionLoading === app.id}
-                              className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#7a1f2b]/15 text-[#7a1f2b] border border-[#7a1f2b]/25 text-xs font-medium hover:scale-105 transition-all disabled:opacity-50"
+                              className="flex min-h-[44px] items-center gap-1 px-3 py-1.5 rounded-xl bg-[#7a1f2b]/15 text-[#7a1f2b] border border-[#7a1f2b]/25 text-xs font-medium hover:scale-105 transition-all disabled:opacity-50"
                             >
                               <CheckCircle className="w-3.5 h-3.5" /> Jóváhagyás
                             </button>
                             <button
                               onClick={() => approveProducerApp(app.id, app.user_id, false)}
                               disabled={actionLoading === app.id}
-                              className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#7a1f2b]/15 text-[#7a1f2b] border border-[#7a1f2b]/25 text-xs font-medium hover:scale-105 transition-all disabled:opacity-50"
+                              className="flex min-h-[44px] items-center gap-1 px-3 py-1.5 rounded-xl bg-[#7a1f2b]/15 text-[#7a1f2b] border border-[#7a1f2b]/25 text-xs font-medium hover:scale-105 transition-all disabled:opacity-50"
                             >
                               <XCircle className="w-3.5 h-3.5" /> Elutasítás
                             </button>
@@ -2956,11 +3048,11 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                               </div>
                             </div>
                             <div className="flex flex-wrap gap-1.5">
-                              <button onClick={() => navigate(`/listing/${l.id}`)} className="min-h-[36px] px-2.5 piac-pill rounded-lg text-xs text-[#6b5f52]">Megnyitás</button>
-                              <button disabled={actionLoading === l.id} onClick={() => moderateListing(l.id, 'active')} className="min-h-[36px] px-2.5 rounded-lg bg-[#7a1f2b] text-white text-xs font-bold disabled:opacity-50">Jóváhagy</button>
-                              <button disabled={actionLoading === l.id} onClick={() => moderateListing(l.id, 'rejected')} className="min-h-[36px] px-2.5 piac-pill rounded-lg text-xs text-[#7a1f2b] disabled:opacity-50">Elutasít</button>
-                              {isAdmin && <button disabled={actionLoading === l.id} onClick={() => deleteListing(l.id)} className="min-h-[36px] px-2.5 piac-pill rounded-lg text-xs text-[#7a1f2b] disabled:opacity-50">Törlés</button>}
-                              {isAdmin && pendingInternalKnown && <button disabled={actionLoading === l.seller_id} onClick={() => banUser(l.seller_id, !l.seller?.is_banned)} className="min-h-[36px] px-2.5 piac-pill rounded-lg text-xs text-[#7a1f2b] disabled:opacity-50">{l.seller?.is_banned ? 'Tiltás feloldása' : 'Eladó tiltása'}</button>}
+                              <button onClick={() => navigate(`/listing/${l.id}`)} className="min-h-[44px] px-2.5 piac-pill rounded-lg text-xs text-[#6b5f52]">Megnyitás</button>
+                              <button disabled={actionLoading === l.id} onClick={() => moderateListing(l.id, 'active')} className="min-h-[44px] px-2.5 rounded-lg bg-[#7a1f2b] text-white text-xs font-bold disabled:opacity-50">Jóváhagy</button>
+                              <button disabled={actionLoading === l.id} onClick={() => moderateListing(l.id, 'rejected')} className="min-h-[44px] px-2.5 piac-pill rounded-lg text-xs text-[#7a1f2b] disabled:opacity-50">Elutasít</button>
+                              {isAdmin && <button disabled={actionLoading === l.id} onClick={() => deleteListing(l.id)} className="min-h-[44px] px-2.5 piac-pill rounded-lg text-xs text-[#7a1f2b] disabled:opacity-50">Törlés</button>}
+                              {isAdmin && pendingInternalKnown && <button disabled={actionLoading === l.seller_id} onClick={() => banUser(l.seller_id, !l.seller?.is_banned)} className="min-h-[44px] px-2.5 piac-pill rounded-lg text-xs text-[#7a1f2b] disabled:opacity-50">{l.seller?.is_banned ? 'Tiltás feloldása' : 'Eladó tiltása'}</button>}
                             </div>
                           </div>
                         </div>
@@ -3033,18 +3125,18 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                           </div>
                         </div>
                         <div className="flex gap-2 flex-shrink-0">
-                          <button onClick={() => navigate(`/jobs/${j.id}`)} className="flex items-center gap-1 px-3 py-1.5 rounded-xl border border-[#e3d5bd] text-xs font-semibold">Megnyitás</button>
+                          <button onClick={() => navigate(`/jobs/${j.id}`)} className="flex min-h-[44px] items-center gap-1 px-3 py-1.5 rounded-xl border border-[#e3d5bd] text-xs font-semibold">Megnyitás</button>
                           <button
                             onClick={() => moderateJob(j.id, 'active')}
                             disabled={actionLoading === j.id}
-                            className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#7a1f2b]/15 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/25 transition-all disabled:opacity-50"
+                            className="flex min-h-[44px] items-center gap-1 px-3 py-1.5 rounded-xl bg-[#7a1f2b]/15 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/25 transition-all disabled:opacity-50"
                           >
                             <CheckCircle className="w-3.5 h-3.5" />Jóváhagy
                           </button>
                           <button
                             onClick={() => moderateJob(j.id, 'rejected')}
                             disabled={actionLoading === j.id}
-                            className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#7a1f2b]/15 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/25 transition-all disabled:opacity-50"
+                            className="flex min-h-[44px] items-center gap-1 px-3 py-1.5 rounded-xl bg-[#7a1f2b]/15 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/25 transition-all disabled:opacity-50"
                           >
                             <XCircle className="w-3.5 h-3.5" />Elutasít
                           </button>
@@ -3084,18 +3176,18 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                           </div>
                         </div>
                         <div className="flex gap-2 flex-shrink-0">
-                          <button onClick={() => navigate(`/jobs/seeker/${s.id}`)} className="flex items-center gap-1 px-3 py-1.5 rounded-xl border border-[#e3d5bd] text-xs font-semibold">Megnyitás</button>
+                          <button onClick={() => navigate(`/jobs/seeker/${s.id}`)} className="flex min-h-[44px] items-center gap-1 px-3 py-1.5 rounded-xl border border-[#e3d5bd] text-xs font-semibold">Megnyitás</button>
                           <button
                             onClick={() => moderateSeekerAd(s.id, 'active')}
                             disabled={actionLoading === s.id}
-                            className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#7a1f2b]/15 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/25 transition-all disabled:opacity-50"
+                            className="flex min-h-[44px] items-center gap-1 px-3 py-1.5 rounded-xl bg-[#7a1f2b]/15 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/25 transition-all disabled:opacity-50"
                           >
                             <CheckCircle className="w-3.5 h-3.5" />Jóváhagy
                           </button>
                           <button
                             onClick={() => moderateSeekerAd(s.id, 'rejected')}
                             disabled={actionLoading === s.id}
-                            className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#7a1f2b]/15 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/25 transition-all disabled:opacity-50"
+                            className="flex min-h-[44px] items-center gap-1 px-3 py-1.5 rounded-xl bg-[#7a1f2b]/15 border border-[#7a1f2b]/20 text-[#7a1f2b] text-xs font-semibold hover:bg-[#7a1f2b]/25 transition-all disabled:opacity-50"
                           >
                             <XCircle className="w-3.5 h-3.5" />Elutasít
                           </button>
@@ -3116,7 +3208,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                 <Search className="w-4 h-4 text-[#6b5f52] flex-shrink-0" />
                 <input type="text" value={search} onChange={(e) => setSearch(e.target.value)}
                   placeholder="Keresés cím alapján…"
-                  className="flex-1 bg-transparent text-[#211d1a] placeholder-[#6b5f52] focus:outline-none text-sm" />
+                  className="min-h-[44px] min-w-0 flex-1 bg-transparent text-[#211d1a] placeholder-[#6b5f52] focus:outline-none text-sm" />
                 <span className="text-xs text-[#6b5f52] flex-shrink-0">{pendingBugCount} függő · {totalBugCount} db összesen</span>
               </div>
 
@@ -3169,7 +3261,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                     <p className="text-sm text-[#211d1a]">{f.message}</p>
                     <div className="flex flex-wrap gap-1.5">
                       {[['new','Új'],['reviewed','Vizsgáljuk'],['planned','Tervezve'],['done','Megvalósult'],['rejected','Elutasítva']].map(([value,label]) => (
-                        <button key={value} type="button" aria-pressed={f.status === value} onClick={() => setFeedbackStatus(f.id, value)} className={f.status === value ? 'rounded-full bg-[#7a1f2b] px-3 py-1.5 text-xs font-bold text-white' : 'piac-pill rounded-full px-3 py-1.5 text-xs text-[#6b5f52]'}>{label}</button>
+                        <button key={value} type="button" aria-pressed={f.status === value} onClick={() => setFeedbackStatus(f.id, value)} className={f.status === value ? 'inline-flex min-h-[44px] items-center rounded-full bg-[#7a1f2b] px-3 py-1.5 text-xs font-bold text-white' : 'piac-pill inline-flex min-h-[44px] items-center rounded-full px-3 py-1.5 text-xs text-[#6b5f52]'}>{label}</button>
                       ))}
                     </div>
                   </div>
@@ -3187,7 +3279,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
 
           {tab === 'feedback' && (
             <div className="space-y-3">
-              {feedbackError && <div role="alert" className="flex flex-wrap items-center gap-3 rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-4 text-sm text-[#7a1f2b]"><span className="flex-1">{feedbackError}</span><button type="button" onClick={loadFeedback} className="rounded-full bg-[#7a1f2b] px-4 py-2 font-bold text-white">Újrapróbálom</button></div>}
+              {feedbackError && <div role="alert" className="flex flex-wrap items-center gap-3 rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-4 text-sm text-[#7a1f2b]"><span className="flex-1">{feedbackError}</span><button type="button" onClick={loadFeedback} className="min-h-[44px] rounded-full bg-[#7a1f2b] px-4 py-2 font-bold text-white">Újrapróbálom</button></div>}
               {!feedbackError && nonBugFeedback.length === 0 && <div className="piac-card rounded-2xl p-12 text-center"><p className="text-[#6b5f52]">Még nincs visszajelzés</p></div>}
               {nonBugFeedback.map((f) => (
                 <div key={f.id} className="piac-card rounded-2xl p-4 space-y-2">
@@ -3199,7 +3291,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                   {f.category === 'idea' && f.type === 'idea' && <p className="text-xs text-[#6b5f52]">Nyilvános: Tervezve / Megvalósult. Új / Vizsgáljuk / Elutasítva: csak a beküldő és az admin látja.</p>}
                   <div className="flex flex-wrap gap-1.5">
                     {[['new','Új'],['reviewed','Vizsgáljuk'],['planned','Tervezve'],['done','Megvalósult'],['rejected','Elutasítva']].map(([value,label]) => (
-                      <button key={value} type="button" aria-pressed={f.status === value} onClick={() => setFeedbackStatus(f.id, value)} className={f.status === value ? 'rounded-full bg-[#7a1f2b] px-3 py-1.5 text-xs font-bold text-white' : 'piac-pill rounded-full px-3 py-1.5 text-xs text-[#6b5f52]'}>{label}</button>
+                      <button key={value} type="button" aria-pressed={f.status === value} onClick={() => setFeedbackStatus(f.id, value)} className={f.status === value ? 'inline-flex min-h-[44px] items-center rounded-full bg-[#7a1f2b] px-3 py-1.5 text-xs font-bold text-white' : 'piac-pill inline-flex min-h-[44px] items-center rounded-full px-3 py-1.5 text-xs text-[#6b5f52]'}>{label}</button>
                     ))}
                   </div>
                   {isAdmin && f.category === 'idea' && f.type === 'idea' && (
@@ -3300,7 +3392,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                     value={search}
                     onChange={(event) => setSearch(event.target.value)}
                     placeholder="Vállalkozás neve vagy települése…"
-                    className="flex-1 bg-transparent text-[#211d1a] placeholder-[#6b5f52] focus:outline-none text-sm"
+                    className="min-h-[44px] min-w-0 flex-1 bg-transparent text-[#211d1a] placeholder-[#6b5f52] focus:outline-none text-sm"
                   />
                   <span className="text-xs text-[#6b5f52] flex-shrink-0">
                     {businesses.filter((business) => !search || business.name.toLowerCase().includes(search.toLowerCase()) || business.location?.toLowerCase().includes(search.toLowerCase())).length} db
@@ -3468,10 +3560,10 @@ function BugReportAdminCard({ report, actionLoading, onUpdate, onDelete }: {
     <div className="piac-card rounded-2xl p-4">
       <div className="flex flex-wrap items-center gap-2">
         <p className="flex-1 min-w-[160px] text-sm font-semibold text-[#211d1a]">{report.title}</p>
-        <select aria-label="Prioritás" value={report.priority || 'medium'} onChange={(e) => onUpdate(report.id, { priority: e.target.value as BugReport['priority'] })} disabled={actionLoading === report.id} className="text-[10px] piac-input rounded-lg px-2 py-1 text-[#211d1a]">
+        <select aria-label="Prioritás" value={report.priority || 'medium'} onChange={(e) => onUpdate(report.id, { priority: e.target.value as BugReport['priority'] })} disabled={actionLoading === report.id} className="min-h-[44px] piac-input rounded-lg px-2 py-1 text-xs text-[#211d1a]">
           <option value="low">Alacsony</option><option value="medium">Közepes</option><option value="high">Magas</option><option value="critical">Kritikus</option>
         </select>
-        <select aria-label="Állapot" value={report.status} onChange={(e) => onUpdate(report.id, { status: e.target.value as BugReport['status'] })} disabled={actionLoading === report.id} className="text-[10px] piac-input rounded-lg px-2 py-1 text-[#211d1a]">
+        <select aria-label="Állapot" value={report.status} onChange={(e) => onUpdate(report.id, { status: e.target.value as BugReport['status'] })} disabled={actionLoading === report.id} className="min-h-[44px] piac-input rounded-lg px-2 py-1 text-xs text-[#211d1a]">
           <option value="open">Nyitott</option><option value="in_progress">Folyamatban</option><option value="resolved">Megoldva</option><option value="closed">Lezárva</option><option value="duplicate">Duplikált</option>
         </select>
         <button aria-label="Részletek" onClick={() => setExpanded(!expanded)} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center piac-pill rounded-lg text-[#6b5f52]">{expanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}</button>
@@ -3482,7 +3574,7 @@ function BugReportAdminCard({ report, actionLoading, onUpdate, onDelete }: {
           <p className="text-xs text-[#6b5f52] whitespace-pre-wrap">{report.description}</p>
           {report.steps_to_reproduce && <p className="text-xs text-[#6b5f52] whitespace-pre-wrap">{report.steps_to_reproduce}</p>}
           <textarea value={adminNote} onChange={(e) => setAdminNote(e.target.value)} rows={2} placeholder="Admin megjegyzés" className="w-full px-3 py-2 piac-input rounded-xl text-[#211d1a] text-xs resize-none" />
-          <button onClick={() => onUpdate(report.id, { admin_note: adminNote })} className="px-3 py-1.5 piac-pill-active text-[#7a1f2b] rounded-xl text-xs font-medium">Megjegyzés mentése</button>
+          <button onClick={() => onUpdate(report.id, { admin_note: adminNote })} className="min-h-[44px] px-3 py-1.5 piac-pill-active text-[#7a1f2b] rounded-xl text-xs font-medium">Megjegyzés mentése</button>
         </div>
       )}
     </div>
@@ -3542,24 +3634,24 @@ function ReportCard({ report, actionLoading, onResolve, onBan, onDeleteListing, 
           )}
         </div>
         <div className="flex flex-wrap gap-1.5">
-          {listing && <button onClick={() => navigate(`/listing/${listing.id}`)} className="min-h-[36px] px-2.5 piac-pill rounded-lg text-xs text-[#6b5f52]">Hirdetés</button>}
-          {report.reported_user_id && <button onClick={() => navigate(`/profile/${report.reported_user_id}`)} className="min-h-[36px] px-2.5 piac-pill rounded-lg text-xs text-[#6b5f52]">Felhasználó</button>}
+          {listing && <button onClick={() => navigate(`/listing/${listing.id}`)} className="min-h-[44px] px-2.5 piac-pill rounded-lg text-xs text-[#6b5f52]">Hirdetés</button>}
+          {report.reported_user_id && <button onClick={() => navigate(`/profile/${report.reported_user_id}`)} className="min-h-[44px] px-2.5 piac-pill rounded-lg text-xs text-[#6b5f52]">Felhasználó</button>}
           {report.status === 'pending' && (
             <>
               {listing && onModerateListing && listing.moderation_status !== 'active' && (
-                <button disabled={actionLoading === listing.id} onClick={() => onModerateListing(listing.id, 'active')} className="min-h-[36px] px-2.5 rounded-lg bg-[#7a1f2b] text-white text-xs font-bold disabled:opacity-50">Hirdetés jóváhagyása</button>
+                <button disabled={actionLoading === listing.id} onClick={() => onModerateListing(listing.id, 'active')} className="min-h-[44px] px-2.5 rounded-lg bg-[#7a1f2b] text-white text-xs font-bold disabled:opacity-50">Hirdetés jóváhagyása</button>
               )}
               {listing && onModerateListing && listing.moderation_status !== 'rejected' && (
-                <button disabled={actionLoading === listing.id} onClick={() => onModerateListing(listing.id, 'rejected')} className="min-h-[36px] px-2.5 piac-pill rounded-lg text-xs text-[#7a1f2b] disabled:opacity-50">Hirdetés elutasítása</button>
+                <button disabled={actionLoading === listing.id} onClick={() => onModerateListing(listing.id, 'rejected')} className="min-h-[44px] px-2.5 piac-pill rounded-lg text-xs text-[#7a1f2b] disabled:opacity-50">Hirdetés elutasítása</button>
               )}
               {listing && onDeleteListing && (
-                <button disabled={actionLoading === listing.id} onClick={() => onDeleteListing(listing.id)} className="min-h-[36px] px-2.5 piac-pill rounded-lg text-xs text-[#7a1f2b] disabled:opacity-50">Hirdetés törlése</button>
+                <button disabled={actionLoading === listing.id} onClick={() => onDeleteListing(listing.id)} className="min-h-[44px] px-2.5 piac-pill rounded-lg text-xs text-[#7a1f2b] disabled:opacity-50">Hirdetés törlése</button>
               )}
               {onBan && report.reported_user_id && (
-                <button disabled={actionLoading === report.reported_user_id} onClick={() => onBan(report.reported_user_id!, !report.reported_user?.is_banned)} className="min-h-[36px] px-2.5 piac-pill rounded-lg text-xs text-[#7a1f2b] disabled:opacity-50">{report.reported_user?.is_banned ? 'Tiltás feloldása' : 'Felhasználó tiltása'}</button>
+                <button disabled={actionLoading === report.reported_user_id} onClick={() => onBan(report.reported_user_id!, !report.reported_user?.is_banned)} className="min-h-[44px] px-2.5 piac-pill rounded-lg text-xs text-[#7a1f2b] disabled:opacity-50">{report.reported_user?.is_banned ? 'Tiltás feloldása' : 'Felhasználó tiltása'}</button>
               )}
-              <button onClick={() => onResolve(report.id, 'resolved')} disabled={actionLoading === report.id} className="min-h-[36px] px-2.5 piac-pill rounded-lg text-xs text-[#7a1f2b] disabled:opacity-50">Jelentés megoldva</button>
-              <button onClick={() => onResolve(report.id, 'dismissed')} disabled={actionLoading === report.id} className="min-h-[36px] px-2.5 piac-pill rounded-lg text-xs text-[#6b5f52] disabled:opacity-50">Jelentés elutasítása</button>
+              <button onClick={() => onResolve(report.id, 'resolved')} disabled={actionLoading === report.id} className="min-h-[44px] px-2.5 piac-pill rounded-lg text-xs text-[#7a1f2b] disabled:opacity-50">Jelentés megoldva</button>
+              <button onClick={() => onResolve(report.id, 'dismissed')} disabled={actionLoading === report.id} className="min-h-[44px] px-2.5 piac-pill rounded-lg text-xs text-[#6b5f52] disabled:opacity-50">Jelentés elutasítása</button>
             </>
           )}
         </div>

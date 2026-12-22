@@ -187,9 +187,9 @@ check('regisztrációs jogi link új lapon, next paraméter megmarad', () => {
   const register = read('src/pages/RegisterPage.tsx');
   has(register, '<a href="/rules" target="_blank" rel="noopener noreferrer"');
   has(register, '<a href="/adatvedelem" target="_blank" rel="noopener noreferrer"');
-  has(register, 'const loginHref = nextParam');
+  has(register, 'const loginHref = safeNext');
   const login = read('src/pages/LoginPage.tsx');
-  has(login, 'const registerHref = nextParam');
+  has(login, 'const registerHref = safeNext');
   has(login, '<a href="/rules" target="_blank" rel="noopener noreferrer"');
 });
 

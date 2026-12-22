@@ -280,8 +280,8 @@ export default function RulesPage() {
           ]).map((line) => <li key={line} className="flex gap-2"><CheckCircle className="w-4 h-4 text-[#7a1f2b] shrink-0 mt-0.5" aria-hidden="true" /><span>{line}</span></li>)}
         </ul>
         <div className="mt-4 flex flex-wrap gap-2">
-          <Link to="/biztonsag" className="px-4 py-2 piac-pill text-sm font-medium rounded-xl">Biztonsági tippek</Link>
-          <Link to="/hogyan-mukodik" className="px-4 py-2 piac-pill text-sm font-medium rounded-xl">Képes útmutató és GYIK</Link>
+          <Link to="/biztonsag" className="inline-flex min-h-[44px] items-center px-4 py-2 piac-pill text-sm font-medium rounded-xl">Biztonsági tippek</Link>
+          <Link to="/hogyan-mukodik" className="inline-flex min-h-[44px] items-center px-4 py-2 piac-pill text-sm font-medium rounded-xl">Képes útmutató és GYIK</Link>
         </div>
         <p className="mt-3 text-xs text-[#6b5f52]">Ez rövid összefoglaló, a részletes szabályok és adatkezelési pontok alatta olvashatók.</p>
       </section>
@@ -397,15 +397,15 @@ export default function RulesPage() {
         </p>
         <div className="flex flex-wrap items-center justify-center gap-3">
           <Link to="/"
-            className="px-5 py-2.5 piac-pill text-[#211d1a] text-sm font-medium rounded-xl hover:text-[#211d1a] transition-colors">
+            className="inline-flex min-h-[44px] items-center px-5 py-2.5 piac-pill text-[#211d1a] text-sm font-medium rounded-xl hover:text-[#211d1a] transition-colors">
             Vissza a főoldalra
           </Link>
           <Link to={isPrivacy ? '/rules' : '/adatvedelem'}
-            className="px-5 py-2.5 piac-pill text-[#211d1a] text-sm font-medium rounded-xl hover:text-[#211d1a] transition-colors">
+            className="inline-flex min-h-[44px] items-center px-5 py-2.5 piac-pill text-[#211d1a] text-sm font-medium rounded-xl hover:text-[#211d1a] transition-colors">
             {isPrivacy ? 'Felhasználási szabályzat' : 'Adatvédelem'}
           </Link>
           <Link to="/otletfal"
-            className="px-5 py-2.5 piac-pill-active text-white text-sm font-medium rounded-xl transition-all hover:scale-[1.02]">
+            className="inline-flex min-h-[44px] items-center px-5 py-2.5 piac-pill-active text-white text-sm font-medium rounded-xl transition-all hover:scale-[1.02]">
             Ötletfal megnyitása
           </Link>
         </div>

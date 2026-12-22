@@ -45,7 +45,7 @@ export default function HomeHeaderQuickNav({ compact = false }: { compact?: bool
             aria-label={'badge' in item && item.badge ? `${item.label}, ${item.badge} olvasatlan` : item.label}
             aria-current={item.match ? 'page' : undefined}
             style={{
-              border: 'none',
+              border: item.match ? '1px solid #7a1f2b' : '1px solid #d8c49c',
               borderRadius: '14px',
               background: item.match ? '#7a1f2b' : '#fffaf0',
               color: item.match ? '#ffffff' : '#211d1a',

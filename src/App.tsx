@@ -296,7 +296,7 @@ function App() {
     else if (path === '/discover') page = <RedirectTo to={`/search${router.search}`} />;
     else if (path === '/favorites') page = <FavoritesPage />;
     else if (path === '/messages') page = <MessagesPage />;
-    else if (path.startsWith('/listing/')) page = <ListingDetailPage />;
+    else if (path.startsWith('/listing/')) page = <ListingDetailPage key={router.params.id ?? path} />;
     else if (path.startsWith('/auction/')) page = <AuctionDetailPage />;
     else if (path.startsWith('/edit-listing/')) page = <EditListingPage />;
     else if (path.startsWith('/checkout/')) page = <CheckoutPage />;

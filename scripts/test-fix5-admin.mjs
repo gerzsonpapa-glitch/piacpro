@@ -20,7 +20,7 @@ const sql = read('supabase/migrations/20261219360000_admin_audit_log_extra.sql')
 check('betöltés alatt nincs hamis 0 / minden rendben', () => {
   assert.ok(admin.includes("initialLoading ? '…' : stats.users"));
   assert.ok(admin.includes('Admin adatok betöltése…'));
-  assert.ok(admin.includes('!initialLoading && pendingReports.length === 0'));
+  assert.ok(admin.includes('!initialLoading && pendingReportCount === 0'));
 });
 check('fülbelépéskor napló/lista frissül, nem marad üres', () => {
   assert.ok(!admin.includes('loadedTabsRef.current.has(tab)) return'));
@@ -39,7 +39,7 @@ check('felhasználósor nem csordul túl, művelet 44px', () => {
 check('adminon nincs lebegő gomb, fül ragadós', () => {
   assert.ok(layout.includes("path === '/admin'"));
   assert.ok(layout.includes('hideFloating'));
-  assert.ok(admin.includes('sticky top-[calc(env(safe-area-inset-top'));
+  assert.ok(admin.includes('sticky top-[var(--piac-sticky-header-h,4.5rem)]'));
 });
 check('napló SQL hibajelentés/feedback döntésre', () => {
   assert.ok(sql.includes('log_admin_decision_extra'));

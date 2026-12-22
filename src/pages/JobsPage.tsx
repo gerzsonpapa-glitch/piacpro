@@ -319,7 +319,7 @@ function DeleteModal({ title, onConfirm, onCancel }: { title: string; onConfirm:
         </div>
         <div className="text-center">
           <h3 className="font-bold text-[#211d1a] mb-1">Hirdetés törlése</h3>
-          <p className="text-[#6b5f52] text-sm">Biztosan törlöd a <span className="text-[#211d1a] font-medium">"{title}"</span> hirdetést?</p>
+          <p className="text-[#6b5f52] text-sm break-words">Biztosan törlöd a <span className="text-[#211d1a] font-medium break-words">"{title}"</span> hirdetést?</p>
         </div>
         <div className="flex gap-2">
           <button onClick={onConfirm}
@@ -387,7 +387,7 @@ function ContactSeekerModal({ seekerAd, onClose }: { seekerAd: JobSeekerAd; onCl
           </button>
         </div>
         <div className="piac-bubble rounded-2xl p-4">
-          <p className="text-sm font-medium text-[#211d1a]">{seekerAd.title}</p>
+          <p className="text-sm font-medium text-[#211d1a] break-words">{seekerAd.title}</p>
           <p className="text-xs text-[#6b5f52] mt-0.5">
             {seekerFirstName(seekerAd.user?.full_name)}{seekerSettlement(seekerAd.location) ? ` · ${seekerSettlement(seekerAd.location)}` : ''}
           </p>
@@ -544,7 +544,7 @@ function ApplyJobModal({ job, onClose }: { job: Job; onClose: () => void }) {
           </button>
         </div>
         <div className="piac-bubble rounded-2xl p-4">
-          <p className="text-sm font-medium text-[#211d1a]">{job.title}</p>
+          <p className="text-sm font-medium text-[#211d1a] break-words">{job.title}</p>
           <p className="text-xs text-[#6b5f52] mt-0.5">{job.company}</p>
         </div>
         <div>
@@ -717,13 +717,16 @@ function JobApplicationsPanel({ job, onStatsChange }: { job: Job; onStatsChange?
           </h2>
           <p className="text-xs text-[#6b5f52]">Elfogadáskor a hirdetés nem tűnik el: több embert is felvehetsz. Csak akkor zárd le a „Lezárom” gombbal, ha betelt a pozíció.</p>
           {applicationsError ? <p role="alert" className="text-sm text-[#7a1f2b]">A jelentkezők listája nem tölthető be, a számláló ettől még lehet helyes. Frissítsd az oldalt.</p> : applications.length === 0 && <p className="text-sm text-[#6b5f52]">Még nincs jelentkező.</p>}
+          {(applications.length >= 50 || applicantCount > applications.length) && applications.length > 0 && (
+            <p className="text-xs text-[#6b5f52]">Csak a legutóbbi {applications.length} jelentkező látszik (összesen {applicantCount}).</p>
+          )}
           {applications.map((app) => (
             <div key={app.id} className="piac-bubble rounded-2xl p-4 space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-sm font-semibold text-[#211d1a]">{app.applicant?.full_name || app.applicant?.username || 'Jelentkező'}</p>
                 <span className="text-xs font-semibold text-[#7a1f2b]">{JOB_APPLICATION_STATUS_LABEL[app.status]}</span>
               </div>
-              {app.message && <p className="text-sm text-[#6b5f52] whitespace-pre-wrap">{app.message}</p>}
+              {app.message && <p className="text-sm text-[#6b5f52] whitespace-pre-wrap break-words">{app.message}</p>}
               {app.status !== 'withdrawn' && (
                 <div className="flex gap-2">
                   <button type="button" disabled={busy || !canEmployerTransition(app.status, 'accepted')} onClick={() => decide(app, 'accepted')}
@@ -754,13 +757,14 @@ function JobApplicationsPanel({ job, onStatsChange }: { job: Job; onStatsChange?
           <Star className="w-4 h-4 text-amber-500" />Értékelések
         </h2>
         {reviews.length === 0 && <p className="text-sm text-[#6b5f52]">Még nincs értékelés ennél az állásnál.</p>}
+        {reviews.length >= 50 && <p className="text-xs text-[#6b5f52]">Csak a legutóbbi 50 értékelés látszik.</p>}
         {reviews.map((r) => (
           <div key={r.id} className="piac-bubble rounded-2xl p-4 space-y-1">
             <p className="text-sm font-semibold text-[#211d1a]">
               {'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)}
               <span className="ml-2 text-[#6b5f52] font-normal">{r.reviewer?.full_name || r.reviewer?.username || 'Jelentkező'}</span>
             </p>
-            {r.comment && <p className="text-sm text-[#6b5f52] whitespace-pre-wrap">{r.comment}</p>}
+            {r.comment && <p className="text-sm text-[#6b5f52] whitespace-pre-wrap break-words">{r.comment}</p>}
           </div>
         ))}
         {user && canReviewJob(myApplication?.status, isOwn) && (
@@ -1364,6 +1368,7 @@ export default function JobsPage() {
   const [seekersTotal, setSeekersTotal] = useState(0);
   const [jobsAllTotal, setJobsAllTotal] = useState<number | null>(null);
   const [seekersAllTotal, setSeekersAllTotal] = useState<number | null>(null);
+  const [countsError, setCountsError] = useState(false);
   const [fetchedJobs, setFetchedJobs] = useState(0);
   const [fetchedSeekers, setFetchedSeekers] = useState(0);
   const [loadingMoreJobs, setLoadingMoreJobs] = useState(false);
@@ -1788,9 +1793,15 @@ export default function JobsPage() {
 
   // Fejléc/fül számlálók: kanonikus nyilvános lista-kritérium mindenhol.
   async function fetchCounts() {
-    const [jobs, seekers] = await Promise.all([countPublicJobs(), countPublicJobSeekers()]);
-    if (jobs !== null) setJobsAllTotal(jobs);
-    if (seekers !== null) setSeekersAllTotal(seekers);
+    try {
+      const [jobs, seekers] = await Promise.all([countPublicJobs(), countPublicJobSeekers()]);
+      if (jobs !== null) setJobsAllTotal(jobs);
+      if (seekers !== null) setSeekersAllTotal(seekers);
+      // Hiba esetén nem ragadhat '…' állapotban a számláló: '–' + újrapróbálás.
+      setCountsError(jobs === null || seekers === null);
+    } catch {
+      setCountsError(true);
+    }
   }
 
   async function fetchOwnAds() {
@@ -2307,6 +2318,21 @@ export default function JobsPage() {
     if (user) trackInteraction('view_job', { category: job.category, location: job.location, jobId: job.id });
   }
 
+  // Kategóriagomb: a többi szűrőt törli, különben a régi szűrés
+  // láthatatlanul tovább szűkítené az új kategóriát.
+  function selectJobCategory(cat: string) {
+    setCategory(cat);
+    setSearch(''); setTypeFilter(''); setRemoteOnly(false);
+    setSalaryMinFilter(''); setShiftFilter(''); setAudienceFilter('');
+    setDistanceCenter(''); setDistanceKmFilter('');
+  }
+  function selectSeekerCategory(cat: string) {
+    setSeekerCategory(cat);
+    setSeekerSearch(''); setSeekerRemoteOnly(false); setSeekerTypeFilter('');
+    setSeekerSalaryMinFilter(''); setSeekerShiftFilter(''); setSeekerAudienceFilter('');
+    setSeekerSkillFilter(''); setSeekerSettlementFilter(''); setSeekerImmediateOnly(false);
+  }
+
   function openSeekerAd(ad: JobSeekerAd) {
     setSelectedSeekerAd(ad);
     setView('seeker-detail');
@@ -2351,6 +2377,7 @@ export default function JobsPage() {
     ? [...seekerAds].sort((a, b) => scoreSeekerAd(b) - scoreSeekerAd(a))
     : seekerAds;
 
+  const distanceActive = Boolean(distanceCenter && Number.isFinite(distanceLimit) && distanceLimit > 0);
   const hasMoreJobs = hasMorePages(fetchedJobs, jobsTotal);
   const hasMoreSeekers = hasMorePages(fetchedSeekers, seekersTotal);
 
@@ -2365,7 +2392,7 @@ export default function JobsPage() {
     };
     return (
       <div className="max-w-2xl mx-auto">
-        <button onClick={() => setView('list')} className="flex items-center gap-2 piac-pill px-4 py-2 rounded-xl text-[#6b5f52] hover:text-[#211d1a] mb-6 transition-colors text-sm">
+        <button onClick={() => setView('list')} className="flex min-h-[44px] items-center gap-2 piac-pill px-4 py-2 rounded-xl text-[#6b5f52] hover:text-[#211d1a] mb-6 transition-colors text-sm">
           <ArrowLeft className="w-4 h-4" />Vissza
         </button>
         <div className="piac-dark-hero mb-6"><h1 className="text-2xl font-bold flex items-center gap-2.5"><Briefcase className="w-6 h-6 text-[#7a1f2b]" />Álláshirdetés feladása</h1></div>
@@ -2393,7 +2420,7 @@ export default function JobsPage() {
     };
     return (
       <div className="max-w-2xl mx-auto">
-        <button onClick={() => { setView('list'); setEditingJob(null); }} className="flex items-center gap-2 piac-pill px-4 py-2 rounded-xl text-[#6b5f52] hover:text-[#211d1a] mb-6 transition-colors text-sm">
+        <button onClick={() => { setView('list'); setEditingJob(null); }} className="flex min-h-[44px] items-center gap-2 piac-pill px-4 py-2 rounded-xl text-[#6b5f52] hover:text-[#211d1a] mb-6 transition-colors text-sm">
           <ArrowLeft className="w-4 h-4" />Vissza
         </button>
         <div className="piac-dark-hero mb-6"><h1 className="text-2xl font-bold flex items-center gap-2.5"><Pencil className="w-6 h-6 text-[#7a1f2b]" />Hirdetés szerkesztése</h1></div>
@@ -2420,7 +2447,7 @@ export default function JobsPage() {
     };
     return (
       <div className="max-w-2xl mx-auto">
-        <button onClick={() => setView('list')} className="flex items-center gap-2 piac-pill px-4 py-2 rounded-xl text-[#6b5f52] hover:text-[#211d1a] mb-6 transition-colors text-sm">
+        <button onClick={() => setView('list')} className="flex min-h-[44px] items-center gap-2 piac-pill px-4 py-2 rounded-xl text-[#6b5f52] hover:text-[#211d1a] mb-6 transition-colors text-sm">
           <ArrowLeft className="w-4 h-4" />Vissza
         </button>
         <div className="piac-dark-hero mb-6"><h1 className="text-2xl font-bold flex items-center gap-2.5"><UserSearch className="w-6 h-6 text-[#7a1f2b]" />Álláskeresési hirdetés feladása</h1></div>
@@ -2461,7 +2488,7 @@ export default function JobsPage() {
     };
     return (
       <div className="max-w-2xl mx-auto">
-        <button onClick={() => { setView('list'); setEditingSeekerAd(null); }} className="flex items-center gap-2 piac-pill px-4 py-2 rounded-xl text-[#6b5f52] hover:text-[#211d1a] mb-6 transition-colors text-sm">
+        <button onClick={() => { setView('list'); setEditingSeekerAd(null); }} className="flex min-h-[44px] items-center gap-2 piac-pill px-4 py-2 rounded-xl text-[#6b5f52] hover:text-[#211d1a] mb-6 transition-colors text-sm">
           <ArrowLeft className="w-4 h-4" />Vissza
         </button>
         <div className="piac-dark-hero mb-6"><h1 className="text-2xl font-bold flex items-center gap-2.5"><Pencil className="w-6 h-6 text-[#7a1f2b]" />Álláskeresési hirdetés szerkesztése</h1></div>
@@ -2506,7 +2533,7 @@ export default function JobsPage() {
             </div>
           )}
           {!isOwn && user && (
-            <button onClick={() => setReportUserId(selectedJob.poster_id)} className="flex items-center gap-2 piac-pill px-3 py-2 rounded-xl text-[#6b5f52] hover:text-[#211d1a] text-sm">
+            <button onClick={() => setReportUserId(selectedJob.poster_id)} className="flex min-h-[44px] items-center gap-2 piac-pill px-3 py-2 rounded-xl text-[#6b5f52] hover:text-[#211d1a] text-sm">
               <Flag className="w-3.5 h-3.5" />Jelentés
             </button>
           )}
@@ -2528,8 +2555,8 @@ export default function JobsPage() {
           <div className="flex items-start gap-4">
             <CompanyLogo src={selectedJob.logo_url} name={selectedJob.company} size="lg" />
             <div className="flex-1 min-w-0">
-              <h1 className="text-xl font-bold text-[#211d1a] leading-tight">{selectedJob.title}</h1>
-              <p className="text-[#6b5f52] mt-1 flex flex-wrap items-center gap-2">{selectedJob.company}<VerifiedMark verified={selectedJob.poster?.verified} /></p>
+              <h1 className="text-xl font-bold text-[#211d1a] leading-tight break-words">{selectedJob.title}</h1>
+              <p className="text-[#6b5f52] mt-1 flex flex-wrap items-center gap-2 break-words">{selectedJob.company}<VerifiedMark verified={selectedJob.poster?.verified} /></p>
               <div className="flex flex-wrap gap-2 mt-2">
                 <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-medium ${typeInfo.color}`}>{typeInfo.label}</span>
                 {selectedJob.remote && (
@@ -2563,7 +2590,7 @@ export default function JobsPage() {
           </div>
           <div>
             <h2 className="font-semibold text-[#211d1a] mb-3 text-sm">Leírás</h2>
-            <div className="text-[#6b5f52] text-sm leading-relaxed whitespace-pre-wrap">{selectedJob.description}</div>
+            <div className="text-[#6b5f52] text-sm leading-relaxed whitespace-pre-wrap break-words">{selectedJob.description}</div>
           </div>
           {!isOwn && isPublicJob && (
             <div className="border-t border-white/5 pt-5 space-y-4">
@@ -2592,18 +2619,18 @@ export default function JobsPage() {
               {user ? (
                 <div className="flex flex-wrap gap-3">
                   {selectedJob.contact_email && (
-                    <a href={`mailto:${selectedJob.contact_email}`} className="flex items-center gap-2 piac-pill px-4 py-2.5 rounded-xl text-sm text-[#7a1f2b] hover:text-[#7a1f2b] transition-colors font-medium">
-                      <Mail className="w-4 h-4" />{selectedJob.contact_email}
+                    <a href={`mailto:${selectedJob.contact_email}`} className="flex min-h-[44px] min-w-0 items-center gap-2 piac-pill px-4 py-2.5 rounded-xl text-sm text-[#7a1f2b] hover:text-[#7a1f2b] transition-colors font-medium">
+                      <Mail className="w-4 h-4 shrink-0" /><span className="break-all">{selectedJob.contact_email}</span>
                     </a>
                   )}
                   {selectedJob.contact_phone && (
-                    <a href={`tel:${selectedJob.contact_phone}`} className="flex items-center gap-2 piac-pill px-4 py-2.5 rounded-xl text-sm text-[#7a1f2b] hover:text-[#7a1f2b] transition-colors font-medium">
-                      <Phone className="w-4 h-4" />{selectedJob.contact_phone}
+                    <a href={`tel:${selectedJob.contact_phone}`} className="flex min-h-[44px] min-w-0 items-center gap-2 piac-pill px-4 py-2.5 rounded-xl text-sm text-[#7a1f2b] hover:text-[#7a1f2b] transition-colors font-medium">
+                      <Phone className="w-4 h-4 shrink-0" /><span className="break-all">{selectedJob.contact_phone}</span>
                     </a>
                   )}
                 </div>
               ) : (
-                <button onClick={() => navigate('/login?next=/jobs')} className="flex items-center gap-2 text-sm text-[#6b5f52] hover:text-[#7a1f2b] transition-colors">
+                <button onClick={() => navigate('/login?next=/jobs')} className="flex min-h-[44px] items-center gap-2 text-sm text-[#6b5f52] hover:text-[#7a1f2b] transition-colors">
                   <Lock className="w-4 h-4" /> Bejelentkezés az elérhetőség megtekintéséhez
                 </button>
               )}
@@ -2616,7 +2643,7 @@ export default function JobsPage() {
         </div>
         {deletingJobId && (
           <DeleteModal
-            title={jobs.find((j) => j.id === deletingJobId)?.title || ownJobs.find((j) => j.id === deletingJobId)?.title || ''}
+            title={(selectedJob?.id === deletingJobId ? selectedJob.title : jobs.find((j) => j.id === deletingJobId)?.title || ownJobs.find((j) => j.id === deletingJobId)?.title) || 'ezt a hirdetést'}
             onConfirm={() => handleJobDelete(deletingJobId)}
             onCancel={() => setDeletingJobId(null)}
           />
@@ -2680,14 +2707,14 @@ export default function JobsPage() {
                       <div className="flex gap-2">
                         <button
                           onClick={() => openSeekerAd(s)}
-                          className="flex-1 flex items-center justify-center gap-1.5 py-2 piac-pill text-[#6b5f52] hover:text-[#211d1a] rounded-xl text-xs transition-colors"
+                          className="flex-1 min-h-[44px] flex items-center justify-center gap-1.5 py-2 piac-pill text-[#6b5f52] hover:text-[#211d1a] rounded-xl text-xs transition-colors"
                         >
                           <ChevronRight className="w-3.5 h-3.5" />Profil megtekintése
                         </button>
                         {user && user.id !== s.user_id && (
                           <button
                             onClick={() => setContactSeekerAd(s)}
-                            className="flex items-center gap-1.5 px-3 py-2 piac-pill-active text-white rounded-xl text-xs font-medium transition-all hover:scale-[1.02]"
+                            className="flex min-h-[44px] items-center gap-1.5 px-3 py-2 piac-pill-active text-white rounded-xl text-xs font-medium transition-all hover:scale-[1.02]"
                           >
                             <Send className="w-3.5 h-3.5" />Kapcsolat
                           </button>
@@ -2699,8 +2726,8 @@ export default function JobsPage() {
               </div>
               {matchedSeekersCount > 12 && (
                 <button type="button"
-                  onClick={() => { setSeekerCategory(selectedJob.category); setMainTab('seekers'); setView('list'); navigate('/jobs'); }}
-                  className="w-full py-2.5 piac-pill rounded-xl text-sm font-medium text-[#7a1f2b]">
+                  onClick={() => { selectSeekerCategory(selectedJob.category); setMainTab('seekers'); setView('list'); navigate('/jobs'); }}
+                  className="w-full min-h-[44px] py-2.5 piac-pill rounded-xl text-sm font-medium text-[#7a1f2b]">
                   Összes álláskereső ebben a kategóriában ({matchedSeekersCount})
                 </button>
               )}
@@ -2755,7 +2782,7 @@ export default function JobsPage() {
             </div>
           )}
           {!isOwn && user && (
-            <button onClick={() => setReportUserId(selectedSeekerAd.user_id)} className="flex items-center gap-2 piac-pill px-3 py-2 rounded-xl text-[#6b5f52] hover:text-[#211d1a] text-sm">
+            <button onClick={() => setReportUserId(selectedSeekerAd.user_id)} className="flex min-h-[44px] items-center gap-2 piac-pill px-3 py-2 rounded-xl text-[#6b5f52] hover:text-[#211d1a] text-sm">
               <Flag className="w-3.5 h-3.5" />Jelentés
             </button>
           )}
@@ -2779,7 +2806,7 @@ export default function JobsPage() {
               name={seekerFirstName(selectedSeekerAd.user?.full_name)}
               size="lg" />
             <div className="flex-1 min-w-0">
-              <h1 className="text-xl font-bold text-[#211d1a] leading-tight">{selectedSeekerAd.title}</h1>
+              <h1 className="text-xl font-bold text-[#211d1a] leading-tight break-words">{selectedSeekerAd.title}</h1>
               <p className="text-[#6b5f52] mt-1 text-sm">
                 {seekerFirstName(selectedSeekerAd.user?.full_name)}{seekerSettlement(selectedSeekerAd.location) ? ` · ${seekerSettlement(selectedSeekerAd.location)}` : ''}
               </p>
@@ -2843,7 +2870,7 @@ export default function JobsPage() {
           )}
           <div>
             <h2 className="font-semibold text-[#211d1a] mb-3 text-sm">Bemutatkozás</h2>
-            <div className="text-[#6b5f52] text-sm leading-relaxed whitespace-pre-wrap">{selectedSeekerAd.description}</div>
+            <div className="text-[#6b5f52] text-sm leading-relaxed whitespace-pre-wrap break-words">{selectedSeekerAd.description}</div>
           </div>
           {!isOwn && (
             <div className="border-t border-white/5 pt-5">
@@ -2919,7 +2946,7 @@ export default function JobsPage() {
                       </div>
                       <button
                         onClick={() => openJob(j)}
-                        className="w-full flex items-center justify-center gap-1.5 py-2 piac-pill text-[#6b5f52] hover:text-[#211d1a] rounded-xl text-xs transition-colors"
+                        className="w-full min-h-[44px] flex items-center justify-center gap-1.5 py-2 piac-pill text-[#6b5f52] hover:text-[#211d1a] rounded-xl text-xs transition-colors"
                       >
                         <ChevronRight className="w-3.5 h-3.5" />Hirdetés megtekintése
                       </button>
@@ -2929,8 +2956,8 @@ export default function JobsPage() {
               </div>
               {matchedJobsCount > 12 && (
                 <button type="button"
-                  onClick={() => { setCategory(selectedSeekerAd.category); setMainTab('offers'); setView('list'); navigate('/jobs'); }}
-                  className="w-full py-2.5 piac-pill rounded-xl text-sm font-medium text-[#7a1f2b]">
+                  onClick={() => { selectJobCategory(selectedSeekerAd.category); setMainTab('offers'); setView('list'); navigate('/jobs'); }}
+                  className="w-full min-h-[44px] py-2.5 piac-pill rounded-xl text-sm font-medium text-[#7a1f2b]">
                   Összes állásajánlat ebben a kategóriában ({matchedJobsCount})
                 </button>
               )}
@@ -2940,7 +2967,7 @@ export default function JobsPage() {
 
         {deletingSeekerAdId && (
           <DeleteModal
-            title={seekerAds.find((s) => s.id === deletingSeekerAdId)?.title || ownSeekers.find((s) => s.id === deletingSeekerAdId)?.title || ''}
+            title={(selectedSeekerAd?.id === deletingSeekerAdId ? selectedSeekerAd.title : seekerAds.find((s) => s.id === deletingSeekerAdId)?.title || ownSeekers.find((s) => s.id === deletingSeekerAdId)?.title) || 'ezt a hirdetést'}
             onConfirm={() => handleSeekerDelete(deletingSeekerAdId)}
             onCancel={() => setDeletingSeekerAdId(null)}
           />
@@ -2956,14 +2983,14 @@ export default function JobsPage() {
       {/* Modals */}
       {deletingJobId && (
         <DeleteModal
-          title={jobs.find((j) => j.id === deletingJobId)?.title || ownJobs.find((j) => j.id === deletingJobId)?.title || ''}
+          title={(selectedJob?.id === deletingJobId ? selectedJob.title : jobs.find((j) => j.id === deletingJobId)?.title || ownJobs.find((j) => j.id === deletingJobId)?.title) || 'ezt a hirdetést'}
           onConfirm={() => handleJobDelete(deletingJobId)}
           onCancel={() => setDeletingJobId(null)}
         />
       )}
       {deletingSeekerAdId && (
         <DeleteModal
-          title={seekerAds.find((s) => s.id === deletingSeekerAdId)?.title || ownSeekers.find((s) => s.id === deletingSeekerAdId)?.title || ''}
+          title={(selectedSeekerAd?.id === deletingSeekerAdId ? selectedSeekerAd.title : seekerAds.find((s) => s.id === deletingSeekerAdId)?.title || ownSeekers.find((s) => s.id === deletingSeekerAdId)?.title) || 'ezt a hirdetést'}
           onConfirm={() => handleSeekerDelete(deletingSeekerAdId)}
           onCancel={() => setDeletingSeekerAdId(null)}
         />
@@ -2985,7 +3012,15 @@ export default function JobsPage() {
               <PlusCircle className="h-4 w-4" />
               {mainTab === 'offers' ? 'Álláshirdetés feladása' : 'Munkát keresek – feladás'}
             </button>
-            <p className="text-sm text-[#6b5f52]"><strong className="text-[#211d1a]">{jobsAllTotal ?? '…'}</strong> állásajánlat · <strong className="text-[#211d1a]">{seekersAllTotal ?? '…'}</strong> álláskereső hirdetés</p>
+            <p className="text-sm text-[#6b5f52]">
+              <strong className="text-[#211d1a]">{jobsAllTotal ?? (countsError ? '–' : '…')}</strong> állásajánlat · <strong className="text-[#211d1a]">{seekersAllTotal ?? (countsError ? '–' : '…')}</strong> álláskereső hirdetés
+              {countsError && (
+                <button type="button" onClick={() => void fetchCounts()}
+                  className="ml-2 inline-flex min-h-[44px] items-center rounded-full border border-[#7a1f2b]/40 px-3 py-1 text-xs font-bold text-[#7a1f2b]">
+                  Darabszám újrapróbálása
+                </button>
+              )}
+            </p>
           </div>
         </div>
         <div className="relative mx-auto w-full max-w-[520px] lg:ml-auto lg:mr-0">
@@ -3008,7 +3043,7 @@ export default function JobsPage() {
           <Briefcase className="w-4 h-4" />
           Munkát keresek
           <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${mainTab === 'offers' ? 'bg-white/20 text-white' : 'bg-[#f3e7cf] text-[#7a1f2b]'}`}>
-            {jobsAllTotal ?? '…'}
+            {jobsAllTotal ?? (countsError ? '–' : '…')}
           </span>
         </button>
         <button type="button" aria-pressed={mainTab === 'seekers'}
@@ -3021,7 +3056,7 @@ export default function JobsPage() {
           <Building2 className="w-4 h-4" />
           Munkát hirdetek
           <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${mainTab === 'seekers' ? 'bg-white/20 text-white' : 'bg-[#f3e7cf] text-[#7a1f2b]'}`}>
-            {seekersAllTotal ?? '…'}
+            {seekersAllTotal ?? (countsError ? '–' : '…')}
           </span>
         </button>
       </div>
@@ -3037,7 +3072,7 @@ export default function JobsPage() {
               </p>
               <div className="space-y-2">
                 {ownJobs.map((job) => (
-                  <div key={job.id} className="flex items-center gap-3 piac-pill px-3 py-2.5 rounded-xl">
+                  <div key={job.id} className="flex flex-wrap items-center gap-3 piac-pill px-3 py-2.5 rounded-xl">
                     <CompanyLogo src={job.logo_url} name={job.company} size="sm" />
                     <div className="flex-1 min-w-0">
                       <button onClick={() => openJob(job)}
@@ -3046,14 +3081,14 @@ export default function JobsPage() {
                       </button>
                       <p className="text-xs text-[#5c5145]">{job.company} · {job.status === 'closed' ? 'Lezárva' : jobExpiryLabel(job.expires_at)}</p>
                     </div>
-                    <div className="flex gap-1 flex-shrink-0">
-                      <button aria-label="Frissítés 30 nappal" onClick={() => handleJobRefresh(job.id)} className="p-1.5 piac-pill rounded-lg text-[#6b5f52] hover:text-emerald-700 transition-colors">
+                    <div className="flex basis-full flex-wrap gap-1 sm:basis-auto sm:flex-shrink-0">
+                      <button aria-label="Frissítés 30 nappal" onClick={() => handleJobRefresh(job.id)} className="flex h-11 w-11 items-center justify-center piac-pill rounded-lg text-[#6b5f52] hover:text-emerald-700 transition-colors">
                         <RefreshCw className="w-3.5 h-3.5" />
                       </button>
-                      <button aria-label="Szerkesztés" onClick={() => { setEditingJob(job); setView('edit'); }} className="p-1.5 piac-pill rounded-lg text-[#6b5f52] hover:text-[#7a1f2b] transition-colors">
+                      <button aria-label="Szerkesztés" onClick={() => { setEditingJob(job); setView('edit'); }} className="flex h-11 w-11 items-center justify-center piac-pill rounded-lg text-[#6b5f52] hover:text-[#7a1f2b] transition-colors">
                         <Pencil className="w-3.5 h-3.5" />
                       </button>
-                      <button aria-label="Törlés" onClick={() => setDeletingJobId(job.id)} className="p-1.5 piac-pill rounded-lg text-[#6b5f52] hover:text-[#b42318] transition-colors">
+                      <button aria-label="Törlés" onClick={() => setDeletingJobId(job.id)} className="flex h-11 w-11 items-center justify-center piac-pill rounded-lg text-[#6b5f52] hover:text-[#b42318] transition-colors">
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
@@ -3068,7 +3103,7 @@ export default function JobsPage() {
             <ListSearchField value={search} onChange={setSearch} variant="hero" className="flex-1"
               placeholder="Keresés: pozíció, cég…" ariaLabel="Keresés az állásajánlatok között" />
             <button onClick={() => setShowFilters(!showFilters)}
-              className={`flex items-center gap-2 px-4 py-3 rounded-2xl font-medium text-sm transition-all ${showFilters ? 'piac-pill-active text-white' : 'piac-pill text-[#6b5f52] hover:text-[#211d1a]'}`}>
+              className={`flex min-h-[44px] items-center gap-2 px-4 py-3 rounded-2xl font-medium text-sm transition-all ${showFilters ? 'piac-pill-active text-white' : 'piac-pill text-[#6b5f52] hover:text-[#211d1a]'}`}>
               <SlidersHorizontal className="w-4 h-4" /><span className="hidden sm:inline">Szűrők</span>
             </button>
           </div>
@@ -3077,7 +3112,7 @@ export default function JobsPage() {
             <span className="text-xs font-semibold text-[#6b5f52]">Népszerű:</span>
             {['Targoncavezető', 'Raktáros', 'Sofőr', 'Eladó', 'Takarító'].map((term) => (
               <button key={term} type="button" onClick={() => setSearch(term)}
-                className="min-h-[36px] rounded-full border border-[#e3d5bd] bg-[#fffdf8] px-3.5 py-1.5 text-xs font-medium text-[#4a4239] transition-colors hover:border-[#7a1f2b]/40 hover:text-[#7a1f2b]">{term}</button>
+                className="min-h-[44px] rounded-full border border-[#e3d5bd] bg-[#fffdf8] px-3.5 py-1.5 text-xs font-medium text-[#4a4239] transition-colors hover:border-[#7a1f2b]/40 hover:text-[#7a1f2b]">{term}</button>
             ))}
           </div>
 
@@ -3088,7 +3123,7 @@ export default function JobsPage() {
               <div className="flex items-center justify-between">
                 <p className="text-sm font-semibold text-[#211d1a]">Szűrők</p>
                 <button onClick={() => { setCategory('Összes'); setTypeFilter(''); setRemoteOnly(false); setSalaryMinFilter(''); setShiftFilter(''); setAudienceFilter(''); setDistanceCenter(''); setDistanceKmFilter(''); }}
-                  className="text-xs text-[#6b5f52] hover:text-[#211d1a] flex items-center gap-1 transition-colors">
+                  className="min-h-[44px] text-xs text-[#6b5f52] hover:text-[#211d1a] flex items-center gap-1 transition-colors">
                   <X className="w-3 h-3" />Törlés
                 </button>
               </div>
@@ -3096,8 +3131,8 @@ export default function JobsPage() {
                 <p className="text-xs text-[#6b5f52] mb-2 font-medium">Kategória</p>
                 <div className="flex flex-wrap gap-1.5">
                   {JOB_CATEGORIES.map((cat) => (
-                    <button key={cat} onClick={() => setCategory(cat)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${category === cat ? 'piac-pill-active text-white' : 'piac-pill text-[#6b5f52] hover:text-[#211d1a]'}`}>
+                    <button key={cat} onClick={() => selectJobCategory(cat)}
+                      className={`inline-flex min-h-[44px] items-center px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${category === cat ? 'piac-pill-active text-white' : 'piac-pill text-[#6b5f52] hover:text-[#211d1a]'}`}>
                       {cat}
                     </button>
                   ))}
@@ -3107,12 +3142,12 @@ export default function JobsPage() {
                 <p className="text-xs text-[#6b5f52] mb-2 font-medium">Foglalkoztatás típusa</p>
                 <div className="flex flex-wrap gap-1.5">
                   <button onClick={() => setTypeFilter('')}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${!typeFilter ? 'piac-pill-active text-white' : 'piac-pill text-[#6b5f52] hover:text-[#211d1a]'}`}>
+                    className={`inline-flex min-h-[44px] items-center px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${!typeFilter ? 'piac-pill-active text-white' : 'piac-pill text-[#6b5f52] hover:text-[#211d1a]'}`}>
                     Mind
                   </button>
                   {JOB_TYPE_LIST.map((t) => (
                     <button key={t.value} onClick={() => setTypeFilter(t.value)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${typeFilter === t.value ? 'piac-pill-active text-white' : 'piac-pill text-[#6b5f52] hover:text-[#211d1a]'}`}>
+                      className={`inline-flex min-h-[44px] items-center px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${typeFilter === t.value ? 'piac-pill-active text-white' : 'piac-pill text-[#6b5f52] hover:text-[#211d1a]'}`}>
                       {t.label}
                     </button>
                   ))}
@@ -3161,7 +3196,7 @@ export default function JobsPage() {
               </div>
               <p className="text-xs text-[#6b5f52]">Részmunkaidő, diákmunka és nyugdíjas munka a foglalkoztatás típusánál szűrhető. Távolság ismert települések között számol, távmunka mindig látszik.</p>
               <button type="button" aria-pressed={remoteOnly} onClick={() => setRemoteOnly(!remoteOnly)}
-                className="flex items-center gap-2.5 cursor-pointer select-none text-left">
+                className="flex min-h-[44px] items-center gap-2.5 cursor-pointer select-none text-left">
                 <span aria-hidden="true" className={`w-10 h-5 rounded-full transition-all relative flex-shrink-0 ${remoteOnly ? 'bg-[#7a1f2b]' : 'bg-[#d8c8ab]'}`}>
                   <span className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-all ${remoteOnly ? 'left-5' : 'left-0.5'}`} />
                 </span>
@@ -3174,8 +3209,8 @@ export default function JobsPage() {
           {!showFilters && (
             <div className="flex gap-2 overflow-x-auto pb-1 pr-10 no-scrollbar [mask-image:linear-gradient(to_right,black_92%,transparent)]" role="group" aria-label="Kategóriák — oldalra görgethető">
               {JOB_CATEGORIES.map((cat) => (
-                <button key={cat} onClick={() => setCategory(cat)}
-                  className={`flex-shrink-0 px-3.5 py-2 rounded-xl text-xs font-medium transition-all ${category === cat ? 'piac-pill-active text-white' : 'piac-pill text-[#6b5f52] hover:text-[#211d1a]'}`}>
+                <button key={cat} onClick={() => selectJobCategory(cat)}
+                  className={`inline-flex min-h-[44px] items-center flex-shrink-0 px-3.5 py-2 rounded-xl text-xs font-medium transition-all ${category === cat ? 'piac-pill-active text-white' : 'piac-pill text-[#6b5f52] hover:text-[#211d1a]'}`}>
                   {cat}
                 </button>
               ))}
@@ -3186,7 +3221,14 @@ export default function JobsPage() {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <p className="text-sm text-[#6b5f52]">
-                <span className="text-[#211d1a] font-semibold">{jobsLoading ? '…' : jobsTotal}</span> állásajánlat
+                {distanceActive && !jobsLoading ? (
+                  <>
+                    <span className="text-[#211d1a] font-semibold">{filteredJobs.length}</span> állás {distanceLimit} km-en belül
+                    {' '}a betöltött {jobs.length} közül (a többi szűrővel összesen {jobsTotal}; további betöltésével bővülhet, távmunka mindig látszik)
+                  </>
+                ) : (
+                  <><span className="text-[#211d1a] font-semibold">{jobsLoading ? '…' : jobsTotal}</span> állásajánlat</>
+                )}
               </p>
               {hasPersonalization && category === 'Összes' && !search && !typeFilter && !remoteOnly && (
                 <span className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-lg bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b]">
@@ -3196,7 +3238,7 @@ export default function JobsPage() {
             </div>
             {(category !== 'Összes' || typeFilter || remoteOnly || search || salaryMinFilter || shiftFilter || audienceFilter || distanceKmFilter) && (
               <button onClick={() => { setCategory('Összes'); setTypeFilter(''); setRemoteOnly(false); setSearch(''); setSalaryMinFilter(''); setShiftFilter(''); setAudienceFilter(''); setDistanceCenter(''); setDistanceKmFilter(''); }}
-                className="text-xs text-[#6b5f52] hover:text-[#211d1a] flex items-center gap-1 transition-colors">
+                className="min-h-[44px] text-xs text-[#6b5f52] hover:text-[#211d1a] flex items-center gap-1 transition-colors">
                 <X className="w-3 h-3" />Szűrők törlése
               </button>
             )}
@@ -3208,7 +3250,7 @@ export default function JobsPage() {
               <div className="mx-auto mb-3 flex justify-center"><PiacLogo variant="icon" alt="" className="h-14 w-14 rounded-2xl object-cover" /></div>
               <p className="font-medium">Az állások betöltése nem sikerült.</p>
               <p className="text-sm mt-1 text-[#6b5f52]">Ez betöltési hiba, nem azt jelenti, hogy nincs állás.</p>
-              <button type="button" onClick={fetchJobs} className="mt-4 rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Újrapróbálom</button>
+              <button type="button" onClick={fetchJobs} className="mt-4 min-h-[44px] rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Újrapróbálom</button>
             </div>
           ) : jobsLoading ? (
             <div role="status" aria-label="Állások betöltése" className="space-y-3">{Array.from({ length: 5 }).map((_, i) => <div key={i} className="piac-skeleton h-28 rounded-2xl" />)}</div>
@@ -3217,7 +3259,9 @@ export default function JobsPage() {
               <div className="mx-auto flex justify-center"><PiacLogo variant="icon" alt="" className="h-16 w-16 rounded-2xl object-cover" /></div>
               <div>
                 <p className="text-[#6b5f52] font-medium">Nincs állás ezzel a szűréssel</p>
-                <p className="text-[#5c5145] text-sm mt-1">Próbáld lazítani a szűrőket, vagy nézd meg az álláskeresőket – lehet, hogy pont ilyen embert keresel.</p>
+                <p className="text-[#5c5145] text-sm mt-1">{distanceActive && hasMoreJobs
+                  ? `A betöltött ${jobs.length} állás közül egy sem esik ${distanceLimit} km-en belülre, de még ${remainingCount(fetchedJobs, jobsTotal)} betölthető — a távolságszűrő a betöltötteken belül működik.`
+                  : 'Próbáld lazítani a szűrőket, vagy nézd meg az álláskeresőket – lehet, hogy pont ilyen embert keresel.'}</p>
               </div>
               <div className="flex flex-wrap justify-center gap-2">
                 <button type="button" onClick={() => { setSearch(''); setCategory('Összes'); setTypeFilter(''); setRemoteOnly(false); setSalaryMinFilter(''); setShiftFilter(''); setAudienceFilter(''); setDistanceCenter(''); setDistanceKmFilter(''); }} className="min-h-[44px] rounded-xl border border-[#7a1f2b]/30 px-5 py-2.5 text-sm font-bold text-[#7a1f2b]">
@@ -3226,10 +3270,10 @@ export default function JobsPage() {
                 <button type="button" onClick={() => setMainTab('seekers')} className="min-h-[44px] rounded-xl border border-[#7a1f2b]/30 px-5 py-2.5 text-sm font-bold text-[#7a1f2b]">
                   Álláskeresők megnézése
                 </button>
-                <button onClick={() => user ? setView('create') : navigate('/login?next=/jobs')} className="piac-pill-active text-white px-5 py-2.5 rounded-xl text-sm font-medium hover:scale-[1.02] transition-all">
+                <button onClick={() => user ? setView('create') : navigate('/login?next=/jobs')} className="piac-pill-active min-h-[44px] text-white px-5 py-2.5 rounded-xl text-sm font-medium hover:scale-[1.02] transition-all">
                   Álláshirdetés feladása
                 </button>
-                <button onClick={() => user ? setView('seeker-create') : navigate('/login?next=/jobs')} className="piac-pill px-5 py-2.5 rounded-xl text-sm font-medium transition-all">
+                <button onClick={() => user ? setView('seeker-create') : navigate('/login?next=/jobs')} className="piac-pill min-h-[44px] px-5 py-2.5 rounded-xl text-sm font-medium transition-all">
                   Munkát keresek — hirdetés feladása
                 </button>
               </div>
@@ -3262,12 +3306,12 @@ export default function JobsPage() {
                                 </span>
                               )}
                             </div>
-                            <p className="text-[#6b5f52] text-sm mt-0.5 flex flex-wrap items-center gap-2">{job.company}<VerifiedMark verified={job.poster?.verified} /></p>
+                            <p className="text-[#6b5f52] text-sm mt-0.5 flex flex-wrap items-center gap-2 break-words">{job.company}<VerifiedMark verified={job.poster?.verified} /></p>
                           </div>
                           {isOwn && (
                             <div className="flex gap-1 flex-shrink-0" onClick={(e) => e.stopPropagation()}>
-                              <button type="button" aria-label="Álláshirdetés szerkesztése" onClick={() => { setEditingJob(job); setView('edit'); }} className="p-2 piac-pill rounded-lg text-[#6b5f52] hover:text-[#7a1f2b] transition-colors"><Pencil className="w-3.5 h-3.5" /></button>
-                              <button type="button" aria-label="Álláshirdetés törlése" onClick={() => setDeletingJobId(job.id)} className="p-2 piac-pill rounded-lg text-[#6b5f52] hover:text-[#b42318] transition-colors"><Trash2 className="w-3.5 h-3.5" /></button>
+                              <button type="button" aria-label="Álláshirdetés szerkesztése" onClick={() => { setEditingJob(job); setView('edit'); }} className="flex h-11 w-11 items-center justify-center piac-pill rounded-lg text-[#6b5f52] hover:text-[#7a1f2b] transition-colors"><Pencil className="w-3.5 h-3.5" /></button>
+                              <button type="button" aria-label="Álláshirdetés törlése" onClick={() => setDeletingJobId(job.id)} className="flex h-11 w-11 items-center justify-center piac-pill rounded-lg text-[#6b5f52] hover:text-[#b42318] transition-colors"><Trash2 className="w-3.5 h-3.5" /></button>
                             </div>
                           )}
                         </div>
@@ -3302,7 +3346,7 @@ export default function JobsPage() {
                         </div>
                         <div className="mt-2"><JobStatsBadges job={job} /></div>
                         <div className="mt-4 flex flex-wrap items-center gap-2" onClick={(e) => e.stopPropagation()}>
-                          <button type="button" onClick={() => openJob(job)} className="min-h-[44px] rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white transition-transform hover:scale-[1.02]">Jelentkezem</button>
+                          <button type="button" onClick={() => openJob(job)} className="min-h-[44px] rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white transition-transform hover:scale-[1.02]">{isOwn ? 'Részletek' : 'Részletek és jelentkezés'}</button>
                           <ShareButton label="Állás megosztása" target={{
                             path: `/jobs/${job.id}`,
                             title: `${job.title} – ${job.company}`,
@@ -3322,7 +3366,9 @@ export default function JobsPage() {
           {!jobsLoading && !jobsError && hasMoreJobs && (
             <div className="text-center">
               <button type="button" disabled={loadingMoreJobs} onClick={() => fetchJobsPage(fetchedJobs)} className="rounded-full bg-[#7a1f2b] px-6 py-3 text-sm font-bold text-white disabled:opacity-60">
-                {loadingMoreJobs ? 'Betöltés…' : `További állások (${remainingCount(fetchedJobs, jobsTotal)} maradt)`}
+                {loadingMoreJobs ? 'Betöltés…' : distanceActive
+                  ? `További állások betöltése (${remainingCount(fetchedJobs, jobsTotal)} maradt; a távolság a betöltötteken belül szűr)`
+                  : `További állások (${remainingCount(fetchedJobs, jobsTotal)} maradt)`}
               </button>
             </div>
           )}
@@ -3342,7 +3388,7 @@ export default function JobsPage() {
               </p>
               <div className="space-y-2">
                 {ownSeekers.map((ad) => (
-                  <div key={ad.id} className="flex items-center gap-3 piac-pill px-3 py-2.5 rounded-xl">
+                  <div key={ad.id} className="flex flex-wrap items-center gap-3 piac-pill px-3 py-2.5 rounded-xl">
                     <div className="w-9 h-9 piac-bubble rounded-xl flex items-center justify-center flex-shrink-0">
                       <User className="w-4 h-4 text-[#7a1f2b]" />
                     </div>
@@ -3356,17 +3402,17 @@ export default function JobsPage() {
                         {ad.status !== 'found_job' && seekerExpiryReminderDue(ad.expires_at) ? ' · Frissítsd, hamarosan lejár!' : ''}
                       </p>
                     </div>
-                    <div className="flex gap-1 flex-shrink-0">
+                    <div className="flex basis-full flex-wrap gap-1 sm:basis-auto sm:flex-shrink-0">
                       {ad.status !== 'found_job' && (
                         <button aria-label="Munkát találtam" title="Munkát találtam" onClick={() => handleSeekerFoundJob(ad.id)} className="min-h-[44px] px-2 piac-pill rounded-lg text-emerald-700 text-xs font-semibold">
                           Munkát találtam
                         </button>
                       )}
-                      <button aria-label="Frissítés 30 nappal" onClick={() => handleSeekerRefresh(ad.id)} className="p-1.5 piac-pill rounded-lg text-[#6b5f52] hover:text-emerald-700 transition-colors">
+                      <button aria-label="Frissítés 30 nappal" onClick={() => handleSeekerRefresh(ad.id)} className="flex h-11 w-11 items-center justify-center piac-pill rounded-lg text-[#6b5f52] hover:text-emerald-700 transition-colors">
                         <RefreshCw className="w-3.5 h-3.5" />
                       </button>
-                      <button aria-label="Szerkesztés" onClick={() => { setEditingSeekerAd(ad); setView('seeker-edit'); }} className="p-1.5 piac-pill rounded-lg text-[#6b5f52] hover:text-[#7a1f2b] transition-colors"><Pencil className="w-3.5 h-3.5" /></button>
-                      <button aria-label="Törlés" onClick={() => setDeletingSeekerAdId(ad.id)} className="p-1.5 piac-pill rounded-lg text-[#6b5f52] hover:text-[#b42318] transition-colors"><Trash2 className="w-3.5 h-3.5" /></button>
+                      <button aria-label="Szerkesztés" onClick={() => { setEditingSeekerAd(ad); setView('seeker-edit'); }} className="flex h-11 w-11 items-center justify-center piac-pill rounded-lg text-[#6b5f52] hover:text-[#7a1f2b] transition-colors"><Pencil className="w-3.5 h-3.5" /></button>
+                      <button aria-label="Törlés" onClick={() => setDeletingSeekerAdId(ad.id)} className="flex h-11 w-11 items-center justify-center piac-pill rounded-lg text-[#6b5f52] hover:text-[#b42318] transition-colors"><Trash2 className="w-3.5 h-3.5" /></button>
                     </div>
                   </div>
                 ))}
@@ -3392,7 +3438,7 @@ export default function JobsPage() {
             <ListSearchField value={seekerSearch} onChange={setSeekerSearch} variant="hero" className="flex-1"
               placeholder="Keresés: pozíció, leírás…" ariaLabel="Keresés az álláskeresők között" />
             <button type="button" aria-pressed={seekerRemoteOnly} aria-label="Csak távmunkát vállaló álláskeresők" onClick={() => setSeekerRemoteOnly(!seekerRemoteOnly)}
-              className="flex items-center gap-2 px-4 piac-pill rounded-2xl cursor-pointer select-none">
+              className="flex min-h-[44px] items-center gap-2 px-4 piac-pill rounded-2xl cursor-pointer select-none">
               <span aria-hidden="true" className={`w-9 h-5 rounded-full transition-all relative flex-shrink-0 ${seekerRemoteOnly ? 'bg-[#7a1f2b]' : 'bg-[#d8c8ab]'}`}>
                 <span className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-all ${seekerRemoteOnly ? 'left-4' : 'left-0.5'}`} />
               </span>
@@ -3446,8 +3492,8 @@ export default function JobsPage() {
           {/* Category chips */}
           <div className="flex gap-2 overflow-x-auto pb-1 pr-10 no-scrollbar [mask-image:linear-gradient(to_right,black_92%,transparent)]" role="group" aria-label="Kategóriák — oldalra görgethető">
             {JOB_CATEGORIES.map((cat) => (
-              <button key={cat} onClick={() => setSeekerCategory(cat)}
-                className={`flex-shrink-0 px-3.5 py-2 rounded-xl text-xs font-medium transition-all ${seekerCategory === cat ? 'bg-[#7a1f2b]/15 border border-[#7a1f2b]/25 text-[#7a1f2b]' : 'piac-pill text-[#6b5f52] hover:text-[#211d1a]'}`}>
+              <button key={cat} onClick={() => selectSeekerCategory(cat)}
+                className={`inline-flex min-h-[44px] items-center flex-shrink-0 px-3.5 py-2 rounded-xl text-xs font-medium transition-all ${seekerCategory === cat ? 'bg-[#7a1f2b]/15 border border-[#7a1f2b]/25 text-[#7a1f2b]' : 'piac-pill text-[#6b5f52] hover:text-[#211d1a]'}`}>
                 {cat}
               </button>
             ))}
@@ -3472,7 +3518,7 @@ export default function JobsPage() {
             <div role="alert" className="text-center py-10 piac-card rounded-3xl px-4">
               <div className="mx-auto mb-3 flex justify-center"><PiacLogo variant="icon" alt="" className="h-14 w-14 rounded-2xl object-cover" /></div>
               <p className="font-medium">Az álláskeresők betöltése nem sikerült.</p>
-              <button type="button" onClick={fetchSeekerAds} className="mt-4 rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Újrapróbálom</button>
+              <button type="button" onClick={fetchSeekerAds} className="mt-4 min-h-[44px] rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Újrapróbálom</button>
             </div>
           ) : seekersLoading ? (
             <div role="status" aria-label="Álláskeresők betöltése" className="grid grid-cols-1 sm:grid-cols-2 gap-3">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="piac-skeleton h-40 rounded-2xl" />)}</div>
@@ -3490,10 +3536,10 @@ export default function JobsPage() {
                 <button type="button" onClick={() => setMainTab('offers')} className="min-h-[44px] rounded-xl border border-[#7a1f2b]/30 px-5 py-2.5 text-sm font-bold text-[#7a1f2b]">
                   Állásajánlatok megnézése
                 </button>
-                <button onClick={() => user ? setView('seeker-create') : navigate('/login?next=/jobs')} className="bg-[#7a1f2b]/15 border border-[#7a1f2b]/25 text-[#7a1f2b] px-5 py-2.5 rounded-xl text-sm font-medium hover:scale-[1.02] transition-all">
+                <button onClick={() => user ? setView('seeker-create') : navigate('/login?next=/jobs')} className="bg-[#7a1f2b]/15 min-h-[44px] border border-[#7a1f2b]/25 text-[#7a1f2b] px-5 py-2.5 rounded-xl text-sm font-medium hover:scale-[1.02] transition-all">
                   Álláskereső hirdetés feladása
                 </button>
-                <button onClick={() => user ? setView('create') : navigate('/login?next=/jobs')} className="piac-pill px-5 py-2.5 rounded-xl text-sm font-medium transition-all">
+                <button onClick={() => user ? setView('create') : navigate('/login?next=/jobs')} className="piac-pill min-h-[44px] px-5 py-2.5 rounded-xl text-sm font-medium transition-all">
                   Álláshirdetés feladása
                 </button>
               </div>
@@ -3519,7 +3565,7 @@ export default function JobsPage() {
                         name={seekerFirstName(ad.user?.full_name)} />
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <p className="font-semibold text-[#211d1a] leading-snug group-hover:text-[#7a1f2b] transition-colors line-clamp-1">{ad.title}</p>
+                          <p className="font-semibold text-[#211d1a] leading-snug group-hover:text-[#7a1f2b] transition-colors line-clamp-2 break-words">{ad.title}</p>
                           {isRecommended && (
                             <span className="inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-[#7a1f2b]/15 border border-[#7a1f2b]/25 text-[#7a1f2b] flex-shrink-0">
                               <TrendingUp className="w-2.5 h-2.5" />AJÁNLOTT
@@ -3532,8 +3578,8 @@ export default function JobsPage() {
                       </div>
                       {isOwn && (
                         <div className="flex gap-1 flex-shrink-0">
-                          <button aria-label="Szerkesztés" onClick={() => { setEditingSeekerAd(ad); setView('seeker-edit'); }} className="p-1.5 piac-pill rounded-lg text-[#6b5f52] hover:text-[#7a1f2b] transition-colors"><Pencil className="w-3.5 h-3.5" /></button>
-                          <button aria-label="Törlés" onClick={() => setDeletingSeekerAdId(ad.id)} className="p-1.5 piac-pill rounded-lg text-[#6b5f52] hover:text-[#b42318] transition-colors"><Trash2 className="w-3.5 h-3.5" /></button>
+                          <button aria-label="Szerkesztés" onClick={() => { setEditingSeekerAd(ad); setView('seeker-edit'); }} className="flex h-11 w-11 items-center justify-center piac-pill rounded-lg text-[#6b5f52] hover:text-[#7a1f2b] transition-colors"><Pencil className="w-3.5 h-3.5" /></button>
+                          <button aria-label="Törlés" onClick={() => setDeletingSeekerAdId(ad.id)} className="flex h-11 w-11 items-center justify-center piac-pill rounded-lg text-[#6b5f52] hover:text-[#b42318] transition-colors"><Trash2 className="w-3.5 h-3.5" /></button>
                         </div>
                       )}
                     </div>
@@ -3560,7 +3606,7 @@ export default function JobsPage() {
                     </div>
 
                     {/* Description snippet */}
-                    <p className="text-xs text-[#6b5f52] line-clamp-2 leading-relaxed">{ad.description}</p>
+                    <p className="text-xs text-[#6b5f52] line-clamp-2 leading-relaxed break-words">{ad.description}</p>
 
                     {/* Footer */}
                     <div className="flex items-center justify-between text-xs text-[#5c5145]">
@@ -3573,12 +3619,12 @@ export default function JobsPage() {
                     {/* Actions */}
                     <div className="flex gap-2 pt-1 border-t border-white/5">
                       <button onClick={() => openSeekerAd(ad)}
-                        className="flex-1 text-xs text-[#6b5f52] hover:text-[#7a1f2b] flex items-center justify-center gap-1.5 py-2 piac-pill rounded-xl transition-colors font-medium">
+                        className="flex-1 min-h-[44px] text-xs text-[#6b5f52] hover:text-[#7a1f2b] flex items-center justify-center gap-1.5 py-2 piac-pill rounded-xl transition-colors font-medium">
                         Profil megtekintése <ChevronRight className="w-3.5 h-3.5" />
                       </button>
                       {!isOwn && user && (
                         <button onClick={() => setContactSeekerAd(ad)}
-                          className="flex items-center gap-1.5 px-3 py-2 bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b] rounded-xl text-xs font-medium hover:bg-[#7a1f2b]/20 transition-colors">
+                          className="flex min-h-[44px] items-center gap-1.5 px-3 py-2 bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b] rounded-xl text-xs font-medium hover:bg-[#7a1f2b]/20 transition-colors">
                           <MessageCircle className="w-3.5 h-3.5" />Üzenet
                         </button>
                       )}

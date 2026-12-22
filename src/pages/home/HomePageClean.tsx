@@ -109,10 +109,19 @@ export default function HomePageClean() {
   const [jobsError, setJobsError] = useState(false);
   const [producerError, setProducerError] = useState(false);
   const [listingsTotal, setListingsTotal] = useState<number | null>(() => homeCache?.listingsTotal ?? null);
+  // Blokkonkénti töltés: az aukció/állás/térkép nem a friss hirdetések
+  // loadingjától függ, különben üres állapot villanna fel töltés közben.
+  const [auctionLoading, setAuctionLoading] = useState(true);
+  const [jobsLoading, setJobsLoading] = useState(true);
+  const [producerLoading, setProducerLoading] = useState(true);
+  const [mapLoading, setMapLoading] = useState(true);
+  const [mapError, setMapError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let alive = true;
+    setAuctionLoading(true); setJobsLoading(true); setProducerLoading(true);
+    setMapLoading(true); setMapError(false);
     if (homeCache && Date.now() - homeCache.at < HOME_CACHE_MS && reloadKey === 0) {
       setListings(homeCache.listings);
       setCommunityListings(homeCache.communityListings);
@@ -187,9 +196,10 @@ export default function HomePageClean() {
           ?? auctionRows.find((l) => l.auction && isRecentlyClosedAuction(l.auction));
         setAuctionError(!auctionsValue || Boolean(auctionsValue.error));
         setAuction(liveAuction ?? null);
+        setAuctionLoading(false);
         if (!auctionsValue?.error) cachePatch({ auction: liveAuction ?? null });
       })
-      .catch(() => { if (alive) setAuctionError(true); });
+      .catch(() => { if (alive) { setAuctionError(true); setAuctionLoading(false); } });
 
     void runResilient((s, _core, _minimal) => {
       const q = applyPublicJobCriteria(supabase.from('jobs').select(s));
@@ -200,9 +210,10 @@ export default function HomePageClean() {
         const rows = ((jobRows?.data as unknown as Job[]) || []).filter((row) => isPublicJobRow(row));
         setJobsError(!jobRows || Boolean(jobRows.error));
         setJobs(rows);
+        setJobsLoading(false);
         if (!jobRows?.error) cachePatch({ jobs: rows });
       })
-      .catch(() => { if (alive) setJobsError(true); });
+      .catch(() => { if (alive) { setJobsError(true); setJobsLoading(false); } });
 
     void runResilient((s, core, minimal) => {
       let q = supabase.from('producers').select(s);
@@ -217,18 +228,22 @@ export default function HomePageClean() {
         const row = found?.is_active === false ? null : found;
         setProducerError(!producers || Boolean(producers.error));
         setProducer(row);
+        setProducerLoading(false);
         if (!producers?.error) cachePatch({ producer: row });
       })
-      .catch(() => { if (alive) setProducerError(true); });
+      .catch(() => { if (alive) { setProducerError(true); setProducerLoading(false); } });
 
     const loadMap = () => {
       void runResilient((s, core, minimal) => listingQuery(s, core, 'map', minimal),
         PUBLIC_LISTING_COLUMNS, CORE_LISTING_COLUMNS, MINIMAL_LISTING_COLUMNS)
         .then((mapValue) => {
-          if (alive) setMapListings(((mapValue?.data as unknown as Listing[] | null) || [])
+          if (!alive) return;
+          setMapError(!mapValue || Boolean(mapValue.error));
+          setMapListings(((mapValue?.data as unknown as Listing[] | null) || [])
             .filter((l) => isPubliclyVisibleListing(l)));
+          setMapLoading(false);
         })
-        .catch(() => { /* térkép üres állapotot mutat */ });
+        .catch(() => { if (alive) { setMapError(true); setMapLoading(false); } });
     };
     if ('requestIdleCallback' in window) window.requestIdleCallback(loadMap, { timeout: 2500 });
     else setTimeout(loadMap, 1200);
@@ -329,10 +344,10 @@ export default function HomePageClean() {
             </span>
             <span className="min-w-0">
               <span className="flex items-center gap-1.5 font-bold [overflow-wrap:anywhere]">
-                {producer ? producer.name : producerError ? 'Termelők most nem tölthetők be' : 'Helyi termelők'}
+                {producer ? producer.name : producerLoading ? 'Termelők betöltése…' : producerError ? 'Termelők most nem tölthetők be' : 'Helyi termelők'}
                 {producer?.is_verified && <BadgeCheck className="h-4 w-4" style={{ color: BURGUNDY }} />}
               </span>
-              <span className="block text-sm" style={{ color: '#6b5f52' }}>
+              <span className="block text-sm [overflow-wrap:anywhere]" style={{ color: '#6b5f52' }}>
                 {producer
                   ? `${producer.location || 'Magyarország'} • Termelő${producer.review_count && producer.avg_rating != null ? ` • ${Number(producer.avg_rating).toFixed(1).replace('.', ',')} (${producer.review_count} értékelés)` : ''}`
                   : 'Ismerd meg a környék termelőit'}
@@ -428,7 +443,7 @@ export default function HomePageClean() {
                 </span>
               )}
               <span className="block text-lg font-bold [overflow-wrap:anywhere]" style={{ fontFamily: SERIF }}>{auction.title}</span>
-              <span className="mt-1 block text-sm" style={{ color: '#6b5f52' }}>
+              <span className="mt-1 block text-sm [overflow-wrap:anywhere]" style={{ color: '#6b5f52' }}>
                 {auction.location || 'Magyarország'}
                 {auction.auction?.bid_count ? ` • ${auction.auction.bid_count} licit` : ' • Még nincs licit – az első indítja a visszaszámlálást'}
               </span>
@@ -442,9 +457,14 @@ export default function HomePageClean() {
           ) : (
             <div className="py-6 text-center">
               <div className="mb-3 flex justify-center"><PiacLogo variant="icon" alt="" className="h-12 w-12 rounded-2xl object-cover" /></div>
-              <p className="font-bold" style={{ fontFamily: SERIF, fontSize: '1.15rem' }}>{loading ? 'Aukciók betöltése…' : auctionError ? 'Az aukciók most nem tölthetők be.' : 'Még nincs élő aukció.'}</p>
-              {!loading && !auctionError && <p className="mt-1 text-sm" style={{ color: '#6b5f52' }}>Indítsd el az elsőt a hirdetésedből.</p>}
-              {!loading && !auctionError && (
+              <p role={auctionError && !auctionLoading ? 'alert' : 'status'} className="font-bold" style={{ fontFamily: SERIF, fontSize: '1.15rem' }}>{auctionLoading ? 'Aukciók betöltése…' : auctionError ? 'Az aukciók most nem tölthetők be.' : 'Még nincs élő aukció.'}</p>
+              {!auctionLoading && auctionError && <p className="mt-1 text-sm" style={{ color: '#6b5f52' }}>Ez betöltési hiba, nem azt jelenti, hogy nincs aukció.</p>}
+              {!auctionLoading && auctionError && (
+              <button type="button" onClick={() => setReloadKey((k) => k + 1)} className="mt-4 min-h-[44px] rounded-full px-5 py-2.5 font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2" style={{ background: BURGUNDY }}>
+                Újrapróbálom
+              </button>)}
+              {!auctionLoading && !auctionError && <p className="mt-1 text-sm" style={{ color: '#6b5f52' }}>Indítsd el az elsőt a hirdetésedből.</p>}
+              {!auctionLoading && !auctionError && (
               <button type="button" onClick={() => navigate('/create-auction')} className="mt-4 min-h-[44px] rounded-full px-5 py-2.5 font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2" style={{ background: BURGUNDY }}>
                 Aukció indítása
               </button>)}
@@ -469,15 +489,15 @@ export default function HomePageClean() {
             <ul>
               {jobs.map((job) => (
                 <li key={job.id} style={{ borderTop: `1px solid ${LINE}` }}>
-                  <button onClick={() => navigate(`/jobs/${job.id}`)} className="flex w-full items-center gap-3 py-3.5 text-left"
+                  <button onClick={() => navigate(`/jobs/${job.id}`)} className="flex min-h-[44px] w-full items-center gap-3 py-3.5 text-left"
                     style={{ background: 'transparent', paddingLeft: 0, paddingRight: 0, borderRadius: 0 }}>
                     <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl font-bold"
                       style={{ background: '#f3e7cf', color: BURGUNDY, fontFamily: SERIF }}>
                       {(job.company || job.title || 'P').slice(0, 2)}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-bold">{job.title}</span>
-                      <span className="block truncate text-sm" style={{ color: '#6b5f52' }}>
+                      <span className="block font-bold [overflow-wrap:anywhere]">{job.title}</span>
+                      <span className="block text-sm [overflow-wrap:anywhere]" style={{ color: '#6b5f52' }}>
                         {job.company}{job.location ? ` • ${job.location}` : ''}{job.remote ? ' • Távmunka' : ''}
                       </span>
                     </span>
@@ -489,9 +509,14 @@ export default function HomePageClean() {
           ) : (
             <div className="py-6 text-center">
               <div className="mb-3 flex justify-center"><PiacLogo variant="icon" alt="" className="h-12 w-12 rounded-2xl object-cover" /></div>
-              <p className="font-bold" style={{ fontFamily: SERIF, fontSize: '1.15rem' }}>{loading ? 'Állások betöltése…' : jobsError ? 'Az állások most nem tölthetők be.' : 'Még nincs friss állás.'}</p>
-              {!loading && !jobsError && <p className="mt-1 text-sm" style={{ color: '#6b5f52' }}>Munkaadóként ingyen feladhatod az elsőt.</p>}
-              {!loading && !jobsError && (
+              <p role={jobsError && !jobsLoading ? 'alert' : 'status'} className="font-bold" style={{ fontFamily: SERIF, fontSize: '1.15rem' }}>{jobsLoading ? 'Állások betöltése…' : jobsError ? 'Az állások most nem tölthetők be.' : 'Még nincs friss állás.'}</p>
+              {!jobsLoading && jobsError && <p className="mt-1 text-sm" style={{ color: '#6b5f52' }}>Ez betöltési hiba, nem azt jelenti, hogy nincs állás.</p>}
+              {!jobsLoading && jobsError && (
+              <button type="button" onClick={() => setReloadKey((k) => k + 1)} className="mt-4 min-h-[44px] rounded-full px-5 py-2.5 font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2" style={{ background: BURGUNDY }}>
+                Újrapróbálom
+              </button>)}
+              {!jobsLoading && !jobsError && <p className="mt-1 text-sm" style={{ color: '#6b5f52' }}>Munkaadóként ingyen feladhatod az elsőt.</p>}
+              {!jobsLoading && !jobsError && (
               <button type="button" onClick={() => navigate('/create-job')} className="mt-4 min-h-[44px] rounded-full px-5 py-2.5 font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2" style={{ background: BURGUNDY }}>
                 Állás feladása
               </button>)}
@@ -509,10 +534,10 @@ export default function HomePageClean() {
             </span>
           </div>
           <div className="p-5">
-            <h3 style={{ fontFamily: SERIF, fontSize: '1.45rem', fontWeight: 600 }}>
-              {producer ? producer.name : producerError ? 'Termelők most nem tölthetők be' : 'Helyi termelők'}
+            <h3 className="[overflow-wrap:anywhere]" style={{ fontFamily: SERIF, fontSize: '1.45rem', fontWeight: 600 }}>
+              {producer ? producer.name : producerLoading ? 'Termelők betöltése…' : producerError ? 'Termelők most nem tölthetők be' : 'Helyi termelők'}
             </h3>
-            <p className="mt-1 text-sm" style={{ color: '#6b5f52' }}>
+            <p className="mt-1 text-sm [overflow-wrap:anywhere]" style={{ color: '#6b5f52' }}>
               {producer
                 ? `${producer.location || 'Magyarország'}${producer.bio ? ` • ${producer.bio.length > 90 ? `${producer.bio.slice(0, 90)}…` : producer.bio}` : ''}`
                 : 'Kézműves mézek, szezonális befőttek és friss termékek közvetlenül a termelőtől.'}
@@ -581,7 +606,9 @@ export default function HomePageClean() {
           listings={mapListings}
           centerSettlement={near}
           radiusKm={mapRadius}
-          loading={loading}
+          loading={mapLoading}
+          error={mapError}
+          onRetry={() => setReloadKey((k) => k + 1)}
           onSelectSettlement={(name) => navigate(`/search?near=${encodeURIComponent(name)}&radius=${mapRadius}&view=map`)}
           onRadiusChange={setMapRadius}
           onBrowseAll={() => navigate('/search')}

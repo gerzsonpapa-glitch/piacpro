@@ -17,7 +17,7 @@ assert.ok(page.includes('rgba(61,17,25,.94)'), 'fejléc sötét bordó fátyol a
 assert.ok(page.includes('HERO_IMAGE'), 'fejléc valódi fotóval, nem üres keret');
 
 // Mobil fülek: három egyenlő oszlop, rövid felirat, nincs vízszintes túlcsordulás
-assert.ok(page.includes('grid w-full grid-cols-3'), 'fülsor három egyenlő oszlop');
+assert.ok(page.includes('grid w-full grid-cols-2 gap-2 sm:grid-cols-3'), 'fülsor mobilon 2, sm-től 3 egyenlő oszlop');
 assert.ok(!page.includes('overflow-x-auto'), 'fülsor nem csordulhat túl mobilon');
 assert.ok(page.includes('TOPIC_SHORT'), 'rövid fülfeliratok mobilra');
 

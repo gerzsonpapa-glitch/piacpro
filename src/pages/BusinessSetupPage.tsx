@@ -10,6 +10,7 @@ import { useRouter } from '../lib/router';
 import type { LocalBusiness, LocalBusinessApplication, BusinessType, BusinessService, BusinessReference } from '../lib/types';
 import { BUSINESS_TYPE_LABELS } from '../lib/types';
 import { HUNGARIAN_COUNTIES } from '../lib/utils';
+import { withTimeout, QUERY_TIMEOUT_MS } from '../lib/resilientQuery';
 import {
   Sprout, Scissors, Store, Briefcase, Home, UserCheck,
   Camera, Save, X, MapPin, Phone, Mail, Globe, CheckCircle,
@@ -68,8 +69,8 @@ function ImageUploader({ label, value, onFile, onClear, accept = IMAGE_ACCEPT }:
           <div className="relative rounded-2xl overflow-hidden">
             <img src={preview} alt="" className="w-full h-32 object-cover" />
             <button type="button" aria-label="Kép törlése" onClick={() => { setPreview(null); onClear(); }}
-              className="absolute top-2 right-2 w-8 h-8 bg-black/60 rounded-lg flex items-center justify-center text-[#211d1a] hover:text-red-400 transition-colors">
-              <X className="w-3.5 h-3.5" />
+              className="absolute top-1 right-1 flex h-11 w-11 items-start justify-end p-1 text-white hover:text-red-300 transition-colors">
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-black/60"><X className="w-3.5 h-3.5" /></span>
             </button>
           </div>
         ) : (
@@ -87,8 +88,13 @@ function ImageUploader({ label, value, onFile, onClear, accept = IMAGE_ACCEPT }:
 
 // ── Tag input helper ──────────────────────────────────────────────────────────
 
-function TagInput({ tags, onChange, placeholder }: { tags: string[]; onChange: (t: string[]) => void; placeholder: string }) {
-  const [input, setInput] = useState('');
+function TagInput({ tags, onChange, placeholder, input, onInputChange }: {
+  tags: string[]; onChange: (t: string[]) => void; placeholder: string;
+  // A beírt, még hozzá nem adott érték a szülőnél él, hogy mentéskor
+  // Enter nélkül is bekerüljön a kategóriák közé.
+  input: string; onInputChange: (v: string) => void;
+}) {
+  const setInput = onInputChange;
   function add() {
     const v = input.trim();
     if (v && !tags.some((t) => t.toLowerCase() === v.toLowerCase())) onChange([...tags, v]);
@@ -102,21 +108,21 @@ function TagInput({ tags, onChange, placeholder }: { tags: string[]; onChange: (
           <input type="text" value={input} onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }}
             placeholder={placeholder} maxLength={40}
-            className="w-full pl-9 pr-4 py-2.5 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none text-sm" />
+            className="w-full min-h-[44px] pl-9 pr-4 py-2.5 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none text-sm" />
         </div>
         <button type="button" aria-label="Kategória hozzáadása" onClick={add}
-          className="px-3 py-2.5 piac-pill text-[#6b5f52] hover:text-[#211d1a] rounded-xl text-sm transition-colors">
+          className="flex min-h-[44px] min-w-[44px] items-center justify-center px-3 py-2.5 piac-pill text-[#6b5f52] hover:text-[#211d1a] rounded-xl text-sm transition-colors">
           <PlusCircle className="w-4 h-4" />
         </button>
       </div>
       {tags.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {tags.map((tag) => (
-            <span key={tag} className="flex items-center gap-1 text-xs px-2.5 py-1 rounded-xl piac-pill text-[#6b5f52]">
+            <span key={tag} className="flex max-w-full items-center gap-1 break-words text-xs pl-2.5 pr-1 py-1 rounded-xl piac-pill text-[#6b5f52]">
               {tag}
               <button type="button" aria-label={`${tag} törlése`} onClick={() => onChange(tags.filter((t) => t !== tag))}
-                className="p-1 text-[#5c5145] hover:text-red-400 transition-colors ml-0.5">
-                <X className="w-3 h-3" />
+                className="flex h-11 w-11 flex-shrink-0 items-center justify-center text-[#5c5145] hover:text-red-400 transition-colors">
+                <X className="w-3.5 h-3.5" />
               </button>
             </span>
           ))}
@@ -128,12 +134,21 @@ function TagInput({ tags, onChange, placeholder }: { tags: string[]; onChange: (
 
 // ── Main component ─────────────────────────────────────────────────────────────
 
+// Stabil helyi azonosító referenciánként: a feltöltendő fájl ehhez kötődik,
+// nem a sorindexhez, így törlés/átrendezés után sem csúszik másik sorra.
+type ReferenceForm = BusinessReference & { _id: string };
+function newReferenceId() {
+  return typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+    ? crypto.randomUUID()
+    : `ref-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
 interface FormState {
   name: string; tagline: string; description: string;
   businessType: BusinessType; location: string; county: string;
   contactPhone: string; contactEmail: string; website: string;
   categories: string[]; isAvailableToday: boolean; serviceArea: string; availabilityNote: string;
-  openingHours: Record<string,string>; services: BusinessService[]; references: BusinessReference[];
+  openingHours: Record<string,string>; services: BusinessService[]; references: ReferenceForm[];
 }
 
 const EMPTY_FORM: FormState = {
@@ -162,26 +177,38 @@ export default function BusinessSetupPage() {
   const [coverCleared, setCoverCleared] = useState(false);
   const [activeTab, setActiveTab] = useState<'info' | 'apply'>('info');
   const [isApproved, setIsApproved] = useState(false);
-  const [refFiles, setRefFiles] = useState<Record<number, File>>({});
+  const [refFiles, setRefFiles] = useState<Record<string, File>>({});
+  const [pendingCategory, setPendingCategory] = useState('');
 
   const userId = user?.id;
   const loadRef = useRef<(uid?: string) => Promise<void>>(async () => undefined);
-  useEffect(() => { setMyBusiness(null); setApplication(null); setForm(EMPTY_FORM); setLogoFile(null); setCoverFile(null); setLogoCleared(false); setCoverCleared(false); if (authLoading) return; if (userId) void loadRef.current(userId); else setLoading(false); }, [userId, authLoading]);
+  useEffect(() => { setMyBusiness(null); setApplication(null); setForm(EMPTY_FORM); setLogoFile(null); setCoverFile(null); setLogoCleared(false); setCoverCleared(false); setRefFiles({}); setPendingCategory(''); if (authLoading) return; if (userId) void loadRef.current(userId); else setLoading(false); }, [userId, authLoading]);
 
   async function load(uid = user?.id) {
     if (!uid) return;
     setLoading(true);
     try {
-    const [{ data: biz, error: bizError }, { data: app, error: appError }, { data: prof }] = await Promise.all([
-      supabase.from('local_businesses').select('*').eq('owner_id', uid).maybeSingle(),
-      supabase.from('local_business_applications').select('*').eq('user_id', uid).order('created_at', { ascending: false }).limit(1).maybeSingle(),
-      supabase.from('profiles').select('is_business_approved').eq('id', uid).maybeSingle(),
-    ]);
+    // limit(1) maybeSingle helyett (több sor nem hiba), időkorláttal,
+    // hogy elakadt lekérdezésnél ne ragadjon be a betöltő állapot.
+    const loaded = await withTimeout(Promise.all([
+      supabase.from('local_businesses').select('*').eq('owner_id', uid).order('created_at', { ascending: false }).limit(1),
+      supabase.from('local_business_applications').select('*').eq('user_id', uid).order('created_at', { ascending: false }).limit(1),
+      supabase.from('profiles').select('is_business_approved').eq('id', uid).limit(1),
+    ]), QUERY_TIMEOUT_MS, null);
+    if (uid !== user?.id) return;
+    if (!loaded) { setLoadError(true); setLoading(false); return; }
+    const [{ data: bizRows, error: bizError }, { data: appRows, error: appError }, { data: profRows }] = loaded;
+    const biz = bizRows?.[0] ?? null;
+    const app = appRows?.[0] ?? null;
+    const prof = profRows?.[0] ?? null;
     const profRow = prof as { is_business_approved?: boolean } | null;
     const ownProfile = profile && profile.id === uid ? profile : null;
+    // A jóváhagyott kérelem önmagában is jogosultság, akkor is, ha a
+    // profil is_business_approved jelzője még nem frissült.
     setIsApproved(Boolean(profRow?.is_business_approved || ownProfile?.is_business_approved
       || ownProfile?.role === 'owner' || ownProfile?.role === 'admin'
-      || ownProfile?.is_admin || biz));
+      || ownProfile?.is_admin || biz
+      || (app as LocalBusinessApplication | null)?.status === 'approved'));
     if (uid !== user?.id) return;
     if (biz) {
       setMyBusiness(biz as LocalBusiness);
@@ -204,7 +231,7 @@ export default function BusinessSetupPage() {
         availabilityNote: biz.availability_note || '',
         openingHours: (biz.opening_hours as Record<string,string>) || {},
         services: Array.isArray(biz.services) ? biz.services : [],
-        references: Array.isArray(biz.reference_gallery) ? biz.reference_gallery : [],
+        references: Array.isArray(biz.reference_gallery) ? biz.reference_gallery.map((r: BusinessReference) => ({ ...r, _id: newReferenceId() })) : [],
       });
     }
     setLoadError(Boolean(bizError || appError));
@@ -248,6 +275,11 @@ export default function BusinessSetupPage() {
     if (form.contactEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.contactEmail.trim())) { showToast('error', 'Hiba', 'Adj meg érvényes e-mail-címet, vagy hagyd üresen.'); return; }
     setSaving(true);
     try {
+    // A kategóriamezőbe beírt, Enterrel még nem rögzített érték is mentődik.
+    const pending = pendingCategory.trim();
+    const mergedCategories = pending && !form.categories.some((c) => c.toLowerCase() === pending.toLowerCase())
+      ? [...form.categories, pending]
+      : form.categories;
     const payload: Partial<LocalBusiness> = {
       name: form.name.trim(),
       tagline: form.tagline.trim(),
@@ -257,13 +289,14 @@ export default function BusinessSetupPage() {
       contact_phone: form.contactPhone.trim(),
       contact_email: form.contactEmail.trim(),
       website: form.website.trim() ? (/^https?:\/\//i.test(form.website.trim()) ? form.website.trim() : `https://${form.website.trim()}`) : '',
-      categories: form.categories,
+      categories: mergedCategories,
       is_available_today: form.isAvailableToday,
       service_area: form.serviceArea.trim() || null,
       availability_note: form.availabilityNote.trim() || null,
       opening_hours: form.openingHours,
       services: form.services.filter((s) => s.name.trim()).slice(0, 30),
-      reference_gallery: form.references.filter((r) => r.title.trim()).slice(0, 24),
+      reference_gallery: form.references.filter((r) => r.title.trim()).slice(0, 24)
+        .map(({ title, description, image_url, year }) => ({ title, description, image_url, year })),
     };
 
     // Generate slug from name if new
@@ -315,13 +348,21 @@ export default function BusinessSetupPage() {
       }
       const refEntries = Object.entries(refFiles);
       if (refEntries.length) {
-        const refs = [...form.references];
-        for (const [idx, file] of refEntries) {
-          const url = await uploadImage(file, `${bizId}/reference-${idx}-${Date.now()}`, 'standard');
-          if (url && refs[Number(idx)]) refs[Number(idx)] = { ...refs[Number(idx)], image_url: url };
-          else imageFailed = true;
+        const refs = form.references.map((r) => ({ ...r }));
+        const failedRefIds = new Set<string>();
+        for (const [refId, file] of refEntries) {
+          const refIndex = refs.findIndex((r) => r._id === refId);
+          if (refIndex < 0 || !refs[refIndex].title.trim() || validateImageFile(file)) {
+            if (refIndex >= 0) { imageFailed = true; failedRefIds.add(refId); }
+            continue;
+          }
+          const url = await uploadImage(file, `${bizId}/reference-${refId}-${Date.now()}`, 'standard');
+          if (url) refs[refIndex] = { ...refs[refIndex], image_url: url };
+          else { imageFailed = true; failedRefIds.add(refId); }
         }
-        updates.reference_gallery = refs.filter((r) => r.title.trim());
+        updates.reference_gallery = refs.filter((r) => r.title.trim()).slice(0, 24)
+          .map(({ title, description, image_url, year }) => ({ title, description, image_url, year }));
+        void failedRefIds;
       }
       if (imageFailed) showToast('error', 'Nem minden kép töltődött fel', 'Az adatok mentve lettek, a képet próbáld újra feltölteni.');
       if (Object.keys(updates).length > 0) {
@@ -335,7 +376,11 @@ export default function BusinessSetupPage() {
       }
     }
 
+    // Mentés után a referencia-fájlok ürülnek: nem töltődnek fel újra a
+    // következő mentéskor (sikertelen képnél újra kell választani).
+    setRefFiles({});
     showToast('success', myBusiness ? 'Mentve' : 'Létrehozva', myBusiness ? 'Vállalkozásod frissítve.' : 'Vállalkozásod sikeresen regisztrálva!');
+    setPendingCategory('');
     await load();
     } catch {
       showToast('error', 'Hiba', 'A mentés most nem sikerült. Ellenőrizd a kapcsolatot, és próbáld újra.');
@@ -350,22 +395,26 @@ export default function BusinessSetupPage() {
   async function performHandleDeleteBusiness() {
     if (!user || !myBusiness || myBusiness.owner_id !== user.id || saving) return;
     setSaving(true);
-    let deleted: { id: string }[] | null = null;
-    let error: { message?: string } | null = null;
     try {
-      ({ data: deleted, error } = await supabase.from('local_businesses').delete().eq('id', myBusiness.id).eq('owner_id', user.id).select('id'));
+      let deleted: { id: string }[] | null = null;
+      let error: { message?: string } | null = null;
+      try {
+        ({ data: deleted, error } = await supabase.from('local_businesses').delete().eq('id', myBusiness.id).eq('owner_id', user.id).select('id'));
+      } catch {
+        error = { message: 'network' };
+      }
+      if (error || !deleted?.length) {
+        showToast('error', 'Hiba', 'A törlés nem történt meg. Kérjük, próbáld újra.');
+        return;
+      }
+      await supabase.from('profiles').update({ is_business_owner: false }).eq('id', user.id);
+      showToast('success', 'Törölve', 'A vállalkozás profilja törölve.');
+      navigate('/helyi-vallalkozasok');
     } catch {
-      error = { message: 'network' };
-    }
-    if (error || !deleted?.length) {
-      setSaving(false);
       showToast('error', 'Hiba', 'A törlés nem történt meg. Kérjük, próbáld újra.');
-      return;
+    } finally {
+      setSaving(false);
     }
-    await supabase.from('profiles').update({ is_business_owner: false }).eq('id', user.id);
-    setSaving(false);
-    showToast('success', 'Törölve', 'A vállalkozás profilja törölve.');
-    navigate('/helyi-vallalkozasok');
   }
 
   async function handleApply(message: string, type: BusinessType) {
@@ -394,7 +443,7 @@ export default function BusinessSetupPage() {
       <div className="text-center py-20 px-4 space-y-4">
         <div className="mx-auto flex justify-center"><PiacLogo variant="icon" alt="" className="h-16 w-16 rounded-2xl object-cover" /></div>
         <p className="font-medium">Bejelentkezés szükséges.</p>
-        <button type="button" onClick={() => navigate('/login?next=' + encodeURIComponent(window.location.pathname))} className="rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">
+        <button type="button" onClick={() => navigate('/login?next=' + encodeURIComponent(window.location.pathname))} className="min-h-[44px] rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">
           Bejelentkezés
         </button>
       </div>
@@ -415,11 +464,11 @@ export default function BusinessSetupPage() {
         <div role="alert" className="piac-card rounded-2xl p-4 text-sm mb-4">
           <p className="font-medium">A vállalkozásod adatainak betöltése nem sikerült.</p>
           <p className="text-[#6b5f52] mt-1">Ez betöltési hiba is lehet — mentés előtt frissítsd az oldalt, nehogy felülírd a meglévő adatokat.</p>
-          <button type="button" onClick={() => load()} className="mt-2 rounded-full bg-[#7a1f2b] px-4 py-2 text-sm font-bold text-white">Újrapróbálom</button>
+          <button type="button" onClick={() => load()} className="mt-2 min-h-[44px] rounded-full bg-[#7a1f2b] px-4 py-2 text-sm font-bold text-white">Újrapróbálom</button>
         </div>
       )}
       <button onClick={() => navigate('/helyi-vallalkozasok')}
-        className="flex items-center gap-2 piac-pill px-4 py-2 rounded-xl text-[#6b5f52] hover:text-[#211d1a] transition-colors text-sm">
+        className="flex min-h-[44px] items-center gap-2 piac-pill px-4 py-2 rounded-xl text-[#6b5f52] hover:text-[#211d1a] transition-colors text-sm">
         <ArrowLeft className="w-4 h-4" />Vissza
       </button>
 
@@ -435,16 +484,17 @@ export default function BusinessSetupPage() {
 
       {/* Tab navigation (only if business exists) */}
       {myBusiness && (
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {(['info', 'apply'] as const).map((tab) => (
-            <button key={tab} onClick={() => setActiveTab(tab)}
-              className={`px-4 py-2 rounded-xl text-sm font-medium transition-all ${activeTab === tab ? 'piac-pill-active text-white' : 'piac-pill text-[#6b5f52] hover:text-[#211d1a]'}`}>
+            <button key={tab} type="button" aria-pressed={activeTab === tab} onClick={() => setActiveTab(tab)}
+              className={`min-h-[44px] px-4 py-2 rounded-xl text-sm font-medium transition-all ${activeTab === tab ? 'piac-pill-active text-white' : 'piac-pill text-[#6b5f52] hover:text-[#211d1a]'}`}>
               {tab === 'info' ? 'Profiladatok' : 'Státusz / Ellenőrzés'}
             </button>
           ))}
           <button
+            type="button"
             onClick={() => navigate(`/helyi-vallalkozasok/${myBusiness.slug || myBusiness.id}`)}
-            className="ml-auto px-4 py-2 rounded-xl text-sm font-medium piac-pill text-[#6b5f52] hover:text-[#211d1a] transition-all flex items-center gap-1.5"
+            className="sm:ml-auto min-h-[44px] px-4 py-2 rounded-xl text-sm font-medium piac-pill text-[#6b5f52] hover:text-[#211d1a] transition-all flex items-center gap-1.5"
           >
             Profil megtekintése →
           </button>
@@ -512,12 +562,12 @@ export default function BusinessSetupPage() {
                   const Icon = TYPE_ICONS[t];
                   const selected = form.businessType === t;
                   return (
-                    <button type="button" key={t} onClick={() => setForm({ ...form, businessType: t })}
-                      className={`flex flex-col items-start gap-2 p-3 rounded-2xl border text-left transition-all ${selected ? 'border-[#7a1f2b]/40 bg-[#7a1f2b]/5 text-white' : 'border-transparent piac-bubble text-[#6b5f52] hover:text-[#211d1a]'}`}>
+                    <button type="button" key={t} aria-pressed={selected} onClick={() => setForm({ ...form, businessType: t })}
+                      className={`flex min-h-[44px] flex-col items-start gap-2 p-3 rounded-2xl border text-left transition-all ${selected ? 'border-[#7a1f2b]/60 bg-[#7a1f2b]/10 text-[#211d1a]' : 'border-transparent piac-bubble text-[#6b5f52] hover:text-[#211d1a]'}`}>
                       <Icon className={`w-5 h-5 ${selected ? 'text-[#7a1f2b]' : 'text-[#6b5f52]'}`} />
                       <div>
                         <p className="text-xs font-semibold">{BUSINESS_TYPE_LABELS[t]}</p>
-                        <p className="text-[10px] text-[#5c5145] leading-snug mt-0.5">{TYPE_DESCRIPTIONS[t]}</p>
+                        <p className={`text-[10px] leading-snug mt-0.5 ${selected ? 'text-[#4a4239]' : 'text-[#5c5145]'}`}>{TYPE_DESCRIPTIONS[t]}</p>
                       </div>
                     </button>
                   );
@@ -552,6 +602,8 @@ export default function BusinessSetupPage() {
               <TagInput
                 tags={form.categories}
                 onChange={(cats) => setForm({ ...form, categories: cats })}
+                input={pendingCategory}
+                onInputChange={setPendingCategory}
                 placeholder="pl. Paradicsom, Ékszer, Webfejlesztés — Enter-rel add hozzá"
               />
             </div>
@@ -624,18 +676,18 @@ export default function BusinessSetupPage() {
           {/* Services with prices */}
           <div className="piac-card rounded-3xl p-5 space-y-4">
             <div className="flex items-center justify-between"><h2 className="font-semibold text-[#211d1a] text-sm">Szolgáltatások és árak</h2>
-            <button type="button" onClick={() => setForm({ ...form, services: [...form.services, { name:'', description:'', price:null, price_note:'' }] })} className="piac-pill px-3 py-1.5 rounded-xl text-xs text-[#211d1a]">+ Szolgáltatás</button></div>
+            <button type="button" onClick={() => setForm({ ...form, services: [...form.services, { name:'', description:'', price:null, price_note:'' }] })} className="piac-pill min-h-[44px] px-3 py-1.5 rounded-xl text-xs text-[#211d1a]">+ Szolgáltatás</button></div>
             {form.services.length === 0 && <p className="text-xs text-[#5c5145]">Add meg, mit vállalsz és mennyiért — ez fogja meg a vevőt.</p>}
             {form.services.map((s, i) => (
               <div key={i} className="space-y-2 rounded-2xl piac-bubble p-3">
                 <div className="flex gap-2">
-                  <input value={s.name} maxLength={80} placeholder="Szolgáltatás neve" aria-label="Szolgáltatás neve" onChange={(e)=>{const v=[...form.services];v[i]={...s,name:e.target.value};setForm({...form,services:v});}} className="flex-1 px-3 py-2.5 piac-input rounded-xl text-sm text-[#211d1a] placeholder-[#8a7a68] focus:outline-none" />
-                  <button type="button" aria-label="Szolgáltatás törlése" onClick={()=>setForm({...form,services:form.services.filter((_,j)=>j!==i)})} className="px-2 text-[#6b5f52] hover:text-red-400"><Trash2 className="w-4 h-4" /></button>
+                  <input value={s.name} maxLength={80} placeholder="Szolgáltatás neve" aria-label="Szolgáltatás neve" onChange={(e)=>{const v=[...form.services];v[i]={...s,name:e.target.value};setForm({...form,services:v});}} className="flex-1 min-h-[44px] px-3 py-2.5 piac-input rounded-xl text-sm text-[#211d1a] placeholder-[#8a7a68] focus:outline-none" />
+                  <button type="button" aria-label="Szolgáltatás törlése" onClick={()=>setForm({...form,services:form.services.filter((_,j)=>j!==i)})} className="flex h-11 w-11 flex-shrink-0 items-center justify-center text-[#6b5f52] hover:text-red-400"><Trash2 className="w-4 h-4" /></button>
                 </div>
-                <input value={s.description} maxLength={200} placeholder="Rövid leírás" aria-label="Szolgáltatás leírása" onChange={(e)=>{const v=[...form.services];v[i]={...s,description:e.target.value};setForm({...form,services:v});}} className="w-full px-3 py-2.5 piac-input rounded-xl text-sm text-[#211d1a] placeholder-[#8a7a68] focus:outline-none" />
+                <input value={s.description} maxLength={200} placeholder="Rövid leírás" aria-label="Szolgáltatás leírása" onChange={(e)=>{const v=[...form.services];v[i]={...s,description:e.target.value};setForm({...form,services:v});}} className="w-full min-h-[44px] px-3 py-2.5 piac-input rounded-xl text-sm text-[#211d1a] placeholder-[#8a7a68] focus:outline-none" />
                 <div className="grid grid-cols-2 gap-2">
-                  <input type="number" min="0" value={s.price ?? ''} placeholder="Ár (Ft)" aria-label="Ár forintban" onChange={(e)=>{const v=[...form.services];v[i]={...s,price:e.target.value?Number(e.target.value):null};setForm({...form,services:v});}} className="px-3 py-2.5 piac-input rounded-xl text-sm text-[#211d1a] placeholder-[#8a7a68] focus:outline-none" />
-                  <input value={s.price_note} maxLength={60} placeholder="pl. /alkalom, -tól" aria-label="Ár megjegyzés" onChange={(e)=>{const v=[...form.services];v[i]={...s,price_note:e.target.value};setForm({...form,services:v});}} className="px-3 py-2.5 piac-input rounded-xl text-sm text-[#211d1a] placeholder-[#8a7a68] focus:outline-none" />
+                  <input type="number" min="0" value={s.price ?? ''} placeholder="Ár (Ft)" aria-label="Ár forintban" onChange={(e)=>{const v=[...form.services];v[i]={...s,price:e.target.value?Number(e.target.value):null};setForm({...form,services:v});}} className="min-h-[44px] px-3 py-2.5 piac-input rounded-xl text-sm text-[#211d1a] placeholder-[#8a7a68] focus:outline-none" />
+                  <input value={s.price_note} maxLength={60} placeholder="pl. /alkalom, -tól" aria-label="Ár megjegyzés" onChange={(e)=>{const v=[...form.services];v[i]={...s,price_note:e.target.value};setForm({...form,services:v});}} className="min-h-[44px] px-3 py-2.5 piac-input rounded-xl text-sm text-[#211d1a] placeholder-[#8a7a68] focus:outline-none" />
                 </div>
               </div>
             ))}
@@ -644,18 +696,27 @@ export default function BusinessSetupPage() {
           {/* References */}
           <div className="piac-card rounded-3xl p-5 space-y-4">
             <div className="flex items-center justify-between"><h2 className="font-semibold text-[#211d1a] text-sm">Referenciák — korábbi munkáid</h2>
-            <button type="button" onClick={() => setForm({ ...form, references: [...form.references, { title:'', description:'', image_url:'', year:'' }] })} className="piac-pill px-3 py-1.5 rounded-xl text-xs text-[#211d1a]">+ Referencia</button></div>
+            <button type="button" onClick={() => setForm({ ...form, references: [...form.references, { _id: newReferenceId(), title:'', description:'', image_url:'', year:'' }] })} className="piac-pill min-h-[44px] px-3 py-1.5 rounded-xl text-xs text-[#211d1a]">+ Referencia</button></div>
             {form.references.length === 0 && <p className="text-xs text-[#5c5145]">Képpel és leírással mutasd meg, mit csináltál már — ez épít bizalmat.</p>}
             {form.references.map((r, i) => (
-              <div key={i} className="space-y-2 rounded-2xl piac-bubble p-3">
+              <div key={r._id} className="space-y-2 rounded-2xl piac-bubble p-3">
                 <div className="flex gap-2">
-                  <input value={r.title} maxLength={100} placeholder="Munka címe" aria-label="Referencia címe" onChange={(e)=>{const v=[...form.references];v[i]={...r,title:e.target.value};setForm({...form,references:v});}} className="flex-1 px-3 py-2.5 piac-input rounded-xl text-sm text-[#211d1a] placeholder-[#8a7a68] focus:outline-none" />
-                  <input value={r.year} maxLength={10} placeholder="Év" aria-label="Referencia éve" onChange={(e)=>{const v=[...form.references];v[i]={...r,year:e.target.value};setForm({...form,references:v});}} className="w-20 px-3 py-2.5 piac-input rounded-xl text-sm text-[#211d1a] placeholder-[#8a7a68] focus:outline-none" />
-                  <button type="button" aria-label="Referencia törlése" onClick={()=>setForm({...form,references:form.references.filter((_,j)=>j!==i)})} className="px-2 text-[#6b5f52] hover:text-red-400"><Trash2 className="w-4 h-4" /></button>
+                  <input value={r.title} maxLength={100} placeholder="Munka címe" aria-label="Referencia címe" onChange={(e)=>{const v=[...form.references];v[i]={...r,title:e.target.value};setForm({...form,references:v});}} className="flex-1 min-h-[44px] px-3 py-2.5 piac-input rounded-xl text-sm text-[#211d1a] placeholder-[#8a7a68] focus:outline-none" />
+                  <input value={r.year} maxLength={10} placeholder="Év" aria-label="Referencia éve" onChange={(e)=>{const v=[...form.references];v[i]={...r,year:e.target.value};setForm({...form,references:v});}} className="w-20 min-h-[44px] px-3 py-2.5 piac-input rounded-xl text-sm text-[#211d1a] placeholder-[#8a7a68] focus:outline-none" />
+                  <button type="button" aria-label="Referencia törlése" onClick={()=>{
+                    setForm({...form,references:form.references.filter((ref)=>ref._id!==r._id)});
+                    setRefFiles((prev)=>{ const next={...prev}; delete next[r._id]; return next; });
+                  }} className="flex h-11 w-11 flex-shrink-0 items-center justify-center text-[#6b5f52] hover:text-red-400"><Trash2 className="w-4 h-4" /></button>
                 </div>
-                <textarea value={r.description} rows={2} maxLength={400} placeholder="Mit csináltál, hol, kinek?" aria-label="Referencia leírása" onChange={(e)=>{const v=[...form.references];v[i]={...r,description:e.target.value};setForm({...form,references:v});}} className="w-full px-3 py-2.5 piac-input rounded-xl text-sm text-[#211d1a] placeholder-[#8a7a68] focus:outline-none resize-none" />
+                <textarea value={r.description} rows={2} maxLength={400} placeholder="Mit csináltál, hol, kinek?" aria-label="Referencia leírása" onChange={(e)=>{const v=[...form.references];v[i]={...r,description:e.target.value};setForm({...form,references:v});}} className="w-full min-h-[44px] px-3 py-2.5 piac-input rounded-xl text-sm text-[#211d1a] placeholder-[#8a7a68] focus:outline-none resize-none" />
                 {r.image_url && <img src={r.image_url} alt="" className="h-28 w-full rounded-xl object-cover" />}
-                <label className="flex items-center gap-2 text-xs text-[#6b5f52] cursor-pointer"><Camera className="w-4 h-4" />{refFiles[i] ? refFiles[i].name : 'Referencia kép feltöltése'}<input type="file" accept={IMAGE_ACCEPT} className="hidden" onChange={(e)=>{const f=e.target.files?.[0]; if(f) setRefFiles({...refFiles,[i]:f});}} /></label>
+                <label className="flex min-h-[44px] items-center gap-2 text-xs text-[#6b5f52] cursor-pointer"><Camera className="w-4 h-4 flex-shrink-0" /><span className="break-all">{refFiles[r._id] ? refFiles[r._id].name : 'Referencia kép feltöltése'}</span><input type="file" accept={IMAGE_ACCEPT} className="hidden" onChange={(e)=>{
+                  const f=e.target.files?.[0]; e.target.value='';
+                  if(!f) return;
+                  const fileError=validateImageFile(f);
+                  if(fileError){ showToast('error','A kép nem tölthető fel',fileError); return; }
+                  setRefFiles((prev)=>({...prev,[r._id]:f}));
+                }} /></label>
               </div>
             ))}
           </div>
@@ -666,7 +727,7 @@ export default function BusinessSetupPage() {
             {DAYS.map((day) => (
               <div key={day} className="flex items-center gap-3">
                 <span className="w-24 text-sm text-[#6b5f52]">{day}</span>
-                <input value={form.openingHours[day] || ''} maxLength={40} placeholder="pl. 8:00–17:00 vagy Zárva" aria-label={`${day} nyitvatartás`} onChange={(e)=>setForm({...form,openingHours:{...form.openingHours,[day]:e.target.value}})} className="flex-1 px-3 py-2.5 piac-input rounded-xl text-sm text-[#211d1a] placeholder-[#8a7a68] focus:outline-none" />
+                <input value={form.openingHours[day] || ''} maxLength={40} placeholder="pl. 8:00–17:00 vagy Zárva" aria-label={`${day} nyitvatartás`} onChange={(e)=>setForm({...form,openingHours:{...form.openingHours,[day]:e.target.value}})} className="flex-1 min-h-[44px] px-3 py-2.5 piac-input rounded-xl text-sm text-[#211d1a] placeholder-[#8a7a68] focus:outline-none" />
               </div>
             ))}
           </div>
@@ -705,7 +766,7 @@ export default function BusinessSetupPage() {
           </div>
           {myBusiness && (
             <button type="button" onClick={handleDeleteBusiness} disabled={saving}
-              className="w-full py-3 rounded-2xl font-medium text-sm text-[#b42318] bg-red-500/10 hover:bg-red-500/15 border border-red-500/20 disabled:opacity-50 flex items-center justify-center gap-2">
+              className="w-full min-h-[44px] py-3 rounded-2xl font-medium text-sm text-[#b42318] bg-red-500/10 hover:bg-red-500/15 border border-red-500/20 disabled:opacity-50 flex items-center justify-center gap-2">
               <Trash2 className="w-4 h-4" /> Vállalkozás profiljának törlése
             </button>
           )}
@@ -749,7 +810,7 @@ function VerificationRequest({ onSubmit, businessType }: { onSubmit: (msg: strin
             className="w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none text-sm resize-none" />
         </div>
         <button type="submit" disabled={message.trim().length < 10 || sending}
-          className="w-full py-3 piac-pill-active text-white rounded-xl font-medium text-sm disabled:opacity-40 disabled:cursor-not-allowed">
+          className="w-full min-h-[44px] py-3 piac-pill-active text-white rounded-xl font-medium text-sm disabled:opacity-40 disabled:cursor-not-allowed">
           {sending ? 'Küldés…' : 'Kérelem beküldése'}
         </button>
       </form>

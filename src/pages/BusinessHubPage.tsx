@@ -95,7 +95,7 @@ export default function BusinessHubPage() {
       <button
         type="button"
         onClick={() => navigate('/')}
-        className="flex items-center gap-2 text-sm text-[#6b5f52] hover:text-[#211d1a] transition-colors"
+        className="flex min-h-[44px] items-center gap-2 px-2 -ml-2 text-sm text-[#6b5f52] hover:text-[#211d1a] transition-colors"
       >
         <ArrowLeft className="w-4 h-4" /> Vissza a főoldalra
       </button>

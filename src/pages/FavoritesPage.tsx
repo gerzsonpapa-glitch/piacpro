@@ -40,6 +40,8 @@ export default function FavoritesPage() {
   const [newFolderName, setNewFolderName] = useState('');
   const [editingFolder, setEditingFolder] = useState<FavoriteFolder | null>(null);
   const [folderMessage, setFolderMessage] = useState('');
+  const [confirmDeleteFolder, setConfirmDeleteFolder] = useState<FavoriteFolder | null>(null);
+  const [folderBusy, setFolderBusy] = useState(false);
   const [similar, setSimilar] = useState<Listing[]>([]);
 
   useEffect(() => {
@@ -59,34 +61,57 @@ export default function FavoritesPage() {
   }
 
   async function createFolder() {
+    if (!user || folderBusy) return;
     const name = newFolderName.trim().slice(0, 60);
-    if (!name || !user) return;
-    const { data, error } = await supabase.from('favorite_folders')
-      .insert({ user_id: user.id, name }).select('id,name').single();
-    if (error) { setFolderMessage('A mappa létrehozása nem sikerült. Lehet, hogy ilyen nevű mappa már van, vagy az adatbázis-frissítés még nem futott le.'); return; }
-    setFolders((prev) => [...prev, data as FavoriteFolder]); setNewFolderName(''); setFolderMessage('');
+    if (!name) { setFolderMessage('Adj nevet a mappának — üres névvel nem hozható létre.'); return; }
+    setFolderBusy(true);
+    try {
+      const { data, error } = await supabase.from('favorite_folders')
+        .insert({ user_id: user.id, name }).select('id,name').single();
+      if (error) { setFolderMessage('A mappa létrehozása nem sikerült. Lehet, hogy ilyen nevű mappa már van, vagy az adatbázis-frissítés még nem futott le.'); return; }
+      setFolders((prev) => [...prev, data as FavoriteFolder]); setNewFolderName(''); setFolderMessage('');
+    } catch {
+      setFolderMessage('A mappa létrehozása nem sikerült. Ellenőrizd a kapcsolatot, és próbáld újra.');
+    } finally {
+      setFolderBusy(false);
+    }
   }
 
   async function renameFolder() {
-    if (!editingFolder || !user) return;
+    if (!editingFolder || !user || folderBusy) return;
     const name = editingFolder.name.trim().slice(0, 60);
-    if (!name) return;
-    const { error } = await supabase.from('favorite_folders').update({ name })
-      .eq('id', editingFolder.id).eq('user_id', user.id);
-    if (error) { setFolderMessage('A mappa átnevezése nem sikerült.'); return; }
-    setFolders((prev) => prev.map((f) => (f.id === editingFolder.id ? { ...f, name } : f)));
-    setEditingFolder(null); setFolderMessage('');
+    if (!name) { setFolderMessage('Adj nevet a mappának — üres névvel nem menthető.'); return; }
+    setFolderBusy(true);
+    try {
+      const { error } = await supabase.from('favorite_folders').update({ name })
+        .eq('id', editingFolder.id).eq('user_id', user.id);
+      if (error) { setFolderMessage('A mappa átnevezése nem sikerült.'); return; }
+      setFolders((prev) => prev.map((f) => (f.id === editingFolder.id ? { ...f, name } : f)));
+      setEditingFolder(null); setFolderMessage('');
+    } catch {
+      setFolderMessage('A mappa átnevezése nem sikerült. Ellenőrizd a kapcsolatot, és próbáld újra.');
+    } finally {
+      setFolderBusy(false);
+    }
   }
 
   async function deleteFolder(folder: FavoriteFolder) {
-    if (!user) return;
-    const { error } = await supabase.from('favorite_folders').delete()
-      .eq('id', folder.id).eq('user_id', user.id);
-    if (error) { setFolderMessage('A mappa törlése nem sikerült.'); return; }
-    setFolders((prev) => prev.filter((f) => f.id !== folder.id));
-    setFolderMap((prev) => Object.fromEntries(Object.entries(prev).map(([k, v]) => [k, v === folder.id ? null : v])));
-    if (folderFilter === folder.id) { setFolderFilter('all'); fetchFavorites(0, 'all'); }
-    setFolderMessage('Mappa törölve, a kedvencek az Általános mappába kerültek.');
+    if (!user || folderBusy) return;
+    setFolderBusy(true);
+    try {
+      const { error } = await supabase.from('favorite_folders').delete()
+        .eq('id', folder.id).eq('user_id', user.id);
+      if (error) { setFolderMessage('A mappa törlése nem sikerült.'); return; }
+      setFolders((prev) => prev.filter((f) => f.id !== folder.id));
+      setFolderMap((prev) => Object.fromEntries(Object.entries(prev).map(([k, v]) => [k, v === folder.id ? null : v])));
+      setConfirmDeleteFolder(null);
+      if (folderFilter === folder.id) { setFolderFilter('all'); fetchFavorites(0, 'all'); }
+      setFolderMessage('Mappa törölve, a kedvencek az Általános mappába kerültek.');
+    } catch {
+      setFolderMessage('A mappa törlése nem sikerült. Ellenőrizd a kapcsolatot, és próbáld újra.');
+    } finally {
+      setFolderBusy(false);
+    }
   }
 
   async function moveFavorite(listingId: string, folderId: string | null) {
@@ -124,7 +149,7 @@ export default function FavoritesPage() {
         ({ data: favs, error: favError, count } = await buildQuery(false));
       }
       if (requestId !== requestRef.current) return;
-      if (favError) { setFailedOffset(offset); setError('A kedvencek betöltése nem sikerült. Kérjük, próbáld újra.'); setLoading(false); setLoadingMore(false); return; }
+      if (favError) { setFailedOffset(offset); setError('A kedvencek betöltése nem sikerült. Kérjük, próbáld újra.'); if (!append) { setListings([]); setTotalCount(0); setFetchedCount(0); setSimilar([]); } setLoading(false); setLoadingMore(false); return; }
       const favRows = (favs || []) as unknown as Array<{ listing_id: string; folder_id?: string | null }>;
       setFolderMap((prev) => ({ ...(offset ? prev : {}), ...Object.fromEntries(favRows.map((f) => [f.listing_id, f.folder_id ?? null])) }));
       setTotalCount(count ?? offset + favRows.length);
@@ -142,7 +167,7 @@ export default function FavoritesPage() {
         MINIMAL_LISTING_COLUMNS,
       );
       if (requestId !== requestRef.current) return;
-      if (listingError) { setFailedOffset(offset); setError('A mentett hirdetések betöltése nem sikerült.'); setLoading(false); setLoadingMore(false); return; }
+      if (listingError) { setFailedOffset(offset); setError('A mentett hirdetések betöltése nem sikerült.'); if (!append) { setListings([]); setSimilar([]); } setLoading(false); setLoadingMore(false); return; }
       const byId = new Map(((rows || []) as unknown as Listing[]).map((l) => [l.id, l]));
       const page = ids.map((id) => byId.get(id)).filter((l): l is Listing => Boolean(l)).map((l) => ({ ...l, is_favorited: true }));
       setListings((prev) => {
@@ -156,6 +181,7 @@ export default function FavoritesPage() {
       // Hálózati hiba esetén se maradjon örökre a betöltő állapot.
       setFailedOffset(offset);
       setError('A kedvencek betöltése nem sikerült. Kérjük, próbáld újra.');
+      if (!append) { setListings([]); setTotalCount(0); setFetchedCount(0); setSimilar([]); }
       setLoading(false); setLoadingMore(false);
     }
   }
@@ -215,33 +241,48 @@ export default function FavoritesPage() {
               className={`min-h-[44px] rounded-full px-4 text-sm font-bold ${folderFilter === value ? 'bg-[#7a1f2b] text-white' : 'bg-[#f7f1e7] text-[#7a1f2b]'}`}>{label}</button>
           ))}
           {folders.map((folder) => (
-            <span key={folder.id} className="inline-flex items-center gap-1">
+            <span key={folder.id} className="flex max-w-full items-center gap-1">
               <button type="button" aria-pressed={folderFilter === folder.id} onClick={() => selectFolder(folder.id)}
-                className={`min-h-[44px] rounded-full px-4 text-sm font-bold ${folderFilter === folder.id ? 'bg-[#7a1f2b] text-white' : 'bg-[#f7f1e7] text-[#7a1f2b]'}`}>{folder.name}</button>
-              <button type="button" aria-label={`${folder.name} mappa átnevezése`} onClick={() => setEditingFolder(folder)} className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-[#7a1f2b]"><Pencil className="h-4 w-4" aria-hidden="true" /></button>
-              <button type="button" aria-label={`${folder.name} mappa törlése`} onClick={() => void deleteFolder(folder)} className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-[#7a1f2b]"><Trash2 className="h-4 w-4" aria-hidden="true" /></button>
+                className={`min-h-[44px] min-w-0 rounded-full px-4 text-left text-sm font-bold [overflow-wrap:anywhere] ${folderFilter === folder.id ? 'bg-[#7a1f2b] text-white' : 'bg-[#f7f1e7] text-[#7a1f2b]'}`}>{folder.name}</button>
+              <button type="button" aria-label={`${folder.name} mappa átnevezése`} onClick={() => { setEditingFolder(folder); setConfirmDeleteFolder(null); }} className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full text-[#7a1f2b]"><Pencil className="h-4 w-4" aria-hidden="true" /></button>
+              <button type="button" aria-label={`${folder.name} mappa törlése`} onClick={() => { setConfirmDeleteFolder(folder); setEditingFolder(null); }} className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full text-[#7a1f2b]"><Trash2 className="h-4 w-4" aria-hidden="true" /></button>
             </span>
           ))}
         </div>
+        {confirmDeleteFolder && (
+          <div role="alert" className="mt-3 flex flex-wrap items-center gap-2 rounded-2xl px-4 py-3 text-sm" style={{ background: '#fbeaea', border: '1px solid #e5b8be', color: '#7a1f2b' }}>
+            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+              Biztosan törlöd a(z) „{confirmDeleteFolder.name}” mappát? A benne lévő kedvencek nem törlődnek, az Általános mappába kerülnek.
+            </span>
+            <button type="button" disabled={folderBusy} onClick={() => void deleteFolder(confirmDeleteFolder)}
+              className="min-h-[44px] rounded-full bg-[#7a1f2b] px-4 font-bold text-white disabled:opacity-50">
+              {folderBusy ? 'Törlés…' : 'Igen, törlöm'}
+            </button>
+            <button type="button" disabled={folderBusy} onClick={() => setConfirmDeleteFolder(null)}
+              className="min-h-[44px] rounded-full px-4 font-bold text-[#7a1f2b] underline disabled:opacity-50">Mégsem</button>
+          </div>
+        )}
         {editingFolder ? (
           <div className="mt-3 flex flex-wrap gap-2">
-            <input aria-label="Mappa új neve" value={editingFolder.name} maxLength={60}
+            <input aria-label="Mappa új neve" value={editingFolder.name} maxLength={60} disabled={folderBusy}
+              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void renameFolder(); } }}
               onChange={(e) => setEditingFolder({ ...editingFolder, name: e.target.value })}
               className="min-h-[44px] flex-1 rounded-xl border border-[#e3d5bd] px-3" />
-            <button type="button" onClick={() => void renameFolder()} className="min-h-[44px] rounded-full bg-[#7a1f2b] px-4 font-bold text-white">Átnevezés</button>
-            <button type="button" onClick={() => setEditingFolder(null)} className="min-h-[44px] rounded-full px-4 font-bold text-[#7a1f2b] underline">Mégse</button>
+            <button type="button" disabled={folderBusy} onClick={() => void renameFolder()} className="min-h-[44px] rounded-full bg-[#7a1f2b] px-4 font-bold text-white disabled:opacity-50">{folderBusy ? 'Mentés…' : 'Átnevezés'}</button>
+            <button type="button" disabled={folderBusy} onClick={() => setEditingFolder(null)} className="min-h-[44px] rounded-full px-4 font-bold text-[#7a1f2b] underline disabled:opacity-50">Mégse</button>
           </div>
         ) : (
           <div className="mt-3 flex flex-wrap gap-2">
-            <input aria-label="Új mappa neve" placeholder="Például Otthon, Autó, Ajándék" value={newFolderName} maxLength={60}
+            <input aria-label="Új mappa neve" placeholder="Például Otthon, Autó, Ajándék" value={newFolderName} maxLength={60} disabled={folderBusy}
+              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void createFolder(); } }}
               onChange={(e) => setNewFolderName(e.target.value)}
               className="min-h-[44px] min-w-[220px] flex-1 rounded-xl border border-[#e3d5bd] px-3" />
-            <button type="button" onClick={() => void createFolder()} disabled={!newFolderName.trim()}
-              className="inline-flex min-h-[44px] items-center gap-1 rounded-full bg-[#7a1f2b] px-4 font-bold text-white disabled:opacity-50"><Plus className="h-4 w-4" aria-hidden="true" /> Új mappa</button>
+            <button type="button" onClick={() => void createFolder()} disabled={folderBusy}
+              className="inline-flex min-h-[44px] items-center gap-1 rounded-full bg-[#7a1f2b] px-4 font-bold text-white disabled:opacity-50"><Plus className="h-4 w-4" aria-hidden="true" /> {folderBusy ? 'Létrehozás…' : 'Új mappa'}</button>
           </div>
         )}
         {!foldersAvailable && <p className="mt-2 text-sm text-[#6b5f52]">A mappák az adatbázis-frissítés lefutása után aktiválódnak, a kedvenceid addig is elérhetők.</p>}
-        {folderMessage && <p role="status" className="mt-2 text-sm font-medium text-[#5f1620]">{folderMessage}</p>}
+        {folderMessage && <p role="alert" className="mt-2 text-sm font-medium text-[#5f1620] [overflow-wrap:anywhere]">{folderMessage}</p>}
       </section>
 
       {error && <div role="alert" className="rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-4 text-sm text-[#7a1f2b]">{error} <button type="button" onClick={() => fetchFavorites(failedOffset ?? 0)} className="inline-flex min-h-[44px] items-center px-2 font-bold underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">Újrapróbálás</button></div>}
@@ -300,8 +341,16 @@ export default function FavoritesPage() {
       ) : error ? null : (
         <div className="text-center py-16 sm:py-20 px-4 piac-card rounded-3xl">
           <div className="mx-auto mb-4 flex justify-center"><PiacLogo variant="icon" className="h-16 w-16 rounded-2xl object-cover" /></div>
-          <p className="font-serif text-2xl text-[#211d1a]">Még nincs kedvenc hirdetésed</p>
-          <p className="text-[#6b5f52] text-sm mt-1">Mentsd el azokat a hirdetéseket, amelyek tetszenek.</p>
+          <p className="font-serif text-2xl text-[#211d1a] [overflow-wrap:anywhere]">
+            {folderFilter === 'all'
+              ? 'Még nincs kedvenc hirdetésed'
+              : `Ez a mappa még üres${folderFilter === 'default' ? ' (Általános)' : folders.find((f) => f.id === folderFilter) ? `: „${folders.find((f) => f.id === folderFilter)!.name}”` : ''}`}
+          </p>
+          <p className="text-[#6b5f52] text-sm mt-1">
+            {folderFilter === 'all'
+              ? 'Mentsd el azokat a hirdetéseket, amelyek tetszenek.'
+              : 'Ebben a mappában még nincs mentett hirdetés. A kedvenceidnél a „Mappa” választóval mozgathatsz ide hirdetést, vagy nézd meg az Összes mappát.'}
+          </p>
           <button type="button" onClick={() => navigate('/search')} className="mt-5 inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#7a1f2b] px-6 py-3 font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2"><Search aria-hidden="true" className="h-4 w-4" />Hirdetések böngészése</button>
         </div>
       )}

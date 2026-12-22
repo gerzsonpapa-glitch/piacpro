@@ -130,7 +130,7 @@ export default function GlobalSearchBox({
           </div>
           {loading && <p className="px-3 py-2 text-sm" style={{ color: '#6b5f52' }}>Keresés mindenhol…</p>}
           {!loading && flat.length === 0 && (
-            <p className="px-3 py-2 text-sm" style={{ color: '#6b5f52' }}>
+            <p className="px-3 py-2 text-sm [overflow-wrap:anywhere]" style={{ color: '#6b5f52' }}>
               Nincs találat erre: „{value.trim()}”. Enterrel így is kereshetsz.
             </p>
           )}
@@ -147,12 +147,12 @@ export default function GlobalSearchBox({
                     key={item.id} type="button" role="option" aria-selected={idx === activeIndex}
                     onMouseEnter={() => setActiveIndex(idx)}
                     onClick={() => go(item)}
-                    className="flex min-h-[44px] w-full flex-col items-start justify-center rounded-xl px-3 py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]"
+                    className="flex min-h-[44px] w-full min-w-0 flex-col items-start justify-center rounded-xl px-3 py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]"
                     style={{ background: idx === activeIndex ? '#7a1f2b14' : 'transparent' }}
                   >
-                    <span className="text-[15px] font-semibold" style={{ color: '#211d1a' }}>{item.title}</span>
+                    <span className="block max-w-full truncate text-[15px] font-semibold" style={{ color: '#211d1a' }}>{item.title}</span>
                     {item.subtitle && (
-                      <span className="line-clamp-1 text-sm" style={{ color: '#6b5f52' }}>{item.subtitle}</span>
+                      <span className="line-clamp-1 max-w-full text-sm" style={{ color: '#6b5f52' }}>{item.subtitle}</span>
                     )}
                   </button>
                 );

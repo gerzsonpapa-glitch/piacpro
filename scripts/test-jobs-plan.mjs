@@ -8,7 +8,7 @@ c('váltó tervkép szerint kompakt',j.includes('aria-label="Állások nézet v�
 c('nagy kereső + népszerű',j.includes('Népszerű:')&&j.includes('ListSearchField')&&j.includes('variant="hero"'));
 c('bal kompakt szűrő',j.includes('lg:grid-cols-[300px_minmax(0,1fr)]')&&j.includes('aria-label="Állásszűrők"'));
 c('erős szűrők maradnak',j.includes('Minimum bér (Ft/hó)')&&j.includes('Távolság ettől a településtől')&&j.includes('Figyelem az ilyen álláskeresőket'));
-c('kártyán Jelentkezem + bér',j.includes('>Jelentkezem</button>')&&j.includes('Fizetés: megegyezés szerint'));
+c('kártyán Jelentkezem + bér',j.includes('Részletek és jelentkezés')&&j.includes('Fizetés: megegyezés szerint'));
 c('érzéssor mottó nélkül',j.includes('PIACPRO_FEELING_LINE')&&!j.includes('csak a tökéletes'));
 c('nincs tervdísz cég/bér',!/Fiktív|Terv Kft/.test(j));
 process.exit(f?1:0);

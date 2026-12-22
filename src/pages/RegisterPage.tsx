@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useRouter } from '../lib/router';
 import { Mail, Lock, User, Eye, EyeOff, CheckCircle } from 'lucide-react';
@@ -12,7 +12,9 @@ export default function RegisterPage() {
   const { signUp, user, loading: authLoading } = useAuth();
   const { navigate, search } = useRouter();
   const nextParam = new URLSearchParams(search).get('next');
-  const loginHref = nextParam ? `/login?next=${encodeURIComponent(nextParam)}` : '/login';
+  const safeNext = nextParam && nextParam.startsWith('/') && !nextParam.startsWith('//') && !nextParam.startsWith('/\\')
+    && !['/login', '/register', '/reset-password', '/onboarding'].includes(nextParam.split('?')[0]) ? nextParam : null;
+  const loginHref = safeNext ? `/login?next=${encodeURIComponent(safeNext)}` : '/login';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [username, setUsername] = useState('');
@@ -28,6 +30,11 @@ export default function RegisterPage() {
   const [usernameChecking, setUsernameChecking] = useState(false);
   const [resending, setResending] = useState(false);
   const [resent, setResent] = useState(false);
+  // Dupla submit zár + sorszám: a felhasználónév-ellenőrzés awaitje alatt
+  // a loading még false, ezért külön ref-zár kell; elavult kör nem oldhatja fel.
+  const submitLockRef = useRef(false);
+  const submitSeqRef = useRef(0);
+  const usernameCheckSeqRef = useRef(0);
   const suggestedEmail = emailSuggestion(email);
   const strength = passwordStrength(password);
   const usernameIssue = username ? usernameProblem(username) : null;
@@ -35,25 +42,40 @@ export default function RegisterPage() {
 
   async function checkUsernameTaken(value: string): Promise<boolean | null> {
     const candidate = value.trim();
+    const seq = ++usernameCheckSeqRef.current;
     if (usernameProblem(candidate)) { setUsernameTaken(null); return null; }
     setUsernameChecking(true);
     try {
       const { data, error } = await supabase.from('profiles').select('id').ilike('username', escapeLikePattern(candidate)).limit(1);
-      if (error) { setUsernameTaken(null); return null; }
+      if (error) { if (seq === usernameCheckSeqRef.current) setUsernameTaken(null); return null; }
       const taken = Boolean(data?.length);
-      setUsernameTaken(taken);
+      // Elavult ellenőrzés (közben új név/kör indult) nem írhatja felül az állapotot.
+      if (seq === usernameCheckSeqRef.current) setUsernameTaken(taken);
       return taken;
-    } catch { setUsernameTaken(null); return null; }
-    finally { setUsernameChecking(false); }
+    } catch { if (seq === usernameCheckSeqRef.current) setUsernameTaken(null); return null; }
+    finally { if (seq === usernameCheckSeqRef.current) setUsernameChecking(false); }
   }
   const cooldownActive = cooldown > 0;
   useEffect(() => { if (!cooldownActive) return; const t = setInterval(() => setCooldown((c) => Math.max(0, c - 1)), 1000); return () => clearInterval(t); }, [cooldownActive]);
-  useEffect(() => { if (!authLoading && user) navigate('/profile'); }, [authLoading, user]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!authLoading && user) navigate(safeNext ?? '/profile'); }, [authLoading, user, safeNext]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (submitLockRef.current || loading || cooldown > 0) return;
+    submitLockRef.current = true;
+    const seq = ++submitSeqRef.current;
+    try {
+      await submitRegistration();
+    } finally {
+      if (seq === submitSeqRef.current) {
+        submitLockRef.current = false;
+        setLoading(false);
+      }
+    }
+  }
+
+  async function submitRegistration() {
     setError('');
-    if (loading || cooldown > 0) return;
     const failValidation = (reason: AuthFailureReason, message: string) => {
       void logAuthFailure({ action: 'register', email, reason, username, fullName, detail: message });
       setError(message);
@@ -92,7 +114,7 @@ export default function RegisterPage() {
       setConfirming(true);
       setLoading(false);
     } else {
-      navigate('/onboarding');
+      navigate(safeNext ? `/onboarding?next=${encodeURIComponent(safeNext)}` : '/onboarding');
     }
   }
 
@@ -104,7 +126,7 @@ export default function RegisterPage() {
       const { error: resendError } = await supabase.auth.resend({
         type: 'signup',
         email: email.trim().toLowerCase(),
-        options: { emailRedirectTo: `${window.location.origin}/login` },
+        options: { emailRedirectTo: `${window.location.origin}${loginHref}` },
       });
       if (resendError) {
         setError('A megerősítő levél újraküldése most nem sikerült. Várj egy percet, és próbáld újra.');
@@ -164,7 +186,7 @@ export default function RegisterPage() {
             </button>
             <button type="button"
               onClick={() => navigate(loginHref)}
-              className="w-full py-2 text-sm font-medium text-[#6b5f52] hover:text-[#7a1f2b] hover:underline"
+              className="min-h-[44px] w-full py-2 text-sm font-medium text-[#6b5f52] hover:text-[#7a1f2b] hover:underline"
             >
               Már megerősítettem – bejelentkezés
             </button>
@@ -231,7 +253,7 @@ export default function RegisterPage() {
                 : username && usernameTaken === false ? `A @${username.trim()} szabadnak tűnik.`
                 : '3–30 karakter: ékezet nélküli betű, szám, pont, kötőjel vagy aláhúzás; szóköz nélkül.'}
               {usernameSuggestion && usernameSuggestion !== username.trim() && (
-                <> Javaslat: <button type="button" onClick={() => { setUsername(usernameSuggestion); setUsernameTaken(null); void checkUsernameTaken(usernameSuggestion); }} className="font-semibold text-[#7a1f2b] hover:underline">@{usernameSuggestion}</button></>
+                <> Javaslat: <button type="button" onClick={() => { setUsername(usernameSuggestion); setUsernameTaken(null); void checkUsernameTaken(usernameSuggestion); }} className="inline-flex min-h-[44px] items-center px-1 font-semibold text-[#7a1f2b] hover:underline">@{usernameSuggestion}</button></>
               )}
             </p>
           </div>
@@ -253,7 +275,7 @@ export default function RegisterPage() {
             {suggestedEmail && (
               <p className="mt-2 text-xs text-[#6b5f52]">
                 Nem erre gondoltál?{' '}
-                <button type="button" onClick={() => setEmail(suggestedEmail)} className="font-semibold text-[#7a1f2b] hover:underline">
+                <button type="button" onClick={() => setEmail(suggestedEmail)} className="inline-flex min-h-[44px] items-center px-1 font-semibold text-[#7a1f2b] hover:underline">
                   {suggestedEmail}
                 </button>
               </p>
@@ -300,26 +322,30 @@ export default function RegisterPage() {
             </p>
           </div>
 
-          <div className="flex items-start gap-2.5 text-sm text-[#6b5f52]">
-            <input id="register-accept-terms" type="checkbox" required checked={acceptedTerms}
-              onChange={(e) => setAcceptedTerms(e.target.checked)}
-              aria-label="Elfogadom a felhasználási szabályzatot és tudomásul veszem az adatvédelmi tájékoztatót"
-              className="mt-0.5 h-5 w-5 shrink-0 accent-[#7a1f2b]" />
+          <div className="flex min-h-[44px] items-start gap-1 text-sm text-[#6b5f52]">
+            <label htmlFor="register-accept-terms" className="flex h-11 w-11 shrink-0 cursor-pointer items-start justify-center pt-0.5" aria-label="Szabályzat elfogadása">
+              <input id="register-accept-terms" type="checkbox" required checked={acceptedTerms}
+                onChange={(e) => setAcceptedTerms(e.target.checked)}
+                aria-label="Elfogadom a felhasználási szabályzatot és tudomásul veszem az adatvédelmi tájékoztatót"
+                className="h-5 w-5 shrink-0 accent-[#7a1f2b]" />
+            </label>
             <span>
               Elfogadom a{' '}
-              <a href="/rules" target="_blank" rel="noopener noreferrer" className="text-[#7a1f2b] font-medium hover:underline">Felhasználási szabályzatot</a>
+              <a href="/rules" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] items-center px-1 text-[#7a1f2b] font-medium hover:underline">Felhasználási szabályzatot</a>
               {', és tudomásul veszem az '}
-              <a href="/adatvedelem" target="_blank" rel="noopener noreferrer" className="text-[#7a1f2b] font-medium hover:underline">Adatvédelmi tájékoztatót</a>
+              <a href="/adatvedelem" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] items-center px-1 text-[#7a1f2b] font-medium hover:underline">Adatvédelmi tájékoztatót</a>
               {'.'}
             </span>
           </div>
 
-          <div className="flex items-start gap-2.5 text-sm text-[#6b5f52]">
-            <input id="register-age-18" type="checkbox" required checked={ageConfirmed}
-              onChange={(e) => setAgeConfirmed(e.target.checked)}
-              aria-label="Kijelentem, hogy elmúltam 18 éves"
-              className="mt-0.5 h-5 w-5 shrink-0 accent-[#7a1f2b]" />
-            <label htmlFor="register-age-18">
+          <div className="flex min-h-[44px] items-start gap-1 text-sm text-[#6b5f52]">
+            <label htmlFor="register-age-18" className="flex h-11 w-11 shrink-0 cursor-pointer items-start justify-center pt-0.5" aria-label="18 éves kor kijelentése">
+              <input id="register-age-18" type="checkbox" required checked={ageConfirmed}
+                onChange={(e) => setAgeConfirmed(e.target.checked)}
+                aria-label="Kijelentem, hogy elmúltam 18 éves"
+                className="h-5 w-5 shrink-0 accent-[#7a1f2b]" />
+            </label>
+            <label htmlFor="register-age-18" className="min-h-[44px] cursor-pointer py-2">
               Kijelentem, hogy elmúltam 18 éves. Tudom, hogy 18 év alatt a PiacPro szülői hozzájárulással sem használható.
             </label>
           </div>
@@ -348,7 +374,7 @@ export default function RegisterPage() {
 
         <p className="text-center text-[#6b5f52] text-sm mt-6">
           Már van fiókod?{' '}
-          <button type="button" onClick={() => navigate(loginHref)} className="text-[#7a1f2b] font-medium hover:underline">
+          <button type="button" onClick={() => navigate(loginHref)} className="inline-flex min-h-[44px] items-center px-2 text-[#7a1f2b] font-medium hover:underline">
             Jelentkezz be
           </button>
         </p>

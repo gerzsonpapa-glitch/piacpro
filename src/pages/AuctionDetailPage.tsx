@@ -91,7 +91,7 @@ function UndoTimer({ seconds, onUndo }: { seconds: number; onUndo: () => void })
         <span>Visszavonható: <strong>{left}s</strong></span>
       </div>
       <button onClick={onUndo}
-        className="text-xs bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/30 text-[#8a5a00] px-3 py-1.5 rounded-xl font-medium transition-colors">
+        className="min-h-[44px] text-xs bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/30 text-[#8a5a00] px-3 py-1.5 rounded-xl font-medium transition-colors">
         Visszavon
       </button>
     </div>
@@ -152,6 +152,10 @@ export default function AuctionDetailPage() {
   const [reviewComment, setReviewComment] = useState('');
   const [reviewBusy, setReviewBusy] = useState(false);
   const [fulfillmentBusy, setFulfillmentBusy] = useState(false);
+  const [auctionStateError, setAuctionStateError] = useState(false);
+  const [reviewsError, setReviewsError] = useState(false);
+  // Szerkesztés alatt a 10 mp-es poll nem írhatja felül az értékelést.
+  const reviewDirtyRef = useRef(false);
   const [relistBusy, setRelistBusy] = useState(false);
 
   const prevLeadingRef = useRef<boolean | null>(null);
@@ -263,10 +267,11 @@ export default function AuctionDetailPage() {
         if (isMissingAuctionRpc(error)) {
           setAuctionStateMissing(true);
           setAuctionState(null);
-        }
+        } else setAuctionStateError(true);
         return;
       }
       setAuctionStateMissing(false);
+      setAuctionStateError(false);
       if (!data) { setAuctionState(null); return; }
       const state = data as AuctionState;
       setAuctionState({
@@ -274,12 +279,12 @@ export default function AuctionDetailPage() {
         my_max: state.my_max === null ? null : Number(state.my_max),
         reserve_price: state.reserve_price === null ? null : Number(state.reserve_price),
       });
-      if (state.my_review) {
+      if (state.my_review && !reviewDirtyRef.current) {
         setReviewScore(state.my_review.score);
         setReviewComment(state.my_review.comment || '');
       }
     } catch {
-      // Állapot nélkül a nyilvános aukcióoldal továbbra is használható.
+      setAuctionStateError(true);
     }
   }, []);
 
@@ -290,7 +295,9 @@ export default function AuctionDetailPage() {
         .select('id,reviewer_id,reviewed_id,score,comment,created_at')
         .eq('auction_id', auctionId)
         .order('created_at', { ascending: true });
-      if (error || !data?.length) { setReviews([]); return; }
+      if (error) { setReviewsError(true); return; }
+      setReviewsError(false);
+      if (!data?.length) { setReviews([]); return; }
       const reviewerIds = [...new Set(data.map((r) => r.reviewer_id as string))];
       const { data: profiles } = await supabase
         .from('profiles').select('id,username,full_name').in('id', reviewerIds);
@@ -306,7 +313,7 @@ export default function AuctionDetailPage() {
         reviewerName: names.get(review.reviewer_id as string) || 'Felhasználó',
       })));
     } catch {
-      setReviews([]);
+      setReviewsError(true);
     }
   }, []);
 
@@ -529,6 +536,7 @@ export default function AuctionDetailPage() {
         showToast('error', 'Az értékelés nem mentődött el', msg);
       } else {
         showToast('success', 'Értékelés elmentve');
+        reviewDirtyRef.current = false;
         await fetchAuctionState(listing.auction.id);
         await fetchReviews(listing.auction.id);
       }
@@ -591,9 +599,9 @@ export default function AuctionDetailPage() {
         <p role={loadError ? 'alert' : undefined} className="text-lg font-medium">{loadError ? 'Az aukció betöltése nem sikerült.' : 'Aukció nem található'}</p>
         <p className="mt-1 text-sm text-[#6b5f52]">{loadError ? 'Ez betöltési hiba is lehet — próbáld újra.' : 'Lehet, hogy törölték vagy lejárt.'}</p>
         {loadError ? (
-          <button type="button" onClick={fetchListing} className="mt-4 rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Újrapróbálom</button>
+          <button type="button" onClick={fetchListing} className="mt-4 min-h-[44px] rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Újrapróbálom</button>
         ) : (
-          <button type="button" onClick={() => navigate('/auctions')} className="mt-4 rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Vissza az aukciókhoz</button>
+          <button type="button" onClick={() => navigate('/auctions')} className="mt-4 min-h-[44px] rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Vissza az aukciókhoz</button>
         )}
       </div>
     );
@@ -614,6 +622,7 @@ export default function AuctionDetailPage() {
     : hasBids ? effectiveCurrentPrice + auction.min_bid_increment : auction.starting_price;
 
   const maxBid = Math.min(auction.starting_price * 100, 100_000_000);
+  const maxReached = minNextBid > maxBid;
   const quickBids = [
     { label: 'Minimum maximum', amount: minNextBid },
     { label: '+' + formatPrice(auction.min_bid_increment * 2), amount: minNextBid + auction.min_bid_increment * 2 },
@@ -658,10 +667,22 @@ export default function AuctionDetailPage() {
         </button>
         {!isOwner && (
         <button type="button" onClick={() => setShowReport(true)}
-          className="flex items-center gap-2 piac-pill px-3 py-2 rounded-xl text-[#6b5f52] hover:text-[#211d1a] text-sm transition-colors">
+          className="flex min-h-[44px] items-center gap-2 piac-pill px-3 py-2 rounded-xl text-[#6b5f52] hover:text-[#211d1a] text-sm transition-colors">
           <Flag className="w-3.5 h-3.5" />Jelentés
         </button>)}
       </div>
+
+      {bidError && !canBid && (
+        <div role="alert" className="flex items-start gap-2 rounded-2xl border border-red-500/25 bg-red-500/10 px-5 py-3 text-sm font-semibold text-[#b42318]">
+          <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0" />
+          <span className="min-w-0 break-words">{bidError}</span>
+        </div>
+      )}
+      {auctionStateError && !auctionStateMissing && (
+        <p role="alert" className="rounded-2xl border border-amber-500/30 bg-amber-500/10 px-5 py-3 text-sm text-[#8a5a00]">
+          Az aukció állapota (saját maximum, nyertes, átvétel) most nem frissült — a megjelenített adatok elavultak lehetnek. Újra próbáljuk.
+        </p>
+      )}
 
       {listing.moderation_status !== 'active' && (
         <div role="status" className="rounded-2xl px-5 py-3 border border-amber-500/30 bg-amber-500/10 text-[#8a5a00]">
@@ -692,17 +713,19 @@ export default function AuctionDetailPage() {
                 {images.length > 1 && (
                   <>
                     <button type="button" aria-label="Előző kép" onClick={() => setCurrentImage((currentImage - 1 + images.length) % images.length)}
-                      className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 piac-card rounded-full flex items-center justify-center hover:bg-white/20 transition-colors z-10">
+                      className="absolute left-2 top-1/2 -translate-y-1/2 h-11 w-11 piac-card rounded-full flex items-center justify-center hover:bg-white/20 transition-colors z-10">
                       <ChevronLeft className="w-5 h-5 text-white" />
                     </button>
                     <button type="button" aria-label="Következő kép" onClick={() => setCurrentImage((currentImage + 1) % images.length)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 piac-card rounded-full flex items-center justify-center hover:bg-white/20 transition-colors z-10">
+                      className="absolute right-2 top-1/2 -translate-y-1/2 h-11 w-11 piac-card rounded-full flex items-center justify-center hover:bg-white/20 transition-colors z-10">
                       <ChevronRight className="w-5 h-5 text-white" />
                     </button>
-                    <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5 z-10">
+                    <div className="absolute bottom-0 left-1/2 -translate-x-1/2 flex z-10">
                       {images.map((_, i) => (
                         <button key={i} type="button" aria-label={`${i + 1}. kép`} aria-current={i === currentImage} onClick={() => setCurrentImage(i)}
-                          className={`h-2 rounded-full transition-all ${i === currentImage ? 'bg-white w-4' : 'w-2 bg-white/40'}`} />
+                          className="flex h-11 min-w-[44px] items-center justify-center">
+                          <span aria-hidden="true" className={`h-2 rounded-full transition-all ${i === currentImage ? 'bg-white w-4' : 'w-2 bg-white/40'}`} />
+                        </button>
                       ))}
                     </div>
                   </>
@@ -728,7 +751,7 @@ export default function AuctionDetailPage() {
           {/* Description */}
           <div className="piac-card rounded-3xl p-5">
             <h3 className="font-semibold text-[#211d1a] mb-2 text-sm uppercase tracking-wide">Leírás</h3>
-            <p className="text-[#6b5f52] whitespace-pre-wrap leading-relaxed text-sm">
+            <p className="text-[#6b5f52] whitespace-pre-wrap break-words leading-relaxed text-sm">
               {listing.description || 'Nincs leírás megadva.'}
             </p>
           </div>
@@ -740,6 +763,16 @@ export default function AuctionDetailPage() {
               Licitek
               <span className="ml-auto text-[#5c5145] font-normal">{effectiveBidCount} ajánlat</span>
             </h3>
+            {bidsError && bids.length > 0 && (
+              <p role="alert" className="mb-3 rounded-xl bg-red-50 px-3 py-2 text-sm font-semibold text-red-800">
+                A licitek frissítése nem sikerült, a korábban betöltött lista látszik.
+              </p>
+            )}
+            {(bids.length >= 50 || effectiveBidCount > bids.length) && bids.length > 0 && (
+              <p className="mb-3 text-xs text-[#6b5f52]">
+                Csak a legmagasabb {bids.length} ajánlat látszik (összesen {effectiveBidCount}).
+              </p>
+            )}
             {bids.length > 0 ? (
               <div className="space-y-2">
                 {bids.map((bid, i) => (
@@ -772,7 +805,7 @@ export default function AuctionDetailPage() {
               <div role="alert" className="text-center py-8">
                 <div className="mx-auto mb-3 flex justify-center"><PiacLogo variant="icon" alt="" className="h-12 w-12 rounded-2xl object-cover" /></div>
                 <p className="text-sm font-medium">A licitek betöltése nem sikerült.</p>
-                <button type="button" onClick={() => fetchBids(auction.id)} className="mt-3 rounded-full bg-[#7a1f2b] px-4 py-2 text-sm font-bold text-white">Újrapróbálom</button>
+                <button type="button" onClick={() => fetchBids(auction.id)} className="mt-3 min-h-[44px] rounded-full bg-[#7a1f2b] px-4 py-2 text-sm font-bold text-white">Újrapróbálom</button>
               </div>
             ) : (
               <div className="text-center py-8">
@@ -871,16 +904,15 @@ export default function AuctionDetailPage() {
                     <div className="flex gap-1" role="radiogroup" aria-label="Értékelés csillaggal">
                       {[1, 2, 3, 4, 5].map((score) => (
                         <button key={score} type="button" role="radio" aria-checked={reviewScore === score}
-                          aria-label={`${score} csillag`} onClick={() => setReviewScore(score)}
+                          aria-label={`${score} csillag`} onClick={() => { reviewDirtyRef.current = true; setReviewScore(score); }}
                           className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-[#f7f1e7]">
                           <Star className={`h-6 w-6 ${score <= reviewScore ? 'fill-amber-400 text-amber-500' : 'text-[#6b5f52]'}`} />
                         </button>
                       ))}
                     </div>
-                    {bidError && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm font-semibold text-red-800">{bidError}</p>}
                     <label htmlFor="auction-review-comment" className="block text-xs text-[#6b5f52]">Szöveges értékelés (nem kötelező)</label>
                     <textarea id="auction-review-comment" value={reviewComment}
-                      onChange={(e) => setReviewComment(e.target.value)} rows={2} maxLength={1000}
+                      onChange={(e) => { reviewDirtyRef.current = true; setReviewComment(e.target.value); }} rows={2} maxLength={1000}
                       className="w-full rounded-xl border border-[#e3d5bd] bg-white px-3 py-2 text-sm text-[#211d1a]"
                       placeholder="Milyen volt az átadás?" />
                     <button type="button" disabled={reviewBusy || reviewScore < 1} onClick={submitReview}
@@ -888,6 +920,11 @@ export default function AuctionDetailPage() {
                       {auctionState.my_review ? 'Értékelés módosítása' : 'Értékelés elküldése'}
                     </button>
                   </div>
+                )}
+                {reviewsError && (
+                  <p role="alert" className="border-t border-[#e3d5bd] pt-3 text-sm font-semibold text-red-800">
+                    Az értékelések betöltése nem sikerült{reviews.length > 0 ? ', a korábban betöltöttek látszanak' : ''}.
+                  </p>
                 )}
                 {reviews.length > 0 && (
                   <div className="space-y-2 border-t border-[#e3d5bd] pt-3">
@@ -897,7 +934,7 @@ export default function AuctionDetailPage() {
                         <p className="font-semibold text-[#211d1a]">
                           {review.reviewerName} · {'★'.repeat(review.score)}{'☆'.repeat(5 - review.score)}
                         </p>
-                        {review.comment && <p className="mt-1 text-[#5c5145]">{review.comment}</p>}
+                        {review.comment && <p className="mt-1 break-words whitespace-pre-wrap text-[#5c5145]">{review.comment}</p>}
                       </div>
                     ))}
                   </div>
@@ -1004,6 +1041,13 @@ export default function AuctionDetailPage() {
                 </div>
               )}
 
+              {maxReached && (
+                <p role="status" className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-sm text-[#8a5a00]">
+                  Elérte a megadható maximumot: {formatPrice(maxBid)} (a kikiáltási ár 100-szorosa, legfeljebb 100 000 000 Ft).
+                  Ennél magasabb maximum nem adható meg, ezért további emelés nem lehetséges.
+                </p>
+              )}
+
               {/* Quick bid buttons */}
               <div>
                 <p className="text-xs text-[#5c5145] mb-2">Gyors maximum (csak kitölti a mezőt)</p>
@@ -1038,14 +1082,15 @@ export default function AuctionDetailPage() {
                         min={minNextBid}
                         max={maxBid}
                         step={1}
-                        className="w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none transition-all font-semibold pr-10"
+                        disabled={maxReached}
+                        className="w-full min-h-[44px] px-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none transition-all font-semibold pr-10 disabled:opacity-60"
                       />
                       <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[#6b5f52] text-sm pointer-events-none">Ft</span>
                     </div>
                     <button aria-label="Licitálok"
                       type="submit"
-                      disabled={bidLoading || !bidAmount}
-                      className="px-5 py-3 bg-[#7a1f2b] hover:bg-[#5f1620] disabled:bg-[#e3d5bd] disabled:text-[#6b5f52] text-white font-bold rounded-xl transition-all flex items-center gap-1.5 text-sm whitespace-nowrap">
+                      disabled={bidLoading || !bidAmount || maxReached}
+                      className="min-h-[44px] px-5 py-3 bg-[#7a1f2b] hover:bg-[#5f1620] disabled:bg-[#e3d5bd] disabled:text-[#6b5f52] text-white font-bold rounded-xl transition-all flex items-center gap-1.5 text-sm whitespace-nowrap">
                       {bidLoading
                         ? <RefreshCw className="w-4 h-4 animate-spin text-amber-800" />
                         : <><Zap className="w-4 h-4" />Licitálok</>}
@@ -1054,7 +1099,7 @@ export default function AuctionDetailPage() {
                 </div>
                 {bidError && (
                   <div role="alert" className="flex items-center gap-2 bg-red-500/10 border border-red-500/20 text-[#b42318] text-sm px-3 py-2.5 rounded-xl">
-                    <AlertCircle className="w-4 h-4 flex-shrink-0" />{bidError}
+                    <AlertCircle className="w-4 h-4 flex-shrink-0" /><span className="min-w-0 break-words">{bidError}</span>
                   </div>
                 )}
               </form>
@@ -1115,9 +1160,9 @@ export default function AuctionDetailPage() {
                     getOnlineStatus(listing.seller.last_seen) === 'recently' ? 'bg-amber-400' : 'bg-[#b7a582]'
                   }`} />
                 </div>
-                <div className="text-left">
+                <div className="min-w-0 text-left">
                   <div className="flex items-center gap-1.5">
-                    <p className="font-medium text-[#211d1a] text-sm">
+                    <p className="break-words font-medium text-[#211d1a] text-sm">
                       {listing.seller.full_name || listing.seller.username || 'Felhasználó'}
                     </p>
                     {listing.seller.verified && <ShieldCheck className="w-3.5 h-3.5 text-[#7a1f2b]" />}

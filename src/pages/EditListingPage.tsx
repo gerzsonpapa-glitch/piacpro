@@ -116,7 +116,7 @@ export default function EditListingPage() {
       setListing(listingData);
       setTitle(listingData.title);
       setDescription(listingData.description || '');
-      setPrice(String(listingData.price));
+      setPrice(listingData.price == null ? '' : String(listingData.price));
       setCategoryId(listingData.category_id || '');
       setCondition(listingData.condition || 'used');
       {
@@ -297,8 +297,34 @@ export default function EditListingPage() {
         <div className="mx-auto mb-4 flex justify-center"><PiacLogo variant="icon" alt="" className="h-16 w-16 rounded-2xl object-cover" /></div>
         <p role={loadError ? 'alert' : undefined} className="text-lg font-medium">{loadError ? 'A hirdetés betöltése nem sikerült.' : 'Ez a hirdetés nem található vagy nem a tiéd.'}</p>
         {loadError
-          ? <button type="button" onClick={() => window.location.reload()} className="mt-4 rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Újrapróbálom</button>
-          : <button type="button" onClick={() => navigate('/search')} className="mt-4 rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Hirdetések böngészése</button>}
+          ? <button type="button" onClick={() => window.location.reload()} className="mt-4 min-h-[44px] rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Újrapróbálom</button>
+          : <button type="button" onClick={() => navigate('/search')} className="mt-4 min-h-[44px] rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Hirdetések böngészése</button>}
+      </div>
+    );
+  }
+  if (listing && (listing.listing_type === 'auction' || listing.status === 'deleted')) {
+    const isAuction = listing.listing_type === 'auction';
+    return (
+      <div className="text-center py-20 px-4">
+        <div className="mx-auto mb-4 flex justify-center"><PiacLogo variant="icon" alt="" className="h-16 w-16 rounded-2xl object-cover" /></div>
+        <p role="alert" className="text-lg font-medium">
+          {isAuction ? 'Aukciós hirdetés itt nem szerkeszthető.' : 'Törölt hirdetés nem szerkeszthető.'}
+        </p>
+        <p className="mt-1 text-sm text-[#6b5f52]">
+          {isAuction
+            ? 'Az ár és a licitállapot az aukcióhoz tartozik, ezért ezt a hirdetést ezen az oldalon nem lehet módosítani.'
+            : 'Ez a hirdetés törölve lett, ezért már nem módosítható.'}
+        </p>
+        <div className="mt-5 flex flex-wrap justify-center gap-3">
+          <button type="button" onClick={() => navigate(isAuction ? `/auction/${id}` : '/search')}
+            className="min-h-[44px] rounded-full bg-[#7a1f2b] px-6 py-3 text-sm font-bold text-white">
+            {isAuction ? 'Aukció megnyitása' : 'Hirdetések böngészése'}
+          </button>
+          <button type="button" onClick={() => navigate('/profile')}
+            className="min-h-[44px] rounded-full px-6 py-3 text-sm font-bold text-[#7a1f2b]" style={{ border: '1px solid #e3d5bd', background: '#fffdf8' }}>
+            Profilom
+          </button>
+        </div>
       </div>
     );
   }
@@ -326,7 +352,7 @@ export default function EditListingPage() {
               <div key={i} className="relative aspect-square rounded-2xl overflow-hidden piac-bubble">
                 <img src={url} alt={`Feltöltött kép ${i + 1}`} className="w-full h-full object-cover" />
                 <button type="button" aria-label={`${i + 1}. kép törlése`} onClick={() => setImageUrls((p) => p.filter((_, j) => j !== i))}
-                  className="absolute top-1 right-1 w-8 h-8 bg-red-500/80 rounded-full flex items-center justify-center hover:bg-red-500 transition-colors">
+                  className="absolute top-1 right-1 w-11 h-11 bg-red-500/80 rounded-full flex items-center justify-center hover:bg-red-500 transition-colors">
                   <X className="w-3 h-3 text-white" />
                 </button>
                 {i === 0 && <span className="absolute bottom-1 left-1 text-[10px] piac-pill-active text-[#7a1f2b] px-1.5 py-0.5 rounded-lg font-medium">Borító</span>}
@@ -358,7 +384,7 @@ export default function EditListingPage() {
               <button
                 type="button" aria-label="Videó törlése"
                 onClick={() => setVideoUrl('')}
-                className="absolute top-2 right-2 w-8 h-8 bg-red-500/80 rounded-full flex items-center justify-center hover:bg-red-500 transition-colors"
+                className="absolute top-2 right-2 w-11 h-11 bg-red-500/80 rounded-full flex items-center justify-center hover:bg-red-500 transition-colors"
               >
                 <X className="w-3.5 h-3.5 text-white" />
               </button>
@@ -394,7 +420,7 @@ export default function EditListingPage() {
             <Tag className="w-4 h-4 inline mr-1" />{listing?.listing_type === 'regular' || !listing?.listing_type ? 'Termék neve' : 'Cím'}
           </label>
           <input id="edit-title" type="text" value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={100}
-            className="w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none transition-all" />
+            className="min-h-[44px] w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none transition-all" />
         </div>
 
         {/* Description */}
@@ -403,7 +429,7 @@ export default function EditListingPage() {
             <FileText className="w-4 h-4 inline mr-1" />Leírás
           </label>
           <textarea id="edit-desc" value={description} onChange={(e) => setDescription(e.target.value)} rows={4}
-            className="w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none resize-none transition-all" />
+            className="min-h-[44px] w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none resize-none transition-all" />
         </div>
 
         {/* Price */}
@@ -411,8 +437,8 @@ export default function EditListingPage() {
           <label htmlFor="edit-price" className="block text-sm font-medium text-[#211d1a] mb-1.5">
             <span className="mr-1 font-bold text-[#7a1f2b]">Ft</span>{fields.priceLabel}{fields.price === 'positive' ? ' (kötelező)' : ' (opcionális)'}
           </label>
-          <input id="edit-price" type="number" inputMode="numeric" step="1" value={listing?.listing_type === 'free' ? '0' : price} onChange={(e) => setPrice(e.target.value)} required min="0" disabled={listing?.listing_type === 'free'}
-            className="w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none transition-all" />
+          <input id="edit-price" type="number" inputMode="numeric" step="1" value={listing?.listing_type === 'free' ? '0' : price} onChange={(e) => setPrice(e.target.value)} required={fields.price === 'positive'} min="0" disabled={listing?.listing_type === 'free'}
+            className="min-h-[44px] w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none transition-all" />
         </div>)}
 
         {/* Negotiable toggle */}
@@ -445,7 +471,7 @@ export default function EditListingPage() {
         {fields.showCategory && (<div>
           <label htmlFor="edit-category" className="block text-sm font-medium text-[#211d1a] mb-1.5">Kategória{listingRequirements(listing?.listing_type).categoryRequired ? ' (kötelező)' : ' (opcionális)'}</label>
           <select id="edit-category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}
-            className="w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] focus:outline-none transition-all">
+            className="min-h-[44px] w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] focus:outline-none transition-all">
             <option value="">Válassz kategóriát</option>
             {categories.filter((c) => !c.parent_id).map((parent) => {
               const children = categories.filter((c) => c.parent_id === parent.id);
@@ -470,7 +496,7 @@ export default function EditListingPage() {
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
             {conditions.map((c) => (
               <button key={c.value} type="button" aria-pressed={condition === c.value} onClick={() => setCondition(c.value)}
-                className={`flex flex-col items-center gap-1.5 py-3 rounded-2xl text-center transition-all ${condition === c.value ? 'piac-pill-active text-[#7a1f2b] scale-[1.02]' : 'piac-pill text-[#6b5f52] hover:text-[#211d1a]'}`}>
+                className={`flex min-h-[44px] flex-col items-center justify-center gap-1.5 py-3 rounded-2xl text-center transition-all ${condition === c.value ? 'piac-pill-active text-[#7a1f2b] scale-[1.02]' : 'piac-pill text-[#6b5f52] hover:text-[#211d1a]'}`}>
                 <span className="text-xs font-medium">{c.label}</span>
               </button>
             ))}
@@ -483,7 +509,7 @@ export default function EditListingPage() {
             <MapPin className="w-4 h-4 inline mr-1" />Helyszín
           </label>
           <select id="edit-county" aria-label="Megye" value={locationCounty} onChange={(e) => setLocationCounty(e.target.value)}
-            className="w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] focus:outline-none transition-all">
+            className="min-h-[44px] w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] focus:outline-none transition-all">
             <option value="">Válassz megyét</option>
             {HUNGARIAN_COUNTIES.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
@@ -494,7 +520,7 @@ export default function EditListingPage() {
               value={locationCity}
               onChange={(e) => setLocationCity(e.target.value)}
               placeholder="Város / falu / kerület (opcionális)" aria-label="Település"
-              className="w-full pl-10 pr-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none transition-all text-sm"
+              className="min-h-[44px] w-full pl-10 pr-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none transition-all text-sm"
               maxLength={80}
             />
           </div>
@@ -557,12 +583,12 @@ export default function EditListingPage() {
             <div className="relative">
               <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6b5f52]" />
               <input id="edit-phone" type="tel" autoComplete="tel" aria-label="Telefonszám" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Telefonszám"
-                className="w-full pl-9 pr-3 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none text-sm transition-all" />
+                className="min-h-[44px] w-full pl-9 pr-3 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none text-sm transition-all" />
             </div>
             <div className="relative">
               <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6b5f52]" />
               <input id="edit-email" type="email" autoComplete="email" aria-label="E-mail-cím" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} placeholder="E-mail cím"
-                className="w-full pl-9 pr-3 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none text-sm transition-all" />
+                className="min-h-[44px] w-full pl-9 pr-3 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none text-sm transition-all" />
             </div>
           </div>
         </div>
@@ -575,11 +601,11 @@ export default function EditListingPage() {
 
         <div className="flex gap-3">
           <button type="button" onClick={() => navigate(`/listing/${id}`)}
-            className="flex-1 py-3 piac-pill text-[#6b5f52] font-semibold rounded-xl transition-all hover:text-[#211d1a]">
+            className="min-h-[44px] flex-1 py-3 piac-pill text-[#6b5f52] font-semibold rounded-xl transition-all hover:text-[#211d1a]">
             Mégse
           </button>
-          <button type="submit" disabled={loading || uploading || uploadingVideo || !title.trim() || !price}
-            className="flex-1 py-3 piac-pill-active text-[#7a1f2b] font-semibold rounded-xl transition-all hover:scale-[1.01] disabled:opacity-50 flex items-center justify-center gap-2">
+          <button type="submit" disabled={loading || uploading || uploadingVideo || !title.trim() || (fields.price === 'positive' && !price.trim())}
+            className="min-h-[44px] flex-1 py-3 piac-pill-active text-[#7a1f2b] font-semibold rounded-xl transition-all hover:scale-[1.01] disabled:opacity-50 flex items-center justify-center gap-2">
             <Save className="w-4 h-4" />
             {loading ? 'Mentés…' : 'Változások mentése'}
           </button>

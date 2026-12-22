@@ -15,7 +15,11 @@ export default function LoginPage() {
   const { signIn, user, loading: authLoading } = useAuth();
   const { navigate, search } = useRouter();
   const nextParam = new URLSearchParams(search).get('next');
-  const registerHref = nextParam ? `/register?next=${encodeURIComponent(nextParam)}` : '/register';
+  // Csak belső cél őrizhető meg (open-redirect ellen); bejelentkezett
+  // állapotban is oda megyünk vissza, nem a profilra dobjuk el a célt.
+  const safeNext = nextParam && nextParam.startsWith('/') && !nextParam.startsWith('//') && !nextParam.startsWith('/\\')
+    && !['/login', '/register', '/reset-password', '/onboarding'].includes(nextParam.split('?')[0]) ? nextParam : null;
+  const registerHref = safeNext ? `/register?next=${encodeURIComponent(safeNext)}` : '/register';
   const [view, setView] = useState<View>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -49,8 +53,7 @@ export default function LoginPage() {
       setError(error);
       setLoading(false);
     } else {
-      const next = new URLSearchParams(search).get('next');
-      navigate(next && next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/\\') ? next : '/');
+      navigate(safeNext ?? '/');
     }
   }
 
@@ -86,7 +89,7 @@ export default function LoginPage() {
     setView('forgot-sent');
   }
 
-  useEffect(() => { if (!authLoading && user) navigate('/profile'); }, [authLoading, user]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!authLoading && user) navigate(safeNext ?? '/profile'); }, [authLoading, user, safeNext]); // eslint-disable-line react-hooks/exhaustive-deps
   if (authLoading || user) {
     return <div className="min-h-[80vh] flex items-center justify-center px-4" role="status"><p className="text-[#6b5f52]">Fiók ellenőrzése…</p></div>;
   }
@@ -158,7 +161,7 @@ export default function LoginPage() {
               {suggestedResetEmail && (
                 <p className="mt-2 text-xs text-[#6b5f52]">
                   Nem erre gondoltál?{' '}
-                  <button type="button" onClick={() => setResetEmail(suggestedResetEmail)} className="font-semibold text-[#7a1f2b] hover:underline">
+                  <button type="button" onClick={() => setResetEmail(suggestedResetEmail)} className="inline-flex min-h-[44px] items-center px-1 font-semibold text-[#7a1f2b] hover:underline">
                     {suggestedResetEmail}
                   </button>
                 </p>
@@ -183,7 +186,7 @@ export default function LoginPage() {
           <p className="text-center text-[#6b5f52] text-sm mt-6">
             <button
               onClick={() => { setView('login'); setError(''); }}
-              className="flex items-center gap-1.5 text-[#6b5f52] hover:text-[#211d1a] transition-colors mx-auto"
+              className="flex min-h-[44px] items-center gap-1.5 px-3 text-[#6b5f52] hover:text-[#211d1a] transition-colors mx-auto"
             >
               <ArrowLeft className="w-4 h-4" />Vissza a bejelentkezéshez
             </button>
@@ -229,7 +232,7 @@ export default function LoginPage() {
             {suggestedEmail && (
               <p className="mt-2 text-xs text-[#6b5f52]">
                 Nem erre gondoltál?{' '}
-                <button type="button" onClick={() => setEmail(suggestedEmail)} className="font-semibold text-[#7a1f2b] hover:underline">
+                <button type="button" onClick={() => setEmail(suggestedEmail)} className="inline-flex min-h-[44px] items-center px-1 font-semibold text-[#7a1f2b] hover:underline">
                   {suggestedEmail}
                 </button>
               </p>
@@ -242,7 +245,7 @@ export default function LoginPage() {
               <button
                 type="button"
                 onClick={() => { setView('forgot'); setError(''); setResetEmail(email); }}
-                className="text-xs text-[#6b5f52] hover:text-[#7a1f2b] transition-colors"
+                className="inline-flex min-h-[44px] items-center px-2 text-xs text-[#6b5f52] hover:text-[#7a1f2b] transition-colors"
               >
                 Elfelejtett jelszó?
               </button>
@@ -288,13 +291,13 @@ export default function LoginPage() {
         </form>
 
         <p className="text-center text-[#6b5f52] text-xs mt-4">
-          <a href="/rules" target="_blank" rel="noopener noreferrer" className="hover:text-[#7a1f2b] hover:underline">Szabályzat</a>
+          <a href="/rules" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] items-center px-2 hover:text-[#7a1f2b] hover:underline">Szabályzat</a>
           {' · '}
-          <a href="/adatvedelem" target="_blank" rel="noopener noreferrer" className="hover:text-[#7a1f2b] hover:underline">Adatvédelem</a>
+          <a href="/adatvedelem" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] items-center px-2 hover:text-[#7a1f2b] hover:underline">Adatvédelem</a>
         </p>
         <p className="text-center text-[#6b5f52] text-sm mt-4">
           Nincs fiókod?{' '}
-          <button type="button" onClick={() => navigate(registerHref)} className="text-[#7a1f2b] font-medium hover:underline">
+          <button type="button" onClick={() => navigate(registerHref)} className="inline-flex min-h-[44px] items-center px-2 text-[#7a1f2b] font-medium hover:underline">
             Regisztrálj itt
           </button>
         </p>

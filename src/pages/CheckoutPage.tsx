@@ -94,16 +94,30 @@ export default function CheckoutPage() {
       const { contact } = await fetchListingContact(supabase, row.id);
       if (cancelled) return;
       setListing(mergeListingContact(row, contact) as unknown as Listing);
-      setMessage(`Szia! Érdeklődöm a(z) "${row.title}" hirdetésed iránt. Megvan még?`);
+      setMessage(`Szia! Érdeklődöm a(z) "${row.title}" hirdetésed iránt. Megvan még?`.slice(0, 2000));
     }, () => { if (!cancelled) setLoadError(true); });
     return () => { cancelled = true; };
   }, [user, authLoading, id, reloadKey, navigate]);
 
-  const availableDelivery = listing?.delivery_options?.length
+  const knownDelivery = listing?.delivery_options?.length
     ? DELIVERY_OPTIONS.filter((d) => listing.delivery_options.includes(d.id))
-    : DELIVERY_OPTIONS;
+    : null;
+  // Ismeretlen átadási mód(ok) esetén személyes átvétel a fallback,
+  // különben üres választóval zsákutcába kerülne a vevő.
+  const unknownDeliveryOnly = knownDelivery !== null && knownDelivery.length === 0;
+  const availableDelivery = knownDelivery === null
+    ? DELIVERY_OPTIONS
+    : unknownDeliveryOnly
+      ? DELIVERY_OPTIONS.filter((d) => d.id === 'personal')
+      : knownDelivery;
   const deliveryOption = DELIVERY_OPTIONS.find((d) => d.id === selectedDelivery);
-  const canProceed = !!selectedDelivery && (selectedDelivery === 'personal' || deliveryAddress.trim().length > 5) && message.trim();
+  const missing: string[] = [];
+  if (!selectedDelivery) missing.push('válaszd ki, hogyan jut el hozzád');
+  else if (selectedDelivery !== 'personal' && deliveryAddress.trim().length <= 5) {
+    missing.push('add meg a szállítási címet (irányítószám, város, utca, házszám)');
+  }
+  if (!message.trim()) missing.push('írj üzenetet az eladónak');
+  const canProceed = missing.length === 0;
 
   async function confirmAndContact() {
     if (!listing || !user || !canProceed || loading) return;
@@ -163,11 +177,11 @@ export default function CheckoutPage() {
         </div>
         <div className="flex gap-3 justify-center">
           <button onClick={() => navigate(`/chat/${convId}`)}
-            className="flex items-center gap-2 piac-pill-active text-[#ffffff] px-5 py-3 rounded-xl font-medium text-sm">
+            className="flex min-h-[44px] items-center gap-2 piac-pill-active text-[#ffffff] px-5 py-3 rounded-xl font-medium text-sm">
             <MessageCircle className="w-4 h-4" />Üzenetek megnyitása
           </button>
           <button onClick={() => navigate('/')}
-            className="piac-pill text-[#6b5f52] px-5 py-3 rounded-xl font-medium text-sm hover:text-[#211d1a] transition-colors">
+            className="min-h-[44px] piac-pill text-[#6b5f52] px-5 py-3 rounded-xl font-medium text-sm hover:text-[#211d1a] transition-colors">
             Főoldal
           </button>
         </div>
@@ -175,8 +189,8 @@ export default function CheckoutPage() {
     );
   }
 
-  if (loadError) return <div className="text-center py-20"><p className="text-lg font-bold text-[#211d1a]">A hirdetést most nem sikerült betölteni.</p><p className="mt-2 text-sm text-[#6b5f52]">Ez betöltési hiba, nem azt jelenti, hogy a hirdetés megszűnt.</p><div className="mt-5 flex flex-wrap justify-center gap-3"><button type="button" onClick={() => setReloadKey((k) => k + 1)} className="rounded-full bg-[#7a1f2b] px-6 py-3 font-bold text-white">Újrapróbálom</button><button type="button" onClick={() => navigate(`/listing/${id}`)} className="rounded-full px-6 py-3 font-bold text-[#7a1f2b]" style={{ border: '1px solid #e3d5bd', background: '#fffdf8' }}>Vissza a hirdetéshez</button></div></div>;
-  if (unavailable) return <div className="text-center py-20"><p className="text-lg font-bold text-[#211d1a]">Ez a hirdetés már nem elérhető.</p><button type="button" onClick={() => navigate('/search')} className="mt-5 rounded-full bg-[#7a1f2b] px-6 py-3 font-bold text-white">Hirdetések böngészése</button></div>;
+  if (loadError) return <div className="text-center py-20"><p className="text-lg font-bold text-[#211d1a]">A hirdetést most nem sikerült betölteni.</p><p className="mt-2 text-sm text-[#6b5f52]">Ez betöltési hiba, nem azt jelenti, hogy a hirdetés megszűnt.</p><div className="mt-5 flex flex-wrap justify-center gap-3"><button type="button" onClick={() => setReloadKey((k) => k + 1)} className="min-h-[44px] rounded-full bg-[#7a1f2b] px-6 py-3 font-bold text-white">Újrapróbálom</button><button type="button" onClick={() => navigate(`/listing/${id}`)} className="min-h-[44px] rounded-full px-6 py-3 font-bold text-[#7a1f2b]" style={{ border: '1px solid #e3d5bd', background: '#fffdf8' }}>Vissza a hirdetéshez</button></div></div>;
+  if (unavailable) return <div className="text-center py-20"><p className="text-lg font-bold text-[#211d1a]">Ez a hirdetés már nem elérhető.</p><button type="button" onClick={() => navigate('/search')} className="mt-5 min-h-[44px] rounded-full bg-[#7a1f2b] px-6 py-3 font-bold text-white">Hirdetések böngészése</button></div>;
   if (!listing) {
     return <div className="text-center py-20 text-[#6b5f52]">Betöltés…</div>;
   }
@@ -203,6 +217,11 @@ export default function CheckoutPage() {
               <Truck className="w-5 h-5 text-[#7a1f2b]" />Hogyan jut el hozzád?
             </h2>
             <p className="rounded-xl px-3.5 py-2.5 text-xs leading-relaxed text-[#5c554d]" style={{ background: '#fffaf0', border: '1px solid #e3d5bd' }}>{DELIVERY_CLARIFICATION}</p>
+            {unknownDeliveryOnly && (
+              <p role="status" className="rounded-xl px-3.5 py-2.5 text-xs leading-relaxed text-[#5f1620]" style={{ background: '#f7f1e7', border: '1px solid #e3d5bd' }}>
+                Az eladó által megadott átadási mód nem ismerhető fel, ezért személyes átvételt ajánlunk — a részleteket egyeztesd az eladóval az üzenetben.
+              </p>
+            )}
             <div className="space-y-2">
               {availableDelivery.map((opt) => {
                 const Icon = opt.Icon;
@@ -210,7 +229,7 @@ export default function CheckoutPage() {
                 return (
                   <div key={opt.id}>
                     <button type="button" aria-pressed={active} onClick={() => setSelectedDelivery(opt.id)}
-                      className={`w-full flex items-center gap-4 p-4 rounded-2xl transition-all border ${
+                      className={`w-full flex min-h-[44px] flex-wrap items-center gap-x-4 gap-y-1 p-4 rounded-2xl transition-all border ${
                         active
                           ? 'bg-[#7a1f2b]/10 border-[#7a1f2b]/30 text-[#5f1620]'
                           : 'piac-pill border-transparent hover:border-white/10'
@@ -218,11 +237,11 @@ export default function CheckoutPage() {
                       <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${active ? 'bg-[#7a1f2b]/20' : 'piac-bubble'}`}>
                         <Icon className={`w-5 h-5 ${active ? 'text-[#7a1f2b]' : 'text-[#6b5f52]'}`} />
                       </div>
-                      <div className="flex-1 text-left">
-                        <p className={`font-medium text-sm ${active ? 'text-[#5f1620]' : 'text-[#211d1a]'}`}>{opt.name}</p>
-                        <p className="text-xs text-[#6b5f52] mt-0.5">{opt.desc}</p>
+                      <div className="min-w-0 flex-1 basis-40 text-left">
+                        <p className={`font-medium text-sm [overflow-wrap:anywhere] ${active ? 'text-[#5f1620]' : 'text-[#211d1a]'}`}>{opt.name}</p>
+                        <p className="text-xs text-[#6b5f52] mt-0.5 [overflow-wrap:anywhere]">{opt.desc}</p>
                       </div>
-                      <span className={`font-semibold text-sm flex-shrink-0 ${active ? 'text-[#7a1f2b]' : 'text-[#6b5f52]'}`}>
+                      <span className={`w-full pl-14 text-left font-semibold text-sm [overflow-wrap:anywhere] sm:w-auto sm:pl-0 sm:text-right ${active ? 'text-[#7a1f2b]' : 'text-[#6b5f52]'}`}>
                         {opt.feeLabel}
                       </span>
                     </button>
@@ -243,8 +262,10 @@ export default function CheckoutPage() {
                   <MapPin className="w-3.5 h-3.5 text-[#6b5f52]" />Szállítási cím
                 </label>
                 <textarea id="checkout-address" value={deliveryAddress} onChange={(e) => setDeliveryAddress(e.target.value)}
-                  rows={2} placeholder="Irányítószám, város, utca, házszám"
-                  className="w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none resize-none text-sm" />
+                  rows={2} maxLength={2000} placeholder="Irányítószám, város, utca, házszám"
+                  aria-describedby="checkout-address-count"
+                  className="min-h-[44px] w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none resize-none text-sm" />
+                <p id="checkout-address-count" className="mt-1 text-right text-xs text-[#6b5f52]">{deliveryAddress.length} / 2000</p>
               </div>
             )}
           </div>
@@ -255,14 +276,24 @@ export default function CheckoutPage() {
               <MessageCircle className="w-5 h-5 text-[#7a1f2b]" />Üzenet az eladónak
             </h2>
             <textarea id="checkout-message" aria-label="Üzenet az eladónak" value={message} onChange={(e) => setMessage(e.target.value)}
-              rows={4} placeholder="Írj üzenetet az eladónak…"
-              className="w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none resize-none text-sm leading-relaxed" />
+              rows={4} maxLength={2000} placeholder="Írj üzenetet az eladónak…"
+              aria-describedby="checkout-message-count"
+              className="min-h-[44px] w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none resize-none text-sm leading-relaxed" />
+            <p id="checkout-message-count" className="text-right text-xs text-[#6b5f52]">{message.length} / 2000</p>
             <p className="text-xs text-[#5c5145]">Az átvételi mód és a megadott cím csak az eladónak szóló üzenetbe kerül be — futárnak a PiacPro nem továbbítja, a feladást az eladó intézi maga.</p>
           </div>
 
           {/* Submit */}
+          {missing.length > 0 && (
+            <div role="status" className="rounded-2xl px-4 py-3 text-sm" style={{ background: '#f7f1e7', border: '1px solid #e3d5bd', color: '#5f1620' }}>
+              <p className="font-bold">Még hiányzik:</p>
+              <ul className="mt-1 list-disc pl-5">
+                {missing.map((item) => <li key={item}>{item}</li>)}
+              </ul>
+            </div>
+          )}
           <button onClick={confirmAndContact} disabled={!canProceed || loading}
-            className="w-full py-4 piac-pill-active text-[#ffffff] font-semibold rounded-2xl transition-all hover:scale-[1.01] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2">
+            className="min-h-[44px] w-full py-4 piac-pill-active text-[#ffffff] font-semibold rounded-2xl transition-all hover:scale-[1.01] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2">
             <MessageCircle className="w-5 h-5" />
             {loading ? 'Küldés…' : 'Üzenet elküldése'}
           </button>
@@ -284,7 +315,7 @@ export default function CheckoutPage() {
                   </div>
                 )}
                 <div className="flex-1 min-w-0">
-                  <p className="font-medium text-sm truncate text-[#211d1a]">{listing.title}</p>
+                  <p className="font-medium text-sm text-[#211d1a] [overflow-wrap:anywhere]">{listing.title}</p>
                   <p className="text-[#7a1f2b] font-bold text-sm mt-0.5">{formatPrice(listing.price)}</p>
                 </div>
               </div>
@@ -297,7 +328,7 @@ export default function CheckoutPage() {
                 <div className="flex items-center gap-2">
                   <Avatar src={listing.seller.avatar_url} name={listing.seller.full_name || listing.seller.username} size="sm" rounded="xl" />
                   <div className="min-w-0">
-                    <p className="text-sm font-medium text-[#211d1a] truncate">
+                    <p className="text-sm font-medium text-[#211d1a] [overflow-wrap:anywhere]">
                       {listing.seller.full_name || listing.seller.username || 'Névtelen'}
                     </p>
                     {listing.seller.location && (
@@ -311,13 +342,13 @@ export default function CheckoutPage() {
                   <div className="mt-2 space-y-1">
                     {listing.phone && (
                       <a href={`tel:${listing.phone}`}
-                        className="flex items-center gap-2 text-xs text-[#6b5f52] hover:text-[#ffffff] transition-colors">
+                        className="flex min-h-[44px] min-w-0 items-center gap-2 text-xs text-[#6b5f52] hover:text-[#ffffff] transition-colors [overflow-wrap:anywhere]">
                         <Phone className="w-3.5 h-3.5 text-[#7a1f2b]" />{listing.phone}
                       </a>
                     )}
                     {listing.contact_email && (
                       <a href={`mailto:${listing.contact_email}`}
-                        className="flex items-center gap-2 text-xs text-[#6b5f52] hover:text-[#ffffff] transition-colors">
+                        className="flex min-h-[44px] min-w-0 items-center gap-2 text-xs text-[#6b5f52] hover:text-[#ffffff] transition-colors [overflow-wrap:anywhere]">
                         <Mail className="w-3.5 h-3.5 text-[#7a1f2b]" />{listing.contact_email}
                       </a>
                     )}

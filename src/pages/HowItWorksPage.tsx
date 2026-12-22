@@ -23,7 +23,7 @@ const TOPIC_SHORT: Record<GuideTopic, string> = {
   allas: 'Állás',
   termelo: 'Termelő',
   vallalkozas: 'Vállalkozás',
-  kozosseg: 'Segítség és csere',
+  kozosseg: 'Közösség',
 };
 
 interface StepScene { icon: LucideIcon; chip: string; tone: string; ring: string }
@@ -155,8 +155,9 @@ export default function HowItWorksPage() {
         </div>
       </section>
 
-      {/* Témafülek: mobilon két sor, soronként három egyenlő gomb */}
-      <div className="grid w-full grid-cols-3 gap-2" role="tablist" aria-label="Útmutató témák">
+      {/* Témafülek: mobilon 2 oszlop (a hosszú címkék nem vágnak le),
+          sm-től 3 oszlop; a felirat törhet, nem nowrap túlcsordulással. */}
+      <div className="grid w-full grid-cols-2 gap-2 sm:grid-cols-3" role="tablist" aria-label="Útmutató témák">
         {GUIDE_TOPICS.map((t) => {
           const Icon = TOPIC_ICONS[t.id];
           const selected = t.id === topic;
@@ -167,13 +168,13 @@ export default function HowItWorksPage() {
               role="tab"
               aria-selected={selected}
               onClick={() => setTopic(t.id)}
-              className="flex min-h-[52px] min-w-0 items-center justify-center gap-2 rounded-2xl px-2 py-2 text-sm font-bold shadow-sm transition-colors"
+              className="flex min-h-[52px] min-w-0 items-center justify-center gap-2 rounded-2xl px-2 py-2 text-center text-[13px] font-bold leading-tight shadow-sm transition-colors sm:text-sm"
               style={selected
                 ? { background: '#7a1f2b', color: '#ffffff', border: '2px solid #7a1f2b' }
                 : { background: '#fffdf8', color: '#211d1a', border: '2px solid #e3d5bd' }}
             >
               <Icon className="hidden h-5 w-5 shrink-0 min-[390px]:block" aria-hidden="true" style={{ color: selected ? '#ffffff' : '#7a1f2b' }} />
-              <span className="whitespace-nowrap">{TOPIC_SHORT[t.id]}</span>
+              <span className="min-w-0 [overflow-wrap:anywhere]">{TOPIC_SHORT[t.id]}</span>
             </button>
           );
         })}

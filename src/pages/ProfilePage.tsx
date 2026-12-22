@@ -105,24 +105,32 @@ export default function ProfilePage() {
     if (!user) { navigate('/login'); return; }
     if (!profileId || isOwnProfile || reviewScore < 1 || reviewBusy) return;
     setReviewBusy(true);
-    const { data: tx, error: txError } = await supabase.from('transactions').select('id,listing_id')
-      .eq('buyer_id', user.id).eq('seller_id', profileId).eq('status', 'completed')
-      .order('created_at', { ascending: false }).limit(10);
-    if (txError) { setReviewBusy(false); showToast('error', 'Az értékelhetőség ellenőrzése sikertelen', 'Próbáld újra később.'); return; }
-    let target: { id: string; listing_id: string } | null = null;
-    for (const row of tx ?? []) {
-      const { data: existing } = await supabase.from('listing_reviews').select('id')
-        .eq('transaction_id', row.id).eq('reviewer_id', user.id).maybeSingle();
-      if (!existing) { target = row; break; }
+    try {
+      const { data: tx, error: txError } = await supabase.from('transactions').select('id,listing_id')
+        .eq('buyer_id', user.id).eq('seller_id', profileId).eq('status', 'completed')
+        .order('created_at', { ascending: false }).limit(10);
+      if (txError) { showToast('error', 'Az értékelhetőség ellenőrzése sikertelen', 'Próbáld újra később.'); return; }
+      let target: { id: string; listing_id: string } | null = null;
+      for (const row of tx ?? []) {
+        const { data: existing, error: existingError } = await supabase.from('listing_reviews').select('id')
+          .eq('transaction_id', row.id).eq('reviewer_id', user.id).maybeSingle();
+        // Hiba esetén nem feltételezzük, hogy nincs még értékelés:
+        // különben duplikált értékelés próbálkozna félrevezető hibával.
+        if (existingError) { showToast('error', 'A meglévő értékelés ellenőrzése sikertelen', 'Próbáld újra később, az értékelés nem mentődött el.'); return; }
+        if (!existing) { target = row; break; }
+      }
+      if (!target) { showToast('error', 'Értékelés még nem elérhető', 'Értékelni lezárt vásárlás után lehet, tranzakciónként egyszer.'); return; }
+      const { error } = await supabase.from('listing_reviews').insert({
+        transaction_id: target.id, listing_id: target.listing_id, reviewer_id: user.id,
+        reviewed_id: profileId, score: reviewScore, comment: reviewComment.trim(), recommended: reviewScore >= 4,
+      });
+      if (error) { showToast('error', 'Az értékelés nem mentődött el', /[áéíóöőüű]/i.test(error.message) ? error.message : 'Próbáld újra.'); return; }
+      showToast('success', 'Köszönjük az értékelést!'); setReviewScore(0); setReviewComment('');
+    } catch {
+      showToast('error', 'Az értékelés nem mentődött el', 'Ellenőrizd a kapcsolatot, és próbáld újra.');
+    } finally {
+      setReviewBusy(false);
     }
-    if (!target) { setReviewBusy(false); showToast('error', 'Értékelés még nem elérhető', 'Értékelni lezárt vásárlás után lehet, tranzakciónként egyszer.'); return; }
-    const { error } = await supabase.from('listing_reviews').insert({
-      transaction_id: target.id, listing_id: target.listing_id, reviewer_id: user.id,
-      reviewed_id: profileId, score: reviewScore, comment: reviewComment.trim(), recommended: reviewScore >= 4,
-    });
-    setReviewBusy(false);
-    if (error) { showToast('error', 'Az értékelés nem mentődött el', /[áéíóöőüű]/i.test(error.message) ? error.message : 'Próbáld újra.'); return; }
-    showToast('success', 'Köszönjük az értékelést!'); setReviewScore(0); setReviewComment('');
   }
 
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -130,6 +138,11 @@ export default function ProfilePage() {
   const [badge, setBadge] = useState<SellerBadge | null>(null);
   const [ratings, setRatings] = useState<ListingRating[]>([]);
   const [soldCount, setSoldCount] = useState<number | null>(null);
+  // Pontos számlálók: a listák limitáltak (200 hirdetés/kedvenc,
+  // 20+30 értékelés), ezért a darabszám nem a betöltött sorok hossza.
+  const [exactCounts, setExactCounts] = useState<{ active: number | null; auctions: number | null; favorites: number | null; ratings: number | null }>(
+    { active: null, auctions: null, favorites: null, ratings: null },
+  );
   const [reviewScore, setReviewScore] = useState(0);
   const [reviewComment, setReviewComment] = useState('');
   const [reviewBusy, setReviewBusy] = useState(false);
@@ -162,6 +175,35 @@ export default function ProfilePage() {
     });
     return () => { cancelled = true; };
   }, [profileId]);
+
+  useEffect(() => {
+    if (!profileId) return;
+    let cancelled = false;
+    const head = (table: string) => supabase.from(table).select('id', { count: 'exact', head: true });
+    const countOf = async (query: PromiseLike<{ count: number | null; error: unknown }>) => {
+      try {
+        const { count, error } = await query;
+        return error ? null : count ?? 0;
+      } catch { return null; }
+    };
+    void (async () => {
+      const [active, auctions, favorites, reviewCount, ratingCount] = await Promise.all([
+        countOf(head('listings').eq('seller_id', profileId).eq('status', 'active').neq('listing_type', 'auction')),
+        countOf(head('listings').eq('seller_id', profileId).eq('status', 'active').eq('listing_type', 'auction')),
+        user && user.id === profileId
+          ? countOf(head('favorites').eq('user_id', profileId))
+          : Promise.resolve(null),
+        countOf(head('listing_reviews').eq('reviewed_id', profileId)),
+        countOf(head('listing_ratings').eq('rated_id', profileId)),
+      ]);
+      if (cancelled) return;
+      setExactCounts({
+        active, auctions, favorites,
+        ratings: reviewCount === null && ratingCount === null ? null : (reviewCount ?? 0) + (ratingCount ?? 0),
+      });
+    })();
+    return () => { cancelled = true; };
+  }, [profileId, user]);
 
 
   // edit state
@@ -916,12 +958,17 @@ export default function ProfilePage() {
   async function openProfileChat() {
     if (!user || !profileId || isOwnProfile || openingChat) return;
     setOpeningChat(true);
-    const { url, error } = await resolveConversationOpenUrl({
-      buyerId: user.id, sellerId: profileId, context: { kind: 'general', tag: 'profile' },
-    });
-    setOpeningChat(false);
-    if (url) navigate(url);
-    else showToast('error', 'A beszélgetés megnyitása nem sikerült', error ?? 'Próbáld újra.');
+    try {
+      const { url, error } = await resolveConversationOpenUrl({
+        buyerId: user.id, sellerId: profileId, context: { kind: 'general', tag: 'profile' },
+      });
+      if (url) navigate(url);
+      else showToast('error', 'A beszélgetés megnyitása nem sikerült', error ?? 'Próbáld újra.');
+    } catch {
+      showToast('error', 'A beszélgetés megnyitása nem sikerült', 'Ellenőrizd a kapcsolatot, és próbáld újra.');
+    } finally {
+      setOpeningChat(false);
+    }
   }
 
   const soldListings     = listings.filter((l) => l.status === 'sold' && (isOwnProfile || isPubliclyVisibleListing(l)));
@@ -938,9 +985,13 @@ export default function ProfilePage() {
     listingTab === 'favorites' ? favorites :
     allListings;
 
+  const activeCount = exactCounts.active ?? activeListings.length;
+  const auctionCount = exactCounts.auctions ?? auctionListings.length;
+  const favoriteCount = exactCounts.favorites ?? favorites.length;
+  const ratingCount = exactCounts.ratings ?? ratings.length;
   const effectiveTotalSales = Math.max(profile.total_sales ?? 0, soldListings.length);
   const rank = resolveRank({ ...profile, total_sales: effectiveTotalSales });
-  const rankHint = nextRankHint({ ...profile, total_sales: effectiveTotalSales, total_reviews: Math.max(profile.total_reviews ?? 0, ratings.length) });
+  const rankHint = nextRankHint({ ...profile, total_sales: effectiveTotalSales, total_reviews: Math.max(profile.total_reviews ?? 0, ratingCount) });
   const onlineStatus = getOnlineStatus(profile.last_seen);
   const displayName = formatPersonName(profile.full_name) || profile.username || 'Névtelen felhasználó';
   // Nyilvános helyszín: település csak látható beállításnál (az RPC is így adja).
@@ -1372,7 +1423,7 @@ export default function ProfilePage() {
                       <Package className="w-3 h-3" />{`${effectiveTotalSales} sikeres eladás`}
                     </span>
                     <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#e3d5bd] bg-[#f7f1e7] text-xs text-[#4a4239]">
-                      <Star className="w-3 h-3" />{Math.max(profile.total_reviews ?? 0, ratings.length)} értékelés
+                      <Star className="w-3 h-3" />{Math.max(profile.total_reviews ?? 0, ratingCount)} értékelés
                     </span>
                     {(profile.positive_ratio ?? 0) > 0 && (
                       <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#e3d5bd] bg-[#f7f1e7] text-xs text-[#4a4239]">
@@ -1414,16 +1465,16 @@ export default function ProfilePage() {
         }}
         onSelectListingTab={setListingTab}
         counts={{
-          active: activeListings.length,
-          auctions: auctionListings.length,
+          active: activeCount,
+          auctions: auctionCount,
           sold: soldCount ?? soldListings.length,
-          favorites: favorites.length,
-          ratings: ratings.length,
+          favorites: favoriteCount,
+          ratings: ratingCount,
         }}
         rank={rank}
         rankHint={rankHint}
         totalSales={effectiveTotalSales}
-        totalReviews={Math.max(profile.total_reviews ?? 0, ratings.length)}
+        totalReviews={Math.max(profile.total_reviews ?? 0, ratingCount)}
         positiveRatio={profile.positive_ratio ?? 0}
         avgRating={Number(profile.avg_rating) > 0 ? Number(profile.avg_rating) : Number(badge?.avg_score) > 0 ? Number(badge?.avg_score) : ratings.length ? ratings.reduce((a,r)=>a+Number(r.score||0),0)/ratings.length : 0}
         locationLabel={locationLabel}
@@ -1461,18 +1512,18 @@ export default function ProfilePage() {
               {isOwnProfile ? 'Hirdetéseim és kedvenceim' : 'Hirdetések'}
             </h2>
             <p className="mt-0.5 text-sm text-[#6b5f52]">
-              {activeListings.length} aktív · {auctionListings.length} aukció · {soldCount ?? soldListings.length} eladott/teljesített
-              {isOwnProfile ? ` · ${draftListings.length} piszkozat · ${favorites.length} kedvenc` : ''}
+              {activeCount} aktív · {auctionCount} aukció · {soldCount ?? soldListings.length} eladott/teljesített
+              {isOwnProfile ? ` · ${draftListings.length} piszkozat · ${favoriteCount} kedvenc` : ''}
             </p>
           </div>
           <div className="flex max-w-full gap-1.5 overflow-x-auto pb-1 [-webkit-overflow-scrolling:touch]">
             {([
-              { key: 'active',   label: 'Aktív',      count: activeListings.length },
-              { key: 'auctions', label: 'Aukciók',    count: auctionListings.length },
+              { key: 'active',   label: 'Aktív',      count: activeCount },
+              { key: 'auctions', label: 'Aukciók',    count: auctionCount },
               { key: 'sold',     label: 'Eladott',    count: soldCount ?? soldListings.length },
               ...(isOwnProfile ? [{ key: 'drafts' as const, label: 'Piszkozatok', count: draftListings.length }] : []),
               { key: 'all',      label: 'Mind',       count: allListings.length },
-              ...(isOwnProfile ? [{ key: 'favorites', label: 'Kedvencek', count: favorites.length }] : []),
+              ...(isOwnProfile ? [{ key: 'favorites', label: 'Kedvencek', count: favoriteCount }] : []),
             ] as { key: ListingTab; label: string; count: number }[]).map(({ key, label, count }) => (
               <button key={key} type="button" aria-pressed={listingTab === key} onClick={() => setListingTab(key)}
                 className={`flex min-h-[44px] shrink-0 items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2 ${
@@ -1587,7 +1638,7 @@ export default function ProfilePage() {
       <section id="profile-ratings" aria-labelledby="profile-ratings-title" className="scroll-mt-24">
           <h2 id="profile-ratings-title" className="mb-4 flex flex-wrap items-center gap-2 text-xl font-bold text-[#211d1a]" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>
             Értékelések
-            <span className="text-sm font-normal text-[#6b5f52]">({ratings.length})</span>
+            <span className="text-sm font-normal text-[#6b5f52]">({ratingCount})</span>
             {(profile?.avg_rating ?? 0) > 0 && (
               <div className="ml-auto flex items-center gap-1.5">
                 <StarRating score={profile?.avg_rating ?? 0} />

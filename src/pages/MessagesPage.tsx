@@ -292,7 +292,7 @@ function RankBadge({ rankLevel, size = 'sm' }: { rankLevel: number; rankTitle?: 
 function StarPicker({ value, onChange }: { value: number; onChange: (v: number) => void }) {
   const [hover, setHover] = useState(0);
   return (
-    <div className="flex gap-1">
+    <div className="flex flex-wrap gap-1">
       {[1, 2, 3, 4, 5].map((i) => (
         <button
           key={i}
@@ -604,14 +604,23 @@ export default function MessagesPage() {
 
   const fetchMyReview = useCallback(async (conv: Conversation) => {
     if (!user || !conv.transaction_id) { setMyReview(null); return; }
-    const { data } = await supabase
-      .from('listing_reviews')
-      .select('*')
-      .eq('transaction_id', conv.transaction_id)
-      .eq('reviewer_id', user.id)
-      .maybeSingle();
-    setMyReview(data);
-  }, [user]);
+    try {
+      const { data, error } = await supabase
+        .from('listing_reviews')
+        .select('*')
+        .eq('transaction_id', conv.transaction_id)
+        .eq('reviewer_id', user.id)
+        .maybeSingle();
+      if (error) throw error;
+      if (activeConvRef.current?.id === conv.id) setMyReview(data);
+    } catch {
+      // Nem állítjuk, hogy nincs értékelés: a meglévő állapot marad,
+      // csak jelezzük, hogy az ellenőrzés nem sikerült.
+      if (activeConvRef.current?.id === conv.id) {
+        showToast('error', 'Az értékelés állapotának ellenőrzése nem sikerült', 'Frissítsd a beszélgetést, mielőtt újra értékelsz.');
+      }
+    }
+  }, [user, showToast]);
 
   // Initial load + load my producer profile if any
   useEffect(() => {
@@ -662,19 +671,33 @@ export default function MessagesPage() {
       message_count: 0,
     };
     void (async () => {
-      const [enriched] = await enrichConversations([synthetic]);
-      if (draftOpenedRef.current !== key) return;
-      const conv = enriched as unknown as Conversation;
-      setActiveConversation(conv);
-      setMessages([]);
-      setMessagesError(false);
-      const otherId = conv.buyer_id === user.id ? conv.seller_id : conv.buyer_id;
-      setBlockStateConvId(null);
-      void fetchBlockState(user.id, otherId).then((state) => {
-        if (activeConvRef.current?.id !== conv.id) return;
-        setBlockState(state);
-        setBlockStateConvId(conv.id);
-      });
+      try {
+        const [enriched] = await enrichConversations([synthetic]);
+        if (draftOpenedRef.current !== key) return;
+        if (!enriched) throw new Error('draft-enrich-empty');
+        const conv = enriched as unknown as Conversation;
+        setActiveConversation(conv);
+        setMessages([]);
+        setMessagesError(false);
+        const otherId = conv.buyer_id === user.id ? conv.seller_id : conv.buyer_id;
+        setBlockStateConvId(null);
+        void fetchBlockState(user.id, otherId).then((state) => {
+          if (activeConvRef.current?.id !== conv.id) return;
+          setBlockState(state);
+          setBlockStateConvId(conv.id);
+        }).catch(() => {
+          if (activeConvRef.current?.id !== conv.id) return;
+          setBlockState({ blockedByMe: false, blockedMe: false, available: false });
+          setBlockStateConvId(conv.id);
+        });
+      } catch {
+        if (draftOpenedRef.current !== key) return;
+        // A zár feloldása nélkül újrapróbálás sem indulna ugyanarra a célra.
+        draftOpenedRef.current = null;
+        draftTargetRef.current = null;
+        showToast('error', 'A beszélgetés megnyitása nem sikerült', 'Ellenőrizd a kapcsolatot, és próbáld újra.');
+        navigate('/messages', { replace: true });
+      }
     })();
   }, [chatId, search, user]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -718,7 +741,18 @@ export default function MessagesPage() {
         const updated = payload.new as Message;
         if (activeConvRef.current && updated.conversation_id === activeConvRef.current.id) {
           setMessages((prev) => prev.map((m) => m.id === updated.id
-            ? { ...m, is_read: updated.is_read, seen_at: updated.seen_at }
+            ? {
+                ...m,
+                content: updated.content,
+                image_url: updated.deleted_at ? null : updated.image_url,
+                attachment_path: updated.deleted_at ? null : updated.attachment_path,
+                attachment_name: updated.deleted_at ? null : updated.attachment_name,
+                attachment_size: updated.deleted_at ? null : updated.attachment_size,
+                edited_at: updated.edited_at,
+                deleted_at: updated.deleted_at,
+                is_read: updated.is_read,
+                seen_at: updated.seen_at,
+              }
             : m));
         }
         await refreshUnread();
@@ -1107,7 +1141,7 @@ export default function MessagesPage() {
           )}
         </div>
         <div className="flex-1 overflow-y-auto">
-          {!loading && !loadError && chatId && chatId !== 'new' && conversations.length > 0 && !conversations.some((c) => c.id === chatId) && (
+          {!loading && !loadError && chatId && chatId !== 'new' && !conversations.some((c) => c.id === chatId) && (
             <div role="alert" className="m-4 rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-4 text-sm text-[#7a1f2b]">
               Ez a beszélgetés nem található, vagy nem vagy a résztvevője.
             </div>
@@ -1182,10 +1216,10 @@ export default function MessagesPage() {
             {/* Chat header */}
             <div className="flex items-center gap-1.5 sm:gap-3 px-2 py-1.5 sm:p-4 border-b border-[#e3d5bd] bg-[#f7f1e7] flex-shrink-0">
               <button type="button" aria-label="Vissza a beszélgetésekhez" onClick={() => { setActiveConversation(null); goBack('/messages'); }}
-                className="md:hidden flex min-h-[40px] min-w-[40px] items-center justify-center piac-pill rounded-lg text-[#4a4239] hover:text-[#7a1f2b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
+                className="md:hidden flex min-h-[44px] min-w-[44px] items-center justify-center piac-pill rounded-lg text-[#4a4239] hover:text-[#7a1f2b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
                 <ArrowLeft aria-hidden="true" className="w-5 h-5" />
               </button>
-              <button type="button" aria-label="Partner profilja" onClick={() => otherUser && navigate(`/profile/${otherUser.id}`)} className="flex min-h-[40px] min-w-[40px] sm:min-h-[44px] sm:min-w-[44px] flex-shrink-0 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
+              <button type="button" aria-label="Partner profilja" onClick={() => otherUser && navigate(`/profile/${otherUser.id}`)} className="flex min-h-[44px] min-w-[44px] flex-shrink-0 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
                 <Avatar src={otherUser?.avatar_url} name={otherUser?.full_name || otherUser?.username} size="sm" rounded="full" />
               </button>
               <div className="flex-1 min-w-0">
@@ -1193,7 +1227,7 @@ export default function MessagesPage() {
                   <button
                     type="button"
                     onClick={() => otherUser && navigate(`/profile/${otherUser.id}`)}
-                    className="inline-flex min-h-[24px] sm:min-h-[44px] max-w-full items-center truncate font-semibold text-[#211d1a] text-sm hover:text-[#7a1f2b] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2"
+                    className="inline-flex min-h-[44px] max-w-full items-center truncate font-semibold text-[#211d1a] text-sm hover:text-[#7a1f2b] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2"
                   >
                     {otherUser?.full_name || otherUser?.username || 'Felhasználó'}
                   </button>
@@ -1207,7 +1241,7 @@ export default function MessagesPage() {
               <div className="flex items-center gap-1">
                 {otherUser && (
                   <button type="button" onClick={() => void toggleBlock()} disabled={blockBusy || blockStateConvId !== activeConversation.id} aria-label={blockState.blockedByMe ? 'Blokkolás feloldása' : 'Felhasználó blokkolása'}
-                    className="flex min-h-[40px] sm:min-h-[44px] items-center justify-center gap-1 piac-pill rounded-xl px-2 text-[#6b5f52] hover:text-[#7a1f2b] transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2" title={blockState.blockedByMe ? 'Blokkolás feloldása' : 'Felhasználó blokkolása'}>
+                    className="flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 piac-pill rounded-xl px-2 text-[#6b5f52] hover:text-[#7a1f2b] transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2" title={blockState.blockedByMe ? 'Blokkolás feloldása' : 'Felhasználó blokkolása'}>
                     <Ban aria-hidden="true" className="w-4 h-4" /><span className="hidden sm:inline text-xs font-semibold">{blockState.blockedByMe ? 'Feloldás' : 'Blokkolás'}</span>
                   </button>
                 )}
@@ -1321,7 +1355,7 @@ export default function MessagesPage() {
                                     {pairedOrder && iAmBuyer && status === 'delivered' && !reviewDone && (
                                       <div className="space-y-2 rounded-xl border border-[#e3d5bd] bg-white p-3">
                                         <p className="text-xs font-bold text-[#211d1a]">Értékeld a termelőt</p>
-                                        <div className="flex gap-1" role="radiogroup" aria-label="Értékelés csillagokkal">
+                                        <div className="flex flex-wrap gap-1" role="radiogroup" aria-label="Értékelés csillagokkal">
                                           {[1, 2, 3, 4, 5].map((star) => (
                                             <button key={star} type="button" role="radio"
                                               aria-checked={reviewDraft.rating === star}
@@ -1390,15 +1424,15 @@ export default function MessagesPage() {
                               {isOwn && !msg.deleted_at && (
                                 <button type="button" aria-label="Üzenet műveletei" aria-haspopup="menu" aria-expanded={openMessageMenuId === msg.id}
                                   onClick={() => setOpenMessageMenuId((prev) => (prev === msg.id ? null : msg.id))}
-                                  className="ml-auto flex min-h-[28px] min-w-[36px] items-center justify-center rounded-lg bg-white/15 px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
+                                  className="ml-auto flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg bg-white/15 px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
                                   <MoreHorizontal aria-hidden="true" className="h-4 w-4" />
                                 </button>
                               )}
                             </p>
                             {isOwn && !msg.deleted_at && openMessageMenuId === msg.id && (
                               <div role="menu" aria-label="Üzenet műveletei" className="mt-1 flex gap-1">
-                                <button type="button" role="menuitem" disabled={messageActionBusy} onClick={() => { setOpenMessageMenuId(null); setEditingMessage(msg); setEditText(msg.content); }} className="inline-flex min-h-[36px] items-center gap-1 rounded-lg bg-white/15 px-2 text-[11px] font-semibold disabled:opacity-50"><Pencil aria-hidden="true" className="h-3 w-3" />Szerkesztés</button>
-                                <button type="button" role="menuitem" disabled={messageActionBusy} onClick={() => { setOpenMessageMenuId(null); void recallMessage(msg); }} className="inline-flex min-h-[36px] items-center gap-1 rounded-lg bg-white/15 px-2 text-[11px] font-semibold disabled:opacity-50"><Trash2 aria-hidden="true" className="h-3 w-3" />Visszavonás</button>
+                                <button type="button" role="menuitem" disabled={messageActionBusy} onClick={() => { setOpenMessageMenuId(null); setEditingMessage(msg); setEditText(msg.content); }} className="inline-flex min-h-[44px] items-center gap-1 rounded-lg bg-white/15 px-3 text-xs font-semibold disabled:opacity-50"><Pencil aria-hidden="true" className="h-3 w-3" />Szerkesztés</button>
+                                <button type="button" role="menuitem" disabled={messageActionBusy} onClick={() => { setOpenMessageMenuId(null); void recallMessage(msg); }} className="inline-flex min-h-[44px] items-center gap-1 rounded-lg bg-white/15 px-3 text-xs font-semibold disabled:opacity-50"><Trash2 aria-hidden="true" className="h-3 w-3" />Visszavonás</button>
                               </div>
                             )}
                           </div>

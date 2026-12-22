@@ -44,8 +44,10 @@ interface LocationValue {
   lng: number | null;
 }
 
-function parseInitialLocation(raw: string): LocationValue {
-  return { county: '', city: '', street: '', housenumber: '', display: raw, lat: null, lng: null };
+function parseInitialLocation(raw: string, lat?: number | null, lng?: number | null): LocationValue {
+  // A meglévő koordináta is bekerül: érintetlen helyszínnél megmarad,
+  // átíráskor viszont nullázódik, amíg az új geokódolás nem kész.
+  return { county: '', city: '', street: '', housenumber: '', display: raw, lat: lat ?? null, lng: lng ?? null };
 }
 
 // ── LocationPicker component ───────────────────────────────────────────────────
@@ -60,8 +62,20 @@ function LocationPicker({ value, onChange }: {
   const [streetInput, setStreetInput] = useState(value.street);
   const cityTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const streetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const geocodeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const geocodeSeq = useRef(0);
+  const citySeq = useRef(0);
+  const streetSeq = useRef(0);
+
+  useEffect(() => () => {
+    if (cityTimer.current) clearTimeout(cityTimer.current);
+    if (streetTimer.current) clearTimeout(streetTimer.current);
+    if (geocodeTimer.current) clearTimeout(geocodeTimer.current);
+    geocodeSeq.current += 1;
+  }, []);
 
   async function geocodeAndSet(county: string, city: string, street: string, housenumber: string) {
+    const seq = ++geocodeSeq.current;
     const parts = [housenumber, street, city, county ? `${county} megye` : '', 'Magyarország'].filter(Boolean);
     const q = parts.join(', ');
     setGeocoding(true);
@@ -70,6 +84,7 @@ function LocationPicker({ value, onChange }: {
         headers: { 'Accept-Language': 'hu' },
       });
       const data = await res.json();
+      if (seq !== geocodeSeq.current) return; // elavult válasz nem ír felül
       const hit = data[0];
       const displayParts = [city, county ? `${county} megye` : ''].filter(Boolean);
       onChange({
@@ -80,13 +95,25 @@ function LocationPicker({ value, onChange }: {
         lng: hit ? roundCoordinate(parseFloat(hit.lon)) : null,
       });
     } catch {
-      onChange({ ...value, county, city, street, housenumber, display: [city, county].filter(Boolean).join(', ') });
+      if (seq !== geocodeSeq.current) return;
+      // Hiba esetén sem maradhat a régi hely koordinátája az új címhez.
+      onChange({ county, city, street, housenumber, display: [city, county ? `${county} megye` : ''].filter(Boolean).join(', '), lat: null, lng: null });
+    } finally {
+      if (seq === geocodeSeq.current) setGeocoding(false);
     }
-    setGeocoding(false);
+  }
+
+  // Gépelés közben nem minden billentyűre geokódolunk.
+  function scheduleGeocode(county: string, city: string, street: string, housenumber: string) {
+    if (geocodeTimer.current) clearTimeout(geocodeTimer.current);
+    geocodeSeq.current += 1; // a függőben lévő válasz már elavult
+    if (!city.trim()) return;
+    geocodeTimer.current = setTimeout(() => { void geocodeAndSet(county, city, street, housenumber); }, 700);
   }
 
   function searchCities(county: string, q: string) {
     if (cityTimer.current) clearTimeout(cityTimer.current);
+    const seq = ++citySeq.current;
     if (q.length < 2) { setCitySuggestions([]); return; }
     cityTimer.current = setTimeout(async () => {
       const countyQ = county ? `${county} megye, Magyarország` : 'Magyarország';
@@ -95,16 +122,18 @@ function LocationPicker({ value, onChange }: {
           headers: { 'Accept-Language': 'hu' },
         });
         const data = await res.json();
+        if (seq !== citySeq.current) return;
         const cities = [...new Set<string>(data.map((d: { address: { city?: string; town?: string; village?: string; municipality?: string } }) =>
           d.address?.city || d.address?.town || d.address?.village || d.address?.municipality
         ).filter(Boolean))];
         setCitySuggestions(cities);
-      } catch { setCitySuggestions([]); }
+      } catch { if (seq === citySeq.current) setCitySuggestions([]); }
     }, 350);
   }
 
   function searchStreets(city: string, q: string) {
     if (streetTimer.current) clearTimeout(streetTimer.current);
+    const seq = ++streetSeq.current;
     if (q.length < 3 || !city) { setStreetSuggestions([]); return; }
     streetTimer.current = setTimeout(async () => {
       try {
@@ -112,9 +141,10 @@ function LocationPicker({ value, onChange }: {
           headers: { 'Accept-Language': 'hu' },
         });
         const data = await res.json();
+        if (seq !== streetSeq.current) return;
         const streets = [...new Set<string>(data.map((d: { address: { road?: string } }) => d.address?.road).filter(Boolean))];
         setStreetSuggestions(streets);
-      } catch { setStreetSuggestions([]); }
+      } catch { if (seq === streetSeq.current) setStreetSuggestions([]); }
     }, 350);
   }
 
@@ -134,6 +164,8 @@ function LocationPicker({ value, onChange }: {
         value={value.county}
         onChange={(e) => {
           const county = e.target.value;
+          if (geocodeTimer.current) clearTimeout(geocodeTimer.current);
+          geocodeSeq.current += 1;
           onChange({ ...value, county, city: '', street: '', housenumber: '', display: county ? `${county} megye` : '', lat: null, lng: null });
           setCityInput('');
           setStreetInput('');
@@ -151,15 +183,25 @@ function LocationPicker({ value, onChange }: {
         <input
           value={cityInput}
           onChange={(e) => {
-            setCityInput(e.target.value);
-            searchCities(value.county, e.target.value);
+            const city = e.target.value;
+            setCityInput(city);
+            setStreetInput('');
+            // A beírt (nem csak listából választott) érték is mentődik;
+            // változáskor a régi koordináta nullázódik.
+            onChange({
+              ...value, city, street: '', housenumber: '',
+              display: [city.trim(), value.county ? `${value.county} megye` : ''].filter(Boolean).join(', '),
+              lat: null, lng: null,
+            });
+            searchCities(value.county, city);
+            scheduleGeocode(value.county, city.trim(), '', '');
           }}
           onBlur={() => setTimeout(() => setCitySuggestions([]), 200)}
           placeholder="Város / Falu keresése…"
           className="w-full pl-9 pr-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] text-sm focus:outline-none"
         />
         {citySuggestions.length > 0 && (
-          <div className="absolute z-10 top-full mt-1 w-full piac-card rounded-xl overflow-hidden shadow-xl border border-white/10">
+          <div className="absolute z-10 top-full mt-1 w-full bg-[#fffdf8] rounded-xl overflow-hidden shadow-xl border border-[#e3d5bd]">
             {citySuggestions.map((city) => (
               <button key={city} type="button"
                 onMouseDown={() => {
@@ -168,7 +210,7 @@ function LocationPicker({ value, onChange }: {
                   setStreetInput('');
                   geocodeAndSet(value.county, city, '', '');
                 }}
-                className="w-full text-left px-4 py-2.5 text-sm text-[#211d1a] hover:bg-[#7a1f2b]/10 hover:text-[#7a1f2b] transition-colors"
+                className="w-full min-h-[44px] text-left px-4 py-2.5 text-sm text-[#211d1a] hover:bg-[#7a1f2b]/10 hover:text-[#7a1f2b] transition-colors"
               >
                 {city}
               </button>
@@ -184,15 +226,18 @@ function LocationPicker({ value, onChange }: {
             <input
               value={streetInput}
               onChange={(e) => {
-                setStreetInput(e.target.value);
-                searchStreets(value.city, e.target.value);
+                const street = e.target.value;
+                setStreetInput(street);
+                onChange({ ...value, street, lat: null, lng: null });
+                searchStreets(value.city, street);
+                scheduleGeocode(value.county, value.city, street.trim(), value.housenumber);
               }}
               onBlur={() => setTimeout(() => setStreetSuggestions([]), 200)}
               placeholder="Utca (opcionális)"
               className="w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] text-sm focus:outline-none"
             />
             {streetSuggestions.length > 0 && (
-              <div className="absolute z-10 top-full mt-1 w-full piac-card rounded-xl overflow-hidden shadow-xl border border-white/10">
+              <div className="absolute z-10 top-full mt-1 w-full bg-[#fffdf8] rounded-xl overflow-hidden shadow-xl border border-[#e3d5bd]">
                 {streetSuggestions.map((street) => (
                   <button key={street} type="button"
                     onMouseDown={() => {
@@ -200,7 +245,7 @@ function LocationPicker({ value, onChange }: {
                       setStreetSuggestions([]);
                       geocodeAndSet(value.county, value.city, street, value.housenumber);
                     }}
-                    className="w-full text-left px-4 py-2.5 text-sm text-[#211d1a] hover:bg-[#7a1f2b]/10 hover:text-[#7a1f2b] transition-colors"
+                    className="w-full min-h-[44px] text-left px-4 py-2.5 text-sm text-[#211d1a] hover:bg-[#7a1f2b]/10 hover:text-[#7a1f2b] transition-colors"
                   >
                     {street}
                   </button>
@@ -211,8 +256,8 @@ function LocationPicker({ value, onChange }: {
           <input
             value={value.housenumber}
             onChange={(e) => {
-              onChange({ ...value, housenumber: e.target.value });
-              if (e.target.value) geocodeAndSet(value.county, value.city, streetInput, e.target.value);
+              onChange({ ...value, housenumber: e.target.value, lat: null, lng: null });
+              scheduleGeocode(value.county, value.city, streetInput.trim(), e.target.value.trim());
             }}
             placeholder="Házszám"
             className="px-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] text-sm focus:outline-none"
@@ -258,9 +303,10 @@ function loadStoredCart(producerId: string): StoredCartItem[] {
     const byId = new Map<string, number>();
     for (const row of parsed) {
       if (!row || typeof row.productId !== 'string' || !row.productId) continue;
-      const qty = Math.floor(Number(row.quantity));
+      // Tört mennyiség (pl. 0,5 kg) is érvényes, két tizedesre kerekítve.
+      const qty = Math.round(Number(row.quantity) * 100) / 100;
       if (!Number.isFinite(qty) || qty <= 0) continue;
-      byId.set(row.productId, Math.min(999, (byId.get(row.productId) ?? 0) + qty));
+      byId.set(row.productId, Math.min(999, Math.round(((byId.get(row.productId) ?? 0) + qty) * 100) / 100));
     }
     return [...byId.entries()].map(([productId, quantity]) => ({ productId, quantity }));
   } catch {
@@ -283,6 +329,18 @@ function saveStoredCart(producerId: string, items: StoredCartItem[]) {
 function maxOrderQty(product: ProducerProduct, currentQty: number) {
   if (product.stock_quantity == null) return Infinity;
   return Math.max(0, product.stock_quantity - currentQty);
+}
+
+// Súly/folyadék egységnél tört mennyiség is rendelhető (0,5 kg/lépés),
+// darabosnál egész. A készlet ennél kisebb is lehet (pl. 0,3 kg).
+function quantityStep(product: ProducerProduct) {
+  return ['kg', 'liter', 'l'].includes((product.unit || '').toLowerCase()) ? 0.5 : 1;
+}
+function roundQty(qty: number) {
+  return Math.round(qty * 100) / 100;
+}
+function formatQty(qty: number) {
+  return new Intl.NumberFormat('hu-HU', { maximumFractionDigits: 2 }).format(qty);
 }
 
 const CAT_LABELS: Record<string, string> = Object.fromEntries(PRODUCER_CATEGORIES.map((c) => [c.key, c.label]));
@@ -338,19 +396,21 @@ function ImageGallery({ images, alt }: { images: string[]; alt: string }) {
         <>
           <button
             aria-label="Előző kép" onClick={() => setIdx((i) => (i - 1 + images.length) % images.length)}
-            className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/50 flex items-center justify-center text-white hover:bg-black/70 transition-colors z-10"
+            className="absolute left-2 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-black/50 flex items-center justify-center text-white hover:bg-black/70 transition-colors z-10"
           >
             <ChevLeft className="w-4 h-4" />
           </button>
           <button
             aria-label="Következő kép" onClick={() => setIdx((i) => (i + 1) % images.length)}
-            className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/50 flex items-center justify-center text-white hover:bg-black/70 transition-colors z-10"
+            className="absolute right-2 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-black/50 flex items-center justify-center text-white hover:bg-black/70 transition-colors z-10"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
           <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1 z-10">
             {images.map((_, i) => (
-              <button aria-label={`${i + 1}. kép kiválasztása`} key={i} onClick={() => setIdx(i)} className={`h-1.5 rounded-full transition-all ${i === idx ? 'bg-white w-3' : 'w-1.5 bg-white/40'}`} />
+              <button aria-label={`${i + 1}. kép kiválasztása`} key={i} onClick={() => setIdx(i)} className="flex h-11 min-w-[44px] items-center justify-center">
+                <span className={`block h-1.5 rounded-full transition-all ${i === idx ? 'bg-white w-3' : 'w-1.5 bg-white/40'}`} />
+              </button>
             ))}
           </div>
         </>
@@ -376,28 +436,30 @@ function ProductCard({ product, producerId, producerName, isOwner, onEdit, onDel
       <ImageGallery images={product.images ?? []} alt={product.name} />
       <div className="p-4 flex flex-col gap-2 flex-1">
         <div className="flex items-start justify-between gap-2">
-          <p className="font-semibold text-[#211d1a] text-sm leading-snug">{product.name}</p>
+          <p className="font-semibold text-[#211d1a] text-sm leading-snug break-words [overflow-wrap:anywhere]">{product.name}</p>
           {!isOwner && onReport && (
-            <button aria-label="Termék jelentése" title="Termék jelentése" onClick={onReport} className="p-1 rounded-lg piac-card text-[#6b5f52] hover:text-[#b42318] transition-colors flex-shrink-0">
+            <button aria-label="Termék jelentése" title="Termék jelentése" onClick={onReport} className="flex h-11 w-11 items-center justify-center rounded-lg piac-bubble text-[#6b5f52] hover:text-[#b42318] transition-colors flex-shrink-0">
               <Flag className="w-3.5 h-3.5" />
             </button>
           )}
           {isOwner && (
             <div className="flex gap-1 flex-shrink-0 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
-              <button aria-label="Szerkesztés" onClick={onEdit} className="p-1 rounded-lg piac-card text-[#6b5f52] hover:text-[#7a1f2b] transition-colors">
+              <button aria-label="Szerkesztés" onClick={onEdit} className="flex h-11 w-11 items-center justify-center rounded-lg piac-bubble text-[#6b5f52] hover:text-[#7a1f2b] transition-colors">
                 <Edit2 className="w-3.5 h-3.5" />
               </button>
-              <button aria-label="Törlés" onClick={onDelete} className="p-1 rounded-lg piac-card text-[#6b5f52] hover:text-[#b42318] transition-colors">
+              <button aria-label="Törlés" onClick={onDelete} className="flex h-11 w-11 items-center justify-center rounded-lg piac-bubble text-[#6b5f52] hover:text-[#b42318] transition-colors">
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
             </div>
           )}
         </div>
-        {product.price != null && (
+        {product.price != null ? (
           <p className="text-[#7a1f2b] font-bold text-base">
             {new Intl.NumberFormat('hu-HU').format(product.price)} Ft
             <span className="text-[#6b5f52] font-normal text-sm"> / {product.unit}</span>
           </p>
+        ) : (
+          <p className="text-sm font-medium text-[#6b5f52]">Ár nincs megadva — egyeztetés alapján</p>
         )}
         {product.description && (
           <p className="text-xs text-[#6b5f52] leading-relaxed">{product.description}</p>
@@ -421,7 +483,7 @@ function ProductCard({ product, producerId, producerName, isOwner, onEdit, onDel
         <div className="flex items-center gap-2 flex-wrap">
           {product.stock_quantity != null && (
             <span className={`text-xs font-medium px-2 py-0.5 rounded-lg ${product.stock_quantity <= 0 ? 'bg-red-500/15 text-[#b42318]' : product.stock_quantity <= 5 ? 'bg-amber-500/15 text-[#8a5a00]' : 'bg-[#d8c8ab]/50 text-[#6b5f52]'}`}>
-              {product.stock_quantity <= 0 ? 'Elfogyott' : `${product.stock_quantity} ${product.unit} készleten`}
+              {product.stock_quantity <= 0 ? 'Elfogyott' : `${formatQty(product.stock_quantity)} ${product.unit} készleten`}
             </span>
           )}
           {product.stock_note && <p className="text-xs text-[#5c5145]">{product.stock_note}</p>}
@@ -448,7 +510,7 @@ function ProductCard({ product, producerId, producerName, isOwner, onEdit, onDel
             {!inCart ? (
               <button
                 onClick={onAddToCart}
-                className="w-full py-2 rounded-xl piac-card text-[#211d1a] hover:text-[#7a1f2b] hover:bg-[#7a1f2b]/10 border border-white/5 hover:border-[#7a1f2b]/30 text-xs font-medium transition-all flex items-center justify-center gap-1.5"
+                className="w-full min-h-[44px] py-2 rounded-xl piac-bubble text-[#211d1a] hover:text-[#7a1f2b] text-xs font-medium transition-all flex items-center justify-center gap-1.5"
               >
                 <Plus className="w-3.5 h-3.5" /> Kosárba
               </button>
@@ -456,17 +518,17 @@ function ProductCard({ product, producerId, producerName, isOwner, onEdit, onDel
               <div className="flex items-center gap-2">
                 <button aria-label="Mennyiség csökkentése"
                   onClick={() => onChangeQty(-1)}
-                  className="w-8 h-8 rounded-xl piac-card flex items-center justify-center text-[#6b5f52] hover:text-[#b42318] transition-colors flex-shrink-0"
+                  className="w-11 h-11 rounded-xl piac-bubble flex items-center justify-center text-[#6b5f52] hover:text-[#b42318] transition-colors flex-shrink-0"
                 >
                   <Minus className="w-3.5 h-3.5" />
                 </button>
                 <div className="flex-1 text-center">
-                  <span className="font-bold text-[#7a1f2b] text-sm">{cartQty}</span>
+                  <span className="font-bold text-[#7a1f2b] text-sm">{formatQty(cartQty)}</span>
                   <span className="text-[#6b5f52] text-xs ml-1">{product.unit}</span>
                 </div>
                 <button aria-label="Mennyiség növelése"
                   onClick={() => onChangeQty(1)}
-                  className="w-8 h-8 rounded-xl piac-card flex items-center justify-center text-[#6b5f52] hover:text-[#7a1f2b] transition-colors flex-shrink-0"
+                  className="w-11 h-11 rounded-xl piac-bubble flex items-center justify-center text-[#6b5f52] hover:text-[#7a1f2b] transition-colors flex-shrink-0"
                 >
                   <Plus className="w-3.5 h-3.5" />
                 </button>
@@ -480,15 +542,18 @@ function ProductCard({ product, producerId, producerName, isOwner, onEdit, onDel
 }
 
 // ── Order request modal ────────────────────────────────────────────────────────
-function OrderModal({ cart, producer, onClose, onSent }: {
+function OrderModal({ cart, producer, onClose, onSent, onSetQty }: {
   cart: CartItem[]; producer: Producer;
   onClose: () => void; onSent: (convId: string) => void;
+  onSetQty: (productId: string, quantity: number) => void;
 }) {
-  useEscapeClose(onClose);
   const { user } = useAuth();
   const { showToast } = useNotification();
   const [note, setNote] = useState('');
   const [sending, setSending] = useState(false);
+  // Küldés közben a modal nem zárható (Escape, háttér, X): a rendelés
+  // állapota különben bizonytalan lenne a felhasználónak.
+  useEscapeClose(onClose, !sending);
   const sendingRef = useRef(false);
   // Idempotencia-kulcs: ugyanebből a modalból minden újrapróbálás ugyanazt
   // a rendelést jelenti, dupla kattintás/hálózati retry nem duplikál.
@@ -503,6 +568,7 @@ function OrderModal({ cart, producer, onClose, onSent }: {
 
   const total = cart.reduce((sum, item) =>
     sum + (item.product.price != null ? item.product.price * item.quantity : 0), 0);
+  const hasUnpriced = cart.some((item) => item.product.price == null);
 
   async function send() {
     if (!user || sendingRef.current || user.id === producer.user_id || cart.length === 0) return;
@@ -541,10 +607,12 @@ function OrderModal({ cart, producer, onClose, onSent }: {
       const lines = cart.map((item) => {
         const price = item.product.price != null
           ? ` — ${new Intl.NumberFormat('hu-HU').format(item.product.price * item.quantity)} Ft`
-          : '';
-        return `• ${item.product.name}: ${item.quantity} ${item.product.unit}${price}`;
+          : ' — ár egyeztetés alapján';
+        return `• ${item.product.name}: ${formatQty(item.quantity)} ${item.product.unit}${price}`;
       });
-      const totalLine = total > 0 ? `\n\nBecsült összeg: ${new Intl.NumberFormat('hu-HU').format(total)} Ft` : '';
+      const totalLine = total > 0
+        ? `\n\nBecsült összeg${hasUnpriced ? ' (csak az árazott tételek)' : ''}: ${new Intl.NumberFormat('hu-HU').format(total)} Ft`
+        : '';
       const noteText = note.trim() ? `\n\nMegjegyzés: ${note.trim()}` : '';
       const { conversationId, error: convError } = await openConversationWithMessage({
         buyerId: user.id,
@@ -580,9 +648,9 @@ function OrderModal({ cart, producer, onClose, onSent }: {
     }
   }
   return (
-    <ModalPortal><div className="piac-modal-overlay fixed inset-0 z-50 flex overflow-y-auto overscroll-contain p-0 sm:p-4 bg-black/70 backdrop-blur-sm" onClick={onClose}>
+    <ModalPortal><div className="piac-modal-overlay fixed inset-0 z-50 flex overflow-y-auto overscroll-contain p-0 sm:p-4 bg-black/70 backdrop-blur-sm" onClick={() => { if (!sending) onClose(); }}>
       <div className="relative m-auto w-full sm:max-w-md piac-card rounded-t-3xl sm:rounded-3xl p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
-        <button aria-label="Bezárás" onClick={onClose} className="sticky top-4 float-right z-10 flex h-11 w-11 piac-bubble rounded-full items-center justify-center text-[#6b5f52] hover:text-[#211d1a]">
+        <button aria-label="Bezárás" onClick={onClose} disabled={sending} className="sticky top-4 float-right z-10 flex h-11 w-11 piac-bubble rounded-full items-center justify-center text-[#6b5f52] hover:text-[#211d1a] disabled:opacity-50">
           <X className="w-4 h-4" />
         </button>
         <div className="flex items-center gap-3">
@@ -590,42 +658,78 @@ function OrderModal({ cart, producer, onClose, onSent }: {
           <h3 className="font-bold text-[#211d1a] text-lg">Megrendelés</h3>
         </div>
         <p className="text-xs text-[#6b5f52]">Elküldöd {producer.name} termelőnek:</p>
+        {cart.length === 0 && <p role="status" className="text-sm text-[#6b5f52]">A kosár üres — zárj be, és válassz terméket.</p>}
 
         {/* Items */}
         <div className="space-y-2">
           {cart.map(({ product, quantity }) => (
-            <div key={product.id} className="flex items-center justify-between gap-3 py-2 border-b border-white/5">
-              <div className="flex items-center gap-2 min-w-0">
-                {product.images?.[0]
-                  ? <img src={product.images[0]} alt={product.name} className="w-8 h-8 rounded-lg object-cover flex-shrink-0" />
-                  : <div className="w-8 h-8 rounded-lg bg-[#fffaf0] flex items-center justify-center flex-shrink-0"><Package className="w-3.5 h-3.5 text-[#5c5145]" /></div>
-                }
-                <div className="min-w-0">
-                  <p className="text-sm text-[#211d1a] truncate">{product.name}</p>
+            <div key={product.id} className="py-2 border-b border-white/5 space-y-2">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2 min-w-0">
+                  {product.images?.[0]
+                    ? <img src={product.images[0]} alt={product.name} className="w-8 h-8 rounded-lg object-cover flex-shrink-0" />
+                    : <div className="w-8 h-8 rounded-lg bg-[#fffaf0] flex items-center justify-center flex-shrink-0"><Package className="w-3.5 h-3.5 text-[#5c5145]" /></div>
+                  }
+                  <div className="min-w-0">
+                    <p className="text-sm text-[#211d1a] break-words [overflow-wrap:anywhere]">{product.name}</p>
+                    {product.price != null ? (
+                      <p className="text-[10px] text-[#6b5f52]">{new Intl.NumberFormat('hu-HU').format(product.price)} Ft / {product.unit}</p>
+                    ) : (
+                      <p className="text-[10px] font-medium text-[#7a1f2b]">Ár nincs megadva — egyeztetés alapján</p>
+                    )}
+                  </div>
+                </div>
+                <div className="text-right flex-shrink-0">
+                  <p className="text-sm font-semibold text-[#7a1f2b]">{formatQty(quantity)} {product.unit}</p>
                   {product.price != null && (
-                    <p className="text-[10px] text-[#6b5f52]">{new Intl.NumberFormat('hu-HU').format(product.price)} Ft / {product.unit}</p>
+                    <p className="text-xs text-[#6b5f52]">{new Intl.NumberFormat('hu-HU').format(product.price * quantity)} Ft</p>
                   )}
                 </div>
               </div>
-              <div className="text-right flex-shrink-0">
-                <p className="text-sm font-semibold text-[#7a1f2b]">{quantity} {product.unit}</p>
-                {product.price != null && (
-                  <p className="text-xs text-[#6b5f52]">{new Intl.NumberFormat('hu-HU').format(product.price * quantity)} Ft</p>
+              <div className="flex items-center gap-2">
+                <button type="button" aria-label={`${product.name} mennyiségének csökkentése`} disabled={sending}
+                  onClick={() => onSetQty(product.id, roundQty(quantity - quantityStep(product)))}
+                  className="flex h-11 w-11 items-center justify-center rounded-xl piac-bubble text-[#6b5f52] hover:text-[#b42318] disabled:opacity-50">
+                  <Minus className="w-4 h-4" />
+                </button>
+                <input
+                  key={`${product.id}-${quantity}`}
+                  type="number" min="0" step={quantityStep(product)} inputMode="decimal"
+                  defaultValue={quantity} disabled={sending}
+                  aria-label={`${product.name} mennyisége (${product.unit})`}
+                  onBlur={(e) => {
+                    const parsed = Number(e.target.value.replace(',', '.'));
+                    if (Number.isFinite(parsed)) onSetQty(product.id, roundQty(parsed));
+                    else e.target.value = String(quantity);
+                  }}
+                  className="min-h-[44px] w-24 px-3 py-2 piac-input rounded-xl text-center text-sm text-[#211d1a] focus:outline-none"
+                />
+                <span className="text-xs text-[#6b5f52]">{product.unit}</span>
+                <button type="button" aria-label={`${product.name} mennyiségének növelése`} disabled={sending}
+                  onClick={() => onSetQty(product.id, roundQty(quantity + quantityStep(product)))}
+                  className="flex h-11 w-11 items-center justify-center rounded-xl piac-bubble text-[#6b5f52] hover:text-[#7a1f2b] disabled:opacity-50">
+                  <Plus className="w-4 h-4" />
+                </button>
+                {product.stock_quantity != null && (
+                  <span className="text-[11px] text-[#5c5145]">max. {formatQty(product.stock_quantity)} {product.unit}</span>
                 )}
               </div>
             </div>
           ))}
         </div>
 
+        {hasUnpriced && (
+          <p role="status" className="text-xs text-[#7a1f2b]">Van árazatlan tétel a kosárban — annak ára egyeztetés alapján dől el, a becsült összeg nem tartalmazza.</p>
+        )}
         {total > 0 && (
           <div className="flex items-center justify-between pt-1">
-            <span className="text-sm text-[#6b5f52]">Becsült összeg</span>
+            <span className="text-sm text-[#6b5f52]">Becsült összeg{hasUnpriced ? ' (árazott tételek)' : ''}</span>
             <span className="font-bold text-[#7a1f2b]">{new Intl.NumberFormat('hu-HU').format(total)} Ft</span>
           </div>
         )}
 
         <textarea
-          value={note}
+          value={note} disabled={sending}
           onChange={(e) => setNote(e.target.value)}
           placeholder="Megjegyzés a termelőnek (szállítás, átvétel, egyéb kérés…)" aria-label="Megjegyzés a termelőnek"
           rows={3} maxLength={1000}
@@ -634,8 +738,8 @@ function OrderModal({ cart, producer, onClose, onSent }: {
 
         <button
           onClick={send}
-          disabled={sending}
-          className="w-full py-3 piac-pill-active text-white rounded-xl font-medium text-sm hover:scale-[1.02] transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+          disabled={sending || cart.length === 0}
+          className="w-full min-h-[44px] py-3 piac-pill-active text-white rounded-xl font-medium text-sm hover:scale-[1.02] transition-all disabled:opacity-50 flex items-center justify-center gap-2"
         >
           <Send className="w-4 h-4" />
           {sending ? 'Küldés…' : 'Megrendelés elküldése'}
@@ -808,9 +912,11 @@ function ProductModal({
                 <img src={url} alt="" className="w-full h-full object-cover" />
                 <button aria-label="Kép eltávolítása"
                   onClick={() => isNew ? removeNew(idx) : removeExisting(idx)}
-                  className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/60 flex items-center justify-center text-white hover:bg-red-500/80 transition-colors"
+                  className="absolute top-0 right-0 flex h-11 w-11 items-start justify-end p-1 text-white"
                 >
-                  <X className="w-3 h-3" />
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-black/60 hover:bg-red-500/80 transition-colors">
+                    <X className="w-3.5 h-3.5" />
+                  </span>
                 </button>
               </div>
             ))}
@@ -900,16 +1006,16 @@ function ProductModal({
             { key: 'is_fresh_harvest', label: 'Frissen szüretelt' },
             { key: 'is_available', label: 'Elérhető' },
           ].map(({ key, label }) => (
-            <label key={key} className="flex items-center gap-2 cursor-pointer">
-              <button aria-label={label} aria-pressed={Boolean(form[key as keyof ProductFormData])} type="button"
-                onClick={() => setForm((f) => ({ ...f, [key]: !f[key as keyof ProductFormData] }))}
-                className="text-[#6b5f52]">
+            <button key={key} aria-label={label} aria-pressed={Boolean(form[key as keyof ProductFormData])} type="button"
+              onClick={() => setForm((f) => ({ ...f, [key]: !f[key as keyof ProductFormData] }))}
+              className="flex min-h-[44px] items-center gap-2 cursor-pointer text-left">
+              <span className="flex h-11 w-11 items-center justify-center text-[#6b5f52]">
                 {form[key as keyof ProductFormData]
-                  ? <ToggleRight className="w-5 h-5 text-[#7a1f2b]" />
-                  : <ToggleLeft className="w-5 h-5" />}
-              </button>
+                  ? <ToggleRight className="w-6 h-6 text-[#7a1f2b]" />
+                  : <ToggleLeft className="w-6 h-6" />}
+              </span>
               <span className="text-sm text-[#6b5f52]">{label}</span>
-            </label>
+            </button>
           ))}
         </div>
 
@@ -950,7 +1056,7 @@ function ProfileEditModal({ producer, onClose, onSaved }: {
     pickup_info: producer.pickup_info ?? '',
   });
   const [locationVal, setLocationVal] = useState<LocationValue>(
-    parseInitialLocation(producer.location ?? '')
+    parseInitialLocation(producer.location ?? '', producer.lat, producer.lng)
   );
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(producer.avatar_url);
@@ -998,8 +1104,10 @@ function ProfileEditModal({ producer, onClose, onSaved }: {
       name: form.name.trim(),
       bio: form.bio.trim(),
       location: locationVal.display || locationVal.city || producer.location,
-      lat: roundCoordinate(locationVal.lat ?? producer.lat),
-      lng: roundCoordinate(locationVal.lng ?? producer.lng),
+      // Nincs visszaesés a régi koordinátára: átírt helyszínnél a
+      // LocationPicker nulláz, és csak az új geokódolás adhat pontot.
+      lat: roundCoordinate(locationVal.lat),
+      lng: roundCoordinate(locationVal.lng),
       contact_phone: form.contact_phone.trim() || null,
       contact_email: form.contact_email.trim() || null,
       categories: form.categories,
@@ -1095,7 +1203,7 @@ function ProfileEditModal({ producer, onClose, onSaved }: {
           <div className="flex flex-wrap gap-2">
             {CATEGORIES.map(({ key, label, icon: Icon }) => (
               <button key={key} type="button" onClick={() => toggleCategory(key)}
-                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium transition-all ${
+                className={`flex min-h-[44px] items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium transition-all ${
                   form.categories.includes(key) ? 'piac-pill-active text-white' : 'piac-bubble text-[#6b5f52] hover:text-[#211d1a]'
                 }`}>
                 <Icon className="w-3.5 h-3.5" /> {label}
@@ -1112,17 +1220,17 @@ function ProfileEditModal({ producer, onClose, onSaved }: {
             placeholder="Átvételi idők és hely (pl. Péntek 16–18, Kesztölc, Szabadság tér)" aria-label="Átvételi idők és hely" maxLength={300}
             className="w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] text-sm focus:outline-none" />
         </div>
-        <label className="flex items-center gap-3 cursor-pointer">
-          <button aria-label="Elérhetőnek jelölve" aria-pressed={form.is_available_today} type="button" className="flex h-11 w-11 items-center justify-center" onClick={() => setForm({ ...form, is_available_today: !form.is_available_today })}>
+        <button aria-label="Elérhetőnek jelölve" aria-pressed={form.is_available_today} type="button" className="flex min-h-[44px] w-full items-center gap-3 cursor-pointer text-left" onClick={() => setForm({ ...form, is_available_today: !form.is_available_today })}>
+          <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center">
             {form.is_available_today
               ? <ToggleRight className="w-6 h-6 text-[#7a1f2b]" />
               : <ToggleLeft className="w-6 h-6 text-[#6b5f52]" />}
-          </button>
-          <div>
-            <p className="text-sm text-[#211d1a] font-medium">Elérhetőnek jelölve</p>
-            <p className="text-xs text-[#5c5145]">Jelöld be, ha személyesen vagy átvételre elérhető vagy. Nem jár le magától — kapcsold ki, ha már nem igaz.</p>
-          </div>
-        </label>
+          </span>
+          <span>
+            <span className="block text-sm text-[#211d1a] font-medium">Elérhetőnek jelölve</span>
+            <span className="block text-xs text-[#5c5145]">Jelöld be, ha személyesen vagy átvételre elérhető vagy. Nem jár le magától — kapcsold ki, ha már nem igaz.</span>
+          </span>
+        </button>
 
         <div className="piac-modal-footer flex gap-3">
           <button type="button" onClick={onClose} disabled={saving}
@@ -1179,6 +1287,10 @@ export default function ProducerProfilePage() {
   }
 
   function addToCart(product: ProducerProduct) {
+    if (!product.is_available) {
+      showToast('error', 'Nem elérhető', 'Ez a termék jelenleg nem rendelhető.');
+      return;
+    }
     if (product.stock_quantity != null && product.stock_quantity <= 0) {
       showToast('error', 'Elfogyott', 'Ez a termék jelenleg nincs készleten.');
       return;
@@ -1186,16 +1298,19 @@ export default function ProducerProfilePage() {
     setCart((prev) => {
       const exists = prev.find((c) => c.product.id === product.id);
       const currentQty = exists?.quantity ?? 0;
-      if (maxOrderQty(product, currentQty) <= 0) {
+      const room = maxOrderQty(product, currentQty);
+      if (room <= 0) {
         showToast('error', 'Készletkorlát', product.stock_quantity != null
-          ? `Maximum ${product.stock_quantity} ${product.unit} rendelhető.`
+          ? `Maximum ${formatQty(product.stock_quantity)} ${product.unit} rendelhető.`
           : 'Nincs több készlet.');
         return prev;
       }
+      // Tört készletnél (pl. 0,3 kg) sem kerülhet a készletnél több a kosárba.
+      const addQty = roundQty(Math.min(quantityStep(product), room));
       if (exists) {
-        return prev.map((c) => c.product.id === product.id ? { ...c, quantity: c.quantity + 1 } : c);
+        return prev.map((c) => c.product.id === product.id ? { ...c, quantity: roundQty(c.quantity + addQty) } : c);
       }
-      return [...prev, { product, quantity: 1 }];
+      return [...prev, { product, quantity: addQty }];
     });
   }
 
@@ -1203,15 +1318,32 @@ export default function ProducerProfilePage() {
     setCart((prev) => {
       const item = prev.find((c) => c.product.id === productId);
       if (!item) return prev;
+      const step = quantityStep(item.product) * Math.sign(delta);
       if (delta > 0 && maxOrderQty(item.product, item.quantity) <= 0) {
         showToast('error', 'Készletkorlát', item.product.stock_quantity != null
-          ? `Maximum ${item.product.stock_quantity} ${item.product.unit} rendelhető.`
+          ? `Maximum ${formatQty(item.product.stock_quantity)} ${item.product.unit} rendelhető.`
           : 'Nincs több készlet.');
         return prev;
       }
-      const updated = prev.map((c) => c.product.id === productId ? { ...c, quantity: Math.max(0, c.quantity + delta) } : c);
+      const cap = item.product.stock_quantity ?? Infinity;
+      const nextQty = roundQty(Math.min(cap, Math.max(0, item.quantity + step)));
+      const updated = prev.map((c) => c.product.id === productId ? { ...c, quantity: nextQty } : c);
       return updated.filter((c) => c.quantity > 0);
     });
+  }
+
+  // Mennyiség közvetlen szerkesztése a rendelésmodalban, készletre vágva.
+  function setCartQty(productId: string, quantity: number) {
+    setCart((prev) => prev
+      .map((c) => {
+        if (c.product.id !== productId) return c;
+        const cap = c.product.stock_quantity ?? Infinity;
+        if (quantity > cap) {
+          showToast('error', 'Készletkorlát', `Maximum ${formatQty(cap)} ${c.product.unit} rendelhető.`);
+        }
+        return { ...c, quantity: roundQty(Math.min(cap, Math.max(0, quantity))) };
+      })
+      .filter((c) => c.quantity > 0));
   }
 
   const cartCount = cart.reduce((s, c) => s + c.quantity, 0);
@@ -1236,8 +1368,9 @@ export default function ProducerProfilePage() {
     for (const row of stored) {
       const product = products.find((p) => p.id === row.productId);
       if (!product || !product.is_available) continue;
-      const cap = product.stock_quantity ?? row.quantity;
-      const quantity = Math.min(row.quantity, cap > 0 ? cap : row.quantity);
+      // 0 készletű tétel tárolt kosárból sem kerülhet vissza.
+      if (product.stock_quantity != null && product.stock_quantity <= 0) continue;
+      const quantity = roundQty(Math.min(row.quantity, product.stock_quantity ?? row.quantity));
       if (quantity > 0) hydrated.push({ product, quantity });
     }
     setCart(hydrated);
@@ -1399,8 +1532,8 @@ export default function ProducerProfilePage() {
         <div className="mx-auto flex justify-center"><PiacLogo variant="icon" alt="" className="h-16 w-16 rounded-2xl object-cover" /></div>
         <p role={loadError ? 'alert' : undefined} className="font-medium">{loadError ? 'A termelői profil betöltése nem sikerült.' : 'Ez a termelői profil nem található.'}</p>
         {loadError
-          ? <button type="button" onClick={fetchProducer} className="rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Újrapróbálom</button>
-          : <button type="button" onClick={() => navigate('/producers')} className="text-sm text-[#7a1f2b] hover:underline">Vissza a termelőkhöz</button>}
+          ? <button type="button" onClick={fetchProducer} className="min-h-[44px] rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Újrapróbálom</button>
+          : <button type="button" onClick={() => navigate('/producers')} className="inline-flex min-h-[44px] items-center px-2 text-sm text-[#7a1f2b] hover:underline">Vissza a termelőkhöz</button>}
       </div>
     );
   }
@@ -1447,7 +1580,7 @@ export default function ProducerProfilePage() {
           <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
             <div className="space-y-1.5">
               <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-xl font-bold text-[#211d1a]">{producer.name}</h1>
+                <h1 className="text-xl font-bold text-[#211d1a] break-words [overflow-wrap:anywhere]">{producer.name}</h1>
                 {producer.is_available_today && (
                   <span className="text-xs px-2 py-0.5 rounded-full bg-green-500/20 text-green-400 border border-green-500/30 flex items-center gap-1">
                     <Clock className="w-3 h-3" /> Elérhetőnek jelölve
@@ -1478,14 +1611,14 @@ export default function ProducerProfilePage() {
               {isOwner ? (
                 <button
                   onClick={() => setShowEditProfile(true)}
-                  className="flex items-center gap-2 px-4 py-2 rounded-xl piac-bubble text-[#6b5f52] hover:text-[#211d1a] text-sm font-medium transition-all"
+                  className="flex min-h-[44px] items-center gap-2 px-4 py-2 rounded-xl piac-bubble text-[#6b5f52] hover:text-[#211d1a] text-sm font-medium transition-all"
                 >
                   <Edit2 className="w-3.5 h-3.5" /> Profil szerkesztése
                 </button>
               ) : (
                 <button
                   onClick={startChat} disabled={chatBusy}
-                  className="flex items-center gap-2 px-5 py-2.5 rounded-xl piac-pill-active text-white text-sm font-medium transition-all hover:scale-[1.02] disabled:opacity-60"
+                  className="flex min-h-[44px] items-center gap-2 px-5 py-2.5 rounded-xl piac-pill-active text-white text-sm font-medium transition-all hover:scale-[1.02] disabled:opacity-60"
                 >
                   <MessageCircle className="w-4 h-4" /> {chatBusy ? 'Megnyitás…' : 'Üzenet küldése'}
                 </button>
@@ -1514,18 +1647,18 @@ export default function ProducerProfilePage() {
               {user ? (
                 <>
                   {producer.contact_phone && (
-                    <a href={`tel:${producer.contact_phone}`} className="flex items-center gap-1.5 text-[#6b5f52] hover:text-[#7a1f2b] transition-colors">
+                    <a href={`tel:${producer.contact_phone}`} className="flex min-h-[44px] items-center gap-1.5 px-2 -ml-2 text-[#6b5f52] hover:text-[#7a1f2b] transition-colors">
                       <Phone className="w-3.5 h-3.5" /> {producer.contact_phone}
                     </a>
                   )}
                   {producer.contact_email && (
-                    <a href={`mailto:${producer.contact_email}`} className="flex items-center gap-1.5 text-[#6b5f52] hover:text-[#7a1f2b] transition-colors">
+                    <a href={`mailto:${producer.contact_email}`} className="flex min-h-[44px] items-center gap-1.5 px-2 -ml-2 text-[#6b5f52] hover:text-[#7a1f2b] transition-colors">
                       <Mail className="w-3.5 h-3.5" /> {producer.contact_email}
                     </a>
                   )}
                 </>
               ) : (
-                <button onClick={() => navigate('/login?next=' + encodeURIComponent(window.location.pathname))} className="flex items-center gap-1.5 text-[#5c5145] hover:text-[#7a1f2b] transition-colors text-xs">
+                <button onClick={() => navigate('/login?next=' + encodeURIComponent(window.location.pathname))} className="flex min-h-[44px] items-center gap-1.5 px-2 -ml-2 text-[#5c5145] hover:text-[#7a1f2b] transition-colors text-xs">
                   <Lock className="w-3.5 h-3.5" /> Bejelentkezés az elérhetőség megtekintéséhez
                 </button>
               )}
@@ -1558,7 +1691,7 @@ export default function ProducerProfilePage() {
           {isOwner && (
             <button
               onClick={() => { setEditingProduct(null); setShowProductModal(true); }}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl piac-pill-active text-white text-sm font-medium hover:scale-[1.02] transition-all"
+              className="flex min-h-[44px] items-center gap-1.5 px-4 py-2 rounded-xl piac-pill-active text-white text-sm font-medium hover:scale-[1.02] transition-all"
             >
               <Plus className="w-4 h-4" /> Új termék
             </button>
@@ -1568,7 +1701,7 @@ export default function ProducerProfilePage() {
         {productsError && products.length === 0 ? (
           <div role="alert" className="piac-card rounded-2xl p-8 sm:p-10 text-center space-y-3">
             <p className="text-[#6b5f52] text-sm">A termékek betöltése nem sikerült.</p>
-            <button type="button" onClick={fetchProducer} className="rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Újrapróbálom</button>
+            <button type="button" onClick={fetchProducer} className="min-h-[44px] rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Újrapróbálom</button>
           </div>
         ) : products.length === 0 ? (
           <div className="piac-card rounded-2xl p-8 sm:p-10 text-center space-y-3">
@@ -1579,7 +1712,7 @@ export default function ProducerProfilePage() {
             {isOwner && (
               <button
                 onClick={() => { setEditingProduct(null); setShowProductModal(true); }}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl piac-pill-active text-white text-sm font-medium"
+                className="inline-flex min-h-[44px] items-center gap-1.5 px-4 py-2 rounded-xl piac-pill-active text-white text-sm font-medium"
               >
                 <Plus className="w-4 h-4" /> Termék hozzáadása
               </button>
@@ -1630,19 +1763,19 @@ export default function ProducerProfilePage() {
 
       {/* ── Floating cart bar ── */}
       {!isOwner && cartCount > 0 && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 w-full max-w-sm px-4">
+        <div className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom,0px))] md:bottom-6 left-1/2 -translate-x-1/2 z-40 w-full max-w-sm px-4">
           <button
             onClick={() => {
               if (!user) { navigate('/login?next=' + encodeURIComponent(window.location.pathname)); return; }
               setShowOrderModal(true);
             }}
-            className="w-full py-3.5 px-5 rounded-2xl bg-[#7a1f2b] hover:bg-[#7a1f2b] text-white font-semibold text-sm shadow-2xl shadow-[#7a1f2b]/50 transition-all hover:scale-[1.02] flex items-center justify-between gap-3"
+            className="w-full min-h-[44px] py-3.5 px-5 rounded-2xl bg-[#7a1f2b] hover:bg-[#7a1f2b] text-white font-semibold text-sm shadow-2xl shadow-[#7a1f2b]/50 transition-all hover:scale-[1.02] flex items-center justify-between gap-3"
           >
             <div className="flex items-center gap-2">
               <ShoppingCart className="w-5 h-5" />
               <span>Rendelés áttekintése</span>
             </div>
-            <span className="bg-white/20 rounded-xl px-2.5 py-0.5 text-sm font-bold">{cartCount} tétel</span>
+            <span className="bg-white/20 rounded-xl px-2.5 py-0.5 text-sm font-bold">{cart.length} tétel</span>
           </button>
         </div>
       )}
@@ -1674,6 +1807,7 @@ export default function ProducerProfilePage() {
         <OrderModal
           cart={cart}
           producer={producer}
+          onSetQty={setCartQty}
           onClose={() => setShowOrderModal(false)}
           onSent={(convId) => {
             setShowOrderModal(false);

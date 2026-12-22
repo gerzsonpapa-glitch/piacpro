@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { supabase } from '../lib/supabase';
 import { compressListingImage } from '../lib/imageUpload';
 import { fetchCategoriesResilient } from '../lib/categories';
@@ -46,15 +46,46 @@ export default function CreateAuctionPage() {
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [categoriesError, setCategoriesError] = useState(false);
+  const [categoriesLoading, setCategoriesLoading] = useState(true);
+  const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+  const [submitError, setSubmitError] = useState('');
+  // Ha az aukció elkészült, de az aktiválás hibázott, újrapróbáláskor
+  // ugyanazt a hirdetést aktiváljuk — nem hozunk létre duplikátumot.
+  const [pendingActivationId, setPendingActivationId] = useState<string | null>(null);
+  const imageInputRef = useRef<HTMLInputElement>(null);
+
+  const loadCategories = useCallback(async () => {
+    setCategoriesLoading(true);
+    try {
+      const result = await fetchCategoriesResilient();
+      setCategories(result.categories);
+      setCategoriesError(result.error);
+    } catch {
+      setCategoriesError(true);
+    } finally {
+      setCategoriesLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     if (authLoading) return;
     if (!user) { navigate('/login?next=/create-auction'); return; }
-    fetchCategoriesResilient().then((result) => {
-      setCategories(result.categories);
-      setCategoriesError(result.error);
+    void loadCategories();
+  }, [user, authLoading, navigate, loadCategories]);
+
+  function clearFieldError(key: string) {
+    setFormErrors((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
     });
-  }, [user, authLoading, navigate]);
+  }
+  function fieldError(key: string) {
+    return formErrors[key]
+      ? <p role="alert" className="mt-1.5 text-xs font-semibold text-red-700">{formErrors[key]}</p>
+      : null;
+  }
 
   async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const files = e.target.files;
@@ -81,6 +112,7 @@ export default function CreateAuctionPage() {
       failed++;
     }
     setImageUrls((prev) => [...prev, ...newUrls].slice(0, 5));
+    if (newUrls.length) clearFieldError('images');
     setUploading(false);
     e.target.value = '';
     if (failed) showToast('error', 'Nem minden kép töltődött fel', 'A feltöltés közben hiba történt. Próbáld újra a hiányzó képeket.');
@@ -89,36 +121,68 @@ export default function CreateAuctionPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (loading || uploading) return;
+    if (!user) { navigate('/login?next=/create-auction'); return; }
+    // Aktiválási hiba utáni újrapróbálás: csak aktiválunk, új aukció nem készül.
+    if (pendingActivationId) {
+      setLoading(true);
+      setSubmitError('');
+      const { error: retryError } = await supabase.from('listings')
+        .update({ status: 'active', moderation_status: 'active' })
+        .eq('id', pendingActivationId).eq('seller_id', user.id);
+      setLoading(false);
+      if (retryError) {
+        setSubmitError('Az aktiválás újra sem sikerült. Az aukciód elkészült, de még nem nyilvános — próbáld újra, vagy jelezd hibaként. Új aukciót nem hoztunk létre.');
+        return;
+      }
+      setPendingActivationId(null);
+      navigate(`/auction/${pendingActivationId}?share=1`);
+      return;
+    }
     const priceValue = Number(startingPrice);
     const reserveValue = reservePrice.trim() ? Number(reservePrice) : null;
-    if (!user) { navigate('/login?next=/create-auction'); return; }
-    // Aukciónál fotó, kikiáltási ár és kategória is kötelező (szabályzat).
+    const knownSettlement = findSettlement(settlement.trim());
+    const maxBid = Math.min(priceValue * 100, 100_000_000);
+    // Inline hibák mezőnként; a fókusz az első hibás mezőre ugrik.
+    const errors: Record<string, string> = {};
+    if (imageUrls.length === 0) errors.images = 'Legalább egy fotó kötelező.';
+    if (title.trim().length < 3) errors.title = 'Add meg a termék nevét, legalább 3 karakterben.';
+    if (!Number.isInteger(priceValue) || priceValue < 1 || priceValue > 100_000_000) {
+      errors.price = 'A kikiáltási ár egész forintösszeg legyen 1 és 100 000 000 Ft között.';
+    } else if (priceValue + minIncrement > maxBid) {
+      errors.increment = 'Ehhez a kikiáltási árhoz kisebb licitlépést válassz, különben nem lehet túllicitálni.';
+    }
+    if (reserveValue !== null && (!Number.isInteger(reserveValue) || reserveValue < priceValue || reserveValue > maxBid)) {
+      errors.reserve = `A minimálár egész forintösszeg legyen ${priceValue.toLocaleString('hu-HU')} és ${maxBid.toLocaleString('hu-HU')} Ft között.`;
+    }
+    if (!categoryId) errors.category = categoriesError
+      ? 'A kategórialista nem töltődött be — próbáld újra a kategória melletti gombbal.'
+      : 'Válassz kategóriát.';
+    if (!settlement.trim() || (!knownSettlement && (!location.trim() || !/^[\p{L}][\p{L} .'-]{1,79}$/u.test(settlement.trim())))) {
+      errors.settlement = 'Add meg a települést; ha nem szerepel a listában, a megyét is add meg.';
+    }
+    if (!selectedDelivery.length) errors.delivery = 'Válaszd ki, hogyan juttatod el a terméket a nyertesnek.';
+    // A közös kötelező-mező ellenőrzés is fusson (fotó/ár/kategória).
     const missing = missingListingRequirements({
       type: 'auction', price: startingPrice, imageCount: imageUrls.length, categoryId,
     });
-    if (title.trim().length < 3 || !Number.isInteger(priceValue) || priceValue < 1 || priceValue > 100_000_000 || missing.length > 0) {
-      showToast('error', 'Hiányzó vagy hibás adat', `Add meg a termék nevét (legalább 3 karakter)${missing.length ? `, és töltsd ki ezt: ${missing.join(', ')}` : ' és egy egész forintösszegű kikiáltási árat'}.`);
+    if (missing.length > 0 && Object.keys(errors).length === 0) {
+      errors.title = `Hiányzó adat: ${missing.join(', ')}.`;
+    }
+    setFormErrors(errors);
+    const firstKey = ['images', 'title', 'price', 'reserve', 'increment', 'category', 'settlement', 'delivery']
+      .find((key) => errors[key]);
+    if (firstKey) {
+      const targetId = {
+        images: 'auction-images', title: 'auction-title', price: 'auction-price',
+        reserve: 'auction-reserve', increment: 'auction-increment', category: 'auction-category',
+        settlement: 'auction-settlement', delivery: 'auction-delivery',
+      }[firstKey as 'images' | 'title' | 'price' | 'reserve' | 'increment' | 'category' | 'settlement' | 'delivery'];
+      document.getElementById(targetId)?.focus();
       return;
     }
-    const maxBid = Math.min(priceValue * 100, 100_000_000);
-    if (reserveValue !== null && (!Number.isInteger(reserveValue) || reserveValue < priceValue || reserveValue > maxBid)) {
-      showToast('error', 'Érvénytelen minimálár', `A minimálár egész forintösszeg legyen ${priceValue.toLocaleString('hu-HU')} és ${maxBid.toLocaleString('hu-HU')} Ft között.`);
-      return;
-    }
-    if (priceValue + minIncrement > maxBid) {
-      showToast('error', 'Túl nagy licitlépés', 'Ehhez a kikiáltási árhoz kisebb licitlépést válassz, különben nem lehet túllicitálni.');
-      return;
-    }
-    const knownSettlement = findSettlement(settlement.trim());
-    if (!settlement.trim() || (!knownSettlement && (!location.trim() || !/^[\p{L}][\p{L} .'-]{1,79}$/u.test(settlement.trim())))) {
-      showToast('error', 'Hiányzó település vagy megye', 'Add meg a települést; ha nem szerepel a listában, a megyét is add meg.');
-      return;
-    }
-    if (!selectedDelivery.length) {
-      showToast('error', 'Hiányzó szállítási mód', 'Válaszd ki, hogyan juttatod el a terméket a nyertesnek: csak személyes átvétel, Posta, GLS, futár vagy csomagautomata.');
-      return;
-    }
+    setSubmitError('');
     setLoading(true);
+    let activationPending = false;
     try {
     const endsAt = new Date(Date.now() + durationHours * 3600 * 1000).toISOString();
 
@@ -191,12 +255,24 @@ export default function CreateAuctionPage() {
         ? 'A villámlicit és a minimálár az adatbázis-frissítés után lesz elérhető. Addig 24 vagy 48 órás, minimálár nélküli aukció indítható.'
         : 'Kérjük, próbáld újra pár perc múlva.');
     } else {
+      // Már az aktiválás előtt rögzítjük: hálózati kivételnél is
+      // ugyanazt az aukciót próbáljuk újra, nem duplikálunk.
+      activationPending = true;
+      setPendingActivationId(listing.id);
       const { error: activateError } = await supabase.from('listings').update({ status: 'active', moderation_status: 'active' }).eq('id', listing.id).eq('seller_id', user.id);
-      if (activateError) { showToast('error', 'Aktiválás nem sikerült', 'Az aukció elkészült, de nem lett nyilvános. Próbáld újra vagy jelezd hibaként.'); setLoading(false); return; }
+      if (activateError) {
+        setSubmitError('Az aukció elkészült, de az aktiválás nem sikerült, ezért még nem nyilvános. Az „Aktiválás újrapróbálása” gomb ugyanazt az aukciót aktiválja, nem hoz létre újat. A mezők módosítása ilyenkor már nem mentődik.');
+        setLoading(false);
+        return;
+      }
       navigate(`/auction/${listing.id}?share=1`);
     }
     } catch {
-      showToast('error', 'Nem sikerült elindítani', 'Ellenőrizd a kapcsolatot, és próbáld újra.');
+      if (activationPending) {
+        setSubmitError('Az aukció elkészült, de az aktiválás eredménye nem igazolható. Az „Aktiválás újrapróbálása” gomb ugyanazt az aukciót aktiválja, nem hoz létre újat.');
+      } else {
+        showToast('error', 'Nem sikerült elindítani', 'Ellenőrizd a kapcsolatot, és próbáld újra.');
+      }
     }
     setLoading(false);
   }
@@ -213,13 +289,13 @@ export default function CreateAuctionPage() {
         <h1 className="text-2xl font-bold">Aukció indítása</h1>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-6 piac-card rounded-3xl p-6">
+      <form onSubmit={handleSubmit} noValidate className="space-y-6 piac-card rounded-3xl p-6">
         {/* Images */}
         <div>
           <label className="block text-sm font-medium text-[#211d1a] mb-2">
             <ImagePlus className="w-4 h-4 inline mr-1" />Képek (legfeljebb 5) — legalább egy fotó kötelező
           </label>
-          <div className="grid grid-cols-4 gap-3">
+          <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
             {imageUrls.map((url, i) => (
               <div key={i} className="relative aspect-square rounded-2xl overflow-hidden piac-bubble">
                 <img src={url} alt={`Feltöltött kép ${i + 1}`} className="w-full h-full object-cover" />
@@ -231,13 +307,18 @@ export default function CreateAuctionPage() {
               </div>
             ))}
             {imageUrls.length < 5 && (
-              <label className="aspect-square rounded-2xl piac-subtle border-2 border-dashed border-white/10 hover:border-[#7a1f2b]/40 flex flex-col items-center justify-center cursor-pointer transition-all">
+              <button type="button" id="auction-images" disabled={uploading}
+                onClick={() => imageInputRef.current?.click()}
+                aria-label="Kép feltöltése"
+                className="aspect-square min-h-[44px] rounded-2xl piac-subtle border-2 border-dashed border-white/10 hover:border-[#7a1f2b]/40 flex flex-col items-center justify-center cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] disabled:opacity-60">
                 <Upload className="w-6 h-6 text-[#6b5f52] mb-1" />
                 <span className="text-xs text-[#6b5f52]">{uploading ? 'Feltöltés…' : 'Feltöltés'}</span>
-                <input type="file" accept={IMAGE_ACCEPT} multiple onChange={handleImageUpload} className="hidden" disabled={uploading} />
-              </label>
+              </button>
             )}
           </div>
+          <input ref={imageInputRef} type="file" accept={IMAGE_ACCEPT} multiple onChange={handleImageUpload}
+            className="hidden" disabled={uploading} aria-label="Képek kiválasztása" tabIndex={-1} />
+          {fieldError('images')}
         </div>
 
         {/* Title */}
@@ -245,9 +326,10 @@ export default function CreateAuctionPage() {
           <label htmlFor="auction-title" className="block text-sm font-medium text-[#211d1a] mb-1.5">
             <Tag className="w-4 h-4 inline mr-1" />Termék neve
           </label>
-          <input id="auction-title" type="text" value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={100}
+          <input id="auction-title" type="text" value={title} onChange={(e) => { setTitle(e.target.value); clearFieldError('title'); }} maxLength={100} aria-invalid={!!formErrors.title}
             className="w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none transition-all"
             placeholder="pl. Vintage kerékpár" />
+          {fieldError('title')}
         </div>
 
         {/* Description */}
@@ -265,9 +347,10 @@ export default function CreateAuctionPage() {
           <label htmlFor="auction-price" className="block text-sm font-medium text-[#211d1a] mb-1.5">
             <TrendingUp className="w-4 h-4 inline mr-1" />Kikiáltási ár (Ft, kötelező)
           </label>
-          <input id="auction-price" type="number" inputMode="numeric" value={startingPrice} onChange={(e) => setStartingPrice(e.target.value)} required min="1" step="1"
+          <input id="auction-price" type="number" inputMode="numeric" value={startingPrice} onChange={(e) => { setStartingPrice(e.target.value); clearFieldError('price'); }} min="1" step="1" aria-invalid={!!formErrors.price}
             className="w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none transition-all"
             placeholder="pl. 10000" />
+          {fieldError('price')}
         </div>
 
         {/* Optional hidden reserve */}
@@ -276,26 +359,28 @@ export default function CreateAuctionPage() {
             Minimálár (Ft, nem kötelező)
           </label>
           <input id="auction-reserve" type="number" inputMode="numeric" value={reservePrice}
-            onChange={(e) => setReservePrice(e.target.value)} min={startingPrice || 1} step="1"
+            onChange={(e) => { setReservePrice(e.target.value); clearFieldError('reserve'); }} min={startingPrice || 1} step="1" aria-invalid={!!formErrors.reserve}
             className="w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none transition-all"
             placeholder="pl. 25000" />
           <p className="text-xs text-[#6b5f52] mt-1.5">
             Az összeg nem látszik nyilvánosan. Ha a legmagasabb maximum nem éri el, a termék nem kel el; a felületen csak a „minimálár még nincs elérve” jelzés jelenik meg.
           </p>
+          {fieldError('reserve')}
         </div>
 
         {/* Min increment */}
         <div>
           <label className="block text-sm font-medium text-[#211d1a] mb-2">Minimum licitlépés</label>
-          <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
+          <div id="auction-increment" tabIndex={-1} className="grid grid-cols-3 gap-2 sm:grid-cols-7">
             {BID_INCREMENTS.map((inc) => (
-              <button key={inc} type="button" aria-pressed={minIncrement === inc} onClick={() => setMinIncrement(inc)}
-                className={`py-2.5 rounded-xl text-sm font-medium transition-all ${minIncrement === inc ? 'piac-pill-active text-white' : 'piac-pill text-[#6b5f52] hover:text-[#211d1a]'}`}>
+              <button key={inc} type="button" aria-pressed={minIncrement === inc} onClick={() => { setMinIncrement(inc); clearFieldError('increment'); }}
+                className={`min-h-[44px] py-2.5 rounded-xl text-sm font-medium transition-all ${minIncrement === inc ? 'piac-pill-active text-white' : 'piac-pill text-[#6b5f52] hover:text-[#211d1a]'}`}>
                 {inc.toLocaleString('hu-HU')} Ft
               </button>
             ))}
           </div>
           <p className="text-xs text-[#5c5145] mt-1.5">Kiválasztott licitlépés: {minIncrement.toLocaleString('hu-HU')} Ft</p>
+          {fieldError('increment')}
         </div>
 
         {/* Duration */}
@@ -319,7 +404,7 @@ export default function CreateAuctionPage() {
             ))}
           </div>
           <p className="text-xs text-[#6b5f52] mt-2 text-center">
-            Első licit határideje: {previewEndTime.toLocaleString('hu-HU', { dateStyle: 'short', timeStyle: 'short' })}. A lezárás az első licittől számított {durationHours} óra. Utolsó 2 percben érkező licit 2 perccel hosszabbít.
+            Az óra az első licittel indul: ha most érkezne az első licit, a lezárás kb. {previewEndTime.toLocaleString('hu-HU', { dateStyle: 'short', timeStyle: 'short' })} lenne ({durationHours} óra az első licittől). Utolsó 2 percben érkező licit 2 perccel hosszabbít.
           </p>
         </div>
 
@@ -327,9 +412,11 @@ export default function CreateAuctionPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label htmlFor="auction-category" className="block text-sm font-medium text-[#211d1a] mb-1.5">Kategória (kötelező)</label>
-            <select id="auction-category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}
-              className="w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] focus:outline-none transition-all">
-              <option value="">Válassz kategóriát</option>
+            <select id="auction-category" value={categoryId} disabled={categoriesLoading}
+              onChange={(e) => { setCategoryId(e.target.value); clearFieldError('category'); }}
+              aria-invalid={!!formErrors.category}
+              className="w-full min-h-[44px] px-4 py-3 piac-input rounded-xl text-[#211d1a] focus:outline-none transition-all disabled:opacity-60">
+              <option value="">{categoriesLoading ? 'Kategóriák betöltése…' : 'Válassz kategóriát'}</option>
               {categories.filter((c) => !c.parent_id).map((parent) => {
                 const children = categories.filter((c) => c.parent_id === parent.id);
                 return children.length > 0 ? (
@@ -344,7 +431,17 @@ export default function CreateAuctionPage() {
                 );
               })}
             </select>
-            {categoriesError && <p role="alert" className="text-xs text-red-700 mt-1.5">A kategórialista betöltése nem sikerült — frissítsd az oldalt, kategória nélkül aukció nem indítható.</p>}
+            {categoriesLoading && <p role="status" className="text-xs text-[#6b5f52] mt-1.5">Kategóriák betöltése…</p>}
+            {categoriesError && !categoriesLoading && (
+              <div role="alert" className="mt-1.5 flex flex-wrap items-center gap-2">
+                <p className="text-xs text-red-700">A kategórialista betöltése nem sikerült, kategória nélkül aukció nem indítható.</p>
+                <button type="button" onClick={() => void loadCategories()}
+                  className="min-h-[44px] rounded-full border border-[#7a1f2b]/40 px-4 py-2 text-xs font-bold text-[#7a1f2b]">
+                  Kategóriák újrapróbálása
+                </button>
+              </div>
+            )}
+            {fieldError('category')}
           </div>
           <div>
             <label className="block text-sm font-medium text-[#211d1a] mb-2">Állapot</label>
@@ -352,7 +449,7 @@ export default function CreateAuctionPage() {
               {conditions.map((c) => (
                 <button key={c.value} type="button" aria-pressed={condition === c.value} onClick={() => setCondition(c.value)}
                   title={c.label}
-                  className={`flex-1 py-3 px-1 rounded-xl text-xs font-semibold transition-all ${condition === c.value ? 'piac-pill-active scale-[1.03]' : 'piac-pill opacity-80 hover:opacity-100'}`}>
+                  className={`min-h-[44px] flex-1 py-3 px-1 rounded-xl text-xs font-semibold transition-all ${condition === c.value ? 'piac-pill-active scale-[1.03]' : 'piac-pill opacity-80 hover:opacity-100'}`}>
                   {c.label}
                 </button>
               ))}
@@ -368,15 +465,16 @@ export default function CreateAuctionPage() {
             <label htmlFor="auction-settlement" className="block text-sm font-medium text-[#211d1a] mb-1.5">
               <MapPin className="w-4 h-4 inline mr-1" />Település (kötelező)
             </label>
-            <input id="auction-settlement" type="text" value={settlement} required maxLength={80}
+            <input id="auction-settlement" type="text" value={settlement} maxLength={80} aria-invalid={!!formErrors.settlement}
               list="piacpro-auction-settlements" autoComplete="off"
-              onChange={(e) => { setSettlement(e.target.value); const found = findSettlement(e.target.value.trim()); if (found) setLocation(found.county); }}
+              onChange={(e) => { setSettlement(e.target.value); clearFieldError('settlement'); const found = findSettlement(e.target.value.trim()); if (found) setLocation(found.county); }}
               className="w-full px-4 py-3 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none transition-all"
               placeholder="pl. Kesztölc" />
             <datalist id="piacpro-auction-settlements">
               {SETTLEMENTS.map((item) => <option key={item.name} value={item.name} />)}
             </datalist>
             <p className="text-xs text-[#6b5f52] mt-1.5">Itt van a termék — ez látszik majd az aukció kártyáján és oldalán is.</p>
+            {fieldError('settlement')}
           </div>
           <div>
             <label htmlFor="auction-county" className="block text-sm font-medium text-[#211d1a] mb-1.5">
@@ -390,7 +488,7 @@ export default function CreateAuctionPage() {
           </div>
         </div>
 
-        <fieldset>
+        <fieldset id="auction-delivery" tabIndex={-1}>
           <legend className="block text-sm font-medium text-[#211d1a] mb-2">
             <Truck className="w-4 h-4 inline mr-1" />Hogyan juttatod el a nyertesnek? (kötelező, több is választható)
           </legend>
@@ -400,7 +498,7 @@ export default function CreateAuctionPage() {
               const Icon = DELIVERY_ICONS[opt.id] ?? Truck;
               return (
                 <button key={opt.id} type="button" aria-pressed={active}
-                  onClick={() => setSelectedDelivery(active ? selectedDelivery.filter((d) => d !== opt.id) : [...selectedDelivery, opt.id])}
+                  onClick={() => { clearFieldError('delivery'); setSelectedDelivery(active ? selectedDelivery.filter((d) => d !== opt.id) : [...selectedDelivery, opt.id]); }}
                   className={`flex min-h-[52px] items-center justify-center gap-2 rounded-2xl px-2 py-3 text-sm font-semibold transition-all ${active ? 'piac-pill-active text-white' : 'piac-pill text-[#6b5f52] hover:text-[#211d1a]'}`}>
                   <Icon className="w-4 h-4 shrink-0" />{opt.name}
                 </button>
@@ -412,11 +510,13 @@ export default function CreateAuctionPage() {
               ? 'Csak személyes átvétel — ezt külön kiemeljük a licitálóknak.'
               : `${DELIVERY_CLARIFICATION_SHORT} A feladás részleteit a nyertessel egyeztetitek.`}
           </p>
+          {fieldError('delivery')}
         </fieldset>
 
-        <button type="submit" disabled={loading || uploading || !title.trim() || !startingPrice || !settlement.trim() || !selectedDelivery.length}
-          className="w-full py-3 bg-[#7a1f2b] text-white font-semibold rounded-xl transition-all hover:bg-[#5f1620] disabled:opacity-50">
-          {loading ? 'Aukció indítása…' : 'Aukció indítása'}
+        {submitError && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-800">{submitError}</p>}
+        <button type="submit" disabled={loading || uploading}
+          className="w-full min-h-[48px] py-3 bg-[#7a1f2b] text-white font-semibold rounded-xl transition-all hover:bg-[#5f1620] disabled:opacity-50">
+          {loading ? (pendingActivationId ? 'Aktiválás…' : 'Aukció indítása…') : pendingActivationId ? 'Aktiválás újrapróbálása' : 'Aukció indítása'}
         </button>
       </form>
     </div>

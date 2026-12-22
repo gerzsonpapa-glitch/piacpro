@@ -30,6 +30,7 @@ import HomeHeaderQuickNav from './world/HomeHeaderQuickNav';
 import { getZoneForPath } from '../lib/worldZones';
 import { canonicalAppPath } from '../lib/routes';
 import { EMPTY_ADMIN_BADGE, OPEN_REPORT_STATUSES, adminBadgeBreakdown, adminBadgeTotal, type AdminBadgeSummary } from '../lib/adminBadge';
+import { withTimeout } from '../lib/resilientQuery';
 import { todayYesterdayBounds } from '../lib/adminOverview';
 
 export default function Layout({ children }: { children: React.ReactNode }) {
@@ -46,6 +47,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const showDevStudio = !!user && profile?.id === user.id && canAdmin(profile) && isSiteDeveloper(user);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [adminBadge, setAdminBadge] = useState<AdminBadgeSummary>(EMPTY_ADMIN_BADGE);
+  // Jelvény sorszám + hibaállapot: elavult válasz nem ír felül frissebbet,
+  // lekérdezési hibánál nem hamis 0-t mutatunk, hanem „!” jelzést.
+  const adminBadgeSeqRef = useRef(0);
+  const [adminBadgeError, setAdminBadgeError] = useState(false);
   const pendingApps = adminBadgeTotal(adminBadge);
   const [scrolled, setScrolled] = useState(false);
   const [searchQ, setSearchQ] = useState('');
@@ -154,7 +159,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const layoutUserId = user?.id;
   const layoutCanModerate = !!layoutUserId && profile?.id === layoutUserId && canModerate(profile);
   useEffect(() => {
-    if (!layoutCanModerate) { setAdminBadge(EMPTY_ADMIN_BADGE); return; }
+    if (!layoutCanModerate) { adminBadgeSeqRef.current += 1; setAdminBadge(EMPTY_ADMIN_BADGE); setAdminBadgeError(false); return; }
     void fetchAdminBadge();
     let pendingTimer: ReturnType<typeof setTimeout> | null = null;
     const schedulePending = () => {
@@ -175,6 +180,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     window.addEventListener('focus', onFocus);
     document.addEventListener('visibilitychange', onVisible);
     return () => {
+      adminBadgeSeqRef.current += 1;
       if (pendingTimer) clearTimeout(pendingTimer);
       clearInterval(poll);
       window.removeEventListener('focus', onFocus);
@@ -184,16 +190,19 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   }, [layoutCanModerate]);
 
   async function fetchAdminBadge() {
+    const seq = ++adminBadgeSeqRef.current;
     const { todayStart } = todayYesterdayBounds();
+    let anyError = false;
     const countOf = async (query: PromiseLike<{ count: number | null; error: unknown }>) => {
       try {
-        const { count, error } = await query;
-        return error ? 0 : count ?? 0;
-      } catch { return 0; }
+        const { count, error } = await withTimeout(query, 12_000, { count: null, error: { message: 'timeout' } });
+        if (error) { anyError = true; return null; }
+        return count ?? 0;
+      } catch { anyError = true; return null; }
     };
     const head = (table: string) => supabase.from(table).select('id', { count: 'exact', head: true });
     const [todayRegistrations, pendingProducerApps, pendingBusinessApps, openReports,
-      pendingListings, pendingJobs, pendingSeekers, pendingBugs, pendingFeedbackItems,
+      pendingListings, pendingJobs, pendingSeekers, pendingUrgency, pendingBugs, pendingFeedbackItems,
       todayAuthFailures, todaySiteErrors] = await Promise.all([
       countOf(head('profiles').gte('created_at', todayStart)),
       countOf(head('producer_applications').eq('status', 'pending')),
@@ -202,17 +211,30 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       countOf(head('listings').eq('moderation_status', 'pending').neq('status', 'deleted')),
       countOf(head('jobs').eq('moderation_status', 'pending')),
       countOf(head('job_seeker_ads').eq('moderation_status', 'pending')),
+      // Ugyanaz a moderációs definíció, mint az Admin oldalon (sürgősségi kérelmek is).
+      countOf(head('listings').eq('listing_type', 'help').eq('help_urgency_status', 'pending').eq('status', 'active')),
       countOf(head('bug_reports').in('status', ['new', 'pending', 'open'])),
       countOf(head('feedback').in('status', ['new', 'pending', 'open'])),
       countOf(head('auth_failure_log').gte('created_at', todayStart)),
       countOf(head('site_error_log').gte('created_at', todayStart)),
     ]);
-    setAdminBadge({
-      todayRegistrations, pendingProducerApps, pendingBusinessApps, openReports,
-      pendingModeration: pendingListings + pendingJobs + pendingSeekers,
-      pendingFeedback: pendingBugs + pendingFeedbackItems,
-      todayAuthFailures, todaySiteErrors,
-    });
+    if (seq !== adminBadgeSeqRef.current) return;
+    setAdminBadgeError(anyError);
+    // Hibás részszámlálónál a korábbi érték marad (nem hamis 0).
+    setAdminBadge((prev) => ({
+      todayRegistrations: todayRegistrations ?? prev.todayRegistrations,
+      pendingProducerApps: pendingProducerApps ?? prev.pendingProducerApps,
+      pendingBusinessApps: pendingBusinessApps ?? prev.pendingBusinessApps,
+      openReports: openReports ?? prev.openReports,
+      pendingModeration: pendingListings === null && pendingJobs === null && pendingSeekers === null && pendingUrgency === null
+        ? prev.pendingModeration
+        : (pendingListings ?? 0) + (pendingJobs ?? 0) + (pendingSeekers ?? 0) + (pendingUrgency ?? 0),
+      pendingFeedback: pendingBugs === null && pendingFeedbackItems === null
+        ? prev.pendingFeedback
+        : (pendingBugs ?? 0) + (pendingFeedbackItems ?? 0),
+      todayAuthFailures: todayAuthFailures ?? prev.todayAuthFailures,
+      todaySiteErrors: todaySiteErrors ?? prev.todaySiteErrors,
+    }));
   }
 
   const navTransparent = (isHome && !scrolled) || isImmersiveHome;
@@ -322,10 +344,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                   placeholder={isHome ? 'Mit keresel? Pl. kerámia, asztal, állás, méz…' : 'Keresés a hirdetések között…'}
                   aria-label="Keresés a hirdetések között"
                   data-piac-edit="nav.searchPlaceholder"
-                  className={`w-full min-h-[44px] bg-transparent placeholder-[#6b5f52] focus:outline-none min-w-0 ${isHome ? 'pl-9 sm:pl-11 pr-24 sm:pr-28 py-2 sm:py-3 text-xs sm:text-sm' : 'pl-8 pr-3 py-2 text-xs'}`} style={{ color: '#211d1a', border: 'none' }}
+                  className={`w-full min-h-[44px] bg-transparent placeholder-[#6b5f52] focus:outline-none min-w-0 ${isHome ? 'pl-9 sm:pl-11 pr-24 sm:pr-28 py-2 sm:py-3 text-sm' : 'pl-8 pr-24 py-2 text-sm'}`} style={{ color: '#211d1a', border: 'none' }}
                 />
-                {isHome && (
-                  <button
+                <button
                     type="submit"
                     className="piac-btn-burgundy absolute right-1.5 sm:right-2 top-1/2 min-h-[44px] -translate-y-1/2 gap-1.5 px-5 rounded-full flex items-center justify-center text-white font-bold text-sm shadow-[0_8px_20px_rgba(122,31,43,0.35)] transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2"
                     style={{ background: 'linear-gradient(150deg,#93303f,#6d1a26)' }}
@@ -333,8 +354,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                   >
                     <Search aria-hidden="true" className="h-4 w-4" />
                     Keresés
-                  </button>
-                )}
+                </button>
               </div>
             </form>
             )}
@@ -346,15 +366,15 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             {!hideChrome && layoutCanModerate && (
               <button type="button" onClick={() => navigate('/admin')}
                 aria-current={path === '/admin' || path.startsWith('/admin/') ? 'page' : undefined}
-                aria-label={pendingApps > 0 ? `Admin vezérlő, összesen ${pendingApps}: ${adminBadgeBreakdown(adminBadge).join(', ')}` : 'Admin vezérlő, nincs új teendő'}
-                title={pendingApps > 0 ? adminBadgeBreakdown(adminBadge).join(' · ') : 'Admin vezérlő'}
-                className="relative inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[14px] px-2.5 py-2 text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] sm:px-3"
+                aria-label={adminBadgeError ? `Admin vezérlő, a jelvény frissítése nem sikerült${pendingApps > 0 ? `, legutóbb összesen ${pendingApps}` : ''}` : pendingApps > 0 ? `Admin vezérlő, összesen ${pendingApps}: ${adminBadgeBreakdown(adminBadge).join(', ')}` : 'Admin vezérlő, nincs új teendő'}
+                title={adminBadgeError ? 'A jelvény frissítése nem sikerült' : pendingApps > 0 ? adminBadgeBreakdown(adminBadge).join(' · ') : 'Admin vezérlő'}
+                className="relative inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[14px] px-2.5 py-2 text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] sm:px-3"
                 style={{ color: path === '/admin' || path.startsWith('/admin/') ? '#ffffff' : '#7a1f2b', background: path === '/admin' || path.startsWith('/admin/') ? '#7a1f2b' : '#fffaf0', border: '1px solid #e3d5bd' }}>
                 <Shield aria-hidden="true" className="h-5 w-5" />
                 <span className="hidden lg:inline">Admin</span>
-                {pendingApps > 0 && (
+                {(pendingApps > 0 || adminBadgeError) && (
                   <span aria-hidden="true" className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#7a1f2b] px-1 text-[10px] font-black text-white ring-2 ring-[#f7f1e7]">
-                    {pendingApps > 99 ? '99+' : pendingApps}
+                    {pendingApps > 99 ? '99+' : pendingApps > 0 ? pendingApps : '!'}
                   </span>
                 )}
               </button>
@@ -365,7 +385,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                   aria-current={path.startsWith('/messages') || path.startsWith('/chat') ? 'page' : undefined}
                   aria-label={unreadCount > 0 ? `Üzenetek, ${unreadCount} olvasatlan` : 'Üzenetek'}
                   className="relative hidden min-h-[44px] shrink-0 whitespace-nowrap md:inline-flex items-center gap-2 rounded-[14px] text-sm font-semibold px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]"
-                  style={{ color: path.startsWith('/messages') || path.startsWith('/chat') ? '#ffffff' : '#211d1a', background: path.startsWith('/messages') || path.startsWith('/chat') ? '#7a1f2b' : '#fffaf0', border: 'none', boxShadow: 'none' }}>
+                  style={{ color: path.startsWith('/messages') || path.startsWith('/chat') ? '#ffffff' : '#211d1a', background: path.startsWith('/messages') || path.startsWith('/chat') ? '#7a1f2b' : '#fffaf0', border: '1px solid #d8c49c', boxShadow: 'none' }}>
                   <Mail aria-hidden="true" className="w-5 h-5" style={{ color: path.startsWith('/messages') || path.startsWith('/chat') ? '#ffffff' : '#7a1f2b' }} /> Üzenetek
                   {unreadCount > 0 && (
                     <span aria-hidden="true" className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#7a1f2b] px-1 text-[10px] font-black text-white">
@@ -466,7 +486,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 {item.label}
               </button>
             ))}
-            <span className="ml-auto hidden shrink-0 items-center gap-3 whitespace-nowrap text-sm xl:inline-flex" style={{ color: '#6b5f52' }}>Magyar piac. Minőség. Közösség.</span>
+            <span className="ml-auto hidden shrink-0 items-center gap-3 whitespace-nowrap text-sm font-semibold xl:inline-flex" style={{ color: '#5c5145' }}>Magyar piac. Minőség. Közösség.</span>
           </nav>
           </div>
         )}
@@ -552,7 +572,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           }}
         >
           {config.announcement.link && !config.announcement.link.startsWith('//') && (config.announcement.link.startsWith('/') || /^https?:\/\//i.test(config.announcement.link)) ? (
-            <a href={config.announcement.link.startsWith('/') ? canonicalAppPath(config.announcement.link) : config.announcement.link} className="underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]">
+            <a href={config.announcement.link.startsWith('/') ? canonicalAppPath(config.announcement.link) : config.announcement.link} className="inline-flex min-h-[44px] items-center px-2 underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]">
               <PiacEditable editKey="announcement.text" as="span">{config.announcement.text}</PiacEditable>
             </a>
           ) : (

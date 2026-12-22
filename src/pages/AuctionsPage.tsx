@@ -101,7 +101,7 @@ function AuctionCard({ listing, featured }: { listing: Listing; featured?: boole
             </div>
           )}
           <div className="absolute bottom-0 left-0 right-0 p-4">
-            <h3 className="font-bold text-white text-lg leading-tight mb-1 transition-colors">
+            <h3 className="font-bold text-white text-lg leading-tight mb-1 transition-colors break-words line-clamp-2">
               {listing.title}
             </h3>
             <p className="text-[#f3e7cf] text-xs mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -186,7 +186,7 @@ function AuctionCard({ listing, featured }: { listing: Listing; featured?: boole
         )}
       </div>
       <div className="p-4">
-        <h3 className="font-semibold text-[#211d1a] truncate group-hover:text-[#7a1f2b] transition-colors text-sm">
+        <h3 className="font-semibold text-[#211d1a] break-words line-clamp-2 group-hover:text-[#7a1f2b] transition-colors text-sm">
           {listing.title}
         </h3>
         <div className="flex items-center justify-between mt-2">
@@ -266,6 +266,7 @@ export default function AuctionsPage() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [loadMoreError, setLoadMoreError] = useState(false);
+  const [refreshError, setRefreshError] = useState(false);
   const [totalCount, setTotalCount] = useState(0);
   // Szerverről eddig lekért sorok száma (duplikált aukciósor esetén is
   // ez az offset, különben a lapozás ugyanazt az oldalt kérné újra).
@@ -368,12 +369,13 @@ export default function AuctionsPage() {
   }
 
   /** offset=0: első oldal (szűrőváltás/frissítés); offset>0: hozzáfűzés. */
-  const fetchPage = useCallback(async (offset: number, replaceCount = PAGE_SIZE) => {
+  const fetchPage = useCallback(async (offset: number, replaceCount = PAGE_SIZE, silent = false) => {
     const seq = ++requestSeq.current;
     const append = offset > 0;
     const { tab: forTab, search: term, sortBy: sort, place: placeFilter, delivery: deliveryFilter, radiusKm: radiusFilter } = filtersRef.current;
     if (append) { setLoadingMore(true); setLoadMoreError(false); }
-    else setLoading(true);
+    // Háttérfrissítésnél nincs skeleton: a meglévő lista marad a helyén.
+    else if (!silent) setLoading(true);
     const { from, to } = pageRange(offset, append ? PAGE_SIZE : replaceCount);
     let data, error, count;
     try {
@@ -382,6 +384,7 @@ export default function AuctionsPage() {
       // Hálózati reject esetén se maradjon beragadt loading.
       if (seq !== requestSeq.current) return;
       if (append) setLoadMoreError(true);
+      else if (silent && loadedRef.current > 0) setRefreshError(true);
       else { setLoadError(true); setAuctions([]); setTotalCount(0); setFetchedCount(0); }
       setLoading(false); setLoadingMore(false);
       return;
@@ -417,7 +420,7 @@ export default function AuctionsPage() {
           if (!fallback.error && fallback.data) {
             const rows = (fallback.data as unknown as Listing[]).map((l) => auctionFromListing(l))
               .filter((l) => forTab !== 'ended' || !l.auction || isRecentlyClosedAuction(l.auction));
-            setLoadError(false);
+            setLoadError(false); setRefreshError(false);
             setTotalCount(fallback.count ?? rows.length);
             setFetchedCount(offset + rows.length);
             setAuctions(rows);
@@ -427,6 +430,7 @@ export default function AuctionsPage() {
         } catch { /* hibajelzés következik */ }
       }
       if (append) setLoadMoreError(true);
+      else if (silent && loadedRef.current > 0) setRefreshError(true);
       else { setLoadError(true); setAuctions([]); setTotalCount(0); setFetchedCount(0); }
       setLoading(false); setLoadingMore(false);
       return;
@@ -448,6 +452,7 @@ export default function AuctionsPage() {
         rawRows = rawRows.filter((r) => `${r.listing?.title ?? ''} ${r.listing?.location ?? ''}`.toLowerCase().includes(t));
       }
     }
+    const rawCount = rawRows.length;
     let rows = (rawRows as (Record<string, unknown> & { listing: Listing })[]).map(toListing);
     // Pontos távolság: a befoglaló téglalap sarkai kiesnek.
     const radiusCenter = radiusFilter > 0 ? findSettlement(placeFilter.trim()) : undefined;
@@ -460,9 +465,12 @@ export default function AuctionsPage() {
       || (forTab === 'ended' ? isRecentlyClosedAuction(l.auction) : isActiveAuction(l.auction)));
     const total = count;
     if (seq !== requestSeq.current) return;
-    setLoadError(false);
-    setTotalCount(total ?? (append ? offset + rows.length : rows.length));
-    setFetchedCount(offset + rows.length);
+    setLoadError(false); setRefreshError(false);
+    setTotalCount(total ?? (append ? offset + rawCount : rawCount));
+    // Az offset a nyers sorokra vonatkozik: a pontos sugár-/státuszszűrő
+    // által kidobott sorok miatt különben ugyanaz az oldal jönne újra,
+    // és üres találatnál a lapozás is elakadna.
+    setFetchedCount(offset + rawCount);
     setAuctions((prev) => (append ? appendUniqueById(prev, rows) : appendUniqueById([], rows)));
     setLoading(false); setLoadingMore(false);
   }, [buildQuery, user?.id]);
@@ -510,7 +518,9 @@ export default function AuctionsPage() {
         if (!minimal) q = listingTabFilter(q, 'active', !core);
         if (!core) q = q.gt('bid_count', 0);
         q = tabFilter(q, 'active', nowIso);
-        return minimal ? q.limit(2) : q.order('created_at', { ascending: false }).limit(2);
+        return minimal ? q.limit(2)
+          : core ? q.order('created_at', { ascending: false }).limit(2)
+            : q.order('bid_count', { ascending: false }).order('created_at', { ascending: false }).limit(2);
       }, `${PUBLIC_AUCTION_COLUMNS}, listing:listings!inner(${PUBLIC_LISTING_COLUMNS}, seller:profiles(${PUBLIC_PROFILE_COLUMNS}))`,
         `${CORE_AUCTION_COLUMNS}, listing:listings!inner(${CORE_LISTING_COLUMNS}, seller:profiles(${CORE_PROFILE_COLUMNS}))`,
         MINIMAL_AUCTION_COLUMNS),
@@ -523,13 +533,15 @@ export default function AuctionsPage() {
       const rows = ((featuredRes.data || []) as unknown as (Record<string, unknown> & { listing?: Listing })[])
         .filter((r) => r.listing);
       setFeatured((rows as (Record<string, unknown> & { listing: Listing })[]).map(toListing)
-        .filter((l) => !l.auction?.status || isActiveAuction(l.auction)));
+        .filter((l) => (!l.auction?.status || isActiveAuction(l.auction)) && (l.auction?.bid_count ?? 0) > 0)
+        .sort((a, b) => (b.auction?.bid_count ?? 0) - (a.auction?.bid_count ?? 0))
+        .slice(0, 2));
     } else setFeatured([]);
   }, [user?.id, listingTabFilter, tabFilter]);
 
   const refresh = useCallback(() => {
     // Háttérfrissítés: a már kibontott lista nem csukódik össze.
-    fetchPage(0, Math.max(PAGE_SIZE, loadedRef.current));
+    fetchPage(0, Math.max(PAGE_SIZE, loadedRef.current), true);
     fetchCountsAndFeatured();
   }, [fetchPage, fetchCountsAndFeatured]);
 
@@ -567,6 +579,8 @@ export default function AuctionsPage() {
 
   const shown = auctions;
   const hasMore = hasMorePages(fetchedCount, totalCount);
+  const radiusActive = radiusKm > 0 && !!findSettlement(place.trim());
+  const unfilteredActive = tab === 'active' && !search.trim() && !place.trim() && !delivery && radiusKm === 0;
 
   return (
     <div className="space-y-8">
@@ -582,7 +596,7 @@ export default function AuctionsPage() {
           (
             <button
               onClick={() => navigate(user ? '/create-auction' : '/login?next=/create-auction')}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-sm transition-all hover:scale-[1.03] whitespace-nowrap"
+              className="flex min-h-[44px] items-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-sm transition-all hover:scale-[1.03] whitespace-nowrap"
               style={{ background: 'rgba(122,31,43,0.08)', border: '1px solid rgba(122,31,43,0.30)', color: '#7a1f2b' }}
             >
               <Plus className="w-4 h-4" />
@@ -593,7 +607,7 @@ export default function AuctionsPage() {
       />
 
       {/* Featured — top active auctions */}
-      {!loading && featured.length > 0 && (
+      {unfilteredActive && featured.length > 0 && (
         <section>
           <div className="flex items-center gap-2 mb-4">
             <Flame className="w-5 h-5 text-[#8a5a00]" />
@@ -666,19 +680,32 @@ export default function AuctionsPage() {
       <div className="flex gap-2">
         <button type="button" aria-pressed={tab === 'active'}
           onClick={() => setTab('active')}
-          className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium text-sm transition-all ${tab === 'active' ? 'piac-pill-active text-white' : 'piac-pill text-[#6b5f52] hover:text-[#211d1a]'}`}
+          className={`flex min-h-[44px] items-center gap-2 px-5 py-2.5 rounded-xl font-medium text-sm transition-all ${tab === 'active' ? 'piac-pill-active text-white' : 'piac-pill text-[#6b5f52] hover:text-[#211d1a]'}`}
         >
           <div className={`w-2 h-2 rounded-full ${tab === 'active' ? 'bg-[#7a1f2b] animate-pulse' : 'bg-[#b7a582]'}`} />
           Aktív ({countsLoaded ? activeCount : '…'})
         </button>
         <button type="button" aria-pressed={tab === 'ended'}
           onClick={() => setTab('ended')}
-          className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium text-sm transition-all ${tab === 'ended' ? 'piac-pill-active text-white' : 'piac-pill text-[#6b5f52] hover:text-[#211d1a]'}`}
+          className={`flex min-h-[44px] items-center gap-2 px-5 py-2.5 rounded-xl font-medium text-sm transition-all ${tab === 'ended' ? 'piac-pill-active text-white' : 'piac-pill text-[#6b5f52] hover:text-[#211d1a]'}`}
         >
           <Clock className="w-4 h-4" />
           Lezárult ({countsLoaded ? endedCount : '…'})
         </button>
       </div>
+
+      {refreshError && shown.length > 0 && (
+        <p role="alert" className="rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-3 text-center text-sm text-[#7a1f2b]">
+          A háttérfrissítés nem sikerült, a korábban betöltött lista látszik.
+        </p>
+      )}
+      {radiusActive && !loading && !loadError && (
+        <p className="text-sm text-[#6b5f52]">
+          <span className="font-semibold text-[#211d1a]">{shown.length}</span> aukció {radiusKm} km-en belül
+          {' '}a betöltött {fetchedCount} közül (a térképes előszűrés összesen {totalCount} jelöltet adott;
+          a pontos távolság a sarkokat kiszűri, ezért a további betöltés nem minden sora jelenik meg).
+        </p>
+      )}
 
       {/* Grid */}
       {loadError && !loading ? (
@@ -686,7 +713,7 @@ export default function AuctionsPage() {
           <div className="mx-auto mb-3 flex justify-center"><PiacLogo variant="icon" alt="" className="h-14 w-14 rounded-2xl object-cover" /></div>
           <p className="text-lg font-medium">Az aukciók betöltése nem sikerült.</p>
           <p className="text-sm mt-1 text-[#6b5f52]">Ez betöltési hiba, nem azt jelenti, hogy nincs aukció.</p>
-          <button type="button" onClick={refresh} className="mt-4 rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Újrapróbálom</button>
+          <button type="button" onClick={refresh} className="mt-4 min-h-[44px] rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Újrapróbálom</button>
         </div>
       ) : loading ? (
         <div role="status" aria-label="Aukciók betöltése" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-4">
@@ -713,7 +740,9 @@ export default function AuctionsPage() {
           {hasMore && (
             <div className="text-center">
               <button type="button" disabled={loadingMore} onClick={() => fetchPage(fetchedCount)} className="rounded-full bg-[#7a1f2b] px-6 py-3 text-sm font-bold text-white disabled:opacity-60">
-                {loadingMore ? 'Betöltés…' : `További aukciók (${remainingCount(fetchedCount, totalCount)} maradt)`}
+                {loadingMore ? 'Betöltés…' : radiusActive
+                  ? `További jelöltek betöltése (${remainingCount(fetchedCount, totalCount)} maradt az előszűrésből)`
+                  : `További aukciók (${remainingCount(fetchedCount, totalCount)} maradt)`}
               </button>
             </div>
           )}
@@ -725,8 +754,21 @@ export default function AuctionsPage() {
             {search || place || delivery ? 'Nincs találat a szűrésre' : tab === 'active' ? 'Nincs aktív aukció' : 'Nincs lezárult aukció'}
           </p>
           <p className="text-[#5c5145] text-sm mt-1">
-            {search ? 'Próbálj más keresési kifejezést' : tab === 'active' ? (user ? 'Légy az első, aki aukciót indít.' : 'Bejelentkezés után te is indíthatsz aukciót.') : 'A lezárult aukciók eredménye itt jelenik meg.'}
+            {radiusActive && hasMore
+              ? `A betöltött ${fetchedCount} jelölt közül egy sem esik ${radiusKm} km-en belülre, de az előszűrésben még ${remainingCount(fetchedCount, totalCount)} jelölt van — tölts be továbbiakat.`
+              : search ? 'Próbálj más keresési kifejezést' : tab === 'active' ? (user ? 'Légy az első, aki aukciót indít.' : 'Bejelentkezés után te is indíthatsz aukciót.') : 'A lezárult aukciók eredménye itt jelenik meg.'}
           </p>
+          {loadMoreError && (
+            <p role="alert" className="mt-2 text-sm text-[#7a1f2b]">A további aukciók betöltése nem sikerült — próbáld újra a gombbal.</p>
+          )}
+          {hasMore && (
+            <div className="mt-5">
+              <button type="button" disabled={loadingMore} onClick={() => fetchPage(fetchedCount)}
+                className="min-h-[44px] rounded-full bg-[#7a1f2b] px-6 py-3 text-sm font-bold text-white disabled:opacity-60">
+                {loadingMore ? 'Betöltés…' : `További jelöltek betöltése (${remainingCount(fetchedCount, totalCount)} maradt)`}
+              </button>
+            </div>
+          )}
           <div className="mt-5 flex flex-wrap justify-center gap-2 px-4">
             {(search || place || delivery || tab !== 'active') && (
               <button type="button" onClick={() => { setSearch(''); setPlace(''); setDelivery(''); setRadiusKm(0); setTab('active'); }} className="min-h-[44px] rounded-xl border border-[#7a1f2b]/30 px-5 py-2.5 text-sm font-bold text-[#7a1f2b]">

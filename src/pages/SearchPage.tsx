@@ -122,7 +122,7 @@ function CompactSelect({
         {active && onClear && (
           <button type="button" aria-label={`${label} szűrő törlése`}
             onClick={() => { onClear(); setOpen(false); }}
-            className="mr-1.5 p-1.5 text-[#7a1f2b] hover:text-red-700">
+            className="mr-1 flex min-h-[44px] min-w-[44px] items-center justify-center text-[#7a1f2b] hover:text-red-700">
             <X className="w-3.5 h-3.5" />
           </button>
         )}
@@ -142,10 +142,16 @@ function CategoryPicker({
   categories,
   selectedSlug,
   onSelect,
+  error = false,
+  loading = false,
+  onRetry,
 }: {
   categories: Category[];
   selectedSlug: string;
   onSelect: (slug: string) => void;
+  error?: boolean;
+  loading?: boolean;
+  onRetry?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const [expandedParent, setExpandedParent] = useState<string | null>(null);
@@ -181,7 +187,7 @@ function CategoryPicker({
         {selectedSlug && (
           <button type="button" aria-label="Kategóriaszűrő törlése"
             onClick={() => { onSelect(''); setOpen(false); }}
-            className="mr-1.5 p-1.5 text-[#7a1f2b] hover:text-red-700">
+            className="mr-1 flex min-h-[44px] min-w-[44px] items-center justify-center text-[#7a1f2b] hover:text-red-700">
             <X className="w-3.5 h-3.5" />
           </button>
         )}
@@ -191,11 +197,25 @@ function CategoryPicker({
         <div className="piac-card z-30 mt-1.5 max-h-[min(20rem,60dvh)] w-56 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-2xl shadow-xl max-sm:static sm:absolute sm:left-0 sm:top-full">
           <button
             onClick={() => { onSelect(''); setOpen(false); setExpandedParent(null); }}
-            className={`w-full text-left px-4 py-2.5 text-sm transition-colors ${!selectedSlug ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-[#211d1a] hover:bg-white/5'}`}
+            className={`flex min-h-[44px] w-full items-center text-left px-4 py-2.5 text-sm transition-colors ${!selectedSlug ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-[#211d1a] hover:bg-white/5'}`}
           >
             Összes kategória
           </button>
           <div className="h-px bg-white/5 mx-3" />
+          {loading && <p role="status" className="px-4 py-3 text-sm text-[#6b5f52]">Kategóriák betöltése…</p>}
+          {!loading && error && (
+            <div role="alert" className="px-4 py-3 text-sm text-[#7a1f2b]">
+              <p>A kategórialista betöltése nem sikerült.</p>
+              {onRetry && (
+                <button type="button" onClick={onRetry} className="mt-1 inline-flex min-h-[44px] items-center px-2 font-bold underline">
+                  Újrapróbálom
+                </button>
+              )}
+            </div>
+          )}
+          {!loading && !error && parents.length === 0 && (
+            <p role="status" className="px-4 py-3 text-sm text-[#6b5f52]">Nincs elérhető kategória.</p>
+          )}
           {parents.map((parent) => {
             const children = categories.filter((c) => c.parent_id === parent.id);
             const isExpanded = expandedParent === parent.id;
@@ -206,7 +226,7 @@ function CategoryPicker({
                 <div className="flex items-center">
                   <button
                     onClick={() => { onSelect(parent.slug); setOpen(false); }}
-                    className={`flex-1 text-left px-4 py-2.5 text-sm transition-colors ${isActive ? 'text-[#7a1f2b] bg-[#7a1f2b]/8' : 'text-[#211d1a] hover:bg-white/5'}`}
+                    className={`flex min-h-[44px] flex-1 items-center text-left px-4 py-2.5 text-sm transition-colors ${isActive ? 'text-[#7a1f2b] bg-[#7a1f2b]/8' : 'text-[#211d1a] hover:bg-white/5'}`}
                   >
                     {hungarianCategoryLabel(parent.name)}
                   </button>
@@ -214,7 +234,7 @@ function CategoryPicker({
                     <button
                       onClick={() => setExpandedParent(isExpanded ? null : parent.id)}
                       aria-expanded={isExpanded} aria-label="Alkategóriák megnyitása vagy bezárása"
-                      className="p-2.5 text-[#6b5f52] hover:text-[#211d1a] transition-colors"
+                      className="flex min-h-[44px] min-w-[44px] items-center justify-center text-[#6b5f52] hover:text-[#211d1a] transition-colors"
                     >
                       <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
                     </button>
@@ -224,7 +244,7 @@ function CategoryPicker({
                   <button
                     key={child.id}
                     onClick={() => { onSelect(child.slug); setOpen(false); }}
-                    className={`w-full text-left pl-8 pr-4 py-2 text-xs transition-colors ${selectedSlug === child.slug ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-[#6b5f52] hover:bg-white/5'}`}
+                    className={`flex min-h-[44px] w-full items-center text-left pl-8 pr-4 py-2 text-xs transition-colors ${selectedSlug === child.slug ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-[#6b5f52] hover:bg-white/5'}`}
                   >
                     {hungarianCategoryLabel(child.name)}
                   </button>
@@ -277,6 +297,14 @@ export default function SearchPage() {
   const [saveConfirmOpen, setSaveConfirmOpen] = useState(false);
   const [saveName, setSaveName] = useState('');
   const [categoriesLoaded, setCategoriesLoaded] = useState(false);
+  const [categoriesError, setCategoriesError] = useState(false);
+  const [categoriesLoading, setCategoriesLoading] = useState(true);
+  const [saveBusy, setSaveBusy] = useState(false);
+  // Szerveroldali offset külön számlálva: a kliensszűrés (láthatóság,
+  // típus/ár fallback) miatt a megjelenített sorok száma kevesebb lehet,
+  // mint a szerverről már lekért soroké — lapozásnál az utóbbi számít.
+  const [serverOffset, setServerOffset] = useState(0);
+  const [serverHasMore, setServerHasMore] = useState(false);
   const [dismissedAlerts, setDismissedAlerts] = useState<Set<string>>(new Set());
   const [alertsVersion, setAlertsVersion] = useState(0);
   const [globalItems, setGlobalItems] = useState<GlobalSearchItem[]>([]);
@@ -331,12 +359,22 @@ export default function SearchPage() {
     setViewMode(params.get('view') === 'map' ? 'map' : 'list');
   }, [search]);
 
-  useEffect(() => {
-    fetchCategoriesResilient().then((result) => {
+  async function loadCategories(retry = false) {
+    setCategoriesLoading(true);
+    try {
+      const result = await fetchCategoriesResilient();
       setCategories(result.categories);
+      setCategoriesError(result.error);
       setCategoriesLoaded(true);
-    });
-  }, []);
+      if (retry && !result.error && categorySlug) void fetchListings(0);
+    } catch {
+      setCategoriesError(true);
+      setCategoriesLoaded(true);
+    } finally {
+      setCategoriesLoading(false);
+    }
+  }
+  useEffect(() => { void loadCategories(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const onSavedChange = () => setAlertsVersion((v) => v + 1);
@@ -358,7 +396,7 @@ export default function SearchPage() {
     };
   }, []);
 
-  useEffect(() => { setVisibleCount(PAGE_SIZE); setLoadMoreError(''); }, [query, categorySlug, locationFilter, nearSettlement, radiusKm, minPrice, maxPrice, sortBy, statusFilter, typeFilter]);
+  useEffect(() => { setVisibleCount(PAGE_SIZE); setLoadMoreError(''); setServerOffset(0); setServerHasMore(false); }, [query, categorySlug, locationFilter, nearSettlement, radiusKm, minPrice, maxPrice, sortBy, statusFilter, typeFilter]);
   useEffect(() => { setLoading(true); const t=setTimeout(() => fetchListings(0),350); return ()=>clearTimeout(t); }, [query, categorySlug, locationFilter, nearSettlement, radiusKm, minPrice, maxPrice, sortBy, statusFilter, typeFilter]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Globális találatok a hirdetések mellé: vállalkozás, termelő,
@@ -446,6 +484,7 @@ export default function SearchPage() {
       (minPrice && maxPrice && minP > maxP);
     if (priceInvalid) {
       setListings([]); setTotalCount(0); setError('');
+      setServerOffset(0); setServerHasMore(false);
       setLoading(false); setLoadingMore(false);
       return;
     }
@@ -456,6 +495,9 @@ export default function SearchPage() {
       let cats = categories;
       if (cats.length === 0) {
         const result = await fetchCategoriesResilient();
+        setCategories(result.categories);
+        setCategoriesError(result.error);
+        setCategoriesLoaded(true);
         if (result.error && result.categories.length === 0) throw new Error('categories');
         cats = result.categories;
         if (seq !== requestSeq.current) return;
@@ -526,19 +568,25 @@ export default function SearchPage() {
     if (center) {
       // Távolságra szűrni csak a teljes egyező halmazon lehet helyesen.
       const all: Listing[] = [];
+      let rawFetched = 0;
       for (let from = 0; ; from += NEAR_FETCH_CHUNK) {
         const { data, error: dbError, minimal: minimalMode } = await runResilient((s, core, minimal) => buildQuery(s, core, minimal).range(from, from + NEAR_FETCH_CHUNK - 1), `${PUBLIC_LISTING_COLUMNS_WITH_COMMUNITY}, seller:profiles(${PUBLIC_PROFILE_COLUMNS}), auction:auctions(${PUBLIC_AUCTION_COLUMNS})`, `${CORE_LISTING_COLUMNS}, seller:profiles(${CORE_PROFILE_COLUMNS}), auction:auctions(${CORE_AUCTION_COLUMNS})`, MINIMAL_LISTING_COLUMNS);
         if (seq !== requestSeq.current) return;
         if (dbError) {
           setError('A keresés most nem sikerült. Próbáld újra.');
           setListings([]); setTotalCount(0); setLoading(false); setLoadingMore(false);
+          setServerOffset(0); setServerHasMore(false);
           return;
         }
-        const chunk = ((data || []) as unknown as Listing[]).map(normalizeListingAuction)
+        // A folytatás a NYERS sorok számától függ: ha a kliensszűrés
+        // sok sort kiszed, attól még lehet további szerveroldal.
+        const rawChunk = (data || []) as unknown as Listing[];
+        rawFetched += rawChunk.length;
+        const chunk = rawChunk.map(normalizeListingAuction)
           .filter((l) => isPubliclyVisibleListing(l)
             && matchesListingFilters(l, { typeFilter, statusFilter, minPrice, maxPrice, query: minimalMode ? query : '', categoryIds }));
         all.push(...chunk);
-        if (chunk.length < NEAR_FETCH_CHUNK) break;
+        if (rawChunk.length < NEAR_FETCH_CHUNK) break;
       }
       const rows = all
         .map((listing) => {
@@ -554,6 +602,8 @@ export default function SearchPage() {
         .map(({ listing }) => listing);
       setError('');
       setTotalCount(rows.length);
+      setServerOffset(rawFetched);
+      setServerHasMore(false);
       setListings(rows);
       setLoading(false); setLoadingMore(false);
       return;
@@ -572,10 +622,13 @@ export default function SearchPage() {
       setLoading(false); setLoadingMore(false);
       return;
     }
+    const rawCount = ((data || []) as unknown[]).length;
     const rows = ((data || []) as unknown as Listing[]).map(normalizeListingAuction)
       .filter((l) => isPubliclyVisibleListing(l)
         && matchesListingFilters(l, { typeFilter, statusFilter, minPrice, maxPrice, query: minimalMode ? query : '', categoryIds }));
     setError('');
+    setServerOffset(offset + rawCount);
+    setServerHasMore(rawCount === PAGE_SIZE && (count == null || offset + rawCount < count));
     setTotalCount(minimalMode ? (append ? listings.length + rows.length : rows.length) : (count ?? (append ? listings.length + rows.length : rows.length)));
     setListings((prev) => {
       if (!append) return rows;
@@ -583,13 +636,17 @@ export default function SearchPage() {
       return [...prev, ...rows.filter((l) => !seen.has(l.id))];
     });
     setLoading(false); setLoadingMore(false);
-    } catch {
+    } catch (err) {
       if (seq !== requestSeq.current) return;
       if (append) {
         setLoadMoreError('A további hirdetések betöltése nem sikerült.');
+      } else if (err instanceof Error && err.message === 'categories') {
+        setCategoriesError(true);
+        setError('A kategóriák betöltése nem sikerült, ezért a kategóriaszűrő nem alkalmazható. Próbáld újra.');
+        setListings([]); setTotalCount(0); setServerOffset(0); setServerHasMore(false);
       } else {
         setError('A keresés most nem sikerült. Próbáld újra.');
-        setListings([]); setTotalCount(0);
+        setListings([]); setTotalCount(0); setServerOffset(0); setServerHasMore(false);
       }
       setLoading(false); setLoadingMore(false);
     }
@@ -599,13 +656,15 @@ export default function SearchPage() {
   const globalNonListingCount = query.trim().length >= 2
     ? globalItems.filter((item) => item.group !== 'listing').length : 0;
   const allResultCount = totalCount + globalNonListingCount;
-  const hasMore = shownCount < totalCount;
+  const hasMore = shownCount < listings.length || serverHasMore;
   function loadMore() {
     if (loadingMore) return;
-    setVisibleCount((c) => c + PAGE_SIZE);
-    // Ha a betöltött sorok már mind látszanak, a következő szervertoldalt kérjük.
-    if (visibleCount >= listings.length && listings.length < totalCount) {
-      fetchListings(listings.length);
+    const nextVisible = visibleCount + PAGE_SIZE;
+    setVisibleCount(nextVisible);
+    // A következő szerveroldal offsetje a nyers sorok száma, nem a
+    // kliensszűrés után megmaradt lista hossza.
+    if (nextVisible >= listings.length && serverHasMore) {
+      void fetchListings(serverOffset);
     }
   }
 
@@ -631,6 +690,27 @@ export default function SearchPage() {
     : '';
 
   function openSaveSearch() { setSaveName(query.trim() || categories.find(c=>c.slug===categorySlug)?.name || 'Mentett keresés'); setSaveConfirmOpen(true); }
+  async function submitSaveSearch() {
+    if (saveBusy || !saveName.trim()) return;
+    setSaveBusy(true);
+    try {
+      await handleSaveSearch();
+      setSaveConfirmOpen(false);
+    } catch {
+      setSaveMessage('A keresés mentése nem sikerült. Ellenőrizd a kapcsolatot, és próbáld újra.');
+      setSaveConfirmOpen(false);
+    } finally {
+      setSaveBusy(false);
+    }
+  }
+  useEffect(() => {
+    if (!saveConfirmOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !saveBusy) setSaveConfirmOpen(false);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [saveConfirmOpen, saveBusy]);
   async function handleSaveSearch() {
     if (priceRangeError) {
       setSaveMessage(priceRangeError);
@@ -746,7 +826,7 @@ export default function SearchPage() {
           user ? (
             <button
               onClick={() => navigate('/create')}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-sm transition-all hover:scale-[1.03] whitespace-nowrap"
+              className="flex min-h-[44px] items-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-sm transition-all hover:scale-[1.03] whitespace-nowrap"
               style={{ background: 'rgba(122,31,43,0.08)', border: '1px solid rgba(122,31,43,0.30)', color: '#7a1f2b' }}
             >
               <Plus className="w-4 h-4" />
@@ -786,7 +866,7 @@ export default function SearchPage() {
             type="button"
             aria-pressed={typeFilter === value}
             onClick={() => setTypeFilter(value)}
-            className={`rounded-full px-3.5 py-2 text-sm font-semibold transition-all ${
+            className={`min-h-[44px] rounded-full px-3.5 py-2 text-sm font-semibold transition-all ${
               typeFilter === value ? 'bg-[#7a1f2b] text-white' : 'piac-pill text-[#6b5f52] hover:text-[#211d1a]'
             }`}
           >
@@ -798,7 +878,7 @@ export default function SearchPage() {
           type="button"
           aria-pressed={viewMode === 'list'}
           onClick={() => setViewMode('list')}
-          className={`flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold ${viewMode === 'list' ? 'bg-[#7a1f2b] text-white' : 'piac-pill text-[#6b5f52]'}`}
+          className={`flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold ${viewMode === 'list' ? 'bg-[#7a1f2b] text-white' : 'piac-pill text-[#6b5f52]'}`}
         >
           <LayoutGrid className="w-4 h-4" /> Lista
         </button>
@@ -806,7 +886,7 @@ export default function SearchPage() {
           type="button"
           aria-pressed={viewMode === 'map'}
           onClick={() => setViewMode('map')}
-          className={`flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold ${viewMode === 'map' ? 'bg-[#7a1f2b] text-white' : 'piac-pill text-[#6b5f52]'}`}
+          className={`flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold ${viewMode === 'map' ? 'bg-[#7a1f2b] text-white' : 'piac-pill text-[#6b5f52]'}`}
         >
           <MapIcon className="w-4 h-4" /> Térkép
         </button>
@@ -814,7 +894,7 @@ export default function SearchPage() {
           type="button"
           onClick={openSaveSearch}
           aria-label="Aktuális keresés mentése jelzéssel"
-          className="flex min-h-10 items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold piac-pill text-[#7a1f2b]"
+          className="flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold piac-pill text-[#7a1f2b]"
         >
           <BookmarkPlus className="w-4 h-4" aria-hidden="true" /> Keresés mentése
         </button>
@@ -822,24 +902,24 @@ export default function SearchPage() {
           type="button"
           onClick={handlePriceAlert}
           aria-label="Árfigyelés beállítása a keresőszóra a megadott maximumár alatt"
-          className="flex min-h-10 items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold piac-pill text-[#7a1f2b]"
+          className="flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold piac-pill text-[#7a1f2b]"
         >
           <BellRing className="w-4 h-4" aria-hidden="true" /> Árfigyelés
         </button>
       </div>
       {triggeredAlerts.map(({ alert, listingId, listingTitle, price }) => (
         <div key={`${alert.id}:${listingId}`} role="status" className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl px-4 py-3 text-sm font-medium" style={{ background: '#7a1f2b', color: '#fff' }}>
-          <span className="min-w-0 flex-1">
+          <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
             Árfigyelés teljesült: „{listingTitle}” most {price.toLocaleString('hu-HU')} Ft (célár: {alert.targetPrice.toLocaleString('hu-HU')} Ft).
           </span>
-          <button type="button" onClick={() => navigate(`/listing/${listingId}`)} className="min-h-10 font-bold underline" style={{ background: 'transparent', color: '#fff' }}>
+          <button type="button" onClick={() => navigate(`/listing/${listingId}`)} className="inline-flex min-h-[44px] items-center px-2 font-bold underline" style={{ background: 'transparent', color: '#fff' }}>
             Megnézem
           </button>
           <button
             type="button"
             aria-label={`Árjelzés elrejtése: ${listingTitle}`}
             onClick={() => setDismissedAlerts((prev) => new Set(prev).add(`${alert.id}:${listingId}`))}
-            className="min-h-10 rounded-full px-2"
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full px-2"
             style={{ background: 'transparent', color: '#fff' }}
           >
             <X className="h-4 w-4" aria-hidden="true" />
@@ -848,17 +928,17 @@ export default function SearchPage() {
       ))}
       {savedSearchHits.map((hit) => (
         <div key={`${hit.searchId}:${hit.listingId}`} role="status" className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl px-4 py-3 text-sm font-medium" style={{ background: '#f7f1e7', border: '1px solid #e3d5bd', color: '#5f1620' }}>
-          <span className="min-w-0 flex-1">
+          <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
             Mentett keresésedre („{hit.searchName}”) találat van: „{hit.listingTitle}”.
           </span>
-          <button type="button" onClick={() => navigate(`/listing/${hit.listingId}`)} className="min-h-10 font-bold underline" style={{ background: 'transparent', color: '#7a1f2b' }}>
+          <button type="button" onClick={() => navigate(`/listing/${hit.listingId}`)} className="inline-flex min-h-[44px] items-center px-2 font-bold underline" style={{ background: 'transparent', color: '#7a1f2b' }}>
             Megnézem
           </button>
           <button
             type="button"
             aria-label={`Mentett keresés jelzésének elrejtése: ${hit.listingTitle}`}
             onClick={() => setDismissedAlerts((prev) => new Set(prev).add(`saved:${hit.searchId}:${hit.listingId}`))}
-            className="min-h-10 rounded-full px-2"
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full px-2"
             style={{ background: 'transparent', color: '#7a1f2b' }}
           >
             <X className="h-4 w-4" aria-hidden="true" />
@@ -878,6 +958,9 @@ export default function SearchPage() {
           categories={categories}
           selectedSlug={categorySlug}
           onSelect={setCategorySlug}
+          error={categoriesError}
+          loading={categoriesLoading}
+          onRetry={() => void loadCategories(true)}
         />
 
         {/* County picker */}
@@ -889,7 +972,7 @@ export default function SearchPage() {
         >
           <button
             onClick={() => setLocationFilter('')}
-            className={`w-full text-left px-4 py-2.5 text-sm transition-colors ${!locationFilter ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-[#211d1a] hover:bg-white/5'}`}
+            className={`flex min-h-[44px] w-full items-center text-left px-4 py-2.5 text-sm transition-colors ${!locationFilter ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-[#211d1a] hover:bg-white/5'}`}
           >
             Minden megye
           </button>
@@ -898,7 +981,7 @@ export default function SearchPage() {
             <button
               key={county}
               onClick={() => setLocationFilter(locationFilter === county ? '' : county)}
-              className={`w-full text-left px-4 py-2.5 text-sm transition-colors ${locationFilter === county ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-[#211d1a] hover:bg-white/5'}`}
+              className={`flex min-h-[44px] w-full items-center text-left px-4 py-2.5 text-sm transition-colors ${locationFilter === county ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-[#211d1a] hover:bg-white/5'}`}
             >
               {county}
             </button>
@@ -907,12 +990,12 @@ export default function SearchPage() {
 
         <label className="piac-inline-select-shell flex min-h-[44px] max-w-full items-center gap-2 rounded-xl piac-pill px-3 py-2 text-sm text-[#211d1a]">
           <Navigation className="w-3.5 h-3.5 shrink-0 text-[#7a1f2b]" aria-hidden="true" />
-          <select value={nearSettlement} onChange={(e) => setNearSettlement(e.target.value)} className="piac-inline-select min-w-0 max-w-[10rem] bg-transparent focus:outline-none" aria-label="Település">
+          <select value={nearSettlement} onChange={(e) => setNearSettlement(e.target.value)} className="piac-inline-select min-h-[44px] min-w-0 max-w-[10rem] bg-transparent focus:outline-none" aria-label="Település">
             <option value="">Közelben</option>
             {SETTLEMENTS.map((s) => <option key={s.name} value={s.name}>{s.name}</option>)}
           </select>
           {nearSettlement && (
-            <select value={radiusKm} onChange={(e) => setRadiusKm(Number(e.target.value))} className="piac-inline-select bg-transparent focus:outline-none" aria-label="Távolság">
+            <select value={radiusKm} onChange={(e) => setRadiusKm(Number(e.target.value))} className="piac-inline-select min-h-[44px] bg-transparent focus:outline-none" aria-label="Távolság">
               {[5, 10, 25, 50].map((km) => <option key={km} value={km}>{km} km</option>)}
             </select>
           )}
@@ -933,7 +1016,7 @@ export default function SearchPage() {
             <button
               key={value}
               onClick={() => setSortBy(value)}
-              className={`w-full text-left px-4 py-2.5 text-sm transition-colors ${sortBy === value ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-[#211d1a] hover:bg-white/5'}`}
+              className={`flex min-h-[44px] w-full items-center text-left px-4 py-2.5 text-sm transition-colors ${sortBy === value ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-[#211d1a] hover:bg-white/5'}`}
             >
               {label}
             </button>
@@ -955,7 +1038,7 @@ export default function SearchPage() {
             <button
               key={value}
               onClick={() => setStatusFilter(value)}
-              className={`w-full text-left px-4 py-2.5 text-sm transition-colors ${statusFilter === value ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-[#211d1a] hover:bg-white/5'}`}
+              className={`flex min-h-[44px] w-full items-center text-left px-4 py-2.5 text-sm transition-colors ${statusFilter === value ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-[#211d1a] hover:bg-white/5'}`}
             >
               {label}
             </button>
@@ -966,7 +1049,7 @@ export default function SearchPage() {
         {hasActiveFilters && (
           <button
             onClick={clearFilters}
-            className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-sm text-[#6b5f52] hover:text-red-400 piac-pill transition-all"
+            className="flex min-h-[44px] items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-sm text-[#6b5f52] hover:text-red-400 piac-pill transition-all"
           >
             <X className="w-3.5 h-3.5" />
             Szűrők törlése
@@ -974,13 +1057,22 @@ export default function SearchPage() {
         )}
       </div>
 
+      {categoriesError && !categoriesLoading && (
+        <p role="alert" className="flex flex-wrap items-center gap-2 rounded-2xl px-4 py-2 text-sm font-medium" style={{ background: '#fbeaea', border: '1px solid #e5b8be', color: '#7a1f2b' }}>
+          A kategórialista betöltése nem sikerült, ezért a kategóriaválasztó most üres lehet.
+          <button type="button" onClick={() => void loadCategories(true)} className="inline-flex min-h-[44px] items-center px-2 font-bold underline">
+            Újrapróbálom
+          </button>
+        </p>
+      )}
+
       {/* Advanced filters panel */}
       {showFilters && (
         <div id="search-advanced-filters" className="piac-card rounded-3xl border-2 border-[#7a1f2b]/30 p-5 space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="font-semibold text-sm text-[#211d1a]">Árszűrő</h3>
             {hasActiveFilters && (
-              <button onClick={clearFilters} className="text-xs text-[#7a1f2b] hover:text-[#7a1f2b] flex items-center gap-1">
+              <button onClick={clearFilters} className="inline-flex min-h-[44px] items-center gap-1 px-2 text-xs text-[#7a1f2b] hover:text-[#7a1f2b]">
                 <X className="w-3 h-3" />Szűrők törlése
               </button>
             )}
@@ -995,7 +1087,7 @@ export default function SearchPage() {
                 placeholder="0"
                 aria-invalid={!!priceRangeError}
                 aria-describedby={priceRangeError ? 'search-price-error' : undefined}
-                className="w-full px-3 py-2.5 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none text-sm transition-all"
+                className="min-h-[44px] w-full px-3 py-2.5 piac-input rounded-xl text-[#211d1a] placeholder-[#6b5f52] focus:outline-none text-sm transition-all"
               />
             </div>
             <div>
@@ -1007,7 +1099,7 @@ export default function SearchPage() {
                 placeholder="∞"
                 aria-invalid={!!priceRangeError}
                 aria-describedby={priceRangeError ? 'search-price-error' : undefined}
-                className="w-full px-3 py-2.5 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none text-sm transition-all"
+                className="min-h-[44px] w-full px-3 py-2.5 piac-input rounded-xl text-[#211d1a] placeholder-[#6b5f52] focus:outline-none text-sm transition-all"
               />
             </div>
           </div>
@@ -1023,6 +1115,8 @@ export default function SearchPage() {
           centerSettlement={nearSettlement}
           radiusKm={radiusKm}
           loading={loading}
+          error={!!error}
+          onRetry={() => void fetchListings(0)}
           totalCount={totalCount}
           onSelectSettlement={(name) => setNearSettlement(name)}
           onRadiusChange={setRadiusKm}
@@ -1039,7 +1133,7 @@ export default function SearchPage() {
           .filter((g) => g.group !== 'listing');
         return (
           <section aria-label={`Találatok mindenhol: ${query.trim()}`} className="piac-card rounded-3xl p-5">
-            <h2 className="text-lg font-bold" style={{ color: '#211d1a' }}>
+            <h2 className="text-lg font-bold [overflow-wrap:anywhere]" style={{ color: '#211d1a' }}>
               Találatok mindenhol: „{query.trim()}”
             </h2>
             {globalLoading && groups.length === 0 && (
@@ -1049,9 +1143,9 @@ export default function SearchPage() {
               <div className="mt-3 text-sm text-[#5c5145]">
                 <p>Erre a szóra most nincs vállalkozás, állás, termelő vagy közösségi találat.</p>
                 <div className="mt-3 flex flex-wrap gap-2">
-                  <button type="button" onClick={() => navigate(`/helyi-vallalkozasok?q=${encodeURIComponent(query.trim())}`)} className="rounded-full border border-[#7a1f2b]/30 px-4 py-2 font-semibold text-[#7a1f2b]">Vállalkozások</button>
-                  <button type="button" onClick={() => navigate(`/jobs?q=${encodeURIComponent(query.trim())}`)} className="rounded-full border border-[#7a1f2b]/30 px-4 py-2 font-semibold text-[#7a1f2b]">Állások</button>
-                  <button type="button" onClick={() => navigate('/producers')} className="rounded-full border border-[#7a1f2b]/30 px-4 py-2 font-semibold text-[#7a1f2b]">Termelők</button>
+                  <button type="button" onClick={() => navigate(`/helyi-vallalkozasok?q=${encodeURIComponent(query.trim())}`)} className="inline-flex min-h-[44px] items-center rounded-full border border-[#7a1f2b]/30 px-4 py-2 font-semibold text-[#7a1f2b]">Vállalkozások</button>
+                  <button type="button" onClick={() => navigate(`/jobs?q=${encodeURIComponent(query.trim())}`)} className="inline-flex min-h-[44px] items-center rounded-full border border-[#7a1f2b]/30 px-4 py-2 font-semibold text-[#7a1f2b]">Állások</button>
+                  <button type="button" onClick={() => navigate('/producers')} className="inline-flex min-h-[44px] items-center rounded-full border border-[#7a1f2b]/30 px-4 py-2 font-semibold text-[#7a1f2b]">Termelők</button>
                 </div>
               </div>
             )}
@@ -1064,8 +1158,8 @@ export default function SearchPage() {
                       <li key={item.id}>
                         <button type="button" onClick={() => navigate(item.href)}
                           className="flex min-h-[44px] w-full flex-col items-start justify-center rounded-xl px-3 py-2 text-left hover:bg-[#7a1f2b]/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]">
-                          <span className="font-semibold" style={{ color: '#211d1a' }}>{item.title}</span>
-                          {item.subtitle && <span className="line-clamp-1 text-sm text-[#6b5f52]">{item.subtitle}</span>}
+                          <span className="min-w-0 font-semibold [overflow-wrap:anywhere]" style={{ color: '#211d1a' }}>{item.title}</span>
+                          {item.subtitle && <span className="line-clamp-1 max-w-full text-sm text-[#6b5f52]">{item.subtitle}</span>}
                         </button>
                       </li>
                     ))}
@@ -1079,15 +1173,15 @@ export default function SearchPage() {
 
       {/* Results */}
       <div>
-        <p role={error ? 'alert' : 'status'} className="text-sm text-[#6b5f52] mb-4">
-          {error || categoryWarning || (nearSettlement && !findSettlement(nearSettlement) ? `„${nearSettlement}” település nem található a listában, ezért a távolságszűrő nem aktív. Válassz települést a listából.` : loading ? 'Keresés…' : totalCount > shownCount ? `Első ${shownCount} hirdetés (összesen ${totalCount} hirdetés${globalNonListingCount ? ` + ${globalNonListingCount} egyéb találat` : ''})` : `${totalCount} hirdetés${globalNonListingCount ? ` + ${globalNonListingCount} egyéb találat` : ''}`)}
+        <p role={error ? 'alert' : 'status'} className="text-sm text-[#6b5f52] mb-4 [overflow-wrap:anywhere]">
+          {error || categoryWarning || (nearSettlement && !findSettlement(nearSettlement) ? `„${nearSettlement}” település nem található a listában, ezért a távolságszűrő nem aktív. Válassz települést a listából.` : loading ? 'Keresés…' : totalCount > shownCount && (serverHasMore || shownCount < listings.length) ? `Első ${shownCount} hirdetés (összesen ${totalCount} hirdetés${globalNonListingCount ? ` + ${globalNonListingCount} egyéb találat` : ''})` : `${shownCount} hirdetés${globalNonListingCount ? ` + ${globalNonListingCount} egyéb találat` : ''}`)}
         </p>
         {error && !loading ? (
           <div className="text-center py-16 piac-card rounded-3xl px-4">
             <div className="mx-auto mb-3 flex justify-center"><PiacLogo variant="icon" alt="" className="h-14 w-14 rounded-2xl object-cover" /></div>
             <p className="text-lg font-medium">A keresés most nem sikerült.</p>
             <p className="text-sm mt-1 text-[#6b5f52]">Ez betöltési hiba, nem azt jelenti, hogy nincs hirdetés.</p>
-            <button type="button" onClick={() => fetchListings(0)} className="mt-4 rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Újrapróbálom</button>
+            <button type="button" onClick={() => fetchListings(0)} className="mt-4 min-h-[44px] rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Újrapróbálom</button>
           </div>
         ) : loading ? (
           <div role="status" aria-label="Hirdetések betöltése" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-4">
@@ -1113,18 +1207,21 @@ export default function SearchPage() {
         ) : null}
         {!loading && !error && hasMore && (
           <div className="mt-6 text-center">
-            <button type="button" onClick={loadMore} disabled={loadingMore} className="rounded-full bg-[#7a1f2b] px-6 py-3 text-sm font-bold text-white disabled:opacity-60">
-              {loadingMore ? 'Betöltés…' : `További hirdetések (${totalCount - shownCount} maradt)`}
+            {listings.length === 0 && (
+              <p className="mb-3 text-sm text-[#6b5f52]">A betöltött oldal hirdetései szűrés után nem jelennek meg — töltsd be a továbbiakat.</p>
+            )}
+            <button type="button" onClick={loadMore} disabled={loadingMore} className="min-h-[44px] rounded-full bg-[#7a1f2b] px-6 py-3 text-sm font-bold text-white disabled:opacity-60">
+              {loadingMore ? 'Betöltés…' : 'További hirdetések'}
             </button>
             {loadMoreError && (
               <p role="alert" className="mt-2 text-sm font-medium text-[#b42318]">
                 {loadMoreError}{' '}
-                <button type="button" onClick={loadMore} className="font-bold underline">Újrapróbálom</button>
+                <button type="button" onClick={loadMore} className="inline-flex min-h-[44px] items-center px-2 font-bold underline">Újrapróbálom</button>
               </p>
             )}
           </div>
         )}
-        {!loading && !error && listings.length === 0 && (
+        {!loading && !error && listings.length === 0 && !hasMore && (
           <div className="text-center py-20 piac-card rounded-3xl">
             <div className="mx-auto mb-3 flex justify-center"><PiacLogo variant="icon" className="h-14 w-14 rounded-2xl object-cover" /></div>
             <p className="text-[#6b5f52] text-lg">Nincs találat</p>
@@ -1150,7 +1247,7 @@ export default function SearchPage() {
             </div>
             {recommendedListings.length > 0 && (
               <div className="mx-auto mt-8 max-w-5xl px-4 text-left">
-                <h2 className="mb-1 text-base font-bold text-[#211d1a]">
+                <h2 className="mb-1 text-base font-bold text-[#211d1a] [overflow-wrap:anywhere]">
                   {nearSettlement ? `Közelben vagy hasonlóan: ${nearSettlement} környéke` : 'Hasonló, friss hirdetések'}
                 </h2>
                 <p className="mb-4 text-sm text-[#6b5f52]">
@@ -1169,16 +1266,19 @@ export default function SearchPage() {
         )}
       </div>
       {saveConfirmOpen && (
-        <ModalPortal><div className="piac-modal-overlay fixed inset-0 z-[130] flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-label="Keresés mentése">
+        <ModalPortal><div className="piac-modal-overlay fixed inset-0 z-[130] flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-label="Keresés mentése"
+          onClick={(e) => { if (e.target === e.currentTarget && !saveBusy) setSaveConfirmOpen(false); }}>
           <div className="w-full max-w-md rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-5 shadow-xl">
             <h2 className="font-serif text-lg font-bold text-[#211d1a]">Keresés mentése</h2>
             <p className="mt-1 text-sm text-[#6b5f52]">Adj nevet a keresésnek. Mentés után a harang ikon alatt találod, ott kapcsolhatod ki a jelzést.</p>
             <label className="mt-4 block text-sm font-semibold text-[#211d1a]">Név
-              <input value={saveName} onChange={(e)=>setSaveName(e.target.value)} maxLength={160} className="mt-1 min-h-[48px] w-full rounded-xl border border-[#c9b896] bg-white px-3 py-2" placeholder="Pl. Kanapé Kesztölcön" />
+              <input value={saveName} onChange={(e)=>setSaveName(e.target.value)} maxLength={160} autoFocus disabled={saveBusy}
+                onKeyDown={(e)=>{ if (e.key === 'Enter') { e.preventDefault(); void submitSaveSearch(); } }}
+                className="mt-1 min-h-[48px] w-full rounded-xl border border-[#c9b896] bg-white px-3 py-2" placeholder="Pl. Kanapé Kesztölcön" />
             </label>
             <div className="mt-5 flex gap-2">
-              <button type="button" disabled={!saveName.trim()} onClick={async()=>{await handleSaveSearch(); setSaveConfirmOpen(false);}} className="min-h-[48px] flex-1 rounded-full bg-[#7a1f2b] px-5 py-3 font-bold text-white disabled:opacity-50">Mentem</button>
-              <button type="button" onClick={()=>setSaveConfirmOpen(false)} className="min-h-[48px] flex-1 rounded-full border border-[#e3d5bd] px-5 py-3 font-bold text-[#5c5145]">Mégsem</button>
+              <button type="button" disabled={!saveName.trim() || saveBusy} onClick={() => void submitSaveSearch()} className="min-h-[48px] flex-1 rounded-full bg-[#7a1f2b] px-5 py-3 font-bold text-white disabled:opacity-50">{saveBusy ? 'Mentés…' : 'Mentem'}</button>
+              <button type="button" disabled={saveBusy} onClick={()=>setSaveConfirmOpen(false)} className="min-h-[48px] flex-1 rounded-full border border-[#e3d5bd] px-5 py-3 font-bold text-[#5c5145] disabled:opacity-50">Mégsem</button>
             </div>
           </div>
         </div></ModalPortal>

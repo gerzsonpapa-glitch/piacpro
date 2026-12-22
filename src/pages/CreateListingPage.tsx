@@ -137,6 +137,7 @@ export default function CreateListingPage() {
     setLocationCounty((v) => v || profile.location || '');
   }, [profile]);
   const [categoriesError, setCategoriesError] = useState(false);
+  const [categoriesLoading, setCategoriesLoading] = useState(true);
   const [imageUrls, setImageUrls] = useState<string[]>([]);
   const [videoUrl, setVideoUrl] = useState('');
   const [negotiable, setNegotiable] = useState(false);
@@ -249,16 +250,19 @@ export default function CreateListingPage() {
 
 
   async function fetchCategories() {
+    setCategoriesLoading(true);
     for (let attempt = 0; attempt < 3; attempt += 1) {
       const result = await fetchCategoriesResilient();
       if (result.categories.length > 0 || !result.error) {
         setCategories(result.categories);
         setCategoriesError(result.error);
+        setCategoriesLoading(false);
         return;
       }
       await new Promise((resolve) => setTimeout(resolve, 400 * (attempt + 1)));
     }
     setCategoriesError(true);
+    setCategoriesLoading(false);
   }
 
   // --- Image upload ---
@@ -384,8 +388,12 @@ export default function CreateListingPage() {
   async function handleAiGenerate() {
     setAiError('');
     setAiDone(false);
-    if (!aiShortText.trim() && aiImageBase64.length === 0 && imageUrls.length === 0) {
-      setAiError('Tölts fel egy képet, vagy írj pár szót a termékről — ennyi elég, a többit kitöltöm.');
+    if (!aiShortText.trim() && aiImageBase64.length === 0) {
+      // Piszkozatból visszaállított kép URL-je megvan, de a kép tartalma
+      // nincs nálunk (base64 nem mentődik), az AI azt nem látja.
+      setAiError(imageUrls.length > 0
+        ? 'A hirdetésben lévő kép piszkozatból jött, azt az AI nem látja. Írj pár szót a termékről, vagy töltsd fel újra a képet — akkor megnézi.'
+        : 'Tölts fel egy képet, vagy írj pár szót a termékről — ennyi elég, a többit kitöltöm.');
       return;
     }
     setAiLoading(true);
@@ -490,6 +498,15 @@ export default function CreateListingPage() {
       showToast('error', 'Még hiányzik valami', text);
       return;
     }
+    if (fields.showCategory && (categoriesLoading || categoriesError)
+      && (listingRequirements(listingType).categoryRequired || categoryId)) {
+      const text = categoriesLoading
+        ? 'A kategórialista még töltődik — várj egy pillanatot, utána tedd közzé.'
+        : 'A kategórialista betöltése nem sikerült, ezért most nem tudjuk ellenőrizni a kategóriát. Próbáld újra a kategóriáknál.';
+      setSubmitError(text);
+      showToast('error', 'Kategória nem ellenőrizhető', text);
+      return;
+    }
     if (fields.showCategory && categoryId && categories.length > 0 && !categories.some((c) => c.id === categoryId)) {
       const text = 'A kiválasztott kategória már nem létezik. Frissítsd az oldalt, és válassz kategóriát újra.';
       setSubmitError(text);
@@ -500,7 +517,15 @@ export default function CreateListingPage() {
     // Ingyenes hirdetésnél az ár mindig 0 Ft.
     const finalPrice = listingType === 'free' ? 0 : price.trim() === '' ? 0 : Number(price);
     if (contactEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail.trim())) {
-      showToast('error', 'Érvénytelen e-mail-cím', 'Adj meg érvényes kapcsolattartási e-mail-címet, vagy hagyd üresen.');
+      const text = 'Adj meg érvényes kapcsolattartási e-mail-címet, vagy hagyd üresen.';
+      setSubmitError(text);
+      showToast('error', 'Érvénytelen e-mail-cím', text);
+      return;
+    }
+    if (phone.trim() && !/^[+0-9][0-9\s()/-]{5,19}$/.test(phone.trim())) {
+      const text = 'Adj meg érvényes telefonszámot, vagy hagyd üresen.';
+      setSubmitError(text);
+      showToast('error', 'Érvénytelen telefonszám', text);
       return;
     }
     const eventError = listingType === 'event'
@@ -512,7 +537,9 @@ export default function CreateListingPage() {
     }
     const typeError = validateCommunityListing(listingType, finalPrice);
     if (typeError || !Number.isFinite(finalPrice) || finalPrice < 0 || !Number.isInteger(finalPrice)) {
-      showToast('error', 'Érvénytelen ár', typeError ?? 'Adj meg egész forintösszeget.');
+      const text = typeError ?? 'Adj meg egész forintösszeget.';
+      setSubmitError(text);
+      showToast('error', 'Érvénytelen ár', text);
       return;
     }
     setLoading(true);
@@ -606,6 +633,19 @@ export default function CreateListingPage() {
   const parentCategory = selectedCategory?.parent_id
     ? categories.find((c) => c.id === selectedCategory.parent_id) : undefined;
   const conditionLabel = conditions.find((c) => c.value === condition)?.label ?? '';
+  const publishDisabledReason = loading
+    ? 'Közzététel folyamatban…'
+    : uploading || uploadingVideo
+      ? 'Várd meg a feltöltés végét, utána tudsz közzétenni.'
+      : aiLoading
+        ? 'Várd meg az AI-generálás végét, utána tudsz közzétenni.'
+        : !title.trim()
+          ? 'A közzétételhez add meg a hirdetés címét.'
+          : fields.showCategory && categoriesLoading && listingRequirements(listingType).categoryRequired
+            ? 'A kategórialista még töltődik.'
+            : fields.showCategory && categoriesError && (listingRequirements(listingType).categoryRequired || categoryId)
+              ? 'A kategórialista nem tölthető be — próbáld újra a kategóriáknál, utána tedd közzé.'
+              : '';
   const stepStates = [
     { n: 1, label: 'Kép', done: imageUrls.length > 0 },
     { n: 2, label: 'Mi ez?', done: title.trim().length > 0 },
@@ -645,7 +685,7 @@ export default function CreateListingPage() {
       {/* Fejléc a tervkép szerint: morzsamenü, nagy cím, alcím */}
       <header>
         <nav aria-label="Morzsamenü" className="text-sm text-[#6b5f52]">
-          <button type="button" onClick={() => navigate('/')} className="hover:text-[#7a1f2b] hover:underline">Főoldal</button>
+          <button type="button" onClick={() => navigate('/')} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center hover:text-[#7a1f2b] hover:underline">Főoldal</button>
           <span aria-hidden="true" className="mx-2 text-[#b8a888]">/</span>
           <span className="font-medium text-[#211d1a]">Hirdetés feladása</span>
         </nav>
@@ -684,7 +724,7 @@ export default function CreateListingPage() {
                 type="button"
                 aria-pressed={listingType === 'regular'}
                 onClick={() => setListingType('regular')}
-                className={`min-h-[40px] rounded-full px-4 py-2 text-sm font-semibold transition-all ${listingType === 'regular' ? 'bg-[#7a1f2b] text-white' : 'border border-[#d8c9ae] bg-[#fffdf8] text-[#5c554d]'}`}
+                className={`min-h-[44px] rounded-full px-4 py-2 text-sm font-semibold transition-all ${listingType === 'regular' ? 'bg-[#7a1f2b] text-white' : 'border border-[#d8c9ae] bg-[#fffdf8] text-[#5c554d]'}`}
               >
                 Eladó hirdetés
               </button>
@@ -694,7 +734,7 @@ export default function CreateListingPage() {
                   type="button"
                   aria-pressed={listingType === meta.type}
                   onClick={() => setListingType(meta.type)}
-                  className={`min-h-[40px] rounded-full px-4 py-2 text-sm font-semibold transition-all ${listingType === meta.type ? 'bg-[#7a1f2b] text-white' : 'border border-[#d8c9ae] bg-[#fffdf8] text-[#5c554d]'}`}
+                  className={`min-h-[44px] rounded-full px-4 py-2 text-sm font-semibold transition-all ${listingType === meta.type ? 'bg-[#7a1f2b] text-white' : 'border border-[#d8c9ae] bg-[#fffdf8] text-[#5c554d]'}`}
                 >
                   {meta.label}
                 </button>
@@ -725,7 +765,7 @@ export default function CreateListingPage() {
                   className={`relative aspect-[4/3] overflow-hidden rounded-2xl border ${i === 0 ? 'col-span-2 border-2 border-[#7a1f2b]' : 'border-[#e3d5bd]'}`}>
                   <img src={url} alt={`${i + 1}. kép${i === 0 ? ' (borítókép)' : ''}`} className="h-full w-full object-cover" />
                   <button type="button" aria-label={`${i + 1}. kép törlése`} onClick={() => removeImage(i)}
-                    className="absolute right-1.5 top-1.5 flex h-8 w-8 items-center justify-center rounded-full bg-white/95 text-[#7a1f2b] shadow-sm transition-colors hover:bg-white">
+                    className="absolute right-1.5 top-1.5 flex h-11 w-11 items-center justify-center rounded-full bg-white/95 text-[#7a1f2b] shadow-sm transition-colors hover:bg-white">
                     <X className="h-4 w-4" />
                   </button>
                   {i === 0 ? (
@@ -734,17 +774,17 @@ export default function CreateListingPage() {
                     </span>
                   ) : (
                     <button type="button" aria-label={`${i + 1}. kép legyen a borítókép`} onClick={() => moveImage(i, 0)}
-                      className="absolute left-1.5 top-1.5 flex min-h-[32px] items-center gap-0.5 rounded-full bg-black/55 px-2 text-[11px] font-medium text-white">
+                      className="absolute left-1.5 top-1.5 flex min-h-[44px] items-center gap-0.5 rounded-full bg-black/55 px-3 text-[11px] font-medium text-white">
                       <Star className="h-3 w-3" />Borító
                     </button>
                   )}
                   <div className="absolute inset-x-1.5 bottom-1.5 flex justify-between">
                     <button type="button" aria-label={`${i + 1}. kép balra mozgatása`} disabled={i === 0} onClick={() => moveImage(i, i - 1)}
-                      className="flex h-9 w-9 items-center justify-center rounded-full bg-black/55 text-white disabled:opacity-30">
+                      className="flex h-11 w-11 items-center justify-center rounded-full bg-black/55 text-white disabled:opacity-30">
                       <ChevronLeft className="h-4 w-4" />
                     </button>
                     <button type="button" aria-label={`${i + 1}. kép jobbra mozgatása`} disabled={i === imageUrls.length - 1} onClick={() => moveImage(i, i + 1)}
-                      className="flex h-9 w-9 items-center justify-center rounded-full bg-black/55 text-white disabled:opacity-30">
+                      className="flex h-11 w-11 items-center justify-center rounded-full bg-black/55 text-white disabled:opacity-30">
                       <ChevronRight className="h-4 w-4" />
                     </button>
                   </div>
@@ -785,7 +825,7 @@ export default function CreateListingPage() {
                   <button aria-label="Videó eltávolítása"
                     type="button"
                     onClick={() => setVideoUrl('')}
-                    className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-white/95 text-[#7a1f2b] shadow-sm">
+                    className="absolute right-2 top-2 flex h-11 w-11 items-center justify-center rounded-full bg-white/95 text-[#7a1f2b] shadow-sm">
                     <X className="h-4 w-4" />
                   </button>
                   <span className="absolute bottom-2 left-2 flex items-center gap-1 rounded-full bg-black/55 px-2 py-0.5 text-[11px] font-medium text-white">
@@ -898,9 +938,11 @@ export default function CreateListingPage() {
                       id="create-category"
                       value={categoryId}
                       onChange={(e) => setCategoryId(e.target.value)}
-                      className="min-h-[48px] w-full rounded-xl border border-[#d8c9ae] bg-white px-4 py-3 text-[#211d1a] focus:border-[#7a1f2b] focus:outline-none"
+                      disabled={categoriesLoading || categoriesError}
+                      aria-describedby={categoriesLoading || categoriesError ? 'create-category-status' : undefined}
+                      className="min-h-[48px] w-full rounded-xl border border-[#d8c9ae] bg-white px-4 py-3 text-[#211d1a] focus:border-[#7a1f2b] focus:outline-none disabled:opacity-60"
                     >
-                      <option value="">Válassz kategóriát</option>
+                      <option value="">{categoriesLoading ? 'Kategóriák betöltése…' : categoriesError ? 'Kategóriák nem tölthetők be' : 'Válassz kategóriát'}</option>
                       {categories.filter((c) => !c.parent_id).map((parent) => {
                         const children = categories.filter((c) => c.parent_id === parent.id);
                         return children.length > 0 ? (
@@ -920,7 +962,15 @@ export default function CreateListingPage() {
                         {parentCategory ? `${hungarianCategoryLabel(parentCategory.name)} › ` : ''}{hungarianCategoryLabel(selectedCategory.name)}
                       </p>
                     )}
-                    {categoriesError && <p role="alert" className="mt-1.5 text-sm text-red-700">A kategórialista betöltése nem sikerült — frissítsd az oldalt.</p>}
+                    {categoriesLoading && <p id="create-category-status" role="status" className="mt-1.5 text-sm text-[#6b5f52]">Kategóriák betöltése…</p>}
+                    {categoriesError && !categoriesLoading && (
+                      <p id="create-category-status" role="alert" className="mt-1.5 text-sm text-red-700">
+                        A kategórialista betöltése nem sikerült, a választó ezért le van tiltva.{' '}
+                        <button type="button" onClick={() => void fetchCategories()} className="inline-flex min-h-[44px] items-center px-2 font-bold underline">
+                          Újrapróbálom
+                        </button>
+                      </p>
+                    )}
                   </div>
                 )}
                 {fields.showCondition && (
@@ -933,7 +983,7 @@ export default function CreateListingPage() {
                           type="button"
                           aria-pressed={condition === c.value}
                           onClick={() => setCondition(c.value)}
-                          className={`min-h-[40px] flex-1 whitespace-nowrap rounded-lg px-2 py-2 text-sm transition-all ${
+                          className={`min-h-[44px] flex-1 whitespace-nowrap rounded-lg px-2 py-2 text-sm transition-all ${
                             condition === c.value ? 'bg-[#7a1f2b] font-semibold text-white shadow-sm' : 'text-[#5c554d] hover:text-[#211d1a]'
                           }`}
                         >
@@ -1175,7 +1225,7 @@ export default function CreateListingPage() {
                       Árat csak akkor tölt ki, ha te megadtad. Utána átnézheted és javíthatod, semmi nem megy ki magától.
                     </p>
                     <p className="text-xs text-[#5c554d]">
-                      A gomb megnyomásával a feltöltött képet és a rövid leírást az OpenAI AI-szolgáltatásának küldjük el javaslatkészítésre (részletek az Adatvédelem oldalon). Ha ezt nem szeretnéd, töltsd ki kézzel a mezőket.
+                      A gomb megnyomásával a rövid leírást és az ebben a munkamenetben feltöltött képet az OpenAI AI-szolgáltatásának küldjük el javaslatkészítésre (részletek az Adatvédelem oldalon). Piszkozatból visszaállított képet nem küldünk el, azt az AI nem látja. Ha ezt nem szeretnéd, töltsd ki kézzel a mezőket.
                     </p>
                     <p className="rounded-xl px-4 py-3 text-sm" style={{ background: '#f7f1e7', border: '1px solid #e3d5bd', color: '#5c554d' }}>
                       {aiQuota.unlimited
@@ -1205,7 +1255,11 @@ export default function CreateListingPage() {
                         {aiLoading ? 'Generálás folyamatban…' : 'Töltsd ki automatikusan'}
                       </button>
                       <span className="text-xs text-[#5c554d]">
-                        {imageUrls.length > 0 ? `${imageUrls.length} kép feltöltve — jó, ezt is megnézem.` : 'Még nincs kép feltöltve (fent tudsz feltölteni).'}
+                        {aiImageBase64.length > 0
+                          ? `${aiImageBase64.length} kép feltöltve ebben a munkamenetben — ezt az AI is megnézi.`
+                          : imageUrls.length > 0
+                            ? 'Kép van a hirdetésben, de piszkozatból jött: azt az AI nem látja. Írj pár szót, vagy töltsd fel újra a képet.'
+                            : 'Még nincs kép feltöltve (fent tudsz feltölteni).'}
                       </span>
                     </div>
                     {aiError && (
@@ -1240,7 +1294,7 @@ export default function CreateListingPage() {
                 <button
                   type="button"
                   onClick={() => { setScamConfirmed(true); setScamWarning([]); }}
-                  className="w-full rounded-xl border border-red-500/25 bg-red-500/10 py-2.5 text-sm font-medium text-red-700 transition-colors hover:bg-red-500/15"
+                  className="min-h-[44px] w-full rounded-xl border border-red-500/25 bg-red-500/10 py-2.5 text-sm font-medium text-red-700 transition-colors hover:bg-red-500/15"
                 >
                   {risk?.holdForReview ? 'Értem — ellenőrzésre küldöm, utána nyomd meg újra a Közzététel gombot' : 'Megértettem — utána nyomd meg újra a Közzététel gombot'}
                 </button>
@@ -1257,12 +1311,15 @@ export default function CreateListingPage() {
             <div className="flex flex-wrap items-center gap-3">
               <button
                 type="submit"
-                disabled={loading || uploading || uploadingVideo || aiLoading || !title.trim()}
+                disabled={Boolean(publishDisabledReason)}
                 className="flex min-h-[52px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#7a1f2b] px-6 py-3.5 text-base font-bold text-white shadow-sm transition-all hover:bg-[#671a24] disabled:opacity-50 sm:flex-none sm:px-10"
               >
                 {loading ? 'Közzététel…' : communityMeta ? `${communityMeta.label} közzététele` : 'Közzététel'}
                 <ArrowRight className="h-5 w-5" />
               </button>
+              {publishDisabledReason && (
+                <p role="status" className="w-full text-sm font-medium text-[#7a1f2b]">{publishDisabledReason}</p>
+              )}
               <button
                 type="button"
                 onClick={saveDraftNow}

@@ -5,7 +5,7 @@ import PiacLogo from '../components/PiacLogo';
 import { useAuth } from '../contexts/AuthContext';
 import { useRouter } from '../lib/router';
 import {
-  IDEA_STATUS_LABEL, addIdeaComment, canDeleteIdea, deleteIdea, loadIdeaComments, loadIdeas, monthlyBestIdea, sortIdeas, toggleIdeaVote, updateOwnIdea, type IdeaComment,
+  IDEA_COMMENTS_LIMIT, IDEA_LIST_LIMIT, IDEA_STATUS_LABEL, OWN_IDEA_LIMIT, addIdeaComment, canDeleteIdea, deleteIdea, loadIdeaComments, loadIdeas, monthlyBestIdea, sortIdeas, toggleIdeaVote, updateOwnIdea, type IdeaComment,
   type Idea, type IdeaSort,
 } from '../lib/ideaWall';
 import ModalPortal from '../components/ModalPortal';
@@ -28,8 +28,15 @@ export default function IdeaWallPage() {
   const [savingEdit, setSavingEdit] = useState(false);
   const [comments, setComments] = useState<IdeaComment[]>([]);
   const [openComments, setOpenComments] = useState<string | null>(null);
-  const [commentText, setCommentText] = useState('');
-  const [commentBusy, setCommentBusy] = useState(false);
+  // Hozzászólás-szöveg ötlet-ID szerint: másik ötlet megnyitása nem viszi át.
+  const [commentTexts, setCommentTexts] = useState<Record<string, string>>({});
+  const [commentBusyId, setCommentBusyId] = useState<string | null>(null);
+  const [cardError, setCardError] = useState<{ ideaId: string; message: string } | null>(null);
+  const [editError, setEditError] = useState('');
+  const [deleteError, setDeleteError] = useState('');
+  const [listTruncated, setListTruncated] = useState(false);
+  const [ownTruncated, setOwnTruncated] = useState(false);
+  useEscapeClose(() => { if (!savingEdit) setEditing(null); }, !!editing);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -38,6 +45,8 @@ export default function IdeaWallPage() {
       setIdeas(result.ideas);
       setMyVotes(result.myVotes);
       setVotingReady(result.votingReady);
+      setListTruncated(result.truncated);
+      setOwnTruncated(result.ownTruncated);
       setComments(await loadIdeaComments());
       setError(result.ownLoadFailed ? 'Saját ötleteid betöltése nem sikerült, próbáld újra.' : '');
     } catch {
@@ -67,7 +76,7 @@ export default function IdeaWallPage() {
     if (!user) { navigate('/login'); return; }
     if (idea.user_id === user.id) return;
     setVotingId(idea.id);
-    setError('');
+    setCardError(null);
     try {
       const result = await toggleIdeaVote(idea.id);
       setIdeas((prev) => prev.map((item) => item.id === idea.id ? { ...item, votes: result.votes } : item));
@@ -78,9 +87,11 @@ export default function IdeaWallPage() {
       });
     } catch (err) {
       const message = err instanceof Error ? err.message : '';
-      setError(/saját|own/i.test(message)
-        ? 'Saját ötletedre nem szavazhatsz.'
-        : 'A szavazás most nem sikerült. Próbáld újra később.');
+      setCardError({ ideaId: idea.id, message: message === 'timeout'
+        ? 'A szavazás eredménye nem igazolható (időtúllépés). Frissítsd az oldalt, mielőtt újra próbálod.'
+        : /saját|own/i.test(message)
+          ? 'Saját ötletedre nem szavazhatsz.'
+          : 'A szavazás most nem sikerült. Próbáld újra később.' });
     } finally {
       setVotingId(null);
     }
@@ -88,17 +99,19 @@ export default function IdeaWallPage() {
 
   async function removeIdea(idea: Idea) {
     setDeletingId(idea.id);
-    setError('');
+    setDeleteError('');
     try {
       await deleteIdea(idea.id);
       setIdeas((prev) => prev.filter((item) => item.id !== idea.id));
       setConfirmDelete(null);
     } catch (err) {
       const message = err instanceof Error ? err.message : '';
-      setError(/delete_idea|schema cache|PGRST202/i.test(message)
-        ? 'Az ötlettörlés még nincs élesítve az adatbázisban. Próbáld később.'
-        : message || 'Az ötlet törlése nem sikerült.');
-      setConfirmDelete(null);
+      // A hiba a modálban marad látható, nem zárjuk be alóla.
+      setDeleteError(message === 'timeout'
+        ? 'A törlés eredménye nem igazolható (időtúllépés). Frissítsd az oldalt, mielőtt újra próbálod.'
+        : /delete_idea|schema cache|PGRST202/i.test(message)
+          ? 'Az ötlettörlés még nincs élesítve az adatbázisban. Próbáld később.'
+          : message || 'Az ötlet törlése nem sikerült.');
     } finally {
       setDeletingId(null);
     }
@@ -106,18 +119,31 @@ export default function IdeaWallPage() {
 
   async function submitComment(idea: Idea) {
     if (!user) { navigate('/login'); return; }
-    if (commentText.trim().length < 2 || commentBusy) return;
-    setCommentBusy(true); setError('');
-    try { await addIdeaComment(idea.id, commentText); setCommentText(''); setComments(await loadIdeaComments()); }
-    catch (err) { setError(err instanceof Error ? err.message : 'A hozzászólás nem mentődött el.'); }
-    finally { setCommentBusy(false); }
+    const text = commentTexts[idea.id] ?? '';
+    if (text.trim().length < 2 || commentBusyId) return;
+    setCommentBusyId(idea.id); setCardError(null);
+    try {
+      await addIdeaComment(idea.id, text);
+      setCommentTexts((prev) => ({ ...prev, [idea.id]: '' }));
+      setComments(await loadIdeaComments());
+    } catch (err) {
+      const message = err instanceof Error ? err.message : '';
+      setCardError({ ideaId: idea.id, message: message === 'timeout'
+        ? 'A hozzászólás mentése nem igazolható (időtúllépés). Frissítsd az oldalt, mielőtt újra küldöd, különben duplikálódhat.'
+        : message || 'A hozzászólás nem mentődött el.' });
+    } finally { setCommentBusyId(null); }
   }
 
   async function saveEdit() {
     if (!editing || editText.trim().length < 3) return;
-    setSavingEdit(true); setError('');
+    setSavingEdit(true); setEditError('');
     try { await updateOwnIdea(editing.id, editText); setEditing(null); await load(); }
-    catch (err) { setError(err instanceof Error ? err.message : 'Az ötlet módosítása nem sikerült.'); }
+    catch (err) {
+      const message = err instanceof Error ? err.message : '';
+      setEditError(message === 'timeout'
+        ? 'A módosítás mentése nem igazolható (időtúllépés). Frissítsd az oldalt, mielőtt újra próbálod.'
+        : message || 'Az ötlet módosítása nem sikerült.');
+    }
     finally { setSavingEdit(false); }
   }
   return (
@@ -167,6 +193,13 @@ export default function IdeaWallPage() {
           <button type="button" onClick={() => void load()} className="min-h-[44px] rounded-full bg-[#7a1f2b] px-4 py-2 font-bold text-white">Újrapróbálom</button>
         </div>
       )}
+      {(listTruncated || ownTruncated || comments.length >= IDEA_COMMENTS_LIMIT) && !loading && (
+        <p className="rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-3 text-xs text-[#6b5f52]">
+          {listTruncated && <>Csak a legtöbb szavazatot kapott {IDEA_LIST_LIMIT} ötlet látszik; a sorrend is ezeken belül értendő. </>}
+          {ownTruncated && <>Saját ötleteidből csak a legutóbbi {OWN_IDEA_LIMIT} látszik. </>}
+          {comments.length >= IDEA_COMMENTS_LIMIT && <>Hozzászólásokból csak a legutóbbi {IDEA_COMMENTS_LIMIT} látszik, ezért a darabszámok is csak ezeket számolják.</>}
+        </p>
+      )}
       {loading ? (
         <div role="status" aria-label="Ötletek betöltése" className="space-y-3">
           {Array.from({ length: 3 }).map((_, i) => <div key={i} className="piac-skeleton h-24 rounded-2xl" />)}
@@ -198,7 +231,7 @@ export default function IdeaWallPage() {
               </span>
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-2">
-            <button type="button" disabled={!votingReady || own || votingId === idea.id}
+            <button type="button" disabled={own || votingId === idea.id || (!!user && !votingReady)}
               aria-pressed={voted} onClick={() => void vote(idea)}
               className={voted
                 ? 'inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#7a1f2b] px-4 py-2 text-sm font-bold text-white disabled:opacity-60'
@@ -207,15 +240,18 @@ export default function IdeaWallPage() {
               {own ? 'Saját ötletre nem szavazhatsz' : voted ? 'Szavazat visszavonása' : user ? 'Szavazok rá' : 'Belépek és szavazok'}
             </button>
             <button type="button" aria-expanded={openComments===idea.id} onClick={() => setOpenComments(openComments===idea.id?null:idea.id)} className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#7a1f2b]/40 px-4 py-2 text-sm font-bold text-[#7a1f2b]"><MessageCircle aria-hidden="true" className="h-4 w-4" /> Hozzászólások ({comments.filter((c)=>c.feedback_id===idea.id).length})</button>
-            {own && <button type="button" onClick={() => { setEditing(idea); setEditText(idea.message); }} className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#7a1f2b]/40 px-4 py-2 text-sm font-bold text-[#7a1f2b]"><Pencil aria-hidden="true" className="h-4 w-4" /> Szerkesztés</button>}
+            {own && <button type="button" onClick={() => { setEditing(idea); setEditText(idea.message); setEditError(''); }} className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#7a1f2b]/40 px-4 py-2 text-sm font-bold text-[#7a1f2b]"><Pencil aria-hidden="true" className="h-4 w-4" /> Szerkesztés</button>}
             {canDeleteIdea(idea, user?.id, profile?.role) && (
-              <button type="button" disabled={deletingId === idea.id} onClick={() => setConfirmDelete(idea)}
+              <button type="button" disabled={deletingId === idea.id} onClick={() => { setConfirmDelete(idea); setDeleteError(''); }}
                 aria-label="Ötlet törlése"
                 className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#7a1f2b]/40 px-4 py-2 text-sm font-bold text-[#7a1f2b] disabled:opacity-50">
                 <Trash2 aria-hidden="true" className="h-4 w-4" /> Törlés
               </button>
             )}
             </div>
+            {cardError?.ideaId === idea.id && (
+              <p role="alert" className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-sm font-semibold text-red-800">{cardError.message}</p>
+            )}
             {openComments===idea.id && (
               <div className="mt-3 space-y-2 border-t border-[#e3d5bd] pt-3">
                 {comments.filter((c)=>c.feedback_id===idea.id).map((c)=>(
@@ -223,21 +259,22 @@ export default function IdeaWallPage() {
                 ))}
                 {comments.every((c)=>c.feedback_id!==idea.id) && <p className="text-sm text-[#6b5f52]">Még nincs hozzászólás. Légy te az első!</p>}
                 <label className="block text-sm font-bold text-[#211d1a]">Hozzászólásod
-                  <textarea value={commentText} onChange={(e)=>setCommentText(e.target.value)} rows={3} maxLength={1000} className="mt-1 w-full rounded-xl border border-[#e3d5bd] bg-white p-3 text-base font-normal" placeholder="Írd le a véleményed…" />
+                  <textarea value={commentTexts[idea.id] ?? ''} onChange={(e)=>setCommentTexts((prev)=>({ ...prev, [idea.id]: e.target.value }))} rows={3} maxLength={1000} aria-label="Hozzászólásod ehhez az ötlethez" className="mt-1 w-full rounded-xl border border-[#e3d5bd] bg-white p-3 text-base font-normal" placeholder="Írd le a véleményed…" />
                 </label>
-                <button type="button" disabled={commentBusy || commentText.trim().length<2} onClick={()=>void submitComment(idea)} className="min-h-[44px] rounded-full bg-[#7a1f2b] px-5 py-2 text-sm font-bold text-white disabled:opacity-50">{commentBusy?'Küldés…':user?'Hozzászólok':'Belépek és hozzászólok'}</button>
+                <button type="button" disabled={commentBusyId === idea.id || (!!user && (commentTexts[idea.id] ?? '').trim().length<2)} onClick={()=>void submitComment(idea)} className="min-h-[44px] rounded-full bg-[#7a1f2b] px-5 py-2 text-sm font-bold text-white disabled:opacity-50">{commentBusyId === idea.id?'Küldés…':user?'Hozzászólok':'Belépek és hozzászólok'}</button>
               </div>
             )}
           </article>
         );
       })}
-      {editing && (<ModalPortal><div className="piac-modal-overlay fixed inset-0 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-label="Ötlet szerkesztése"><div className="w-full max-w-md rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-5 shadow-xl"><h2 className="font-serif text-lg font-bold text-[#211d1a]">Ötlet szerkesztése</h2><p className="mt-1 text-sm text-[#6b5f52]">Mentés után az ötlet újra „Új” állapotba kerül, és csak „Tervezve” állapotban lesz újra nyilvános.</p><textarea value={editText} onChange={(e)=>setEditText(e.target.value)} rows={5} maxLength={2000} className="mt-4 w-full rounded-2xl border border-[#e3d5bd] bg-white p-3 text-base text-[#211d1a]" /><div className="mt-4 flex gap-2"><button type="button" disabled={savingEdit || editText.trim().length<3} onClick={()=>void saveEdit()} className="min-h-[48px] flex-1 rounded-full bg-[#7a1f2b] px-5 font-bold text-white disabled:opacity-60">{savingEdit?'Mentés…':'Mentem'}</button><button type="button" disabled={savingEdit} onClick={()=>setEditing(null)} className="min-h-[48px] flex-1 rounded-full border border-[#e3d5bd] px-5 font-bold text-[#5c5145]">Mégsem</button></div></div></div></ModalPortal>)}
+      {editing && (<ModalPortal><div className="piac-modal-overlay fixed inset-0 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-label="Ötlet szerkesztése"><div className="w-full max-w-md rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-5 shadow-xl"><h2 className="font-serif text-lg font-bold text-[#211d1a]">Ötlet szerkesztése</h2><p className="mt-1 text-sm text-[#6b5f52]">Mentés után az ötlet újra „Új” állapotba kerül, és csak „Tervezve” állapotban lesz újra nyilvános.</p><textarea value={editText} onChange={(e)=>setEditText(e.target.value)} rows={5} maxLength={2000} aria-label="Ötlet szövege" className="mt-4 w-full rounded-2xl border border-[#e3d5bd] bg-white p-3 text-base text-[#211d1a]" />{editError && <p role="alert" className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-sm font-semibold text-red-800">{editError}</p>}<div className="mt-4 flex gap-2"><button type="button" disabled={savingEdit || editText.trim().length<3} onClick={()=>void saveEdit()} className="min-h-[48px] flex-1 rounded-full bg-[#7a1f2b] px-5 font-bold text-white disabled:opacity-60">{savingEdit?'Mentés…':'Mentem'}</button><button type="button" disabled={savingEdit} onClick={()=>setEditing(null)} className="min-h-[48px] flex-1 rounded-full border border-[#e3d5bd] px-5 font-bold text-[#5c5145]">Mégsem</button></div></div></div></ModalPortal>)}
       {confirmDelete && (
         <ModalPortal><div className="piac-modal-overlay fixed inset-0 z-[130] flex items-end justify-center bg-black/50 p-4 sm:items-center" role="dialog" aria-modal="true" aria-label="Ötlet törlésének megerősítése">
           <div className="w-full max-w-md rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-5 shadow-xl">
             <h2 className="font-serif text-lg font-bold text-[#211d1a]">Biztosan törlöd ezt az ötletet?</h2>
             <p className="mt-2 break-words text-sm text-[#5c5145]">„{confirmDelete.message}”</p>
             <p className="mt-2 text-sm text-[#6b5f52]">A törlés végleges, a szavazatok is törlődnek. A művelet auditnaplóba kerül.</p>
+            {deleteError && <p role="alert" className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-sm font-semibold text-red-800">{deleteError}</p>}
             <div className="mt-5 flex flex-wrap gap-2">
               <button type="button" disabled={deletingId === confirmDelete.id} onClick={() => void removeIdea(confirmDelete)}
                 className="min-h-[48px] flex-1 rounded-full bg-[#7a1f2b] px-5 py-3 font-bold text-white disabled:opacity-60">

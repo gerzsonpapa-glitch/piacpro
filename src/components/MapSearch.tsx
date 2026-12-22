@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, LocateFixed, MapPin, Search, X } from 'lucide-react';
 import {
   SETTLEMENTS, distanceKm, findSettlement, searchSettlements, type Settlement,
@@ -53,6 +53,8 @@ export default function MapSearch({
   onBrowseAll,
   loading = false,
   totalCount,
+  error = false,
+  onRetry,
 }: {
   listings: Listing[];
   centerSettlement?: string;
@@ -63,6 +65,9 @@ export default function MapSearch({
   loading?: boolean;
   /** Összes találat, ha több van a betöltött/átadott hirdetéseknél. */
   totalCount?: number;
+  /** Betöltési hiba: ilyenkor üres állapot helyett hiba + újrapróbálás jár. */
+  error?: boolean;
+  onRetry?: () => void;
 }) {
   const { navigate } = useRouter();
   const narrow = useIsNarrow();
@@ -70,6 +75,7 @@ export default function MapSearch({
   const [settlementQuery, setSettlementQuery] = useState('');
   const [locating, setLocating] = useState(false);
   const [locateMessage, setLocateMessage] = useState('');
+  const asideRef = useRef<HTMLElement>(null);
 
 
   const requestedCenter = findSettlement(centerSettlement);
@@ -146,6 +152,8 @@ export default function MapSearch({
   const notShownCount = outsideCount + unmappedCount;
   const summary = loading
     ? 'Hirdetések betöltése a térképre…'
+    : error
+      ? 'A térkép hirdetései most nem tölthetők be. Ez betöltési hiba, nem azt jelenti, hogy nincs hirdetés.'
     : insideCount > 0
       ? `${insideCount} hirdetés ${clusters.length} településen, ${center.name} ${radiusKm} km-es körében.`
       : listings.length > 0
@@ -171,7 +179,7 @@ export default function MapSearch({
             style={{ fontFamily: SERIF, color: INK }}>
             Térkép — {center.name} környéke
           </h2>
-          <p role="status" className="mt-1.5 max-w-2xl text-sm leading-relaxed" style={{ color: MUTED }}>
+          <p role="status" className="mt-1.5 max-w-2xl text-sm leading-relaxed [overflow-wrap:anywhere]" style={{ color: MUTED }}>
             {summary} Pontos címet sosem mutatunk, a jelölők településszinten állnak. A térkép húzható, nagyítható.
             {centerFallback && ` „${centerSettlement.trim()}” nincs a településlistában, ezért ${center.name} a középpont.`}
             {!loading && notShownCount > 0 && (
@@ -192,7 +200,7 @@ export default function MapSearch({
               {RADII.map((km) => (
                 <button key={km} type="button" aria-pressed={radiusKm === km}
                   onClick={() => onRadiusChange(km)}
-                  className="min-h-[40px] rounded-full px-3 text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]"
+                  className="min-h-[44px] min-w-[44px] rounded-full px-3 text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]"
                   style={radiusKm === km
                     ? { background: BURGUNDY, color: '#fff' }
                     : { background: 'transparent', color: BURGUNDY_DARK }}>
@@ -233,9 +241,27 @@ export default function MapSearch({
             height={narrow ? 460 : 540}
             selectedId={selectedCluster}
             onSelect={(pt) => setSelectedCluster(pt ? pt.id : null)}
+            onOpen={(pt) => {
+              setSelectedCluster(pt.id);
+              if (narrow) asideRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }}
           />
 
-          {!loading && clusters.length === 0 && (
+          {!loading && error && clusters.length === 0 && (
+            <div className="absolute inset-x-6 bottom-7 flex justify-center sm:inset-x-auto sm:left-10 sm:justify-start">
+              <div role="alert" className="max-w-sm rounded-3xl p-4 shadow-lg"
+                style={{ background: 'rgba(255,253,248,0.96)', border: `1px solid ${LINE}` }}>
+                <p className="font-bold" style={{ fontFamily: SERIF, color: INK }}>A térkép most nem tölthető be</p>
+                <p className="mt-1 text-sm leading-relaxed" style={{ color: MUTED }}>Ez betöltési hiba, nem azt jelenti, hogy nincs hirdetés a környéken.</p>
+                {onRetry && (
+                  <button type="button" onClick={onRetry}
+                    className="mt-3 inline-flex min-h-[44px] items-center rounded-full px-4 text-sm font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2"
+                    style={{ background: BURGUNDY }}>Újrapróbálom</button>
+                )}
+              </div>
+            </div>
+          )}
+          {!loading && !error && clusters.length === 0 && (
             <div className="absolute inset-x-6 bottom-7 flex justify-center sm:inset-x-auto sm:left-10 sm:justify-start">
               <div className="max-w-sm rounded-3xl p-4 shadow-lg"
                 style={{ background: 'rgba(255,253,248,0.96)', border: `1px solid ${LINE}` }}>
@@ -285,7 +311,7 @@ export default function MapSearch({
         </div>
 
         {/* Grafit oldalsáv: településválasztó + kiválasztott csoport */}
-        <aside className="px-5 pb-6 pt-5 lg:max-h-[640px] lg:overflow-y-auto"
+        <aside ref={asideRef} className="scroll-mt-4 px-5 pb-6 pt-5 lg:max-h-[640px] lg:overflow-y-auto"
           style={{ background: 'linear-gradient(170deg,#fffdf8,#f3e7cf)', color: INK }}
           aria-label="Településválasztó és hirdetésrészletek">
           <label className="block">
@@ -320,8 +346,8 @@ export default function MapSearch({
                       : { background: '#fffdf8', color: INK, border: `1px solid ${LINE}` }}>
                     <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" style={{ color: isCenter ? '#fff' : GOLD }} />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-bold" style={{ fontFamily: SERIF }}>{settlement.name}</span>
-                      <span className="block truncate text-xs opacity-75">{settlement.county}</span>
+                      <span className="block font-bold [overflow-wrap:anywhere]" style={{ fontFamily: SERIF }}>{settlement.name}</span>
+                      <span className="block text-xs opacity-75 [overflow-wrap:anywhere]">{settlement.county}</span>
                     </span>
                     {cluster && (
                       <span className="shrink-0 rounded-full px-2 py-0.5 text-xs font-extrabold"
@@ -352,7 +378,7 @@ export default function MapSearch({
                 </h3>
                 <button type="button" onClick={() => setSelectedCluster(null)}
                   aria-label={`${activeCluster.name} részleteinek bezárása`}
-                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]"
+                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]"
                   style={{ background: CREAM, color: BURGUNDY_DARK }}>
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -366,7 +392,7 @@ export default function MapSearch({
                     <button type="button" onClick={() => navigate(`/listing/${listing.id}`)}
                       className="flex min-h-[48px] w-full items-center justify-between gap-3 rounded-lg py-2 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]"
                       style={{ background: 'transparent', color: INK }}>
-                      <span className="min-w-0 truncate font-semibold">{listing.title}</span>
+                      <span className="min-w-0 font-semibold [overflow-wrap:anywhere]">{listing.title}</span>
                       <span className="shrink-0 font-bold" style={{ color: BURGUNDY }}>
                         {communityPriceLabel(listing.listing_type, listing.price, formatPrice)}
                       </span>

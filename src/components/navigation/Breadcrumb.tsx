@@ -21,12 +21,12 @@ export default function Breadcrumb({ items }: { items: BreadcrumbItem[] }) {
               <button
                 type="button"
                 onClick={() => navigate(item.path!)}
-                className="hover:text-[#d4af37] transition-colors truncate max-w-[140px] sm:max-w-[200px]"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-1 hover:text-[#d4af37] transition-colors truncate max-w-[140px] sm:max-w-[200px]"
               >
                 {item.label}
               </button>
             ) : (
-              <span className={`truncate max-w-[180px] sm:max-w-[280px] ${isLast ? 'text-[#211d1a] font-medium' : ''}`}>
+              <span className={`inline-flex min-h-[44px] items-center truncate max-w-[180px] sm:max-w-[280px] ${isLast ? 'text-[#211d1a] font-medium' : ''}`}>
                 {item.label}
               </span>
             )}

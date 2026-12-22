@@ -52,7 +52,7 @@ check('saját ötlet azonnal megjelenik elöl', () => {
 });
 check('aukció validáció sorrend és licit minimum/maximum egységes', () => {
   const create = read('src/pages/CreateAuctionPage.tsx');
-  assert.ok(create.indexOf('title.trim().length < 3') < create.indexOf('Érvénytelen minimálár'));
+  assert.ok(create.indexOf('title.trim().length < 3') < create.indexOf('A minimálár egész forintösszeg'));
   assert.ok(create.includes('knownSettlement?.name'));
   const detail = read('src/pages/AuctionDetailPage.tsx');
   assert.ok(detail.includes('auctionState.my_max + 1'));

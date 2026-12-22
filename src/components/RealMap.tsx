@@ -65,6 +65,8 @@ export default function RealMap({
     : internalSelected;
   const setSelected = (p: MapPoint | null) => { setInternalSelected(p); onSelect?.(p); };
   const drag = useRef<{ x: number; y: number; lat: number; lng: number; moved: boolean } | null>(null);
+  // Húzás után a kattintás ne válasszon jelölőt (a click a pointerup után érkezik).
+  const dragMovedRef = useRef(false);
 
   useEffect(() => {
     const el = boxRef.current;
@@ -123,12 +125,13 @@ export default function RealMap({
   return (
     <div
       ref={boxRef}
-      className="relative w-full overflow-hidden rounded-[1.75rem] border border-[#e3d5bd] bg-[#f3ead8] shadow-[0_24px_55px_-28px_rgba(90,60,30,0.45)] ring-1 ring-white/60 select-none touch-none"
+      className="relative w-full overflow-hidden rounded-[1.75rem] border border-[#e3d5bd] bg-[#f3ead8] shadow-[0_24px_55px_-28px_rgba(90,60,30,0.45)] ring-1 ring-white/60 select-none touch-pan-y"
       style={{ height }}
       role="application"
       aria-label="Térkép jelölőkkel"
       onPointerDown={(e) => {
         drag.current = { x: e.clientX, y: e.clientY, lat: view.lat, lng: view.lng, moved: false };
+        dragMovedRef.current = false;
         (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
       }}
       onPointerMove={(e) => {
@@ -139,7 +142,8 @@ export default function RealMap({
         const start = project(drag.current.lat, drag.current.lng, zoom);
         setView(unproject(start.x - dx, start.y - dy, zoom));
       }}
-      onPointerUp={() => { drag.current = null; }}
+      onPointerUp={() => { dragMovedRef.current = Boolean(drag.current?.moved); drag.current = null; }}
+      onPointerCancel={() => { drag.current = null; }}
       onWheel={(e) => { if (e.ctrlKey || e.metaKey) { e.preventDefault(); zoomBy(e.deltaY < 0 ? 1 : -1); } }}
     >
       {tiles.map((t) => (
@@ -185,8 +189,8 @@ export default function RealMap({
             key={p.id}
             type="button"
             aria-label={p.title}
-            onClick={() => setSelected(p)}
-            className="absolute z-20 -translate-x-1/2 -translate-y-full group"
+            onClick={() => { if (dragMovedRef.current) { dragMovedRef.current = false; return; } setSelected(p); }}
+            className="absolute z-20 flex min-h-[44px] min-w-[44px] -translate-x-1/2 -translate-y-full flex-col items-center justify-end group"
             style={{ left: s.left, top: s.top }}
           >
             <span
@@ -213,17 +217,17 @@ export default function RealMap({
       </div>
 
       {selected && (
-        <div className="absolute left-3 bottom-9 z-30 max-w-[calc(100%-1.5rem)] sm:max-w-sm rounded-3xl bg-[#fffdf8]/97 shadow-[0_20px_45px_rgba(90,60,30,0.28)] border border-[#e3d5bd] p-4 backdrop-blur">
-          <button type="button" aria-label="Bezárás" onClick={() => setSelected(null)} className="absolute right-2 top-2 text-[#6b5f52]"><X className="w-4 h-4" /></button>
-          <p className="font-bold text-[#26221f] pr-6">{selected.title}</p>
-          {selected.subtitle && <p className="text-sm text-[#6b5f52] mt-0.5">{selected.subtitle}</p>}
+        <div className="absolute left-3 bottom-14 z-30 max-w-[calc(100%-1.5rem)] sm:max-w-sm rounded-3xl bg-[#fffdf8]/97 shadow-[0_20px_45px_rgba(90,60,30,0.28)] border border-[#e3d5bd] p-4 backdrop-blur">
+          <button type="button" aria-label="Bezárás" onClick={() => setSelected(null)} className="absolute right-1 top-1 flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-[#6b5f52] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]"><X className="w-4 h-4" /></button>
+          <p className="font-bold text-[#26221f] pr-11 [overflow-wrap:anywhere]">{selected.title}</p>
+          {selected.subtitle && <p className="text-sm text-[#6b5f52] mt-0.5 [overflow-wrap:anywhere]">{selected.subtitle}</p>}
           {onOpen && (
             <button
               type="button"
               onClick={() => onOpen(selected)}
               className="mt-3 min-h-[44px] rounded-full px-5 py-2.5 text-sm font-bold text-white shadow-[0_10px_24px_rgba(122,31,43,0.35)] transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2" style={{ background: 'linear-gradient(150deg,#93303f,#6d1a26)' }}
             >
-              Megnyitom
+              Megnézem
             </button>
           )}
         </div>
@@ -233,7 +237,7 @@ export default function RealMap({
         href="https://www.openstreetmap.org/copyright"
         target="_blank"
         rel="noreferrer"
-        className="absolute right-2 bottom-2 z-30 rounded-full bg-[#fffdf8]/90 px-2 py-0.5 text-[10px] text-[#6b5f52] shadow-sm backdrop-blur"
+        className="absolute right-2 bottom-2 z-30 inline-flex min-h-[44px] items-center rounded-full bg-[#fffdf8]/90 px-3 py-0.5 text-[10px] text-[#6b5f52] shadow-sm backdrop-blur"
       >
         © OpenStreetMap közreműködők
       </a>
