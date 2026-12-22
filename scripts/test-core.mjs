@@ -3227,7 +3227,7 @@ check('nyugodt betöltés: nincs pulzálás, oldalváltó fade és hover-nagyít
   const css = readFileSync(join(root, 'src/index.css'), 'utf8');
   for (const need of ['.animate-pulse,.animate-bounce,.animate-ping{animation:none!important}',
     '.skeleton{', 'background:#f3e7cf!important',
-    '[class*="hover:scale"]:hover', '.group:hover [class*="group-hover:scale"]',
+    '[class*="hover:scale"]:not([class^="-translate-"])', '.group:hover [class*="group-hover:scale"]:not([class^="-translate-"])',
     '@media (prefers-reduced-motion:reduce)', 'animation:none!important'])
     assert.ok(css.includes(need), need);
   const pageTransition = readFileSync(join(root, 'src/components/world/WorldPageTransition.tsx'), 'utf8');

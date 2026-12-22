@@ -3642,8 +3642,8 @@ button, a, input, select, textarea { -webkit-tap-highlight-color:transparent; }
 body{background:radial-gradient(900px 500px at 15% -10%,rgba(14,107,79,.20),transparent 60%),radial-gradient(700px 420px at 90% 0,rgba(155,34,38,.10),transparent 55%),#07130f;color:#f5f0e6;font-family:Inter,system-ui,sans-serif}
 h1,h2,h3{letter-spacing:-.025em}
 button{transition:transform .18s ease,background-color .18s ease,border-color .18s ease,box-shadow .18s ease}
-button:hover{transform:translateY(-1px)}
-button:active{transform:translateY(0) scale(.99)}
+button:not([class^="-translate-"]):not([class*=" -translate-"]):not([class^="translate-"]):not([class*=" translate-"]):hover{transform:translateY(-1px)}
+button:not([class^="-translate-"]):not([class*=" -translate-"]):not([class^="translate-"]):not([class*=" translate-"]):active{transform:translateY(0) scale(.99)}
 input,select,textarea{border-radius:.9rem}
 ::selection{background:rgba(212,175,55,.35);color:#fff}
 :focus-visible{outline:2px solid #d4af37;outline-offset:3px}
@@ -3820,7 +3820,7 @@ h1,h2,h3{text-wrap:balance}
 p,li,td,th{overflow-wrap:break-word}
 img{max-width:100%}
 #piac-main:focus{outline:none}
-@media (hover:none){button:hover{transform:none}}
+@media (hover:none){button:not([class^="-translate-"]):not([class*=" -translate-"]):not([class^="translate-"]):not([class*=" translate-"]):hover{transform:none}}
 @media (max-width:767px){input,select,textarea{font-size:16px!important}}
 
 /* Mobil/PC csiszolás (2026-12-17): érintésnél ne ragadjon be a kártya-hover,
@@ -3918,7 +3918,7 @@ h3{overflow-wrap:break-word}
 footer{padding-bottom:env(safe-area-inset-bottom,0px)!important}
 /* Érintésnél ne ragadjon be hover-nagyítás */
 @media(hover:none){
-  [class*="hover:scale"]:hover{transform:none!important}
+  [class*="hover:scale"]:not([class^="-translate-"]):not([class*=" -translate-"]):not([class^="translate-"]):not([class*=" translate-"]):hover{transform:none!important}
   .piac-listing-card:hover img{transform:none!important}
 }
 /* Chat-indító ne ússzon dialogok fölé (volt z-index:2147483647);
@@ -3968,7 +3968,7 @@ a[href="#piac-main"]:focus-visible{
     animation-delay:0s!important;
     transition-delay:0s!important;
   }
-  button:hover,.piac-listing-card:hover{transform:none!important}
+  button:not([class^="-translate-"]):not([class*=" -translate-"]):not([class^="translate-"]):not([class*=" translate-"]):hover,.piac-listing-card:hover{transform:none!important}
 }
 /* Erősebb kontrasztot kérő felhasználóknál: sötétebb másodlagos szöveg
    és placeholder, vastagabb fókuszgyűrű. */
@@ -4200,13 +4200,16 @@ html{scroll-behavior:auto!important}
 [class*="home-live"],[class*="pin-live"],[class*="pin-ignite"]{
   animation:none!important;
 }
-button:hover,button:active,.card-hover:hover,.piac-listing-card:hover{
+/* Pozicionáló Tailwind translate (-translate-y-1/2 stb.) nem hover-mozgás:
+   a fenti :not() kizárások nélkül a transform:none középre igazított
+   gombokat (fejléc Keresés, galérianyilak, jelszószem) hoverre lesüllyesztené. */
+button:not([class^="-translate-"]):not([class*=" -translate-"]):not([class^="translate-"]):not([class*=" translate-"]):hover,button:not([class^="-translate-"]):not([class*=" -translate-"]):not([class^="translate-"]):not([class*=" translate-"]):active,.card-hover:hover,.piac-listing-card:hover{
   transform:none!important;
 }
-[class*="hover:scale"]:hover,[class*="active:scale"]:active{
+[class*="hover:scale"]:not([class^="-translate-"]):not([class*=" -translate-"]):not([class^="translate-"]):not([class*=" translate-"]):hover,[class*="active:scale"]:not([class^="-translate-"]):not([class*=" -translate-"]):not([class^="translate-"]):not([class*=" translate-"]):active{
   transform:none!important;
 }
-.group:hover [class*="group-hover:scale"]{
+.group:hover [class*="group-hover:scale"]:not([class^="-translate-"]):not([class*=" -translate-"]):not([class^="translate-"]):not([class*=" translate-"]){
   transform:none!important;
 }
 .transition-all{
