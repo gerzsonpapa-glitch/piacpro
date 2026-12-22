@@ -49,6 +49,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const hadUserRef = useRef(false);
   const expiryHandledForRef = useRef<string | null>(null);
 
+  // Azonos fióknál tartsuk meg a meglévő user objektumot: tokenfrissítés
+  // és fókuszváltás új objektumot adna, amire a user-től függő effektek
+  // (admin betöltés, elfogadási kapu) újraindulnának és villogna a felület.
+  const keepSameUser = useCallback((next: User | null) => {
+    setUser((prev) => (prev && next && prev.id === next.id ? prev : next));
+  }, []);
+
   // Az olvasatlan jelvényt kizárólag a saját beszélgetésekre számoljuk.
   // Admin/developer fióknál az RLS mások üzeneteit is láthatja; szűrés
   // nélkül a jelvény 2-t mutatott, miközben a saját lista üres volt, és a
@@ -236,11 +243,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         void revokeDevicePushSubscription();
       }
       setActiveStorageUser(nextUserId);
-      // Tokenfrissítés / azonos fiók: a profil és a loading állapot marad,
-      // különben óránként villogna az admin/profil felület.
-      if (nextUserId && nextUserId === currentUserId && event !== 'SIGNED_IN') {
+      // Tokenfrissítés / azonos fiók (fókuszváltáskor érkező SIGNED_IN
+      // is): a profil és a loading állapot marad, különben villogna az
+      // admin/profil felület. Valódi bejelentkezésnél currentUserId még
+      // null vagy másik fiók, tehát az nem esik ebbe az ágba.
+      if (nextUserId && nextUserId === currentUserId) {
         setSession(session);
-        setUser(session?.user ?? null);
+        keepSameUser(session?.user ?? null);
         return;
       }
       currentUserId = nextUserId;
@@ -269,7 +278,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .catch(() => { if (active) { setLoading(false); } });
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => applySession(session, event));
     return () => { active = false; subscription.unsubscribe(); };
-  }, []);
+  }, [keepSameUser]);
 
   // Lejárat időzítő + fókusz-ellenőrzés: alvó fülben lejárt token se
   // mutasson bejelentkezett állapotot ébredéskor.
@@ -282,7 +291,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (cancelled) return;
       if (data.session && !isSessionExpired(data.session)) {
         setSession(data.session);
-        setUser(data.session.user);
+        keepSameUser(data.session.user);
         return;
       }
       if (!data.session || (data.session.expires_at ?? 0) * 1000 - Date.now() <= 5 * 60 * 1000) {
@@ -294,7 +303,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (cancelled) return;
         if (!error && refreshed.session && !isSessionExpired(refreshed.session)) {
           setSession(refreshed.session);
-          setUser(refreshed.session.user);
+          keepSameUser(refreshed.session.user);
           return;
         }
         if (error || !refreshed.session || isSessionExpired(refreshed.session)) {
@@ -322,7 +331,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       window.removeEventListener('focus', onVisible);
       document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [session]);
+  }, [session, keepSameUser]);
 
   const refreshProfile = useCallback(async () => {
     try {

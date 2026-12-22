@@ -497,6 +497,11 @@ export default function AdminPage() {
   const [selectedReports, setSelectedReports] = useState<Set<string>>(new Set());
   const [loadError, setLoadError] = useState('');
   const [loading, setLoading] = useState(true);
+  // Melyik fiók+szerep adatai töltődtek be utoljára. Tokenfrissítéskor
+  // vagy fókuszváltáskor új user/profile objektum érkezik ugyanazzal az
+  // azonosítóval: arra nem szabad teljes újratöltést indítani, mert a
+  // tartalom csontvázra váltana vissza — ez volt a villogás.
+  const [loadedForKey, setLoadedForKey] = useState<string | null>(null);
   const [tabLoading, setTabLoading] = useState(false);
   const [search, setSearch] = useState('');
   const [actionLoading, setActionLoading] = useState<string | null>(null);
@@ -532,17 +537,23 @@ export default function AdminPage() {
     return false;
   };
 
-  useEffect(() => {
-    if (authLoading || !user || !ownProfile) return;
-    if (!isModerator) return;
-    loadAll();
-  }, [authLoading, user, ownProfile, isAdmin, isModerator]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Stabil betöltési kulcs: csak fiók- vagy szerepváltáskor változik,
+  // objektumidentitás-váltáskor (tokenfrissítés, fókusz) nem.
+  const adminIdentityKey = user && ownProfile
+    ? `${user.id}:${isAdmin ? 'admin' : isModerator ? 'moderator' : 'none'}`
+    : null;
 
   useEffect(() => {
-    if (ownProfile && isModerator && !isAdmin && !['reports', 'scam', 'moderation', 'bugreports', 'authfailures', 'siteerrors'].includes(tab)) {
+    if (authLoading || !adminIdentityKey || !isModerator) return;
+    if (loadedForKey === adminIdentityKey) return;
+    loadAll();
+  }, [authLoading, adminIdentityKey, isModerator, loadedForKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (adminIdentityKey && isModerator && !isAdmin && !['reports', 'scam', 'moderation', 'bugreports', 'authfailures', 'siteerrors'].includes(tab)) {
       setTab('reports');
     }
-  }, [ownProfile, isModerator, isAdmin, tab]);
+  }, [adminIdentityKey, isModerator, isAdmin, tab]);
 
   const loadedTabsRef = useRef<Set<Tab>>(new Set());
   function tabSections(forTab: Tab): [string, () => Promise<boolean>][] {
@@ -559,7 +570,7 @@ export default function AdminPage() {
     }
   }
   useEffect(() => {
-    if (!isAdmin || authLoading || !user || !ownProfile) return;
+    if (!isAdmin || authLoading || !adminIdentityKey) return;
     const sections = tabSections(tab);
     if (!sections.length) return;
     // Minden fülbelépéskor frissítünk: korábban az egyszer betöltött
@@ -569,7 +580,7 @@ export default function AdminPage() {
     setTabLoading(true);
     void Promise.all(sections.map(async ([, fn]) => { try { await fn(); } catch { /* hiba a listában látszik */ } }))
       .finally(() => setTabLoading(false));
-  }, [tab, isAdmin, authLoading, user, ownProfile]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [tab, isAdmin, authLoading, adminIdentityKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function loadAll() {
     // Moderátor (nem admin) csak a moderációs részeket tölti; korábban
@@ -601,6 +612,10 @@ export default function AdminPage() {
       setLoadError('Az admin adatok betöltése sikertelen. Ellenőrizd a kapcsolatot, majd próbáld újra.');
     } finally {
       setLoading(false);
+      // Innentől a tartalom marad a képernyőn frissítéskor is, nem
+      // vált csontvázra (villogás ellen). Kézi Frissítés továbbra is
+      // újratölt, csak a megjelenítés nem ugrik.
+      setLoadedForKey(adminIdentityKey);
     }
   }
 
@@ -1684,6 +1699,8 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
   const visibleTabs = isAdmin ? tabs : tabs.filter((t) => ['reports', 'scam', 'moderation', 'bugreports', 'authfailures', 'siteerrors'].includes(t.id));
   const activeTab = visibleTabs.find((t) => t.id === tab);
   const tabGroups = [...new Set(visibleTabs.map((t) => t.group))];
+  // Csontváz csak az első betöltéskor; frissítéskor a tartalom marad.
+  const initialLoading = loading && loadedForKey !== adminIdentityKey;
   const totalPending = pendingReports.length + pendingListings.length + pendingJobs.length + pendingSeekers.length + pendingUrgency.length + pendingProducerApps.length + pendingBusinessApps.length + pendingBugCount + pendingFeedbackCount + authFailuresToday + siteErrorsToday;
 
   return (
@@ -1696,7 +1713,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
         <div>
           <h1 className="font-serif text-2xl font-bold text-[#211d1a]">Admin vezérlő</h1>
           <p className="mt-1 text-sm text-[#6b5f52]">
-            Moderáció, tartalom és rendszer egy helyen · {loading ? '…' : stats.users.toLocaleString('hu-HU')} regisztrált felhasználó{!loading && totalPending > 0 ? ` · ${totalPending} teendő vár` : ''}
+            Moderáció, tartalom és rendszer egy helyen · {initialLoading ? '…' : stats.users.toLocaleString('hu-HU')} regisztrált felhasználó{!initialLoading && totalPending > 0 ? ` · ${totalPending} teendő vár` : ''}
           </p>
         </div>
         <button
@@ -1775,8 +1792,8 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
               <Bug className="w-3.5 h-3.5" />{pendingBugCount} függő hiba / {totalBugCount} összesen
             </button>
           )}
-          {loading && (<span className="text-xs font-semibold text-[#6b5f52]">Admin adatok betöltése…</span>)}
-          {!loading && pendingReports.length === 0 && pendingListings.length === 0 && pendingProducerApps.length === 0 && pendingBusinessApps.length === 0 && pendingJobs.length === 0 && pendingSeekers.length === 0 && pendingBugCount === 0 && authFailuresToday === 0 && siteErrorsToday === 0 && (
+          {initialLoading && (<span className="text-xs font-semibold text-[#6b5f52]">Admin adatok betöltése…</span>)}
+          {!initialLoading && pendingReports.length === 0 && pendingListings.length === 0 && pendingProducerApps.length === 0 && pendingBusinessApps.length === 0 && pendingJobs.length === 0 && pendingSeekers.length === 0 && pendingBugCount === 0 && authFailuresToday === 0 && siteErrorsToday === 0 && (
             <span className="text-xs font-semibold text-[#6b5f52]">Minden rendben, nincs függő teendő.</span>
           )}
         </div>
@@ -1789,7 +1806,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
             <h2 className="font-serif text-lg font-bold text-[#211d1a]">Mit szeretnél megnézni?</h2>
             <p className="mt-0.5 text-xs text-[#6b5f52]">Minden funkció itt van csoportosítva, nem kell vízszintesen görgetni. A bordó szám teendőt jelez.</p>
           </div>
-          {!loading && totalPending > 0 && (
+          {!initialLoading && totalPending > 0 && (
             <span className="rounded-full bg-[#7a1f2b] px-3 py-1 text-xs font-bold text-white">{totalPending} teendő összesen</span>
           )}
         </div>
@@ -1848,11 +1865,11 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
           <p className="mb-3 text-[11px] text-[#6b5f52]">A lista a legfrissebb 100 bejelentést mutatja.</p>
         )}
 
-      {loadError && !loading && (<div role="alert" className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-[#7a1f2b]/40 bg-[#fffdf8] p-4 text-sm text-[#7a1f2b]"><span className="flex-1">{loadError}</span><button type="button" onClick={loadAll} className="rounded-full bg-[#7a1f2b] px-4 py-2 font-bold text-white">Újrapróbálom</button></div>)}
-      {tabLoading && !loading && (
+      {loadError && !initialLoading && (<div role="alert" className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-[#7a1f2b]/40 bg-[#fffdf8] p-4 text-sm text-[#7a1f2b]"><span className="flex-1">{loadError}</span><button type="button" onClick={loadAll} className="rounded-full bg-[#7a1f2b] px-4 py-2 font-bold text-white">Újrapróbálom</button></div>)}
+      {tabLoading && !initialLoading && (
         <p role="status" aria-live="polite" className="mb-3 text-xs font-semibold text-[#6b5f52]">Fül adatainak frissítése…</p>
       )}
-      {loading ? (
+      {initialLoading ? (
         <div role="status" aria-live="polite" aria-label="Admin adatok betöltése" className="grid grid-cols-2 gap-3 animate-pulse">
           {Array.from({ length: 4 }).map((_, i) => <div key={i} className="piac-bubble rounded-2xl h-24" />)}
         </div>

@@ -14,12 +14,13 @@ function check(name, fn) {
 }
 const admin = read('src/pages/AdminPage.tsx');
 const layout = read('src/components/Layout.tsx');
+const auth = read('src/contexts/AuthContext.tsx');
 const sql = read('supabase/migrations/20261219360000_admin_audit_log_extra.sql');
 
 check('betöltés alatt nincs hamis 0 / minden rendben', () => {
-  assert.ok(admin.includes("loading ? '…' : stats.users"));
+  assert.ok(admin.includes("initialLoading ? '…' : stats.users"));
   assert.ok(admin.includes('Admin adatok betöltése…'));
-  assert.ok(admin.includes('!loading && pendingReports.length === 0'));
+  assert.ok(admin.includes('!initialLoading && pendingReports.length === 0'));
 });
 check('fülbelépéskor napló/lista frissül, nem marad üres', () => {
   assert.ok(!admin.includes('loadedTabsRef.current.has(tab)) return'));
@@ -66,5 +67,21 @@ check('admin menü csoportos, minden funkció látható görgetés nélkül', ()
   assert.ok(admin.includes('Összes funkció ↑'));
   assert.ok(admin.includes('teendő összesen'));
   assert.ok(admin.includes("aria-current={tab === t.id ? 'page' : undefined}"));
+});
+
+check('webadmin nem villog tokenfrissítésre/fókuszra', () => {
+  // Betöltés stabil kulcshoz kötött, nem user/profile objektumidentitáshoz.
+  assert.ok(admin.includes('const adminIdentityKey'));
+  assert.ok(admin.includes('if (loadedForKey === adminIdentityKey) return;'));
+  assert.ok(!admin.includes('[authLoading, user, ownProfile, isAdmin, isModerator]'));
+  assert.ok(!admin.includes('[tab, isAdmin, authLoading, user, ownProfile]'));
+  // Csontváz csak első betöltéskor, frissítéskor marad a tartalom.
+  assert.ok(admin.includes('const initialLoading = loading && loadedForKey !== adminIdentityKey;'));
+  assert.ok(admin.includes('{initialLoading ? ('));
+  assert.ok(!admin.includes('      {loading ? ('));
+  // Azonos fióknál a user objektum nem cserélődik, SIGNED_IN-nél sem.
+  assert.ok(auth.includes('const keepSameUser'));
+  assert.ok(auth.includes('if (nextUserId && nextUserId === currentUserId)'));
+  assert.ok(!auth.includes("event !== 'SIGNED_IN'"));
 });
 console.log(`${passed} PASS`);
