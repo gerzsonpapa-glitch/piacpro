@@ -50,7 +50,7 @@ export default function WorldZonePageHeader({
 
   if (variant === 'plain') {
     return (
-      <motion.header
+      <motion.section
         initial={{ opacity: 0, y: 6 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
@@ -93,7 +93,7 @@ export default function WorldZonePageHeader({
           </div>
           {actions && <div className="flex flex-wrap gap-2 flex-shrink-0">{actions}</div>}
         </div>
-      </motion.header>
+      </motion.section>
     );
   }
 

@@ -3,6 +3,7 @@ export const DEFAULT_ARTWORK = {
   marketplace: '/placeholders/marketplace.svg',
   auction: '/placeholders/auction.svg',
   jobs: '/placeholders/jobs.svg',
+  jobsWide: '/placeholders/jobs-wide.svg',
   community: '/placeholders/community.svg',
   business: '/placeholders/business.svg',
   donations: '/placeholders/donations.svg',

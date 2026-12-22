@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="512" viewBox="0 0 1200 512" role="img" aria-label="Állások">
+<rect width="1200" height="512" fill="#f7f1e7"/>
+<rect x="24" y="24" width="1152" height="464" rx="38" fill="#fffdf8" stroke="#e3d5bd" stroke-width="3"/>
+<g fill="none" stroke="#7a1f2b" stroke-width="3" opacity=".55"><path d="M70 62l13 13-13 13-13-13z"/><path d="M150 62l13 13-13 13-13-13z"/><path d="M1050 62l13 13-13 13-13-13z"/><path d="M1130 62l13 13-13 13-13-13z"/><path d="M70 437l13 13-13 13-13-13z"/><path d="M1130 437l13 13-13 13-13-13z"/></g>
+<circle cx="330" cy="256" r="132" fill="#f3e7cf"/>
+<circle cx="330" cy="256" r="132" fill="none" stroke="#c9b896" stroke-width="3" stroke-dasharray="8 12"/>
+<path d="M235 205h190v135H235z M290 205v-38h80v38 M235 268h190 M310 268h40v32h-40z" fill="none" stroke="#7a1f2b" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="520" y="255" font-family="Georgia,serif" font-size="82" font-weight="700" fill="#211d1a">Állások</text>
+<text x="525" y="312" font-family="Arial,sans-serif" font-size="34" fill="#6b5f52">Munka magyar embereknek</text>
+</svg>

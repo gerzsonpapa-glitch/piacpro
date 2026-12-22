@@ -354,7 +354,7 @@ export default function LocalBusinessesPage() {
           myBusiness ? (
             <button
               onClick={() => navigate('/vallalkozasom')}
-              className="piac-pill-active text-white min-h-[44px] px-4 py-2.5 rounded-xl text-sm font-medium hover:scale-[1.02] transition-all flex items-center gap-2 whitespace-nowrap"
+              className="piac-btn-burgundy piac-pill-active text-white min-h-[44px] px-4 py-2.5 rounded-xl text-sm font-medium hover:scale-[1.02] transition-all flex items-center gap-2 whitespace-nowrap"
             >
               <Store className="w-4 h-4" />
               Vállalkozásom
@@ -371,7 +371,7 @@ export default function LocalBusinessesPage() {
           ) : (
             <button
               onClick={() => navigate('/vallalkozas-regisztracio')}
-              className="piac-pill-active text-white min-h-[44px] px-4 py-2.5 rounded-xl text-sm font-medium hover:scale-[1.02] transition-all flex items-center gap-2 whitespace-nowrap"
+              className="piac-btn-burgundy piac-pill-active text-white min-h-[44px] px-4 py-2.5 rounded-xl text-sm font-medium hover:scale-[1.02] transition-all flex items-center gap-2 whitespace-nowrap"
             >
               <PlusCircle className="w-4 h-4" />
               Regisztrálj
@@ -530,7 +530,7 @@ export default function LocalBusinessesPage() {
             )}
             <button
               onClick={() => navigate(user ? '/vallalkozas-regisztracio' : '/register')}
-              className="piac-pill-active text-white px-5 py-2.5 rounded-xl text-sm font-medium hover:scale-[1.02] transition-all inline-flex min-h-[44px] items-center gap-2"
+              className="piac-btn-burgundy piac-pill-active text-white px-5 py-2.5 rounded-xl text-sm font-medium hover:scale-[1.02] transition-all inline-flex min-h-[44px] items-center gap-2"
             >
               <PlusCircle className="w-4 h-4" />{user ? 'Regisztrálj elsőként' : 'Vállalkozóként regisztrálok'}
             </button>
@@ -578,7 +578,7 @@ export default function LocalBusinessesPage() {
           <p className="text-[#6b5f52] text-sm">Regisztrálj és jelenj meg a helyi közösség előtt!</p>
           <button
             onClick={() => navigate('/vallalkozas-regisztracio')}
-            className="piac-pill-active text-white min-h-[44px] px-5 py-2.5 rounded-xl text-sm font-medium hover:scale-[1.02] transition-all inline-flex items-center gap-2"
+            className="piac-btn-burgundy piac-pill-active text-white min-h-[44px] px-5 py-2.5 rounded-xl text-sm font-medium hover:scale-[1.02] transition-all inline-flex items-center gap-2"
           >
             <PlusCircle className="w-4 h-4" />Vállalkozás regisztrálása
             <ArrowRight className="w-4 h-4" />

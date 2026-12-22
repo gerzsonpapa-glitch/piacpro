@@ -204,6 +204,7 @@ function CompanyLogo({ src, name, size = 'md' }: { src?: string | null; name: st
 }
 
 const JOB_DEFAULT_IMAGE = DEFAULT_ARTWORK.jobs;
+const JOB_DEFAULT_IMAGE_WIDE = DEFAULT_ARTWORK.jobsWide;
 
 function initialsOf(name: string): string {
   return name.trim().split(/\s+/).map((word) => word[0]).join('').toUpperCase().slice(0, 2) || 'P';
@@ -302,7 +303,7 @@ function OptionalImageField({ label, help, preview, fallbackLabel, wide = false,
         <span className="relative block min-h-0 flex-1 overflow-hidden">
           {preview && !isLegacyZoneImage(preview)
             ? <img src={preview} alt="" className="h-full w-full object-cover" />
-            : <img src={JOB_DEFAULT_IMAGE} alt="" aria-hidden="true" className="piac-job-default-image h-full w-full object-contain object-center" />}
+            : <img src={wide ? JOB_DEFAULT_IMAGE_WIDE : JOB_DEFAULT_IMAGE} alt="" aria-hidden="true" className="piac-job-default-image absolute inset-0 h-full w-full object-cover object-center" />}
         </span>
         {!preview && category && (
           <span className="absolute left-3 top-3 rounded-full bg-[#fffdf8]/95 px-2.5 py-1 text-[11px] font-bold text-[#7a1f2b] shadow-sm">{category}</span>

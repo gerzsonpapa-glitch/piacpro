@@ -4552,3 +4552,9 @@ a[class*="bg-[#7a1f2b]"]:not([class*="bg-[#7a1f2b]/"]),a[class*="bg-[#7a1f2b]"]:
   .piac-section-nav button{flex:1 1 30%;justify-content:center;font-size:12.5px}
   .piac-section-nav-wrap::before,.piac-section-nav-wrap::after{display:none}
 }
+
+/* Maradék kontraszt 2026-12-22: térkép fehér kapszulája sötét szöveggel.
+   A hover-osztály kikerült a gombból, mert részszöveg-szelektor bordó
+   gombnak nézte és fehérre festette a szöveget fehér háttéren. */
+.piac-real-map button.piac-real-map__offscreen{background:#fffdf8;color:#5f1620}
+.piac-real-map button.piac-real-map__offscreen:hover{background:#7a1f2b;color:#fff}

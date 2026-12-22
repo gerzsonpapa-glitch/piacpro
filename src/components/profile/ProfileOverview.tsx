@@ -486,7 +486,7 @@ export default function ProfileOverview(props: ProfileOverviewProps) {
                 <button
                   type="button"
                   onClick={onEditProfile}
-                  className={`mt-3 inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[#7a1f2b] px-4 py-2 text-sm font-bold text-white hover:bg-[#5f1620] ${FOCUS}`}
+                  className={`mt-3 inline-flex min-h-[44px] items-center gap-1.5 piac-btn-burgundy rounded-full bg-[#7a1f2b] px-4 py-2 text-sm font-bold text-white hover:bg-[#5f1620] ${FOCUS}`}
                 >
                   <Settings className="h-4 w-4" aria-hidden="true" /> Település beállítása
                 </button>

@@ -334,7 +334,7 @@ export default function RealMap({
         <button
           type="button"
           onClick={showAllPoints}
-          className="absolute left-3 top-3 z-30 inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[#e3d5bd] bg-[#fffdf8]/95 px-4 py-2 text-[13px] font-bold text-[#5f1620] shadow-[0_12px_30px_rgba(90,60,30,0.22)] backdrop-blur transition hover:bg-[#7a1f2b] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]"
+          className="piac-real-map__offscreen absolute left-3 top-3 z-30 inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[#e3d5bd] bg-[#fffdf8]/95 px-4 py-2 text-[13px] font-bold text-[#5f1620] shadow-[0_12px_30px_rgba(90,60,30,0.22)] backdrop-blur transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]"
         >
           {offscreenCount} jelölő a térképen kívül · Mutasd mindet
         </button>
