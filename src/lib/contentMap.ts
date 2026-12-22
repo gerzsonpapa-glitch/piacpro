@@ -1,4 +1,4 @@
-import { SETTLEMENTS, findSettlement, type Settlement } from './settlements';
+import { findSettlementInText, type Settlement } from './settlements';
 import { nearestSettlement } from './community';
 
 /**
@@ -38,21 +38,12 @@ export interface ContentMapCluster {
   items: ContentMapItem[];
 }
 
-function fold(value: string): string {
-  return value.toLocaleLowerCase('hu-HU').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-}
-
-/** Település kinyerése szabad szövegből, pontos cím megőrzése nélkül. */
+/** Település kinyerése szabad szövegből, pontos cím megőrzése nélkül.
+ * Ugyanaz a normalizálás minden térképen (főoldal, kereső, oldalankénti):
+ * megyenév nem számít településnek, ismert elírás (Salgóttarján) a
+ * kanonikus település központjára kerül, az eredeti adat átírása nélkül. */
 export function settlementFromText(value?: string | null): Settlement | undefined {
-  if (!value?.trim()) return undefined;
-  const first = value.split(/[,;\-–—/]/)[0]?.trim() ?? '';
-  const direct = findSettlement(first) ?? findSettlement(value.trim());
-  if (direct) return direct;
-  const folded = ` ${fold(value)} `;
-  // Hosszabb településnév előbb (Tokodaltáró ne Tokodként találjon).
-  return [...SETTLEMENTS]
-    .sort((a, b) => b.name.length - a.name.length)
-    .find((s) => folded.includes(` ${fold(s.name)} `) || folded.includes(` ${fold(s.name)},`));
+  return findSettlementInText(value);
 }
 
 export function settlementForItem(item: ContentMapItem): Settlement | undefined {

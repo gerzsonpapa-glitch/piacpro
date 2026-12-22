@@ -620,6 +620,9 @@ check('settlements ékezet nélküli keresés és érvénytelen koordináta', ()
   assert.equal(settlements.findSettlement('esztergom')?.name, 'Esztergom');
   assert.equal(settlements.findSettlement('Kesztolc')?.name, 'Kesztölc');
   assert.equal(settlements.findSettlement(''), undefined);
+  assert.equal(settlements.findSettlement('Salgóttarján')?.name, 'Salgótarján');
+  assert.equal(settlements.findSettlementInText('Komárom-Esztergom, Kesztölc')?.name, 'Kesztölc');
+  assert.equal(settlements.findSettlementInText('Komárom-Esztergom'), undefined);
   assert.ok(Number.isNaN(settlements.distanceKm({ lat: Number.NaN, lng: 18 }, { lat: 47, lng: 18 })));
 });
 const mapSearchLib = await loadTs('src/lib/mapSearch.ts');
@@ -640,7 +643,12 @@ check('térkép: klaszter csak sugáron belül, kívül/hely nélkül őszintén
   assert.equal(kesztolc.known, true);
   // Ismert település pontja a településközpont, nem a hirdetés koordinátája.
   assert.equal(kesztolc.point.lat, settlements.findSettlement('Kesztölc').lat);
-  assert.equal(r.inside.find((c) => c.name === 'Ismeretlenfalu').known, false);
+  // Ismeretlen településnév tárolt koordinátával a legközelebbi ismert
+  // település központjára kerül, ugyanúgy, mint a főoldali globális
+  // térképen — így a két térkép darabszáma nem tér el.
+  const nearest = r.inside.find((c) => c.listings.some((l) => l.id === '5'));
+  assert.equal(nearest.name, 'Esztergom');
+  assert.equal(nearest.known, true);
   assert.deepEqual(mapSearchLib.clusterListings([], center, 25),
     { inside: [], outsideCount: 0, unmappedCount: 0 });
 });

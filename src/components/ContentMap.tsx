@@ -66,6 +66,13 @@ export default function ContentMap({
     return [...counts.entries()];
   }, [clusters]);
   const active = clusters.find((c) => c.key === selectedKey) ?? null;
+  const kindBreakdown = (items: ContentMapItem[]) => {
+    const counts = new Map<ContentMapKind, number>();
+    for (const item of items) counts.set(item.kind, (counts.get(item.kind) ?? 0) + 1);
+    return [...counts.entries()]
+      .map(([kind, count]) => `${CONTENT_MAP_KIND_LABELS[kind]}: ${count}`)
+      .join(' · ');
+  };
 
   const center = clusters.length
     ? {
@@ -120,7 +127,7 @@ export default function ContentMap({
           )}
           {note ? <> {note}</> : null}
         </p>
-        {kindCounts.length > 1 && (
+        {kindCounts.length > 0 && (
           <ul className="mt-3 flex flex-wrap gap-2" aria-label="Találattípusok a térképen">
             {kindCounts.map(([kind, count]) => (
               <li key={kind} className="rounded-full border border-[#e3d5bd] bg-[#f7f1e7] px-3 py-1.5 text-xs font-bold text-[#5f1620]">
@@ -139,7 +146,7 @@ export default function ContentMap({
               lat: cluster.settlement.lat,
               lng: cluster.settlement.lng,
               title: `${cluster.settlement.name} — ${cluster.items.length} találat`,
-              subtitle: [...new Set(cluster.items.map((i) => CONTENT_MAP_KIND_LABELS[i.kind]))].join(' · '),
+              subtitle: kindBreakdown(cluster.items),
               badge: cluster.items.length > 99 ? '99+' : String(cluster.items.length),
             }))}
             center={center}
@@ -150,8 +157,8 @@ export default function ContentMap({
             onOpen={(pt) => selectCluster(pt.id)}
           />
           {!loading && error && clusters.length === 0 && (
-            <div className="absolute inset-x-6 bottom-16 flex justify-center sm:left-10 sm:justify-start">
-              <div role="alert" className="max-w-sm rounded-3xl border border-[#e3d5bd] bg-[#fffdf8]/95 p-4 shadow-lg">
+            <div className="absolute inset-x-6 bottom-20 flex justify-center sm:left-10 sm:justify-start">
+              <div role="alert" className="max-w-sm rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-4 shadow-lg">
                 <p className="font-serif font-bold text-[#211d1a]">A térkép most nem tölthető be</p>
                 {onRetry && (
                   <button type="button" onClick={onRetry}
@@ -163,8 +170,8 @@ export default function ContentMap({
             </div>
           )}
           {!loading && !error && clusters.length === 0 && (
-            <div className="absolute inset-x-6 bottom-16 flex justify-center sm:left-10 sm:justify-start">
-              <div className="max-w-sm rounded-3xl border border-[#e3d5bd] bg-[#fffdf8]/95 p-4 shadow-lg">
+            <div className="absolute inset-x-6 bottom-20 flex justify-center sm:left-10 sm:justify-start">
+              <div className="max-w-sm rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-4 shadow-lg">
                 <p className="font-serif font-bold text-[#211d1a]">Még nincs térképre tehető találat</p>
                 <p className="mt-1 text-sm leading-relaxed text-[#6b5f52]">{emptyText}</p>
               </div>
@@ -191,7 +198,7 @@ export default function ContentMap({
                       <span className="min-w-0 flex-1">
                         <span className="block font-serif font-bold [overflow-wrap:anywhere]">{cluster.settlement.name}</span>
                         <span className="block text-xs opacity-80 [overflow-wrap:anywhere]">
-                          {[...new Set(cluster.items.map((i) => CONTENT_MAP_KIND_LABELS[i.kind]))].join(' · ')}
+                          {kindBreakdown(cluster.items)}
                         </span>
                       </span>
                       <span className="shrink-0 rounded-full px-2 py-0.5 text-xs font-extrabold"

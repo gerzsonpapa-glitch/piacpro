@@ -119,12 +119,13 @@ export default function HomePageClean() {
   const [producerLoading, setProducerLoading] = useState(true);
   const [mapLoading, setMapLoading] = useState(true);
   const [mapError, setMapError] = useState(false);
+  const [mapFailedTypes, setMapFailedTypes] = useState<string[]>([]);
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let alive = true;
     setAuctionLoading(true); setJobsLoading(true); setProducerLoading(true);
-    setMapLoading(true); setMapError(false);
+    setMapLoading(true); setMapError(false); setMapFailedTypes([]);
     if (homeCache && Date.now() - homeCache.at < HOME_CACHE_MS && reloadKey === 0) {
       setListings(homeCache.listings);
       setCommunityListings(homeCache.communityListings);
@@ -262,8 +263,10 @@ export default function HomePageClean() {
       ]).then(([listingsRes, auctionsRes, jobsRes, seekersRes, producersRes, businessesRes]) => {
         if (!alive) return;
         const listingValue = listingsRes.status === 'fulfilled' ? listingsRes.value : null;
+        const mapListingTypes = new Set(['regular', 'auction', ...COMMUNITY_TYPES.map((t) => t.type)]);
         const listings = ((listingValue?.data as unknown as Listing[] | null) || [])
-          .filter((l) => isPubliclyVisibleListing(l));
+          .filter((l) => isPubliclyVisibleListing(l)
+            && (!l.listing_type || mapListingTypes.has(l.listing_type)));
         setMapListings(listings);
         const items: ContentMapItem[] = listings.map((l) => ({
           id: l.id, kind: l.listing_type === 'auction' ? 'auction' : 'listing',
@@ -271,7 +274,10 @@ export default function HomePageClean() {
           settlement: l.settlement, location: l.location, lat: l.lat, lng: l.lng,
           href: l.listing_type === 'auction' ? `/auction/${l.id}` : `/listing/${l.id}`,
         }));
-        const auctions = row(auctionsRes as never) ?? [];
+        const auctions = (row(auctionsRes as never) ?? []).filter((r) => isPubliclyVisibleListing({
+          status: str(r, 'status') || null,
+          moderation_status: str(r, 'moderation_status') || null,
+        }));
         for (const r of auctions) {
           if (items.some((i) => i.id === str(r, 'id'))) continue;
           items.push({ id: str(r, 'id'), kind: 'auction', title: str(r, 'title'),
@@ -294,9 +300,25 @@ export default function HomePageClean() {
           subtitle: r.is_available_today ? 'Elérhetőnek jelölve' : undefined,
           location: str(r, 'location') || null, lat: num(r, 'lat'), lng: num(r, 'lng'),
           href: `/helyi-vallalkozasok/${str(r, 'slug') || str(r, 'id')}` });
-        const anyOk = [listingsRes, auctionsRes, jobsRes, seekersRes, producersRes, businessesRes]
-          .some((r) => r.status === 'fulfilled' && !(r.value as { error?: unknown })?.error);
-        setGlobalMapItems(items);
+        const typeResults: Array<[string, PromiseSettledResult<unknown>]> = [
+          ['hirdetések', listingsRes], ['aukciók', auctionsRes], ['állások', jobsRes],
+          ['munkát keresők', seekersRes], ['termelők', producersRes], ['vállalkozások', businessesRes],
+        ];
+        const failedTypes = typeResults
+          .filter(([, r]) => r.status !== 'fulfilled' || Boolean((r.value as { error?: unknown })?.error))
+          .map(([label]) => label);
+        const anyOk = failedTypes.length < typeResults.length;
+        // Ugyanaz a tartalom egyszer számoljon: hirdetés/aukció azonos
+        // listings-sor két lekérdezésből is érkezhet tartalék módban.
+        const seen = new Set<string>();
+        const dedupedItems = items.filter((item) => {
+          const key = `${item.kind === 'auction' || item.kind === 'listing' ? 'listing-row' : item.kind}:${item.id}`;
+          if (!item.id || seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+        setGlobalMapItems(dedupedItems);
+        setMapFailedTypes(anyOk ? failedTypes : []);
         setMapError(!anyOk);
         setMapLoading(false);
       }).catch(() => { if (alive) { setMapError(true); setMapLoading(false); } });
@@ -459,7 +481,7 @@ export default function HomePageClean() {
           error={mapError}
           onRetry={() => setReloadKey((k) => k + 1)}
           emptyText="Még nincs helyadattal rendelkező találat a térképen. Hirdetés, aukció, állás, termelő és vállalkozás is ide kerül, amint van településadata."
-          note="Típusonként a legfrissebb 60 találatból dolgozik."
+          note={`Globális térkép: hirdetés, aukció, állás, munkát kereső, termelő és vállalkozás együtt, típusonként a legfrissebb 60 találatból. Hirdetésnél az aktív és a 24 órán belül lezárt is szerepelhet, ezért eltérhet a Hirdetések oldal aktív szűrőjétől.${mapFailedTypes.length ? ` Most nem töltődött be: ${mapFailedTypes.join(', ')} — a darabszám ezért hiányos lehet.` : ''}`}
         />
       </section>
 

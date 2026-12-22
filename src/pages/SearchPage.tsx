@@ -921,6 +921,7 @@ export default function SearchPage() {
           error={!!error}
           onRetry={() => void fetchListings(0)}
           totalCount={totalCount}
+          scopeNote={`Ez a térkép csak a jelenlegi keresés ${statusFilter === 'active' ? 'aktív' : statusFilter === 'sold' ? 'elkelt' : statusFilter === 'ended' ? 'lezárult' : 'összes állapotú'} hirdetéseit számolja a választott körben; a főoldali globális térkép minden típust együtt mutat.`}
           onSelectSettlement={(name) => setNearSettlement(name)}
           onRadiusChange={setRadiusKm}
           onBrowseAll={() => { setNearSettlement(''); setViewMode('list'); }}

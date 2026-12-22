@@ -1,5 +1,6 @@
-import { distanceKm, findSettlement, type Settlement } from './settlements';
-import { listingPoint, listingSettlementName, nearestSettlement, type GeoPoint } from './community';
+import { distanceKm, type Settlement } from './settlements';
+import type { GeoPoint } from './community';
+import { settlementForItem } from './contentMap';
 import type { Listing } from './types';
 
 /**
@@ -36,29 +37,28 @@ export function clusterListings(
   let outsideCount = 0;
   let unmappedCount = 0;
   for (const listing of listings) {
-    const storedPoint = listingPoint(listing);
-    const rawName = listingSettlementName(listing)
-      ?? (storedPoint ? nearestSettlement(storedPoint)?.settlement.name : null)
-      ?? 'Környék';
-    const knownSettlement = findSettlement(rawName);
-    // Ismert településnél a pont mindig a településközpont (távolságban is):
-    // sosem pontos cím, és az azonos település hirdetései egy jelvényre esnek.
-    const clusterPoint = knownSettlement
-      ? { lat: knownSettlement.lat, lng: knownSettlement.lng }
-      : storedPoint;
-    if (!clusterPoint) { unmappedCount += 1; continue; }
-    const km = distanceKm(center, clusterPoint);
+    // Ugyanaz a településfelismerés és számolás, mint a főoldali globális
+    // és az oldalankénti ContentMap térképeken. Korábban a kereső saját
+    // logikája „Komárom-Esztergom, Kesztölc” helyadatot máshová számolhatott,
+    // ezért térhetett el a Kesztölc-darabszám a főoldaltól.
+    const settlement = settlementForItem({
+      id: listing.id, kind: 'listing', title: listing.title,
+      settlement: listing.settlement, location: listing.location,
+      lat: listing.lat, lng: listing.lng,
+    });
+    if (!settlement) { unmappedCount += 1; continue; }
+    const point = { lat: settlement.lat, lng: settlement.lng };
+    const km = distanceKm(center, point);
     if (!Number.isFinite(km) || km > radiusKm) { outsideCount += 1; continue; }
-    const name = knownSettlement?.name ?? rawName;
-    const existing = byKey.get(name);
+    const existing = byKey.get(settlement.name);
     if (existing) existing.listings.push(listing);
     else {
-      byKey.set(name, {
-        key: name,
-        name,
-        known: Boolean(knownSettlement),
-        point: clusterPoint,
-        km: distanceKm(center, clusterPoint),
+      byKey.set(settlement.name, {
+        key: settlement.name,
+        name: settlement.name,
+        known: true,
+        point,
+        km,
         listings: [listing],
       });
     }

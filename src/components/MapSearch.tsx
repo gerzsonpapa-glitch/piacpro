@@ -55,6 +55,7 @@ export default function MapSearch({
   totalCount,
   error = false,
   onRetry,
+  scopeNote,
 }: {
   listings: Listing[];
   centerSettlement?: string;
@@ -68,6 +69,8 @@ export default function MapSearch({
   /** Betöltési hiba: ilyenkor üres állapot helyett hiba + újrapróbálás jár. */
   error?: boolean;
   onRetry?: () => void;
+  /** Őszinte hatókör-felirat: milyen szűrés találatait számolja a térkép. */
+  scopeNote?: string;
 }) {
   const { navigate } = useRouter();
   const narrow = useIsNarrow();
@@ -204,7 +207,7 @@ export default function MapSearch({
             Térkép — {center.name} környéke
           </h2>
           <p role="status" className="mt-1.5 max-w-2xl text-sm leading-relaxed [overflow-wrap:anywhere]" style={{ color: MUTED }}>
-            {summary} Pontos címet sosem mutatunk, a jelölők településszinten állnak. A térkép húzható, nagyítható.
+            {summary} {scopeNote ? `${scopeNote} ` : ''}Pontos címet sosem mutatunk, a jelölők településszinten állnak. A térkép húzható, nagyítható.
             {centerFallback && ` „${centerSettlement.trim()}” nincs a településlistában, ezért ${center.name} a középpont.`}
             {!loading && notShownCount > 0 && (
               <> További {notShownCount} betöltött hirdetés nem szerepel rajta
@@ -277,9 +280,9 @@ export default function MapSearch({
           />
 
           {!loading && error && clusters.length === 0 && (
-            <div className="absolute inset-x-6 bottom-7 flex justify-center sm:inset-x-auto sm:left-10 sm:justify-start">
+            <div className="absolute inset-x-6 bottom-20 flex justify-center sm:inset-x-auto sm:left-10 sm:justify-start">
               <div role="alert" className="max-w-sm rounded-3xl p-4 shadow-lg"
-                style={{ background: 'rgba(255,253,248,0.96)', border: `1px solid ${LINE}` }}>
+                style={{ background: '#fffdf8', border: `1px solid ${LINE}` }}>
                 <p className="font-bold" style={{ fontFamily: SERIF, color: INK }}>A térkép most nem tölthető be</p>
                 <p className="mt-1 text-sm leading-relaxed" style={{ color: MUTED }}>Ez betöltési hiba, nem azt jelenti, hogy nincs hirdetés a környéken.</p>
                 {onRetry && (
@@ -291,9 +294,9 @@ export default function MapSearch({
             </div>
           )}
           {!loading && !error && clusters.length === 0 && (
-            <div className="absolute inset-x-6 bottom-7 flex justify-center sm:inset-x-auto sm:left-10 sm:justify-start">
+            <div className="absolute inset-x-6 bottom-20 flex justify-center sm:inset-x-auto sm:left-10 sm:justify-start">
               <div className="max-w-sm rounded-3xl p-4 shadow-lg"
-                style={{ background: 'rgba(255,253,248,0.96)', border: `1px solid ${LINE}` }}>
+                style={{ background: '#fffdf8', border: `1px solid ${LINE}` }}>
                 <p className="font-bold" style={{ fontFamily: SERIF, color: INK }}>
                   {center.name} környékén még nincs hirdetés a térképen
                 </p>

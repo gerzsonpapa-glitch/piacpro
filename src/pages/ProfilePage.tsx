@@ -6,6 +6,7 @@ import { useNotification } from '../contexts/NotificationContext';
 import { useRouter } from '../lib/router';
 import type { Profile, Listing, SellerBadge, ListingRating } from '../lib/types';
 import ListingCard from '../components/ListingCard';
+import ContentMap, { MapAccessButton } from '../components/ContentMap';
 import { formatRelativeTime, HUNGARIAN_COUNTIES, getOnlineStatus, getOnlineLabel } from '../lib/utils';
 import { formatPersonName } from '../lib/displayText';
 import { resolveRank, nextRankHint } from '../lib/rank';
@@ -1516,6 +1517,9 @@ export default function ProfilePage() {
               {isOwnProfile ? ` · ${draftListings.length} piszkozat · ${favoriteCount} kedvenc` : ''}
             </p>
           </div>
+          {isOwnProfile && listingTab === 'favorites' && (
+            <MapAccessButton targetId="profil-kedvencterkep" />
+          )}
           <div className="flex max-w-full gap-1.5 overflow-x-auto pb-1 [-webkit-overflow-scrolling:touch]">
             {([
               { key: 'active',   label: 'Aktív',      count: activeCount },
@@ -1552,6 +1556,27 @@ export default function ProfilePage() {
             de itt piszkozatként megmarad neked. Az „Újra közzéteszem” gomb másolatként
             teszi közzé újra (aukciónál a licitlépés, időtartam és minimálár megmarad), az eredeti előzmény megmarad.
           </p>
+        )}
+        {isOwnProfile && listingTab === 'favorites' && (
+          <div className="mb-5">
+            <ContentMap
+              id="profil-kedvencterkep"
+              title="Kedvenceid térképen"
+              loading={loading}
+              error={favoritesError && favorites.length === 0}
+              onRetry={() => { setLoading(true); fetchAll(); }}
+              emptyText="A mentett hirdetéseid között még nincs térképre tehető, helyadattal rendelkező találat."
+              note="Ugyanaz a térkép, mint a Kedvencek oldalon, a profilodban betöltött kedvencekből."
+              items={favorites.map((listing) => ({
+                id: listing.id,
+                kind: listing.listing_type === 'auction' ? 'auction' as const : 'favorite' as const,
+                title: listing.title,
+                settlement: listing.settlement, location: listing.location,
+                lat: listing.lat, lng: listing.lng,
+                href: listing.listing_type === 'auction' ? `/auction/${listing.id}` : `/listing/${listing.id}`,
+              }))}
+            />
+          </div>
         )}
         {displayedListings.length > 0 ? (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-4">

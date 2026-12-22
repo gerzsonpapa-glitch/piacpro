@@ -385,7 +385,7 @@ export default function LocalBusinessesPage() {
 
       {/* ── Search & Filters ── */}
       <div className="space-y-3">
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <ListSearchField value={search} onChange={setSearch} className="flex-1"
             placeholder="Keresés…" ariaLabel="Keresés a vállalkozások között" />
           <button
@@ -395,9 +395,9 @@ export default function LocalBusinessesPage() {
             <SlidersHorizontal className="h-5 w-5 shrink-0" aria-hidden="true" />
             <span>Szűrők</span>
           </button>
-          <div className="flex rounded-2xl overflow-hidden piac-pill" role="group" aria-label="Nézet váltása">
-            <button type="button" aria-label="Rács nézet" aria-pressed={viewMode === 'grid'} onClick={() => setViewMode('grid')} className={`flex min-h-[44px] min-w-[44px] items-center justify-center px-3.5 py-3 transition-colors ${viewMode === 'grid' ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-[#6b5f52]'}`}><GridIcon className="h-5 w-5" aria-hidden="true" /></button>
-            <button type="button" aria-label="Térkép nézet" aria-pressed={viewMode === 'map'} onClick={() => { setViewMode('map'); document.getElementById('vallalkozasterkep')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} className={`flex min-h-[44px] min-w-[44px] items-center justify-center px-3.5 py-3 transition-colors ${viewMode === 'map' ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-[#6b5f52]'}`}><MapIcon className="h-5 w-5" aria-hidden="true" /></button>
+          <div className="flex shrink-0 rounded-2xl overflow-hidden piac-pill" role="group" aria-label="Nézet váltása">
+            <button type="button" aria-label="Lista nézet" aria-pressed={viewMode === 'grid'} onClick={() => setViewMode('grid')} className={`flex min-h-[44px] items-center justify-center gap-1.5 px-3 py-3 text-sm font-bold transition-colors ${viewMode === 'grid' ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-[#6b5f52]'}`}><GridIcon className="h-5 w-5 shrink-0" aria-hidden="true" /> Lista</button>
+            <button type="button" aria-label="Térkép nézet" aria-pressed={viewMode === 'map'} onClick={() => { setViewMode('map'); document.getElementById('vallalkozasterkep')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} className={`flex min-h-[44px] items-center justify-center gap-1.5 px-3 py-3 text-sm font-bold transition-colors ${viewMode === 'map' ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-[#6b5f52]'}`}><MapIcon className="h-5 w-5 shrink-0" aria-hidden="true" /> Térkép</button>
           </div>
         </div>
 

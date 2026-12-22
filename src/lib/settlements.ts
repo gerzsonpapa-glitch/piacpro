@@ -43,25 +43,89 @@ export const SETTLEMENTS: Settlement[] = [
   { name: 'Szeged', county: 'Csongrád-Csanád', lat: 46.2530, lng: 20.1414 },
   { name: 'Debrecen', county: 'Hajdú-Bihar', lat: 47.5316, lng: 21.6273 },
   { name: 'Miskolc', county: 'Borsod-Abaúj-Zemplén', lat: 48.1035, lng: 20.7784 },
+  { name: 'Salgótarján', county: 'Nógrád', lat: 48.0985, lng: 19.7993 },
 ];
 
 function foldName(value: string): string {
   return value.trim().toLocaleLowerCase('hu-HU').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 }
 
+/**
+ * Gyakori elírások térképes normalizálása. Csak a térképi elhelyezést
+ * javítja: a kártyán/listaoldalon megjelenő eredeti helyadatot nem írjuk át.
+ * Kulcs: ékezet nélküli, kisbetűs elírt alak; érték: kanonikus településnév.
+ */
+export const SETTLEMENT_ALIASES: Record<string, string> = {
+  salgottarjan: 'Salgótarján',
+};
+
+function collapseRepeatedLetters(value: string): string {
+  return value.replace(/(.)\1+/g, '$1');
+}
+
 export function findSettlement(name: string): Settlement | undefined {
   if (!name?.trim()) return undefined;
-  const normalized = foldName(name);
-  return SETTLEMENTS.find((s) => foldName(s.name) === normalized);
+  const normalized = foldName(name).replace(/\s+/g, ' ');
+  const exact = SETTLEMENTS.find((s) => foldName(s.name) === normalized);
+  if (exact) return exact;
+  const alias = SETTLEMENT_ALIASES[normalized];
+  if (alias) return SETTLEMENTS.find((s) => s.name === alias);
+  // Dupla betűs elírás (pl. Salgóttarján) csak akkor javítható, ha az
+  // összevont alak egyértelműen egyetlen ismert településre mutat.
+  const collapsed = collapseRepeatedLetters(normalized);
+  const matches = SETTLEMENTS.filter(
+    (s) => collapseRepeatedLetters(foldName(s.name)) === collapsed,
+  );
+  return matches.length === 1 ? matches[0] : undefined;
+}
+
+const COUNTY_NAMES = new Set([
+  'komarom-esztergom', 'gyor-moson-sopron', 'csongrad-csanad',
+  'borsod-abauj-zemplen', 'szabolcs-szatmar-bereg', 'jasz-nagykun-szolnok',
+]);
+
+/**
+ * Település kinyerése szabad szövegből, minden térképnél ugyanúgy.
+ * „Komárom-Esztergom, Kesztölc” esetén Kesztölc a találat, nem Komárom:
+ * a megyenév nem település, a vessző utáni konkrét hely az irányadó.
+ */
+export function findSettlementInText(value?: string | null): Settlement | undefined {
+  if (!value?.trim()) return undefined;
+  if (COUNTY_NAMES.has(foldName(value.trim()))) return undefined;
+  const direct = findSettlement(value.trim());
+  if (direct) return direct;
+  const parts = value.split(/[,;/|]/).map((part) => part.trim()).filter(Boolean);
+  // Konkrétabb (későbbi) rész előbb: megye, település sorrend gyakori.
+  for (const part of [...parts].reverse()) {
+    if (COUNTY_NAMES.has(foldName(part))) continue;
+    const cleaned = part.replace(/\s+(környéke|környékén|város)$/i, '');
+    const found = findSettlement(cleaned);
+    if (found) return found;
+  }
+  let foldedText = foldName(value);
+  for (const county of COUNTY_NAMES) foldedText = foldedText.split(county).join(' ');
+  const folded = ` ${foldedText.replace(/[^a-z0-9]+/g, ' ')} `;
+  const candidates = [
+    ...SETTLEMENTS.map((settlement) => ({ settlement, key: foldName(settlement.name) })),
+    ...Object.entries(SETTLEMENT_ALIASES).flatMap(([alias, canonical]) => {
+      const settlement = SETTLEMENTS.find((s) => s.name === canonical);
+      return settlement ? [{ settlement, key: alias }] : [];
+    }),
+  ].sort((a, b) => b.key.length - a.key.length);
+  return candidates.find(({ key }) => folded.includes(` ${key} `))?.settlement;
 }
 
 /** Ékezet- és kisbetű-független településkeresés; a név eleji találat előbb. */
 export function searchSettlements(query: string, limit = 12): Settlement[] {
   const q = foldName(query ?? '');
   if (!q) return SETTLEMENTS.slice(0, limit);
+  const aliasTarget = SETTLEMENT_ALIASES[q];
+  const collapsedQ = collapseRepeatedLetters(q);
   return SETTLEMENTS
     .map((settlement) => ({ settlement, folded: foldName(settlement.name) }))
-    .filter(({ folded }) => folded.includes(q))
+    .filter(({ settlement, folded }) => folded.includes(q)
+      || settlement.name === aliasTarget
+      || collapseRepeatedLetters(folded) === collapsedQ)
     .sort((a, b) => Number(!a.folded.startsWith(q)) - Number(!b.folded.startsWith(q))
       || a.settlement.name.localeCompare(b.settlement.name, 'hu-HU'))
     .slice(0, limit)

@@ -1,4 +1,4 @@
-import { SETTLEMENTS, distanceKm, findSettlement, type Settlement } from './settlements';
+import { SETTLEMENTS, distanceKm, findSettlement, findSettlementInText, type Settlement } from './settlements';
 import { resolveRank, type RankProfileLike } from './rank';
 import { userStorageKey } from './userStorage';
 import { roundedPoint } from './coordinates';
@@ -412,23 +412,12 @@ export function listingPoint(listing: ListingPointLike): GeoPoint | null {
 }
 
 export function listingSettlementName(listing: ListingPointLike): string | null {
-  if (listing.settlement?.trim()) {
-    const known = findSettlement(listing.settlement.trim());
-    if (known) return known.name;
-  }
-  const location = listing.location?.trim();
-  if (!location) return listing.settlement?.trim() || null;
-  // „Komárom-Esztergom, Esztergom”, „Esztergom környéke” stb. is
-  // településhez köthető; korábban csak az első vessző előtti rész számított.
-  const parts = location.split(/[,;/|]/).map((x) => x.trim()).filter(Boolean);
-  for (const part of parts) {
-    const known = findSettlement(part.replace(/\s+(környéke|környékén|város)$/i, ''));
-    if (known) return known.name;
-  }
-  const lower = location.toLocaleLowerCase('hu-HU').replace(/komárom-esztergom/g, '');
-  const contained = SETTLEMENTS.find((settlement) =>
-    lower.includes(settlement.name.toLocaleLowerCase('hu-HU')));
-  return contained?.name ?? listing.settlement?.trim() ?? null;
+  // Ugyanaz a településfelismerés, mint a tartalmi térképeken: így a
+  // keresős és a főoldali térkép ugyanarra a településre számol.
+  return findSettlementInText(listing.settlement)?.name
+    ?? findSettlementInText(listing.location)?.name
+    ?? listing.settlement?.trim()
+    ?? null;
 }
 
 export function nearestSettlement(point: GeoPoint): { settlement: Settlement; km: number } | null {
