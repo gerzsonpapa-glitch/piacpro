@@ -47,7 +47,7 @@ export const LEGAL_CONFIRMATIONS = {
   googleProvider:
     'Google (Google-fiókos belépés) — csak akkor használjuk, ha te választod a Google belépést. A jelszavadat sosem látjuk; a Google a nevedet, e-mail-címedet és profilképedet adja át, ha engedélyezed. Első Google belépéskor nálunk is el kell fogadnod a szabályzatot és a 18 éves korhatárt.',
   systemEmailSender:
-    'Resend (rendszer-e-mailek) — a regisztráció megerősítéséhez és a jelszó-visszaállításhoz szükséges leveleket a Resend küldi ertesites@piacpro.hu feladóval, a Supabase Auth rendszerén keresztül. Külön ügyfélszolgálati postafiókunk jelenleg nincs, ezért ezekre a levelekre válaszolva nem tudunk ügyet intézni.',
+    'Resend (rendszer-e-mailek) — a jelszó-visszaállításhoz szükséges leveleket a Resend küldi ertesites@piacpro.hu feladóval, a Supabase Auth rendszerén keresztül. Külön ügyfélszolgálati postafiókunk jelenleg nincs, ezért ezekre a levelekre válaszolva nem tudunk ügyet intézni.',
   notificationSender:
     'Értesítési e-mailt és push üzenetet csak külön hozzájárulásoddal küldünk mentett keresésről, árfigyelésről, üzenetről és rendelésről. Hozzájárulásodat bármikor visszavonhatod; reklámot nem küldünk. E-mail küldő: Resend (ertesites@piacpro.hu); push a böngésződ szolgáltatóján (például Apple, Google vagy Mozilla) keresztül érkezik, feliratkozási végpontod és titkosítási kulcsaid kikapcsolásig vagy lejáratig tárolódnak.',
 } as const;

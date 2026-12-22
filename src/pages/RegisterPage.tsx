@@ -26,6 +26,8 @@ export default function RegisterPage() {
   const [cooldown, setCooldown] = useState(0);
   const [usernameTaken, setUsernameTaken] = useState<boolean | null>(null);
   const [usernameChecking, setUsernameChecking] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [resent, setResent] = useState(false);
   const suggestedEmail = emailSuggestion(email);
   const strength = passwordStrength(password);
   const usernameIssue = username ? usernameProblem(username) : null;
@@ -94,6 +96,28 @@ export default function RegisterPage() {
     }
   }
 
+  async function handleResend() {
+    if (resending || cooldown > 0) return;
+    setResending(true);
+    setError('');
+    try {
+      const { error: resendError } = await supabase.auth.resend({
+        type: 'signup',
+        email: email.trim().toLowerCase(),
+        options: { emailRedirectTo: `${window.location.origin}/login` },
+      });
+      if (resendError) {
+        setError('A megerősítő levél újraküldése most nem sikerült. Várj egy percet, és próbáld újra.');
+      } else {
+        setResent(true);
+      }
+    } catch {
+      setError('A megerősítő levél újraküldése most nem sikerült. Ellenőrizd a kapcsolatot, és próbáld újra.');
+    }
+    setCooldown(60);
+    setResending(false);
+  }
+
   if (authLoading || user) {
     return <div className="min-h-[80vh] flex items-center justify-center px-4" role="status"><p className="text-[#6b5f52]">Fiók ellenőrzése…</p></div>;
   }
@@ -106,22 +130,43 @@ export default function RegisterPage() {
               <Mail className="w-8 h-8 text-[#7a1f2b]" />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-[#211d1a] mb-2">Erősítsd meg az e-mail-címed</h2>
+              <h2 className="text-xl font-bold text-[#211d1a] mb-2">Már majdnem kész vagy</h2>
               <p className="text-[#6b5f52] text-sm leading-relaxed">
                 Elküldtünk egy megerősítő linket a{' '}
                 <span className="text-[#211d1a] font-medium break-all">{email.trim()}</span>{' '}
-                címre. Kattints a levélben lévő linkre a regisztráció befejezéséhez.
+                címre. Kattints a levélben lévő linkre, és kész a fiókod. Addig is nyugodtan nézelődj az oldalon.
               </p>
             </div>
             <div className="flex items-center gap-2 bg-amber-500/10 border border-amber-500/20 rounded-xl px-4 py-3">
               <CheckCircle className="w-4 h-4 text-amber-400 flex-shrink-0" />
               <p className="text-amber-800 text-xs">Ha nem látod a levelet, nézd meg a levélszemét-mappát is.</p>
             </div>
+            {resent && (
+              <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+                Újra elküldtük a megerősítő levelet.
+              </p>
+            )}
+            {error && (
+              <div role="alert" className="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-xl">{error}</div>
+            )}
             <button type="button"
-              onClick={() => navigate(loginHref)}
+              onClick={() => navigate('/search')}
               className="w-full py-3 bg-[#7a1f2b] hover:bg-[#5f1620] text-white font-semibold rounded-xl transition-all hover:scale-[1.01]"
             >
-              Bejelentkezés
+              Addig is nézelődök
+            </button>
+            <button type="button"
+              disabled={resending || cooldown > 0}
+              onClick={() => void handleResend()}
+              className="w-full py-3 border border-[#7a1f2b] text-[#7a1f2b] font-semibold rounded-xl transition-all disabled:opacity-50"
+            >
+              {resending ? 'Küldés…' : cooldown > 0 ? `Levél újraküldése ${cooldown} mp múlva` : 'Nem érkezett meg – levél újraküldése'}
+            </button>
+            <button type="button"
+              onClick={() => navigate(loginHref)}
+              className="w-full py-2 text-sm font-medium text-[#6b5f52] hover:text-[#7a1f2b] hover:underline"
+            >
+              Már megerősítettem – bejelentkezés
             </button>
           </div>
         </div>
@@ -138,11 +183,16 @@ export default function RegisterPage() {
           <p className="text-[#6b5f52] mt-1">Hozd létre a fiókod</p>
         </div>
 
-        <div className="mb-4 rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-6 pb-2">
+        <div className="rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-6">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <p className="text-sm font-semibold text-[#211d1a]">Egy kattintással kész</p>
+            <span className="rounded-full bg-[#7a1f2b] px-2.5 py-1 text-xs font-bold text-white">Leggyorsabb</span>
+          </div>
           <GoogleSignInButton label="Regisztráció Google-fiókkal" />
+          <p className="-mt-1 text-center text-xs text-[#6b5f52]">Nincs új jelszó, és nincs visszaigazoló levél sem.</p>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4 rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-6">
+        <form onSubmit={handleSubmit} className="mt-4 space-y-4 rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-6">
           <div>
             <label htmlFor="register-name" className="block text-sm font-medium text-[#4a4239] mb-1.5">Teljes név</label>
             <div className="relative">
@@ -277,7 +327,7 @@ export default function RegisterPage() {
           <div className="flex items-start gap-2 bg-[#7a1f2b]/5 border border-[#7a1f2b]/15 rounded-xl px-4 py-3">
             <Mail className="w-4 h-4 text-[#7a1f2b] flex-shrink-0 mt-0.5" aria-hidden="true" />
             <p className="text-[#6b5f52] text-xs leading-relaxed">
-              Regisztráció után e-mailben megerősítő linket küldünk. A fiókod csak a linkre kattintva lesz aktív — ha nem látod a levelet, nézd meg a levélszemét- és a Promóciók mappát is.
+              Nincs visszaigazoló levél: regisztráció után azonnal bent vagy. Az e-mail-címedet azért nézd meg jól, mert elfelejtett jelszónál oda küldjük a visszaállító linket.
             </p>
           </div>
 

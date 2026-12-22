@@ -214,7 +214,7 @@ const privacySections = [
   { icon: Megaphone, title: 'Értesítések (e-mail és push)', color: 'text-[#7a1f2b]', items: [
     'Alkalmazáson belüli jelzést (például új üzenetről) csak akkor kapsz, ha az oldal nyitva van; ennek beállításait a Profil oldalon kapcsolhatod ki és be.',
     'E-mail összefoglalót és böngésző-push értesítést csak külön hozzájárulásoddal küldünk. Ha a Profil oldalon e-mail összefoglalót kapcsolsz be, azzal hozzájárulsz ahhoz, hogy a választott gyakorisággal (naponta vagy hetente) értesítést küldjünk a mentett kereséseidről, árfigyeléseidről és üzeneteidről — a bekapcsolás időpontját rögzítjük.',
-    'A hozzájárulásodat bármikor visszavonhatod a Profil oldalon; kikapcsolás után nem küldünk e-mail vagy push értesítést. A rendszerüzenetek (például regisztráció megerősítése, jelszó-visszaállítás) ettől függetlenül érkeznek, mert azok a fiók működéséhez szükségesek.',
+    'A hozzájárulásodat bármikor visszavonhatod a Profil oldalon; kikapcsolás után nem küldünk e-mail vagy push értesítést. A rendszerüzenetek (például jelszó-visszaállítás) ettől függetlenül érkeznek, mert azok a fiók működéséhez szükségesek.',
     'Push értesítés csak akkor működhet, ha azt külön bekapcsolod, és a böngésződben is engedélyezed; ilyenkor az eszközöd push-feliratkozása (a böngésző által adott végpont és titkosítási kulcsok) tárolódik nálunk, amíg ki nem kapcsolod vagy a feliratkozás le nem jár.',
     LEGAL_CONFIRMATIONS.notificationSender,
   ]},

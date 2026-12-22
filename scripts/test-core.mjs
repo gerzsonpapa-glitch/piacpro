@@ -1940,7 +1940,7 @@ check('szabályzat és működés összhangja: 18+, fotó/ár/kategória', () =>
   assert.ok(register.includes('elmúltam 18 éves'), 'regisztráció 18+ nyilatkozat');
   assert.ok(register.includes('register-age-18') && register.includes('ageConfirmed'), 'külön 18+ jelölőnégyzet');
   assert.ok(register.includes('register-accept-terms') && register.includes('acceptedTerms'), 'külön szabályzat jelölőnégyzet');
-  assert.ok(register.includes('e-mailben megerősítő linket küldünk') && register.includes('levélszemét'), 'email megerősítés jelzés regisztráció előtt');
+  assert.ok(register.includes('Nincs visszaigazoló levél') && register.includes('azonnal bent vagy'), 'nincs visszaigazoló levél jelzés regisztráció előtt (Confirm email kikapcsolva)');
   const legal = readFileSync(join(root, 'src/lib/legalOperator.ts'), 'utf8');
   for (const name of ['Vercel','Supabase','Rackhost','Google Fonts','AI hirdetéssegítő']) assert.ok(legal.includes(name), `szolgáltató a közös jogi forrásban: ${name}`);
   assert.ok(legal.includes('DATA_RETENTION') && legal.includes('ACCOUNT_DELETION'), 'megőrzés és törlés közös forrásban');

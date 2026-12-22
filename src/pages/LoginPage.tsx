@@ -202,11 +202,16 @@ export default function LoginPage() {
           <p className="text-[#6b5f52] mt-1">Jelentkezz be a fiókodba</p>
         </div>
 
-        <div className="mb-4 rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-6 pb-2">
+        <div className="rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-6">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <p className="text-sm font-semibold text-[#211d1a]">Egy kattintással bent vagy</p>
+            <span className="rounded-full bg-[#7a1f2b] px-2.5 py-1 text-xs font-bold text-white">Leggyorsabb</span>
+          </div>
           <GoogleSignInButton label="Bejelentkezés Google-fiókkal" />
+          <p className="-mt-1 text-center text-xs text-[#6b5f52]">Ha Google-lal regisztráltál, jelszóra nincs szükséged.</p>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4 rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-6">
+        <form onSubmit={handleSubmit} className="mt-4 space-y-4 rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-6">
           <div>
             <label htmlFor="login-email" className="block text-sm font-medium text-[#4a4239] mb-1.5">E-mail</label>
             <div className="relative">
