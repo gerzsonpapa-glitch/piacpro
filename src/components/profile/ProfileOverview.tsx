@@ -295,7 +295,7 @@ export default function ProfileOverview(props: ProfileOverviewProps) {
                             <select aria-label={`Értesítés gyakorisága: ${search.name}`} value={search.frequency}
                               onChange={(e) => void runBusy(search.id, () => onUpdateSavedSearch(search, { frequency: e.target.value as NotificationFrequency, notify: e.target.value !== 'off' }))}
                               className={`ml-2 min-h-[44px] rounded-xl border border-[#e3d5bd] bg-[#fffdf8] px-2 text-sm ${FOCUS}`}>
-                              <option value="immediate">Felületi jelzés</option><option value="daily">Napi összefoglaló e-mailben</option><option value="off">Ki</option>
+                              <option value="immediate">Azonnal (e-mail és push, ha bekapcsoltad)</option><option value="daily">Másnap reggel (e-mail és push, ha bekapcsoltad)</option><option value="off">Ki</option>
                             </select></label>
                           <button type="button" onClick={() => void runBusy(search.id, () => onUpdateSavedSearch(search, { paused: !search.paused }))}
                             className={`min-h-[44px] rounded-full px-3 text-sm font-bold text-[#7a1f2b] underline ${FOCUS}`}>{search.paused ? 'Folytatás' : 'Szüneteltetés'}</button>
@@ -395,7 +395,7 @@ export default function ProfileOverview(props: ProfileOverviewProps) {
                           <select aria-label={`Árfigyelés gyakorisága: ${alert.title}`} value={alert.frequency}
                             onChange={(e) => void runBusy(alert.id, () => onUpdatePriceAlert(alert, { frequency: e.target.value as NotificationFrequency }))}
                             className={`ml-2 min-h-[44px] rounded-xl border border-[#e3d5bd] bg-[#fffdf8] px-2 text-sm ${FOCUS}`}>
-                            <option value="immediate">Felületi jelzés</option><option value="daily">Napi összefoglaló e-mailben</option><option value="off">Ki</option>
+                            <option value="immediate">Azonnal (e-mail és push, ha bekapcsoltad)</option><option value="daily">Másnap reggel (e-mail és push, ha bekapcsoltad)</option><option value="off">Ki</option>
                           </select></label>
                       </li>
                     ))}

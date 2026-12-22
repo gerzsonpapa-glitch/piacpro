@@ -24,7 +24,7 @@ ok(!/delete\s+from\s+public\.notification_outbox/i.test(mig), "migráció nem t�
 ok(!sender.includes('status: "pending"'), "sender nem ír pending státuszt");
 ok(sender.includes('status: "queued"'), "sender retry queued státuszt ír");
 ok(!sender.includes("locked_by: null"), "sender nem ír locked_by-t patchben");
-ok(!sender.includes("provider_message_id:"), "sender patch nem függ provider_message_id oszloptól");
+ok(sender.includes("provider_message_id: result.providerMessageId"), "sender visszaírja provider_message_id-t (oszlop migrációval pótolva)");
 ok(sender.includes("normalizeRow"), "sender payload-normalizálás");
 ok(sender.includes("rpc/claim_notification_outbox"), "sender claim RPC-t hív");
 ok(sender.indexOf("emailConfigured") < sender.indexOf("rpc/claim_notification_outbox"),

@@ -8,6 +8,7 @@
 function safeInternalPath(path) {
   if (typeof path !== 'string') return '/';
   if (!path.startsWith('/') || path.startsWith('//') || path.length > 500) return '/';
+  if (/[\\\u0000-\u001f\u007f]/.test(path)) return '/';
   return path;
 }
 
@@ -39,6 +40,7 @@ self.addEventListener('push', (event) => {
   event.waitUntil(
     self.registration.showNotification(title, {
       body,
+      tag: typeof data.tag === 'string' && data.tag ? data.tag.slice(0, 120) : undefined,
       icon: '/icon-192.png',
       badge: '/favicon-96x96.png',
       lang: 'hu',
@@ -56,8 +58,10 @@ self.addEventListener('notificationclick', (event) => {
       .then((clients) => {
         for (const client of clients) {
           if (new URL(client.url).origin === self.location.origin && 'focus' in client) {
-            client.navigate(urlPath);
-            return client.focus();
+            return Promise.resolve(client.navigate(urlPath))
+              .catch(() => null)
+              .then(() => client.focus())
+              .catch(() => self.clients.openWindow(urlPath));
           }
         }
         return self.clients.openWindow(urlPath);

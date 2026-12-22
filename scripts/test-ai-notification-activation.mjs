@@ -1,7 +1,7 @@
 import fs from "node:fs";
 const read=p=>fs.readFileSync(p,"utf8"); let n=0; const ok=(c,m)=>{if(!c)throw new Error(m);n++};
 const sender=read("supabase/functions/notification-sender/index.ts");
-ok(sender.includes("url_path: row.url_path"),"push payload url_path");
+ok(sender.includes("url_path: safeInternalPath(row.url_path)"),"push payload url_path");
 ok(!sender.includes("url: row.url_path ?"),"no absolute url payload");
 const panel=read("src/components/NotificationsPanel.tsx");
 ok(panel.includes("saved_search,price_drop,messages,community,email_digest"),"server prefs load");

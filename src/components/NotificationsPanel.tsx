@@ -25,10 +25,10 @@ const MUTED = '#6b5f52';
 const SERIF = "Georgia, 'Times New Roman', serif";
 
 const PREF_ROWS: Array<{ key: keyof Omit<NotificationPrefs, 'emailDigest'>; label: string; hint: string }> = [
-  { key: 'savedSearch', label: 'Mentett keresés találata', hint: 'A felületen jelezzük, ha új hirdetés érkezik a mentett keresésedre.' },
-  { key: 'priceDrop', label: 'Árcsökkenés', hint: 'A felületen jelezzük, ha a figyelt ár a célár alá megy.' },
-  { key: 'messages', label: 'Új üzenet', hint: 'A felületen jelezzük, ha új chatüzeneted érkezik.' },
-  { key: 'community', label: 'Közösségi hirdetések', hint: 'A felületen jelezzük az új ingyenes, csere és segítség hirdetéseket.' },
+  { key: 'savedSearch', label: 'Mentett keresés találata', hint: 'Jelezzük a felületen, és e-mailben/pushban is, ha azokat bekapcsoltad.' },
+  { key: 'priceDrop', label: 'Árcsökkenés', hint: 'Jelezzük a felületen, és e-mailben/pushban is, ha azokat bekapcsoltad.' },
+  { key: 'messages', label: 'Új üzenet', hint: 'Jelezzük a felületen, és e-mailben/pushban is, ha azokat bekapcsoltad.' },
+  { key: 'community', label: 'Közösségi hirdetések', hint: 'Jelezzük a felületen, és e-mailben/pushban is, ha azokat bekapcsoltad.' },
 ];
 
 function Switch({ on }: { on: boolean }) {
@@ -281,7 +281,7 @@ export default function NotificationsPanel() {
             <div className="rounded-2xl px-4 py-3" style={{ background: CREAM, border: `1px solid ${LINE}` }}>
               <label htmlFor="notification-email-digest" className="block text-sm font-bold">E-mail összefoglaló</label>
               <span className="mb-2 block text-xs" style={{ color: MUTED }}>
-                Csak az itt bekapcsolt összefoglalót küldjük, a választott gyakorisággal. Reklámot sosem küldünk.
+                Naponta egyszer reggel 8-kor, vagy hetente egyszer hétfő reggel 8-kor küldjük egy levélben összevonva. Push külön, eseményenként megy, ha bekapcsoltad. Reklámot sosem küldünk.
               </span>
               <select
                 id="notification-email-digest"

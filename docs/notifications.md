@@ -1,10 +1,9 @@
 # PiacPro — e-mail és push értesítések (terv + beállítás)
 
-Utolsó frissítés: 2026-12-18. Belső dokumentum, nem nyilvános oldal.
-Állapot: **előkészítve, nem éles.** E-mailt és push értesítést jelenleg
-nem küldünk; a felületen ez így is szerepel („Előkészítés: e-mailt még
-nem küldünk"). A `[KITÖLTENDŐ]` / `[MEGERŐSÍTENDŐ]` pontok Vörös
-döntését igénylik.
+Utolsó frissítés: 2026-12-22. Belső dokumentum, nem nyilvános oldal.
+Állapot: **éles 2026-12-21 óta** (tulajdonosi e-mail és push próba
+megérkezett, 5 perces cron aktív). A `[KITÖLTENDŐ]` / `[MEGERŐSÍTENDŐ]`
+pontok Vörös döntését igénylik.
 
 ## 1. Mi van meg ma
 
@@ -30,7 +29,7 @@ esemény (mentett keresés találat / áresés / üzenet)
       → hozzájárulás újraellenőrzése küldéskor
       → e-mail: Resend HTTP API (Idempotency-Key = outbox id)
       → push: VAPID + RFC 8291 aes128gcm, eszközönként; 404/410 → revoke
-  → státusz visszaírása, hiba esetén backoff (5·2^n perc, max 5 próba)
+  → státusz visszaírása, hiba esetén backoff (5·2^n perc, első újrapróbálás kb. 10 perc, max 5 próba)
 ```
 
 Elvek:

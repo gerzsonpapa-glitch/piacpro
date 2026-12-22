@@ -1,6 +1,6 @@
 # PiacPro 4/8 AI + e-mail/push aktiválás
 
-Állapot: előkészítve, nem élesítve. Push/SQL/secrets módosítás jóváhagyáshoz kötött.
+Állapot: élesítve 2026-12-21 (tulajdonosi e-mail/push próba PASS). Push/SQL/secrets módosítás továbbra is jóváhagyáshoz kötött.
 
 ## AI
 - Újratelepítendő Edge Function: `ai-listing-assistant` (trial SQL után).
@@ -11,7 +11,7 @@
 - Újratelepítendő: `notification-sender`.
 - Supabase secrets: `RESEND_API_KEY`, `NOTIFICATION_FROM_EMAIL=PiacPro <ertesites@piacpro.hu>`, `NOTIFICATION_CRON_SECRET`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (valódi mailto/https, nem support@piacpro.hu), opcionális `SITE_URL=https://piacpro.hu`.
 - Vercel env: `VITE_VAPID_PUBLIC_KEY` ugyanaz nyilvános kulcs.
-- Ütemezés: 5 percenként sender hívás `x-cron-secret` fejléccel; secret Vaultban/cronban, chatbe nem kerül.
+- Ütemezés: 5 percenként sender hívás `x-notification-cron-secret` fejléccel; secret Vaultban/cronban, chatbe nem kerül.
 - Push payload javítva: belső `url_path`, service worker kattintásra céloldalra visz.
 - Prefs: panel nyitáskor szerverről tölt, localStorage csak gyorsítótár/fiókonkénti elkülönítés.
 - Teszt csak tulajdonos/tesztfiók között: üzenet, rendelés, árcsökkenés; e-mail és push céloldal; kikapcsolás után nincs küldés; lejárt push feliratkozás visszavonása.

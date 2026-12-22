@@ -3,7 +3,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 /**
  * PiacPro értesítés-küldő (notification outbox worker).
  *
- * Állapot: váz + működő küldési logika, de élesben NINCS beállítva.
+ * Állapot: éles (2026-12-21 óta, tulajdonosi e-mail/push próbával igazolva).
  * Amíg a környezeti változók (Supabase → Edge Functions → Secrets)
  * hiányoznak, a függvény biztonságosan no-op: nem foglal le sort,
  * nem küld semmit, és a válaszban csak a hiányzó változók NEVÉT adja
@@ -54,6 +54,14 @@ interface OutboxRow {
 // Élő séma: a tartalom payload jsonb-ben is lehet, a várakozó státusz
 // 'queued'. A claim RPC normalizál, de a sender önmagában is tűrje a
 // payload-only sort, hogy sémaeltérés ne okozzon üres/rossz értesítést.
+export function safeInternalPath(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  if (!value.startsWith("/") || value.startsWith("//") || value.length > 500) return null;
+  // Fordított perjel és vezérlőkarakter böngészőben külső címre fordulhat.
+  if (/[\\\u0000-\u001f\u007f]/.test(value)) return null;
+  return value;
+}
+
 function normalizeRow(row: OutboxRow): OutboxRow {
   const p = (row.payload ?? {}) as Record<string, unknown>;
   const str = (v: unknown) => (typeof v === "string" && v.trim() ? v : null);
@@ -62,7 +70,7 @@ function normalizeRow(row: OutboxRow): OutboxRow {
     ...row,
     title: str(row.title) ?? str(p.title) ?? "PiacPro értesítés",
     body: row.body ?? str(p.body) ?? "",
-    url_path: url && url.startsWith("/") && !url.startsWith("//") ? url : null,
+    url_path: safeInternalPath(url),
   };
 }
 
@@ -85,7 +93,7 @@ interface PushSubscriptionRow {
 }
 
 type SendResult =
-  | { outcome: "sent"; providerMessageId?: string }
+  | { outcome: "sent"; providerMessageId?: string; warning?: string }
   | { outcome: "skipped"; reason: string }
   | { outcome: "retry"; error: string };
 
@@ -187,7 +195,7 @@ async function restJson(
   url: string,
   init: RequestInit,
 ): Promise<{ ok: boolean; status: number; data: unknown }> {
-  const res = await fetch(url, init);
+  const res = await fetch(url, { ...init, signal: init.signal ?? AbortSignal.timeout(10_000) });
   const text = await res.text();
   let data: unknown = null;
   try {
@@ -203,30 +211,45 @@ async function patchOutbox(
   serviceKey: string,
   id: string,
   patch: Record<string, unknown>,
-): Promise<void> {
-  await restJson(
-    `${supabaseUrl}/rest/v1/notification_outbox?id=eq.${encodeURIComponent(id)}`,
-    {
-      method: "PATCH",
-      headers: { ...serviceHeaders(serviceKey), Prefer: "return=minimal" },
-      body: JSON.stringify(patch),
-    },
-  ).catch(() => undefined);
+): Promise<boolean> {
+  // Állapot-visszaírási hiba nem nyelődhet el csendben: három próbával
+  // csökkentjük a duplikált küldés esélyét, a végső hibát a hívó számolja.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const { ok } = await restJson(
+        `${supabaseUrl}/rest/v1/notification_outbox?id=eq.${encodeURIComponent(id)}`,
+        {
+          method: "PATCH",
+          headers: { ...serviceHeaders(serviceKey), Prefer: "return=minimal" },
+          body: JSON.stringify(patch),
+        },
+      );
+      if (ok) return true;
+    } catch { /* újrapróbáljuk */ }
+  }
+  return false;
 }
 
 async function getPrefs(
   supabaseUrl: string,
   serviceKey: string,
   userId: string,
-): Promise<Prefs | null> {
-  const { ok, data } = await restJson(
+): Promise<{ prefs: Prefs | null; transientError: boolean }> {
+  let result: { ok: boolean; status: number; data: unknown };
+  try {
+    result = await restJson(
     `${supabaseUrl}/rest/v1/notification_preferences?user_id=eq.${
       encodeURIComponent(userId)
     }&select=saved_search,price_drop,messages,community,email_digest,push_enabled,email_consent_at,push_consent_at`,
-    { headers: serviceHeaders(serviceKey) },
-  );
-  if (!ok || !Array.isArray(data) || data.length === 0) return null;
-  return data[0] as Prefs;
+      { headers: serviceHeaders(serviceKey) },
+    );
+  } catch {
+    return { prefs: null, transientError: true };
+  }
+  const { ok, data } = result;
+  if (!ok || !Array.isArray(data)) return { prefs: null, transientError: true };
+  if (data.length === 0) return { prefs: null, transientError: false };
+  return { prefs: data[0] as Prefs, transientError: false };
 }
 
 function categoryAllowed(prefs: Prefs, kind: string): boolean {
@@ -248,14 +271,28 @@ async function getUserEmail(
   supabaseUrl: string,
   serviceKey: string,
   userId: string,
-): Promise<string | null> {
-  const { ok, data } = await restJson(
-    `${supabaseUrl}/auth/v1/admin/users/${encodeURIComponent(userId)}`,
-    { headers: serviceHeaders(serviceKey) },
-  );
-  if (!ok || !data || typeof data !== "object") return null;
-  const email = (data as { email?: unknown }).email;
-  return typeof email === "string" && email.includes("@") ? email : null;
+): Promise<{ email: string | null; transientError: boolean; unconfirmed: boolean }> {
+  let result: { ok: boolean; status: number; data: unknown };
+  try {
+    result = await restJson(
+      `${supabaseUrl}/auth/v1/admin/users/${encodeURIComponent(userId)}`,
+      { headers: serviceHeaders(serviceKey) },
+    );
+  } catch {
+    return { email: null, transientError: true, unconfirmed: false };
+  }
+  const { ok, status, data } = result;
+  if (!ok || !data || typeof data !== "object") {
+    // 404 = bizonyítottan nincs ilyen felhasználó; más hiba átmeneti lehet.
+    return { email: null, transientError: status !== 404, unconfirmed: false };
+  }
+  const record = data as { email?: unknown; email_confirmed_at?: unknown; confirmed_at?: unknown };
+  const email = record.email;
+  if (typeof email !== "string" || !email.includes("@")) {
+    return { email: null, transientError: false, unconfirmed: false };
+  }
+  const confirmed = Boolean(record.email_confirmed_at ?? record.confirmed_at);
+  return { email: confirmed ? email : null, transientError: false, unconfirmed: !confirmed };
 }
 
 // ── E-mail küldés (Resend HTTP API) ──────────────────────────────────────────
@@ -267,16 +304,21 @@ async function sendEmail(
   row: OutboxRow,
   to: string,
   siteUrl: string,
+  digestRows: OutboxRow[] = [row],
 ): Promise<SendResult> {
   const apiKey = envValue("RESEND_API_KEY")!;
   const from = envValue("NOTIFICATION_FROM_EMAIL")!;
   const replyTo = envValue("NOTIFICATION_REPLY_TO");
 
-  const link = row.url_path ? `${siteUrl}${row.url_path}` : siteUrl;
+  const isDigest = digestRows.length > 1;
+  const items = digestRows.map((item) => {
+    const itemLink = item.url_path ? `${siteUrl}${item.url_path}` : siteUrl;
+    return `- ${item.title}${item.body ? `: ${item.body}` : ""}\n  ${itemLink}`;
+  });
   const text = [
-    row.body || row.title,
-    "",
-    `Megnyitás: ${link}`,
+    ...(isDigest
+      ? [`${digestRows.length} új értesítésed érkezett a PiacPrón:`, "", ...items]
+      : [row.body || row.title, "", `Megnyitás: ${row.url_path ? `${siteUrl}${row.url_path}` : siteUrl}`]),
     "",
     "Ezt az értesítést azért kapod, mert a PiacPrón bekapcsoltad az " +
       "e-mail értesítést. Kikapcsolni a Profil oldalon tudod: " +
@@ -296,7 +338,7 @@ async function sendEmail(
       body: JSON.stringify({
         from,
         to: [to],
-        subject: row.title,
+        subject: isDigest ? `PiacPro összefoglaló: ${digestRows.length} értesítés` : row.title,
         text,
         ...(replyTo ? { reply_to: replyTo } : {}),
       }),
@@ -463,6 +505,7 @@ async function sendPushToSubscription(
     const body = await encryptPushPayload(subscription, payload);
     const res = await fetch(subscription.endpoint, {
       method: "POST",
+      signal: AbortSignal.timeout(10_000),
       headers: {
         Authorization: await vapidAuthorization(subscription.endpoint),
         "Content-Encoding": "aes128gcm",
@@ -484,23 +527,34 @@ async function sendPush(
   serviceKey: string,
   _siteUrl: string,
 ): Promise<SendResult> {
-  const { ok, data } = await restJson(
-    `${supabaseUrl}/rest/v1/push_subscriptions?user_id=eq.${
-      encodeURIComponent(row.user_id)
-    }&revoked_at=is.null&select=id,endpoint,p256dh,auth`,
-    { headers: serviceHeaders(serviceKey) },
-  );
-  if (!ok || !Array.isArray(data) || data.length === 0) {
+  let subsResult: { ok: boolean; status: number; data: unknown };
+  try {
+    subsResult = await restJson(
+      `${supabaseUrl}/rest/v1/push_subscriptions?user_id=eq.${
+        encodeURIComponent(row.user_id)
+      }&revoked_at=is.null&select=id,endpoint,p256dh,auth`,
+      { headers: serviceHeaders(serviceKey) },
+    );
+  } catch (err) {
+    return { outcome: "retry", error: `push_subscriptions_fetch_failed: ${String(err).slice(0, 160)}` };
+  }
+  const { ok, data } = subsResult;
+  if (!ok || !Array.isArray(data)) {
+    return { outcome: "retry", error: `push_subscriptions_http_${subsResult.status}` };
+  }
+  if (data.length === 0) {
     return { outcome: "skipped", reason: "no_push_subscription" };
   }
 
   const payload = new TextEncoder().encode(JSON.stringify({
-    title: row.title,
-    body: row.body,
-    url_path: row.url_path && row.url_path.startsWith("/") && !row.url_path.startsWith("//") ? row.url_path : "/",
+    title: row.title.slice(0, 120),
+    body: row.body.slice(0, 500),
+    url_path: safeInternalPath(row.url_path) ?? "/",
+    tag: `${row.kind}:${safeInternalPath(row.url_path) ?? "/"}`,
   }));
 
   let delivered = 0;
+  let transientFailures = 0;
   let lastError = "";
   for (const sub of data as PushSubscriptionRow[]) {
     const result = await sendPushToSubscription(sub, payload);
@@ -518,11 +572,18 @@ async function sendPush(
       ).catch(() => undefined);
       lastError = `push_subscription_gone_${result.status}`;
     } else {
+      transientFailures++;
       lastError = result.error ?? `push_http_${result.status}`;
     }
   }
 
-  if (delivered > 0) return { outcome: "sent" };
+  if (delivered > 0) {
+    // Részleges hiba nem vész el: figyelmeztetésként az outboxba kerül.
+    // Újrapróbálás itt a már kézbesített eszközökre duplikátumot küldene.
+    return transientFailures > 0
+      ? { outcome: "sent", warning: `partial_push_failure: ${lastError}` }
+      : { outcome: "sent" };
+  }
   if (lastError.startsWith("push_subscription_gone")) {
     return { outcome: "skipped", reason: "push_subscription_gone" };
   }
@@ -536,10 +597,12 @@ async function processRow(
   supabaseUrl: string,
   serviceKey: string,
   siteUrl: string,
+  digestRows: OutboxRow[] = [row],
 ): Promise<SendResult> {
   // Hozzájárulás újraellenőrzése küldéskor: sorba állítás óta a
   // felhasználó kikapcsolhatta az értesítést — akkor nem küldünk.
-  const prefs = await getPrefs(supabaseUrl, serviceKey, row.user_id);
+  const { prefs, transientError: prefsError } = await getPrefs(supabaseUrl, serviceKey, row.user_id);
+  if (prefsError) return { outcome: "retry", error: "preferences_fetch_failed" };
   if (!prefs) return { outcome: "skipped", reason: "no_preferences" };
   if (!categoryAllowed(prefs, row.kind)) {
     return { outcome: "skipped", reason: "category_off_at_send" };
@@ -549,9 +612,11 @@ async function processRow(
     if (prefs.email_digest === "off" || !prefs.email_consent_at) {
       return { outcome: "skipped", reason: "no_email_consent_at_send" };
     }
-    const to = await getUserEmail(supabaseUrl, serviceKey, row.user_id);
+    const { email: to, transientError, unconfirmed } = await getUserEmail(supabaseUrl, serviceKey, row.user_id);
+    if (transientError) return { outcome: "retry", error: "user_email_fetch_failed" };
+    if (unconfirmed) return { outcome: "skipped", reason: "user_email_unconfirmed" };
     if (!to) return { outcome: "skipped", reason: "user_email_missing" };
-    return sendEmail(row, to, siteUrl);
+    return sendEmail(row, to, siteUrl, digestRows);
   }
 
   if (row.channel === "push") {
@@ -682,34 +747,66 @@ Deno.serve(async (req: Request) => {
   }
 
   const rows = (claim.data as OutboxRow[]).map(normalizeRow);
-  const summary = { claimed: rows.length, sent: 0, skipped: 0, retry: 0, failed: 0 };
+  const summary = { claimed: rows.length, sent: 0, skipped: 0, retry: 0, failed: 0, patch_failed: 0 };
+
+  // Napi/heti összefoglaló: az enqueue a digest-es e-mail sorokat a
+  // következő 08:00-s (heti: hétfő 08:00) időpontra ütemezi, itt az
+  // egy futásban esedékes, azonos felhasználóhoz tartozó e-mail sorokat
+  // egyetlen levélbe vonjuk össze. Push továbbra is eseményenként megy.
+  const emailGroups = new Map<string, OutboxRow[]>();
+  for (const row of rows) {
+    if (row.channel !== "email") continue;
+    const group = emailGroups.get(row.user_id) ?? [];
+    group.push(row);
+    emailGroups.set(row.user_id, group);
+  }
+  const digestLeader = new Map<string, OutboxRow[]>();
+  const digestFollowers = new Set<string>();
+  for (const group of emailGroups.values()) {
+    if (group.length < 2) continue;
+    digestLeader.set(group[0].id, group);
+    for (const follower of group.slice(1)) digestFollowers.add(follower.id);
+  }
+  const digestResults = new Map<string, SendResult>();
 
   for (const row of rows) {
     let result: SendResult;
-    try {
-      result = await processRow(row, supabaseUrl, serviceKey!, siteUrl);
-    } catch (err) {
-      result = { outcome: "retry", error: `unexpected: ${String(err).slice(0, 200)}` };
+    if (digestFollowers.has(row.id)) {
+      // A vezető sor eredménye vonatkozik az egész összefoglalóra.
+      const leaderId = [...digestLeader.entries()].find(([, g]) => g.some((r) => r.id === row.id))?.[0];
+      result = (leaderId && digestResults.get(leaderId)) ||
+        { outcome: "retry", error: "digest_leader_missing" };
+    } else {
+      try {
+        result = await processRow(row, supabaseUrl, serviceKey!, siteUrl, digestLeader.get(row.id) ?? [row]);
+      } catch (err) {
+        result = { outcome: "retry", error: `unexpected: ${String(err).slice(0, 200)}` };
+      }
+      if (digestLeader.has(row.id)) digestResults.set(row.id, result);
     }
 
+    let patched = true;
     if (result.outcome === "sent") {
       summary.sent++;
-      await patchOutbox(supabaseUrl, serviceKey!, row.id, {
+      patched = await patchOutbox(supabaseUrl, serviceKey!, row.id, {
         status: "sent",
         sent_at: new Date().toISOString(),
-        last_error: null,
+        last_error: result.warning?.slice(0, 1000) ?? null,
         locked_at: null,
+        ...(result.providerMessageId
+          ? { provider_message_id: result.providerMessageId }
+          : {}),
       });
     } else if (result.outcome === "skipped") {
       summary.skipped++;
-      await patchOutbox(supabaseUrl, serviceKey!, row.id, {
+      patched = await patchOutbox(supabaseUrl, serviceKey!, row.id, {
         status: "skipped",
         last_error: result.reason,
         locked_at: null,
       });
     } else if (row.attempts >= MAX_ATTEMPTS) {
       summary.failed++;
-      await patchOutbox(supabaseUrl, serviceKey!, row.id, {
+      patched = await patchOutbox(supabaseUrl, serviceKey!, row.id, {
         status: "failed",
         last_error: result.error.slice(0, 1000),
         locked_at: null,
@@ -717,7 +814,7 @@ Deno.serve(async (req: Request) => {
     } else {
       summary.retry++;
       const backoffMinutes = Math.min(5 * 2 ** row.attempts, 360);
-      await patchOutbox(supabaseUrl, serviceKey!, row.id, {
+      patched = await patchOutbox(supabaseUrl, serviceKey!, row.id, {
         // Élő kanonikus várakozó státusz; 'pending' constraint-hibát adna.
         status: "queued",
         last_error: result.error.slice(0, 1000),
@@ -725,6 +822,7 @@ Deno.serve(async (req: Request) => {
         locked_at: null,
       });
     }
+    if (!patched) summary.patch_failed++;
   }
 
   return json(200, {

@@ -141,8 +141,8 @@ await checkAsync('fiókváltás: mentett keresés/árfigyelés/beállítás nem 
 });
 
 check('őszinte értesítési címkék és kézbesítési közlemény', () => {
-  assert.equal(saved.NOTIFICATION_FREQUENCY_LABELS.immediate, 'Felületi jelzés');
-  assert.equal(saved.NOTIFICATION_FREQUENCY_LABELS.daily, 'Napi összefoglaló e-mailben');
+  assert.equal(saved.NOTIFICATION_FREQUENCY_LABELS.immediate, 'Azonnal (e-mail és push, ha bekapcsoltad)');
+  assert.equal(saved.NOTIFICATION_FREQUENCY_LABELS.daily, 'Másnap reggel (e-mail és push, ha bekapcsoltad)');
   assert.match(community.NOTIFICATION_DELIVERY_NOTICE, /csak akkor küldünk, ha itt külön bekapcsolod/);
   assert.match(community.NOTIFICATION_DELIVERY_NOTICE, /Regisztrációs és jelszó-visszaállító e-mailt továbbra is küldünk/);
   const panel = read('src/components/NotificationsPanel.tsx');
@@ -151,7 +151,7 @@ check('őszinte értesítési címkék és kézbesítési közlemény', () => {
   assert.ok(profile.includes('NOTIFICATION_DELIVERY_NOTICE'));
   assert.ok(!profile.includes('jelenleg nem küldünk'),
     'profil nem állíthatja, hogy nem küldünk értesítést');
-  assert.ok(!profile.includes('>Azonnal</option>'), 'gyakoriság nem ígérhet azonnali küldést');
+  assert.ok(profile.includes('Azonnal (e-mail és push, ha bekapcsoltad)'), 'gyakoriság őszintén mondja a csatornákat');
 });
 
 check('kanonikus útvonal halott modulokra', () => {

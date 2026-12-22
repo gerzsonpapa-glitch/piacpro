@@ -13,7 +13,7 @@ kitalált adat nem kerülhet a helyükre.
 | Supabase | Postgres, Auth, Storage, Edge Functions (AI, sitemap) | Projekt-ref a `vercel.json` sitemap-átirányításában látható. Csomag: [KITÖLTENDŐ: free/pro]. |
 | GitHub | Kód: `gerzsonpapa-glitch/piacpro` | A `main` ágra push = Vercel production deploy. Csak jóváhagyott csomag menjen fel. |
 | Support postafiók | Nincs | A `support@piacpro.hu` cím **nem valós postafiók** (2026-12-17-i döntés: átugorva), ezért a Szabályzat/Adatvédelem nem írja ki kapcsolatként; helyette Bejelentés gomb, „Hiba vagy ötlet?” gomb, Ötletfal és postai cím szerepel. Ha később lesz postafiók, tesztelni kell, ki olvassa és milyen gyakran. |
-| E-mail / push értesítés | Előkészítve, nem éles | Outbox + küldő váz kész, szolgáltató/titkok/cron nincsenek beállítva, küldés nem történik. Hiányzó/helykitöltő/hibás env esetén a küldő sorfoglalás nélkül no-op. Részletek és élesítési lépések: `docs/notifications.md`. A küldő feladó címe nem azonos a (nem létező) support postafiókkal; azt a kód el is utasítja. |
+| E-mail / push értesítés | Éles 2026-12-21 óta | Outbox + küldő működik, Resend + VAPID + 5 perces cron beállítva, tulajdonosi próba PASS. Hiányzó/helykitöltő/hibás env esetén a küldő sorfoglalás nélkül no-op. Részletek és élesítési lépések: `docs/notifications.md`. A küldő feladó címe nem azonos a (nem létező) support postafiókkal; azt a kód el is utasítja. |
 
 ## 2. Rendszeres ellenőrzések
 
