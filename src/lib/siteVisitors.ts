@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
 import { getOrCreateViewerToken, viewDayKey } from './listingViews';
+import { logFailedOperation } from './siteErrorLog';
 
 /**
  * Saját, adatvédelem-barát látogatószám adminnak.
@@ -127,54 +128,85 @@ function safeSessionStorage(): StorageLike | null {
   }
 }
 
-const COUNTED_PREFIX = 'piacpro_site_visit_';
-const inFlightVisits = new Set<string>();
+// v2: a migráció élesítése előtt egyes böngészők sikeresnek jelölhették
+// a rögzítést, miközben a mérőtáblák még hiányoztak. A verzióváltás
+// egyszer újraküldi a látogatást, különben ugyanaz a munkamenet örökre
+// 0-t mutatna a javítás után is.
+const COUNTED_PREFIX = 'piacpro_site_visit_v2_';
+const inFlightVisits = new Map<string, Promise<boolean>>();
+
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function reportVisitFailure(group: SiteVisitorPathGroup, error: unknown): void {
+  const detail = error && typeof error === 'object'
+    ? error as { code?: string | null; message?: string | null }
+    : { message: String(error || 'Ismeretlen hiba') };
+  console.warn('[PiacPro] Látogatószám rögzítése sikertelen', group, detail.code || '', detail.message || '');
+  logFailedOperation(
+    'Látogatószám rögzítése',
+    { code: detail.code ?? null, message: `${group}: ${detail.message || 'Ismeretlen hiba'}` },
+  );
+}
 
 /**
- * Oldalnézés rögzítése tűz-és-felejtsd módon. Ugyanazt a pontos útvonalat
- * ugyanabban a böngésző-munkamenetben és napon csak egyszer küldjük el,
- * így a frissítés és a React újrarenderelése nem fújja fel a számot.
+ * Oldalnézés rögzítése. Ugyanazt a pontos útvonalat ugyanabban a
+ * böngésző-munkamenetben és napon csak egyszer küldjük el, így a
+ * frissítés és a React újrarenderelése nem fújja fel a számot.
  * A pontos útvonal csak a helyi dedupe-kulcshoz kell, nem megy ki.
+ * Párhuzamos hívó (pl. App + Admin statisztika) ugyanazt a folyamatban
+ * lévő ígéretet kapja, ezért az admin nem olvashat a rögzítés előtt.
+ * Hiba nem nyelődik el csendben: egyszer újrapróbáljuk, utána admin
+ * Oldalhibák naplóba kerül a pontos ok.
  */
-export async function recordSiteVisit(
+export function recordSiteVisit(
   pathname: string,
   client: RpcClient = supabase as unknown as RpcClient,
   session: StorageLike | null = safeSessionStorage(),
   now: Date = new Date(),
 ): Promise<boolean> {
   const group = siteVisitorPathGroup(pathname);
-  if (!group) return false;
+  if (!group) return Promise.resolve(false);
   const cleanPath = (pathname || '/').split(/[?#]/)[0] || '/';
   const key = `${COUNTED_PREFIX}${viewDayKey(now)}:${cleanPath}`;
   try {
-    if (session?.getItem(key) === '1') return false;
+    if (session?.getItem(key) === '1') return Promise.resolve(true);
   } catch {
     // Tárhely nélkül a szerver napi látogató-dedupe-ja még véd.
   }
-  if (inFlightVisits.has(key)) return false;
-  inFlightVisits.add(key);
-  try {
-    const { data, error } = await client.rpc('record_site_visit', {
-      p_visitor_token: getOrCreateViewerToken(),
-      p_path_group: group,
-    });
-    if (error || data === false) return false;
-    // Csak sikeres rögzítés után jelöljük számoltnak. Ha a migráció még
-    // nem futott vagy a hívás elhasalt, ugyanaz a munkamenet később
-    // újrapróbálhat, nem ragad be hamis „már mérve” állapotba.
-    try {
-      session?.setItem(key, '1');
-    } catch {
-      // Tárhely nélkül a szerver napi látogató-dedupe-ja még véd.
+  const existing = inFlightVisits.get(key);
+  if (existing) return existing;
+
+  const task = (async (): Promise<boolean> => {
+    let lastError: unknown = null;
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      try {
+        const { data, error } = await client.rpc('record_site_visit', {
+          p_visitor_token: getOrCreateViewerToken(),
+          p_path_group: group,
+        });
+        if (!error && data !== false) {
+          try {
+            session?.setItem(key, '1');
+          } catch {
+            // Tárhely nélkül a szerver napi látogató-dedupe-ja még véd.
+          }
+          return true;
+        }
+        lastError = error || { code: 'visitor_record_rejected', message: 'A szerver elutasította a látogató rögzítését.' };
+      } catch (error) {
+        lastError = error;
+      }
+      if (attempt === 0) await wait(700);
     }
-    return true;
-  } catch {
-    // A mérés sosem akadályozhatja az oldal használatát. Migráció előtt
-    // csendben nem történik semmi; az admin ilyenkor hiányt jelez, nem 0-t.
+    reportVisitFailure(group, lastError);
     return false;
-  } finally {
+  })().finally(() => {
     inFlightVisits.delete(key);
-  }
+  });
+  inFlightVisits.set(key, task);
+  return task;
 }
 
 function asNumber(value: unknown): number {

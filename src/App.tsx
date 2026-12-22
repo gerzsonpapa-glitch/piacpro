@@ -270,6 +270,13 @@ function App() {
   // ki, azonosító/keresőszó nem; az admin külön csoportként mérődik.
   useEffect(() => {
     void recordSiteVisit(router.path);
+    const retry = () => { void recordSiteVisit(router.path); };
+    window.addEventListener('online', retry);
+    window.addEventListener('focus', retry);
+    return () => {
+      window.removeEventListener('online', retry);
+      window.removeEventListener('focus', retry);
+    };
   }, [router.path]);
 
   function renderPage() {

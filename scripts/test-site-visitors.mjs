@@ -51,7 +51,7 @@ ok(mig.includes('v_day - 400'), '400 napos megőrzési korlát');
 ok(admin.includes("supabase.rpc('get_site_visitor_stats')"), 'admin lekéri a látogatószámot');
 ok(admin.includes('Látogató ma') && admin.includes('Látogató 30 nap alatt')
   && admin.includes('Legnézettebb oldalak (30 nap)'), 'admin kártyák és top oldalak');
-ok(admin.includes('még nincs élesítve') && admin.includes('20261222080000_site_visitor_stats.sql'),
+ok(admin.includes('még nincs élesítve') && admin.includes('20261222090000_site_visitor_admin_group.sql'),
   'migráció előtt őszinte hiányjelzés, nem hamis 0');
 ok(admin.includes('Közelítő szám'), 'admin jelzi a szám közelítő jellegét');
 
@@ -87,6 +87,17 @@ ok([mig, migAdmin].every((sql) =>
   && sql.includes('add column if not exists viewed_on date')
   && sql.includes('has_admin_group')),
   'mindkét migráció idempotens: hiányzó tábla/oszlop pótlás és függvénycsere visszatérési típus változásakor is');
+ok(lib.includes("piacpro_site_visit_v2_"), 'régi session-jelölés nem zárja ki az újrarögzítést migráció után');
+ok(lib.includes('new Map<string, Promise<boolean>>()') && lib.includes('const existing = inFlightVisits.get(key)'),
+  'párhuzamos App/Admin hívás ugyanazt a rögzítést várja meg');
+ok(lib.includes("logFailedOperation(") && lib.includes("'Látogatószám rögzítése'") && lib.includes('attempt < 2'),
+  'rögzítési hiba újrapróbálás után admin Oldalhibák naplóba kerül, nem csendben 0');
+ok(admin.indexOf("await recordSiteVisit('/admin')") < admin.indexOf("supabase.rpc('get_site_visitor_stats')"),
+  'admin előbb rögzíti a megnyitást, utána olvassa a statisztikát');
+ok(admin.includes('visitorStatsError') && admin.includes('role="alert"'),
+  'admin felületen látható a látogatószám hiba oka');
+ok(app.includes("window.addEventListener('online', retry)") && app.includes("window.addEventListener('focus', retry)"),
+  'sikertelen rögzítés online/fókusz esetén újrapróbálható');
 console.log(`admin-csoport ellenőrzés kész`);
 console.log(`\n${pass}/${pass + fail} PASS`);
 if (fail) process.exit(1);

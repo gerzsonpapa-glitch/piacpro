@@ -33,7 +33,7 @@ import { describeProducerAdminError, producerDeleteSummary, producerImagePaths, 
 import { isBugFeedback, isPendingAdminFeedback } from '../lib/adminFeedback';
 import { countPublicBusinesses, countPublicJobSeekers, countPublicJobs, countPublicProducers } from '../lib/publicCounts';
 import ModalPortal from '../components/ModalPortal';
-import { normalizeSiteVisitorStats, SITE_VISITOR_PATH_LABELS, type SiteVisitorStats } from '../lib/siteVisitors';
+import { normalizeSiteVisitorStats, recordSiteVisit, SITE_VISITOR_PATH_LABELS, type SiteVisitorStats } from '../lib/siteVisitors';
 import { isOpenReportStatus, OPEN_REPORT_STATUSES } from '../lib/adminBadge';
 
 type Tab = 'stats' | 'auditlog' | 'authfailures' | 'siteerrors' | 'users' | 'listings' | 'auctions' | 'jobs' | 'seekers' | 'reports' | 'scam' | 'producers' | 'businesses' | 'moderation' | 'bugreports' | 'feedback' | 'developer';
@@ -515,6 +515,7 @@ export default function AdminPage() {
   const [daily, setDaily] = useState<Record<string, { today: number | null; yesterday: number | null }>>({});
   const [visitorStats, setVisitorStats] = useState<SiteVisitorStats | null>(null);
   const [visitorStatsMissing, setVisitorStatsMissing] = useState(false);
+  const [visitorStatsError, setVisitorStatsError] = useState('');
   const [growthDates, setGrowthDates] = useState<{ users: string[]; listings: string[] }>({ users: [], listings: [] });
   const [growthMode, setGrowthMode] = useState<'daily' | 'weekly'>('daily');
   const [auditLog, setAuditLog] = useState<{ id: string; created_at: string; actor_id: string | null; actor_role: string | null; action: string; target_table: string; detail: string | null }[]>([]);
@@ -1247,15 +1248,30 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
   }
 
   async function loadVisitorStats(): Promise<boolean> {
+    // Előbb rögzítjük az adminmegnyitást, csak utána olvassuk a számot.
+    // Enélkül versenyhelyzetben az admin 0-t látott, miközben a rögzítés
+    // még folyamatban volt vagy régi session-jelölés miatt elmaradt.
+    const recorded = await recordSiteVisit('/admin');
     const { data, error } = await supabase.rpc('get_site_visitor_stats');
     if (error) {
-      // Migráció előtt őszintén hiányt mutatunk, nem hamis 0 látogatót.
       setVisitorStats(null);
-      setVisitorStatsMissing(true);
-      return false;
+      if (isMissingRpc(error)) {
+        setVisitorStatsMissing(true);
+        setVisitorStatsError('');
+      } else {
+        setVisitorStatsMissing(false);
+        setVisitorStatsError(`${error.code ? `${error.code}: ` : ''}${error.message || 'Ismeretlen hiba'}`);
+      }
+      return true;
     }
-    setVisitorStats(normalizeSiteVisitorStats(data));
+    const stats = normalizeSiteVisitorStats(data);
+    setVisitorStats(stats);
     setVisitorStatsMissing(false);
+    setVisitorStatsError(!recorded
+      ? 'Az adminmegnyitás rögzítése nem sikerült. A pontos ok az Oldalhibák fülön, „Látogatószám rögzítése” műveletként látszik.'
+      : stats && stats.today_visitors === 0
+        ? 'A rögzítés lefutott, de a statisztika még 0 látogatót mutat. Frissíts rá; ha marad, az Oldalhibák fülön keresd a „Látogatószám rögzítése” hibát.'
+        : '');
     return false;
   }
 
@@ -2204,12 +2220,15 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                   <div className="piac-card rounded-2xl p-5">
                     <p className="text-sm font-semibold text-[#211d1a]">A látogatószám-mérés még nincs élesítve.</p>
                     <p className="mt-1 text-sm leading-relaxed text-[#6b5f52]">
-                      A felület kész, de a 20261222080000_site_visitor_stats.sql migrációt még futtatni kell a Supabase-ben.
+                      A felület kész, de a 20261222090000_site_visitor_admin_group.sql migrációt még futtatni kell a Supabase-ben.
                       Addig itt nem mutatunk számot, mert a 0 félrevezető lenne. A mérés csak az élesítés után indul, visszamenőleg nem tud számolni.
                     </p>
                   </div>
                 ) : visitorStats ? (
                   <div className="space-y-3">
+                    {visitorStatsError && (
+                      <p role="alert" className="rounded-2xl border border-[#7a1f2b]/40 bg-[#fff3f0] px-4 py-3 text-sm font-semibold text-[#7a1f2b]">{visitorStatsError}</p>
+                    )}
                     <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                       <StatCard icon={Eye} label="Látogató ma" value={visitorStats.today_visitors.toLocaleString('hu-HU')} />
                       <StatCard icon={Eye} label="Látogató tegnap" value={visitorStats.yesterday_visitors.toLocaleString('hu-HU')} />
@@ -2266,7 +2285,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                     </p>
                   </div>
                 ) : (
-                  <div className="piac-card rounded-2xl p-5 text-sm text-[#6b5f52]">Látogatószám betöltése…</div>
+                  <div className="piac-card rounded-2xl p-5 text-sm text-[#6b5f52]">{visitorStatsError || 'Látogatószám betöltése…'}</div>
                 )}
               </div>
 
