@@ -117,6 +117,34 @@ ok(admin.includes('visitorStatsError') && admin.includes('role="alert"')
   'admin felületen és Oldalhibák naplóban látható a látogatószám hiba pontos oka');
 ok(app.includes("window.addEventListener('online', retry)") && app.includes("window.addEventListener('focus', retry)"),
   'sikertelen rögzítés online/fókusz esetén újrapróbálható');
+ok([mig, migAdmin].every((sql) =>
+  sql.includes('PK(day, visitor_id)')
+  && sql.includes('PK(day, path_group)')
+  && sql.includes('coalesce(visited_on, day::date)')
+  && sql.includes('coalesce(viewed_on, day::date)')
+  && sql.includes("nullif(btrim(visitor_id::text), '''')")
+  && sql.includes("'legacy-' || md5(ctid::text")
+  && sql.includes("visitor_key = 'legacy-aggregate'")),
+  'régi day/visitor_id sorok kitöltődnek, null kulcs sem vész el');
+ok([mig, migAdmin].every((sql) =>
+  sql.includes('add constraint site_visitor_days_visited_visitor_key_key\n      unique (visited_on, visitor_key)')
+  && sql.includes('add constraint site_pageview_days_viewed_visitor_path_key\n      unique (viewed_on, visitor_key, path_group)')
+  && sql.includes('has_visitor_unique')
+  && sql.includes('has_pageview_unique')
+  && sql.includes('as visitor_null_keys')
+  && sql.includes('as pageview_null_keys')),
+  'régi PK mellett külön UNIQUE ad ON CONFLICT célt, ellenőrzéssel');
+ok([mig, migAdmin].every((sql) =>
+  sql.includes('sum(view_count) as total_count')
+  && sql.includes('check (view_count >= 1)')
+  && !sql.includes('check (view_count between 1 and 200)')
+  && sql.includes('when public.site_pageview_days.view_count < 200')),
+  'duplikált oldalnézés összeadódik, régi 200 fölötti összesítés sem vész el');
+ok([mig, migAdmin].every((sql) =>
+  sql.includes("column_name = 'visitor_id'")
+  && sql.includes('alter column %I set default %s')
+  && sql.includes("notify pgrst, 'reload schema';")),
+  'régi kötelező oszlop alapértéket kap, PostgREST cache frissül');
 console.log(`admin-csoport ellenőrzés kész`);
 console.log(`\n${pass}/${pass + fail} PASS`);
 if (fail) process.exit(1);

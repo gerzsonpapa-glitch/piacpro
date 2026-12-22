@@ -14,7 +14,8 @@
 -- record_site_visit, olvasni csak tulajdonos/admin a
 -- get_site_visitor_stats SECURITY DEFINER RPC-n keresztül tud.
 -- A nyers eseménysorok legfeljebb 400 napig maradnak (a rögzítő RPC
--- alkalmanként takarít); adatot ez a migráció nem töröl és nem módosít.
+-- alkalmanként takarít); régi sorokat az új kulcsokra tölt ki, duplikált
+-- új kulcsot összevon, oldalnézés-darabszámot összead, sort nem vesz el.
 -- Idempotens. Futtatás csak külön jóváhagyással.
 
 begin;
@@ -31,13 +32,22 @@ create table if not exists public.site_pageview_days (
   viewed_on date not null,
   visitor_key text not null,
   path_group text not null,
-  view_count integer not null default 1 check (view_count between 1 and 200),
+  view_count integer not null default 1 check (view_count >= 1),
   updated_at timestamptz not null default now(),
   primary key (viewed_on, visitor_key, path_group)
 );
 
--- Részben lefutott korábbi kísérlet javítása: ha a tábla már létezett
--- hiányos oszlopokkal, pótoljuk őket adat törlése nélkül.
+-- Részben lefutott korábbi kísérlet és régi séma javítása.
+-- Élőben előfordulhatott régi tábla is:
+--   site_visitor_days(day, visitor_id, ...) PK(day, visitor_id)
+--   site_pageview_days(day, path_group, ...) PK(day, path_group)
+-- Az új oszlopok ilyenkor üresen kerültek melléjük, ezért az RPC
+-- ON CONFLICT (visited_on, visitor_key), illetve
+-- ON CONFLICT (viewed_on, visitor_key, path_group) része 42P10 hibát
+-- adott: nem volt az új oszlopokra unique constraint. A régi PK-t nem
+-- dobjuk el; régi sorokat kitöltünk, majd külön UNIQUE constraintet
+-- teszünk az új kulcsokra. Sor nem vész el: duplikált új kulcsnál a
+-- látogató egy sorba olvad, oldalnézésnél a darabszám összeadódik.
 alter table public.site_visitor_days
   add column if not exists visited_on date,
   add column if not exists visitor_key text,
@@ -49,10 +59,242 @@ alter table public.site_pageview_days
   add column if not exists path_group text,
   add column if not exists view_count integer default 1,
   add column if not exists updated_at timestamptz default now();
-update public.site_visitor_days set created_at = now() where created_at is null;
+
+-- Régi oszlopokból töltjük az újakat, ha a régi oszlopok léteznek.
+-- Dinamikus SQL kell, mert friss telepítésnél day/visitor_id nincs.
+do $$
+declare
+  c record;
+begin
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'site_visitor_days'
+      and column_name = 'day'
+  ) then
+    execute 'update public.site_visitor_days
+             set visited_on = coalesce(visited_on, day::date)
+             where visited_on is null and day is not null';
+  end if;
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'site_visitor_days'
+      and column_name = 'visitor_id'
+  ) then
+    execute 'update public.site_visitor_days
+             set visitor_key = nullif(btrim(visitor_id::text), '''')
+             where (visitor_key is null or btrim(visitor_key) = '''')
+               and visitor_id is not null';
+  end if;
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'site_visitor_days'
+      and column_name = 'path_group'
+  ) then
+    execute 'update public.site_visitor_days
+             set first_path_group = nullif(btrim(path_group::text), '''')
+             where (first_path_group is null or btrim(first_path_group) = '''')
+               and path_group is not null';
+  end if;
+
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'site_pageview_days'
+      and column_name = 'day'
+  ) then
+    execute 'update public.site_pageview_days
+             set viewed_on = coalesce(viewed_on, day::date)
+             where viewed_on is null and day is not null';
+  end if;
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'site_pageview_days'
+      and column_name = 'visitor_id'
+  ) then
+    execute 'update public.site_pageview_days
+             set visitor_key = nullif(btrim(visitor_id::text), '''')
+             where (visitor_key is null or btrim(visitor_key) = '''')
+               and visitor_id is not null';
+  end if;
+
+  -- Régi összesített oldalnézés darabszáma különböző neveken lehetett.
+  -- Az újonnan hozzáadott view_count alapértéke 1, ezért csak nagyobb
+  -- régi értéket veszünk át; újrafuttatáskor így nem írjuk visszafelé
+  -- a már növekedett új darabszámot.
+  for c in
+    select column_name
+    from information_schema.columns
+    where table_schema = 'public' and table_name = 'site_pageview_days'
+      and column_name in ('views', 'pageviews', 'count')
+  loop
+    execute format(
+      'update public.site_pageview_days
+       set view_count = greatest(coalesce(%I::integer, 1), 1)
+       where coalesce(%I::integer, 1) > coalesce(view_count, 1)',
+      c.column_name, c.column_name
+    );
+  end loop;
+
+  -- A régi kötelező oszlopok nem akadályozhatják az új RPC beszúrását,
+  -- amely már csak az új oszlopokat tölti. A régi PK megmarad, ezért
+  -- NOT NULL levétele helyett típustól függő alapértéket adunk minden
+  -- olyan régi kötelező oszlopnak, amelynek még nincs alapértéke.
+  for c in
+    select table_name, column_name, data_type, udt_name
+    from information_schema.columns
+    where table_schema = 'public'
+      and table_name in ('site_visitor_days', 'site_pageview_days')
+      and is_nullable = 'NO'
+      and column_default is null
+      and column_name not in (
+        'visited_on', 'viewed_on', 'visitor_key', 'first_path_group',
+        'path_group', 'view_count', 'created_at', 'updated_at'
+      )
+  loop
+    execute format(
+      'alter table public.%I alter column %I set default %s',
+      c.table_name,
+      c.column_name,
+      case
+        when c.column_name = 'visitor_id' and c.data_type = 'uuid'
+          then 'md5(random()::text || clock_timestamp()::text)::uuid'
+        when c.column_name = 'visitor_id'
+             and c.data_type in ('smallint', 'integer', 'bigint')
+          then 'floor(random() * 9000000000000000000)::bigint'
+        when c.column_name = 'visitor_id'
+          then 'md5(random()::text || clock_timestamp()::text)'
+        when c.data_type = 'date'
+          then '(now() at time zone ''Europe/Budapest'')::date'
+        when c.data_type like 'timestamp%'
+          then 'now()'
+        when c.data_type = 'uuid'
+          then 'md5(random()::text || clock_timestamp()::text)::uuid'
+        when c.data_type in ('smallint', 'integer', 'bigint', 'numeric',
+                             'real', 'double precision')
+          then '1'
+        when c.data_type = 'boolean' then 'false'
+        when c.data_type = 'jsonb' then '''{}''::jsonb'
+        when c.data_type = 'json' then '''{}''::json'
+        else '''egyeb'''
+      end
+    );
+  end loop;
+end $$;
+
+-- Ami régi oszlopból sem tölthető, azt nem töröljük: dátumnak a sor
+-- időbélyege vagy a mai nap, látogatónak soronként egyedi legacy kulcs,
+-- összesített oldalnézésnek közös legacy kulcs kerül.
+update public.site_visitor_days
+set visited_on = coalesce(
+      (created_at at time zone 'Europe/Budapest')::date,
+      (now() at time zone 'Europe/Budapest')::date
+    )
+where visited_on is null;
+update public.site_visitor_days
+set visitor_key = 'legacy-' || md5(ctid::text || ':' || visited_on::text)
+where visitor_key is null or btrim(visitor_key) = '';
+update public.site_visitor_days
+set first_path_group = 'egyeb'
+where first_path_group is null
+   or first_path_group not in (
+     'fooldal', 'hirdetesek', 'hirdetes', 'aukciok', 'allasok',
+     'termelok', 'vallalkozasok', 'otletfal', 'profil', 'uzenetek',
+     'kedvencek', 'hirdetes-feladas', 'belepes', 'utmutato', 'admin', 'egyeb'
+   );
+update public.site_visitor_days
+set created_at = visited_on::timestamp at time zone 'Europe/Budapest'
+where created_at is null;
+
 update public.site_pageview_days
-set view_count = 1 where view_count is null;
-update public.site_pageview_days set updated_at = now() where updated_at is null;
+set viewed_on = coalesce(
+      (updated_at at time zone 'Europe/Budapest')::date,
+      (now() at time zone 'Europe/Budapest')::date
+    )
+where viewed_on is null;
+update public.site_pageview_days
+set visitor_key = 'legacy-aggregate'
+where visitor_key is null or btrim(visitor_key) = '';
+update public.site_pageview_days
+set path_group = 'egyeb'
+where path_group is null
+   or path_group not in (
+     'fooldal', 'hirdetesek', 'hirdetes', 'aukciok', 'allasok',
+     'termelok', 'vallalkozasok', 'otletfal', 'profil', 'uzenetek',
+     'kedvencek', 'hirdetes-feladas', 'belepes', 'utmutato', 'admin', 'egyeb'
+   );
+update public.site_pageview_days
+set view_count = greatest(coalesce(view_count, 1), 1);
+update public.site_pageview_days
+set updated_at = viewed_on::timestamp at time zone 'Europe/Budapest'
+where updated_at is null;
+
+-- A régi összesített sor darabszáma 200 fölött is lehet; az új
+-- látogatónkénti korlátot az RPC tartja, a séma csak pozitív értéket kér.
+alter table public.site_pageview_days
+  drop constraint if exists site_pageview_days_view_count_check;
+alter table public.site_pageview_days
+  add constraint site_pageview_days_view_count_check
+  check (view_count >= 1);
+
+-- Duplikált új kulcsok összevonása UNIQUE létrehozása előtt.
+with ranked as (
+  select ctid,
+         row_number() over (
+           partition by visited_on, visitor_key
+           order by created_at, ctid
+         ) as rn,
+         first_value(ctid) over (
+           partition by visited_on, visitor_key
+           order by created_at, ctid
+         ) as keep_ctid,
+         first_path_group
+  from public.site_visitor_days
+), merged as (
+  select keep_ctid,
+         (array_agg(first_path_group order by rn)
+            filter (where first_path_group <> 'egyeb'))[1] as path_group
+  from ranked
+  group by keep_ctid
+), updated as (
+  update public.site_visitor_days v
+  set first_path_group = coalesce(m.path_group, v.first_path_group)
+  from merged m
+  where v.ctid = m.keep_ctid and v.first_path_group = 'egyeb'
+  returning v.ctid
+)
+delete from public.site_visitor_days v
+using ranked r
+where v.ctid = r.ctid and r.rn > 1;
+
+with ranked as (
+  select ctid,
+         row_number() over (
+           partition by viewed_on, visitor_key, path_group
+           order by updated_at, ctid
+         ) as rn,
+         first_value(ctid) over (
+           partition by viewed_on, visitor_key, path_group
+           order by updated_at, ctid
+         ) as keep_ctid,
+         view_count,
+         updated_at
+  from public.site_pageview_days
+), merged as (
+  select keep_ctid, sum(view_count) as total_count, max(updated_at) as latest_at
+  from ranked
+  group by keep_ctid
+  having count(*) > 1
+), updated as (
+  update public.site_pageview_days p
+  set view_count = m.total_count,
+      updated_at = greatest(p.updated_at, m.latest_at)
+  from merged m
+  where p.ctid = m.keep_ctid
+  returning p.ctid
+)
+delete from public.site_pageview_days p
+using ranked r
+where p.ctid = r.ctid and r.rn > 1;
+
 alter table public.site_visitor_days
   alter column visited_on set not null,
   alter column visitor_key set not null,
@@ -67,33 +309,30 @@ alter table public.site_pageview_days
   alter column view_count set not null,
   alter column updated_at set default now(),
   alter column updated_at set not null;
+
+-- Friss táblán PK, régi táblán a régi PK mellett külön UNIQUE adja az
+-- ON CONFLICT célját. Név alapján idempotens.
 do $$
 begin
   if not exists (
     select 1 from pg_constraint
-    where conrelid = 'public.site_visitor_days'::regclass and contype = 'p'
+    where conrelid = 'public.site_visitor_days'::regclass
+      and conname = 'site_visitor_days_visited_visitor_key_key'
   ) then
     alter table public.site_visitor_days
-      add primary key (visited_on, visitor_key);
-  end if;
-  if not exists (
-    select 1 from pg_constraint
-    where conrelid = 'public.site_pageview_days'::regclass and contype = 'p'
-  ) then
-    alter table public.site_pageview_days
-      add primary key (viewed_on, visitor_key, path_group);
+      add constraint site_visitor_days_visited_visitor_key_key
+      unique (visited_on, visitor_key);
   end if;
   if not exists (
     select 1 from pg_constraint
     where conrelid = 'public.site_pageview_days'::regclass
-      and conname = 'site_pageview_days_view_count_check'
+      and conname = 'site_pageview_days_viewed_visitor_path_key'
   ) then
     alter table public.site_pageview_days
-      add constraint site_pageview_days_view_count_check
-      check (view_count between 1 and 200);
+      add constraint site_pageview_days_viewed_visitor_path_key
+      unique (viewed_on, visitor_key, path_group);
   end if;
 end $$;
-
 
 create index if not exists site_visitor_days_visited_on_idx
   on public.site_visitor_days (visited_on);
@@ -154,7 +393,9 @@ begin
   insert into public.site_pageview_days (viewed_on, visitor_key, path_group, view_count)
   values (v_day, v_visitor_key, p_path_group, 1)
   on conflict (viewed_on, visitor_key, path_group) do update
-    set view_count = least(public.site_pageview_days.view_count + 1, 200),
+    set view_count = case when public.site_pageview_days.view_count < 200
+                         then public.site_pageview_days.view_count + 1
+                         else public.site_pageview_days.view_count end,
         updated_at = now();
 
   -- Megőrzési korlát: nyers napi sorok legfeljebb 400 napig.
@@ -284,4 +525,21 @@ select
     select pg_get_functiondef(p.oid) like '%''admin''%'
     from pg_proc p
     where p.oid = to_regprocedure('public.record_site_visit(text,text)')
-  ), false) as has_admin_group;
+  ), false) as has_admin_group,
+  exists (
+    select 1 from pg_constraint
+    where conrelid = 'public.site_visitor_days'::regclass
+      and conname = 'site_visitor_days_visited_visitor_key_key'
+      and contype = 'u'
+  ) as has_visitor_unique,
+  exists (
+    select 1 from pg_constraint
+    where conrelid = 'public.site_pageview_days'::regclass
+      and conname = 'site_pageview_days_viewed_visitor_path_key'
+      and contype = 'u'
+  ) as has_pageview_unique,
+  (select count(*) from public.site_visitor_days
+   where visited_on is null or visitor_key is null) as visitor_null_keys,
+  (select count(*) from public.site_pageview_days
+   where viewed_on is null or visitor_key is null or path_group is null)
+    as pageview_null_keys;
