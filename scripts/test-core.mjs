@@ -307,6 +307,17 @@ check('matchesSavedSearch: kategória slug/szülő, ékezetfüggetlen szó, típ
   ), true);
 });
 
+check('álláskereső mentett keresés nem jelez találatot sima hirdetésre', () => {
+  const sofa = { title: '2 db fekete műbőr kanapé 200x100 cm', description: '', price: 59900, listing_type: 'regular' };
+  const seekerSearch = { ...baseSearch, id: 'js1', name: 'Álláskereső: minden álláskereső', createdAt: '', query: '', listingType: 'job_seeker' };
+  assert.equal(saved.matchesSavedSearch(sofa, seekerSearch), false);
+  assert.equal(saved.savedSearchUrl(seekerSearch), '/jobs?tab=seekers');
+  // Régi helyi másolat, amiből a típus elveszett: név alapján sem jelezhet.
+  const fromRow = saved.savedSearchFromRow({ id: 'js2', name: 'Álláskereső: minden álláskereső', query: '', listing_type: 'job_seeker', notify: true, created_at: '2026-12-22T00:00:00Z' });
+  assert.equal(fromRow.listingType, 'job_seeker');
+  assert.equal(saved.matchesSavedSearch(sofa, fromRow), false);
+});
+
 await checkAsync('mentett keresés: duplikátum frissít, kapcsoló és törlés szinkronizál', async () => {
   globalThis.localStorage.clear();
   stub.calls.length = 0;

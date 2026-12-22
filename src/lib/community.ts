@@ -101,6 +101,7 @@ const BASE_TYPE_LABELS: Record<string, string> = {
   shop: 'Bolt',
   producer: 'Termelő',
   service: 'Szolgáltatás',
+  job_seeker: 'Álláskereső',
 };
 
 /** Az adatbázis listing_type checkjével egyező teljes értékkészlet. */
@@ -118,7 +119,7 @@ export function isListingType(value: string | null | undefined): value is Listin
 
 /** Mentett keresésben szűrőként használható típusok ('community' = minden közösségi). */
 export function isSavedSearchType(value: string | null | undefined): boolean {
-  return value === '' || value === 'regular' || value === 'community' || isCommunityType(value);
+  return value === '' || value === 'regular' || value === 'community' || value === 'job_seeker' || isCommunityType(value);
 }
 
 /** Ismeretlen / hiányzó típusból biztonságos alapérték (sima hirdetés). */

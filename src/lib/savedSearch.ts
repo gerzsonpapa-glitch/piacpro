@@ -142,7 +142,9 @@ function sanitizeSavedSearch(raw: unknown): SavedSearch | null {
     radiusKm: row.radiusKm ?? 25,
     minPrice: row.minPrice ?? '',
     maxPrice: row.maxPrice ?? '',
-    listingType: row.listingType ?? '',
+    // Régi helyi másolatban az álláskereső-típus elveszhetett (üres lett),
+    // így minden hirdetésre találatot jelzett. A névből visszaállítjuk.
+    listingType: row.listingType || (cleanText(row.name, 160).startsWith('Álláskereső:') ? 'job_seeker' : ''),
     notify: row.notify !== false,
     paused: row.paused === true,
     frequency: normalizeFrequency(row.frequency ?? (row.notify === false ? 'off' : 'immediate')),
@@ -443,6 +445,7 @@ export async function removeSavedSearch(
 
 export function savedSearchUrl(search: SavedSearch): string {
   const normalized = normalizeSearchInput(search);
+  if (normalized.listingType === 'job_seeker') return '/jobs?tab=seekers';
   const params = new URLSearchParams();
   if (normalized.query) params.set('q', normalized.query);
   if (normalized.categorySlug) params.set('category', normalized.categorySlug);
