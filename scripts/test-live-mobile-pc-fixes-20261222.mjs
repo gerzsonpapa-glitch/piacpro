@@ -1,0 +1,12 @@
+import fs from 'node:fs';
+const read=(p)=>fs.readFileSync(p,'utf8'); let n=0; const ok=(c,m)=>{if(!c)throw new Error(m);n++;};
+const css=read('src/index.css'),map=read('src/components/ContentMap.tsx'),real=read('src/components/RealMap.tsx'),chat=read('src/components/ChatWidget.tsx'),jobs=read('src/pages/JobsPage.tsx');
+ok(css.includes('piac-section-nav button[aria-current="page"]'),'active nav white');
+ok(map.includes("clusters.length ? 'lg:grid-cols-")&&map.includes("'lg:grid-cols-1'"),'empty map full width');
+ok(!map.includes('Még nincs térképre tehető találat'),'duplicate empty removed');
+ok(!map.includes('linear-gradient(170deg,#fffdf8,#f3e7cf)'),'aside beige gradient removed');
+ok(real.includes('selectedScreen.left - popupWidth / 2'),'popup anchored marker');
+ok(chat.includes('launcherCovered')&&chat.includes('data-hide-chat-launcher'),'chat launcher hides over content');
+ok(jobs.includes('src={JOB_DEFAULT_IMAGE}')&&jobs.includes('absolute left-3 top-3'),'job artwork/category top');
+for(const [p,t] of [['src/pages/AuctionsPage.tsx','Aukciók betöltése'],['src/pages/ProducersPage.tsx','Termelők betöltése'],['src/pages/LocalBusinessesPage.tsx','Vállalkozások betöltése'],['src/pages/ProfilePage.tsx','Profil betöltése']]) ok(read(p).includes(t),t);
+console.log(`live-mobile-pc-fixes: ${n} PASS`);

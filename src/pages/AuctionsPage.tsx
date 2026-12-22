@@ -736,9 +736,9 @@ export default function AuctionsPage() {
         </div>
       ) : loading ? (
         <div role="status" aria-label="Aukciók betöltése" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-4">
-          {Array.from({ length: 8 }).map((_, i) => (
+          {Array.from({ length: 4 }).map((_, i) => (
             <div key={i} className="piac-skeleton overflow-hidden rounded-3xl">
-              <div className="aspect-[4/3] bg-[#e9dcc3]" />
+              <div className="flex aspect-[4/3] items-center justify-center bg-[#e9dcc3] text-sm font-bold text-[#7a1f2b]">Aukciók betöltése…</div>
               <div className="p-4 space-y-3">
                 <div className="h-4 bg-[#e9dcc3] rounded w-3/4" />
                 <div className="h-6 bg-[#e9dcc3] rounded w-1/2" />

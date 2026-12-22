@@ -511,8 +511,8 @@ export default function LocalBusinessesPage() {
         </div>
       ) : loading ? (
         <div role="status" aria-label="Vállalkozások betöltése" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="piac-card rounded-3xl h-60 animate-pulse" />
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="piac-card flex h-40 items-center justify-center rounded-3xl text-sm font-bold text-[#7a1f2b]">Vállalkozások betöltése…</div>
           ))}
         </div>
       ) : filtered.length === 0 ? (

@@ -925,7 +925,7 @@ export default function ProfilePage() {
       <div role="status" aria-label="Profil betöltése" className="mx-auto w-full max-w-6xl space-y-6 animate-pulse">
         <div className="h-64 piac-bubble rounded-3xl" />
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-56 piac-bubble rounded-2xl" />)}
+          {Array.from({ length: 3 }).map((_, i) => <div key={i} className="flex h-32 items-center justify-center piac-bubble rounded-2xl text-sm font-bold text-[#7a1f2b]">Profil betöltése…</div>)}
         </div>
       </div>
     );
@@ -1034,7 +1034,7 @@ export default function ProfilePage() {
   });
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6 pb-4 pt-2">
+    <div data-hide-chat-launcher="true" className="mx-auto w-full max-w-6xl space-y-6 pb-4 pt-2">
       {isOwnProfile && <OnboardingChecklist />}
 
       {/* ── PROFILE HEADER ─────────────────────────────────────────── */}

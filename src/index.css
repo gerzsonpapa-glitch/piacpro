@@ -3706,7 +3706,7 @@ button{padding:.8rem 1.2rem}
 img{border-radius:1.25rem}
 *{border-color:#e2ddd2!important}
 body{background:#f7f3ec!important;color:#1c1c1e!important}
-header a,header button{color:#1c1c1e!important}
+header a,header button:not(.piac-section-nav button[aria-current="page"]){color:#1c1c1e!important}
 footer{padding:4rem 1.25rem}
 @media(max-width:768px){h1{font-size:2.4rem}}
 input[type="search"]{border-radius:999px!important;padding:1rem 1.25rem}
@@ -4530,3 +4530,8 @@ html,body{background:#f7f1e7}
 @media(max-width:767px){.piac-content-map{margin-bottom:1rem}}
 .piac-map-access-button{background:#fffdf8;color:#7a1f2b;border:2px solid #7a1f2b}
 .piac-map-access-button *{color:#7a1f2b}
+
+/* Élő mobil/PC hibák 2026-12-22: aktív főmenü fehér, térkép panel nem üres sáv. */
+header .piac-section-nav button[aria-current="page"]{color:#fff}
+.piac-content-map aside{align-self:start}
+.piac-real-map__popup{max-width:calc(100% - 1.5rem)}

@@ -301,7 +301,13 @@ function OptionalImageField({ label, help, preview, fallbackLabel, wide = false,
         className={`relative block w-full overflow-hidden rounded-2xl border border-dashed border-[#c9b48c] bg-[#f7f1e7] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] ${wide ? 'h-36' : 'h-28'}`}>
         {preview && !isLegacyZoneImage(preview)
           ? <img src={preview} alt="" className="h-full w-full object-cover" />
-          : <PageArtwork variant="jobs" label={category || label} initials={initials} compact={!wide} />}
+          : <img src={JOB_DEFAULT_IMAGE} alt="" aria-hidden="true" className="h-full w-full object-cover" />}
+        {!preview && category && (
+          <span className="absolute left-3 top-3 rounded-full bg-[#fffdf8]/95 px-2.5 py-1 text-[11px] font-bold text-[#7a1f2b] shadow-sm">{category}</span>
+        )}
+        {!preview && initials && (
+          <span className="absolute right-3 top-3 flex h-9 min-w-9 items-center justify-center rounded-xl border-2 border-white bg-[#7a1f2b] px-1 text-xs font-bold text-white shadow">{initials}</span>
+        )}
         <span className="absolute inset-x-0 bottom-0 flex items-center gap-2 bg-black/50 px-3 py-2 text-xs font-semibold text-white">
           <Camera className="h-4 w-4" aria-hidden="true" />
           {preview ? 'Kép cseréje' : fallbackLabel}
@@ -3290,7 +3296,7 @@ export default function JobsPage() {
               <button type="button" onClick={fetchJobs} className="mt-4 min-h-[44px] rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Újrapróbálom</button>
             </div>
           ) : jobsLoading ? (
-            <div role="status" aria-label="Állások betöltése" className="space-y-3">{Array.from({ length: 5 }).map((_, i) => <div key={i} className="piac-skeleton h-28 rounded-2xl" />)}</div>
+            <div role="status" aria-label="Állások betöltése" className="space-y-3">{Array.from({ length: 3 }).map((_, i) => <div key={i} className="piac-skeleton flex h-24 items-center justify-center rounded-2xl text-sm font-bold text-[#7a1f2b]">Állások betöltése…</div>)}</div>
           ) : filteredJobs.length === 0 ? (
             <div className="text-center py-10 piac-card rounded-3xl space-y-4">
               <div className="mx-auto flex justify-center"><PiacLogo variant="icon" alt="" className="h-16 w-16 rounded-2xl object-cover" /></div>
@@ -3558,7 +3564,7 @@ export default function JobsPage() {
               <button type="button" onClick={fetchSeekerAds} className="mt-4 min-h-[44px] rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white">Újrapróbálom</button>
             </div>
           ) : seekersLoading ? (
-            <div role="status" aria-label="Álláskeresők betöltése" className="grid grid-cols-1 sm:grid-cols-2 gap-3">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="piac-skeleton h-40 rounded-2xl" />)}</div>
+            <div role="status" aria-label="Álláskeresők betöltése" className="grid grid-cols-1 sm:grid-cols-2 gap-3">{Array.from({ length: 2 }).map((_, i) => <div key={i} className="piac-skeleton flex h-32 items-center justify-center rounded-2xl text-sm font-bold text-[#7a1f2b]">Álláskeresők betöltése…</div>)}</div>
           ) : filteredSeekers.length === 0 ? (
             <div className="text-center py-10 piac-card rounded-3xl space-y-4">
               <div className="mx-auto flex justify-center"><PiacLogo variant="icon" alt="" className="h-16 w-16 rounded-2xl object-cover" /></div>

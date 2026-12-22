@@ -707,8 +707,8 @@ export default function ProducersPage() {
         <>
           {loading ? (
             <div role="status" aria-label="Termelők betöltése" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-              {Array.from({ length: 8 }).map((_, i) => (
-                <div key={i} className="piac-card rounded-2xl h-72 animate-pulse" />
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="piac-card flex h-40 items-center justify-center rounded-2xl text-sm font-bold text-[#7a1f2b]">Termelők betöltése…</div>
               ))}
             </div>
           ) : loadError ? (

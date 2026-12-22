@@ -28,6 +28,7 @@ export default function ChatWidget() {
   const [mountNode, setMountNode] = useState<HTMLElement | null>(null);
   const anchorRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
+  const [launcherCovered, setLauncherCovered] = useState(false);
   const [minimized, setMinimized] = useState(false);
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeConv, setActiveConv] = useState<Conversation | null>(null);
@@ -72,6 +73,23 @@ export default function ChatWidget() {
     setMounted(true);
     setMountNode(ensureChatMount());
   }, []);
+
+  useEffect(() => {
+    if (open) { setLauncherCovered(false); return; }
+    const check = () => {
+      const zone = { left: window.innerWidth - 260, top: window.innerHeight - 150 };
+      const covered = [...document.querySelectorAll<HTMLElement>('.piac-content-map,[data-hide-chat-launcher="true"]')]
+        .some((el) => { const r = el.getBoundingClientRect(); return r.right > zone.left && r.bottom > zone.top && r.left < window.innerWidth && r.top < window.innerHeight; });
+      setLauncherCovered(covered);
+    };
+    check();
+    const timer = window.setTimeout(check, 350);
+    window.addEventListener('scroll', check, { passive: true });
+    window.addEventListener('resize', check);
+    const observer = new MutationObserver(check);
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => { window.clearTimeout(timer); window.removeEventListener('scroll', check); window.removeEventListener('resize', check); observer.disconnect(); };
+  }, [open, path]);
 
   const isMessagesPage = path === '/messages' || path.startsWith('/chat/')
     || ['/login', '/register', '/onboarding', '/reset-password'].includes(path);
@@ -351,7 +369,7 @@ export default function ChatWidget() {
 
   const ui = (
     <div ref={anchorRef} className="piac-chat-anchor" style={anchorStyle} data-piac-chat-anchor>
-      {!open && (
+      {!open && !launcherCovered && (
         <button
           type="button"
           onClick={() => { setOpen(true); setMinimized(false); }}

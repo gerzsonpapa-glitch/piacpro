@@ -192,6 +192,12 @@ export default function RealMap({
     ? (radiusKm * 1000) / (156543.03392 * Math.cos((center.lat * Math.PI) / 180) / 2 ** zoom)
     : 0;
   const centerScreen = center ? toScreen(center.lat, center.lng) : null;
+  const selectedScreen = selected ? toScreen(selected.lat, selected.lng) : null;
+  const popupWidth = Math.min(320, Math.max(240, size.w - 24));
+  const popupLeft = selectedScreen
+    ? Math.min(Math.max(12, selectedScreen.left - popupWidth / 2), Math.max(12, size.w - popupWidth - 12))
+    : 12;
+  const popupAbove = selectedScreen ? selectedScreen.top > size.h * 0.52 : false;
 
   return (
     <div
@@ -297,7 +303,7 @@ export default function RealMap({
       </div>
 
       {selected && (
-        <div className="piac-real-map__popup absolute left-3 right-3 bottom-28 z-40 max-h-[calc(100%-8rem)] overflow-y-auto overscroll-contain sm:right-auto sm:w-80 rounded-3xl bg-[#fffdf8] shadow-[0_20px_45px_rgba(90,60,30,0.38)] border-2 border-[#c9a86a] p-4">
+        <div className="piac-real-map__popup absolute z-40 max-h-[calc(100%-8rem)] overflow-y-auto overscroll-contain rounded-3xl bg-[#fffdf8] shadow-[0_20px_45px_rgba(90,60,30,0.38)] border-2 border-[#c9a86a] p-4" style={{ width: popupWidth, left: popupLeft, ...(popupAbove ? { bottom: Math.max(56, size.h - (selectedScreen?.top ?? size.h) + 14) } : { top: Math.min(size.h - 150, (selectedScreen?.top ?? 0) + 14) }) }}>
           <button type="button" aria-label="Bezárás" onClick={() => setSelected(null)} className="absolute right-1 top-1 flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-[#6b5f52] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]"><X className="w-4 h-4" /></button>
           <p className="font-bold text-[#26221f] pr-11 [overflow-wrap:anywhere]">{selected.title}</p>
           {selected.subtitle && <p className="text-sm text-[#6b5f52] mt-0.5 [overflow-wrap:anywhere]">{selected.subtitle}</p>}

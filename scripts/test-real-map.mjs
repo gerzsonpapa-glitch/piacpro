@@ -37,7 +37,7 @@ ok(fitZ===10 && 270+8200/mpp<540,'25 km-es kör és Kesztölc-jelölő belefér 
 // hirdetések, mert a lista az oldalsáv alján nyílt görgetés nélkül; a felugró
 // ablaknak nem volt magasságkorlátja, a kör meg a tartalom fölé kerülhetett.
 ok(map.includes('max-h-[calc(100%-8rem)]')&&map.includes('overflow-y-auto'),'felugró ablak nem lóg ki a térképből');
-ok(map.includes('left-3 right-3 bottom-28 z-40'),'felugró ablak a kör, jelölők és attribution fölött, térképen belül');
+ok(map.includes('selectedScreen.left - popupWidth / 2')&&map.includes('z-40'),'felugró ablak a kör, jelölők és attribution fölött, térképen belül');
 ok(map.includes('aria-hidden="true"')&&map.includes('pointer-events-none'),'keresési kör nem takar és nem fog kattintást');
 ok(ms.includes('scrollToClusterPanel')&&ms.includes('clusterPanelRef'),'jelölő-kattintás a hirdetéslistához görget');
 ok(!ms.includes('if (narrow) asideRef'),'PC-n is odagörget a hirdetéslistához, nem csak mobilon');

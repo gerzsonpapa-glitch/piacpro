@@ -106,6 +106,7 @@ export default function ContentMap({
     <section
       id={id}
       aria-label={title}
+      data-hide-chat-launcher="true"
       className="piac-content-map overflow-hidden rounded-[2rem] border border-[#e3d5bd] bg-[#fffdf8] shadow-[0_24px_60px_-32px_rgba(38,34,31,0.45)]"
     >
       <div aria-hidden="true" className="h-1.5" style={{ background: 'linear-gradient(90deg,#7a1f2b,#c9a86a 55%,#7a1f2b)' }} />
@@ -138,7 +139,7 @@ export default function ContentMap({
         )}
       </div>
 
-      <div className="grid gap-0 lg:grid-cols-[minmax(0,1.55fr)_minmax(300px,0.85fr)]">
+      <div className={`grid items-start gap-0 ${clusters.length ? 'lg:grid-cols-[minmax(0,1.55fr)_minmax(300px,0.85fr)]' : 'lg:grid-cols-1'}`}>
         <div className="relative min-w-0 px-3 pb-3 pt-3 sm:px-5 sm:pb-5">
           <RealMap
             points={clusters.map((cluster) => ({
@@ -169,18 +170,10 @@ export default function ContentMap({
               </div>
             </div>
           )}
-          {!loading && !error && clusters.length === 0 && (
-            <div className="absolute inset-x-6 bottom-20 flex justify-center sm:left-10 sm:justify-start">
-              <div className="max-w-sm rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-4 shadow-lg">
-                <p className="font-serif font-bold text-[#211d1a]">Még nincs térképre tehető találat</p>
-                <p className="mt-1 text-sm leading-relaxed text-[#6b5f52]">{emptyText}</p>
-              </div>
-            </div>
-          )}
         </div>
 
-        <aside className="px-5 pb-6 pt-2 lg:max-h-[520px] lg:overflow-y-auto lg:pt-5"
-          style={{ background: 'linear-gradient(170deg,#fffdf8,#f3e7cf)' }}
+        <aside className={`px-5 pb-5 pt-2 lg:pt-5 ${clusters.length ? 'lg:max-h-[460px] lg:overflow-y-auto' : 'lg:pb-5'}`}
+          style={{ background: '#fffdf8' }}
           aria-label="Települések és találatok">
           {clusters.length > 0 ? (
             <ul className="space-y-1.5">
