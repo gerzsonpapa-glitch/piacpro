@@ -283,10 +283,11 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 {isHome && (
                   <button
                     type="submit"
-                    className="piac-btn-burgundy absolute right-1.5 sm:right-2 top-1/2 min-h-[44px] -translate-y-1/2 px-4 rounded-[14px] flex items-center justify-center text-white font-bold text-sm transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2"
-                    style={{ background: '#7a1f2b' }}
-                    aria-label="Keresés"
+                    className="piac-btn-burgundy absolute right-1.5 sm:right-2 top-1/2 min-h-[44px] -translate-y-1/2 gap-1.5 px-5 rounded-full flex items-center justify-center text-white font-bold text-sm shadow-[0_8px_20px_rgba(122,31,43,0.35)] transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2"
+                    style={{ background: 'linear-gradient(150deg,#93303f,#6d1a26)' }}
+                    aria-label="Keresés indítása"
                   >
+                    <Search aria-hidden="true" className="h-4 w-4" />
                     Keresés
                   </button>
                 )}

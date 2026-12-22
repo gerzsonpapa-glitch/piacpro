@@ -221,8 +221,8 @@ export default function MapSearch({
       style={{ background: IVORY, border: `1px solid ${LINE}` }}
     >
       {/* Magyar mintás díszsáv */}
-      <div aria-hidden="true" className="h-2.5" style={{
-        background: `repeating-linear-gradient(45deg, ${BURGUNDY} 0 10px, ${GOLD} 10px 14px, ${GRAPHITE} 14px 24px, ${CREAM} 24px 28px)`,
+      <div aria-hidden="true" className="h-1.5" style={{
+        background: `linear-gradient(90deg, ${BURGUNDY}, ${GOLD} 55%, ${BURGUNDY})`,
       }} />
       <div className="flex flex-wrap items-start gap-4 px-5 pt-5 sm:px-7">
         <div className="min-w-0 flex-1 basis-64">
@@ -284,10 +284,10 @@ export default function MapSearch({
           <svg viewBox={`0 0 ${W} ${H}`} role="group"
             aria-label={`Vázlatos térkép ${center.name} környékéről. ${summary} A településpontok és jelvények billentyűzettel is elérhetők.`}
             className="block h-auto w-full rounded-[1.4rem]"
-            style={{ background: `linear-gradient(155deg, ${IVORY} 0%, ${CREAM} 55%, #efe0c4 100%)`, border: `1px solid ${LINE}` }}>
+            style={{ background: `linear-gradient(155deg, #fffdf8 0%, #faf3e3 52%, #f1e2c6 100%)`, border: `1px solid ${LINE}`, boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.8), 0 18px 40px -24px rgba(90,60,30,0.45)' }}>
             <defs>
               <pattern id="piacpro-map-grid" width="44" height="44" patternUnits="userSpaceOnUse">
-                <path d="M44 0H0V44" fill="none" stroke={GOLD} strokeOpacity="0.28" strokeWidth="1" />
+                <path d="M44 0H0V44" fill="none" stroke={GOLD} strokeOpacity="0.16" strokeWidth="1" />
               </pattern>
               <radialGradient id="piacpro-map-glow" cx="50%" cy="42%" r="65%">
                 <stop offset="0%" stopColor="#ffffff" stopOpacity="0.75" />
@@ -464,7 +464,7 @@ export default function MapSearch({
           style={{ background: 'linear-gradient(170deg,#fffdf8,#f3e7cf)', color: INK }}
           aria-label="Településválasztó és hirdetésrészletek">
           <label className="block">
-            <span className="mb-2 block text-[11px] font-bold uppercase tracking-[0.2em]" style={{ color: GOLD }}>
+            <span className="mb-2 block text-[11px] font-bold uppercase tracking-[0.2em]" style={{ color: BURGUNDY }}>
               Település keresése
             </span>
             <span className="relative block">
@@ -473,7 +473,7 @@ export default function MapSearch({
                 onChange={(e) => setSettlementQuery(e.target.value)}
                 placeholder="Település neve…"
                 aria-describedby="piacpro-map-search-help"
-                className="min-h-[48px] w-full rounded-2xl py-3 pl-10 pr-4 text-sm focus:outline-none focus:ring-2 focus:ring-[#c9a86a]"
+                className="min-h-[48px] w-full rounded-2xl py-3 pl-10 pr-4 text-sm shadow-inner focus:outline-none focus:ring-2 focus:ring-[#7a1f2b]/50"
                 style={{ background: IVORY, border: `1px solid ${LINE}`, color: INK, paddingLeft: '2.75rem' }} />
             </span>
             <span id="piacpro-map-search-help" className="mt-1.5 block text-xs" style={{ color: MUTED }}>
@@ -513,7 +513,7 @@ export default function MapSearch({
           </ul>
           {settlementMatches.length === 0 && (
             <p role="status" className="mt-3 rounded-2xl px-4 py-3 text-sm leading-relaxed"
-              style={{ background: 'rgba(255,253,248,0.07)', color: '#e9dfc9' }}>
+              style={{ background: CREAM, border: `1px solid ${LINE}`, color: MUTED }}>
               Ilyen település még nincs a listában. A távolságkeresés egyelőre az
               Esztergom–Dorog térségre és a nagyobb városokra működik.
             </p>

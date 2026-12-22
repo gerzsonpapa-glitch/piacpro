@@ -74,6 +74,7 @@ export const DATA_PROCESSORS: string[] = [
 
 /** Megtekintésszám és helymeghatározás — nevesítve, ahogy működik. */
 export const VIEW_AND_LOCATION_NOTES: string[] = [
+  'Látogatószám mérése: saját, adatvédelem-barát mérést használunk, külső követőkód (például Google Analytics vagy Meta-pixel) nélkül. Csak azt számoljuk, hány böngésző nézte meg az oldalt naponta, és melyik oldalcsoportot (például főoldal, hirdetések, állások) nézték meg. Ehhez a böngésződ helyi tárolójában lévő véletlen anon néző-tokent használjuk; a szerver a tokenből naponta változó lenyomatot (hash) képez és csak azt tárolja, ezért a látogatásaid napok között nem köthetők össze. IP-címet, böngészőtípust, hivatkozó oldalt, keresőszót és teljes oldalcímet ehhez nem tárolunk, reklámcélú profilalkotásra nem használjuk. A napi mérési sorokat legfeljebb 400 napig őrizzük meg. A tokent a böngésződ adatainak törlésével bármikor eltávolíthatod.',
   'Hirdetés-megtekintés számolása: bejelentkezve a fiókod azonosítójával, vendégként egy véletlen, személyes adatot nem tartalmazó böngésző-tokennel (anon néző-token, a böngésződ helyi tárolójában) számoljuk, hogy ugyanaz a hirdetés egy nap csak egyszer számítson. A szerver a tokennek csak a lenyomatát (hash) tárolja, IP-címet ehhez nem tárolunk. A tokent a böngésződ adatainak törlésével bármikor eltávolíthatod.',
   'Helymeghatározás (GPS): csak akkor kérjük, ha te kattintasz a helymeghatározás gombra, és a böngésződben engedélyezed. A koordinátát a legközelebbi település megállapítására és a közeli termelők távolságának számítására használjuk; közeli keresésnél a helyzeted körüli keresési terület határai a lekérdezéssel a Supabase-hez is eljutnak. Pontos helyzetedet a profilodban nem tároljuk, és engedély nélkül sosem kérjük le.',
 ];
@@ -84,6 +85,7 @@ export const DATA_RETENTION: string[] = [
   'Lezárt vagy törölt hirdetések: a nyilvános felületről lekerülnek; a visszaélés- és jogvitakezeléshez szükséges adatok csak a szükséges ideig maradhatnak meg.',
   'Jelentések és moderációs adatok: a kivizsgáláshoz és az ismételt visszaélés megelőzéséhez szükséges ideig őrizzük meg.',
   'Technikai naplók: a biztonságos működéshez szükséges ideig, a szolgáltatók (Vercel, Supabase) beállításai szerint keletkeznek és törlődnek.',
+  'Látogatószám-mérés napi sorai: legfeljebb 400 napig, utána törlődnek; a token naponta változó lenyomata miatt napok között nem összeköthetők.',
   'Jogszabályi kötelezettség vagy jogvita esetén az érintett adatot csak a kötelezettség, illetve a jogvita rendezéséhez szükséges ideig tároljuk tovább.',
 ];
 

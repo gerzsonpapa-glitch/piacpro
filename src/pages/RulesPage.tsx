@@ -208,7 +208,7 @@ const privacySections = [
   { icon: Eye, title: 'Sütik és helyi tárolás', color: 'text-[#7a1f2b]', items: [
     'Saját sütit (cookie) a PiacPro jelenleg nem helyez el. A bejelentkezés és a beállításaid a böngésződ helyi tárolójában (localStorage / sessionStorage) maradnak, ezen az eszközön.',
     'Helyben tárolódik például: a bejelentkezési munkamenet, a mentett kereséseid, a nemrég nézett hirdetések, az értesítési beállításaid, az útmutató állapota, a telepítési emlékeztető elutasítása, a termelői kosár, a megtekintésszám anon néző-tokenje és a legutóbbi technikai hibák helyi naplója. A személyes helyi adatok fiókonként elkülönítve tárolódnak: másik fiókkal bejelentkezve vagy kijelentkezve nem látszanak, és az eszköz push-feliratkozását kijelentkezéskor visszavonjuk.',
-    'Hirdetési vagy látogatottságmérő követőkódot (például Google Analytics vagy Meta-pixel) jelenleg nem használunk. Ha ez megváltozik, ezt a tájékoztatót előbb frissítjük.',
+    'Hirdetési követőkódot (például Google Analytics vagy Meta-pixel) nem használunk. A látogatószámot saját, adatvédelem-barát méréssel számoljuk: csak napi látogatószámot és oldalcsoportot (például főoldal, hirdetések), IP-cím, keresőszó és teljes oldalcím tárolása nélkül, naponta változó token-lenyomattal.',
     'A böngésződben a tárolt adatokat bármikor törölheted; ekkor újra be kell jelentkezned, és az eszközön mentett keresések, beállítások is elveszhetnek.',
   ]},
   { icon: Megaphone, title: 'Értesítések (e-mail és push)', color: 'text-[#7a1f2b]', items: [

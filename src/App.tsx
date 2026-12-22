@@ -12,6 +12,7 @@ import { lazyWithRetry } from './lib/lazyWithRetry';
 import { registerRouteLoader, prefetchMainRoutesIdle } from './lib/routePrefetch';
 import PiacLogo from './components/PiacLogo';
 import { LiveWorldStatsProvider } from './contexts/LiveWorldStatsContext';
+import { recordSiteVisit } from './lib/siteVisitors';
 
 // A chat-lebegőgomb nem kell az első festéshez: külön chunk, üres fallbackkel.
 const loadChatWidget = () => import('./components/ChatWidget');
@@ -264,6 +265,12 @@ function App() {
   useEffect(() => {
     prefetchMainRoutesIdle(['/search', '/auctions', '/jobs', '/producers', '/helyi-vallalkozasok', '/listing/x']);
   }, []);
+
+  // Saját látogatószám adminnak (siteVisitors.ts): csak oldalcsoport megy
+  // ki, azonosító/keresőszó nem; az admin felületet nem mérjük.
+  useEffect(() => {
+    void recordSiteVisit(router.path);
+  }, [router.path]);
 
   function renderPage() {
     const { path } = router;

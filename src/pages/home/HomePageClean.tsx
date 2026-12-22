@@ -1,7 +1,7 @@
 import { HERO_IMAGE } from '../../lib/heroImage';
 import { useEffect, useState } from 'react';
 import {
-  ArrowRight, BadgeCheck, Briefcase, Gavel, Leaf, MapPin, ShieldCheck, Store, Tag,
+  ArrowRight, BadgeCheck, Briefcase, Gavel, Leaf, MapPin, Search, ShieldCheck, Store, Tag,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { PUBLIC_AUCTION_COLUMNS, PUBLIC_LISTING_COLUMNS, PUBLIC_LISTING_COLUMNS_WITH_COMMUNITY } from '../../lib/listingColumns';
@@ -282,8 +282,10 @@ export default function HomePageClean() {
                 placeholder="Település" aria-label="Közelben keresek település szerint"
                 className="piac-global-search__input min-h-[44px] w-full min-w-0 py-2.5 text-[15px] leading-6 outline-none sm:w-32" />
             </label>
-            <button type="submit" className="min-h-[44px] shrink-0 rounded-full px-6 py-3 font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2"
-              style={{ background: BURGUNDY }}>
+            <button type="submit" aria-label="Keresés indítása"
+              className="inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 rounded-full px-7 py-3 font-bold text-white shadow-[0_12px_28px_rgba(122,31,43,0.38)] transition hover:-translate-y-px hover:brightness-110 active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2"
+              style={{ background: 'linear-gradient(150deg,#93303f,#6d1a26)' }}>
+              <Search className="h-5 w-5" aria-hidden="true" />
               Keresés
             </button>
           </form>

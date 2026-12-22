@@ -115,7 +115,7 @@ export default function RealMap({
   return (
     <div
       ref={boxRef}
-      className="relative w-full overflow-hidden rounded-3xl border border-[#e3d5bd] bg-[#eef0e6] select-none touch-none"
+      className="relative w-full overflow-hidden rounded-[1.75rem] border border-[#e3d5bd] bg-[#f3ead8] shadow-[0_24px_55px_-28px_rgba(90,60,30,0.45)] ring-1 ring-white/60 select-none touch-none"
       style={{ height }}
       role="application"
       aria-label="Térkép jelölőkkel"
@@ -141,13 +141,15 @@ export default function RealMap({
           alt=""
           draggable={false}
           className="absolute pointer-events-none"
-          style={{ left: t.left, top: t.top, width: TILE, height: TILE }}
+          style={{ left: t.left, top: t.top, width: TILE, height: TILE, filter: 'sepia(0.32) saturate(0.68) hue-rotate(-10deg) contrast(0.94) brightness(1.06)' }}
         />
       ))}
 
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[5]" style={{ background: 'linear-gradient(160deg, rgba(255,248,231,0.22), rgba(247,241,231,0) 42%, rgba(122,31,43,0.07)), radial-gradient(120% 90% at 50% 38%, transparent 58%, rgba(90,60,30,0.14))' }} />
+
       {centerScreen && radiusPx > 0 && (
         <div
-          className="absolute rounded-full border-2 border-[#7a1f2b]/50 bg-[#7a1f2b]/10 pointer-events-none"
+          className="absolute z-[6] rounded-full border-2 border-dashed border-[#7a1f2b]/55 bg-[#7a1f2b]/[0.07] pointer-events-none"
           style={{
             left: centerScreen.left - radiusPx,
             top: centerScreen.top - radiusPx,
@@ -162,7 +164,7 @@ export default function RealMap({
           style={{ left: centerScreen.left, top: centerScreen.top }}
           aria-label="A helyzeted"
         >
-          <span className="block w-4 h-4 rounded-full bg-[#2563eb] border-[3px] border-white shadow-lg" />
+          <span className="block w-4 h-4 rounded-full bg-[#7a1f2b] border-[3px] border-white shadow-[0_0_0_6px_rgba(122,31,43,0.18),0_4px_12px_rgba(0,0,0,0.3)]" />
         </div>
       )}
 
@@ -180,25 +182,30 @@ export default function RealMap({
             style={{ left: s.left, top: s.top }}
           >
             <span
-              className={`flex items-center justify-center min-w-8 h-8 px-1.5 rounded-full border-2 border-white shadow-lg text-xs font-black text-white transition-transform group-hover:scale-110 ${active ? 'bg-[#5f1620] scale-110' : 'bg-[#7a1f2b]'}`}
+              className={`flex items-center justify-center min-w-9 h-9 px-2 rounded-full border-[2.5px] border-[#fffdf8] text-xs font-black text-white shadow-[0_8px_20px_rgba(95,22,32,0.42)] ring-1 ring-[#c9a86a]/70 transition group-hover:-translate-y-0.5 group-hover:scale-110 group-focus-visible:outline-none group-focus-visible:ring-2 group-focus-visible:ring-[#7a1f2b] ${active ? 'scale-110' : ''}`}
+              style={{ background: active ? 'linear-gradient(150deg,#7a1f2b,#4a1019)' : 'linear-gradient(150deg,#93303f,#6d1a26)' }}
             >
               {p.badge ?? '●'}
             </span>
-            <span className="block w-2.5 h-2.5 mx-auto -mt-1.5 rotate-45 bg-[#7a1f2b] border-r-2 border-b-2 border-white" />
+            <span className="block w-2.5 h-2.5 mx-auto -mt-[7px] rotate-45 bg-[#6d1a26] border-r-2 border-b-2 border-[#fffdf8] shadow" />
           </button>
         );
       })}
 
-      <div className="absolute right-3 top-3 z-30 flex flex-col gap-1.5">
-        <button type="button" aria-label="Nagyítás" onClick={() => zoomBy(1)} className="w-10 h-10 rounded-xl bg-[#fffdf8] shadow border border-[#e3d5bd] flex items-center justify-center text-[#26221f]"><Plus className="w-5 h-5" /></button>
-        <button type="button" aria-label="Kicsinyítés" onClick={() => zoomBy(-1)} className="w-10 h-10 rounded-xl bg-[#fffdf8] shadow border border-[#e3d5bd] flex items-center justify-center text-[#26221f]"><Minus className="w-5 h-5" /></button>
+      <div className="absolute right-3 top-3 z-30 flex flex-col overflow-hidden rounded-2xl border border-[#e3d5bd] bg-[#fffdf8]/95 shadow-[0_12px_30px_rgba(90,60,30,0.22)] backdrop-blur">
+        <button type="button" aria-label="Nagyítás" onClick={() => zoomBy(1)} className="flex h-11 w-11 items-center justify-center text-[#26221f] transition hover:bg-[#7a1f2b]/10 hover:text-[#7a1f2b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#7a1f2b]"><Plus className="w-5 h-5" /></button>
+        <span aria-hidden="true" className="mx-2.5 h-px bg-[#e3d5bd]" />
+        <button type="button" aria-label="Kicsinyítés" onClick={() => zoomBy(-1)} className="flex h-11 w-11 items-center justify-center text-[#26221f] transition hover:bg-[#7a1f2b]/10 hover:text-[#7a1f2b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#7a1f2b]"><Minus className="w-5 h-5" /></button>
         {center && (
-          <button type="button" aria-label="Vissza a helyzetemhez" onClick={() => setView(center)} className="w-10 h-10 rounded-xl bg-[#fffdf8] shadow border border-[#e3d5bd] flex items-center justify-center text-[#7a1f2b]"><LocateFixed className="w-5 h-5" /></button>
+          <>
+            <span aria-hidden="true" className="mx-2.5 h-px bg-[#e3d5bd]" />
+            <button type="button" aria-label="Vissza a helyzetemhez" onClick={() => setView(center)} className="flex h-11 w-11 items-center justify-center text-[#7a1f2b] transition hover:bg-[#7a1f2b]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#7a1f2b]"><LocateFixed className="w-5 h-5" /></button>
+          </>
         )}
       </div>
 
       {selected && (
-        <div className="absolute left-3 bottom-8 z-30 max-w-[calc(100%-1.5rem)] sm:max-w-sm rounded-2xl bg-[#fffdf8] shadow-xl border border-[#e3d5bd] p-4">
+        <div className="absolute left-3 bottom-9 z-30 max-w-[calc(100%-1.5rem)] sm:max-w-sm rounded-3xl bg-[#fffdf8]/97 shadow-[0_20px_45px_rgba(90,60,30,0.28)] border border-[#e3d5bd] p-4 backdrop-blur">
           <button type="button" aria-label="Bezárás" onClick={() => setSelected(null)} className="absolute right-2 top-2 text-[#6b5f52]"><X className="w-4 h-4" /></button>
           <p className="font-bold text-[#26221f] pr-6">{selected.title}</p>
           {selected.subtitle && <p className="text-sm text-[#6b5f52] mt-0.5">{selected.subtitle}</p>}
@@ -206,7 +213,7 @@ export default function RealMap({
             <button
               type="button"
               onClick={() => onOpen(selected)}
-              className="mt-3 min-h-[44px] rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white"
+              className="mt-3 min-h-[44px] rounded-full px-5 py-2.5 text-sm font-bold text-white shadow-[0_10px_24px_rgba(122,31,43,0.35)] transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2" style={{ background: 'linear-gradient(150deg,#93303f,#6d1a26)' }}
             >
               Megnyitom
             </button>
@@ -218,11 +225,11 @@ export default function RealMap({
         href="https://www.openstreetmap.org/copyright"
         target="_blank"
         rel="noreferrer"
-        className="absolute right-2 bottom-1.5 z-30 rounded bg-white/85 px-1.5 py-0.5 text-[10px] text-[#211d1a]"
+        className="absolute right-2 bottom-2 z-30 rounded-full bg-[#fffdf8]/90 px-2 py-0.5 text-[10px] text-[#6b5f52] shadow-sm backdrop-blur"
       >
         © OpenStreetMap közreműködők
       </a>
-      <span className="absolute left-2 bottom-1.5 z-30 rounded bg-white/85 px-1.5 py-0.5 text-[10px] text-[#211d1a]">
+      <span className="absolute left-2 bottom-2 z-30 rounded-full bg-[#fffdf8]/90 px-2.5 py-1 text-[11px] font-semibold text-[#6b5f52] shadow-sm backdrop-blur">
         Húzd a térképet, jelölőre kattints
       </span>
     </div>

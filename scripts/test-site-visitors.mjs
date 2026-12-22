@@ -1,0 +1,63 @@
+import { readFileSync } from 'node:fs';
+const read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+let pass = 0, fail = 0;
+const ok = (c, n) => { c ? pass++ : fail++; console.log((c ? 'PASS ' : 'FAIL ') + n); };
+
+const lib = read('src/lib/siteVisitors.ts');
+const app = read('src/App.tsx');
+const admin = read('src/pages/AdminPage.tsx');
+const mig = read('supabase/migrations/20261222080000_site_visitor_stats.sql');
+const legal = read('src/lib/legalOperator.ts');
+const rules = read('src/pages/RulesPage.tsx');
+
+// Pure path-group logic, executed for real.
+const start = lib.indexOf('export function siteVisitorPathGroup');
+const end = lib.indexOf('export interface SiteVisitorDay');
+const src = lib.slice(start, end)
+  .replace('export function siteVisitorPathGroup(pathname: string): SiteVisitorPathGroup | null',
+    'function siteVisitorPathGroup(pathname)');
+const { siteVisitorPathGroup } = new Function(`${src}; return { siteVisitorPathGroup };`)();
+
+ok(siteVisitorPathGroup('/') === 'fooldal', 'főoldal csoport');
+ok(siteVisitorPathGroup('/search?q=titkos+kereses') === 'hirdetesek', 'keresőszó nem marad benne');
+ok(siteVisitorPathGroup('/listing/6fd454e8-1caf-4169-aa3d-b3d0d55e78d2') === 'hirdetes', 'hirdetés-azonosító nem marad benne');
+ok(siteVisitorPathGroup('/jobs/abc') === 'allasok', 'állás csoport');
+ok(siteVisitorPathGroup('/producers/abc') === 'termelok', 'termelő csoport');
+ok(siteVisitorPathGroup('/helyi-vallalkozasok/abc') === 'vallalkozasok', 'vállalkozás csoport');
+ok(siteVisitorPathGroup('/admin') === null, 'admin felület nincs mérve');
+ok(siteVisitorPathGroup('/ismeretlen-oldal') === 'egyeb', 'ismeretlen oldal egyéb csoport');
+
+ok(app.includes('recordSiteVisit(router.path)'), 'oldalváltáskor mér');
+ok(lib.includes("p_path_group: group") && !lib.includes('document.referrer') && !lib.includes('navigator.userAgent'),
+  'csak oldalcsoport megy ki, hivatkozó/böngészőazonosító nem');
+ok(lib.includes('COUNTED_PREFIX') && lib.includes('viewDayKey(now)'),
+  'munkamenet+nap dedupe frissítés ellen');
+
+ok(mig.includes('md5(p_visitor_token || \':\' || v_day::text)'),
+  'naponta változó token-lenyomat, napok között nem összeköthető');
+ok(!/ip_address|user_agent|referrer|query_string/i.test(mig),
+  'migráció nem tárol IP-t, böngészőt, hivatkozót, keresőszót');
+ok(mig.includes('revoke all on table public.site_visitor_days from public, anon, authenticated')
+  && mig.includes('revoke all on table public.site_pageview_days from public, anon, authenticated'),
+  'táblák közvetlenül nem olvashatók');
+ok(mig.includes('where public.is_admin()'), 'statisztika csak tulajdonos/admin');
+ok(mig.includes("grant execute on function public.record_site_visit(text, text)")
+  && mig.includes('to anon, authenticated'), 'rögzítés vendégnek is megy');
+ok(mig.includes('site_visitor_stats_rpc = 2'), 'ellenőrző érték a migráció végén');
+ok(mig.includes('v_day - 400'), '400 napos megőrzési korlát');
+
+ok(admin.includes("supabase.rpc('get_site_visitor_stats')"), 'admin lekéri a látogatószámot');
+ok(admin.includes('Látogató ma') && admin.includes('Látogató 30 nap alatt')
+  && admin.includes('Legnézettebb oldalak (30 nap)'), 'admin kártyák és top oldalak');
+ok(admin.includes('még nincs élesítve') && admin.includes('20261222080000_site_visitor_stats.sql'),
+  'migráció előtt őszinte hiányjelzés, nem hamis 0');
+ok(admin.includes('Közelítő szám'), 'admin jelzi a szám közelítő jellegét');
+
+ok(legal.includes('Látogatószám mérése') && legal.includes('400 napig'),
+  'adatvédelem leírja a mérést és megőrzést');
+ok(rules.includes('saját, adatvédelem-barát méréssel')
+  && !rules.includes('látogatottságmérő követőkódot (például Google Analytics vagy Meta-pixel) jelenleg nem használunk'),
+  'szabályzat nem állítja többé, hogy nincs mérés');
+
+console.log(`\n${pass}/${pass + fail} PASS`);
+if (fail) process.exit(1);

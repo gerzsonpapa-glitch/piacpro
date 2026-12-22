@@ -33,6 +33,7 @@ import { describeProducerAdminError, producerDeleteSummary, producerImagePaths, 
 import { isBugFeedback, isPendingAdminFeedback } from '../lib/adminFeedback';
 import { countPublicBusinesses, countPublicJobSeekers, countPublicJobs, countPublicProducers } from '../lib/publicCounts';
 import ModalPortal from '../components/ModalPortal';
+import { normalizeSiteVisitorStats, SITE_VISITOR_PATH_LABELS, type SiteVisitorStats } from '../lib/siteVisitors';
 
 type Tab = 'stats' | 'auditlog' | 'authfailures' | 'siteerrors' | 'users' | 'listings' | 'auctions' | 'jobs' | 'seekers' | 'reports' | 'scam' | 'producers' | 'businesses' | 'moderation' | 'bugreports' | 'feedback' | 'developer';
 
@@ -486,6 +487,8 @@ export default function AdminPage() {
   const [siteErrors, setSiteErrors] = useState<{ id: string; created_at: string; source: SiteErrorSource; reason: SiteErrorReason; error_code: string | null; message: string; path: string; is_authenticated: boolean; device: string | null; user_display?: string | null; operation?: string | null; detail?: string | null }[]>([]);
   const [siteLogMissing, setSiteLogMissing] = useState(false);
   const [daily, setDaily] = useState<Record<string, { today: number | null; yesterday: number | null }>>({});
+  const [visitorStats, setVisitorStats] = useState<SiteVisitorStats | null>(null);
+  const [visitorStatsMissing, setVisitorStatsMissing] = useState(false);
   const [growthDates, setGrowthDates] = useState<{ users: string[]; listings: string[] }>({ users: [], listings: [] });
   const [growthMode, setGrowthMode] = useState<'daily' | 'weekly'>('daily');
   const [auditLog, setAuditLog] = useState<{ id: string; created_at: string; actor_id: string | null; actor_role: string | null; action: string; target_table: string; detail: string | null }[]>([]);
@@ -583,7 +586,7 @@ export default function AdminPage() {
         ['statisztika', loadStats], ['felhasználók', loadUsers],
         ['bejelentések', loadReports], ['termelői kérelmek', loadProducerApps],
         ['vállalkozói kérelmek', loadBusinessApps],
-        ['moderálás', loadPendingModeration], ['hibajelentések', loadBugReports], ['visszajelzések', loadFeedback], ['regisztrációs hibák', loadAuthFailures], ['oldalhibák', loadSiteErrors], ['napi összefoglaló', loadDailyOverview],
+        ['moderálás', loadPendingModeration], ['hibajelentések', loadBugReports], ['visszajelzések', loadFeedback], ['regisztrációs hibák', loadAuthFailures], ['oldalhibák', loadSiteErrors], ['napi összefoglaló', loadDailyOverview], ['látogatószám', loadVisitorStats],
         ...tabSections(tab),
       ] : [
         ['bejelentések', loadReports], ['moderálás', loadPendingModeration], ['hibajelentések', loadBugReports],
@@ -1153,6 +1156,19 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
     setPendingJobs((jobRes.data || []) as unknown as JobAdmin[]);
     setPendingSeekers((seekerRes.data || []) as unknown as SeekerAdmin[]);
     return Boolean(listingRes.error || pendingInternalError || jobRes.error || seekerRes.error);
+  }
+
+  async function loadVisitorStats(): Promise<boolean> {
+    const { data, error } = await supabase.rpc('get_site_visitor_stats');
+    if (error) {
+      // Migráció előtt őszintén hiányt mutatunk, nem hamis 0 látogatót.
+      setVisitorStats(null);
+      setVisitorStatsMissing(true);
+      return false;
+    }
+    setVisitorStats(normalizeSiteVisitorStats(data));
+    setVisitorStatsMissing(false);
+    return false;
   }
 
   async function loadDailyOverview(): Promise<boolean> {
@@ -2020,6 +2036,79 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
 
           {tab === 'stats' && (
             <div className="space-y-6">
+
+              {/* Látogatószám: saját mérés, külső követőkód nélkül */}
+              <div>
+                <SectionTitle>Látogatók</SectionTitle>
+                {visitorStatsMissing ? (
+                  <div className="piac-card rounded-2xl p-5">
+                    <p className="text-sm font-semibold text-[#211d1a]">A látogatószám-mérés még nincs élesítve.</p>
+                    <p className="mt-1 text-sm leading-relaxed text-[#6b5f52]">
+                      A felület kész, de a 20261222080000_site_visitor_stats.sql migrációt még futtatni kell a Supabase-ben.
+                      Addig itt nem mutatunk számot, mert a 0 félrevezető lenne. A mérés csak az élesítés után indul, visszamenőleg nem tud számolni.
+                    </p>
+                  </div>
+                ) : visitorStats ? (
+                  <div className="space-y-3">
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                      <StatCard icon={Eye} label="Látogató ma" value={visitorStats.today_visitors.toLocaleString('hu-HU')} />
+                      <StatCard icon={Eye} label="Látogató tegnap" value={visitorStats.yesterday_visitors.toLocaleString('hu-HU')} />
+                      <StatCard icon={Eye} label="Látogató 7 nap alatt" value={visitorStats.last_7_days_visitors.toLocaleString('hu-HU')} />
+                      <StatCard icon={Eye} label="Látogató 30 nap alatt" value={visitorStats.last_30_days_visitors.toLocaleString('hu-HU')} />
+                      <StatCard icon={LayoutGrid} label="Oldalnézés ma" value={visitorStats.today_pageviews.toLocaleString('hu-HU')} />
+                      <StatCard icon={LayoutGrid} label="Oldalnézés tegnap" value={visitorStats.yesterday_pageviews.toLocaleString('hu-HU')} />
+                      <StatCard icon={LayoutGrid} label="Oldalnézés 7 nap alatt" value={visitorStats.last_7_days_pageviews.toLocaleString('hu-HU')} />
+                      <StatCard icon={LayoutGrid} label="Oldalnézés 30 nap alatt" value={visitorStats.last_30_days_pageviews.toLocaleString('hu-HU')} />
+                    </div>
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                      <div className="piac-card rounded-2xl p-5">
+                        <SectionTitle>Látogatók az utolsó 14 napban</SectionTitle>
+                        {visitorStats.daily.every((d) => d.visitors === 0) ? (
+                          <p className="text-sm text-[#6b5f52]">Még nincs mért látogató. A grafikon az első látogatások után telik meg.</p>
+                        ) : (
+                          <div className="flex items-end gap-1 overflow-x-auto pb-1" role="img" aria-label="Napi látogatószám az utolsó 14 napban">
+                            {visitorStats.daily.map((d) => {
+                              const max = Math.max(1, ...visitorStats.daily.map((x) => x.visitors));
+                              const label = new Date(`${d.day}T12:00:00`).toLocaleDateString('hu-HU', { month: 'short', day: 'numeric' });
+                              return (
+                                <div key={d.day} className="flex min-w-[34px] flex-1 flex-col items-center gap-1">
+                                  <div className="flex h-28 items-end">
+                                    <div title={`${label}: ${d.visitors} látogató, ${d.pageviews} oldalnézés`} className="w-3 rounded-t bg-[#7a1f2b]" style={{ height: `${Math.max(3, (d.visitors / max) * 100)}%` }} />
+                                  </div>
+                                  <span className="text-[9px] text-[#6b5f52]">{label}</span>
+                                  <span className="text-[9px] font-semibold text-[#211d1a]">{d.visitors}</span>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                      <div className="piac-card rounded-2xl p-5">
+                        <SectionTitle>Legnézettebb oldalak (30 nap)</SectionTitle>
+                        {visitorStats.top_pages.length === 0 ? (
+                          <p className="text-sm text-[#6b5f52]">Még nincs oldalnézés-adat.</p>
+                        ) : (
+                          <ul className="space-y-2">
+                            {visitorStats.top_pages.map((row) => (
+                              <li key={row.path_group} className="flex items-center justify-between gap-3 piac-pill px-3 py-2 rounded-xl">
+                                <span className="text-sm text-[#211d1a]">{SITE_VISITOR_PATH_LABELS[row.path_group]}</span>
+                                <span className="text-xs font-semibold text-[#7a1f2b]">{row.pageviews.toLocaleString('hu-HU')} nézés · {row.visitors.toLocaleString('hu-HU')} látogató</span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                    </div>
+                    <p className="text-[11px] leading-relaxed text-[#6b5f52]">
+                      Közelítő szám: egy böngésző naponta egyszer számít látogatónak. Ugyanaz az ember telefonon és gépen két látogatónak látszik, közös böngészőben több ember egynek.
+                      A 7 és 30 napos érték a napi látogatók összege. Külső követőkód nincs; IP-címet, keresőszót és teljes oldalcímet nem tárolunk.
+                      {visitorStats.measurement_started_on ? ` Mérés kezdete: ${new Date(`${visitorStats.measurement_started_on}T12:00:00`).toLocaleDateString('hu-HU')}.` : ' A mérés az élesítés után indul.'}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="piac-card rounded-2xl p-5 text-sm text-[#6b5f52]">Látogatószám betöltése…</div>
+                )}
+              </div>
 
               {/* KPI row */}
               <div>
