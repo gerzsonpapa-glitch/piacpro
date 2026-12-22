@@ -1,6 +1,7 @@
 import { submitFeedback } from './feedback';
 import { logSiteError } from './siteErrorLog';
 import { isChunkLoadError, reloadOnceForChunkError } from './lazyWithRetry';
+import { describeClientError, formatClientErrorDetail } from './errorDetails';
 
 /**
  * Kliensoldali hibajelentés — szándékosan óvatos:
@@ -23,6 +24,8 @@ export interface ClientErrorEntry {
   at: string;
   message: string;
   stack?: string;
+  code?: string | null;
+  detail?: string;
   path: string;
   source: 'boundary' | 'window' | 'unhandledrejection' | 'manual';
 }
@@ -78,7 +81,8 @@ async function sendToFeedback(entry: ClientErrorEntry): Promise<void> {
   const logged = await logSiteError({
     source: entry.source === 'manual' ? 'operation' : entry.source,
     message: entry.message,
-    detail: entry.stack ? `${entry.message}\n${entry.stack}` : entry.message,
+    errorCode: entry.code ?? null,
+    detail: entry.detail || (entry.stack ? `${entry.message}\n${entry.stack}` : entry.message),
     operation: entry.source === 'manual' ? 'Kézi hibajelentés' : null,
     path: entry.path,
   });
@@ -100,16 +104,21 @@ async function sendToFeedback(entry: ClientErrorEntry): Promise<void> {
 export function reportClientError(
   error: unknown,
   source: ClientErrorEntry['source'] = 'manual',
+  componentStack?: string | null,
+  options?: { logChunkError?: boolean },
 ): void {
   try {
-    const err = error instanceof Error ? error : new Error(String(error ?? 'Ismeretlen hiba'));
+    const details = describeClientError(error);
+    const err = error instanceof Error ? error : new Error(details.message);
     // Új deploy után a régi fül hiányzó oldalrésze nem összeomlás:
     // egyszer csendben újratöltünk, adminnaplóba sem kerül.
-    if (isChunkLoadError(err)) { reloadOnceForChunkError(); return; }
+    if (isChunkLoadError(err) && !options?.logChunkError) { reloadOnceForChunkError(); return; }
     const entry: ClientErrorEntry = {
       at: new Date().toISOString(),
-      message: truncate(err.message || 'Ismeretlen hiba', 500),
-      stack: err.stack ? truncate(err.stack, 1000) : undefined,
+      message: truncate(`${details.name}: ${details.message}`, 500),
+      stack: details.stack ? truncate(details.stack, 1000) : undefined,
+      code: details.code,
+      detail: truncate(formatClientErrorDetail(details, componentStack), 3000),
       // Csak az útvonal: query/hash nélkül.
       path: window.location.pathname,
       source,

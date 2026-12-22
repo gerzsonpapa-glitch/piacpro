@@ -2138,7 +2138,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                           <li key={f.id} className="py-2.5 text-sm">
                             <details>
                               <summary className="flex min-h-[44px] cursor-pointer flex-wrap items-center justify-between gap-2">
-                                <span><strong>{SITE_ERROR_SOURCE_LABELS[f.source] ?? f.source}</strong> · {SITE_ERROR_REASON_LABELS[f.reason] ?? f.reason}</span>
+                                <span><strong>{SITE_ERROR_SOURCE_LABELS[f.source] ?? f.source}</strong> · {SITE_ERROR_REASON_LABELS[f.reason] ?? f.reason}{f.error_code ? ` · ${f.error_code}` : ''}<span className="mt-0.5 block max-w-[62ch] truncate text-xs font-normal text-[#6b5f52]">{(f.detail || f.message || '').split('\n')[0]}</span></span>
                                 <span className="text-xs text-[#6b5f52]">{f.path} · {f.user_display || (f.is_authenticated ? 'bejelentkezett felhasználó' : 'vendég')} · {new Date(f.created_at).toLocaleString('hu-HU')}</span>
                               </summary>
                               <dl className="mt-2 grid gap-2 rounded-xl bg-[#f7f1e7] p-3 text-xs sm:grid-cols-2">

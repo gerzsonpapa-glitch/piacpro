@@ -109,7 +109,7 @@ export async function logSiteError(input: {
     if (!import.meta.env.VITE_SUPABASE_URL || !import.meta.env.VITE_SUPABASE_ANON_KEY) return false;
     const message = sanitizeErrorMessage(input.message);
     const path = sanitizeErrorPath(input.path ?? window.location.pathname);
-    const fingerprint = `${input.source}::${path}::${message.slice(0, 160)}`;
+    const fingerprint = `${input.source}::${path}::${input.errorCode || ''}::${message.slice(0, 160)}`;
     const now = Date.now();
     if (now - (lastSentAt.get(fingerprint) ?? 0) < DEDUPE_WINDOW_MS) return true;
     if (sendsThisSession >= MAX_SENDS_PER_SESSION) return true;
@@ -135,7 +135,15 @@ export async function logSiteError(input: {
       p_detail: sanitizeErrorMessage(input.detail || input.message, 3000),
       p_operation: (input.operation || '').trim().slice(0, 120) || null,
     });
-    if (error) ({ error } = await supabase.rpc('log_site_error', payload));
+    if (error) {
+      // Régi RPC nem ismer detail/operation mezőt: a pontos ok első
+      // része az üzenetbe kerül, hogy adminban ne csak címke maradjon.
+      const detail = sanitizeErrorMessage(input.detail || '', 500);
+      const fallbackMessage = detail && !message.includes(detail.slice(0, 80))
+        ? sanitizeErrorMessage(`${message}\n${detail}`)
+        : message;
+      ({ error } = await supabase.rpc('log_site_error', { ...payload, p_message: fallbackMessage }));
+    }
     if (error) return false;
     lastSentAt.set(fingerprint, now);
     sendsThisSession += 1;

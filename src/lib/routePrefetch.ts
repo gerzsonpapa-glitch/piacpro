@@ -9,6 +9,8 @@
  * Adattakarékos módban és 2G-n nem töltünk előre.
  */
 
+import { assertLazyModule } from './chunkError';
+
 type Loader = () => Promise<unknown>;
 
 const loaders = new Map<string, Loader>();
@@ -43,7 +45,7 @@ export function prefetchRoute(rawPath: string): void {
   if (!best || started.has(best)) return;
   started.add(best);
   // Hiba esetén a valódi navigáció lazyWithRetry útvonala újrapróbálja.
-  loaders.get(best)?.().catch(() => started.delete(best));
+  loaders.get(best)?.().then((moduleValue) => assertLazyModule(moduleValue)).catch(() => started.delete(best));
 }
 
 /** Fő útvonalak üresjáratban, lépcsőzetesen (nem egyszerre terhelve). */

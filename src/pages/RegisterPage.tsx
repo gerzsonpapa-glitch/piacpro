@@ -4,7 +4,7 @@ import { useRouter } from '../lib/router';
 import { Mail, Lock, User, Eye, EyeOff, CheckCircle } from 'lucide-react';
 import PiacLogo from '../components/PiacLogo';
 import { logAuthFailure, type AuthFailureReason } from '../lib/authFailureLog';
-import GoogleSignInButton from '../components/GoogleSignInButton';
+import SafeGoogleSignInButton from '../components/SafeGoogleSignInButton';
 import { emailSuggestion, escapeLikePattern, passwordStrength, suggestUsername, usernameProblem } from '../lib/registration';
 import { supabase } from '../lib/supabase';
 
@@ -210,7 +210,7 @@ export default function RegisterPage() {
             <p className="text-sm font-semibold text-[#211d1a]">Egy kattintással kész</p>
             <span className="rounded-full bg-[#7a1f2b] px-2.5 py-1 text-xs font-bold text-white">Leggyorsabb</span>
           </div>
-          <GoogleSignInButton label="Regisztráció Google-fiókkal" nextPath={safeNext} />
+          <SafeGoogleSignInButton label="Regisztráció Google-fiókkal" nextPath={safeNext} />
           <p className="-mt-1 text-center text-xs text-[#6b5f52]">Nincs új jelszó, és nincs visszaigazoló levél sem.</p>
         </div>
 

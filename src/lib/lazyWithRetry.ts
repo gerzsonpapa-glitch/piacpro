@@ -1,5 +1,5 @@
 import { lazy, type ComponentType } from 'react';
-import { importWithRetry } from './chunkError';
+import { importComponentWithRetry } from './chunkError';
 export { isChunkLoadError } from './chunkError';
 
 const RELOAD_KEY = 'piacpro-recovery-reload-at';
@@ -81,6 +81,6 @@ export function lazyWithRetry<Props extends object>(
   return lazy(async () => {
     // Sikeres chunk nem törli a reload-jelölést: különben váltakozó
     // siker/hiba végtelen reload-ciklust adna. Csak az időablak jár le.
-    return importWithRetry(load, 3, reloadOnceForChunkError);
+    return importComponentWithRetry(load, 3, reloadOnceForChunkError);
   });
 }

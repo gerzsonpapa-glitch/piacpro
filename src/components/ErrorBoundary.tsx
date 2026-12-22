@@ -28,11 +28,17 @@ export default class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBo
   }
 
   componentDidCatch(error: Error, info: ErrorInfo): void {
-    if (isChunkLoadError(error)) { reloadOnceForChunkError(); return; }
-    reportClientError(
-      new Error(`${error.message}\n${info.componentStack ?? ''}`.trim()),
-      'boundary',
-    );
+    if (isChunkLoadError(error)) {
+      // Ha cache-bust frissítés már volt az időablakban, adminban
+      // chunk_load okkal naplózzuk, ne tűnjön el vagy legyen unknown.
+      if (!reloadOnceForChunkError()) {
+        reportClientError(error, 'boundary', info.componentStack, { logChunkError: true });
+      }
+      return;
+    }
+    // Eredeti hibaobjektum megy tovább: név/kód/stack nem vész el
+    // egy mesterséges Error mögött, komponensverem külön detail.
+    reportClientError(error, 'boundary', info.componentStack);
   }
 
   componentDidUpdate(prevProps: ErrorBoundaryProps): void {

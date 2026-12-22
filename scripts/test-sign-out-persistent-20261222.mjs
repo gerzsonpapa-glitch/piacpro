@@ -14,7 +14,7 @@ check('expiry refresh guard', auth.includes('if (hasExplicitSignOut()) return;')
 check('stopAutoRefresh signOut előtt', auth.indexOf('stopAutoRefresh') < auth.indexOf('const { error } = await supabase.auth.signOut();'));
 check('jelölés finally-ban nem törlődik', !/finally \{[^}]*clearExplicitSignOut/.test(auth));
 check('e-mail signIn törli, hiba visszaállítja', auth.includes('clearExplicitSignOut();\n    const { error } = await supabase.auth.signInWithPassword') && auth.includes('if (error) markExplicitSignOut(null);'));
-check('Google GIS törli, hiba visszaállítja', google.includes('clearExplicitSignOut();\n            const { data, error: idError }') && google.includes('markExplicitSignOut(null); return fail'));
+check('Google GIS törli, hiba visszaállítja', google.includes('clearExplicitSignOut();\n            try {\n              const { data, error: idError }') && google.includes('markExplicitSignOut(null); return fail') && google.includes('} catch {\n              markExplicitSignOut(null);'));
 check('Google OAuth törli', google.includes('clearExplicitSignOut();\n    try {'));
 check('auth link kivétel', guard.includes('type=(recovery|signup|magiclink|invite|email_change)'));
 check('reset után jelölés+purge', reset.includes('markExplicitSignOut(null);') && reset.includes('purgeStoredSupabaseSession();'));
