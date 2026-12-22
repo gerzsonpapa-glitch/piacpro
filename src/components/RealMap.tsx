@@ -41,12 +41,16 @@ export default function RealMap({
   center,
   radiusKm,
   onOpen,
+  onSelect,
+  selectedId,
   height = 460,
 }: {
   points: MapPoint[];
   center?: { lat: number; lng: number } | null;
   radiusKm?: number;
   onOpen?: (p: MapPoint) => void;
+  onSelect?: (p: MapPoint | null) => void;
+  selectedId?: string | null;
   height?: number;
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
@@ -55,7 +59,11 @@ export default function RealMap({
   const [view, setView] = useState<{ lat: number; lng: number }>(
     center ?? points[0] ?? { lat: 47.16, lng: 19.5 },
   );
-  const [selected, setSelected] = useState<MapPoint | null>(null);
+  const [internalSelected, setInternalSelected] = useState<MapPoint | null>(null);
+  const selected = selectedId !== undefined
+    ? points.find((p) => p.id === selectedId) ?? null
+    : internalSelected;
+  const setSelected = (p: MapPoint | null) => { setInternalSelected(p); onSelect?.(p); };
   const drag = useRef<{ x: number; y: number; lat: number; lng: number; moved: boolean } | null>(null);
 
   useEffect(() => {

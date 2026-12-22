@@ -5,18 +5,17 @@ import {
 } from '../lib/settlements';
 import {
   communityPriceLabel, distanceLabel, nearestSettlement, requestGeolocation,
-  type GeoPoint,
 } from '../lib/community';
-import { clusterListings, placeLabels, type LabelCandidate } from '../lib/mapSearch';
+import { clusterListings } from '../lib/mapSearch';
+import RealMap from './RealMap';
 import { formatPrice } from '../lib/utils';
 import { useRouter } from '../lib/router';
 import type { Listing } from '../lib/types';
 
 /**
- * Prémium, vázlatos térkép saját SVG-vel, koordinátákból vetítve — nincs
- * külső térkép-CDN (Leaflet / OSM csempe), így nincs külső kérés és követés.
- * Településszintű pontokat mutat, pontos címet sosem; nem útvonaltervezésre való.
- * Felirat-ütközés elkerülése: minden név ütközésmentes dobozba kerül, vagy elmarad.
+ * Rendes, mozgatható OpenStreetMap térkép (RealMap) településszintű
+ * hirdetés-jelölőkkel. Pontos címet sosem mutatunk; a jelölő a település
+ * központján áll, kattintásra az oldalsáv listázza az ottani hirdetéseket.
  */
 
 const BURGUNDY = '#7a1f2b';
@@ -71,12 +70,7 @@ export default function MapSearch({
   const [settlementQuery, setSettlementQuery] = useState('');
   const [locating, setLocating] = useState(false);
   const [locateMessage, setLocateMessage] = useState('');
-  const [focusedKey, setFocusedKey] = useState<string | null>(null);
 
-  // Mobilon álló, nagyobb betűs vászon: a feliratok nem zsugorodnak olvashatatlanná.
-  const W = narrow ? 440 : 880;
-  const H = narrow ? 520 : 540;
-  const PAD = narrow ? 30 : 46;
 
   const requestedCenter = findSettlement(centerSettlement);
   const center = requestedCenter ?? findSettlement('Esztergom')!;
@@ -107,62 +101,9 @@ export default function MapSearch({
       .map(({ settlement }) => settlement);
   }, [center, radiusKm, narrow]);
 
-  const project = useMemo(() => {
-    const cosLat = Math.cos((center.lat * Math.PI) / 180);
-    // A keresési kör egésze férjen a vászonra, különben a sugár hazudna;
-    // a környező települések nem húzhatják szét a nézetet a kör rovására.
-    const viewKm = Math.max(radiusKm, 9) * 1.32;
-    const latSpan = viewKm / 111;
-    const lngSpan = viewKm / (111 * cosLat);
-    const points: GeoPoint[] = [
-      { lat: center.lat - latSpan, lng: center.lng - lngSpan },
-      { lat: center.lat + latSpan, lng: center.lng + lngSpan },
-      ...clusters.map((c) => c.point),
-    ];
-    const xs = points.map((p) => p.lng * cosLat);
-    const ys = points.map((p) => p.lat);
-    let minX = Math.min(...xs); let maxX = Math.max(...xs);
-    let minY = Math.min(...ys); let maxY = Math.max(...ys);
-    if (maxX - minX < 0.08) { minX -= 0.04; maxX += 0.04; }
-    if (maxY - minY < 0.06) { minY -= 0.03; maxY += 0.03; }
-    const scale = Math.min((W - PAD * 2) / (maxX - minX), (H - PAD * 2) / (maxY - minY));
-    const offsetX = (W - (maxX - minX) * scale) / 2;
-    const offsetY = (H - (maxY - minY) * scale) / 2;
-    return {
-      toXY: (p: GeoPoint) => ({
-        x: offsetX + (p.lng * cosLat - minX) * scale,
-        y: H - (offsetY + (p.lat - minY) * scale),
-      }),
-      kmToPx: (km: number) => (km / 111) * scale,
-    };
-  }, [center, clusters, radiusKm, W, H, PAD]);
 
-  const centerXY = project.toXY(center);
-  const radiusPx = project.kmToPx(radiusKm);
   const activeCluster = clusters.find((c) => c.key === selectedCluster) ?? null;
 
-  const labels = useMemo(() => {
-    const candidates: LabelCandidate[] = [];
-    const seen = new Set<string>();
-    const add = (name: string, point: GeoPoint, priority: number, fontSize: number, reserve: number) => {
-      if (seen.has(name)) return;
-      seen.add(name);
-      const { x, y } = project.toXY(point);
-      candidates.push({ name, x, y, priority, fontSize, reserveRadius: reserve });
-    };
-    add(center.name, center, 100, narrow ? 17 : 18, clusterByName.has(center.name) ? 21 : 10);
-    for (const cluster of clusters) {
-      add(cluster.name, cluster.point, 80 + Math.min(cluster.listings.length, 10), 15, 21);
-    }
-    for (const settlement of visibleSettlements) {
-      const { x, y } = project.toXY(settlement);
-      if (x < 12 || x > W - 12 || y < 12 || y > H - 12) continue;
-      const km = distanceKm(center, settlement);
-      add(settlement.name, settlement, 50 - Math.min(km, 49), 13.5, 7);
-    }
-    return placeLabels(candidates, W, H, narrow ? 9 : 14);
-  }, [center, clusters, clusterByName, visibleSettlements, project, W, H, narrow]);
-  const labelByName = new Map(labels.map((l) => [l.name, l]));
 
   const settlementMatches = useMemo(() => {
     const pool = settlementQuery.trim()
@@ -174,9 +115,6 @@ export default function MapSearch({
       .slice(0, 12);
   }, [settlementQuery, visibleSettlements, center]);
 
-  // Méretarány: a vászonhoz illő kerek távolság.
-  const scaleKm = [50, 25, 10, 5, 2, 1].find((km) => project.kmToPx(km) <= W * 0.28) ?? 1;
-  const scalePx = project.kmToPx(scaleKm);
 
   async function handleLocate() {
     setLocating(true);
@@ -234,7 +172,7 @@ export default function MapSearch({
             Térkép — {center.name} környéke
           </h2>
           <p role="status" className="mt-1.5 max-w-2xl text-sm leading-relaxed" style={{ color: MUTED }}>
-            {summary} Pontos címet sosem mutatunk; a térkép vázlatos, nem útvonaltervezésre való.
+            {summary} Pontos címet sosem mutatunk, a jelölők településszinten állnak. A térkép húzható, nagyítható.
             {centerFallback && ` „${centerSettlement.trim()}” nincs a településlistában, ezért ${center.name} a középpont.`}
             {!loading && notShownCount > 0 && (
               <> További {notShownCount} betöltött hirdetés nem szerepel rajta
@@ -281,134 +219,21 @@ export default function MapSearch({
 
       <div className="grid gap-0 lg:grid-cols-[minmax(0,1.55fr)_minmax(320px,0.85fr)]">
         <div className="relative min-w-0 px-3 pb-3 pt-3 sm:px-5 sm:pb-5">
-          <svg viewBox={`0 0 ${W} ${H}`} role="group"
-            aria-label={`Vázlatos térkép ${center.name} környékéről. ${summary} A településpontok és jelvények billentyűzettel is elérhetők.`}
-            className="block h-auto w-full rounded-[1.4rem]"
-            style={{ background: `linear-gradient(155deg, #fffdf8 0%, #faf3e3 52%, #f1e2c6 100%)`, border: `1px solid ${LINE}`, boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.8), 0 18px 40px -24px rgba(90,60,30,0.45)' }}>
-            <defs>
-              <pattern id="piacpro-map-grid" width="44" height="44" patternUnits="userSpaceOnUse">
-                <path d="M44 0H0V44" fill="none" stroke={GOLD} strokeOpacity="0.16" strokeWidth="1" />
-              </pattern>
-              <radialGradient id="piacpro-map-glow" cx="50%" cy="42%" r="65%">
-                <stop offset="0%" stopColor="#ffffff" stopOpacity="0.75" />
-                <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
-              </radialGradient>
-            </defs>
-            <rect width={W} height={H} fill="url(#piacpro-map-grid)" aria-hidden="true" />
-            <rect width={W} height={H} fill="url(#piacpro-map-glow)" aria-hidden="true" />
-            {/* Szintvonal-szerű díszgyűrűk a középpont körül (nem terepadat). */}
-            {[0.45, 0.75, 1.05].map((f) => (
-              <circle key={f} cx={centerXY.x} cy={centerXY.y} r={radiusPx * f} fill="none"
-                stroke={GOLD} strokeOpacity="0.35" strokeWidth="1" aria-hidden="true" />
-            ))}
-            <circle cx={centerXY.x} cy={centerXY.y} r={radiusPx}
-              fill="rgba(122,31,43,0.06)" stroke={BURGUNDY} strokeWidth="1.8" strokeDasharray="7 6" />
-            <g aria-hidden="true">
-              <rect x={Math.min(Math.max(centerXY.x - 34, 8), W - 76)}
-                y={Math.max(centerXY.y - radiusPx - 30, 8)} width="68" height="24" rx="12"
-                fill={BURGUNDY} />
-              <text x={Math.min(Math.max(centerXY.x, 42), W - 42)}
-                y={Math.max(centerXY.y - radiusPx - 30, 8) + 16} textAnchor="middle"
-                fontSize="13" fontWeight="800" fill="#fff">
-                {radiusKm} km
-              </text>
-            </g>
-
-            {/* Északjel + méretarány */}
-            <g aria-hidden="true">
-              <circle cx={W - 34} cy={36} r="19" fill={IVORY} stroke={LINE} />
-              <path d={`M${W - 34} 24 L${W - 28} 40 L${W - 34} 36 L${W - 40} 40 Z`} fill={BURGUNDY} />
-              <text x={W - 34} y={52} textAnchor="middle" fontSize="11" fontWeight="800" fill={GRAPHITE}>É</text>
-              <line x1={24} y1={H - 22} x2={24 + scalePx} y2={H - 22} stroke={GRAPHITE} strokeWidth="3" />
-              <line x1={24} y1={H - 28} x2={24} y2={H - 16} stroke={GRAPHITE} strokeWidth="2" />
-              <line x1={24 + scalePx} y1={H - 28} x2={24 + scalePx} y2={H - 16} stroke={GRAPHITE} strokeWidth="2" />
-              <text x={24 + scalePx / 2} y={H - 32} textAnchor="middle" fontSize="12" fontWeight="700" fill={GRAPHITE}>
-                {scaleKm} km
-              </text>
-            </g>
-
-            {/* Településpontok */}
-            {visibleSettlements.map((settlement) => {
-              const { x, y } = project.toXY(settlement);
-              if (x < -8 || x > W + 8 || y < -8 || y > H + 8) return null;
-              const isCenter = settlement.name === center.name;
-              const hasCluster = clusterByName.has(settlement.name);
-              const focusKey = `s:${settlement.name}`;
-              return (
-                <g key={settlement.name} role="button" tabIndex={0}
-                  aria-label={`${settlement.name} (${settlement.county}), ${distanceLabel(distanceKm(center, settlement))}${isCenter ? ', jelenlegi középpont' : ''} — keresés a környékén`}
-                  aria-pressed={isCenter}
-                  style={{ cursor: 'pointer', outline: 'none' }}
-                  onClick={() => pickSettlement(settlement)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickSettlement(settlement); }
-                  }}
-                  onFocus={() => setFocusedKey(focusKey)}
-                  onBlur={() => setFocusedKey(null)}>
-                  <circle cx={x} cy={y} r="22" fill="transparent" />
-                  {focusedKey === focusKey && (
-                    <circle cx={x} cy={y} r="15" fill="none" stroke={BURGUNDY} strokeWidth="2.5" strokeDasharray="4 3" />
-                  )}
-                  {isCenter && <circle cx={x} cy={y} r="13" fill="none" stroke={GOLD} strokeWidth="2.5" />}
-                  <circle cx={x} cy={y} r={isCenter ? 7.5 : 4.5}
-                    fill={isCenter ? BURGUNDY : IVORY} stroke={BURGUNDY} strokeWidth="2.2"
-                    opacity={hasCluster && !isCenter ? 0 : 1} />
-                  <title>{`${settlement.name} (${settlement.county}) — kattints a környék kereséséhez`}</title>
-                </g>
-              );
-            })}
-
-            {/* Hirdetés-jelvények */}
-            {clusters.map((cluster) => {
-              const { x, y } = project.toXY(cluster.point);
-              const active = cluster.key === selectedCluster;
-              const focusKey = `c:${cluster.key}`;
-              return (
-                <g key={cluster.key} role="button" tabIndex={0}
-                  aria-label={`${cluster.name}: ${cluster.listings.length} hirdetés, ${distanceLabel(cluster.km)}. Részletek megnyitása vagy bezárása`}
-                  aria-pressed={active}
-                  style={{ cursor: 'pointer', outline: 'none' }}
-                  onClick={() => setSelectedCluster(active ? null : cluster.key)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      setSelectedCluster(active ? null : cluster.key);
-                    }
-                  }}
-                  onFocus={() => setFocusedKey(focusKey)}
-                  onBlur={() => setFocusedKey(null)}>
-                  <circle cx={x} cy={y} r="26" fill="transparent" />
-                  {focusedKey === focusKey && (
-                    <circle cx={x} cy={y} r="27" fill="none" stroke={GRAPHITE} strokeWidth="2.5" strokeDasharray="4 3" />
-                  )}
-                  <circle cx={x} cy={y} r={active ? 22 : 19}
-                    fill={active ? GRAPHITE : BURGUNDY} stroke={IVORY} strokeWidth="3.5" />
-                  <circle cx={x} cy={y} r={active ? 22 : 19} fill="none" stroke={GOLD} strokeWidth="1.2" />
-                  <text x={x} y={y + 5.5} textAnchor="middle" fontSize="15" fontWeight="800"
-                    fill="#fff" style={{ pointerEvents: 'none' }}>
-                    {cluster.listings.length > 99 ? '99+' : cluster.listings.length}
-                  </text>
-                  <title>{`${cluster.name}: ${cluster.listings.length} hirdetés`}</title>
-                </g>
-              );
-            })}
-
-            {/* Feliratok legfelül, ütközésmentesen, olvashatósági kerettel */}
-            {labels.map((label) => {
-              const isCenter = label.name === center.name;
-              const isCluster = clusterByName.has(label.name);
-              return (
-                <text key={label.name} x={label.x} y={label.y} textAnchor={label.anchor}
-                  fontSize={label.fontSize}
-                  fontWeight={isCenter || isCluster ? 800 : 600}
-                  fill={isCenter ? BURGUNDY_DARK : INK}
-                  stroke={IVORY} strokeWidth="3.5" paintOrder="stroke"
-                  style={{ pointerEvents: 'none', fontFamily: SERIF }}>
-                  {label.name}
-                </text>
-              );
-            })}
-          </svg>
+          <RealMap
+            points={clusters.map((cluster) => ({
+              id: cluster.key,
+              lat: cluster.point.lat,
+              lng: cluster.point.lng,
+              title: `${cluster.name} — ${cluster.listings.length} hirdetés`,
+              subtitle: `${distanceLabel(cluster.km)} ${center.name} központjától · településszintű hely`,
+              badge: cluster.listings.length > 99 ? '99+' : String(cluster.listings.length),
+            }))}
+            center={center}
+            radiusKm={radiusKm}
+            height={narrow ? 460 : 540}
+            selectedId={selectedCluster}
+            onSelect={(pt) => setSelectedCluster(pt ? pt.id : null)}
+          />
 
           {!loading && clusters.length === 0 && (
             <div className="absolute inset-x-6 bottom-7 flex justify-center sm:inset-x-auto sm:left-10 sm:justify-start">
@@ -449,8 +274,8 @@ export default function MapSearch({
               hirdetések száma településenként
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full" style={{ background: IVORY, border: `2px solid ${BURGUNDY}` }} />
-              település — kattintásra középpont lesz
+              <MapPin className="h-4 w-4" aria-hidden="true" style={{ color: BURGUNDY }} />
+              települést az oldalsávban választhatsz
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span aria-hidden="true" className="h-0 w-6 border-t-2 border-dashed" style={{ borderColor: BURGUNDY }} />
@@ -572,8 +397,6 @@ export default function MapSearch({
           {!activeCluster && clusters.length > 0 && (
             <p className="mt-5 text-sm leading-relaxed" style={{ color: MUTED }}>
               Kattints egy bordó jelvényre a térképen, és itt listázzuk az ottani hirdetéseket.
-              {labelByName.size < visibleSettlements.length
-                && ' A zsúfolt részeken néhány településnév a lista kedvéért elmarad a térképről.'}
             </p>
           )}
         </aside>

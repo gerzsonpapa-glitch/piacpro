@@ -633,32 +633,6 @@ check('térkép: klaszter csak sugáron belül, kívül/hely nélkül őszintén
   assert.deepEqual(mapSearchLib.clusterListings([], center, 25),
     { inside: [], outsideCount: 0, unmappedCount: 0 });
 });
-check('térkép: feliratok nem ütköznek és vásznon belül maradnak', () => {
-  const names = ['Esztergom', 'Dorog', 'Kesztölc', 'Tokodaltáró', 'Pilisszentlélek',
-    'Nyergesújfalu', 'Leányvár', 'Csolnok', 'Sárisáp', 'Pilismarót'];
-  const candidates = names.map((name, i) => ({
-    name, x: 90 + (i % 5) * 65, y: 120 + Math.floor(i / 5) * 70,
-    priority: 100 - i, fontSize: 14, reserveRadius: i === 0 ? 21 : 7,
-  }));
-  for (const [w, h, max] of [[440, 520, 9], [880, 540, 14]]) {
-    const placed = mapSearchLib.placeLabels(candidates, w, h, max);
-    assert.ok(placed.length >= 5, `kevés felirat: ${placed.length}`);
-    assert.equal(placed[0].name, 'Esztergom');
-    const boxes = placed.map((l) => {
-      const bw = l.name.length * l.fontSize * 0.58 + 10;
-      const x1 = l.anchor === 'middle' ? l.x - bw / 2 : l.anchor === 'start' ? l.x - 5 : l.x - bw + 5;
-      return { x1, x2: x1 + bw, y1: l.y - l.fontSize, y2: l.y + 7 };
-    });
-    for (const b of boxes) assert.ok(b.x1 >= 0 && b.x2 <= w && b.y1 >= 0 && b.y2 <= h, JSON.stringify(b));
-    for (let i = 0; i < boxes.length; i += 1) {
-      for (let j = i + 1; j < boxes.length; j += 1) {
-        const a = boxes[i]; const b = boxes[j];
-        assert.ok(!(a.x1 < b.x2 && a.x2 > b.x1 && a.y1 < b.y2 && a.y2 > b.y1),
-          `ütköző feliratok: ${placed[i].name} / ${placed[j].name}`);
-      }
-    }
-  }
-});
 check('településkeresés ékezet nélkül, név eleji találat előbb', () => {
   assert.equal(settlements.searchSettlements('kesztolc')[0].name, 'Kesztölc');
   assert.equal(settlements.searchSettlements('tokod')[0].name, 'Tokod');
@@ -775,11 +749,13 @@ check('fejlesztői mód: minden élő funkció valódi útvonalra mutat, rejtett
 check('térkép/chat-jelzés/főoldal-szélesség regresszió', () => {
   const map = readFileSync(join(root, 'src/components/MapSearch.tsx'), 'utf8');
   assert.ok(!map.includes('Duna-vázlat'), 'hamis folyóvázlat ne legyen');
-  assert.ok(map.includes('Felirat-ütközés elkerülése'));
+  assert.ok(map.includes('<RealMap'), 'főoldal/keresés rendes OSM térkép');
+  assert.ok(!map.includes('<svg'), 'vázlatos SVG térkép piros pöttyökkel tilos');
   assert.ok(map.includes('még nincs hirdetés a térképen'));
   assert.ok(map.includes('lg:grid-cols-[minmax(0,1.55fr)'));
-  assert.ok(!/from\s+['"](leaflet|mapbox)|https?:\/\/[^'"]*(tile|maps)/i.test(map), 'külső térkép-CDN tilos');
-  assert.ok(map.includes('role="group"') && map.includes('tabIndex={0}'), 'billentyűzhető térkép');
+  assert.ok(!/from\s+['"](leaflet|mapbox)/i.test(map), 'külső térkép-könyvtár tilos, saját RealMap motor');
+  const realMap = readFileSync(join(root, 'src/components/RealMap.tsx'), 'utf8');
+  assert.ok(realMap.includes('tile.openstreetmap.org') && realMap.includes('<button'), 'valódi csempe, billentyűzhető jelölők');
   assert.ok(map.includes('a körön kívül') && map.includes('helyadat nélkül'), 'őszinte üres állapot');
   const search = readFileSync(join(root, 'src/pages/SearchPage.tsx'), 'utf8');
   assert.ok(search.includes('onRadiusChange={setRadiusKm}'));
