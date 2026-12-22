@@ -12,4 +12,4 @@
  * A location a megyét tartalmazza (nyilvános); pontos cím sosem kerül
  * a profilba.
  */
-export const PUBLIC_PROFILE_COLUMNS = 'id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at';
+export const PUBLIC_PROFILE_COLUMNS = 'id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,is_piacpro_owner,created_at,updated_at';

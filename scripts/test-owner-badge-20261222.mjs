@@ -1,0 +1,13 @@
+import fs from 'node:fs';
+const read=(p)=>fs.readFileSync(p,'utf8');
+let pass=0,fail=0; const ok=(c,m)=>{c?pass++:fail++; console.log(`${c?'PASS':'FAIL'} ${m}`)};
+const rank=read('src/lib/rank.ts'), badge=read('src/components/RankBadge.tsx');
+ok(rank.includes("title: 'PiacPro Tulajdonos'")&&rank.includes('is_piacpro_owner'),'owner replaces rank title');
+ok(rank.includes("badgeLabel: '1. rang · Újonc'"),'normal user keeps Újonc');
+ok(badge.includes('HungarianTulip')&&badge.includes('magyar mintával'),'Hungarian tulip badge');
+for(const f of ['src/pages/ProfilePage.tsx','src/components/profile/ProfileOverview.tsx','src/pages/MessagesPage.tsx','src/pages/ListingDetailPage.tsx','src/pages/AdminPage.tsx']) ok(read(f).includes('<RankBadge'),`${f} uses RankBadge`);
+ok(read('src/lib/profileColumns.ts').includes('is_piacpro_owner'),'public columns include owner flag');
+ok(read('src/lib/conversations.ts').includes('is_piacpro_owner'),'messages include owner flag');
+const mig=read('supabase/migrations/20261222220000_owner_badge_public.sql');
+ok(mig.includes("generated always as (role = 'owner')")&&mig.includes('owner_badge_count'),'migration owner flag');
+console.log(`owner-badge: ${pass} PASS, ${fail} FAIL`); if(fail)process.exit(1);

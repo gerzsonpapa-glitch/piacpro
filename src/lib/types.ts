@@ -42,6 +42,7 @@ export interface Profile {
   is_admin: boolean;
   is_super_admin: boolean;
   role?: 'owner' | 'admin' | 'moderator' | 'user' | null;
+  is_piacpro_owner?: boolean | null;
   is_shop_owner: boolean;
   is_business_owner: boolean;
   is_business_approved?: boolean;

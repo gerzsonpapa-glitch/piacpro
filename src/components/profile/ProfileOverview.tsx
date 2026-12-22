@@ -11,6 +11,7 @@ import {
   type NotificationPrefs,
 } from '../../lib/community';
 import { RANK_LEVELS, type RankInfo } from '../../lib/rank';
+import RankBadge from '../RankBadge';
 import type { NotificationFrequency, PriceAlert, SavedSearch } from '../../lib/savedSearch';
 import { NOTIFICATION_FREQUENCY_LABELS, savedSearchUrl } from '../../lib/savedSearch';
 import type { ProfileActivityItem, ProfileActivityKind } from '../../lib/profileActivity';
@@ -195,7 +196,7 @@ export default function ProfileOverview(props: ProfileOverviewProps) {
       onClick: () => scrollToId('profile-ratings'),
     },
     {
-      key: 'rank', label: 'Rang', value: `${rank.level}.`,
+      key: 'rank', label: rank.isOwner ? 'Jelvény' : 'Rang', value: rank.isOwner ? 'Tulajdonos' : `${rank.level}.`,
       detail: rank.title, Icon: Award,
       onClick: () => scrollToId('profile-rank'),
     },
@@ -502,12 +503,10 @@ export default function ProfileOverview(props: ProfileOverviewProps) {
           <section id="profile-rank" aria-labelledby="profile-rank-title" className={`${CARD} scroll-mt-24`}>
             <h2 id="profile-rank-title" className="flex items-center gap-2 text-xl font-bold text-[#211d1a]" style={SERIF}>
               <Award className="h-5 w-5 text-[#7a1f2b]" aria-hidden="true" />
-              Rang és megbízhatóság
+              {rank.isOwner ? 'Tulajdonosi jelvény' : 'Rang és megbízhatóság'}
             </h2>
             <div className="mt-3 flex flex-wrap gap-2 text-xs">
-              <span className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 font-semibold ${rank.bg} ${rank.border} ${rank.color}`}>
-                <Award className="h-3.5 w-3.5" aria-hidden="true" /> {rank.level}. rang · {rank.title}
-              </span>
+              <RankBadge rank={rank} />
               <span className="inline-flex items-center gap-1 rounded-lg border border-[#e3d5bd] bg-[#f7f1e7] px-2.5 py-1 text-[#4a4239]">
                 {totalSales} sikeres eladás
               </span>
@@ -522,7 +521,7 @@ export default function ProfileOverview(props: ProfileOverviewProps) {
             </div>
             <p className={`mt-3 text-sm leading-relaxed ${MUTED}`}>{rank.desc}</p>
             {rankHint && <p className="mt-2 text-sm font-medium text-[#5f1620]">{rankHint}</p>}
-            <ol className="mt-4 space-y-2">
+            {!rank.isOwner && <ol className="mt-4 space-y-2">
               {RANK_LEVELS.map((level) => {
                 const current = level.level === rank.level;
                 const reached = level.level < rank.level;
@@ -545,7 +544,7 @@ export default function ProfileOverview(props: ProfileOverviewProps) {
                   </li>
                 );
               })}
-            </ol>
+            </ol>}
           </section>
 
           {/* ── Beállítások (saját profil) ────────────────────────── */}

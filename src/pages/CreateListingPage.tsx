@@ -1192,7 +1192,7 @@ export default function CreateListingPage() {
                     </p>
                     <p className="rounded-xl px-4 py-3 text-sm" style={{ background: '#f7f1e7', border: '1px solid #e3d5bd', color: '#5c554d' }}>
                       {aiQuota.unlimited
-                        ? <>Rangod: <strong>{aiQuota.rank.title}</strong> · AI kereted: <strong>korlátlan</strong> (admin/tulajdonos).</>
+                        ? <>{aiQuota.rank.isOwner ? 'Jelvényed' : 'Rangod'}: <strong>{aiQuota.rank.title}</strong> · AI kereted: <strong>korlátlan</strong>.</>
                         : !aiQuota.eligible
                           ? <>Rangod: <strong>{aiQuota.rank.title}</strong> · <strong>Egy ingyen AI próbád van</strong> az első hirdetésedre. Utána rangkeret jár: Aktív PiacPro tagtól heti 1.</>
                           : <>Rangod: <strong>{aiQuota.rank.title}</strong> · Heti AI kereted: <strong>{aiQuota.quota}</strong>

@@ -7,7 +7,8 @@ import { useNotification } from '../contexts/NotificationContext';
 import { useRouter } from '../lib/router';
 import type { Conversation, Message, ListingReview, ProducerOrder, ProducerOrderStatus } from '../lib/types';
 import { formatRelativeTime } from '../lib/utils';
-import { RANK_CONFIG, clampRankLevel, resolveRank } from '../lib/rank';
+import { resolveRank } from '../lib/rank';
+import RankBadge from '../components/RankBadge';
 import PiacLogo from '../components/PiacLogo';
 import ReportModal from '../components/ReportModal';
 import { useConfirm } from '../components/ConfirmModal';
@@ -15,7 +16,7 @@ import Avatar from '../components/Avatar';
 import {
   MessageCircle, Send, ArrowLeft, CheckCheck, Flag, Shield,
   ShoppingBag, Tag, Star, ThumbsUp, X, CheckCircle2, Package,
-  BadgeCheck, Award, ShoppingCart, Minus, Plus, Leaf, Pencil, Trash2, Ban, MoreHorizontal,
+  BadgeCheck, ShoppingCart, Minus, Plus, Leaf, Pencil, Trash2, Ban, MoreHorizontal,
 } from 'lucide-react';
 import { useSEO, SEO_PAGES } from '../lib/seo';
 import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
@@ -267,24 +268,6 @@ function ConfirmOrderModal({
         </button>
       </div>
     </div></ModalPortal>
-  );
-}
-
-// ── RankBadge ────────────────────────────────────────────────────────────────
-function RankBadge({ rankLevel, size = 'sm' }: { rankLevel: number; rankTitle?: string; size?: 'xs' | 'sm' }) {
-  const cfg = RANK_CONFIG[clampRankLevel(rankLevel)];
-  const rankTitle = `${cfg.level}. rang · ${cfg.title}`;
-  if (size === 'xs') {
-    return (
-      <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-[10px] font-semibold ${cfg.bg} ${cfg.border} ${cfg.color}`}>
-        {rankTitle}
-      </span>
-    );
-  }
-  return (
-    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border text-xs font-semibold ${cfg.bg} ${cfg.border} ${cfg.color}`}>
-      {rankTitle}
-    </span>
   );
 }
 
@@ -1233,8 +1216,8 @@ export default function MessagesPage() {
                     {otherUser?.full_name || otherUser?.username || 'Felhasználó'}
                   </button>
                   {otherUser?.verified && <CheckCheck className="w-3.5 h-3.5 text-[#7a1f2b] flex-shrink-0" />}
-                  {resolveRank(otherUser).level > 1 && (
-                    <RankBadge rankLevel={resolveRank(otherUser).level} size="xs" />
+                  {(resolveRank(otherUser).isOwner || resolveRank(otherUser).level > 1) && (
+                    <RankBadge rank={resolveRank(otherUser)} size="xs" />
                   )}
                 </div>
                 <p className="text-[11px] sm:text-xs text-[#6b5f52] truncate">{productPanel?.title || listing?.title || shopProduct?.name || 'Hirdetés'}</p>
@@ -1639,10 +1622,9 @@ export default function MessagesPage() {
                   {/* Other user's rank */}
                   {otherUser && (
                     <div className="piac-bubble rounded-xl p-3 space-y-1">
-                      <p className="text-xs text-[#6b5f52]">{isSeller ? 'Vásárló' : 'Eladó'} rangja</p>
+                      <p className="text-xs text-[#6b5f52]">{resolveRank(otherUser).isOwner ? 'Jelvény' : `${isSeller ? 'Vásárló' : 'Eladó'} rangja`}</p>
                       <div className="flex items-center gap-1.5">
-                        <Award className="w-3.5 h-3.5 text-[#7a1f2b]" />
-                        <RankBadge rankLevel={resolveRank(otherUser).level} />
+                        <RankBadge rank={resolveRank(otherUser)} />
                       </div>
                       {(otherUser.avg_rating ?? 0) > 0 && (
                         <div className="flex items-center gap-1 mt-1">

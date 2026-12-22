@@ -3,6 +3,7 @@ import { useEscapeClose } from '../hooks/useEscapeClose';
 import { profileRole, ROLE_LABELS, isOwner, canAdmin, canModerate, type PiacRole } from '../lib/roles';
 import { suspiciousJobReasons } from '../lib/jobApplications';
 import { RANK_LEVELS, resolveRank } from '../lib/rank';
+import RankBadge from '../components/RankBadge';
 import { supabase } from '../lib/supabase';
 import { EMPTY_LISTING_CONTACT, PUBLIC_AUCTION_COLUMNS, PUBLIC_LISTING_COLUMNS, fetchAdminListingContacts, mergeListingContact } from '../lib/listingColumns';
 import { translateStatus } from '../lib/hu';
@@ -2472,7 +2473,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                 <SectionTitle>PiacPro tag rangok (automatikus, eladások és értékelések alapján)</SectionTitle>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
                   {RANK_LEVELS.map((rank) => {
-                    const count = users.filter((u) => resolveRank(u).level === rank.level).length;
+                    const count = users.filter((u) => profileRole(u) !== 'owner' && resolveRank(u).level === rank.level).length;
                     const pct = users.length > 0 ? Math.round((count / users.length) * 100) : 0;
                     return (
                       <div key={rank.level} className={`rounded-xl border p-3 text-center ${rank.color} ${rank.bg} ${rank.border}`}>
@@ -3643,12 +3644,7 @@ function UserRow({ u, currentUserId, isSuperAdmin, actionLoading, onBan, onVerif
       </div>
 
       {/* Automatikus eladói rang — nem szerkeszthető */}
-      <span
-        title={`Eladói rang (automatikus): ${rank.req}`}
-        className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[10px] font-semibold ${rank.color} ${rank.bg} ${rank.border}`}
-      >
-        {rank.title}
-      </span>
+      <RankBadge rank={rank} size="xs" />
 
       {/* Actions */}
       {canModify && (

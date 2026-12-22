@@ -26,6 +26,7 @@ import {
 } from '../lib/savedSearch';
 import { buildProfileActivity } from '../lib/profileActivity';
 import ProfileOverview from '../components/profile/ProfileOverview';
+import RankBadge from '../components/RankBadge';
 import ProfileInsights from '../components/profile/ProfileInsights';
 import FollowButton from '../components/profile/FollowButton';
 import ShareButton from '../components/ShareButton';
@@ -34,7 +35,7 @@ import {
   loadMyListingStats, loadSuccessTimeline,
   type ListingStat, type SuccessTimelineItem,
 } from '../lib/profileFollow';
-import { User, MapPin, Calendar, Save, X, Phone, Mail, Star, ShieldCheck, Award, MessageCircle, Package, Camera, FileText, Settings, ThumbsUp, Heart, Eye, EyeOff } from 'lucide-react';
+import { User, MapPin, Calendar, Save, X, Phone, Mail, Star, ShieldCheck, MessageCircle, Package, Camera, FileText, Settings, ThumbsUp, Heart, Eye, EyeOff } from 'lucide-react';
 import OnboardingChecklist from '../components/onboarding/OnboardingChecklist';
 import PiacLogo from '../components/PiacLogo';
 import { IMAGE_ACCEPT, validateImageFile } from '../lib/uploadValidation';
@@ -1342,9 +1343,7 @@ export default function ProfilePage() {
 
                 {/* Badges row */}
                 <div className="flex flex-wrap gap-2 mt-3">
-                  <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold ${rank.bg} ${rank.border} ${rank.color}`} title="Rang a sikeres eladások és értékelések alapján">
-                    <Award className="w-3.5 h-3.5" />{rank.level}. rang · {rank.title}
-                  </div>
+                  <RankBadge rank={rank} />
                   {profile.verified && (
                     <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold bg-[#7a1f2b]/10 border-[#7a1f2b]/20 text-[#7a1f2b]">
                       <ShieldCheck className="w-3.5 h-3.5" />Ellenőrzött
@@ -1424,10 +1423,8 @@ export default function ProfilePage() {
                 {/* Rang haladás — valós statisztika alapján */}
                 <div className="mt-3 rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] px-4 py-3">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs font-semibold uppercase tracking-widest text-[#6b5f52]">Rang</span>
-                    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold ${rank.bg} ${rank.border} ${rank.color}`}>
-                      <Award className="w-3.5 h-3.5" />{rank.level}. rang · {rank.title}
-                    </span>
+                    <span className="text-xs font-semibold uppercase tracking-widest text-[#6b5f52]">{rank.isOwner ? 'Jelvény' : 'Rang'}</span>
+                    <RankBadge rank={rank} />
                     <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#e3d5bd] bg-[#f7f1e7] text-xs text-[#4a4239]">
                       <Package className="w-3 h-3" />{`${effectiveTotalSales} sikeres eladás`}
                     </span>
@@ -1441,9 +1438,9 @@ export default function ProfilePage() {
                     )}
                   </div>
                   <div className="mt-2.5 h-1.5 rounded-full bg-[#f0e4cf]" aria-hidden>
-                    <div className="h-full rounded-full bg-[#7a1f2b]" style={{ width: `${rank.level * 20}%` }} />
+                    <div className="h-full rounded-full bg-[#7a1f2b]" style={{ width: rank.isOwner ? '100%' : `${rank.level * 20}%` }} />
                   </div>
-                  <p className="mt-2 text-xs text-[#6b5f52]">{rankHint ?? 'Elérted a legmagasabb rangot. Köszönjük, hogy a közösség megbízható tagja vagy!'}</p>
+                  <p className="mt-2 text-xs text-[#6b5f52]">{rank.isOwner ? 'Egyedi tulajdonosi jelvény magyar mintával.' : rankHint ?? 'Elérted a legmagasabb rangot. Köszönjük, hogy a közösség megbízható tagja vagy!'}</p>
                   {isOwnProfile && (
                     <p className="mt-2 text-xs text-[#6b5f52]">
                       AI hirdetéskitöltés: {aiQuotaForProfile(profile).unlimited

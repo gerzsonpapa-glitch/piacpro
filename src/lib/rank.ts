@@ -22,35 +22,37 @@ export interface RankInfo {
   border: string;
   desc: string;
   req: string;
+  isOwner?: boolean;
+  badgeLabel: string;
 }
 
 export const RANK_LEVELS: RankInfo[] = [
   {
-    level: 1, title: 'Újonc',
+    level: 1, title: 'Újonc', badgeLabel: '1. rang · Újonc',
     color: 'text-[#6b5f52]', bg: 'bg-[#f7f1e7]', border: 'border-[#e3d5bd]',
     desc: 'Új tag a piactéren. Az első sikeres eladások és értékelések alapozzák meg a rangot.',
     req: 'Regisztráció után automatikusan',
   },
   {
-    level: 2, title: 'Aktív PiacPro tag',
+    level: 2, title: 'Aktív PiacPro tag', badgeLabel: '2. rang · Aktív PiacPro tag',
     color: 'text-[#7a1f2b]', bg: 'bg-[#7a1f2b]/10', border: 'border-[#7a1f2b]/25',
     desc: 'Már több sikeres eladáson és értékelésen van túl.',
     req: 'Legalább 5 sikeres eladás és 5 értékelés',
   },
   {
-    level: 3, title: 'Megbízható PiacPro tag',
+    level: 3, title: 'Megbízható PiacPro tag', badgeLabel: '3. rang · Megbízható PiacPro tag',
     color: 'text-[#7a1f2b]', bg: 'bg-[#7a1f2b]/10', border: 'border-[#7a1f2b]/25',
     desc: 'Tapasztalt, rendszeresen eladó tag.',
     req: 'Legalább 25 sikeres eladás',
   },
   {
-    level: 4, title: 'Profi PiacPro tag',
+    level: 4, title: 'Profi PiacPro tag', badgeLabel: '4. rang · Profi PiacPro tag',
     color: 'text-[#5f1620]', bg: 'bg-[#7a1f2b]/15', border: 'border-[#7a1f2b]/35',
     desc: 'Kiemelkedően aktív eladó a közösségben.',
     req: 'Legalább 50 sikeres eladás',
   },
   {
-    level: 5, title: 'Kiemelt PiacPro tag',
+    level: 5, title: 'Kiemelt PiacPro tag', badgeLabel: '5. rang · Kiemelt PiacPro tag',
     color: 'text-white', bg: 'bg-[#7a1f2b]', border: 'border-[#5f1620]',
     desc: 'A legmegbízhatóbb eladók: sok sikeres eladás, szinte csak pozitív értékeléssel.',
     req: 'Legalább 50 sikeres eladás és 90% pozitív értékelés',
@@ -89,6 +91,9 @@ export function deriveRankLevel(stats: {
 }
 
 export interface RankProfileLike {
+  role?: string | null;
+  is_super_admin?: boolean | null;
+  is_piacpro_owner?: boolean | null;
   rank_level?: number | null;
   total_sales?: number | null;
   total_reviews?: number | null;
@@ -105,12 +110,28 @@ export function resolveRank(profile: RankProfileLike | null | undefined): RankIn
   const hasStats =
     profile.total_sales != null || profile.total_reviews != null || profile.positive_ratio != null;
   const level = hasStats ? deriveRankLevel(profile) : clampRankLevel(profile.rank_level);
-  return RANK_CONFIG[level];
+  const base = RANK_CONFIG[level];
+  if (profile.role === 'owner' || profile.is_super_admin || profile.is_piacpro_owner) {
+    return {
+      ...base,
+      title: 'PiacPro Tulajdonos',
+      badgeLabel: 'PiacPro Tulajdonos',
+      isOwner: true,
+      color: 'text-[#fff7df]',
+      bg: 'bg-[#7a1f2b]',
+      border: 'border-[#c9a227]',
+      desc: 'Egyedi tulajdonosi jelvény magyar mintával. A PiacPro tulajdonosa nem Újonc rangot visel.',
+      req: 'Csak a PiacPro tulajdonosának',
+    };
+  }
+  return base;
 }
 
 /** Következő rang feltétele emberi nyelven, vagy null, ha már a legmagasabb. */
 export function nextRankHint(profile: RankProfileLike | null | undefined): string | null {
-  const current = resolveRank(profile).level;
+  const resolved = resolveRank(profile);
+  if (resolved.isOwner) return null;
+  const current = resolved.level;
   if (current >= 5) return null;
   const num = (v: number | null | undefined) => {
     const n = Number(v ?? 0);

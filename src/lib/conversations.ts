@@ -496,7 +496,7 @@ export async function openConversationWithMessage(options: {
 // kapcsolódó adatokat best-effort, külön lekérdezésekben csatoljuk.
 
 const PROFILE_COLUMNS =
-  'id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,last_seen,total_sales,avg_rating,total_reviews,rank_level,rank_title,created_at,updated_at';
+  'id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,last_seen,total_sales,avg_rating,total_reviews,rank_level,rank_title,is_piacpro_owner,created_at,updated_at';
 const PROFILE_COLUMNS_MINIMAL = 'id,username,full_name,avatar_url';
 
 export async function fetchProfilesMap(ids: string[]): Promise<Map<string, Record<string, unknown>>> {

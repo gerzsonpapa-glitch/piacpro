@@ -10,6 +10,7 @@ import { useRouter } from '../lib/router';
 import type { Listing, SellerBadge } from '../lib/types';
 import { formatPrice, formatRelativeTime, getOnlineStatus, getImageSrcSet, getOnlineLabel, getOptimizedImageUrl } from '../lib/utils';
 import { resolveRank } from '../lib/rank';
+import RankBadge from '../components/RankBadge';
 import {
   Heart, MessageCircle, MapPin, Tag, Clock, ChevronLeft, ChevronRight,
   Shield, Phone, Mail, Pencil, Trash2,
@@ -362,7 +363,7 @@ export default function ListingDetailPage() {
     setLoading(true); setLoadError(false);
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) { setListing(null); setLoading(false); return; }
     try {
-    const sellerColumns = 'seller:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,created_at,updated_at)';
+    const sellerColumns = 'seller:profiles(id,username,full_name,avatar_url,bio,location,verified,is_business_owner,is_producer_approved,response_speed,level,level_title,badge_color,last_seen,total_sales,avg_rating,total_reviews,positive_ratio,rank_level,rank_title,trust_level,is_piacpro_owner,created_at,updated_at)';
     // Kapcsolattartó adat csak az azonosítótól függ: a fő lekérdezéssel
     // párhuzamosan fut, nem utána sorban.
     const contactPromise = fetchListingContact(supabase, id);
@@ -1268,7 +1269,7 @@ export default function ListingDetailPage() {
                     {listing.seller.verified && (
                       <ShieldCheck className="w-3.5 h-3.5 text-[#7a1f2b] flex-shrink-0" />
                     )}
-                    {(() => { const cfg = resolveRank(listing.seller); return (<span className={`inline-flex items-center px-1.5 py-0.5 rounded-md border text-[10px] font-semibold ${cfg.bg} ${cfg.border} ${cfg.color}`} title="Eladó rangja a sikeres eladások és értékelések alapján">{cfg.level}. rang · {cfg.title}</span>); })()}
+                    <RankBadge rank={resolveRank(listing.seller)} size="xs" />
                   </div>
                   <div className="flex items-center gap-2 mt-0.5">
                     <p className={`text-xs ${
