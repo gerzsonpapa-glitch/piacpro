@@ -80,6 +80,13 @@ ok(migAdmin.includes('create table if not exists public.site_visitor_days')
   'admin-javító migráció önmagában is létrehozza a teljes mérést');
 ok(admin.includes('saját adminmegnyitásod is számít'),
   'admin őszintén jelzi, hogy a saját megnyitás is számít');
+ok([mig, migAdmin].every((sql) =>
+  sql.includes('drop function if exists public.record_site_visit(text, text);')
+  && sql.includes('drop function if exists public.get_site_visitor_stats();')
+  && sql.includes('add column if not exists visited_on date')
+  && sql.includes('add column if not exists viewed_on date')
+  && sql.includes('has_admin_group')),
+  'mindkét migráció idempotens: hiányzó tábla/oszlop pótlás és függvénycsere visszatérési típus változásakor is');
 console.log(`admin-csoport ellenőrzés kész`);
 console.log(`\n${pass}/${pass + fail} PASS`);
 if (fail) process.exit(1);

@@ -36,6 +36,65 @@ create table if not exists public.site_pageview_days (
   primary key (viewed_on, visitor_key, path_group)
 );
 
+-- Részben lefutott korábbi kísérlet javítása: ha a tábla már létezett
+-- hiányos oszlopokkal, pótoljuk őket adat törlése nélkül.
+alter table public.site_visitor_days
+  add column if not exists visited_on date,
+  add column if not exists visitor_key text,
+  add column if not exists first_path_group text,
+  add column if not exists created_at timestamptz default now();
+alter table public.site_pageview_days
+  add column if not exists viewed_on date,
+  add column if not exists visitor_key text,
+  add column if not exists path_group text,
+  add column if not exists view_count integer default 1,
+  add column if not exists updated_at timestamptz default now();
+update public.site_visitor_days set created_at = now() where created_at is null;
+update public.site_pageview_days
+set view_count = 1 where view_count is null;
+update public.site_pageview_days set updated_at = now() where updated_at is null;
+alter table public.site_visitor_days
+  alter column visited_on set not null,
+  alter column visitor_key set not null,
+  alter column first_path_group set not null,
+  alter column created_at set default now(),
+  alter column created_at set not null;
+alter table public.site_pageview_days
+  alter column viewed_on set not null,
+  alter column visitor_key set not null,
+  alter column path_group set not null,
+  alter column view_count set default 1,
+  alter column view_count set not null,
+  alter column updated_at set default now(),
+  alter column updated_at set not null;
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid = 'public.site_visitor_days'::regclass and contype = 'p'
+  ) then
+    alter table public.site_visitor_days
+      add primary key (visited_on, visitor_key);
+  end if;
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid = 'public.site_pageview_days'::regclass and contype = 'p'
+  ) then
+    alter table public.site_pageview_days
+      add primary key (viewed_on, visitor_key, path_group);
+  end if;
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid = 'public.site_pageview_days'::regclass
+      and conname = 'site_pageview_days_view_count_check'
+  ) then
+    alter table public.site_pageview_days
+      add constraint site_pageview_days_view_count_check
+      check (view_count between 1 and 200);
+  end if;
+end $$;
+
+
 create index if not exists site_visitor_days_visited_on_idx
   on public.site_visitor_days (visited_on);
 create index if not exists site_pageview_days_viewed_on_idx
@@ -46,7 +105,8 @@ alter table public.site_pageview_days enable row level security;
 revoke all on table public.site_visitor_days from public, anon, authenticated;
 revoke all on table public.site_pageview_days from public, anon, authenticated;
 
-create or replace function public.record_site_visit(
+drop function if exists public.record_site_visit(text, text);
+create function public.record_site_visit(
   p_visitor_token text,
   p_path_group text
 )
@@ -112,7 +172,8 @@ revoke all on function public.record_site_visit(text, text) from public;
 grant execute on function public.record_site_visit(text, text)
   to anon, authenticated;
 
-create or replace function public.get_site_visitor_stats()
+drop function if exists public.get_site_visitor_stats();
+create function public.get_site_visitor_stats()
 returns table (
   today_visitors bigint,
   yesterday_visitors bigint,
@@ -208,7 +269,15 @@ grant execute on function public.get_site_visitor_stats() to authenticated;
 commit;
 
 -- Ellenőrzés: várt site_visitor_stats_rpc = 2
-select (
-  (case when to_regprocedure('public.record_site_visit(text,text)') is not null then 1 else 0 end)
-  + (case when to_regprocedure('public.get_site_visitor_stats()') is not null then 1 else 0 end)
-) as site_visitor_stats_rpc;
+select
+  to_regclass('public.site_visitor_days') as site_visitor_days,
+  to_regclass('public.site_pageview_days') as site_pageview_days,
+  (
+    (case when to_regprocedure('public.record_site_visit(text,text)') is not null then 1 else 0 end)
+    + (case when to_regprocedure('public.get_site_visitor_stats()') is not null then 1 else 0 end)
+  ) as site_visitor_stats_rpc,
+  coalesce((
+    select pg_get_functiondef(p.oid) like '%''admin''%'
+    from pg_proc p
+    where p.oid = to_regprocedure('public.record_site_visit(text,text)')
+  ), false) as has_admin_group;
