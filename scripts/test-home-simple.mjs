@@ -4,7 +4,7 @@ const home=readFileSync('src/pages/home/HomePageClean.tsx','utf8');
 let fail=0; const check=(n,c)=>{console.log((c?'PASS ':'FAIL ')+n); if(!c)fail++};
 const main=layout.slice(layout.indexOf('const mainSections'),layout.indexOf('const mobileMenuItems'));
 check('fejléc 4 fő menü',(main.match(/label:/g)||[]).length===4);
-check('aukció elérhető mobil menüben',layout.includes("label: 'Aukciók'"));
+check('aukció és ötletfal látható a fejléc sávban',layout.includes("label: 'Aukciók', path: '/auctions'")&&layout.includes("label: 'Ötletfal', path: '/otletfal'"));
 check('4 fő kártya',home.includes('aria-label="Fő kártyák"')&&home.includes("label: 'Vállalkozások'"));
 check('bizalmi sáv',home.includes('aria-label="Bizalom"'));
 check('dupla hero gomb ki',!home.includes('Hirdetések felfedezése'));
