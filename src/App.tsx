@@ -267,7 +267,7 @@ function App() {
   }, []);
 
   // Saját látogatószám adminnak (siteVisitors.ts): csak oldalcsoport megy
-  // ki, azonosító/keresőszó nem; az admin felületet nem mérjük.
+  // ki, azonosító/keresőszó nem; az admin külön csoportként mérődik.
   useEffect(() => {
     void recordSiteVisit(router.path);
   }, [router.path]);

@@ -7,6 +7,7 @@ const lib = read('src/lib/siteVisitors.ts');
 const app = read('src/App.tsx');
 const admin = read('src/pages/AdminPage.tsx');
 const mig = read('supabase/migrations/20261222080000_site_visitor_stats.sql');
+const migAdmin = read('supabase/migrations/20261222090000_site_visitor_admin_group.sql');
 const legal = read('src/lib/legalOperator.ts');
 const rules = read('src/pages/RulesPage.tsx');
 
@@ -24,7 +25,8 @@ ok(siteVisitorPathGroup('/listing/6fd454e8-1caf-4169-aa3d-b3d0d55e78d2') === 'hi
 ok(siteVisitorPathGroup('/jobs/abc') === 'allasok', 'állás csoport');
 ok(siteVisitorPathGroup('/producers/abc') === 'termelok', 'termelő csoport');
 ok(siteVisitorPathGroup('/helyi-vallalkozasok/abc') === 'vallalkozasok', 'vállalkozás csoport');
-ok(siteVisitorPathGroup('/admin') === null, 'admin felület nincs mérve');
+ok(siteVisitorPathGroup('/admin') === 'admin', 'admin felület külön csoportként mérődik');
+ok(siteVisitorPathGroup('/admin?tab=users') === 'admin', 'admin fül paramétere nem marad benne');
 ok(siteVisitorPathGroup('/ismeretlen-oldal') === 'egyeb', 'ismeretlen oldal egyéb csoport');
 
 ok(app.includes('recordSiteVisit(router.path)'), 'oldalváltáskor mér');
@@ -68,5 +70,16 @@ ok(!lib.includes('register_site_visit') && !admin.includes('register_site_visit'
 ok(lib.indexOf("session?.setItem(key, '1')") > lib.indexOf("client.rpc('record_site_visit'"),
   'dedupe jelölés csak sikeres RPC után, hiba után újrapróbálható');
 
+
+ok(mig.includes("'admin', 'egyeb'") && migAdmin.includes("'admin', 'egyeb'"),
+  'mindkét migráció engedi az admin oldalcsoportot');
+ok(migAdmin.includes('create table if not exists public.site_visitor_days')
+  && migAdmin.includes('function public.record_site_visit(')
+  && migAdmin.includes('function public.get_site_visitor_stats()')
+  && migAdmin.includes('site_visitor_stats_rpc = 2'),
+  'admin-javító migráció önmagában is létrehozza a teljes mérést');
+ok(admin.includes('saját adminmegnyitásod is számít'),
+  'admin őszintén jelzi, hogy a saját megnyitás is számít');
+console.log(`admin-csoport ellenőrzés kész`);
 console.log(`\n${pass}/${pass + fail} PASS`);
 if (fail) process.exit(1);

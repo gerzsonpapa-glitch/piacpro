@@ -2100,7 +2100,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                       </div>
                     </div>
                     <p className="text-[11px] leading-relaxed text-[#6b5f52]">
-                      Közelítő szám: egy böngésző naponta egyszer számít látogatónak. Ugyanaz az ember telefonon és gépen két látogatónak látszik, közös böngészőben több ember egynek.
+                      Közelítő szám: egy böngésző naponta egyszer számít látogatónak, a saját adminmegnyitásod is számít (külön „Admin” csoportban látszik), így azonnal látod, hogy a mérés él. Ugyanaz az ember telefonon és gépen két látogatónak látszik, közös böngészőben több ember egynek.
                       A 7 és 30 napos érték a napi látogatók összege. Külső követőkód nincs; IP-címet, keresőszót és teljes oldalcímet nem tárolunk.
                       {visitorStats.measurement_started_on ? ` Mérés kezdete: ${new Date(`${visitorStats.measurement_started_on}T12:00:00`).toLocaleDateString('hu-HU')}.` : ' A mérés az élesítés után indul.'}
                     </p>

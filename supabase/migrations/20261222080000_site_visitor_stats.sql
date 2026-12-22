@@ -9,7 +9,7 @@
 -- számít látogatónak; a 7/30 napos érték a napi egyedi böngészők
 -- összege, nem időszakon át deduplikált személyszám.
 --
--- Az admin felületet a kliens nem méri. A táblákhoz anon/authenticated
+-- Az admin felület külön 'admin' oldalcsoportként mérődik. A táblákhoz anon/authenticated
 -- szerepkörnek nincs közvetlen hozzáférése: írni csak a
 -- record_site_visit, olvasni csak tulajdonos/admin a
 -- get_site_visitor_stats SECURITY DEFINER RPC-n keresztül tud.
@@ -65,7 +65,7 @@ begin
      or p_path_group not in (
        'fooldal', 'hirdetesek', 'hirdetes', 'aukciok', 'allasok',
        'termelok', 'vallalkozasok', 'otletfal', 'profil', 'uzenetek',
-       'kedvencek', 'hirdetes-feladas', 'belepes', 'utmutato', 'egyeb'
+       'kedvencek', 'hirdetes-feladas', 'belepes', 'utmutato', 'admin', 'egyeb'
      ) then
     return false;
   end if;

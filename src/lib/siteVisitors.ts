@@ -29,6 +29,7 @@ export const SITE_VISITOR_PATH_GROUPS = [
   'hirdetes-feladas',
   'belepes',
   'utmutato',
+  'admin',
   'egyeb',
 ] as const;
 
@@ -49,17 +50,19 @@ export const SITE_VISITOR_PATH_LABELS: Record<SiteVisitorPathGroup, string> = {
   'hirdetes-feladas': 'Hirdetés feladása',
   belepes: 'Belépés / regisztráció',
   utmutato: 'Útmutató / szabályok',
+  admin: 'Admin',
   egyeb: 'Egyéb oldal',
 };
 
 /**
  * Útvonal -> oldalcsoport. Azonosító, keresőszó és lekérdezési paraméter
- * sosem marad benne. Az admin felületet nem mérjük, hogy a tulajdonos
- * saját adminhasználata ne növelje a látogatószámot.
+ * sosem marad benne. Az admin felület külön „admin” csoportként mérődik:
+ * így a tulajdonos az admin megnyitásakor is látja, hogy a mérés él,
+ * és a legnézettebb oldalaknál külön látszik a saját adminhasználat.
  */
 export function siteVisitorPathGroup(pathname: string): SiteVisitorPathGroup | null {
   const path = (pathname || '/').split(/[?#]/)[0].replace(/\/+$/, '') || '/';
-  if (path === '/admin') return null;
+  if (path === '/admin' || path.startsWith('/admin/')) return 'admin';
   if (path === '/') return 'fooldal';
   if (path === '/search' || path === '/discover' || path === '/kozosseg' || path === '/offers') return 'hirdetesek';
   if (path.startsWith('/listing/') || path === '/listing') return 'hirdetes';
