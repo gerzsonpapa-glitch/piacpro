@@ -257,7 +257,7 @@ export default function MapSearch({
               lat: cluster.point.lat,
               lng: cluster.point.lng,
               title: `${cluster.name} — ${cluster.listings.length} hirdetés`,
-              subtitle: `${distanceLabel(cluster.km)} ${center.name} központjától · településszintű hely`,
+              subtitle: `${cluster.km < 1 ? 'Helyben' : distanceLabel(cluster.km)} ${center.name} központjától · településszintű hely`,
               badge: cluster.listings.length > 99 ? '99+' : String(cluster.listings.length),
             }))}
             center={center}
@@ -365,6 +365,7 @@ export default function MapSearch({
             {settlementMatches.map(({ settlement, km }) => {
               const cluster = clusterByName.get(settlement.name);
               const isCenter = settlement.name === center.name;
+              const isSelected = cluster != null && cluster.key === selectedCluster;
               return (
                 <li key={settlement.name}>
                   <button type="button" onClick={() => pickSettlement(settlement)}
@@ -372,11 +373,18 @@ export default function MapSearch({
                     className="flex min-h-[48px] w-full items-center gap-2.5 rounded-2xl px-3.5 py-2 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a86a]"
                     style={isCenter
                       ? { background: BURGUNDY, color: '#fff', border: `1px solid ${GOLD}` }
-                      : { background: '#fffdf8', color: INK, border: `1px solid ${LINE}` }}>
+                      : isSelected
+                        ? { background: '#f3e7cf', color: INK, border: `2px solid ${BURGUNDY}` }
+                        : { background: '#fffdf8', color: INK, border: `1px solid ${LINE}` }}>
                     <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" style={{ color: isCenter ? '#fff' : GOLD }} />
                     <span className="min-w-0 flex-1">
                       <span className="block font-bold [overflow-wrap:anywhere]" style={{ fontFamily: SERIF }}>{settlement.name}</span>
-                      <span className="block text-xs opacity-75 [overflow-wrap:anywhere]">{settlement.county}</span>
+                      <span className="block text-xs opacity-75 [overflow-wrap:anywhere]">
+                        {settlement.county}
+                        {isCenter && ' · keresési középpont'}
+                        {isSelected && !isCenter && ' · hirdetései lent látszanak'}
+                        {isSelected && isCenter && ' · hirdetései lent látszanak'}
+                      </span>
                     </span>
                     {cluster && (
                       <span className="shrink-0 rounded-full px-2 py-0.5 text-xs font-extrabold"

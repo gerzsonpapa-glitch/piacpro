@@ -27,7 +27,7 @@ check('3 lépés fent', () => {
 check('AI segítő hangsúly, szégyen nélkül', () => {
   assert.match(create, /AI segít megírni/);
   assert.match(create, /Nem kell tökéletesen írnod/);
-  assert.match(create, /Árat csak akkor tölt ki, ha te megadtad/);
+  assert.match(create, /Kategóriát, árat és a többi mezőt te állítod be/);
   assert.doesNotMatch(create, /javasolt árat kitöltöm/);
 });
 check('élő előnézet valós adatokkal', () => {
@@ -70,7 +70,7 @@ check('egy kártyában cím/leírás/kategória+állapot/ár+település/átadá
   for (const v of ["'new'", "'like-new'", "'used'", "'fair'", "'poor'"]) assert.ok(create.includes(v), v);
 });
 check('AI sáv lent, közzététel + piszkozat mentése', () => {
-  assert.match(create, /AI segít kitölteni/);
+  assert.match(create, /AI segít megírni/);
   assert.match(create, /mindenki egységesen, szépen adhasson fel hirdetést/);
   assert.match(create, /Piszkozat mentése/);
   assert.match(create, /saveDraftNow/);

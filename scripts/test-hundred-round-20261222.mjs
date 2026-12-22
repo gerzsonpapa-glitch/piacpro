@@ -1,0 +1,18 @@
+import assert from 'node:assert';
+import { readFileSync } from 'node:fs';
+const read=(p)=>readFileSync(p,'utf8');
+const search=read('src/components/GlobalSearchBox.tsx');
+assert.match(search,/typedRef/,'javaslatpanel csak gépelés után nyílik');
+assert.match(search,/Enter = teljes keresés/,'Enter zárja a javaslatpanelt');
+const map=read('src/components/MapSearch.tsx');
+assert.match(map,/keresési középpont/,'középpont feliratozva');
+assert.match(map,/hirdetései lent látszanak/,'kiválasztott település feliratozva');
+assert.match(map,/'Helyben'/,'Helyben nagybetűvel mondat elején');
+const create=read('src/pages/CreateListingPage.tsx');
+assert.match(create,/az AI csak írássegítés, csak a szövegrészt segíti/,'AI csak szöveg');
+assert.doesNotMatch(create,/matchCategoryId|setNegotiable\(true\)|settlementHint/,'AI nem állít kategóriát/átvételt/települést');
+assert.match(create,/Írd meg szépen/,'AI gomb írássegítés');
+const footer=read('src/components/Footer.tsx');
+assert.doesNotMatch(footer,/Élesítés alatt: kép és pár szó/,'nincs elavult élesítés-alatt AI szöveg');
+assert.match(footer,/Kategóriát és árat nem állít be helyetted/,'footer AI szöveg pontos');
+console.log('test-hundred-round-20261222 PASS');

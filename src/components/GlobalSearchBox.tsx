@@ -28,6 +28,9 @@ export default function GlobalSearchBox({
   const [activeIndex, setActiveIndex] = useState(-1);
   const ref = useRef<HTMLDivElement>(null);
   const seq = useRef(0);
+  // Csak akkor nyíljon javaslatpanel, ha a felhasználó gépelt ebbe a mezőbe.
+  // Keresési találati oldal betöltésekor (q a címben) a panel takarta a találatot.
+  const typedRef = useRef(false);
 
   useEffect(() => {
     function onClick(e: MouseEvent) {
@@ -39,7 +42,7 @@ export default function GlobalSearchBox({
 
   useEffect(() => {
     const q = value.trim();
-    if (q.length < 2) { setItems([]); setOpen(false); setLoading(false); return; }
+    if (q.length < 2 || !typedRef.current) { setItems([]); setOpen(false); setLoading(false); return; }
     // Azonnali kulcsszó-javaslat, amíg az élő találatok megérkeznek.
     setItems(keywordSuggestions(q));
     setOpen(true);
@@ -72,6 +75,8 @@ export default function GlobalSearchBox({
     // Escape csak a panelt zárja, a beírt szöveget nem törli
     // (type=search esetén a böngésző alapból törölné).
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setOpen(false); return; }
+    // Enter = teljes keresés: a javaslatpanel ne maradjon nyitva a találat fölött.
+    if (e.key === 'Enter' && !(open && activeIndex >= 0 && flat[activeIndex])) setOpen(false);
     if (!open || flat.length === 0) return;
     if (e.key === 'ArrowDown') {
       e.preventDefault();
@@ -92,8 +97,8 @@ export default function GlobalSearchBox({
         <Search className="h-5 w-5 shrink-0" style={{ color: '#7a1f2b' }} aria-hidden="true" />
         <input
           value={value}
-          onChange={(e) => onChange(e.target.value)}
-          onFocus={() => { if (value.trim().length >= 2) setOpen(true); }}
+          onChange={(e) => { typedRef.current = true; onChange(e.target.value); }}
+          onFocus={() => { if (typedRef.current && value.trim().length >= 2) setOpen(true); }}
           onKeyDown={onKeyDown}
           placeholder={placeholder}
           aria-label={ariaLabel}

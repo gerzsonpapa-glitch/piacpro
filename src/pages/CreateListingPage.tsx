@@ -352,39 +352,6 @@ export default function CreateListingPage() {
   }
 
 
-  // Az AI magyar kategórianevet ad vissza, a kategóriák neve viszont lehet angol is.
-  function matchCategoryId(aiCategory: string): string {
-    if (!aiCategory || categories.length === 0) return '';
-    const norm = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    const target = norm(aiCategory);
-    const exact = categories.find((c) => norm(c.name) === target);
-    if (exact) return exact.id;
-    const partial = categories.find((c) => target.includes(norm(c.name)) || norm(c.name).includes(target.split(' ')[0]));
-    if (partial) return partial.id;
-    const keywords: Record<string, string[]> = {
-      elektronika: ['electronics', 'elektronika'],
-      'szamitogep': ['computer', 'it', 'electronics'],
-      butor: ['furniture', 'home', 'butor','otthon'], kanape: ['home','otthon','furniture'], fotel: ['home','otthon'],
-      otthon: ['home', 'garden', 'otthon'],
-      ruhazat: ['clothing', 'fashion', 'ruh'],
-      sport: ['sport'],
-      jatek: ['toy', 'kids', 'jatek', 'gyerek'],
-      konyv: ['book', 'konyv'],
-      auto: ['car', 'vehicle', 'auto'],
-      ingatlan: ['real estate', 'property', 'ingatlan'],
-      allat: ['pet', 'animal', 'allat'],
-      elelmiszer: ['food', 'elelmiszer'],
-      egyeb: ['other', 'egyeb'],
-    };
-    for (const [key, words] of Object.entries(keywords)) {
-      if (target.includes(key)) {
-        const hit = categories.find((c) => words.some((w) => norm(c.name).includes(w)));
-        if (hit) return hit.id;
-      }
-    }
-    return '';
-  }
-
   async function handleAiGenerate() {
     setAiError('');
     setAiDone(false);
@@ -393,7 +360,7 @@ export default function CreateListingPage() {
       // nincs nálunk (base64 nem mentődik), az AI azt nem látja.
       setAiError(imageUrls.length > 0
         ? 'A hirdetésben lévő kép piszkozatból jött, azt az AI nem látja. Írj pár szót a termékről, vagy töltsd fel újra a képet — akkor megnézi.'
-        : 'Tölts fel egy képet, vagy írj pár szót a termékről — ennyi elég, a többit kitöltöm.');
+        : 'Tölts fel egy képet, vagy írj pár szót a termékről — ennyi elég a szöveg megírásához.');
       return;
     }
     setAiLoading(true);
@@ -433,17 +400,13 @@ export default function CreateListingPage() {
       // az eladó ára az eladó döntése, nem a modellé.
       const explicitPrice = parseExplicitHufPrice(aiShortText);
       if (explicitPrice && !price.trim()) setPrice(String(explicitPrice));
-      const catId = matchCategoryId(String(r.category || aiShortText || title || ''));
-      if (catId && !categoryId) setCategoryId(catId);
-      const hint = `${aiShortText} ${r.description || ''}`.toLowerCase();
-      if (/alkuképes|alkukepes|alku/.test(hint)) setNegotiable(true);
-      if (/személyes átvétel|szemelyes atvetel|átvétel|atvetel/.test(hint)) setSelectedDelivery((prev) => prev.includes('personal') ? prev : [...prev, 'personal']);
-      const settlementHint = ['Kesztölc','Esztergom','Dorog','Budapest'].find((n) => hint.includes(n.toLowerCase()));
-      if (settlementHint && !locationCity.trim()) { setLocationCity(settlementHint); if (!locationCounty) setLocationCounty(settlementHint === 'Budapest' ? 'Budapest' : 'Komárom-Esztergom'); }
+      // Döntés: az AI csak írássegítés, csak a szövegrészt segíti (cím és
+      // leírás). Kategóriát, átvételt, települést és alkuképességet nem
+      // állít be a felhasználó helyett — azok az ő döntései maradnak.
       setAiDone(true);
       if (json.aiQuota?.trial) setAiTrialAvailable(false);
       else setAiUsedWeek((v) => (v == null ? v : v + 1));
-      showToast('success', 'Kész, kitöltöttem a hirdetést', 'Nézd át a címet, leírást és árat, javítsd, ha kell, utána közzéteheted.');
+      showToast('success', 'Kész, megírtam a szöveget', 'Nézd át a címet és a leírást, javítsd, ha kell. A többi mezőt te töltöd ki.');
     } catch {
       setAiError('Hálózati hiba történt a generálás közben. Ellenőrizd a netet, és próbáld újra.');
     } finally {
@@ -1180,7 +1143,7 @@ export default function CreateListingPage() {
                     <Sparkles className="h-5 w-5" />
                   </span>
                   <div className="min-w-[200px] flex-1">
-                    <p className="text-sm font-bold text-[#211d1a]">AI segít kitölteni</p>
+                    <p className="text-sm font-bold text-[#211d1a]">AI segít megírni</p>
                     <p className="text-xs leading-relaxed text-[#5c554d]">
                       Nem kell tökéletesen írnod — az AI segít szépen, érthetően megfogalmazni,
                       hogy mindenki egységesen, szépen adhasson fel hirdetést. Átnézheted közzététel előtt.
@@ -1220,9 +1183,9 @@ export default function CreateListingPage() {
                 {mode === 'ai' && (aiQuota.eligible || aiTrialAvailable !== false) && (
                   <div className="mt-4 space-y-3 border-t border-[#efe4cf] pt-4">
                     <p className="text-sm leading-relaxed text-[#5c554d]">
-                      Tölts fel fent egy képet, írj ide pár szót úgy, ahogy tudod — az AI segít szépen,
-                      érthetően megfogalmazni a címet és a leírást, és kategóriát is javasol.
-                      Árat csak akkor tölt ki, ha te megadtad. Utána átnézheted és javíthatod, semmi nem megy ki magától.
+                      Tölts fel fent egy képet, írj ide pár szót úgy, ahogy tudod — az AI csak a
+                      szövegben segít: szépen, érthetően megfogalmazza a címet és a leírást.
+                      Kategóriát, árat és a többi mezőt te állítod be. Utána átnézheted és javíthatod, semmi nem megy ki magától.
                     </p>
                     <p className="text-xs text-[#5c554d]">
                       A gomb megnyomásával a rövid leírást és az ebben a munkamenetben feltöltött képet az OpenAI AI-szolgáltatásának küldjük el javaslatkészítésre (részletek az Adatvédelem oldalon). Piszkozatból visszaállított képet nem küldünk el, azt az AI nem látja. Ha ezt nem szeretnéd, töltsd ki kézzel a mezőket.
@@ -1252,7 +1215,7 @@ export default function CreateListingPage() {
                         disabled={aiLoading || uploading}
                         className="min-h-[44px] rounded-xl bg-[#7a1f2b] px-5 py-3 text-sm font-semibold text-[#fffaf0] disabled:opacity-50"
                       >
-                        {aiLoading ? 'Generálás folyamatban…' : 'Töltsd ki automatikusan'}
+                        {aiLoading ? 'Írás folyamatban…' : 'Írd meg szépen'}
                       </button>
                       <span className="text-xs text-[#5c554d]">
                         {aiImageBase64.length > 0

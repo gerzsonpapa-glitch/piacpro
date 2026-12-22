@@ -109,7 +109,7 @@ Regisztrációs és biztonsági infók:
 - Regisztráció ingyenes, e-mail/jelszóval
 - Hirdetések 30 napig aktívak, meghosszabbíthatók
 - Üzenetküldés bejelentkezés után lehetséges
-- Az AI hirdetésgenerátor bejelentkezés után érhető el: kép + rövid leírás alapján kitölti a hirdetést, amit közzététel előtt át kell nézni
+- Az AI írássegítés bejelentkezés után érhető el: kép + rövid leírás alapján csak a cím és a leírás megfogalmazásában segít, kategóriát és árat nem állít be; közzététel előtt át kell nézni
 - Hibát vagy ötletet a „Hiba vagy ötlet?” gombbal lehet küldeni; a jóváhagyott ötletek az Ötletfalon (/otletfal) látszanak
 - Távolság szerinti keresés település alapján érhető el a /search oldalon
 - Értékelési rendszer, rangok és kitüntetések

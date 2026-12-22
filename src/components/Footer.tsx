@@ -120,7 +120,7 @@ const GUIDE_SECTIONS = [
   },
   {
     title: 'Mikor érhető el az AI hirdetéssegítő?',
-    content: 'Az AI hirdetéssegítő kép és rövid leírás alapján javaslatot ad címre, leírásra, kategóriára és árra, rangtól függő heti kerettel (újoncként egy ingyenes próba jár). Közzététel előtt mindent átnézhetsz és javíthatsz; az AI javaslata nem kötelező.',
+    content: 'Az AI hirdetéssegítő csak írássegítés: kép és rövid leírás alapján segít szépen megfogalmazni a címet és a leírást, rangtól függő heti kerettel (újoncként egy ingyenes próba jár). Kategóriát és árat nem állít be helyetted. Közzététel előtt mindent átnézhetsz és javíthatsz; az AI javaslata nem kötelező.',
   },
   {
     title: 'Hogyan leszek Termelő?',
@@ -249,7 +249,7 @@ export default function Footer() {
               <div className="min-w-0 flex-1 basis-56">
                 <h3 className="font-semibold text-[#211d1a] text-sm mb-1">AI-hirdetésasszisztens</h3>
                 <p className="text-[#6b5f52] text-xs leading-relaxed">
-                  Élesítés alatt: kép és pár szó alapján javaslatot ad majd címre, leírásra, kategóriára és árra, tervezetten rangtól függő heti kerettel. Amíg nem él, nem ígérjük késznek.
+                  Kép és pár szó alapján segít szépen megfogalmazni a címet és a leírást, rangtól függő heti kerettel. Kategóriát és árat te állítasz be.
                 </p>
               </div>
               <div className="flex-shrink-0 flex items-center gap-1.5 px-3 py-1.5 bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 rounded-xl">

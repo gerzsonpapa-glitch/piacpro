@@ -43,7 +43,7 @@ export const OPERATOR_FIELDS: LegalField[] = [
  */
 export const LEGAL_CONFIRMATIONS = {
   aiProvider:
-    'OpenAI (AI hirdetéssegítő) — csak akkor használjuk, ha te indítod el: a feltöltött kép és a rövid leírás kerül át hozzá javaslatkészítésre (cím, leírás, kategória, ár). Közzététel előtt mindent átnézhetsz és javíthatsz; enélkül az AI nem kapja meg a hirdetésed adatait.',
+    'OpenAI (AI hirdetéssegítő) — csak akkor használjuk, ha te indítod el: a feltöltött kép és a rövid leírás kerül át hozzá írássegítésre (cím és leírás megfogalmazása). Közzététel előtt mindent átnézhetsz és javíthatsz; enélkül az AI nem kapja meg a hirdetésed adatait.',
   googleProvider:
     'Google (Google-fiókos belépés) — csak akkor használjuk, ha te választod a Google belépést. A jelszavadat sosem látjuk; a Google a nevedet, e-mail-címedet és profilképedet adja át, ha engedélyezed. Első Google belépéskor nálunk is el kell fogadnod a szabályzatot és a 18 éves korhatárt.',
   systemEmailSender:

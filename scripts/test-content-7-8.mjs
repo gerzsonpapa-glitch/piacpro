@@ -16,7 +16,7 @@ check('footer business box', footer.includes("title: 'Vállalkozások'"));
 check('footer community box', footer.includes("title: 'Közösség'"));
 check('footer producer order honest', footer.includes('Kosár és rendelés állapotkövetéssel'));
 check('footer no stale producer text', !footer.includes('Rendelés leadása közvetlenül üzenetben'));
-check('AI live honest', footer.includes('AI hirdetéssegítő kép és rövid leírás alapján') && !footer.includes('élesítés alatt'));
+check('AI live honest', footer.includes('AI hirdetéssegítő csak írássegítés') && !footer.includes('élesítés alatt'));
 check('seo mentions business+community', seo.includes('szakembert és közösségi segítséget'));
 check('index desc synced', index.includes('szakembert és közösségi segítséget'));
 check('doc 10 scripts', (doc.match(/^\d+\. \*\*/gm) || []).length === 10);
