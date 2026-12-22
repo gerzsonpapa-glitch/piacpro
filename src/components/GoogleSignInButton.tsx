@@ -15,7 +15,7 @@ import { clearExplicitSignOut, markExplicitSignOut } from '../lib/authSessionGua
  * redirect marad tartalék, hogy a belépés ne törjön el.
  * Sikeres belépés után csak hiányzó elfogadásnál vagy valóban hiányos
  * alapprofilnál megyünk onboardingra. Meglévő kész profil a kért
- * `next` célra, ennek hiányában a saját profiljára érkezik.
+ * `next` célra, ennek hiányában a főoldalra érkezik.
  */
 export default function GoogleSignInButton({
   label = 'Folytatás Google-fiókkal',

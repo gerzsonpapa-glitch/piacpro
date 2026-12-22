@@ -89,7 +89,7 @@ export default function LoginPage() {
     setView('forgot-sent');
   }
 
-  useEffect(() => { if (!authLoading && user) navigate(safeNext ?? '/profile'); }, [authLoading, user, safeNext]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!authLoading && user) navigate(safeNext ?? '/'); }, [authLoading, user, safeNext]); // eslint-disable-line react-hooks/exhaustive-deps
   if (authLoading || user) {
     return <div className="min-h-[80vh] flex items-center justify-center px-4" role="status"><p className="text-[#6b5f52]">Fiók ellenőrzése…</p></div>;
   }

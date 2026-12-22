@@ -57,7 +57,7 @@ export default function RegisterPage() {
   }
   const cooldownActive = cooldown > 0;
   useEffect(() => { if (!cooldownActive) return; const t = setInterval(() => setCooldown((c) => Math.max(0, c - 1)), 1000); return () => clearInterval(t); }, [cooldownActive]);
-  useEffect(() => { if (!authLoading && user) navigate(safeNext ?? '/profile'); }, [authLoading, user, safeNext]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!authLoading && user) navigate(safeNext ?? '/'); }, [authLoading, user, safeNext]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();

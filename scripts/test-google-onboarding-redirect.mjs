@@ -27,14 +27,17 @@ ok(helper.includes('filled(profile?.settlement)'), 'település alapadat');
 ok(!helper.includes('profile?.bio') && !helper.includes('profile?.avatar_url'), 'opcionális mezők nem blokkolnak');
 ok(helper.includes('if (hasEssentialProfile(profile)) return false;'), 'kész alapprofil soha nem onboarding');
 ok(helper.includes('return !onboardingDone;'), 'hiányos profil is csak egyszer onboarding');
-ok(helper.includes("return safeNextPath(nextPath) ?? '/profile';"), 'kész profil next vagy saját profil');
+ok(helper.includes("return safeNextPath(nextPath) ?? '/';"), 'kész profil next vagy főoldal');
+ok(!helper.includes("?? '/profile'"), 'kész profil alapból nem profilra megy');
 ok(helper.includes("value.startsWith('//')"), 'open redirect védelem megmarad');
 
 // OAuth visszatérés és közvetlen onboarding URL is kilép kész profilnál.
 ok(onboarding.includes('!needsProfileOnboarding(profile, getOnboardingState().onboardingDone)'), 'onboarding kész profilnál továbbenged');
-ok(onboarding.includes("navigate(safeNext ?? '/profile', { replace: true })"), 'onboarding őrzi a next célt');
-ok(onboarding.includes('completeOnboarding();\n    setStep(\'intent\')'), 'profil mentése után onboarding késznek jelölve');
-ok(onboarding.includes("if (skip || !user) { completeOnboarding();"), 'profil kihagyása után sem jön újra');
+ok(onboarding.includes("navigate(safeNext ?? '/', { replace: true })"), 'onboarding next vagy főoldal');
+ok(!onboarding.includes("safeNext ?? '/profile'"), 'onboarding kész profilnál nem profilra megy');
+ok(login.includes("navigate(safeNext ?? '/')") && register.includes("navigate(safeNext ?? '/')"), 'belépett user login/register oldalról főoldalra megy');
+ok(onboarding.includes("completeOnboarding();\n    navigate(safeNext ?? '/', { replace: true });"), 'profil mentése után főoldal');
+ok(onboarding.includes("if (skip || !user) { completeOnboarding(); navigate(safeNext ?? '/', { replace: true });"), 'profil kihagyása után főoldal');
 ok(userOnboarding.includes('isOnboardingDoneForUser'), 'fiókhoz kötött onboarding állapot olvasható');
 
 console.log(`test-google-onboarding-redirect: ${n} PASS`);

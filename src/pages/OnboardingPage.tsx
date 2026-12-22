@@ -73,9 +73,9 @@ export default function OnboardingPage() {
         if (!accepted) setStep('acceptance');
         else if (!needsProfileOnboarding(profile, getOnboardingState().onboardingDone)) {
           // Meglévő kész profil (pl. ismételt Google-belépés vagy OAuth
-          // tartalék út): nem profilvarázsló jön, hanem a kért cél/profil.
+          // tartalék út): nem profilvarázsló jön, hanem a kért cél/főoldal.
           completeOnboarding();
-          navigate(safeNext ?? '/profile', { replace: true });
+          navigate(safeNext ?? '/', { replace: true });
         } else setStep('profile');
       } catch {
         if (cancelled) return;
@@ -137,7 +137,7 @@ export default function OnboardingPage() {
     }
     if (!needsProfileOnboarding(profile, getOnboardingState().onboardingDone)) {
       completeOnboarding();
-      navigate(safeNext ?? '/profile', { replace: true });
+      navigate(safeNext ?? '/', { replace: true });
       return;
     }
     setStep('profile');
@@ -164,7 +164,7 @@ export default function OnboardingPage() {
   }
 
   async function saveProfileWizard(skip = false) {
-    if (skip || !user) { completeOnboarding(); setStep('intent'); return; }
+    if (skip || !user) { completeOnboarding(); navigate(safeNext ?? '/', { replace: true }); return; }
     setError('');
     if (username.trim() && !/^[a-zA-Z0-9_.-]{3,30}$/.test(username.trim())) {
       setError('A felhasználónév 3–30 karakter lehet: betű, szám, pont, kötőjel vagy aláhúzás.');
@@ -195,7 +195,7 @@ export default function OnboardingPage() {
     }
     try { await refreshProfile(); } catch { /* mentve van; a profil később frissül */ }
     completeOnboarding();
-    setStep('intent');
+    navigate(safeNext ?? '/', { replace: true });
   }
 
   function finish(intent: UserIntent) {

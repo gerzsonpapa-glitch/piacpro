@@ -71,5 +71,5 @@ export function postLoginPath(
   if (!hasRegistrationAcceptance(state) || needsProfileOnboarding(profile, onboardingDone)) {
     return onboardingPath(nextPath);
   }
-  return safeNextPath(nextPath) ?? '/profile';
+  return safeNextPath(nextPath) ?? '/';
 }
