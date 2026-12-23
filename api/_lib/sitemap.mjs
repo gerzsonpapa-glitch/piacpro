@@ -46,8 +46,8 @@ const QUERIES = [
   ['auctions', 'listings?select=id&status=eq.active&moderation_status=eq.active&listing_type=eq.auction&limit=2000'],
   ['jobs', 'jobs?select=id&status=eq.active&moderation_status=eq.active&limit=2000'],
   ['seekers', 'job_seeker_ads?select=id&status=eq.active&moderation_status=eq.active&limit=2000'],
-  ['producers', 'producers?select=id&limit=2000'],
-  ['businesses', 'local_businesses?select=id,slug&is_active=eq.true&limit=2000'],
+  ['producers', 'producers?select=id&is_active=eq.true&limit=2000'],
+  ['businesses', 'local_businesses?select=id,slug&is_active=eq.true&is_approved=eq.true&limit=2000'],
 ];
 
 function notExpired(rows, now = Date.now()) {

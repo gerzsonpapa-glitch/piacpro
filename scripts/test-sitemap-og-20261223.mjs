@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import assert from 'node:assert';
 import { buildSitemapXml, STATIC_PAGES } from '../api/_lib/sitemap.mjs';
 import { buildShareMeta, injectShareMeta } from '../api/_lib/ogMeta.mjs';
@@ -22,6 +22,7 @@ for (const bad of ['/hirdetes/', '/kategoria/', '/impresszum', '/aszf', '/hirdet
 }
 ok(STATIC_PAGES.some((p) => p.path === '/biztonsag'), 'biztonsag static');
 
+ok(!existsSync(new URL('../public/sitemap.xml', import.meta.url)), 'no static public sitemap shadowing api');
 const vercel = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
 ok(vercel.rewrites.some((r) => r.source === '/sitemap.xml' && r.destination === '/api/sitemap'), 'sitemap rewrite to api');
 ok(!vercel.redirects.some((r) => r.source === '/sitemap.xml'), 'no supabase sitemap redirect');
