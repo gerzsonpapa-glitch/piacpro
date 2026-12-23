@@ -10,6 +10,7 @@ import { clusterListings } from '../lib/mapSearch';
 import RealMap from './RealMap';
 import { formatPrice } from '../lib/utils';
 import { useRouter } from '../lib/router';
+import { spaLinkClick } from '../lib/cardLink';
 import type { Listing } from '../lib/types';
 
 /**
@@ -430,7 +431,7 @@ export default function MapSearch({
               <ul className="mt-2 divide-y" style={{ borderColor: LINE }}>
                 {activeCluster.listings.slice(0, 8).map((listing) => (
                   <li key={listing.id} style={{ borderColor: LINE }}>
-                    <button type="button" onClick={() => navigate(`/listing/${listing.id}`)}
+                    <a href={`/listing/${listing.id}`} onClick={(e) => spaLinkClick(e, navigate, `/listing/${listing.id}`)}
                       className="flex min-h-[56px] w-full items-center gap-3 rounded-lg py-2 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]"
                       style={{ background: 'transparent', color: INK }}>
                       {listing.images?.[0] ? (
@@ -442,7 +443,7 @@ export default function MapSearch({
                       <span className="shrink-0 font-bold" style={{ color: BURGUNDY }}>
                         {communityPriceLabel(listing.listing_type, listing.price, formatPrice)}
                       </span>
-                    </button>
+                    </a>
                   </li>
                 ))}
               </ul>

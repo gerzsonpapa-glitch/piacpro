@@ -108,7 +108,7 @@ function fullTitle(title) {
   return t.endsWith(`| ${SITE_NAME}`) ? t : `${t} | ${SITE_NAME}`;
 }
 
-function meta({ title, description, image, path, type = 'website', price = null }) {
+function meta({ title, description, image, path, type = 'website', price = null, jsonLd = null }) {
   const pageTitle = fullTitle(title);
   return {
     title: pageTitle,
@@ -118,6 +118,59 @@ function meta({ title, description, image, path, type = 'website', price = null 
     url: `${BASE_URL}${path}`,
     type,
     price: Number.isFinite(Number(price)) && Number(price) > 0 ? Math.round(Number(price)) : null,
+    jsonLd,
+  };
+}
+
+const EMPLOYMENT_TYPE = { teljes: 'FULL_TIME', reszmunka: 'PART_TIME', szabaduszo: 'CONTRACTOR', gyakorlat: 'INTERN', diak: 'PART_TIME', nyugdijas: 'PART_TIME' };
+
+function productJsonLd(row, path, price, ended) {
+  const url = `${BASE_URL}${path}`;
+  const img = safeImageUrl(firstRealImage(firstImage(row.images)) || MARKETPLACE_DEFAULT_IMAGE);
+  const ld = {
+    '@context': 'https://schema.org', '@type': 'Product',
+    name: cleanText(row.title, 150), description: cleanText(row.description, 300) || cleanText(row.title, 150),
+    image: [img], url,
+  };
+  if (Number(price) > 0) {
+    ld.offers = {
+      '@type': 'Offer', url, priceCurrency: 'HUF', price: Math.round(Number(price)),
+      availability: ended ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock',
+      itemCondition: 'https://schema.org/UsedCondition',
+    };
+  }
+  return ld;
+}
+
+function jobJsonLd(row, path) {
+  const ld = {
+    '@context': 'https://schema.org', '@type': 'JobPosting',
+    title: cleanText(row.title, 150),
+    description: cleanText(row.description, 1000) || cleanText(row.title, 150),
+    url: `${BASE_URL}${path}`,
+    hiringOrganization: { '@type': 'Organization', name: cleanText(row.company, 120) || 'PiacPro' },
+  };
+  if (row.created_at) ld.datePosted = row.created_at;
+  if (row.expires_at) ld.validThrough = row.expires_at;
+  if (EMPLOYMENT_TYPE[row.type]) ld.employmentType = EMPLOYMENT_TYPE[row.type];
+  if (row.location) ld.jobLocation = { '@type': 'Place', address: { '@type': 'PostalAddress', addressLocality: cleanText(row.location, 80), addressCountry: 'HU' } };
+  if (row.remote) { ld.jobLocationType = 'TELECOMMUTE'; ld.applicantLocationRequirements = { '@type': 'Country', name: 'HU' }; }
+  if (Number(row.salary_min) > 0 || Number(row.salary_max) > 0) {
+    ld.baseSalary = { '@type': 'MonetaryAmount', currency: row.salary_currency || 'HUF',
+      value: { '@type': 'QuantitativeValue', minValue: Number(row.salary_min) || undefined, maxValue: Number(row.salary_max) || undefined, unitText: 'MONTH' } };
+  }
+  return ld;
+}
+
+function localJsonLd(row, path, kind) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': kind === 'producer' ? 'LocalBusiness' : 'LocalBusiness',
+    name: cleanText(row.name, 120),
+    description: cleanText(row.bio || row.description || row.tagline, 300) || undefined,
+    url: `${BASE_URL}${path}`,
+    image: safeImageUrl(firstRealImage(row.cover_url, row.avatar_url, row.logo_url) || (kind === 'producer' ? PRODUCER_DEFAULT_IMAGE : BUSINESS_DEFAULT_IMAGE)),
+    address: row.location ? { '@type': 'PostalAddress', addressLocality: cleanText(row.location, 80), addressCountry: 'HU' } : undefined,
   };
 }
 
@@ -144,6 +197,7 @@ export function buildShareMeta(kind, row, path, extra = {}) {
         path,
         type: 'product',
         price: row.price,
+        jsonLd: productJsonLd(row, path, row.price, Boolean(closed)),
       });
     }
     case 'auction': {
@@ -165,6 +219,7 @@ export function buildShareMeta(kind, row, path, extra = {}) {
         path,
         type: 'product',
         price: auction.current_price ?? row.price,
+        jsonLd: productJsonLd(row, path, auction.current_price ?? row.price, ended),
       });
     }
     case 'job': {
@@ -180,6 +235,7 @@ export function buildShareMeta(kind, row, path, extra = {}) {
         image: firstRealImage(row.cover_url, row.logo_url) || JOB_DEFAULT_IMAGE,
         path,
         type: 'article',
+        jsonLd: jobJsonLd(row, path),
       });
     }
     case 'seeker': {
@@ -203,6 +259,7 @@ export function buildShareMeta(kind, row, path, extra = {}) {
         ].filter(Boolean).join(' | '),
         image: firstRealImage(row.cover_url, row.avatar_url) || PRODUCER_DEFAULT_IMAGE,
         path,
+        jsonLd: localJsonLd(row, path, 'producer'),
       });
     }
     case 'business': {
@@ -217,6 +274,7 @@ export function buildShareMeta(kind, row, path, extra = {}) {
         ].filter(Boolean).join(' | '),
         image: firstRealImage(row.cover_url, row.logo_url) || BUSINESS_DEFAULT_IMAGE,
         path,
+        jsonLd: localJsonLd(row, path, 'business'),
       });
     }
     default:
@@ -257,7 +315,7 @@ const QUERIES = {
   }),
   job: (id) => ({
     table: 'jobs',
-    select: 'id,title,company,description,location,salary_min,salary_max,logo_url,cover_url,status,moderation_status',
+    select: 'id,title,company,description,location,salary_min,salary_max,salary_currency,logo_url,cover_url,status,moderation_status,type,remote,created_at,expires_at',
     filter: `id=eq.${encodeURIComponent(id)}`,
   }),
   seeker: (id) => ({
@@ -359,6 +417,8 @@ export function injectShareMeta(html, meta) {
   out = setTag(out, /<meta name="robots" content="[^"]*" \/>/,
     `<meta name="robots" content="${meta ? 'index,follow,max-image-preview:large,max-snippet:-1' : 'noindex,nofollow'}" />`);
   out = setTag(out, /<link rel="canonical" href="[^"]*" \/>/, `<link rel="canonical" href="${url}" />`);
+  out = out.replace(/<link rel="alternate" hreflang="(hu|x-default)" href="[^"]*" \/>/g,
+    `<link rel="alternate" hreflang="$1" href="${url}" />`);
   out = setTag(out, /<meta property="og:type" content="[^"]*" \/>/, `<meta property="og:type" content="${escapeHtml(m.type)}" />`);
   out = setTag(out, /<meta property="og:title" content="[^"]*" \/>/, `<meta property="og:title" content="${title}" />`);
   out = setTag(out, /<meta property="og:description" content="[^"]*" \/>/, `<meta property="og:description" content="${desc}" />`);
@@ -382,6 +442,11 @@ export function injectShareMeta(html, meta) {
   out = setTag(out, /<meta name="twitter:description" content="[^"]*" \/>/, `<meta name="twitter:description" content="${desc}" />`);
   out = setTag(out, /<meta name="twitter:image" content="[^"]*" \/>/, `<meta name="twitter:image" content="${image}" />`);
   out = setTag(out, /<meta name="twitter:image:alt" content="[^"]*" \/>/, `<meta name="twitter:image:alt" content="${alt}" />`);
+  if (meta?.jsonLd) {
+    const ld = JSON.stringify(meta.jsonLd).replace(/</g, '\\u003c');
+    const tag = `<script type="application/ld+json" data-piac-detail="1">${ld}</script>`;
+    out = out.includes('</head>') ? out.replace('</head>', `    ${tag}\n  </head>`) : `${out}\n${tag}`;
+  }
   if (meta?.price) {
     const priceTags = [
       `<meta property="product:price:amount" content="${meta.price}" />`,

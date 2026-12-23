@@ -4,6 +4,7 @@ import { PUBLIC_AUCTION_COLUMNS, PUBLIC_LISTING_COLUMNS } from '../lib/listingCo
 import { PUBLIC_PROFILE_COLUMNS } from '../lib/profileColumns';
 import { runResilient, CORE_LISTING_COLUMNS, CORE_PROFILE_COLUMNS, CORE_AUCTION_COLUMNS, MINIMAL_AUCTION_COLUMNS, MINIMAL_LISTING_COLUMNS } from '../lib/resilientQuery';
 import { useRouter } from '../lib/router';
+import { spaLinkClick } from '../lib/cardLink';
 import { useAuth } from '../contexts/AuthContext';
 import type { Listing } from '../lib/types';
 import { auctionFromListing, formatPrice, normalizeListingAuction } from '../lib/utils';
@@ -74,10 +75,10 @@ function AuctionCard({ listing, featured }: { listing: Listing; featured?: boole
 
   if (featured) {
     return (
-      <button
-        type="button"
-        onClick={() => navigate(`/auction/${listing.id}`)}
-        className="piac-list-card group relative w-full overflow-hidden text-left"
+      <a
+        href={`/auction/${listing.id}`}
+        onClick={(e) => spaLinkClick(e, navigate, `/auction/${listing.id}`)}
+        className="piac-list-card group relative block w-full overflow-hidden text-left"
       >
         <div className="relative aspect-[16/9] overflow-hidden">
           {image ? (
@@ -142,15 +143,15 @@ function AuctionCard({ listing, featured }: { listing: Listing; featured?: boole
             </div>
           </div>
         </div>
-      </button>
+      </a>
     );
   }
 
   return (
-    <button
-      type="button"
-      onClick={() => navigate(`/auction/${listing.id}`)}
-      className="piac-list-card group w-full overflow-hidden text-left"
+    <a
+      href={`/auction/${listing.id}`}
+      onClick={(e) => spaLinkClick(e, navigate, `/auction/${listing.id}`)}
+      className="piac-list-card group block w-full overflow-hidden text-left"
     >
       <div className="relative aspect-[4/3] overflow-hidden">
         {image ? (
@@ -231,7 +232,7 @@ function AuctionCard({ listing, featured }: { listing: Listing; featured?: boole
           </p>
         )}
       </div>
-    </button>
+    </a>
   );
 }
 

@@ -5,7 +5,7 @@
  * ideiglenes fájlba, így régebbi Node-on is fut.
  */
 import assert from 'node:assert/strict';
-import { mkdtempSync, readdirSync, readFileSync, statSync as fsStatSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, statSync as fsStatSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -665,14 +665,16 @@ check('rank NaN/tört statisztikára is a küszöb szerint dönt', () => {
 });
 check('robots/sitemap/jogi oldal konzisztencia (fájlszinten)', () => {
   const robots = readFileSync(join(root, 'public/robots.txt'), 'utf8');
-  const sitemap = readFileSync(join(root, 'public/sitemap.xml'), 'utf8');
+  // Dinamikus sitemap API szolgálja ki; statikus fájl árnyékolná.
+  const sitemap = readFileSync(join(root, 'api/_lib/sitemap.mjs'), 'utf8');
+  assert.ok(!existsSync(join(root, 'public/sitemap.xml')), 'statikus sitemap nem árnyékolhat');
   const rules = readFileSync(join(root, 'src/pages/RulesPage.tsx'), 'utf8');
   for (const hidden of ['/shops', '/donations', '/forum', '/vedelem', '/piac-ai']) {
     assert.ok(robots.includes(`Disallow: ${hidden}`), `robots: ${hidden}`);
-    assert.ok(!sitemap.includes(`piacpro.hu${hidden}`), `sitemap ne ígérje: ${hidden}`);
+    assert.ok(!sitemap.includes(`'${hidden}'`), `sitemap ne ígérje: ${hidden}`);
   }
-  assert.ok(sitemap.includes('https://piacpro.hu/adatvedelem'));
-  assert.ok(sitemap.includes('https://piacpro.hu/rules'));
+  assert.ok(sitemap.includes("'/adatvedelem'"));
+  assert.ok(sitemap.includes("'/rules'"));
   // Nem valós support postafiók nem szerepelhet kapcsolatként.
   assert.ok(!rules.includes('mailto:support@piacpro.hu'));
   assert.ok(!rules.includes('support@piacpro.hu'));

@@ -1,5 +1,6 @@
 import { Zap, Package, ArrowRight } from 'lucide-react';
 import { useRouter } from '../../lib/router';
+import { spaLinkClick } from '../../lib/cardLink';
 import type { Listing } from '../../lib/types';
 import { formatPrice } from '../../lib/utils';
 import GlassPanel from '../ui/GlassPanel';
@@ -43,10 +44,10 @@ export default function HomeHeroDock({
         ) : listings.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {listings.slice(0, 3).map((l) => (
-              <button
+              <a
                 key={l.id}
-                type="button"
-                onClick={() => navigate(`/listing/${l.id}`)}
+                href={`/listing/${l.id}`}
+                onClick={(e) => spaLinkClick(e, navigate, `/listing/${l.id}`)}
                 className="piac-rec-card flex items-center gap-3 p-3 text-left group rounded-xl border border-white/[0.06] hover:border-[#0e6b4f]/25 transition-all"
                 style={{ background: 'rgba(7,19,15,0.45)' }}
               >
@@ -66,7 +67,7 @@ export default function HomeHeroDock({
                   )}
                   <p className="text-xs font-black mt-1 text-[#0e6b4f]">{formatPrice(l.price)}</p>
                 </div>
-              </button>
+              </a>
             ))}
           </div>
         ) : (

@@ -3,6 +3,7 @@ import { appendUniqueById, boundingBox, hasMorePages, ilikeOrFilter, pageRange, 
 import { PRODUCER_CATEGORIES } from '../lib/categoryTree';
 import { supabase } from '../lib/supabase';
 import { useRouter } from '../lib/router';
+import { spaLinkClick } from '../lib/cardLink';
 import { useAuth } from '../contexts/AuthContext';
 import type { Producer } from '../lib/types';
 import { MapPin, Star, CheckCircle2, Leaf, Map, Grid2x2 as Grid, Sprout, MessageCircle, User, Store, Clock, Award, Navigation, LocateFixed, AlertCircle, ChevronRight } from 'lucide-react';
@@ -116,12 +117,13 @@ function ProducerCard({ producer, onChat, chatBusy }: { producer: Producer; onCh
           <p className="text-xs text-[#6b5f52] leading-snug break-words [overflow-wrap:anywhere]">{sampleProducts.join(', ')}{(producer.products?.length ?? 0) > 3 ? ' …' : ''}</p>
         )}
         <div className="flex gap-2 mt-auto pt-1">
-          <button
-            onClick={() => navigate(`/producers/${producer.id}`)}
+          <a
+            href={`/producers/${producer.id}`}
+            onClick={(e) => spaLinkClick(e, navigate, `/producers/${producer.id}`)}
             className="flex-1 min-h-[44px] py-2 rounded-xl piac-bubble text-[#211d1a] text-xs font-medium hover:text-[#7a1f2b] transition-colors flex items-center justify-center gap-1.5"
           >
             <Store className="w-3.5 h-3.5" /> Termelő megnyitása
-          </button>
+          </a>
           <button
             type="button" onClick={onChat} disabled={chatBusy} aria-busy={chatBusy || undefined}
             className="flex-1 min-h-[44px] py-2 rounded-xl piac-pill-active text-white text-xs font-medium transition-all hover:scale-[1.02] flex items-center justify-center gap-1.5 disabled:opacity-60"
@@ -660,9 +662,10 @@ export default function ProducersPage() {
                 ) : (
                   <div className="space-y-2">
                     {nearby.slice(0, nearbyVisible).map((p) => (
-                      <button
+                      <a
                         key={p.id}
-                        onClick={() => navigate(`/producers/${p.id}`)}
+                        href={`/producers/${p.id}`}
+                        onClick={(e) => spaLinkClick(e, navigate, `/producers/${p.id}`)}
                         className="w-full flex items-center gap-4 p-3.5 rounded-2xl piac-bubble hover:ring-1 hover:ring-[#7a1f2b]/30 transition-all text-left group"
                       >
                         <div className="w-11 h-11 rounded-xl overflow-hidden flex-shrink-0 bg-[#f7f1e7]">
@@ -685,7 +688,7 @@ export default function ProducersPage() {
                           )}
                         </div>
                         <ChevronRight className="w-4 h-4 text-[#5c5145] group-hover:text-[#7a1f2b] transition-colors flex-shrink-0" />
-                      </button>
+                      </a>
                     ))}
                     {nearby.length > nearbyVisible && (
                       <div className="pt-2 text-center">

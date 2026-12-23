@@ -2,6 +2,7 @@ User-agent: *
 Allow: /
 
 # Bejelentkezéshez kötött / űrlap jellegű oldalak
+Disallow: /api/
 Disallow: /admin
 Disallow: /messages
 Disallow: /chat

@@ -231,7 +231,7 @@ export default function ContentMap({
               <ul className="mt-2 divide-y divide-[#e3d5bd]">
                 {active.items.slice(0, 12).map((item) => (
                   <li key={`${item.kind}-${item.id}`}>
-                    <button type="button" onClick={() => openItem(item)}
+                    <a href={item.href || '#'} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return; e.preventDefault(); openItem(item); }}
                       className="flex min-h-[56px] w-full items-center gap-3 rounded-lg py-2 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]">
                       {item.imageUrl ? (
                         <img src={item.imageUrl} alt="" loading="lazy" className="h-12 w-12 shrink-0 rounded-xl border border-[#e3d5bd] object-cover" />
@@ -245,7 +245,7 @@ export default function ContentMap({
                         </span>
                       </span>
                       <ArrowRight className="h-4 w-4 shrink-0 text-[#7a1f2b]" aria-hidden="true" />
-                    </button>
+                    </a>
                   </li>
                 ))}
               </ul>

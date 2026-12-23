@@ -3345,7 +3345,7 @@ export default function JobsPage() {
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
-                              <button type="button" onClick={(e) => { e.stopPropagation(); openJob(job); }} className="text-left font-semibold text-[#211d1a] leading-snug break-words group-hover:text-[#7a1f2b] transition-colors">{job.title}</button>
+                              <a href={`/jobs/${job.id}`} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return; e.preventDefault(); e.stopPropagation(); openJob(job); }} className="text-left font-semibold text-[#211d1a] leading-snug break-words group-hover:text-[#7a1f2b] transition-colors">{job.title}</a>
                               {isRecommended && (
                                 <span className="inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-[#7a1f2b]/15 border border-[#7a1f2b]/25 text-[#7a1f2b] flex-shrink-0">
                                   <TrendingUp className="w-2.5 h-2.5" />AJÁNLOTT
@@ -3392,7 +3392,7 @@ export default function JobsPage() {
                         </div>
                         <div className="mt-2"><JobStatsBadges job={job} /></div>
                         <div className="mt-4 flex flex-wrap items-center gap-2" onClick={(e) => e.stopPropagation()}>
-                          <button type="button" onClick={() => openJob(job)} className="min-h-[44px] rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white transition-transform hover:scale-[1.02]">{isOwn ? 'Részletek' : 'Részletek és jelentkezés'}</button>
+                          <a href={`/jobs/${job.id}`} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return; e.preventDefault(); openJob(job); }} className="inline-flex min-h-[44px] items-center rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white transition-transform hover:scale-[1.02]">{isOwn ? 'Részletek' : 'Részletek és jelentkezés'}</a>
                           <ShareButton label="Állás megosztása" target={{
                             path: `/jobs/${job.id}`,
                             title: `${job.title} – ${job.company}`,
@@ -3664,10 +3664,10 @@ export default function JobsPage() {
 
                     {/* Actions */}
                     <div className="flex gap-2 pt-1 border-t border-white/5">
-                      <button onClick={() => openSeekerAd(ad)}
+                      <a href={`/jobs/seeker/${ad.id}`} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return; e.preventDefault(); openSeekerAd(ad); }}
                         className="flex-1 min-h-[44px] text-xs text-[#6b5f52] hover:text-[#7a1f2b] flex items-center justify-center gap-1.5 py-2 piac-pill rounded-xl transition-colors font-medium">
                         Profil megtekintése <ChevronRight className="w-3.5 h-3.5" />
-                      </button>
+                      </a>
                       {!isOwn && user && (
                         <button onClick={() => setContactSeekerAd(ad)}
                           className="flex min-h-[44px] items-center gap-1.5 px-3 py-2 bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b] rounded-xl text-xs font-medium hover:bg-[#7a1f2b]/20 transition-colors">

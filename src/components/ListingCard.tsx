@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Heart, MapPin, Gavel, Eye } from 'lucide-react';
 import { useRouter } from '../lib/router';
+import { spaLinkClick } from '../lib/cardLink';
 import { formatPrice, formatRelativeTime, getImageSrcSet, getOptimizedImageUrl } from '../lib/utils';
 import { formatPersonName, formatPlaceName } from '../lib/displayText';
 import {
@@ -93,11 +94,11 @@ export default function ListingCard({ listing, priority = false, distanceKm }: {
   const imageSrc = imageStage >= 2 ? imageUrl : imageStage === 1 ? getOptimizedImageUrl(imageUrl, 400) : optimizedUrl;
 
   return (
-    <button
-      type="button"
-      onClick={() => navigate(href)}
+    <a
+      href={href}
+      onClick={(e) => spaLinkClick(e, navigate, href)}
       aria-label={`${listing.title} — ${priceText}`}
-      className="piac-listing-card group text-left w-full min-w-0 overflow-hidden relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2"
+      className="piac-listing-card group block text-left w-full min-w-0 overflow-hidden relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2"
       style={{
         borderRadius: '18px',
         background: '#fffdf8',
@@ -230,6 +231,6 @@ export default function ListingCard({ listing, priority = false, distanceKm }: {
       {/* Bottom neon accent line on hover */}
       <div className="absolute bottom-0 left-0 right-0 h-[1.5px] opacity-0 group-hover:opacity-100 transition-opacity duration-300"
         style={{ background: 'linear-gradient(90deg, transparent, rgba(122,31,43,0.65) 50%, transparent)' }} />
-    </button>
+    </a>
   );
 }

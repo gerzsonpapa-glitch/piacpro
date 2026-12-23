@@ -7,6 +7,7 @@ import { businessColumns } from '../lib/publicColumns';
 import { runResilient, CORE_BUSINESS_COLUMNS, MINIMAL_BUSINESS_COLUMNS } from '../lib/resilientQuery';
 import { useAuth } from '../contexts/AuthContext';
 import { useRouter } from '../lib/router';
+import { spaLinkClick } from '../lib/cardLink';
 import type { LocalBusiness, BusinessType } from '../lib/types';
 import { BUSINESS_TYPE_LABELS } from '../lib/types';
 import { formatBusinessName, formatPlaceName } from '../lib/displayText';
@@ -54,7 +55,9 @@ const PAGE_SIZE = 48;
 
 // ── Business card ─────────────────────────────────────────────────────────────
 
-function BusinessCard({ business, onClick }: { business: LocalBusiness; onClick: () => void }) {
+function BusinessCard({ business }: { business: LocalBusiness }) {
+  const { navigate } = useRouter();
+  const href = `/helyi-vallalkozasok/${business.slug || business.id}`;
   const [imgErr, setImgErr] = useState(false);
   const [logoErr, setLogoErr] = useState(false);
   useEffect(() => { setImgErr(false); }, [business.cover_url]);
@@ -63,9 +66,10 @@ function BusinessCard({ business, onClick }: { business: LocalBusiness; onClick:
   const typeColor = TYPE_COLORS[business.business_type] ?? TYPE_COLORS.shop;
 
   return (
-    <button
-      onClick={onClick}
-      className="piac-list-card w-full overflow-hidden text-left group"
+    <a
+      href={href}
+      onClick={(e) => spaLinkClick(e, navigate, href)}
+      className="piac-list-card block w-full overflow-hidden text-left group"
     >
       {/* Cover */}
       <div className="relative h-36 rounded-t-3xl" style={{ background: 'linear-gradient(135deg,#f7f1e7,#e9dcc3)' }}>
@@ -165,7 +169,7 @@ function BusinessCard({ business, onClick }: { business: LocalBusiness; onClick:
           </div>
         )}
       </div>
-    </button>
+    </a>
   );
 }
 
@@ -551,11 +555,7 @@ export default function LocalBusinessesPage() {
         <>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {filtered.map((b) => (
-              <BusinessCard
-                key={b.id}
-                business={b}
-                onClick={() => navigate(`/helyi-vallalkozasok/${b.slug || b.id}`)}
-              />
+              <BusinessCard key={b.id} business={b} />
             ))}
           </div>
           {loadMoreError && (
