@@ -4,6 +4,7 @@ import { buildSitemapXml, fetchSitemapData } from '../api/_lib/sitemap.mjs';
 let pass = 0; const ok = (c, n) => { assert.ok(c, n); pass++; };
 const vercel = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
 const boot = vercel.headers.find((h) => h.source === '/boot.js');
+ok(vercel.headers.indexOf(boot) > vercel.headers.findIndex((h) => h.source === '/((?!assets/).*)'), 'boot header after generic no-store');
 ok(boot.headers[0].value.includes('max-age=3600') && boot.headers[0].value.includes('stale-while-revalidate'), 'boot cache');
 const all = vercel.headers.find((h) => h.source === '/(.*)').headers;
 const csp = all.find((h) => h.key === 'Content-Security-Policy').value;
