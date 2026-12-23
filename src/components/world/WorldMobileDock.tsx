@@ -3,7 +3,7 @@ import { useRouter } from '../../lib/router';
 import { useAuth } from '../../contexts/AuthContext';
 
 /**
- * Mobil alsó navigáció, 3. terv: lebegő lekerekített sáv.
+ * Mobil alsó navigáció: képernyő aljához rögzített hagyományos sáv.
  * Hirdetések (főoldal) · Állások · Termelők · + Feladás középen kiemelve ·
  * Vállalkozások · Üzenetek · Profil.
  * Vendégnél a Feladás/Üzenetek/Profil bejelentkezés után folytatódik.
@@ -54,7 +54,7 @@ export default function WorldMobileDock(_props: {
   ];
 
   return (
-    <nav aria-label="Mobil navigáció" className="world-mobile-dock world-mobile-dock--floating md:hidden fixed inset-x-2 bottom-[calc(0.5rem+env(safe-area-inset-bottom,0px))] z-40">
+    <nav aria-label="Mobil navigáció" className="world-mobile-dock world-mobile-dock--fixed md:hidden fixed inset-x-0 bottom-0 z-40">
       <div className="flex items-stretch min-h-[60px] px-1 py-1">
         {items.map(({ key, label, Icon, target, active, center }) => (
           <button
@@ -66,7 +66,7 @@ export default function WorldMobileDock(_props: {
             aria-label={label}
           >
             {center ? (
-              <span className="flex h-11 w-11 -translate-y-2.5 items-center justify-center rounded-full bg-[#7a1f2b] text-white shadow-[0_8px_20px_rgba(122,31,43,0.35)] ring-4 ring-[#fffdf8]">
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#7a1f2b] text-white shadow-[0_8px_20px_rgba(122,31,43,0.35)] ring-4 ring-[#fffdf8]">
                 <Icon className="h-5 w-5" aria-hidden="true" />
               </span>
             ) : (
@@ -75,7 +75,7 @@ export default function WorldMobileDock(_props: {
                 aria-hidden="true"
               />
             )}
-            <span className={`text-[8px] min-[400px]:text-[9px] font-semibold max-w-full leading-tight whitespace-nowrap ${center ? '-translate-y-2' : ''} ${active && !center ? 'text-white' : ''}`}>{label}</span>
+            <span className={`text-[8px] min-[400px]:text-[9px] font-semibold max-w-full leading-tight whitespace-nowrap ${active && !center ? 'text-white' : ''}`}>{label}</span>
             {active && !center && (
               <span aria-hidden="true" className="absolute bottom-0.5 h-1 w-1 rounded-full bg-white" />
             )}
