@@ -42,12 +42,12 @@ export function buildSitemapXml({ listings = [], auctions = [], jobs = [], seeke
 }
 
 const QUERIES = [
-  ['listings', 'listings?select=id,updated_at,expires_at&status=eq.active&moderation_status=eq.active&listing_type=neq.auction&order=updated_at.desc&limit=5000'],
-  ['auctions', 'listings?select=id,updated_at,expires_at&status=eq.active&moderation_status=eq.active&listing_type=eq.auction&order=updated_at.desc&limit=2000'],
-  ['jobs', 'jobs?select=id,updated_at,expires_at&status=eq.active&moderation_status=eq.active&order=updated_at.desc&limit=2000'],
-  ['seekers', 'job_seeker_ads?select=id,updated_at,expires_at&status=eq.active&moderation_status=eq.active&order=updated_at.desc&limit=2000'],
-  ['producers', 'producers?select=id,created_at&order=created_at.desc&limit=2000'],
-  ['businesses', 'local_businesses?select=id,slug,updated_at&is_active=eq.true&order=updated_at.desc&limit=2000'],
+  ['listings', 'listings?select=id&status=eq.active&moderation_status=eq.active&listing_type=neq.auction&limit=5000'],
+  ['auctions', 'listings?select=id&status=eq.active&moderation_status=eq.active&listing_type=eq.auction&limit=2000'],
+  ['jobs', 'jobs?select=id&status=eq.active&moderation_status=eq.active&limit=2000'],
+  ['seekers', 'job_seeker_ads?select=id&status=eq.active&moderation_status=eq.active&limit=2000'],
+  ['producers', 'producers?select=id&limit=2000'],
+  ['businesses', 'local_businesses?select=id,slug&is_active=eq.true&limit=2000'],
 ];
 
 function notExpired(rows, now = Date.now()) {
