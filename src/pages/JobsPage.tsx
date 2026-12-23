@@ -7,7 +7,7 @@ import { useRouter } from '../lib/router';
 import type { Job, JobSeekerAd, JobApplication, JobReview } from '../lib/types';
 import { jobSuccessLabel, jobRatingLabel, canReviewJob, JOB_APPLICATION_STATUS_LABEL, JOB_SHIFT_OPTIONS, jobShiftLabel, normalizeJobShift, suspiciousJobReasons, jobExpiryLabel, jobExpiryFromNow, canEmployerTransition } from '../lib/jobApplications';
 import { SETTLEMENTS, findSettlement, distanceKm } from '../lib/settlements';
-import { formatRelativeTime, HUNGARIAN_COUNTIES, JOB_CATEGORIES, JOB_CATEGORY_GROUPS } from '../lib/utils';
+import { formatRelativeTime, HUNGARIAN_COUNTIES, JOB_CATEGORIES, JOB_CATEGORY_GROUPS, jobCategoryGroupOf, jobCategoriesOfGroup } from '../lib/utils';
 import {
   Briefcase, MapPin, PlusCircle, Building2, Clock,
   Wifi, ChevronRight, SlidersHorizontal, X, Banknote, Pencil,
@@ -1326,6 +1326,34 @@ function JobSeekerForm({ initial, onSave, onCancel }: {
 type MainTab = 'offers' | 'seekers';
 type View = 'list' | 'detail' | 'create' | 'edit' | 'seeker-create' | 'seeker-detail' | 'seeker-edit';
 
+// Kétszintű kategóriaszűrő: elöl a 12 főcsoport, kiválasztás után
+// csak az adott főcsoport alkategóriái. Nem a 121 elemes lapos sor.
+function JobCategoryChips({ group, category, onGroup, onCategory, wrap = false }: {
+  group: string; category: string;
+  onGroup: (g: string) => void; onCategory: (c: string) => void; wrap?: boolean;
+}) {
+  const subs = jobCategoriesOfGroup(group);
+  const chip = (active: boolean) => `inline-flex min-h-[44px] items-center flex-shrink-0 px-3.5 py-2 rounded-xl text-xs font-medium transition-all ${active ? 'piac-pill-active text-white' : 'piac-pill text-[#6b5f52] hover:text-[#211d1a]'}`;
+  return (
+    <div className="space-y-2">
+      <div className={`flex gap-2 pb-1 ${wrap ? 'flex-wrap' : 'overflow-x-auto pr-2 no-scrollbar'}`} role="group" aria-label="Állás főcsoportok">
+        <button type="button" aria-pressed={!group} onClick={() => onGroup('')} className={chip(!group)}>Összes</button>
+        {JOB_CATEGORY_GROUPS.map((g) => (
+          <button key={g.label} type="button" aria-pressed={group === g.label} onClick={() => onGroup(group === g.label ? '' : g.label)} className={chip(group === g.label)}>{g.label}</button>
+        ))}
+      </div>
+      {group && subs.length > 1 && (
+        <div className={`flex gap-2 pb-1 ${wrap ? 'flex-wrap' : 'overflow-x-auto pr-2 no-scrollbar'}`} role="group" aria-label={`${group} alkategóriák`}>
+          <button type="button" aria-pressed={category === 'Összes'} onClick={() => onCategory('Összes')} className={chip(category === 'Összes')}>Mind: {group}</button>
+          {subs.map((cat) => (
+            <button key={cat} type="button" aria-pressed={category === cat} onClick={() => onCategory(cat)} className={chip(category === cat)}>{cat}</button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function JobsPage() {
   const { user, profile, loading: authLoading } = useAuth();
   const { showToast } = useNotification();
@@ -1350,6 +1378,7 @@ export default function JobsPage() {
   const [seekersError, setSeekersError] = useState(false);
   const [search, setSearch] = useState(() => initialParams.get('q') || '');
   const [category, setCategory] = useState(() => initialCategory(initialParams.get('category')));
+  const [categoryGroup, setCategoryGroup] = useState(() => jobCategoryGroupOf(initialCategory(initialParams.get('category'))) || (JOB_CATEGORY_GROUPS.some((g) => g.label === initialParams.get('group')) ? initialParams.get('group')! : ''));
   const [typeFilter, setTypeFilter] = useState(() => initialType(initialParams.get('type')));
   const [remoteOnly, setRemoteOnly] = useState(() => initialParams.get('remote') === '1');
   const [salaryMinFilter, setSalaryMinFilter] = useState(() => initialParams.get('salary') || '');
@@ -1379,6 +1408,7 @@ export default function JobsPage() {
   const [seekersLoading, setSeekersLoading] = useState(true);
   const [seekerSearch, setSeekerSearch] = useState(() => initialParams.get('seekerQ') || initialParams.get('q') || '');
   const [seekerCategory, setSeekerCategory] = useState(() => initialCategory(initialParams.get('seekerCategory')));
+  const [seekerCategoryGroup, setSeekerCategoryGroup] = useState(() => jobCategoryGroupOf(initialCategory(initialParams.get('seekerCategory'))) || (JOB_CATEGORY_GROUPS.some((g) => g.label === initialParams.get('seekerGroup')) ? initialParams.get('seekerGroup')! : ''));
   const [seekerRemoteOnly, setSeekerRemoteOnly] = useState(() => initialParams.get('seekerRemote') === '1');
   const [selectedSeekerAd, setSelectedSeekerAd] = useState<JobSeekerAd | null>(null);
   const [editingSeekerAd, setEditingSeekerAd] = useState<JobSeekerAd | null>(null);
@@ -1438,6 +1468,7 @@ export default function JobsPage() {
     tab: mainTab === 'seekers' ? 'seekers' : undefined,
     q: search.trim() || undefined,
     category: category !== 'Összes' ? category : undefined,
+    group: category === 'Összes' && categoryGroup ? categoryGroup : undefined,
     type: typeFilter || undefined,
     remote: remoteOnly || undefined,
     salary: salaryMinFilter || undefined,
@@ -1447,6 +1478,7 @@ export default function JobsPage() {
     distance: distanceCenter && distanceKmFilter ? distanceKmFilter : undefined,
     seekerQ: seekerSearch.trim() && seekerSearch.trim() !== search.trim() ? seekerSearch.trim() : undefined,
     seekerCategory: seekerCategory !== 'Összes' ? seekerCategory : undefined,
+    seekerGroup: seekerCategory === 'Összes' && seekerCategoryGroup ? seekerCategoryGroup : undefined,
     seekerType: seekerTypeFilter || undefined,
     seekerRemote: seekerRemoteOnly || undefined,
     seekerSalary: seekerSalaryMinFilter || undefined,
@@ -1472,13 +1504,13 @@ export default function JobsPage() {
     const t = setTimeout(() => fetchJobsPage(0), search ? 300 : 0);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search, category, typeFilter, remoteOnly, salaryMinFilter, shiftFilter, audienceFilter, user?.id]);
+  }, [search, category, categoryGroup, typeFilter, remoteOnly, salaryMinFilter, shiftFilter, audienceFilter, user?.id]);
   useEffect(() => {
     setSeekersLoading(true);
     const t = setTimeout(() => fetchSeekersPage(0), seekerSearch ? 300 : 0);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [seekerSearch, seekerCategory, seekerRemoteOnly, seekerTypeFilter, seekerSalaryMinFilter, seekerShiftFilter, seekerAudienceFilter, seekerSkillFilter, seekerSettlementFilter, seekerImmediateOnly, user?.id]);
+  }, [seekerSearch, seekerCategory, seekerCategoryGroup, seekerRemoteOnly, seekerTypeFilter, seekerSalaryMinFilter, seekerShiftFilter, seekerAudienceFilter, seekerSkillFilter, seekerSettlementFilter, seekerImmediateOnly, user?.id]);
   useEffect(() => { fetchCounts(); }, []);
   useEffect(() => { fetchOwnAds(); }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   // Kategória-egyezéses ajánlások a részletező nézethez (korlátozott).
@@ -1723,6 +1755,7 @@ export default function JobsPage() {
           const searchFilter = ilikeOrFilter(['title', 'company', 'description', 'location', 'category'], search);
           if (searchFilter) query = query.or(searchFilter);
           if (category !== 'Összes') query = query.eq('category', category);
+          else if (categoryGroup) query = query.in('category', [...jobCategoriesOfGroup(categoryGroup)]);
           if (typeFilter) query = query.eq('type', typeFilter);
           if (remoteOnly) query = query.eq('remote', true);
           const salaryFloor = salaryMinFilter ? Number(salaryMinFilter) : NaN;
@@ -1773,6 +1806,7 @@ export default function JobsPage() {
       const searchFilter = ilikeOrFilter(['title', 'description', 'location', 'category'], seekerSearch);
       if (searchFilter) query = query.or(searchFilter);
       if (seekerCategory !== 'Összes') query = query.eq('category', seekerCategory);
+      else if (seekerCategoryGroup) query = query.in('category', [...jobCategoriesOfGroup(seekerCategoryGroup)]);
       if (seekerRemoteOnly) query = query.eq('remote', true);
       if (seekerTypeFilter) query = query.eq('type', seekerTypeFilter);
       const seekerSalaryFloor = seekerSalaryMinFilter ? Number(seekerSalaryMinFilter) : NaN;
@@ -2341,14 +2375,30 @@ export default function JobsPage() {
 
   // Kategóriagomb: a többi szűrőt törli, különben a régi szűrés
   // láthatatlanul tovább szűkítené az új kategóriát.
+  function selectJobGroup(group: string) {
+    setCategoryGroup(group);
+    setCategory('Összes');
+    setSearch(''); setTypeFilter(''); setRemoteOnly(false);
+    setSalaryMinFilter(''); setShiftFilter(''); setAudienceFilter('');
+    setDistanceCenter(''); setDistanceKmFilter('');
+  }
+  function selectSeekerGroup(group: string) {
+    setSeekerCategoryGroup(group);
+    setSeekerCategory('Összes');
+    setSeekerSearch(''); setSeekerRemoteOnly(false); setSeekerTypeFilter('');
+    setSeekerSalaryMinFilter(''); setSeekerShiftFilter(''); setSeekerAudienceFilter('');
+    setSeekerSkillFilter(''); setSeekerSettlementFilter(''); setSeekerImmediateOnly(false);
+  }
   function selectJobCategory(cat: string) {
     setCategory(cat);
+    if (cat !== 'Összes') setCategoryGroup(jobCategoryGroupOf(cat));
     setSearch(''); setTypeFilter(''); setRemoteOnly(false);
     setSalaryMinFilter(''); setShiftFilter(''); setAudienceFilter('');
     setDistanceCenter(''); setDistanceKmFilter('');
   }
   function selectSeekerCategory(cat: string) {
     setSeekerCategory(cat);
+    if (cat !== 'Összes') setSeekerCategoryGroup(jobCategoryGroupOf(cat));
     setSeekerSearch(''); setSeekerRemoteOnly(false); setSeekerTypeFilter('');
     setSeekerSalaryMinFilter(''); setSeekerShiftFilter(''); setSeekerAudienceFilter('');
     setSeekerSkillFilter(''); setSeekerSettlementFilter(''); setSeekerImmediateOnly(false);
@@ -2390,11 +2440,11 @@ export default function JobsPage() {
         return km !== null && km <= distanceLimit;
       })
     : jobs;
-  const filteredJobs = (category === 'Összes' && !search && !typeFilter && !remoteOnly && !salaryMinFilter && !shiftFilter && !audienceFilter && !distanceKmFilter)
+  const filteredJobs = (category === 'Összes' && !categoryGroup && !search && !typeFilter && !remoteOnly && !salaryMinFilter && !shiftFilter && !audienceFilter && !distanceKmFilter)
     ? [...jobsInDistance].sort((a, b) => scoreJob(b) - scoreJob(a))
     : jobsInDistance;
 
-  const filteredSeekers = (seekerCategory === 'Összes' && !seekerSearch && !seekerRemoteOnly)
+  const filteredSeekers = (seekerCategory === 'Összes' && !seekerCategoryGroup && !seekerSearch && !seekerRemoteOnly)
     ? [...seekerAds].sort((a, b) => scoreSeekerAd(b) - scoreSeekerAd(a))
     : seekerAds;
 
@@ -3144,21 +3194,14 @@ export default function JobsPage() {
             <aside className="piac-card rounded-2xl p-5 space-y-4 lg:sticky lg:top-24" aria-label="Állásszűrők">
               <div className="flex items-center justify-between">
                 <p className="text-sm font-semibold text-[#211d1a]">Szűrők</p>
-                <button onClick={() => { setCategory('Összes'); setTypeFilter(''); setRemoteOnly(false); setSalaryMinFilter(''); setShiftFilter(''); setAudienceFilter(''); setDistanceCenter(''); setDistanceKmFilter(''); }}
+                <button onClick={() => { setCategory('Összes'); setCategoryGroup(''); setTypeFilter(''); setRemoteOnly(false); setSalaryMinFilter(''); setShiftFilter(''); setAudienceFilter(''); setDistanceCenter(''); setDistanceKmFilter(''); }}
                   className="min-h-[44px] text-xs text-[#6b5f52] hover:text-[#211d1a] flex items-center gap-1 transition-colors">
                   <X className="w-3 h-3" />Törlés
                 </button>
               </div>
               <div>
-                <p className="text-xs text-[#6b5f52] mb-2 font-medium">Kategória</p>
-                <div className="flex flex-wrap gap-1.5">
-                  {JOB_CATEGORIES.map((cat) => (
-                    <button key={cat} onClick={() => selectJobCategory(cat)}
-                      className={`inline-flex min-h-[44px] items-center px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${category === cat ? 'piac-pill-active text-white' : 'piac-pill text-[#6b5f52] hover:text-[#211d1a]'}`}>
-                      {cat}
-                    </button>
-                  ))}
-                </div>
+                <p className="text-xs text-[#6b5f52] mb-2 font-medium">Kategória főcsoport, utána alkategória</p>
+                <JobCategoryChips wrap group={categoryGroup} category={category} onGroup={selectJobGroup} onCategory={selectJobCategory} />
               </div>
               <div>
                 <p className="text-xs text-[#6b5f52] mb-2 font-medium">Foglalkoztatás típusa</p>
@@ -3229,14 +3272,7 @@ export default function JobsPage() {
           <div className="min-w-0 space-y-6">
           {/* Category quick chips */}
           {!showFilters && (
-            <div className="flex gap-2 overflow-x-auto pb-2 pr-2 no-scrollbar" role="group" aria-label="Kategóriák — oldalra görgethető">
-              {JOB_CATEGORIES.map((cat) => (
-                <button key={cat} onClick={() => selectJobCategory(cat)}
-                  className={`inline-flex min-h-[44px] items-center flex-shrink-0 px-3.5 py-2 rounded-xl text-xs font-medium transition-all ${category === cat ? 'piac-pill-active text-white' : 'piac-pill text-[#6b5f52] hover:text-[#211d1a]'}`}>
-                  {cat}
-                </button>
-              ))}
-            </div>
+            <JobCategoryChips group={categoryGroup} category={category} onGroup={selectJobGroup} onCategory={selectJobCategory} />
           )}
 
           {/* Results header */}
@@ -3252,14 +3288,14 @@ export default function JobsPage() {
                   <><span className="text-[#211d1a] font-semibold">{jobsLoading ? '…' : jobsTotal}</span> állásajánlat</>
                 )}
               </p>
-              {hasPersonalization && category === 'Összes' && !search && !typeFilter && !remoteOnly && (
+              {hasPersonalization && category === 'Összes' && !categoryGroup && !search && !typeFilter && !remoteOnly && (
                 <span className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-lg bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b]">
                   <Sparkles className="w-3 h-3" />Személyre szabva
                 </span>
               )}
             </div>
             {(category !== 'Összes' || typeFilter || remoteOnly || search || salaryMinFilter || shiftFilter || audienceFilter || distanceKmFilter) && (
-              <button onClick={() => { setCategory('Összes'); setTypeFilter(''); setRemoteOnly(false); setSearch(''); setSalaryMinFilter(''); setShiftFilter(''); setAudienceFilter(''); setDistanceCenter(''); setDistanceKmFilter(''); }}
+              <button onClick={() => { setCategory('Összes'); setCategoryGroup(''); setTypeFilter(''); setRemoteOnly(false); setSearch(''); setSalaryMinFilter(''); setShiftFilter(''); setAudienceFilter(''); setDistanceCenter(''); setDistanceKmFilter(''); }}
                 className="min-h-[44px] text-xs text-[#6b5f52] hover:text-[#211d1a] flex items-center gap-1 transition-colors">
                 <X className="w-3 h-3" />Szűrők törlése
               </button>
@@ -3286,7 +3322,7 @@ export default function JobsPage() {
                   : 'Próbáld lazítani a szűrőket, vagy nézd meg az álláskeresőket – lehet, hogy pont ilyen embert keresel.'}</p>
               </div>
               <div className="flex flex-wrap justify-center gap-2">
-                <button type="button" onClick={() => { setSearch(''); setCategory('Összes'); setTypeFilter(''); setRemoteOnly(false); setSalaryMinFilter(''); setShiftFilter(''); setAudienceFilter(''); setDistanceCenter(''); setDistanceKmFilter(''); }} className="min-h-[44px] rounded-xl border border-[#7a1f2b]/30 px-5 py-2.5 text-sm font-bold text-[#7a1f2b]">
+                <button type="button" onClick={() => { setSearch(''); setCategory('Összes'); setCategoryGroup(''); setTypeFilter(''); setRemoteOnly(false); setSalaryMinFilter(''); setShiftFilter(''); setAudienceFilter(''); setDistanceCenter(''); setDistanceKmFilter(''); }} className="min-h-[44px] rounded-xl border border-[#7a1f2b]/30 px-5 py-2.5 text-sm font-bold text-[#7a1f2b]">
                   Szűrők törlése – minden állás
                 </button>
                 <button type="button" onClick={() => setMainTab('seekers')} className="min-h-[44px] rounded-xl border border-[#7a1f2b]/30 px-5 py-2.5 text-sm font-bold text-[#7a1f2b]">
@@ -3308,7 +3344,7 @@ export default function JobsPage() {
                 const salary = formatSalary(job.salary_min, job.salary_max, job.salary_currency);
                 const isOwn = !!user && user.id === job.poster_id;
                 const jobScore = scoreJob(job);
-                const isRecommended = hasPersonalization && category === 'Összes' && !search && !typeFilter && !remoteOnly && idx < 3 && jobScore > 0;
+                const isRecommended = hasPersonalization && category === 'Összes' && !categoryGroup && !search && !typeFilter && !remoteOnly && idx < 3 && jobScore > 0;
                 return (
                   <article
                     key={job.id}
@@ -3512,14 +3548,7 @@ export default function JobsPage() {
           </div>
 
           {/* Category chips */}
-          <div className="flex gap-2 overflow-x-auto pb-2 pr-2 no-scrollbar" role="group" aria-label="Kategóriák — oldalra görgethető">
-            {JOB_CATEGORIES.map((cat) => (
-              <button key={cat} onClick={() => selectSeekerCategory(cat)}
-                className={`inline-flex min-h-[44px] items-center flex-shrink-0 px-3.5 py-2 rounded-xl text-xs font-medium transition-all ${seekerCategory === cat ? 'bg-[#7a1f2b]/15 border border-[#7a1f2b]/25 text-[#7a1f2b]' : 'piac-pill text-[#6b5f52] hover:text-[#211d1a]'}`}>
-                {cat}
-              </button>
-            ))}
-          </div>
+          <JobCategoryChips group={seekerCategoryGroup} category={seekerCategory} onGroup={selectSeekerGroup} onCategory={selectSeekerCategory} />
 
           {/* Results header */}
           <div className="flex items-center justify-between">
@@ -3527,7 +3556,7 @@ export default function JobsPage() {
               <p className="text-sm text-[#6b5f52]">
                 <span className="text-[#211d1a] font-semibold">{seekersLoading ? '…' : seekersTotal}</span> álláskeresési hirdetés
               </p>
-              {hasPersonalization && seekerCategory === 'Összes' && !seekerSearch && !seekerRemoteOnly && (
+              {hasPersonalization && seekerCategory === 'Összes' && !seekerCategoryGroup && !seekerSearch && !seekerRemoteOnly && (
                 <span className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-lg bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 text-[#7a1f2b]">
                   <Sparkles className="w-3 h-3" />Személyre szabva
                 </span>
@@ -3552,7 +3581,7 @@ export default function JobsPage() {
                 <p className="text-[#5c5145] text-sm mt-1">Próbáld lazítani a szűrőket, vagy nézd meg az állásajánlatokat.</p>
               </div>
               <div className="flex flex-wrap justify-center gap-2">
-                <button type="button" onClick={() => { setSeekerSearch(''); setSeekerCategory('Összes'); setSeekerRemoteOnly(false); setSeekerTypeFilter(''); setSeekerSalaryMinFilter(''); setSeekerShiftFilter(''); setSeekerAudienceFilter(''); setSeekerSkillFilter(''); setSeekerSettlementFilter(''); setSeekerImmediateOnly(false); }} className="min-h-[44px] rounded-xl border border-[#7a1f2b]/30 px-5 py-2.5 text-sm font-bold text-[#7a1f2b]">
+                <button type="button" onClick={() => { setSeekerSearch(''); setSeekerCategory('Összes'); setSeekerCategoryGroup(''); setSeekerRemoteOnly(false); setSeekerTypeFilter(''); setSeekerSalaryMinFilter(''); setSeekerShiftFilter(''); setSeekerAudienceFilter(''); setSeekerSkillFilter(''); setSeekerSettlementFilter(''); setSeekerImmediateOnly(false); }} className="min-h-[44px] rounded-xl border border-[#7a1f2b]/30 px-5 py-2.5 text-sm font-bold text-[#7a1f2b]">
                   Szűrők törlése – minden álláskereső
                 </button>
                 <button type="button" onClick={() => setMainTab('offers')} className="min-h-[44px] rounded-xl border border-[#7a1f2b]/30 px-5 py-2.5 text-sm font-bold text-[#7a1f2b]">
@@ -3575,7 +3604,7 @@ export default function JobsPage() {
                 const expLabel = EXPERIENCE_LIST.find((e) => e.value === ad.experience)?.label;
                 const isOwn = !!user && user.id === ad.user_id;
                 const adScore = scoreSeekerAd(ad);
-                const isRecommended = hasPersonalization && seekerCategory === 'Összes' && !seekerSearch && !seekerRemoteOnly && idx < 2 && adScore > 0;
+                const isRecommended = hasPersonalization && seekerCategory === 'Összes' && !seekerCategoryGroup && !seekerSearch && !seekerRemoteOnly && idx < 2 && adScore > 0;
                 return (
                   <div key={ad.id} className={`piac-card rounded-2xl p-5 flex flex-col gap-4 group hover:bg-white/[0.03] border transition-all ${isRecommended ? 'border-[#7a1f2b]/20 hover:border-[#7a1f2b]/30' : 'border-transparent hover:border-[#7a1f2b]/15'}`}>
                     <SeekerCoverBanner coverUrl={ad.cover_url} photoUrl={ad.photo_url}

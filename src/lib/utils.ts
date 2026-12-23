@@ -144,24 +144,21 @@ export function getOnlineLabel(lastSeen: string | null | undefined): string {
   return `Utoljára látva: ${formatRelativeTime(lastSeen)}`;
 }
 
+// 12 főcsoport, alkategóriákkal. Az alkategória-nevek változatlanok:
+// a meglévő állás/álláskereső sorok category értéke továbbra is érvényes,
+// csak a felület mutat főcsoportot először a 120+ lapos lista helyett.
 export const JOB_CATEGORY_GROUPS = [
-  { label: 'Raktár / logisztika', categories: ['Targoncavezető', 'Raktáros', 'Komissiózó', 'Csomagoló / Szortírozó', 'Rakodó / Áruátvevő', 'Logisztika / Készletgazdálkodás'] },
-  { label: 'Szállítás / futár', categories: ['Sofőr / Fuvarozó', 'Kamionsofőr', 'Buszsofőr', 'Taxisofőr', 'Futár / Kézbesítő', 'Postás / Levélkézbesítő', 'Költöztető'] },
-  { label: 'Kereskedelem / bolt', categories: ['Bolti eladó', 'Pénztáros', 'Árufeltöltő', 'Üzletvezető / Üzletasszisztens', 'Kereskedelmi képviselő', 'Értékesítő', 'Nagykereskedelmi ügyintéző', 'Benzinkutas', 'Ingatlanértékesítő', 'Biztosítási ügynök'] },
-  { label: 'Vendéglátás / turizmus', categories: ['Pincér / Felszolgáló', 'Szakács / Séf', 'Cukrász / Pék', 'Konyhai kisegítő', 'Mosogató', 'Barista / Bárpultos', 'Éttermi vezető / Menedzser', 'Szobaasszony', 'Recepciós', 'Idegenvezető'] },
-  { label: 'Építőipar / szakmunka', categories: ['Kőműves / Építőipari munkás', 'Segédmunkás', 'Villanyszerelő', 'Vízvezetékszerelő / Gázszerelő', 'Festő / Tapétázó', 'Burkoló', 'Ács / Tetőfedő', 'Asztalos', 'Lakatos', 'Bádogos', 'Üveges', 'Darus / Gépkezelő', 'Klíma- / Fűtésszerelő', 'Épületgépész'] },
-  { label: 'Gyártás / ipar / javítás', categories: ['Gyári munkás / Összeszerelő', 'Hegesztő', 'Gépi forgácsoló / CNC-kezelő', 'Autószerelő', 'Karbantartó', 'Elektroműszerész', 'Minőségellenőr', 'Műszakvezető / Termelésvezető', 'Nyomdai munkás', 'Varrónő / Textilipari munkás', 'Élelmiszeripari munkás / Hentes'] },
-  { label: 'Mezőgazdaság / kert / állat', categories: ['Mezőgazdasági munkás', 'Traktoros / Mezőgazdasági gépkezelő', 'Állattenyésztő / Állatgondozó', 'Kertész / Parkfenntartó', 'Erdészeti munkás', 'Szőlész / Borász', 'Állatorvos'] },
-  { label: 'Takarítás / háztartás / szolgáltatás', categories: ['Takarító / Tisztasági', 'Háztartási segítő', 'Gyermekfelügyelő', 'Idősgondozó', 'Hulladékkezelő / Közterület-fenntartó'] },
-  { label: 'Iroda / pénzügy / jog', categories: ['Irodai adminisztrátor', 'Ügyfélszolgálatos', 'Titkár / Asszisztens', 'Adatrögzítő', 'Könyvelő / Pénzügyi ügyintéző', 'Banki ügyintéző', 'HR / Személyzeti ügyintéző', 'Jogász / Jogi asszisztens', 'Mérnök', 'Projektmenedzser', 'Beszerző'] },
-  { label: 'IT / tech', categories: ['Szoftverfejlesztő / Programozó', 'Rendszergazda / IT-üzemeltető', 'Webfejlesztő', 'IT-ügyfélszolgálat / Helpdesk', 'Adatelemző / BI-fejlesztő', 'Szoftvertesztelő', 'UX / UI designer'] },
-  { label: 'Egészségügy / szociális', categories: ['Ápoló / Gondozó', 'Orvos / Egészségügyi szakember', 'Szociális munkás / Segítő', 'Gyógytornász / Fizikoterapeuta', 'Gyógyszerész', 'Fogorvos / Asszisztens', 'Pszichológus / Logopédus'] },
-  { label: 'Oktatás / sport', categories: ['Tanár / Oktató', 'Óvónő / Gondozó', 'Nevelő / Pedagógiai asszisztens', 'Edző / Sportszakember', 'Nyelvtanár / Fordító'] },
-  { label: 'Biztonság / védelem', categories: ['Biztonsági őr / Portás', 'Tűzoltó / Mentős'] },
-  { label: 'Szépségipar / személyes szolgáltatás', categories: ['Fodrász / Kozmetikus', 'Masszőr / Testápoló', 'Manikűrös / Pedikűrös', 'Tetováló', 'Sminkes'] },
-  { label: 'Média / kreatív', categories: ['Grafikus / Designer', 'Fotós / Videós', 'Marketing / Social media', 'Copywriter / Tartalom-előállító', 'Újságíró / Szerkesztő', 'Rendezvényszervező'] },
-  { label: 'Diák / alkalmi / egyéb forma', categories: ['Diákmunka / Nyári munka', 'Alkalmi munka / Részmunkaidő', 'Otthoni / távmunka', 'Azonnali kezdés', 'Nyugdíjas munka'] },
-  { label: 'Külföldi munka', categories: ['Külföldi munka – EU', 'Külföldi munka – Egyéb'] },
+  { label: 'Raktár, logisztika, szállítás', categories: ['Targoncavezető', 'Raktáros', 'Komissiózó', 'Csomagoló / Szortírozó', 'Rakodó / Áruátvevő', 'Logisztika / Készletgazdálkodás', 'Sofőr / Fuvarozó', 'Kamionsofőr', 'Buszsofőr', 'Taxisofőr', 'Futár / Kézbesítő', 'Postás / Levélkézbesítő', 'Költöztető'] },
+  { label: 'Kereskedelem, bolt', categories: ['Bolti eladó', 'Pénztáros', 'Árufeltöltő', 'Üzletvezető / Üzletasszisztens', 'Kereskedelmi képviselő', 'Értékesítő', 'Nagykereskedelmi ügyintéző', 'Benzinkutas', 'Ingatlanértékesítő', 'Biztosítási ügynök'] },
+  { label: 'Vendéglátás, turizmus', categories: ['Pincér / Felszolgáló', 'Szakács / Séf', 'Cukrász / Pék', 'Konyhai kisegítő', 'Mosogató', 'Barista / Bárpultos', 'Éttermi vezető / Menedzser', 'Szobaasszony', 'Recepciós', 'Idegenvezető'] },
+  { label: 'Építőipar, szakmunka', categories: ['Kőműves / Építőipari munkás', 'Segédmunkás', 'Villanyszerelő', 'Vízvezetékszerelő / Gázszerelő', 'Festő / Tapétázó', 'Burkoló', 'Ács / Tetőfedő', 'Asztalos', 'Lakatos', 'Bádogos', 'Üveges', 'Darus / Gépkezelő', 'Klíma- / Fűtésszerelő', 'Épületgépész'] },
+  { label: 'Gyártás, ipar, javítás', categories: ['Gyári munkás / Összeszerelő', 'Hegesztő', 'Gépi forgácsoló / CNC-kezelő', 'Autószerelő', 'Karbantartó', 'Elektroműszerész', 'Minőségellenőr', 'Műszakvezető / Termelésvezető', 'Nyomdai munkás', 'Varrónő / Textilipari munkás', 'Élelmiszeripari munkás / Hentes'] },
+  { label: 'Mezőgazdaság, kert, állat', categories: ['Mezőgazdasági munkás', 'Traktoros / Mezőgazdasági gépkezelő', 'Állattenyésztő / Állatgondozó', 'Kertész / Parkfenntartó', 'Erdészeti munkás', 'Szőlész / Borász', 'Állatorvos'] },
+  { label: 'Szolgáltatás, takarítás, szépség', categories: ['Takarító / Tisztasági', 'Háztartási segítő', 'Gyermekfelügyelő', 'Idősgondozó', 'Hulladékkezelő / Közterület-fenntartó', 'Fodrász / Kozmetikus', 'Masszőr / Testápoló', 'Manikűrös / Pedikűrös', 'Tetováló', 'Sminkes', 'Biztonsági őr / Portás', 'Tűzoltó / Mentős'] },
+  { label: 'Iroda, pénzügy, IT', categories: ['Irodai adminisztrátor', 'Ügyfélszolgálatos', 'Titkár / Asszisztens', 'Adatrögzítő', 'Könyvelő / Pénzügyi ügyintéző', 'Banki ügyintéző', 'HR / Személyzeti ügyintéző', 'Jogász / Jogi asszisztens', 'Mérnök', 'Projektmenedzser', 'Beszerző', 'Szoftverfejlesztő / Programozó', 'Rendszergazda / IT-üzemeltető', 'Webfejlesztő', 'IT-ügyfélszolgálat / Helpdesk', 'Adatelemző / BI-fejlesztő', 'Szoftvertesztelő', 'UX / UI designer'] },
+  { label: 'Egészség, oktatás, szociális', categories: ['Ápoló / Gondozó', 'Orvos / Egészségügyi szakember', 'Szociális munkás / Segítő', 'Gyógytornász / Fizikoterapeuta', 'Gyógyszerész', 'Fogorvos / Asszisztens', 'Pszichológus / Logopédus', 'Tanár / Oktató', 'Óvónő / Gondozó', 'Nevelő / Pedagógiai asszisztens', 'Edző / Sportszakember', 'Nyelvtanár / Fordító'] },
+  { label: 'Média, kreatív', categories: ['Grafikus / Designer', 'Fotós / Videós', 'Marketing / Social media', 'Copywriter / Tartalom-előállító', 'Újságíró / Szerkesztő', 'Rendezvényszervező'] },
+  { label: 'Diák, alkalmi, külföldi', categories: ['Diákmunka / Nyári munka', 'Alkalmi munka / Részmunkaidő', 'Otthoni / távmunka', 'Azonnali kezdés', 'Nyugdíjas munka', 'Külföldi munka – EU', 'Külföldi munka – Egyéb'] },
   { label: 'Egyéb', categories: ['Egyéb'] },
 ] as const;
 
@@ -169,6 +166,15 @@ export const JOB_CATEGORIES = [
   'Összes',
   ...JOB_CATEGORY_GROUPS.flatMap((g) => g.categories),
 ] as const;
+
+export function jobCategoryGroupOf(category: string | null | undefined): string {
+  if (!category || category === 'Összes') return '';
+  return JOB_CATEGORY_GROUPS.find((g) => (g.categories as readonly string[]).includes(category))?.label ?? '';
+}
+
+export function jobCategoriesOfGroup(groupLabel: string | null | undefined): readonly string[] {
+  return JOB_CATEGORY_GROUPS.find((g) => g.label === groupLabel)?.categories ?? [];
+}
 
 export type JobCategory = (typeof JOB_CATEGORIES)[number];
 

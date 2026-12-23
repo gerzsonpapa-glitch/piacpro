@@ -9,7 +9,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useRouter } from '../lib/router';
 import { spaLinkClick } from '../lib/cardLink';
 import type { LocalBusiness, BusinessType } from '../lib/types';
-import { BUSINESS_TYPE_LABELS } from '../lib/types';
+import { BUSINESS_TYPE_LABELS, BUSINESS_TYPE_DESCRIPTIONS } from '../lib/types';
 import { formatBusinessName, formatPlaceName } from '../lib/displayText';
 import {
   MapPin, Star, CheckCircle, Zap, Sprout, Scissors,
@@ -418,7 +418,7 @@ export default function LocalBusinessesPage() {
             return (
               <button
                 key={t}
-                type="button" aria-pressed={typeFilter === t}
+                type="button" aria-pressed={typeFilter === t} title={BUSINESS_TYPE_DESCRIPTIONS[t]}
                 onClick={() => setTypeFilter(typeFilter === t ? 'all' : t)}
                 className={`flex-shrink-0 min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-medium transition-all flex items-center gap-1.5 ${typeFilter === t ? 'piac-pill-active text-white' : 'piac-pill text-[#6b5f52] hover:text-[#211d1a]'}`}
               >
@@ -427,6 +427,12 @@ export default function LocalBusinessesPage() {
             );
           })}
         </div>
+
+        <p className="text-xs leading-relaxed text-[#6b5f52]">
+          {typeFilter === 'all'
+            ? 'Helyi bolt = saját üzlet, ahol vásárolni lehet. Kerti munka és más szolgáltatás a Szolgáltató, illetve Helyi szakember alatt található.'
+            : `${BUSINESS_TYPE_LABELS[typeFilter]}: ${BUSINESS_TYPE_DESCRIPTIONS[typeFilter]}`}
+        </p>
 
         {/* Advanced filters */}
         {showFilters && (

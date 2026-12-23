@@ -8,7 +8,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useNotification } from '../contexts/NotificationContext';
 import { useRouter } from '../lib/router';
 import type { LocalBusiness, LocalBusinessApplication, BusinessType, BusinessService, BusinessReference } from '../lib/types';
-import { BUSINESS_TYPE_LABELS } from '../lib/types';
+import { BUSINESS_TYPE_LABELS, BUSINESS_TYPE_DESCRIPTIONS } from '../lib/types';
 import { HUNGARIAN_COUNTIES } from '../lib/utils';
 import { withTimeout, QUERY_TIMEOUT_MS } from '../lib/resilientQuery';
 import {
@@ -28,14 +28,7 @@ const TYPE_ICONS: Record<BusinessType, React.ComponentType<{ className?: string 
   specialist: UserCheck,
 };
 
-const TYPE_DESCRIPTIONS: Record<BusinessType, string> = {
-  producer: 'Zöldség, gyümölcs, méz, tejtermék, házi készítmények',
-  craftsman: 'Kézzel készített termékek, egyedi alkotások, ékszerek',
-  shop: 'Helyi üzlet, bolt, műhely',
-  service: 'Különböző szolgáltatások: takarítás, javítás, marketing…',
-  family: 'Kis- és középvállalkozás, önfoglalkoztató',
-  specialist: 'Orvos, ügyvéd, villanyszerelő, oktató és más szakemberek',
-};
+const TYPE_DESCRIPTIONS = BUSINESS_TYPE_DESCRIPTIONS;
 
 // Termelő külön jog és külön profil (termék/kosár/rendelés). Vállalkozás = szolgáltatás/referencia.
 const ALL_TYPES: BusinessType[] = ['craftsman', 'shop', 'service', 'family', 'specialist'];
@@ -153,7 +146,7 @@ interface FormState {
 
 const EMPTY_FORM: FormState = {
   name: '', tagline: '', description: '',
-  businessType: 'shop', location: '', county: '',
+  businessType: 'service', location: '', county: '',
   contactPhone: '', contactEmail: '', website: '',
   categories: [], isAvailableToday: false, serviceArea: '', availabilityNote: '',
   openingHours: {}, services: [], references: [],
@@ -553,10 +546,12 @@ export default function BusinessSetupPage() {
       {/* ── Info / edit form ── */}
       {(myBusiness || isApproved) && (!myBusiness || activeTab === 'info') && (
         <form onSubmit={handleSave} className="space-y-5">
-          {/* Business type */}
-          {!myBusiness && (
+          {/* Business type — szerkesztéskor is módosítható, ha rossz típus került be */}
+          {(
             <div className="piac-card rounded-3xl p-5 space-y-3">
               <h2 className="font-semibold text-[#211d1a] text-sm">Vállalkozás típusa *</h2>
+              <p className="text-xs leading-relaxed text-[#6b5f52]">Nem tudod, melyik illik rád? Kerti munka, takarítás, javítás: <strong>Szolgáltató</strong> vagy <strong>Helyi szakember</strong>. <strong>Helyi bolt</strong> csak akkor, ha saját üzleted van, ahol vásárolni lehet.{myBusiness ? ' Ha korábban rossz típus került be, itt átállíthatod, mentéskor frissül.' : ''}</p>
+              {form.businessType === 'producer' && <p className="text-xs leading-relaxed text-[#6b5f52]">Jelenlegi típusod: Kistermelő. Ha szolgáltatást is vállalsz, válassz mellé vállalkozó típust, vagy hagyd így.</p>}
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 {ALL_TYPES.map((t) => {
                   const Icon = TYPE_ICONS[t];
@@ -781,6 +776,7 @@ export default function BusinessSetupPage() {
 
 function VerificationRequest({ onSubmit, businessType }: { onSubmit: (msg: string, type: BusinessType) => void; businessType: BusinessType }) {
   const [message, setMessage] = useState('');
+  const [type, setType] = useState<BusinessType>(businessType === 'producer' ? 'service' : businessType);
   const [sending, setSending] = useState(false);
 
   async function handle(e: React.FormEvent) {
@@ -788,7 +784,7 @@ function VerificationRequest({ onSubmit, businessType }: { onSubmit: (msg: strin
     if (message.trim().length < 10 || sending) return;
     setSending(true);
     try {
-      await onSubmit(message, businessType);
+      await onSubmit(message, type);
     } finally {
       setSending(false);
     }
@@ -803,6 +799,26 @@ function VerificationRequest({ onSubmit, businessType }: { onSubmit: (msg: strin
         A kérelmet a PiacPro tulajdonosa/adminja bírálja el. Jóváhagyás után hozhatod létre a vállalkozói profilod szolgáltatásokkal, referenciákkal és nyitvatartással.
       </p>
       <form onSubmit={handle} className="space-y-3">
+        <div>
+          <p className="block text-xs text-[#6b5f52] mb-1.5">Milyen vállalkozásként jelensz meg? *</p>
+          <p className="text-xs leading-relaxed text-[#6b5f52] mb-2">Kerti munka, takarítás, javítás: Szolgáltató vagy Helyi szakember. Helyi bolt csak saját üzlet esetén.</p>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            {ALL_TYPES.map((t) => {
+              const Icon = TYPE_ICONS[t];
+              const selected = type === t;
+              return (
+                <button type="button" key={t} aria-pressed={selected} onClick={() => setType(t)}
+                  className={`flex min-h-[44px] flex-col items-start gap-2 p-3 rounded-2xl border text-left transition-all ${selected ? 'border-[#7a1f2b]/60 bg-[#7a1f2b]/10 text-[#211d1a]' : 'border-transparent piac-bubble text-[#6b5f52] hover:text-[#211d1a]'}`}>
+                  <Icon className={`w-5 h-5 ${selected ? 'text-[#7a1f2b]' : 'text-[#6b5f52]'}`} />
+                  <div>
+                    <p className="text-xs font-semibold">{BUSINESS_TYPE_LABELS[t]}</p>
+                    <p className="text-[10px] leading-snug mt-0.5 text-[#5c5145]">{TYPE_DESCRIPTIONS[t]}</p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
         <div>
           <label className="block text-xs text-[#6b5f52] mb-1.5">Mutatkozz be röviden *</label>
           <textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={4} maxLength={500}

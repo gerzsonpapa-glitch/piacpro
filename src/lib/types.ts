@@ -590,6 +590,17 @@ export const BUSINESS_TYPE_LABELS: Record<BusinessType, string> = {
   specialist: 'Helyi szakember',
 };
 
+// Rövid magyarázat minden típushoz: a választásnál és a listán is
+// ugyanez jelenik meg, hogy pl. a kerti munka ne kerüljön „Helyi bolt” alá.
+export const BUSINESS_TYPE_DESCRIPTIONS: Record<BusinessType, string> = {
+  producer: 'Saját termék: zöldség, gyümölcs, méz, tejtermék, házi készítmény. Termelői jog külön kérhető.',
+  craftsman: 'Kézzel készített termékek, egyedi alkotások, ékszerek.',
+  shop: 'Csak ha saját üzleted/bolthelyiséged van, ahol vásárolni lehet. Szolgáltatásra nem ez való.',
+  service: 'Helyben végzett szolgáltatás: kerti munka, takarítás, javítás, költöztetés, marketing.',
+  family: 'Családi kisvállalkozás többféle tevékenységgel, önfoglalkoztató.',
+  specialist: 'Szakember: villanyszerelő, vízvezetékszerelő, kertész, orvos, ügyvéd, oktató.',
+};
+
 export const BUSINESS_TYPE_ICONS: Record<BusinessType, string> = {
   producer: 'sprout',
   craftsman: 'scissors',
