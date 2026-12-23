@@ -32,6 +32,6 @@ ok(!prof.includes("key: 'all',"),'nincs duplikalt Mind ful');
 ok(!prof.includes('Rang haladás'),'nincs kulon rangdoboz a fejlecben');
 ok(prof.includes('Csak te látod')||ov.includes('Csak te látod'),'privat adatok beallitasokban');
 // also navigacio 2. terv
-for(const label of ['Hirdetések','Állások','Termelők','Feladás','Vállalkozások','Üzenetek','Profil']) ok(dock.includes(`label: '${label}'`),`dock: ${label}`);
-ok(dock.includes('center: true'),'dock kozepso Feladas kiemelve');
+for(const label of ['Főoldal','Hirdetések','Állások','Termelők','Vállalkozások','Üzenetek','Profil']) ok(dock.includes(`label: '${label}'`),`dock: ${label}`);
+ok(!dock.includes("label: 'Feladás'"),'dock nincs Feladas');
 console.log(`profil2-20261223: ${n} PASS`);

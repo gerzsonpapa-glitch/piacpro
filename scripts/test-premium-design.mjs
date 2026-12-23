@@ -15,7 +15,7 @@ ok(home.includes('lg:grid-cols-4 xl:gap-6')&&!home.includes('2xl:grid-cols-6'),'
 ok(home.includes("clamp(2.65rem"),'mobile hero');
 ok(layout.includes("aria-current={path.startsWith('/messages')"),'messages active');
 ok(layout.includes("background: item.match ? '#7a1f2b'"),'section nav active');
-ok(dock.includes("bg-[#7a1f2b]")&&dock.includes("aria-current={active ? 'page'")&&dock.includes("label: 'Feladás'"),'dock active');
+ok(dock.includes("world-dock-item-active")&&dock.includes("aria-current={active ? 'page'")&&dock.includes("label: 'Hirdetések'"),'dock active');
 ok(card.includes("background: '#f3e7cf'")&&card.includes('p-4 sm:p-5'),'card premium');
 ok(auction.includes("bg-[#7a1f2b] hover:bg-[#5f1620]"),'bid burgundy');
 ok(!auction.includes('text-amber-300')&&!jobs.includes('bg-emerald-50'),'contrast remnants');
