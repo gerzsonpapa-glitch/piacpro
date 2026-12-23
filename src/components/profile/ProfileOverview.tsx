@@ -54,16 +54,14 @@ interface ProfileOverviewProps {
   onTogglePriceAlert: (alert: PriceAlert) => Promise<void>;
   onRemovePriceAlert: (alert: PriceAlert) => Promise<void>;
   activity: ProfileActivityItem[];
+  aiQuotaText?: string | null;
+  privateContact?: { phone?: string | null; email?: string | null };
 }
 
 const CARD = 'rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-5 shadow-[0_14px_36px_rgba(90,60,30,0.08)]';
 const MUTED = 'text-[#6b5f52]';
 const SERIF = { fontFamily: "Georgia, 'Times New Roman', serif" } as const;
 const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2';
-
-function scrollToId(id: string) {
-  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-}
 
 const ACTIVITY_ICONS: Record<ProfileActivityKind, typeof Package> = {
   listing: Package,
@@ -84,12 +82,12 @@ const PREF_ROWS: Array<{ key: keyof Omit<NotificationPrefs, 'emailDigest'>; labe
 
 export default function ProfileOverview(props: ProfileOverviewProps) {
   const {
-    isOwnProfile, userId, navigate, onEditProfile, onSelectListingTab, counts,
-    rank, rankHint, totalSales, totalReviews, positiveRatio, avgRating,
+    isOwnProfile, userId, navigate, onEditProfile,
+    rank, rankHint, totalSales, totalReviews, positiveRatio,
     locationLabel, ownLocationDetail, settlementVisible,
     savedSearches, priceAlerts, savedSynced,
     onToggleSavedSearch, onUpdateSavedSearch, onUpdatePriceAlert, onRemoveSavedSearch, onTogglePriceAlert, onRemovePriceAlert,
-    activity,
+    activity, aiQuotaText, privateContact,
   } = props;
 
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -100,6 +98,22 @@ export default function ProfileOverview(props: ProfileOverviewProps) {
   // Beállítások és gyorslinkek alapból összecsukva, hogy ne foglaljon
   // sok helyet mobilon és PC-n; kattintásra nyílik, tartalom megmarad.
   const [settingsOpen, setSettingsOpen] = useState(false);
+  // Minden másodlagos szakasz alapból összecsukva: a profil elején a
+  // hirdetések vannak, ezek csak kérésre nyílnak (2. tervkép).
+  const [openSections, setOpenSections] = useState<Record<string, boolean>>({});
+  const sectionToggle = (key: string, label: string) => (
+    <button
+      type="button"
+      aria-expanded={Boolean(openSections[key])}
+      aria-controls={`profile-${key}-body`}
+      aria-label={`${label} ${openSections[key] ? 'összecsukása' : 'megnyitása'}`}
+      onClick={() => setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }))}
+      className={`inline-flex min-h-[44px] items-center gap-1 rounded-full px-3 text-xs font-bold text-[#7a1f2b] hover:bg-[#f7f1e7] ${FOCUS}`}
+    >
+      {openSections[key] ? 'Összecsukás' : 'Megnyitás'}
+      <ChevronDown className={`h-4 w-4 transition-transform duration-300 ${openSections[key] ? 'rotate-180' : ''}`} aria-hidden="true" />
+    </button>
+  );
   const [editingSearchId, setEditingSearchId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState({ name: '', query: '', location: '', minPrice: '', maxPrice: '' });
 
@@ -149,86 +163,11 @@ export default function ProfileOverview(props: ProfileOverviewProps) {
       : 'Beállítás elmentve.');
   }
 
-  const overviewCards: Array<{
-    key: string;
-    label: string;
-    value: string;
-    detail: string;
-    Icon: typeof Package;
-    onClick: () => void;
-  }> = [
-    {
-      key: 'active', label: isOwnProfile ? 'Saját hirdetéseim' : 'Aktív hirdetések',
-      value: String(counts.active), detail: 'jelenleg elérhető', Icon: Package,
-      onClick: () => { onSelectListingTab('active'); scrollToId('profile-listings'); },
-    },
-    {
-      key: 'auctions', label: 'Aukciók', value: String(counts.auctions),
-      detail: 'futó licit', Icon: Gavel,
-      onClick: () => { onSelectListingTab('auctions'); scrollToId('profile-listings'); },
-    },
-    {
-      key: 'sold', label: 'Eladott', value: String(counts.sold),
-      detail: 'eladott hirdetés + átadott rendelés', Icon: CheckCircle,
-      onClick: () => { onSelectListingTab('sold'); scrollToId('profile-listings'); },
-    },
-    ...(isOwnProfile ? [
-      {
-        key: 'favorites', label: 'Kedvencek', value: String(counts.favorites),
-        detail: 'mentett hirdetés', Icon: Heart,
-        onClick: () => { onSelectListingTab('favorites'); scrollToId('profile-listings'); },
-      },
-      {
-        key: 'saved', label: 'Mentett keresések', value: String(savedSearches.length),
-        detail: `${savedSearches.filter((s) => s.notify && !s.paused).length} jelzéssel`, Icon: Bookmark,
-        onClick: () => scrollToId('profile-saved-searches'),
-      },
-      {
-        key: 'alerts', label: 'Árfigyelések', value: String(priceAlerts.length),
-        detail: `${priceAlerts.filter((a) => a.active).length} aktív`, Icon: Bell,
-        onClick: () => scrollToId('profile-price-alerts'),
-      },
-    ] : []),
-    {
-      key: 'ratings', label: 'Értékelések',
-      value: avgRating > 0 ? avgRating.toFixed(1).replace('.', ',') : '—',
-      detail: counts.ratings ? `${counts.ratings} vélemény` : 'még nincs vélemény', Icon: Star,
-      onClick: () => scrollToId('profile-ratings'),
-    },
-    {
-      key: 'rank', label: rank.staffRole ? 'Jelvény' : 'Rang', value: rank.staffRole ? '★' : `${rank.level}.`,
-      detail: rank.title, Icon: Award,
-      onClick: () => scrollToId('profile-rank'),
-    },
-  ];
-
   const visibleSearches = showAllSearches ? savedSearches : savedSearches.slice(0, 5);
   const visibleAlerts = showAllAlerts ? priceAlerts : priceAlerts.slice(0, 5);
 
   return (
     <div className="space-y-6">
-      {/* ── Áttekintő kártyák ─────────────────────────────────────── */}
-      <nav aria-label="Profil áttekintése" className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
-        {overviewCards.map(({ key, label, value, detail, Icon, onClick }) => (
-          <button
-            key={key}
-            type="button"
-            onClick={onClick}
-            className={`min-h-[104px] rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-4 text-left shadow-[0_10px_28px_rgba(90,60,30,0.07)] transition hover:border-[#7a1f2b]/40 hover:bg-[#f7f1e7] ${FOCUS}`}
-          >
-            <span className="flex items-center justify-between gap-2">
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#7a1f2b]/10 text-[#7a1f2b]">
-                <Icon className="h-4 w-4" aria-hidden="true" />
-              </span>
-              <ChevronRight className="h-4 w-4 text-[#a9824b]" aria-hidden="true" />
-            </span>
-            <span className="mt-2 block text-2xl font-bold leading-none text-[#211d1a]" style={SERIF}>{value}</span>
-            <span className="mt-1 block text-sm font-semibold text-[#211d1a]">{label}</span>
-            <span className={`block text-xs ${MUTED}`}>{detail}</span>
-          </button>
-        ))}
-      </nav>
-
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.55fr)_minmax(320px,1fr)]">
         <div className="min-w-0 space-y-6">
           {isOwnProfile && (
@@ -239,7 +178,7 @@ export default function ProfileOverview(props: ProfileOverviewProps) {
                   <div>
                     <h2 id="profile-saved-title" className="flex items-center gap-2 text-xl font-bold text-[#211d1a]" style={SERIF}>
                       <Bookmark className="h-5 w-5 text-[#7a1f2b]" aria-hidden="true" />
-                      Mentett kereséseim
+                      Mentett kereséseim ({savedSearches.length})
                     </h2>
                     <p className={`mt-1 text-sm ${MUTED}`}>
                       {savedSynced
@@ -247,6 +186,8 @@ export default function ProfileOverview(props: ProfileOverviewProps) {
                         : 'Ezen az eszközön tárolódnak; a fiókszinkron most nem elérhető.'}
                     </p>
                   </div>
+                  {sectionToggle('saved-searches', 'Mentett kereséseim')}
+                  {openSections['saved-searches'] && (
                   <button
                     type="button"
                     onClick={() => navigate('/search')}
@@ -254,8 +195,10 @@ export default function ProfileOverview(props: ProfileOverviewProps) {
                   >
                     <Search className="h-4 w-4" aria-hidden="true" /> Új keresés
                   </button>
+                  )}
                 </div>
 
+                <div id="profile-saved-searches-body" hidden={!openSections['saved-searches']}>
                 {visibleSearches.length ? (
                   <ul className="mt-4 space-y-2">
                     {visibleSearches.map((search) => (
@@ -334,6 +277,7 @@ export default function ProfileOverview(props: ProfileOverviewProps) {
                     {showAllSearches ? 'Kevesebb mutatása' : `Mind a ${savedSearches.length} mentett keresés mutatása`}
                   </button>
                 )}
+                </div>
               </section>
 
               {/* ── Árfigyelések ──────────────────────────────────── */}
@@ -342,10 +286,12 @@ export default function ProfileOverview(props: ProfileOverviewProps) {
                   <div>
                     <h2 id="profile-alerts-title" className="flex items-center gap-2 text-xl font-bold text-[#211d1a]" style={SERIF}>
                       <Bell className="h-5 w-5 text-[#7a1f2b]" aria-hidden="true" />
-                      Árfigyeléseim
+                      Árfigyeléseim ({priceAlerts.length})
                     </h2>
                     <p className={`mt-1 text-sm ${MUTED}`}>Szólunk a felületen, ha a figyelt ár a célár alá megy.</p>
                   </div>
+                  {sectionToggle('price-alerts', 'Árfigyeléseim')}
+                  {openSections['price-alerts'] && (
                   <button
                     type="button"
                     onClick={() => navigate('/search')}
@@ -353,8 +299,10 @@ export default function ProfileOverview(props: ProfileOverviewProps) {
                   >
                     <Search className="h-4 w-4" aria-hidden="true" /> Hirdetések
                   </button>
+                  )}
                 </div>
 
+                <div id="profile-price-alerts-body" hidden={!openSections['price-alerts']}>
                 {visibleAlerts.length ? (
                   <ul className="mt-4 space-y-2">
                     {visibleAlerts.map((alert) => (
@@ -416,6 +364,7 @@ export default function ProfileOverview(props: ProfileOverviewProps) {
                     {showAllAlerts ? 'Kevesebb mutatása' : `Mind a ${priceAlerts.length} árfigyelés mutatása`}
                   </button>
                 )}
+                </div>
               </section>
             </>
           )}
@@ -425,7 +374,9 @@ export default function ProfileOverview(props: ProfileOverviewProps) {
             <h2 id="profile-activity-title" className="flex items-center gap-2 text-xl font-bold text-[#211d1a]" style={SERIF}>
               <Activity className="h-5 w-5 text-[#7a1f2b]" aria-hidden="true" />
               {isOwnProfile ? 'Legutóbbi aktivitásom' : 'Legutóbbi aktivitás'}
+              <span className="ml-auto">{sectionToggle('activity', 'Aktivitás')}</span>
             </h2>
+            <div id="profile-activity-body" hidden={!openSections['activity']}>
             {activity.length ? (
               <ol className="mt-4 space-y-1">
                 {activity.map((item) => {
@@ -462,6 +413,7 @@ export default function ProfileOverview(props: ProfileOverviewProps) {
             ) : (
               <p className={`mt-3 text-sm ${MUTED}`}>Még nincs megjeleníthető aktivitás.</p>
             )}
+            </div>
           </section>
         </div>
 
@@ -471,7 +423,9 @@ export default function ProfileOverview(props: ProfileOverviewProps) {
             <h2 id="profile-location-title" className="flex items-center gap-2 text-xl font-bold text-[#211d1a]" style={SERIF}>
               <MapPin className="h-5 w-5 text-[#7a1f2b]" aria-hidden="true" />
               Helyszín
+              <span className="ml-auto">{sectionToggle('location', 'Helyszín')}</span>
             </h2>
+            <div id="profile-location-body" hidden={!openSections['location']}>
             {isOwnProfile ? (
               <>
                 <p className="mt-3 flex items-start gap-2 text-sm text-[#211d1a]">
@@ -497,6 +451,7 @@ export default function ProfileOverview(props: ProfileOverviewProps) {
                 {locationLabel ?? 'A felhasználó nem tett nyilvánossá helyszínt.'}
               </p>
             )}
+            </div>
           </section>
 
           {/* ── Rang ──────────────────────────────────────────────── */}
@@ -504,7 +459,9 @@ export default function ProfileOverview(props: ProfileOverviewProps) {
             <h2 id="profile-rank-title" className="flex items-center gap-2 text-xl font-bold text-[#211d1a]" style={SERIF}>
               <Award className="h-5 w-5 text-[#7a1f2b]" aria-hidden="true" />
               {rank.isOwner ? 'Tulajdonosi jelvény' : 'Rang és megbízhatóság'}
+              <span className="ml-auto">{sectionToggle('rank', 'Rang és jelvény')}</span>
             </h2>
+            <div id="profile-rank-body" hidden={!openSections['rank']}>
             <div className="mt-3 flex flex-wrap gap-2 text-xs">
               <RankBadge rank={rank} />
               <span className="inline-flex items-center gap-1 rounded-lg border border-[#e3d5bd] bg-[#f7f1e7] px-2.5 py-1 text-[#4a4239]">
@@ -545,6 +502,7 @@ export default function ProfileOverview(props: ProfileOverviewProps) {
                 );
               })}
             </ol>}
+            </div>
           </section>
 
           {/* ── Beállítások (saját profil) ────────────────────────── */}
@@ -569,6 +527,14 @@ export default function ProfileOverview(props: ProfileOverviewProps) {
               </h2>
 
               <div id="profile-settings-body" hidden={!settingsOpen}>
+              {(privateContact?.phone || privateContact?.email || aiQuotaText) && (
+                <div className="mt-4 rounded-2xl border border-[#e3d5bd] bg-[#f7f1e7] px-4 py-3 text-sm text-[#4a4239]">
+                  <p className="font-bold text-[#211d1a]">Csak te látod</p>
+                  {privateContact?.phone && <p className="mt-1">Telefon: {privateContact.phone}</p>}
+                  {privateContact?.email && <p className="mt-1 [overflow-wrap:anywhere]">Kapcsolati e-mail: {privateContact.email}</p>}
+                  {aiQuotaText && <p className="mt-1 text-xs leading-relaxed text-[#6b5f52]">{aiQuotaText}</p>}
+                </div>
+              )}
               <div className="mt-4 grid gap-2">
                 {[
                   { label: 'Profil szerkesztése', detail: 'Név, bemutatkozás, település és láthatóság', Icon: Settings, action: onEditProfile },

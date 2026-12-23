@@ -29,13 +29,14 @@ import ProfileOverview from '../components/profile/ProfileOverview';
 import RankBadge from '../components/RankBadge';
 import ProfileInsights from '../components/profile/ProfileInsights';
 import FollowButton from '../components/profile/FollowButton';
+import FollowedFavoritesSection, { loadFollowedFavorites } from '../components/profile/FollowedFavorites';
 import ShareButton from '../components/ShareButton';
 import { profileCompleteness } from '../lib/profileCompleteness';
 import {
   loadMyListingStats, loadSuccessTimeline,
   type ListingStat, type SuccessTimelineItem,
 } from '../lib/profileFollow';
-import { User, MapPin, Calendar, Save, X, Phone, Mail, Star, ShieldCheck, MessageCircle, Package, Camera, FileText, Settings, ThumbsUp, Heart, Eye, EyeOff } from 'lucide-react';
+import { User, MapPin, Calendar, Save, X, Phone, Mail, Star, ShieldCheck, MessageCircle, Package, Camera, FileText, Settings, ThumbsUp, Heart, Eye, EyeOff, Leaf, Store } from 'lucide-react';
 import OnboardingChecklist from '../components/onboarding/OnboardingChecklist';
 import PiacLogo from '../components/PiacLogo';
 import { IMAGE_ACCEPT, validateImageFile } from '../lib/uploadValidation';
@@ -74,20 +75,20 @@ function AvatarImage({ src, size = 'lg', name }: { src?: string | null; size?: '
         width={96}
         height={96}
         onError={() => setErr(true)}
-        className={`${dim} object-cover rounded-2xl`}
+        className={`${dim} object-cover rounded-full`}
       />
     );
   }
   if (initials) {
     return (
-      <div className={`${dim} piac-bubble rounded-2xl flex items-center justify-center font-bold text-[#7a1f2b] select-none`}
+      <div className={`${dim} piac-bubble rounded-full flex items-center justify-center font-bold text-[#7a1f2b] select-none`}
         style={{ fontSize: size === 'lg' || size === 'xl' ? '1.25rem' : '0.7rem' }}>
         {initials}
       </div>
     );
   }
   return (
-    <div className={`${dim} piac-bubble rounded-2xl flex items-center justify-center`}>
+    <div className={`${dim} piac-bubble rounded-full flex items-center justify-center`}>
       <User className={`${iconDim} text-[#7a1f2b]`} />
     </div>
   );
@@ -165,6 +166,13 @@ export default function ProfilePage() {
   const [profilePartial, setProfilePartial] = useState(false);
   const [openingChat, setOpeningChat] = useState(false);
   const [successes, setSuccesses] = useState<SuccessTimelineItem[]>([]);
+  // Termelői/vállalkozói profil elérhetősége: csak meglévő joggal és
+  // aktív profillal jelenik meg, különben a kártya nem látszik.
+  const [roleProfiles, setRoleProfiles] = useState<{
+    producer: { id: string; slug: string | null; name: string } | null;
+    business: { id: string; slug: string | null; name: string } | null;
+  }>({ producer: null, business: null });
+  const [followedFavCount, setFollowedFavCount] = useState(0);
   const [listingStats, setListingStats] = useState<ListingStat[] | null>(null);
   const fetchSeqRef = useRef(0);
 
@@ -332,6 +340,26 @@ export default function ProfilePage() {
     }
     setLoading(false);
     if (!profileRes.data) return;
+    // Szerepprofilok + kedvenc termelők/vállalkozók száma (best-effort).
+    void (async () => {
+      try {
+        const [producerRes, businessRes] = await Promise.all([
+          supabase.from('producers').select('id,slug,name,is_active').eq('user_id', profileId).limit(1),
+          supabase.from('local_businesses').select('id,slug,name,is_active,is_approved').eq('owner_id', profileId).limit(1),
+        ]);
+        if (seq !== fetchSeqRef.current) return;
+        const producer = (producerRes.data?.[0] ?? null) as { id: string; slug: string | null; name: string; is_active?: boolean } | null;
+        const business = (businessRes.data?.[0] ?? null) as { id: string; slug: string | null; name: string; is_active?: boolean; is_approved?: boolean } | null;
+        setRoleProfiles({
+          producer: producer && producer.is_active !== false ? { id: producer.id, slug: producer.slug, name: producer.name } : null,
+          business: business && business.is_active !== false && business.is_approved !== false ? { id: business.id, slug: business.slug, name: business.name } : null,
+        });
+      } catch { /* szerepkártya nélkül is teljes a profil */ }
+      if (!!user && user.id === profileId) {
+        const followed = await loadFollowedFavorites(profileId as string);
+        if (seq === fetchSeqRef.current) setFollowedFavCount(followed.length);
+      }
+    })();
 
     // 2) Mellékadatok best-effort, időkorláttal: hibájuk legfeljebb
     // üres listát / hibajelzést okoz, beragadást nem.
@@ -997,7 +1025,8 @@ export default function ProfilePage() {
 
   const activeCount = exactCounts.active ?? activeListings.length;
   const auctionCount = exactCounts.auctions ?? auctionListings.length;
-  const favoriteCount = exactCounts.favorites ?? favorites.length;
+  const favoriteCount = (exactCounts.favorites ?? favorites.length) + followedFavCount;
+  const avgRating = Number(profile.avg_rating) > 0 ? Number(profile.avg_rating) : Number(badge?.avg_score) > 0 ? Number(badge?.avg_score) : ratings.length ? ratings.reduce((a, r) => a + Number(r.score || 0), 0) / ratings.length : 0;
   const ratingCount = exactCounts.ratings ?? ratings.length;
   const effectiveTotalSales = Math.max(profile.total_sales ?? 0, soldListings.length);
   const rank = resolveRank({ ...profile, total_sales: effectiveTotalSales });
@@ -1049,7 +1078,7 @@ export default function ProfilePage() {
       {/* ── PROFILE HEADER ─────────────────────────────────────────── */}
       <div className="world-identity-card piac-card !p-0 scroll-mt-[calc(var(--piac-sticky-header-h,120px)+16px)] rounded-3xl overflow-hidden">
         {/* Borító: elefántcsont alap, bordó kiemelés, vékony magyar minta */}
-        <div className="relative h-32 sm:h-36" style={{ background: 'linear-gradient(135deg,#f3e7cf 0%,#f7f1e7 55%,rgba(122,31,43,.16) 100%)' }}>
+        <div className="relative h-20 sm:h-24" style={{ background: 'linear-gradient(135deg,#f3e7cf 0%,#f7f1e7 55%,rgba(122,31,43,.16) 100%)' }}>
           <div
             aria-hidden="true"
             className="absolute inset-x-0 bottom-0 h-2 opacity-35"
@@ -1065,7 +1094,7 @@ export default function ProfilePage() {
           <div className="flex items-end justify-between gap-4 flex-wrap">
             {/* Avatar */}
             <div className="relative group">
-              <div className="w-24 h-24 rounded-2xl ring-4 ring-[#fffdf8] overflow-hidden">
+              <div className="w-24 h-24 rounded-full ring-4 ring-[#fffdf8] overflow-hidden">
                 <AvatarImage
                   src={avatarPreview || profile.avatar_url}
                   size="xl"
@@ -1093,7 +1122,7 @@ export default function ProfilePage() {
                   onClick={() => avatarInputRef.current?.click()}
                   disabled={uploadingAvatar}
                   aria-label="Profilkép módosítása"
-                  className="absolute inset-0 rounded-2xl bg-black/60 flex items-center justify-center opacity-70 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 transition-opacity"
+                  className="absolute inset-0 rounded-full bg-black/60 flex items-center justify-center opacity-70 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 transition-opacity"
                 >
                   {uploadingAvatar
                     ? <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -1408,50 +1437,21 @@ export default function ProfilePage() {
                   <span className="flex items-center gap-1 piac-pill px-3 py-1 rounded-lg text-xs text-[#6b5f52]">
                     <Calendar className="w-3 h-3 text-[#7a1f2b]" />{formatRelativeTime(profile.created_at)} óta tag
                   </span>
-                  {isOwnProfile && profile.phone && (
-                    <a href={`tel:${profile.phone}`} className="inline-flex min-h-[44px] items-center gap-1 piac-pill px-3 py-1 rounded-lg text-xs text-[#4a4239] hover:text-[#7a1f2b] transition-colors [overflow-wrap:anywhere] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
-                      <Phone className="w-3 h-3 text-[#7a1f2b]" />{profile.phone}
-                    </a>
-                  )}
-                  {isOwnProfile && profile.contact_email && (
-                    <a href={`mailto:${profile.contact_email}`} className="inline-flex min-h-[44px] items-center gap-1 piac-pill px-3 py-1 rounded-lg text-xs text-[#4a4239] hover:text-[#7a1f2b] transition-colors [overflow-wrap:anywhere] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
-                      <Mail className="w-3 h-3 text-[#7a1f2b]" />{profile.contact_email}
-                    </a>
-                  )}
                 </div>
 
-                {/* Rang haladás — valós statisztika alapján */}
-                <div className="mt-3 rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] px-4 py-3">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs font-semibold uppercase tracking-widest text-[#6b5f52]">{rank.isOwner ? 'Jelvény' : 'Rang'}</span>
-                    <RankBadge rank={rank} />
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#e3d5bd] bg-[#f7f1e7] text-xs text-[#4a4239]">
-                      <Package className="w-3 h-3" />{`${effectiveTotalSales} sikeres eladás`}
-                    </span>
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#e3d5bd] bg-[#f7f1e7] text-xs text-[#4a4239]">
-                      <Star className="w-3 h-3" />{Math.max(profile.total_reviews ?? 0, ratingCount)} értékelés
-                    </span>
+                {/* Értékelés egy sorban; a jelvény csak egyszer, a név mellett látszik */}
+                {ratingCount > 0 && avgRating > 0 && (
+                  <div className="mt-3 flex items-center gap-2">
+                    <StarRating score={avgRating} />
+                    <span className="text-sm font-bold text-[#211d1a]">{avgRating.toFixed(1).replace('.', ',')}</span>
+                    <span className="text-sm text-[#6b5f52]">({ratingCount} értékelés)</span>
                     {(profile.positive_ratio ?? 0) > 0 && (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#e3d5bd] bg-[#f7f1e7] text-xs text-[#4a4239]">
-                        <ThumbsUp className="w-3 h-3 text-[#7a1f2b]" />{Math.round(profile.positive_ratio)}% pozitív
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#7a1f2b]">
+                        <ThumbsUp className="h-3.5 w-3.5" aria-hidden="true" />{Math.round(profile.positive_ratio)}% pozitív
                       </span>
                     )}
                   </div>
-                  <div className="mt-2.5 h-1.5 rounded-full bg-[#f0e4cf]" aria-hidden>
-                    <div className="h-full rounded-full bg-[#7a1f2b]" style={{ width: rank.staffRole ? '100%' : `${rank.level * 20}%` }} />
-                  </div>
-                  <p className="mt-2 text-xs text-[#6b5f52]">{rank.isOwner ? 'Egyedi tulajdonosi jelvény magyar mintával.' : rank.staffRole ? 'Hivatalos szerepkör jelvénye. Rangponttal nem szerezhető, csak a tulajdonos adhatja.' : rankHint ?? 'Elérted a legmagasabb rangot. Köszönjük, hogy a közösség megbízható tagja vagy!'}</p>
-                  {isOwnProfile && (
-                    <p className="mt-2 text-xs text-[#6b5f52]">
-                      AI hirdetéskitöltés: {aiQuotaForProfile(profile).unlimited
-                        ? 'korlátlan (admin/tulajdonos)'
-                        : aiQuotaForProfile(profile).eligible
-                          ? `heti ${aiQuotaForProfile(profile).quota} alkalom a rangoddal`
-                          : 'Újoncként egy ingyen AI próba jár az első hirdetésre, utána Aktív PiacPro tag rangtól heti 1 alkalom'}.
-                      {' '}{aiQuotaTableText()}
-                    </p>
-                  )}
-                </div>
+                )}
                 {/* A régi seller-badge szándékosan nem jelenik meg: a rang az egyetlen jelvény. */}
               </>
             )}
@@ -1460,62 +1460,76 @@ export default function ProfilePage() {
         </div>
       </div>
 
-      {/* ── ÁTTEKINTÉS: mentések, rang, aktivitás, beállítások ─────── */}
-      <ProfileOverview
-        isOwnProfile={isOwnProfile}
-        userId={user?.id}
-        navigate={navigate}
-        onEditProfile={() => {
-          if (editing) scrollToEditForm();
-          else startEditing();
-        }}
-        onSelectListingTab={setListingTab}
-        counts={{
-          active: activeCount,
-          auctions: auctionCount,
-          sold: soldCount ?? soldListings.length,
-          favorites: favoriteCount,
-          ratings: ratingCount,
-        }}
-        rank={rank}
-        rankHint={rankHint}
-        totalSales={effectiveTotalSales}
-        totalReviews={Math.max(profile.total_reviews ?? 0, ratingCount)}
-        positiveRatio={profile.positive_ratio ?? 0}
-        avgRating={Number(profile.avg_rating) > 0 ? Number(profile.avg_rating) : Number(badge?.avg_score) > 0 ? Number(badge?.avg_score) : ratings.length ? ratings.reduce((a,r)=>a+Number(r.score||0),0)/ratings.length : 0}
-        locationLabel={locationLabel}
-        ownLocationDetail={ownLocationDetail}
-        settlementVisible={profile.settlement_visible === true}
-        savedSearches={savedSearches}
-        priceAlerts={priceAlerts}
-        savedSynced={savedSynced}
-        onToggleSavedSearch={handleToggleSavedSearch}
-        onUpdateSavedSearch={handleUpdateSavedSearch}
-        onUpdatePriceAlert={handleUpdatePriceAlert}
-        onRemoveSavedSearch={handleRemoveSavedSearch}
-        onTogglePriceAlert={handleTogglePriceAlert}
-        onRemovePriceAlert={handleRemovePriceAlert}
-        activity={activity}
-      />
+      {/* ── ELÉRÉSEK (2. terv): hirdetések, szerepprofilok csak joggal, kedvencek ── */}
+      {(() => {
+        const cards: Array<{ key: string; label: string; detail: string; Icon: typeof Package; tile: string; onClick: () => void }> = [
+          {
+            key: 'listings', label: isOwnProfile ? 'Hirdetéseim' : 'Hirdetések',
+            detail: `${activeCount} aktív`, Icon: FileText, tile: 'bg-[#7a1f2b] text-white',
+            onClick: () => { setListingTab('active'); document.getElementById('profile-listings')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
+          },
+          ...(profile.is_producer_approved && roleProfiles.producer ? [{
+            key: 'producer', label: 'Termelői profil', detail: 'Aktív', Icon: Leaf, tile: 'bg-[#5c7350] text-white',
+            onClick: () => navigate(`/producers/${roleProfiles.producer!.slug || roleProfiles.producer!.id}`),
+          }] : []),
+          ...(profile.is_business_owner && roleProfiles.business ? [{
+            key: 'business', label: 'Vállalkozói profil', detail: 'Aktív', Icon: Store, tile: 'bg-[#211d1a] text-white',
+            onClick: () => navigate(`/helyi-vallalkozasok/${roleProfiles.business!.slug || roleProfiles.business!.id}`),
+          }] : []),
+          ...(isOwnProfile ? [{
+            key: 'favorites', label: 'Kedvencek', detail: 'Termelők és vállalkozók is', Icon: Heart, tile: 'bg-[#f3e2e4] text-[#7a1f2b]',
+            onClick: () => { setListingTab('favorites'); document.getElementById('profile-listings')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
+          }] : []),
+        ];
+        const cols = cards.length >= 4 ? 'grid-cols-4' : cards.length === 3 ? 'grid-cols-3' : 'grid-cols-2';
+        return (
+          <nav aria-label="Profil elérései" className={`grid ${cols} gap-2 sm:gap-3`}>
+            {cards.map(({ key, label, detail, Icon, tile, onClick }) => (
+              <button
+                key={key}
+                type="button"
+                onClick={onClick}
+                className="group flex min-h-[104px] flex-col items-center justify-center gap-1 rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] px-2 py-3 text-center shadow-[0_10px_28px_rgba(90,60,30,0.07)] transition hover:border-[#7a1f2b]/40 hover:bg-[#f7f1e7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2"
+              >
+                <span className={`flex h-11 w-11 items-center justify-center rounded-2xl ${tile}`}>
+                  <Icon className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <span className="text-xs font-bold leading-tight text-[#211d1a] sm:text-sm">{label}</span>
+                <span className="text-[11px] leading-tight text-[#6b5f52] sm:text-xs">{detail}</span>
+              </button>
+            ))}
+          </nav>
+        );
+      })()}
 
-      <ProfileInsights
-        isOwnProfile={isOwnProfile}
-        completeness={isOwnProfile ? profileCompleteness(profile) : null}
-        successes={successes}
-        stats={isOwnProfile ? listingStats : null}
-        onEditProfile={() => {
-          if (editing) scrollToEditForm();
-          else startEditing();
-        }}
-        navigate={navigate}
-      />
+      {/* ── STATISZTIKA SÁV (2. terv): 4 szám ── */}
+      <div className="grid grid-cols-4 divide-x divide-[#e3d5bd] rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] py-4 shadow-[0_10px_28px_rgba(90,60,30,0.07)]" aria-label="Profil statisztika">
+        {[
+          { label: 'Hirdetések', value: activeCount, onClick: () => { setListingTab('active'); document.getElementById('profile-listings')?.scrollIntoView({ behavior: 'smooth' }); } },
+          { label: 'Eladott', value: soldCount ?? soldListings.length, onClick: () => { setListingTab('sold'); document.getElementById('profile-listings')?.scrollIntoView({ behavior: 'smooth' }); } },
+          ...(isOwnProfile
+            ? [
+                { label: 'Kedvencek', value: favoriteCount, onClick: () => { setListingTab('favorites'); document.getElementById('profile-listings')?.scrollIntoView({ behavior: 'smooth' }); } },
+                { label: 'Mentett keresés', value: savedSearches.length, onClick: () => document.getElementById('profile-saved-searches')?.scrollIntoView({ behavior: 'smooth' }) },
+              ]
+            : [
+                { label: 'Értékelések', value: ratingCount, onClick: () => document.getElementById('profile-ratings')?.scrollIntoView({ behavior: 'smooth' }) },
+                { label: 'Aukciók', value: auctionCount, onClick: () => { setListingTab('auctions'); document.getElementById('profile-listings')?.scrollIntoView({ behavior: 'smooth' }); } },
+              ]),
+        ].map(({ label, value, onClick }) => (
+          <button key={label} type="button" onClick={onClick} className="min-w-0 px-1 text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#7a1f2b] rounded-2xl">
+            <span className="block text-2xl font-bold leading-none text-[#211d1a] sm:text-3xl" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>{value}</span>
+            <span className="mt-1 block truncate text-[11px] text-[#6b5f52] sm:text-xs">{label}</span>
+          </button>
+        ))}
+      </div>
 
       {/* ── LISTINGS ───────────────────────────────────────────────── */}
       <section id="profile-listings" aria-labelledby="profile-listings-title" className="scroll-mt-24">
         <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
           <div>
             <h2 id="profile-listings-title" className="text-xl font-bold text-[#211d1a]" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>
-              {isOwnProfile ? 'Hirdetéseim és kedvenceim' : 'Hirdetések'}
+              {listingTab === 'favorites' && isOwnProfile ? 'Kedvenceim' : isOwnProfile ? 'Hirdetéseim' : 'Hirdetések'}
             </h2>
             <p className="mt-0.5 text-sm text-[#6b5f52]">
               {activeCount} aktív · {auctionCount} aukció · {soldCount ?? soldListings.length} eladott/teljesített
@@ -1528,11 +1542,10 @@ export default function ProfilePage() {
           <div className="flex max-w-full gap-1.5 overflow-x-auto pb-1 [-webkit-overflow-scrolling:touch]">
             {([
               { key: 'active',   label: 'Aktív',      count: activeCount },
-              { key: 'auctions', label: 'Aukciók',    count: auctionCount },
-              { key: 'sold',     label: 'Eladott',    count: soldCount ?? soldListings.length },
-              ...(isOwnProfile ? [{ key: 'drafts' as const, label: 'Piszkozatok', count: draftListings.length }] : []),
-              { key: 'all',      label: 'Mind',       count: allListings.length },
-              ...(isOwnProfile ? [{ key: 'favorites', label: 'Kedvencek', count: favoriteCount }] : []),
+              ...(auctionCount > 0 ? [{ key: 'auctions' as const, label: 'Aukciók', count: auctionCount }] : []),
+              ...((soldCount ?? soldListings.length) > 0 ? [{ key: 'sold' as const, label: 'Eladott', count: soldCount ?? soldListings.length }] : []),
+              ...(isOwnProfile && draftListings.length > 0 ? [{ key: 'drafts' as const, label: 'Piszkozatok', count: draftListings.length }] : []),
+              ...(isOwnProfile ? [{ key: 'favorites' as const, label: 'Kedvencek', count: favoriteCount }] : []),
             ] as { key: ListingTab; label: string; count: number }[]).map(({ key, label, count }) => (
               <button key={key} type="button" aria-pressed={listingTab === key} onClick={() => setListingTab(key)}
                 className={`flex min-h-[44px] shrink-0 items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2 ${
@@ -1562,6 +1575,11 @@ export default function ProfilePage() {
             teszi közzé újra (aukciónál a licitlépés, időtartam és minimálár megmarad), az eredeti előzmény megmarad.
           </p>
         )}
+        {isOwnProfile && listingTab === 'favorites' && user && (
+          <div className="mb-6">
+            <FollowedFavoritesSection userId={user.id} onCountChange={setFollowedFavCount} />
+          </div>
+        )}
         {displayedListings.length > 0 ? (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-4">
             {displayedListings.map((listing, i) => (
@@ -1577,7 +1595,7 @@ export default function ProfilePage() {
               </div>
             ))}
           </div>
-        ) : (
+        ) : listingTab === 'favorites' && followedFavCount > 0 ? null : (
           <div className="text-center py-14 px-4 piac-card rounded-3xl">
             <div className="mx-auto mb-3 flex justify-center"><PiacLogo variant="icon" alt="" className="h-16 w-16 rounded-2xl object-cover" /></div>
             <p className="text-[#6b5f52] text-sm">
@@ -1585,7 +1603,7 @@ export default function ProfilePage() {
                listingTab === 'sold'      ? ((soldCount ?? 0) > soldListings.length ? `${(soldCount ?? 0) - soldListings.length} teljesített termelői rendelés a Sikereim alatt látható, eladott hirdetés nincs.` : 'Nincs eladott hirdetés') :
                listingTab === 'auctions'  ? 'Nincs aukció' :
                listingTab === 'drafts'    ? 'Nincs piszkozat — a 24 óránál régebben elkelt/lezárt posztjaid itt maradnak meg' :
-               listingTab === 'favorites' ? 'Még nincs kedvenc hirdetés' :
+               listingTab === 'favorites' ? 'Még nincs kedvenc hirdetés, termelő vagy vállalkozó' :
                'Nincs hirdetés'}
             </p>
             {isOwnProfile && (
@@ -1619,52 +1637,60 @@ export default function ProfilePage() {
         )}
       </section>
 
-      {/* ── GDPR ───────────────────────────────────────────────────── */}
-      {isOwnProfile && (
-        <section aria-labelledby="gdpr-title" className="rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-5 space-y-4">
-          <div>
-            <h2 id="gdpr-title" className="font-serif text-xl font-bold text-[#211d1a]">Adataid és fiókod</h2>
-            <p className="mt-1 text-sm text-[#6b5f52]">Letöltheted a fiókodhoz tartozó adataidat, vagy végleg törölheted a fiókodat.</p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={exportMyData} disabled={exporting}
-              className="rounded-full bg-[#7a1f2b] min-h-[44px] px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50">
-              {exporting ? 'Export készül…' : 'Adataim letöltése (JSON)'}
-            </button>
-            <button type="button" onClick={() => setDeleteOpen((v) => !v)} aria-expanded={deleteOpen}
-              className="rounded-full border border-red-300 bg-red-50 min-h-[44px] px-5 py-2.5 text-sm font-bold text-red-800">
-              Fiókom törlése
-            </button>
-          </div>
-          {deleteOpen && (
-            <div className="rounded-2xl border border-red-200 bg-red-50 p-4 space-y-3">
-              <p className="text-sm text-red-900">
-                A törlés végleges: a profilod, hirdetéseid és kedvenceid törlődnek, és nem tudsz többé
-                bejelentkezni ezzel a fiókkal. A már létrejött üzenetváltások a másik félnél megmaradhatnak.
-                Ha biztos vagy benne, írd be: <strong>TÖRLÉS</strong>
-              </p>
-              <label htmlFor="delete-confirm" className="block text-sm font-semibold text-red-900">Megerősítés</label>
-              <input id="delete-confirm" type="text" value={deleteConfirmText}
-                onChange={(e) => setDeleteConfirmText(e.target.value)} autoComplete="off"
-                placeholder="TÖRLÉS"
-                className="w-full min-h-[44px] rounded-xl border border-red-200 bg-white px-4 py-2.5 text-sm text-[#211d1a] focus:outline-none" />
-              <div className="flex flex-wrap gap-2">
-                <button type="button" onClick={deleteMyAccount}
-                  disabled={deletingAccount || deleteConfirmText.trim().toUpperCase() !== 'TÖRLÉS'}
-                  className="rounded-full bg-red-700 min-h-[44px] px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50">
-                  {deletingAccount ? 'Törlés…' : 'Végleg törlöm a fiókom'}
-                </button>
-                <button type="button" onClick={() => { setDeleteOpen(false); setDeleteConfirmText(''); }}
-                  className="rounded-full border border-[#e3d5bd] bg-white min-h-[44px] px-5 py-2.5 text-sm font-bold text-[#6b5f52]">
-                  Mégse
-                </button>
-              </div>
-            </div>
-          )}
-        </section>
-      )}
+      {/* ── ÁTTEKINTÉS: mentések, rang, aktivitás, beállítások ─────── */}
+      <ProfileOverview
+        isOwnProfile={isOwnProfile}
+        userId={user?.id}
+        navigate={navigate}
+        onEditProfile={() => {
+          if (editing) scrollToEditForm();
+          else startEditing();
+        }}
+        onSelectListingTab={setListingTab}
+        counts={{
+          active: activeCount,
+          auctions: auctionCount,
+          sold: soldCount ?? soldListings.length,
+          favorites: favoriteCount,
+          ratings: ratingCount,
+        }}
+        rank={rank}
+        rankHint={rankHint}
+        totalSales={effectiveTotalSales}
+        totalReviews={Math.max(profile.total_reviews ?? 0, ratingCount)}
+        positiveRatio={profile.positive_ratio ?? 0}
+        avgRating={avgRating}
+        locationLabel={locationLabel}
+        ownLocationDetail={ownLocationDetail}
+        settlementVisible={profile.settlement_visible === true}
+        savedSearches={savedSearches}
+        priceAlerts={priceAlerts}
+        savedSynced={savedSynced}
+        onToggleSavedSearch={handleToggleSavedSearch}
+        onUpdateSavedSearch={handleUpdateSavedSearch}
+        onUpdatePriceAlert={handleUpdatePriceAlert}
+        onRemoveSavedSearch={handleRemoveSavedSearch}
+        onTogglePriceAlert={handleTogglePriceAlert}
+        onRemovePriceAlert={handleRemovePriceAlert}
+        activity={activity}
+        privateContact={isOwnProfile ? { phone: profile.phone, email: profile.contact_email } : undefined}
+        aiQuotaText={isOwnProfile ? `AI hirdetéskitöltés: ${aiQuotaForProfile(profile).unlimited ? 'korlátlan (admin/tulajdonos)' : aiQuotaForProfile(profile).eligible ? `heti ${aiQuotaForProfile(profile).quota} alkalom a rangoddal` : 'Újoncként egy ingyen AI próba jár az első hirdetésre, utána Aktív PiacPro tag rangtól heti 1 alkalom'}. ${aiQuotaTableText()}` : null}
+      />
+
+      <ProfileInsights
+        isOwnProfile={isOwnProfile}
+        completeness={isOwnProfile ? profileCompleteness(profile) : null}
+        successes={successes}
+        stats={isOwnProfile ? listingStats : null}
+        onEditProfile={() => {
+          if (editing) scrollToEditForm();
+          else startEditing();
+        }}
+        navigate={navigate}
+      />
 
       {/* ── RATINGS ────────────────────────────────────────────────── */}
+      {!(isOwnProfile && ratingCount === 0) && (
       <section id="profile-ratings" aria-labelledby="profile-ratings-title" className="scroll-mt-24">
           <h2 id="profile-ratings-title" className="mb-4 flex flex-wrap items-center gap-2 text-xl font-bold text-[#211d1a]" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>
             Értékelések
@@ -1734,6 +1760,52 @@ export default function ProfilePage() {
           </div>
           )}
       </section>
+      )}
+
+      {/* ── GDPR ───────────────────────────────────────────────────── */}
+      {isOwnProfile && (
+        <section aria-labelledby="gdpr-title" className="rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-5 space-y-4">
+          <div>
+            <h2 id="gdpr-title" className="font-serif text-xl font-bold text-[#211d1a]">Adataid és fiókod</h2>
+            <p className="mt-1 text-sm text-[#6b5f52]">Letöltheted a fiókodhoz tartozó adataidat, vagy végleg törölheted a fiókodat.</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={exportMyData} disabled={exporting}
+              className="rounded-full bg-[#7a1f2b] min-h-[44px] px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50">
+              {exporting ? 'Export készül…' : 'Adataim letöltése (JSON)'}
+            </button>
+            <button type="button" onClick={() => setDeleteOpen((v) => !v)} aria-expanded={deleteOpen}
+              className="rounded-full border border-red-300 bg-red-50 min-h-[44px] px-5 py-2.5 text-sm font-bold text-red-800">
+              Fiókom törlése
+            </button>
+          </div>
+          {deleteOpen && (
+            <div className="rounded-2xl border border-red-200 bg-red-50 p-4 space-y-3">
+              <p className="text-sm text-red-900">
+                A törlés végleges: a profilod, hirdetéseid és kedvenceid törlődnek, és nem tudsz többé
+                bejelentkezni ezzel a fiókkal. A már létrejött üzenetváltások a másik félnél megmaradhatnak.
+                Ha biztos vagy benne, írd be: <strong>TÖRLÉS</strong>
+              </p>
+              <label htmlFor="delete-confirm" className="block text-sm font-semibold text-red-900">Megerősítés</label>
+              <input id="delete-confirm" type="text" value={deleteConfirmText}
+                onChange={(e) => setDeleteConfirmText(e.target.value)} autoComplete="off"
+                placeholder="TÖRLÉS"
+                className="w-full min-h-[44px] rounded-xl border border-red-200 bg-white px-4 py-2.5 text-sm text-[#211d1a] focus:outline-none" />
+              <div className="flex flex-wrap gap-2">
+                <button type="button" onClick={deleteMyAccount}
+                  disabled={deletingAccount || deleteConfirmText.trim().toUpperCase() !== 'TÖRLÉS'}
+                  className="rounded-full bg-red-700 min-h-[44px] px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50">
+                  {deletingAccount ? 'Törlés…' : 'Végleg törlöm a fiókom'}
+                </button>
+                <button type="button" onClick={() => { setDeleteOpen(false); setDeleteConfirmText(''); }}
+                  className="rounded-full border border-[#e3d5bd] bg-white min-h-[44px] px-5 py-2.5 text-sm font-bold text-[#6b5f52]">
+                  Mégse
+                </button>
+              </div>
+            </div>
+          )}
+        </section>
+      )}
 
     </div>
   );

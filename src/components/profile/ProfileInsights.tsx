@@ -40,6 +40,7 @@ export default function ProfileInsights({
   navigate: (path: string) => void;
 }) {
   const [statsOpen, setStatsOpen] = useState(false);
+  const [successOpen, setSuccessOpen] = useState(false);
   const [showAllSuccess, setShowAllSuccess] = useState(false);
   const visibleSuccess = showAllSuccess ? successes : successes.slice(0, 5);
   const totals = (stats ?? []).reduce(
@@ -54,7 +55,7 @@ export default function ProfileInsights({
   return (
     <div className="grid items-start gap-6 lg:grid-cols-2">
       {/* ── Profil teljessége: csak a tulajdonos látja részletesen ── */}
-      {isOwnProfile && completeness && (
+      {isOwnProfile && completeness && completeness.missing.length > 0 && (
         <section aria-labelledby="profile-completeness-title" className={CARD}>
           <h2 id="profile-completeness-title" className="flex items-center gap-2 text-xl font-bold text-[#211d1a]" style={SERIF}>
             <Trophy className="h-5 w-5 text-[#7a1f2b]" aria-hidden="true" />
@@ -103,10 +104,21 @@ export default function ProfileInsights({
 
       {/* ── Sikerek idővonala: nyilvános, személyes adat nélkül ── */}
       <section aria-labelledby="profile-success-title" className={CARD}>
-        <h2 id="profile-success-title" className="flex items-center gap-2 text-xl font-bold text-[#211d1a]" style={SERIF}>
-          <Trophy className="h-5 w-5 text-[#7a1f2b]" aria-hidden="true" />
-          {isOwnProfile ? 'Sikereim' : 'Sikerek'}
+        <h2 id="profile-success-title" style={SERIF}>
+          <button
+            type="button"
+            aria-expanded={successOpen}
+            aria-controls="profile-success-body"
+            onClick={() => setSuccessOpen((v) => !v)}
+            className={`flex min-h-[44px] w-full items-center gap-2 rounded-2xl text-left text-xl font-bold text-[#211d1a] ${FOCUS}`}
+          >
+            <Trophy className="h-5 w-5 shrink-0 text-[#7a1f2b]" aria-hidden="true" />
+            <span className="flex-1">{isOwnProfile ? 'Sikereim' : 'Sikerek'} ({successes.length})</span>
+            <span className={`text-xs font-semibold ${MUTED}`}>{successOpen ? 'Összecsukás' : 'Megnyitás'}</span>
+            <ChevronDown className={`h-5 w-5 shrink-0 text-[#7a1f2b] transition-transform duration-300 ${successOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+          </button>
         </h2>
+        <div id="profile-success-body" hidden={!successOpen}>
         {visibleSuccess.length ? (
           <>
             <ol className="mt-4 space-y-1">
@@ -159,6 +171,7 @@ export default function ProfileInsights({
               : 'Még nincs nyilvános siker ezen a profilon.'}
           </p>
         )}
+        </div>
       </section>
 
       {/* ── Saját statisztika: csak tulajdonos, összecsukható ── */}

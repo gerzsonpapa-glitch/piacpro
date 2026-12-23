@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { BellPlus, BellRing, Users } from 'lucide-react';
+import { BellPlus, BellRing, Heart, Users } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useNotification } from '../../contexts/NotificationContext';
 import { useRouter } from '../../lib/router';
@@ -19,11 +19,13 @@ export default function FollowButton({
   targetId,
   targetUserId,
   targetName,
+  onToggle,
 }: {
   targetType: FollowTargetType;
   targetId: string;
   targetUserId: string;
   targetName: string;
+  onToggle?: (following: boolean) => void;
 }) {
   const { user } = useAuth();
   const { showToast } = useNotification();
@@ -58,6 +60,7 @@ export default function FollowButton({
       showToast('error', result.error ?? 'A követés nem sikerült');
       return;
     }
+    onToggle?.(nextFollowing);
     setState({
       ...state,
       following: nextFollowing,
@@ -65,7 +68,9 @@ export default function FollowButton({
     });
     showToast(
       'success',
-      nextFollowing ? `Mostantól követed: ${targetName}` : `Nem követed tovább: ${targetName}`,
+      targetType === 'profile'
+        ? (nextFollowing ? `Mostantól követed: ${targetName}` : `Nem követed tovább: ${targetName}`)
+        : (nextFollowing ? `Kedvencekhez adva: ${targetName}` : `Kedvencekből eltávolítva: ${targetName}`),
       nextFollowing
         ? 'Új hirdetésnél vagy terméknél a felületen jelzünk, ha engedélyezted az értesítéseket. E-mail/push jelzést csak akkor küldünk, ha az értesítési beállításokban bekapcsoltad.'
         : undefined,
@@ -88,19 +93,23 @@ export default function FollowButton({
       onClick={() => void toggle()}
       disabled={busy}
       aria-pressed={following}
-      aria-label={following
-        ? `${targetName} kikövetése`
-        : `${targetName} követése (${followTargetLabel(targetType)})`}
+      aria-label={targetType === 'profile'
+        ? (following ? `${targetName} kikövetése` : `${targetName} követése (${followTargetLabel(targetType)})`)
+        : (following ? `${targetName} eltávolítása a kedvencekből` : `${targetName} kedvencekhez adása (${followTargetLabel(targetType)})`)}
       className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold transition-all disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2 ${
         following
           ? 'bg-[#7a1f2b] text-white hover:bg-[#5f1620]'
           : 'border border-[#7a1f2b]/40 bg-[#fffdf8] text-[#7a1f2b] hover:bg-[#7a1f2b]/10'
       }`}
     >
-      {following
-        ? <BellRing className="h-4 w-4" aria-hidden="true" />
-        : <BellPlus className="h-4 w-4" aria-hidden="true" />}
-      {busy ? 'Mentés…' : following ? 'Követed' : 'Követés'}
+      {targetType === 'profile'
+        ? (following
+          ? <BellRing className="h-4 w-4" aria-hidden="true" />
+          : <BellPlus className="h-4 w-4" aria-hidden="true" />)
+        : <Heart className={`h-4 w-4 ${following ? 'fill-current' : ''}`} aria-hidden="true" />}
+      {busy ? 'Mentés…' : targetType === 'profile'
+        ? (following ? 'Követed' : 'Követés')
+        : (following ? 'Kedvenc' : 'Kedvencekhez')}
       {state?.available && (
         <span className={following ? 'text-white/80' : 'text-[#6b5f52]'}>
           · {state.followerCount}

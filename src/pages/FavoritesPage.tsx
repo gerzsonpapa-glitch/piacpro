@@ -11,6 +11,7 @@ import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
 import PiacLogo from '../components/PiacLogo';
 import ContentMap, { MapAccessButton } from '../components/ContentMap';
 import { runResilient, CORE_LISTING_COLUMNS, CORE_PROFILE_COLUMNS, MINIMAL_LISTING_COLUMNS } from '../lib/resilientQuery';
+import FollowedFavoritesSection from '../components/profile/FollowedFavorites';
 
 // Szerveroldali lapozás a favorites táblán: oldalanként PAGE_SIZE
 // mentés töltődik range()-dzsel, a hozzájuk tartozó hirdetésekkel.
@@ -227,13 +228,15 @@ export default function FavoritesPage() {
       <WorldZonePageHeader
         zoneId="marketplace"
         title="Kedvencek"
-        subtitle="Mentett hirdetéseid egy helyen, köztük a már elkelt tételek is"
+        subtitle="Mentett hirdetéseid, kedvenc termelőid és vállalkozóid egy helyen"
         count={totalCount}
         countLabel="mentett hirdetés"
         showLiveCount={false}
         compact
         actions={<MapAccessButton targetId="kedvencterkep" />}
       />
+
+      <FollowedFavoritesSection userId={user.id} />
 
       <section aria-label="Kedvenc mappák" className="rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-4">
         <div className="flex flex-wrap items-center gap-2">
