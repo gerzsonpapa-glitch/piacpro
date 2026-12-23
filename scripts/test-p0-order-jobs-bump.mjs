@@ -178,8 +178,10 @@ check('frontend: bump RPC, created_at nem íródik felül', () => {
   assert.match(page, /rpc\('bump_listing'/);
   assert.doesNotMatch(page, /update\(\{ bumped_at: now\.toISOString\(\), created_at:/);
   const search = read('src/pages/SearchPage.tsx');
-  assert.match(search, /effective_at/);
-  assert.match(search, /featured_until/);
+  // „Legújabb” feladás szerinti időrend: kiemelés/bump nem rendez előre.
+  assert.match(search, /order\('created_at', \{ ascending: false \}\)/);
+  assert.doesNotMatch(search, /order\('featured_until'/);
+  assert.doesNotMatch(search, /order\('effective_at'/);
 });
 
 console.log(`test-p0-order-jobs-bump: ${passed} PASS`);

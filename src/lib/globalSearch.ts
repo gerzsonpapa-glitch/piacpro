@@ -91,11 +91,38 @@ const SYNONYM_GROUPS: string[][] = [
  * Visszaadja az ékezetes alakokat is, hogy az adatbázis ilike
  * keresése ékezet nélküli bevitelnél is találjon.
  */
+const ACCENT_VARIANTS: Record<string, string[]> = {
+  a: ['a', 'á'], e: ['e', 'é'], i: ['i', 'í'],
+  o: ['o', 'ó', 'ö', 'ő'], u: ['u', 'ú', 'ü', 'ű'],
+};
+
+/** Ékezet nélküli bevitel ékezetes alakjai, kevés ékezettel elöl:
+ *  „kanape” → kanape, kánape, kanapé, kánapé; „logarlec” → logarléc is.
+ *  Így az adatbázis ilike keresése szinonima nélküli szónál is talál. */
+export function accentVariants(query: string, limit = 16): string[] {
+  const norm = normalizeHu(query);
+  if (!norm) return [];
+  let variants: { text: string; accents: number }[] = [{ text: '', accents: 0 }];
+  for (const ch of norm) {
+    const options = ACCENT_VARIANTS[ch] ?? [ch];
+    const next: { text: string; accents: number }[] = [];
+    for (const variant of variants) {
+      for (const option of options) {
+        next.push({ text: variant.text + option, accents: variant.accents + (option === ch ? 0 : 1) });
+      }
+    }
+    // Korlátozott számú alak marad, a legkevesebb ékezetesek elöl —
+    // a valódi magyar alak jellemzően ezek között van.
+    variants = next.sort((a, b) => a.accents - b.accents).slice(0, 64);
+  }
+  return variants.sort((a, b) => a.accents - b.accents).slice(0, limit).map((v) => v.text);
+}
+
 export function expandSearchTerms(query: string): string[] {
   const raw = query.trim();
   if (!raw) return [];
   const norm = normalizeHu(raw);
-  const terms = new Set<string>([raw]);
+  const terms = new Set<string>([raw, ...accentVariants(raw)]);
   for (const group of SYNONYM_GROUPS) {
     const hit = group.some((word) => {
       const w = normalizeHu(word);
@@ -103,7 +130,7 @@ export function expandSearchTerms(query: string): string[] {
     });
     if (hit) for (const word of group) terms.add(word);
   }
-  return [...terms].slice(0, 10);
+  return [...terms].slice(0, 24);
 }
 
 /** Egyezik-e a szöveg a kereséssel (ékezet nélkül, részszóval is)? */

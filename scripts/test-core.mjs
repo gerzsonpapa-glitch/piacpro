@@ -1632,7 +1632,7 @@ check('vendég minimal: id/title/price/status/type, mobil lebegő', () => {
   assert.ok(helper.includes("MINIMAL_PRODUCER_COLUMNS = 'id,name'"));
   assert.ok(helper.includes('minimal: minimalMode'));
   const search = readFileSync(join(root, 'src/pages/SearchPage.tsx'), 'utf8');
-  assert.ok(search.includes('if (minimal) return dbQuery;'));
+  assert.ok(search.includes("if (minimal) {") && search.includes("order('created_at', { ascending: false }).order('id'"), 'minimal fokozaton is stabil időrend');
   assert.ok(!search.includes("dbQuery.ilike('title'"));
   assert.ok(search.includes('minimalMode'));
   const home = readFileSync(join(root, 'src/pages/home/HomePageClean.tsx'), 'utf8');
@@ -2403,6 +2403,9 @@ check('globális kereső: szinonima, ékezet nélkül, félig beírt szó, csopo
   assert.ok(partial.includes('szobafestő'), 'félig beírt szó is bővül');
   assert.ok(globalSearch.matchesSearch('Szobafestő vállalkozás', 'festo'), 'ékezet nélküli egyezés');
   assert.ok(globalSearch.matchesSearch('Autószerelő műhely', 'auto'), 'autó egyezés autószerelőre');
+  assert.ok(globalSearch.expandSearchTerms('kanape').includes('kanapé'), 'kanape → kanapé ékezetes alak');
+  assert.ok(globalSearch.expandSearchTerms('logarlec').includes('logarléc'), 'logarlec → logarléc szinonima nélkül is');
+  assert.ok(globalSearch.matchesSearch('Fekete műbőr kanapék', 'kanape'), 'kanape találja a kanapék címet');
   const kw = globalSearch.keywordSuggestions('fes');
   assert.ok(kw.some((k) => k.title === 'festő'), 'élő kulcsszó javaslat félig beírt szóra');
   const groups = globalSearch.groupGlobalSearchItems([
@@ -2419,6 +2422,9 @@ check('globális kereső: szinonima, ékezet nélkül, félig beírt szó, csopo
   assert.ok(!search.includes("!['keyword', 'listing', 'community'].includes(g.group)"), 'globális szekció nem szűri ki a kulcsszó/közösségi találatot');
   assert.ok(!search.includes('if (groups.length === 0) return null'), 'globális szekció 0 hirdetésnél is megjelenik');
   assert.ok(search.includes('globalLoading') && search.includes('Keresés mindenhol'), 'globális szekció betöltési állapot');
+  assert.ok(search.includes("item.group !== 'keyword'"), 'kulcsszó-javaslat nem számít találatnak');
+  assert.ok(search.includes('sortListingsForSearch') && search.includes("order('created_at', { ascending: false })"), 'Legújabb created_at szerint rendez');
+  assert.ok(!search.includes("order('featured_until'") && !search.includes("order('effective_at'"), 'kiemelés/bump nem írja felül a Legújabb időrendet');
   const lib = readFileSync(join(root, 'src/lib/globalSearch.ts'), 'utf8');
   for (const table of ['listings', 'producers', 'producer_products', 'local_businesses', 'jobs', 'job_seeker_ads']) {
     assert.ok(lib.includes(`from('${table}')`), `globális kereső lefedi: ${table}`);

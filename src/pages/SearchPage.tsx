@@ -21,7 +21,7 @@ import { hungarianCategoryLabel } from '../lib/categoryLabels';
 import PiacLogo from '../components/PiacLogo';
 import { initialUrlParams, useUrlFilterSync } from '../lib/urlFilters';
 import GlobalSearchBox from '../components/GlobalSearchBox';
-import { expandSearchTerms, fetchGlobalSearch, groupGlobalSearchItems, type GlobalSearchItem } from '../lib/globalSearch';
+import { expandSearchTerms, fetchGlobalSearch, groupGlobalSearchItems, matchesSearch, type GlobalSearchItem } from '../lib/globalSearch';
 import MapSearch from '../components/MapSearch';
 import ModalPortal from '../components/ModalPortal';
 import {
@@ -60,13 +60,28 @@ export function matchesListingFilters(
   if (filters.minPrice && !(Number.isFinite(price) && price >= Number(filters.minPrice))) return false;
   if (filters.maxPrice && !(Number.isFinite(price) && price <= Number(filters.maxPrice))) return false;
   if (filters.typeFilter === 'free' && price !== 0) return false;
-  const q = filters.query.trim().toLocaleLowerCase('hu-HU');
-  if (q && !`${listing.title ?? ''} ${listing.description ?? ''}`.toLocaleLowerCase('hu-HU').includes(q)) {
-    // Szinonimás szerverkeresésnél a kliensszűrő nem szűkíthet tovább:
-    // csak minimális fokozaton hívjuk szöveggel, ott cím alapján döntünk.
-    if (!(listing.title ?? '').toLocaleLowerCase('hu-HU').includes(q)) return false;
-  }
+  // Ékezet nélkül is egyezzen: „kanape” találja a „kanapék” címet is,
+  // szinonimával együtt (matchesSearch normalizál mindkét oldalt).
+  if (filters.query.trim()
+    && !matchesSearch(`${listing.title ?? ''} ${listing.description ?? ''}`, filters.query)) return false;
   return true;
+}
+
+/** Stabil kliensoldali rendezés a betöltött sorokra is: „Legújabb”
+ *  mindig a feladás (created_at) szerint, legfrissebb elöl, azonos
+ *  időnél id szerint — így fallback fokozaton sem ugrál a sorrend. */
+export function sortListingsForSearch(listings: Listing[], sortBy: string): Listing[] {
+  const byId = (a: Listing, b: Listing) => String(a.id).localeCompare(String(b.id));
+  const byNewest = (a: Listing, b: Listing) =>
+    (Date.parse(b.created_at ?? '') || 0) - (Date.parse(a.created_at ?? '') || 0) || byId(a, b);
+  return [...listings].sort((a, b) => {
+    switch (sortBy) {
+      case 'price-asc': return (Number(a.price) || 0) - (Number(b.price) || 0) || byNewest(a, b);
+      case 'price-desc': return (Number(b.price) || 0) - (Number(a.price) || 0) || byNewest(a, b);
+      case 'popular': return (Number(b.views) || 0) - (Number(a.views) || 0) || byNewest(a, b);
+      default: return byNewest(a, b);
+    }
+  });
 }
 
 const TYPE_FILTERS = [
@@ -545,18 +560,19 @@ export default function SearchPage() {
       if (locationFilter && !minimal) dbQuery = dbQuery.ilike('location', `%${locationFilter.replace(/[%_]/g, ' ')}%`);
       if (minPrice && !minimal) dbQuery = dbQuery.gte('price', minP);
       if (maxPrice && !minimal) dbQuery = dbQuery.lte('price', maxP);
-      if (minimal) return dbQuery; // nincs szűrő/rendezés-oszlop függés
+      if (minimal) {
+        // Minimális fokozaton is időrend: created_at a minimális
+        // oszlopok között van, nélküle a lapozás sorrendje ugrálna.
+        return dbQuery.order('created_at', { ascending: false }).order('id', { ascending: true });
+      }
       switch (sortBy) {
         case 'price-asc': dbQuery = dbQuery.order('price', { ascending: true }); break;
         case 'price-desc': dbQuery = dbQuery.order('price', { ascending: false }); break;
         case 'popular': dbQuery = core ? dbQuery.order('created_at', { ascending: false }) : dbQuery.order('views', { ascending: false, nullsFirst: false }); break;
         default:
-          // Kiemelt (lejárattal) elöl, utána bump/created_at szerinti
-          // effective_at; core/minimal fokozaton created_at marad.
-          dbQuery = core
-            ? dbQuery.order('created_at', { ascending: false })
-            : dbQuery.order('featured_until', { ascending: false, nullsFirst: false })
-                .order('effective_at', { ascending: false });
+          // „Legújabb” = feladás időpontja (created_at), legfrissebb
+          // elöl. Kiemelés/bump nem írja felül az időrendet.
+          dbQuery = dbQuery.order('created_at', { ascending: false });
           break;
       }
       // Másodlagos rendezés: azonos ár/dátum/megtekintés esetén se
@@ -588,7 +604,7 @@ export default function SearchPage() {
         all.push(...chunk);
         if (rawChunk.length < NEAR_FETCH_CHUNK) break;
       }
-      const rows = all
+      const rowsWithKm = all
         .map((listing) => {
           // Ugyanaz a településszintű pont, mint a térképen: ismert
           // településnél a központ, különben a tárolt koordináta.
@@ -597,9 +613,10 @@ export default function SearchPage() {
           const km = point ? distanceKm(center, point) : Number.POSITIVE_INFINITY;
           return { listing, km };
         })
-        .filter(({ km }) => km <= radiusKm)
-        .sort((a, b) => a.km - b.km)
-        .map(({ listing }) => listing);
+        .filter(({ km }) => km <= radiusKm);
+      // A választott rendezés itt is érvényes (Legújabb = created_at);
+      // a távolság szűrő, nem felülírja a rendezést.
+      const rows = sortListingsForSearch(rowsWithKm.map(({ listing }) => listing), sortBy);
       setError('');
       setTotalCount(rows.length);
       setServerOffset(rawFetched);
@@ -623,9 +640,9 @@ export default function SearchPage() {
       return;
     }
     const rawCount = ((data || []) as unknown[]).length;
-    const rows = ((data || []) as unknown as Listing[]).map(normalizeListingAuction)
+    const rows = sortListingsForSearch(((data || []) as unknown as Listing[]).map(normalizeListingAuction)
       .filter((l) => isPubliclyVisibleListing(l)
-        && matchesListingFilters(l, { typeFilter, statusFilter, minPrice, maxPrice, query: minimalMode ? query : '', categoryIds }));
+        && matchesListingFilters(l, { typeFilter, statusFilter, minPrice, maxPrice, query: minimalMode ? query : '', categoryIds })), sortBy);
     setError('');
     setServerOffset(offset + rawCount);
     setServerHasMore(rawCount === PAGE_SIZE && (count == null || offset + rawCount < count));
@@ -633,7 +650,7 @@ export default function SearchPage() {
     setListings((prev) => {
       if (!append) return rows;
       const seen = new Set(prev.map((l) => l.id));
-      return [...prev, ...rows.filter((l) => !seen.has(l.id))];
+      return sortListingsForSearch([...prev, ...rows.filter((l) => !seen.has(l.id))], sortBy);
     });
     setLoading(false); setLoadingMore(false);
     } catch (err) {
@@ -653,8 +670,10 @@ export default function SearchPage() {
   }
 
   const shownCount = Math.min(visibleCount, listings.length);
+  // Kulcsszó/kategória javaslat nem találat: nem számít bele az
+  // összes találatszámba (csak valódi tartalom: vállalkozás, állás…).
   const globalNonListingCount = query.trim().length >= 2
-    ? globalItems.filter((item) => item.group !== 'listing').length : 0;
+    ? globalItems.filter((item) => item.group !== 'listing' && item.group !== 'keyword').length : 0;
   const allResultCount = totalCount + globalNonListingCount;
   const hasMore = shownCount < listings.length || serverHasMore;
   function loadMore() {
