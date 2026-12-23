@@ -34,7 +34,13 @@ export default function GlobalSearchBox({
 
   useEffect(() => {
     function onClick(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+      const target = e.target as HTMLElement;
+      // A keresőgomb a panelen kívül van: mousedownra bezárva a panel
+      // (mobilon statikus) elmozdítja a gombot, így az első kattintás
+      // csak bezárt, keresés nem indult. Submit gombnál nem zárunk,
+      // a form elküldése navigál.
+      if (target.closest?.('button[type="submit"]')) return;
+      if (ref.current && !ref.current.contains(target)) setOpen(false);
     }
     document.addEventListener('mousedown', onClick);
     return () => document.removeEventListener('mousedown', onClick);

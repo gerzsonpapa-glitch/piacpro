@@ -1,0 +1,24 @@
+import { readFileSync } from 'node:fs';
+import assert from 'node:assert';
+import { buildSitemapXml, fetchSitemapData } from '../api/_lib/sitemap.mjs';
+let pass = 0; const ok = (c, n) => { assert.ok(c, n); pass++; };
+const vercel = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
+const boot = vercel.headers.find((h) => h.source === '/boot.js');
+ok(boot.headers[0].value.includes('max-age=3600') && boot.headers[0].value.includes('stale-while-revalidate'), 'boot cache');
+const all = vercel.headers.find((h) => h.source === '/(.*)').headers;
+const csp = all.find((h) => h.key === 'Content-Security-Policy').value;
+ok(!csp.includes("img-src 'self' data: blob: https:;"), 'img-src not any https');
+ok(csp.includes('tile.openstreetmap.org') && csp.includes('*.supabase.co') && csp.includes('lh3.googleusercontent.com'), 'map/supabase/avatar img allowed');
+ok(!csp.includes("media-src 'self' data: blob: https:;"), 'media-src narrowed');
+ok(all.find((h) => h.key === 'Strict-Transport-Security').value.includes('includeSubDomains'), 'hsts subdomains');
+const box = readFileSync(new URL('../src/components/GlobalSearchBox.tsx', import.meta.url), 'utf8');
+ok(box.includes(`closest?.('button[type="submit"]')`), 'search submit not closed by mousedown');
+const xml = buildSitemapXml({ listings: [{ id: 'a', updated_at: '2026-12-23T10:00:00Z' }] });
+ok((xml.match(/<lastmod>2026-12-23<\/lastmod>/g) || []).length >= 13, 'lastmod static+listing');
+// Dated query fails -> id-only fallback succeeds
+let calls = 0;
+const fetchImpl = async (url) => { calls++; const dated = url.includes('updated_at') || url.includes('created_at');
+  return dated ? { ok: false, status: 403, json: async () => [] } : { ok: true, status: 200, json: async () => [{ id: 'x' }] }; };
+const data = await fetchSitemapData({ fetchImpl, supabaseUrl: 'https://example.supabase.co', anonKey: 'anon' });
+ok(data.listings.length === 1 && calls === 12, 'sitemap fallback queries');
+console.log(`test-important-20261223: ${pass} PASS`);

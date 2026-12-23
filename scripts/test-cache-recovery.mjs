@@ -47,10 +47,13 @@ ok(!sw.includes("addEventListener('fetch'"), 'SW továbbra sem cache-el');
 const vercel = JSON.parse(read('vercel.json'));
 const assets = vercel.headers.find((h) => h.source === '/assets/(.*)');
 ok(assets.headers.some((h) => h.value.includes('immutable')), 'hash-elt asset immutable marad');
-for (const src of ['/', '/index.html', '/boot.js', '/sw.js']) {
+for (const src of ['/', '/index.html', '/sw.js']) {
   const h = vercel.headers.find((x) => x.source === src);
   ok(h && h.headers.some((x) => x.key === 'Cache-Control' && x.value.includes('no-store')),
     `${src} no-store`);
 }
 
+const bootHeader = vercel.headers.find((x) => x.source === '/boot.js');
+ok(bootHeader && bootHeader.headers.some((x) => x.key === 'Cache-Control' && x.value.includes('max-age=3600') && x.value.includes('stale-while-revalidate')),
+  '/boot.js rövid cache + stale-while-revalidate (nem no-store minden betöltésnél)');
 console.log(`cache-recovery: ${pass} PASS`);
