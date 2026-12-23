@@ -33,6 +33,7 @@ import { EMPTY_ADMIN_BADGE, OPEN_REPORT_STATUSES, adminBadgeBreakdown, adminBadg
 import { withTimeout } from '../lib/resilientQuery';
 import { todayYesterdayBounds } from '../lib/adminOverview';
 import { OPEN_ADMIN_FEEDBACK_STATUSES } from '../lib/adminFeedback';
+import { ADMIN_SEEN_EVENT, readAdminSeen, unseenCount } from '../lib/adminSeen';
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   const { user, profile, unreadCount, signOut } = useAuth();
@@ -180,12 +181,15 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     const onVisible = () => { if (document.visibilityState === 'visible') schedulePending(); };
     window.addEventListener('focus', onFocus);
     document.addEventListener('visibilitychange', onVisible);
+    // Admin oldalon „Láttam” jelölés: jelvény azonnal csökkenjen.
+    window.addEventListener(ADMIN_SEEN_EVENT, schedulePending);
     return () => {
       adminBadgeSeqRef.current += 1;
       if (pendingTimer) clearTimeout(pendingTimer);
       clearInterval(poll);
       window.removeEventListener('focus', onFocus);
       document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener(ADMIN_SEEN_EVENT, schedulePending);
       supabase.removeChannel(ch);
     };
   }, [layoutCanModerate]);
@@ -202,10 +206,22 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       } catch { anyError = true; return null; }
     };
     const head = (table: string) => supabase.from(table).select('id', { count: 'exact', head: true });
+    // Információs tétel (mai regisztráció, regisztrációs hiba): azonosító
+    // kell, hogy a „Láttam” jelölés levonódjon a jelvényből.
+    const unseenIds = async (table: string, type: 'registration' | 'auth_failure') => {
+      try {
+        const { data, error } = await withTimeout<{ data: { id: string }[] | null; error: unknown }>(
+          supabase.from(table).select('id').gte('created_at', todayStart).limit(5000),
+          12_000, { data: null, error: { message: 'timeout' } },
+        );
+        if (error || !data) { anyError = true; return null; }
+        return unseenCount(readAdminSeen(layoutUserId), type, data.map((r: { id: string }) => r.id));
+      } catch { anyError = true; return null; }
+    };
     const [todayRegistrations, pendingProducerApps, pendingBusinessApps, openReports,
       pendingListings, pendingJobs, pendingSeekers, pendingUrgency, pendingBugs, pendingFeedbackItems,
       todayAuthFailures, todaySiteErrors] = await Promise.all([
-      countOf(head('profiles').gte('created_at', todayStart)),
+      unseenIds('profiles', 'registration'),
       countOf(head('producer_applications').eq('status', 'pending')),
       countOf(head('local_business_applications').eq('status', 'pending')),
       countOf(head('reports').in('status', [...OPEN_REPORT_STATUSES])),
@@ -216,7 +232,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       countOf(head('listings').eq('listing_type', 'help').eq('help_urgency_status', 'pending').eq('status', 'active')),
       countOf(head('bug_reports').in('status', [...OPEN_ADMIN_FEEDBACK_STATUSES])),
       countOf(head('feedback').in('status', [...OPEN_ADMIN_FEEDBACK_STATUSES])),
-      countOf(head('auth_failure_log').gte('created_at', todayStart)),
+      unseenIds('auth_failure_log', 'auth_failure'),
       (async () => {
         const open = await countOf(head('site_error_log').eq('status', 'open').gte('created_at', todayStart));
         return open ?? countOf(head('site_error_log').gte('created_at', todayStart));

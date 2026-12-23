@@ -26,8 +26,8 @@ ok(admin.includes('isOpenReportStatus(report.status) && ('), 'nyitott bejelenté
 ok(admin.includes('value={pendingReportCount}'), 'áttekintés ugyanazt a nyitott bejelentésszámot mutatja');
 ok(migration.includes("status in ('pending', 'new', 'in_progress')"), 'admin_stats nyitott bejelentés definíció');
 
-// Visszajelzés: Vizsgáljuk nyitott teendő minden számlálóban.
-ok(feedback.includes("'new', 'pending', 'open', 'reviewed', 'reviewing', 'in_progress'"), 'nyitott visszajelzés státuszok');
+// Visszajelzés: csak nem látott számít jelvénybe; Láttam után csökken.
+ok(feedback.includes("OPEN_ADMIN_FEEDBACK_STATUSES = ['new', 'pending', 'open']"), 'nyitott visszajelzés státuszok');
 ok(admin.includes('const pendingFeedback = [...OPEN_ADMIN_FEEDBACK_STATUSES];'), 'admin exact count nyitott visszajelzés');
 ok(layout.includes("head('feedback').in('status', [...OPEN_ADMIN_FEEDBACK_STATUSES])"), 'fejléc jelvény nyitott visszajelzés');
 ok(layout.includes("head('bug_reports').in('status', [...OPEN_ADMIN_FEEDBACK_STATUSES])"), 'fejléc jelvény nyitott hibajelentés');
@@ -52,7 +52,7 @@ ok(!/delete from public\.site_error_log/i.test(migration), 'migráció nem tör�
 ok(admin.includes("rpc('resolve_site_error_group'"), 'admin csoportos lezárás RPC');
 ok(admin.includes("rpc('resolve_site_error_ids'"), 'admin egyedi lezárás RPC');
 ok(admin.includes('Csoport megoldva ({group.count})'), 'csoportos lezárás gomb darabszámmal');
-ok(admin.includes('Megoldva jelölöm'), 'egyedi lezárás gomb');
+ok(admin.includes('Elintézve'), 'egyedi lezárás gomb');
 ok(admin.includes("['open', `Nyitott (${openSiteErrors.length})`]"), 'nyitott szűrő');
 ok(admin.includes("['resolved', `Megoldott (${resolvedSiteErrors.length})`]"), 'megoldott szűrő');
 ok(admin.includes("head('site_error_log').eq('status', 'open')"), 'admin csak nyitott mai oldalhibát számol teendőnek');

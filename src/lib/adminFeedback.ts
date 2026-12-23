@@ -24,8 +24,12 @@ export interface AdminFeedbackGroup {
   lastAt: string;
 }
 
-/** Nyitott admin teendő: új és vizsgálat alatt lévő visszajelzés/hiba. */
-export const OPEN_ADMIN_FEEDBACK_STATUSES = ['new', 'pending', 'open', 'reviewed', 'reviewing', 'in_progress'] as const;
+/**
+ * Jelvénybe számító admin teendő: csak a még nem látott visszajelzés/hiba.
+ * „Átnézve” (reviewed) = Láttam, „folyamatban/tervezve” = kézben van:
+ * egyik sem tartja fent a jelvényt, így tételenként csökken a szám.
+ */
+export const OPEN_ADMIN_FEEDBACK_STATUSES = ['new', 'pending', 'open'] as const;
 
 export function isBugFeedback(category: string | null | undefined, type?: string | null): boolean {
   return [category, type].some((v) => (v || '').toLowerCase() === 'bug');

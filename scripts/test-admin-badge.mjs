@@ -7,7 +7,7 @@ const lib = readFileSync('src/lib/adminBadge.ts', 'utf8');
 for (const table of ['profiles','producer_applications','local_business_applications','reports','listings','jobs','job_seeker_ads','bug_reports','feedback','auth_failure_log','site_error_log']) {
   assert.ok(layout.includes(`'${table}'`), `jelvény forrása hiányzik: ${table}`);
 }
-assert.ok(layout.includes("head('profiles').gte('created_at', todayStart)"), 'ma új regisztráció számít');
+assert.ok(layout.includes("unseenIds('profiles', 'registration')"), 'ma új regisztráció számít, Láttam levonással');
 assert.ok(layout.includes('adminBadgeTotal(adminBadge)'), 'összesített szám');
 assert.ok(layout.includes('adminBadgeBreakdown(adminBadge)'), 'bontás aria/title-ben');
 assert.ok(layout.includes("navigate('/admin')") && layout.includes('Admin vezérlő, összesen'), 'fejléc Admin gomb jelvénnyel');

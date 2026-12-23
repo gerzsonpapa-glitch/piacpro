@@ -36,6 +36,7 @@ import { countPublicBusinesses, countPublicJobSeekers, countPublicJobs, countPub
 import ModalPortal from '../components/ModalPortal';
 import { normalizeSiteVisitorStats, recordSiteVisit, SITE_VISITOR_PATH_LABELS, type SiteVisitorStats } from '../lib/siteVisitors';
 import { isOpenReportStatus, OPEN_REPORT_STATUSES } from '../lib/adminBadge';
+import { isAdminSeen, markAdminSeen, readAdminSeen, type AdminSeenType } from '../lib/adminSeen';
 
 type Tab = 'stats' | 'auditlog' | 'authfailures' | 'siteerrors' | 'users' | 'listings' | 'auctions' | 'jobs' | 'seekers' | 'reports' | 'scam' | 'producers' | 'businesses' | 'moderation' | 'bugreports' | 'feedback' | 'developer';
 
@@ -474,6 +475,22 @@ export default function AdminPage() {
     else if (!t) setTab('stats');
   }, [routerSearch, isDeveloper]);
 
+  useEffect(() => { setAdminSeen(readAdminSeen(user?.id)); }, [user?.id]);
+  function markSeen(type: AdminSeenType, id: string) {
+    if (!user) return;
+    setAdminSeen(new Set(markAdminSeen(user.id, type, id)));
+    showToast('success', 'Láttam jelölve, a jelvény csökkent');
+  }
+  function seenButton(type: AdminSeenType, id: string) {
+    const seen = isAdminSeen(adminSeen, type, id);
+    return (
+      <button type="button" disabled={seen} onClick={() => markSeen(type, id)}
+        className="min-h-[44px] rounded-xl bg-[#7a1f2b] px-3 py-1.5 text-xs font-bold text-white disabled:bg-[#e3d5bd] disabled:text-[#6b5f52]">
+        {seen ? 'Láttam ✓' : 'Láttam'}
+      </button>
+    );
+  }
+
   function selectTab(next: Tab) {
     setTab(next);
     setSearch('');
@@ -539,6 +556,7 @@ export default function AdminPage() {
   const [tabLoading, setTabLoading] = useState(false);
   const [search, setSearch] = useState('');
   const [actionLoading, setActionLoading] = useState<string | null>(null);
+  const [adminSeen, setAdminSeen] = useState<Set<string>>(() => new Set());
   const [pendingConfirm, setPendingConfirm] = useState<AdminConfirmRequest | null>(null);
   const [confirmBusy, setConfirmBusy] = useState(false);
 
@@ -1822,7 +1840,8 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
     (a) => a.status === 'approved' && !producerProfileUserIds.has(a.user_id),
   );
 
-  const authFailuresToday = exactCounts.authFailuresToday ?? authFailures.filter((f) => new Date(f.created_at).toDateString() === new Date().toDateString()).length;
+  const seenAuthToday = authFailures.filter((f) => new Date(f.created_at).toDateString() === new Date().toDateString() && isAdminSeen(adminSeen, 'auth_failure', f.id)).length;
+  const authFailuresToday = Math.max(0, (exactCounts.authFailuresToday ?? authFailures.filter((f) => new Date(f.created_at).toDateString() === new Date().toDateString()).length) - seenAuthToday);
   const authFailuresWeek = authFailures.filter((f) => Date.now() - new Date(f.created_at).getTime() < 7 * 24 * 3600 * 1000).length;
   const openSiteErrors = siteErrors.filter((f) => (f.status || 'open') === 'open');
   const resolvedSiteErrors = siteErrors.filter((f) => f.status === 'resolved');
@@ -1878,7 +1897,8 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
   // Csontváz csak az első betöltéskor; frissítéskor a tartalom marad.
   const initialLoading = loading && loadedForKey !== adminIdentityKey;
   const totalPending = pendingReportCount + pendingListingCount + pendingJobCount + pendingSeekerCount + pendingUrgencyCount + pendingProducerAppCount + pendingBusinessAppCount + pendingBugCount + pendingFeedbackCount + authFailuresToday + siteErrorsToday;
-  const todayRegistrations = exactCounts.todayRegistrations ?? daily.users?.today ?? 0;
+  const seenRegistrationsToday = users.filter((u) => u.created_at && new Date(u.created_at).toDateString() === new Date().toDateString() && isAdminSeen(adminSeen, 'registration', u.id)).length;
+  const todayRegistrations = Math.max(0, (exactCounts.todayRegistrations ?? daily.users?.today ?? 0) - seenRegistrationsToday);
   const adminBadgeTotal = totalPending + todayRegistrations;
 
   return (
@@ -2160,6 +2180,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                                 <div><dt className="font-bold">Pontos ok</dt><dd>{f.detail || AUTH_FAILURE_REASON_LABELS[f.reason] || f.reason}{f.error_code ? ` · Hibakód: ${f.error_code}` : ''}</dd></div>
                                 <div><dt className="font-bold">Idő, eszköz, ismétlődés</dt><dd>{new Date(f.created_at).toLocaleString('hu-HU')} · {f.device || 'eszköz nincs naplózva'} · {f.repeat_count ?? 1} próbálkozás ezzel az e-maillel</dd></div>
                               </dl>
+                              <div className="mt-2">{seenButton('auth_failure', f.id)}</div>
                             </details>
                           </li>
                         ))}
@@ -2265,7 +2286,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                                 <div className="sm:col-span-2"><dt className="font-bold">Teljes üzenet</dt><dd><pre className="mt-1 whitespace-pre-wrap break-words font-sans">{f.detail || f.message}</pre></dd></div>
                                 {f.status === 'resolved' && <div className="sm:col-span-2"><dt className="font-bold">Megoldva</dt><dd>{f.resolved_at ? new Date(f.resolved_at).toLocaleString('hu-HU') : 'időpont nincs rögzítve'}{f.resolved_by_display ? ` · ${f.resolved_by_display}` : ''}{f.resolution_note ? ` · ${f.resolution_note}` : ''}</dd></div>}
                               </dl>
-                              {f.status !== 'resolved' && <button type="button" disabled={actionLoading === f.id} onClick={() => resolveSiteError(f.id)} className="mt-2 min-h-[44px] rounded-xl bg-[#7a1f2b] px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50">Megoldva jelölöm</button>}
+                              {f.status !== 'resolved' && <button type="button" disabled={actionLoading === f.id} onClick={() => resolveSiteError(f.id)} className="mt-2 min-h-[44px] rounded-xl bg-[#7a1f2b] px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50">Elintézve</button>}
                             </details>
                           </li>
                         ))}
@@ -2618,6 +2639,21 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                   className="min-h-[44px] min-w-0 flex-1 bg-transparent text-[#211d1a] placeholder-[#6b5f52] focus:outline-none text-sm" />
                 <span className="text-xs text-[#6b5f52] flex-shrink-0">{filteredUsers.length} fő</span>
               </div>
+
+              {users.some((u) => u.created_at && new Date(u.created_at).toDateString() === new Date().toDateString()) && (
+                <div className="piac-card rounded-2xl p-4">
+                  <SectionTitle>Mai új regisztrációk</SectionTitle>
+                  <p className="mb-2 text-xs text-[#6b5f52]">„Láttam” jelölés után a tétel kikerül a fejléc-jelvényből.</p>
+                  <ul className="divide-y divide-[#e3d5bd]">
+                    {users.filter((u) => u.created_at && new Date(u.created_at).toDateString() === new Date().toDateString()).map((u) => (
+                      <li key={u.id} className="flex min-h-[44px] flex-wrap items-center justify-between gap-2 py-2 text-sm">
+                        <span><strong>{u.full_name || u.username || 'Névtelen'}</strong>{u.username ? ` (@${u.username})` : ''} · {new Date(u.created_at).toLocaleTimeString('hu-HU', { hour: '2-digit', minute: '2-digit' })}</span>
+                        {seenButton('registration', u.id)}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
 
               {filteredUsers.length === 0 && (
                 <div className="piac-card rounded-2xl p-8 text-center" role="status">
@@ -3381,7 +3417,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                     </div>
                     <p className="text-sm text-[#211d1a]">{f.message}</p>
                     <div className="flex flex-wrap gap-1.5">
-                      {[['new','Új'],['reviewed','Vizsgáljuk'],['planned','Tervezve'],['done','Megvalósult'],['rejected','Elutasítva']].map(([value,label]) => (
+                      {[['new','Új'],['reviewed','Láttam'],['planned','Tervezve'],['done','Megvalósult'],['rejected','Elutasítva']].map(([value,label]) => (
                         <button key={value} type="button" aria-pressed={f.status === value} onClick={() => setFeedbackStatus(f.id, value)} className={f.status === value ? 'inline-flex min-h-[44px] items-center rounded-full bg-[#7a1f2b] px-3 py-1.5 text-xs font-bold text-white' : 'piac-pill inline-flex min-h-[44px] items-center rounded-full px-3 py-1.5 text-xs text-[#6b5f52]'}>{label}</button>
                       ))}
                     </div>
@@ -3409,9 +3445,9 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                     <span className="text-[#6b5f52]">{formatRelativeTime(f.created_at)}{(f.page_url || f.page_path) ? ` • ${f.page_url || f.page_path}` : ''}{f.category === 'idea' && f.type === 'idea' ? ` • ${f.votes ?? 0} szavazat` : ''}{f.merged_into_id ? ' • összevonva' : ''}</span>
                   </div>
                   <p className="text-sm text-[#211d1a]">{f.message}</p>
-                  {f.category === 'idea' && f.type === 'idea' && <p className="text-xs text-[#6b5f52]">Nyilvános: Tervezve / Megvalósult. Új / Vizsgáljuk / Elutasítva: csak a beküldő és az admin látja.</p>}
+                  {f.category === 'idea' && f.type === 'idea' && <p className="text-xs text-[#6b5f52]">Nyilvános: Tervezve / Megvalósult. Új / Láttam / Elutasítva: csak a beküldő és az admin látja.</p>}
                   <div className="flex flex-wrap gap-1.5">
-                    {[['new','Új'],['reviewed','Vizsgáljuk'],['planned','Tervezve'],['done','Megvalósult'],['rejected','Elutasítva']].map(([value,label]) => (
+                    {[['new','Új'],['reviewed','Láttam'],['planned','Tervezve'],['done','Megvalósult'],['rejected','Elutasítva']].map(([value,label]) => (
                       <button key={value} type="button" aria-pressed={f.status === value} onClick={() => setFeedbackStatus(f.id, value)} className={f.status === value ? 'inline-flex min-h-[44px] items-center rounded-full bg-[#7a1f2b] px-3 py-1.5 text-xs font-bold text-white' : 'piac-pill inline-flex min-h-[44px] items-center rounded-full px-3 py-1.5 text-xs text-[#6b5f52]'}>{label}</button>
                     ))}
                   </div>
