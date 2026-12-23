@@ -834,11 +834,12 @@ export default function SearchPage() {
   const selectedCountyLabel = locationFilter || '';
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3 sm:space-y-5">
 
       <WorldZonePageHeader
         zoneId="marketplace"
-        title="Hirdetések"
+        title="Vegyél és adj el a közeledben"
+        compact
         meta={[{ label: globalNonListingCount ? 'összes találat (hirdetés + egyéb)' : totalCount > shownCount ? 'hirdetés összesen' : 'hirdetés', value: loading || globalLoading ? '…' : allResultCount }]}
         showLiveCount={false}
         actions={
@@ -885,7 +886,7 @@ export default function SearchPage() {
           type="button"
           aria-pressed={viewMode === 'list'}
           onClick={() => setViewMode('list')}
-          className="flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-full px-5 py-2.5 text-base font-bold sm:flex-none" style={viewMode === 'list' ? { background: '#7a1f2b', color: '#fff' } : { background: '#fffdf8', color: '#5f1620' }}
+          className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-bold sm:min-h-[48px] sm:flex-none sm:px-5 sm:py-2.5 sm:text-base" style={viewMode === 'list' ? { background: '#7a1f2b', color: '#fff' } : { background: '#fffdf8', color: '#5f1620' }}
         >
           <LayoutGrid className="h-5 w-5" aria-hidden="true" /> Lista
         </button>
@@ -893,7 +894,7 @@ export default function SearchPage() {
           type="button"
           aria-pressed={viewMode === 'map'}
           onClick={() => setViewMode('map')}
-          className="flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-full px-5 py-2.5 text-base font-bold sm:flex-none" style={viewMode === 'map' ? { background: '#7a1f2b', color: '#fff' } : { background: '#fffdf8', color: '#5f1620' }}
+          className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-bold sm:min-h-[48px] sm:flex-none sm:px-5 sm:py-2.5 sm:text-base" style={viewMode === 'map' ? { background: '#7a1f2b', color: '#fff' } : { background: '#fffdf8', color: '#5f1620' }}
         >
           <MapIcon className="h-5 w-5" aria-hidden="true" /> Térkép
         </button>
@@ -992,8 +993,8 @@ export default function SearchPage() {
         </p>
       )}
 
-      {/* Compact filter chips row */}
-      <div className="flex flex-wrap gap-2 items-center">
+      {/* Compact filter chips row: mobilon Szűrők mögött, PC-n látható */}
+      <div className={`${showFilters ? 'flex' : 'hidden'} flex-wrap gap-2 items-center sm:flex`}>
         {/* Category picker */}
         <CategoryPicker
           categories={categories}
@@ -1199,7 +1200,7 @@ export default function SearchPage() {
 
       {/* Results */}
       <div>
-        <p role={error ? 'alert' : 'status'} className="text-sm text-[#6b5f52] mb-4 [overflow-wrap:anywhere]">
+        <p role={error ? 'alert' : 'status'} className="text-sm text-[#6b5f52] mb-2 [overflow-wrap:anywhere]">
           {error || categoryWarning || (nearSettlement && !findSettlement(nearSettlement) ? `„${nearSettlement}” település nem található a listában, ezért a távolságszűrő nem aktív. Válassz települést a listából.` : loading ? 'Keresés…' : totalCount > shownCount && (serverHasMore || shownCount < listings.length) ? `Első ${shownCount} hirdetés (összesen ${totalCount} hirdetés${globalNonListingCount ? ` + ${globalNonListingCount} egyéb találat` : ''})` : `${shownCount} hirdetés${globalNonListingCount ? ` + ${globalNonListingCount} egyéb találat` : ''}`)}
         </p>
         {error && !loading ? (
