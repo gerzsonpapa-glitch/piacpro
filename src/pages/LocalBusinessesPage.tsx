@@ -384,7 +384,6 @@ export default function LocalBusinessesPage() {
         }
       />
 
-
       <div><MapAccessButton targetId="vallalkozasterkep" /></div>
 
       {/* ── Search & Filters ── */}
@@ -401,7 +400,7 @@ export default function LocalBusinessesPage() {
           </button>
           <div className="flex shrink-0 rounded-2xl overflow-hidden piac-pill" role="group" aria-label="Nézet váltása">
             <button type="button" aria-label="Lista nézet" aria-pressed={viewMode === 'grid'} onClick={() => setViewMode('grid')} className={`flex min-h-[44px] items-center justify-center gap-1.5 px-3 py-3 text-sm font-bold transition-colors ${viewMode === 'grid' ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-[#6b5f52]'}`}><GridIcon className="h-5 w-5 shrink-0" aria-hidden="true" /> Lista</button>
-            <button type="button" aria-label="Térkép nézet" aria-pressed={viewMode === 'map'} onClick={() => { setViewMode('map'); document.getElementById('vallalkozasterkep')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} className={`flex min-h-[44px] items-center justify-center gap-1.5 px-3 py-3 text-sm font-bold transition-colors ${viewMode === 'map' ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-[#6b5f52]'}`}><MapIcon className="h-5 w-5 shrink-0" aria-hidden="true" /> Térkép</button>
+            <button type="button" aria-label="Térkép nézet" aria-pressed={viewMode === 'map'} onClick={() => { setViewMode('map'); window.dispatchEvent(new CustomEvent('piac:open-map', { detail: { targetId: 'vallalkozasterkep' } })); document.getElementById('vallalkozasterkep')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} className={`flex min-h-[44px] items-center justify-center gap-1.5 px-3 py-3 text-sm font-bold transition-colors ${viewMode === 'map' ? 'text-[#7a1f2b] bg-[#7a1f2b]/10' : 'text-[#6b5f52]'}`}><MapIcon className="h-5 w-5 shrink-0" aria-hidden="true" /> Térkép</button>
           </div>
         </div>
 
@@ -489,22 +488,6 @@ export default function LocalBusinessesPage() {
         )}
       </div>
 
-      {/* Térkép: vállalkozások településszinten, mindig láthatóan. */}
-      <ContentMap
-        id="vallalkozasterkep"
-        title="Vállalkozások térképen"
-        loading={loading}
-        error={loadError}
-        onRetry={() => { void fetchBusinesses(0); void fetchTypeCounts(); }}
-        emptyText="A betöltött vállalkozások között még nincs térképre tehető település. A listában ettől még megtalálod őket."
-        note="A térkép a már betöltött vállalkozásokból dolgozik; további betöltéssel bővül."
-        items={filtered.map((business) => ({
-          id: business.id, kind: 'business' as const, title: formatBusinessName(business.name),
-          subtitle: business.is_available_today ? 'Elérhetőnek jelölve' : undefined,
-          location: business.location, lat: business.lat, lng: business.lng,
-          href: `/helyi-vallalkozasok/${business.slug || business.id}`, imageUrl: business.logo_url || business.cover_url || null,
-        }))}
-      />
 
       {loadError && !loading ? (
         <div role="alert" className="text-center py-16 piac-card rounded-3xl px-4">
@@ -585,6 +568,23 @@ export default function LocalBusinessesPage() {
           </button>
         </div>
       )}
+      {/* Térkép: vállalkozások településszinten, lista után, csak kérésre nyílik. */}
+      <ContentMap
+        id="vallalkozasterkep"
+        title="Vállalkozások térképen"
+        loading={loading}
+        error={loadError}
+        onRetry={() => { void fetchBusinesses(0); void fetchTypeCounts(); }}
+        emptyText="A betöltött vállalkozások között még nincs térképre tehető település. A listában ettől még megtalálod őket."
+        note="A térkép a már betöltött vállalkozásokból dolgozik; további betöltéssel bővül."
+        items={filtered.map((business) => ({
+          id: business.id, kind: 'business' as const, title: formatBusinessName(business.name),
+          subtitle: business.is_available_today ? 'Elérhetőnek jelölve' : undefined,
+          location: business.location, lat: business.lat, lng: business.lng,
+          href: `/helyi-vallalkozasok/${business.slug || business.id}`, imageUrl: business.logo_url || business.cover_url || null,
+        }))}
+      />
+
     </div>
   );
 }

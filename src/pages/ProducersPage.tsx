@@ -46,7 +46,6 @@ function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number) {
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-
 function StarRow({ rating, count }: { rating: number; count: number }) {
   return (
     <div className="flex items-center gap-1">
@@ -499,24 +498,6 @@ export default function ProducersPage() {
         );})}
       </div>
 
-      {/* Térkép: termelők településszinten, helymeghatározás nélkül is
-          mindig látható. A lenti „közeli” nézet külön, engedélyköteles. */}
-      <ContentMap
-        id="termeloterkep"
-        title="Termelők térképen"
-        loading={loading}
-        error={loadError}
-        onRetry={() => fetchProducers(0)}
-        emptyText="A betöltött termelők között még nincs térképre tehető település. A listában ettől még megtalálod őket."
-        note="A térkép a már betöltött termelőkből dolgozik; további betöltéssel bővül."
-        items={filtered.map((producer) => ({
-          id: producer.id, kind: 'producer' as const, title: producer.name,
-          subtitle: producer.is_available_today ? 'Elérhetőnek jelölve' : undefined,
-          settlement: producer.settlement, location: producer.location,
-          lat: producer.lat, lng: producer.lng,
-          href: `/producers/${producer.slug || producer.id}`, imageUrl: producer.avatar_url || producer.cover_url || null,
-        }))}
-      />
 
       {/* Map view */}
       {viewMode === 'map' && (
@@ -755,6 +736,25 @@ export default function ProducersPage() {
           )}
         </>
       )}
+      {/* Térkép: termelők településszinten, helymeghatározás nélkül is
+          lista után, csak kérésre nyílik. A lenti „közeli” nézet külön, engedélyköteles. */}
+      <ContentMap
+        id="termeloterkep"
+        title="Termelők térképen"
+        loading={loading}
+        error={loadError}
+        onRetry={() => fetchProducers(0)}
+        emptyText="A betöltött termelők között még nincs térképre tehető település. A listában ettől még megtalálod őket."
+        note="A térkép a már betöltött termelőkből dolgozik; további betöltéssel bővül."
+        items={filtered.map((producer) => ({
+          id: producer.id, kind: 'producer' as const, title: producer.name,
+          subtitle: producer.is_available_today ? 'Elérhetőnek jelölve' : undefined,
+          settlement: producer.settlement, location: producer.location,
+          lat: producer.lat, lng: producer.lng,
+          href: `/producers/${producer.slug || producer.id}`, imageUrl: producer.avatar_url || producer.cover_url || null,
+        }))}
+      />
+
     </div>
   );
 }

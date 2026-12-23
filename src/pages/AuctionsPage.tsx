@@ -708,24 +708,6 @@ export default function AuctionsPage() {
         </p>
       )}
 
-      {/* Térkép: csak aukciók, településszinten, mindig láthatóan. */}
-      <ContentMap
-        id="aukcioterkep"
-        title="Aukciók térképen"
-        loading={loading}
-        error={loadError}
-        onRetry={refresh}
-        emptyText={tab === 'active'
-          ? 'Még nincs helyadattal rendelkező aktív aukció a betöltött találatok között.'
-          : 'A lezárult aukciók között nincs helyadattal rendelkező találat a betöltöttek között.'}
-        note="A térkép a már betöltött aukciókból dolgozik; további betöltéssel bővül."
-        items={shown.map((listing) => ({
-          id: listing.id, kind: 'auction' as const, title: listing.title,
-          subtitle: formatPrice(listing.auction?.current_price ?? listing.price),
-          settlement: listing.settlement, location: listing.location,
-          lat: listing.lat, lng: listing.lng, href: `/auction/${listing.id}`, imageUrl: listing.images?.[0] ?? null,
-        }))}
-      />
 
       {/* Grid */}
       {loadError && !loading ? (
@@ -810,6 +792,25 @@ export default function AuctionsPage() {
           )}
         </div>
       )}
+      {/* Térkép: csak aukciók, településszinten, lista után, csak kérésre nyílik. */}
+      <ContentMap
+        id="aukcioterkep"
+        title="Aukciók térképen"
+        loading={loading}
+        error={loadError}
+        onRetry={refresh}
+        emptyText={tab === 'active'
+          ? 'Még nincs helyadattal rendelkező aktív aukció a betöltött találatok között.'
+          : 'A lezárult aukciók között nincs helyadattal rendelkező találat a betöltöttek között.'}
+        note="A térkép a már betöltött aukciókból dolgozik; további betöltéssel bővül."
+        items={shown.map((listing) => ({
+          id: listing.id, kind: 'auction' as const, title: listing.title,
+          subtitle: formatPrice(listing.auction?.current_price ?? listing.price),
+          settlement: listing.settlement, location: listing.location,
+          lat: listing.lat, lng: listing.lng, href: `/auction/${listing.id}`, imageUrl: listing.images?.[0] ?? null,
+        }))}
+      />
+
     </div>
   );
 }

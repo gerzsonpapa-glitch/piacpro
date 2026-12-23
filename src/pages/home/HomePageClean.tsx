@@ -466,24 +466,6 @@ export default function HomePageClean() {
         </div>
       </section>
 
-      {/* Globális térkép a főoldal elején (nem a lap alján): hirdetés,
-          aukció, állás, munkát kereső, termelő és vállalkozás együtt. */}
-      <section id="terkep" className="w-full scroll-mt-28 px-4 pt-6 sm:px-6 lg:px-10 xl:px-14 2xl:px-20" aria-label="Globális térkép">
-        <ContentMap
-          title="Minden találat térképen"
-          items={globalMapItems.length ? globalMapItems : mapListings.map((l) => ({
-            id: l.id, kind: l.listing_type === 'auction' ? 'auction' as const : 'listing' as const,
-            title: l.title, settlement: l.settlement, location: l.location,
-            lat: l.lat, lng: l.lng,
-            href: l.listing_type === 'auction' ? `/auction/${l.id}` : `/listing/${l.id}`, imageUrl: l.images?.[0] ?? null,
-          }))}
-          loading={mapLoading}
-          error={mapError}
-          onRetry={() => setReloadKey((k) => k + 1)}
-          emptyText="Még nincs helyadattal rendelkező találat a térképen. Hirdetés, aukció, állás, termelő és vállalkozás is ide kerül, amint van településadata."
-          note={`Globális térkép: hirdetés, aukció, állás, munkát kereső, termelő és vállalkozás együtt, típusonként a legfrissebb 60 találatból. Hirdetésnél az aktív és a 24 órán belül lezárt is szerepelhet, ezért eltérhet a Hirdetések oldal aktív szűrőjétől.${mapFailedTypes.length ? ` Most nem töltődött be: ${mapFailedTypes.join(', ')} — a darabszám ezért hiányos lehet.` : ''}`}
-        />
-      </section>
 
       <section className="w-full px-4 pb-6 pt-14 sm:px-6 lg:px-10 lg:pt-16 xl:px-14 2xl:px-20">
         <SectionTitle action="Összes hirdetés megtekintése" onAction={() => navigate('/search')}>
@@ -516,6 +498,26 @@ export default function HomePageClean() {
             )}
           </div>
         )}
+      </section>
+
+      {/* Globális térkép a friss hirdetések listája után, csak kérésre nyílik: hirdetés,
+          aukció, állás, munkát kereső, termelő és vállalkozás együtt. */}
+      <section className="w-full scroll-mt-28 px-4 pt-6 sm:px-6 lg:px-10 xl:px-14 2xl:px-20" aria-label="Globális térkép">
+        <ContentMap
+          id="terkep"
+          title="Minden találat térképen"
+          items={globalMapItems.length ? globalMapItems : mapListings.map((l) => ({
+            id: l.id, kind: l.listing_type === 'auction' ? 'auction' as const : 'listing' as const,
+            title: l.title, settlement: l.settlement, location: l.location,
+            lat: l.lat, lng: l.lng,
+            href: l.listing_type === 'auction' ? `/auction/${l.id}` : `/listing/${l.id}`, imageUrl: l.images?.[0] ?? null,
+          }))}
+          loading={mapLoading}
+          error={mapError}
+          onRetry={() => setReloadKey((k) => k + 1)}
+          emptyText="Még nincs helyadattal rendelkező találat a térképen. Hirdetés, aukció, állás, termelő és vállalkozás is ide kerül, amint van településadata."
+          note={`Globális térkép: hirdetés, aukció, állás, munkát kereső, termelő és vállalkozás együtt, típusonként a legfrissebb 60 találatból. Hirdetésnél az aktív és a 24 órán belül lezárt is szerepelhet, ezért eltérhet a Hirdetések oldal aktív szűrőjétől.${mapFailedTypes.length ? ` Most nem töltődött be: ${mapFailedTypes.join(', ')} — a darabszám ezért hiányos lehet.` : ''}`}
+        />
       </section>
 
       <section className="grid w-full gap-5 px-4 pb-6 pt-14 sm:px-6 lg:px-10 lg:pt-16 xl:px-14 2xl:px-20 lg:grid-cols-3">

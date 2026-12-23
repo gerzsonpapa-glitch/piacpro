@@ -448,7 +448,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             )}
 
             {!hideChrome && (
-              <button type="button" onClick={() => { const next = !mobileOpen; setMobileOpen(next); if (next) window.dispatchEvent(new CustomEvent('piac:hamburger-open')); }} className="min-h-[44px] min-w-[44px] p-2.5 rounded-xl hover:bg-[#f3e7cf] transition-all flex-shrink-0 sm:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]" aria-label={mobileOpen ? 'Menü bezárása' : 'Menü megnyitása'} aria-expanded={mobileOpen} aria-controls="piac-mobile-menu">
+              <button type="button" onClick={() => { const next = !mobileOpen; setMobileOpen(next); if (next) window.dispatchEvent(new CustomEvent('piac:hamburger-open')); }} className="min-h-[44px] min-w-[44px] p-2.5 rounded-xl hover:bg-[#f3e7cf] transition-all flex-shrink-0 md:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]" aria-label={mobileOpen ? 'Menü bezárása' : 'Menü megnyitása'} aria-expanded={mobileOpen} aria-controls="piac-mobile-menu">
                 {mobileOpen ? <X aria-hidden="true" className="w-5 h-5 text-[#211d1a]" /> : <Menu aria-hidden="true" className="w-5 h-5 text-[#211d1a]" />}
               </button>
             )}
@@ -459,9 +459,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         {/* Mobilon nincs külön Főoldal/Profilom/Üzenetek sor: logó, profil-
             ikon, üzenetikon és alsó navigáció adja ugyanezt duplikáció nélkül. */}
 
-        {/* Ikonos fő navigáció — minden oldalon, a fejléc alsó sora */}
+        {/* Ikonos fő navigáció — md-től a fejléc alsó sora. Mobilon az alsó
+            dokk adja ugyanezt, duplikáció nélkül, így az első tartalom feljebb kerül. */}
         {!hideChrome && (
-          <div className="piac-section-nav-wrap" data-can-scroll-left={sectionNavFade.left} data-can-scroll-right={sectionNavFade.right}>
+          <div className="piac-section-nav-wrap hidden md:block" data-can-scroll-left={sectionNavFade.left} data-can-scroll-right={sectionNavFade.right}>
           <nav ref={sectionNavRef} aria-label="Fő területek"
             onScroll={() => {
               updateSectionNavFade();
@@ -509,7 +510,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
         {/* Kompakt mobil fiókmenü: fő területek duplikációja nélkül */}
         {mobileOpen && !hideChrome && (
-          <div id="piac-mobile-menu" className="absolute left-0 right-0 top-full z-40 border-t shadow-xl max-h-[min(85dvh,640px)] overflow-y-auto overscroll-contain sm:hidden"
+          <div id="piac-mobile-menu" className="absolute left-0 right-0 top-full z-40 border-t shadow-xl max-h-[min(85dvh,640px)] overflow-y-auto overscroll-contain md:hidden"
             style={{ background: '#f7f1e7', borderTopColor: '#e3d5bd' }}>
             <nav aria-label="Mobil menü" className="mx-auto max-w-lg p-3">
               {user && (

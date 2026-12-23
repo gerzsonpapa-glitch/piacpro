@@ -95,7 +95,6 @@ async function updateJobRow(
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
-
 const JOB_TYPES: Record<string, { label: string; color: string }> = {
   teljes:     { label: 'Teljes munkaidő',      color: 'text-[#7a1f2b] bg-[#7a1f2b]/10 border-[#7a1f2b]/20' },
   reszmunka:  { label: 'Részmunkaidő',         color: 'text-[#7a1f2b] bg-[#7a1f2b]/10 border-[#7a1f2b]/20' },
@@ -599,7 +598,6 @@ function ApplyJobModal({ job, onClose }: { job: Job; onClose: () => void }) {
     </div></ModalPortal>
   );
 }
-
 
 function JobStatsBadges({ job }: { job: Job }) {
   const success = jobSuccessLabel(job);
@@ -3054,7 +3052,6 @@ export default function JobsPage() {
         </div>
       </section>
 
-
       {/* ── MAIN TABS ── */}
       <div className="flex gap-1 rounded-full border border-[#e3d5bd] bg-[#fffdf8] p-1.5 shadow-[0_14px_36px_rgba(90,60,30,0.08)]" role="group" aria-label="Állások nézet váltó">
         <button type="button" aria-pressed={mainTab === 'offers'}
@@ -3085,27 +3082,6 @@ export default function JobsPage() {
         </button>
       </div>
 
-      {/* Térkép: állások és munkát keresők, településszinten. Mindig
-          látható szakasz a fülek alatt, mobilon sem kell keresni. */}
-      <ContentMap
-        id="allasterkep"
-        title="Állások és munkát keresők térképen"
-        loading={jobsLoading && seekersLoading}
-        error={Boolean(jobsError && seekersError)}
-        emptyText="Még nincs helyadattal rendelkező állás vagy munkát kereső hirdetés a betöltött találatok között. Távmunka és helyadat nélküli hirdetés a listában látszik."
-        note="A térkép a már betöltött találatokból dolgozik; további betöltéssel bővül."
-        items={[
-          ...filteredJobs.map((job) => ({
-            id: job.id, kind: 'job' as const, title: job.title,
-            subtitle: [job.company, job.remote ? 'Távmunka is' : ''].filter(Boolean).join(' · '),
-            location: job.location, href: `/jobs/${job.id}`, imageUrl: job.logo_url || job.cover_url || null,
-          })),
-          ...filteredSeekers.map((ad) => ({
-            id: ad.id, kind: 'seeker' as const, title: ad.title,
-            subtitle: ad.category, location: ad.location, href: `/jobs/seeker/${ad.id}`, imageUrl: ad.photo_url || ad.cover_url || null,
-          })),
-        ]}
-      />
 
       {/* ── JOB OFFERS TAB ── */}
       {mainTab === 'offers' && (
@@ -3699,6 +3675,27 @@ export default function JobsPage() {
           )}
                 </>
       )}
+      {/* Térkép: állások és munkát keresők, településszinten. Lista után, csak kérésre nyílik. */}
+      <ContentMap
+        id="allasterkep"
+        title="Állások és munkát keresők térképen"
+        loading={jobsLoading && seekersLoading}
+        error={Boolean(jobsError && seekersError)}
+        emptyText="Még nincs helyadattal rendelkező állás vagy munkát kereső hirdetés a betöltött találatok között. Távmunka és helyadat nélküli hirdetés a listában látszik."
+        note="A térkép a már betöltött találatokból dolgozik; további betöltéssel bővül."
+        items={[
+          ...filteredJobs.map((job) => ({
+            id: job.id, kind: 'job' as const, title: job.title,
+            subtitle: [job.company, job.remote ? 'Távmunka is' : ''].filter(Boolean).join(' · '),
+            location: job.location, href: `/jobs/${job.id}`, imageUrl: job.logo_url || job.cover_url || null,
+          })),
+          ...filteredSeekers.map((ad) => ({
+            id: ad.id, kind: 'seeker' as const, title: ad.title,
+            subtitle: ad.category, location: ad.location, href: `/jobs/seeker/${ad.id}`, imageUrl: ad.photo_url || ad.cover_url || null,
+          })),
+        ]}
+      />
+
       <p className="pt-2 text-center text-xs leading-relaxed text-[#6b5f52]">{PIACPRO_FEELING_LINE}</p>
     </div>
   );

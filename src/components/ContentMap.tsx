@@ -1,5 +1,5 @@
-import { useMemo, useRef, useState } from 'react';
-import { ArrowRight, Map as MapIcon, MapPin, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowRight, ChevronDown, Map as MapIcon, MapPin, X } from 'lucide-react';
 import RealMap from './RealMap';
 import { useRouter } from '../lib/router';
 import {
@@ -9,7 +9,7 @@ import {
 
 /**
  * Egységes térképszakasz minden tartalmi oldalra.
- * - Mindig látható szakasz (nem rejtett váltó mögött), mobilon is.
+ * - Alapból zárva, a lista után; csak a Térkép gombra nyílik ki.
  * - Jelölő településenként, darabszámmal; kattintásra az ottani
  *   találatok listája nyílik, találatra kattintva a részletoldal.
  * - Csak településszintű hely, pontos címet nem mutatunk.
@@ -20,7 +20,10 @@ export function MapAccessButton({ targetId, label = 'Térkép' }: { targetId: st
   return (
     <button
       type="button"
-      onClick={() => document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+      onClick={() => {
+        window.dispatchEvent(new CustomEvent('piac:open-map', { detail: { targetId } }));
+        document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }}
       className="piac-map-access-button inline-flex min-h-[48px] items-center justify-center gap-2 whitespace-nowrap rounded-full px-5 py-3 text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2"
       style={{ background: '#fffdf8', border: '2px solid #7a1f2b', color: '#7a1f2b' }}
     >
@@ -51,6 +54,18 @@ export default function ContentMap({
   id?: string;
 }) {
   const { navigate } = useRouter();
+  const [open, setOpen] = useState(false);
+  const sectionRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const onOpenMap = (event: Event) => {
+      const targetId = (event as CustomEvent<{ targetId?: string }>).detail?.targetId;
+      if (!id || targetId !== id) return;
+      setOpen(true);
+      requestAnimationFrame(() => sectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    };
+    window.addEventListener('piac:open-map', onOpenMap);
+    return () => window.removeEventListener('piac:open-map', onOpenMap);
+  }, [id]);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
@@ -110,13 +125,14 @@ export default function ContentMap({
 
   return (
     <section
+      ref={sectionRef}
       id={id}
       aria-label={title}
       data-hide-chat-launcher="true"
       className="piac-content-map overflow-hidden rounded-[2rem] border border-[#e3d5bd] bg-[#fffdf8] shadow-[0_24px_60px_-32px_rgba(38,34,31,0.45)]"
     >
       <div aria-hidden="true" className="h-1.5" style={{ background: 'linear-gradient(90deg,#7a1f2b,#c9a86a 55%,#7a1f2b)' }} />
-      <div className="px-5 pt-5 sm:px-7">
+      <div className="px-5 pb-5 pt-5 sm:px-7">
         <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.22em] text-[#7a1f2b]">
           <MapIcon className="h-4 w-4" aria-hidden="true" /> Térkép · településszinten
         </p>
@@ -134,7 +150,19 @@ export default function ContentMap({
           )}
           {note ? <> {note}</> : null}
         </p>
-        {kindCounts.length > 0 && (
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={id ? `${id}-body` : undefined}
+          onClick={() => setOpen((value) => !value)}
+          className="mt-4 inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2"
+          style={{ background: '#7a1f2b' }}
+        >
+          <MapIcon className="h-5 w-5" aria-hidden="true" />
+          {open ? 'Térkép bezárása' : 'Térkép megnyitása'}
+          <ChevronDown className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+        </button>
+        {open && kindCounts.length > 0 && (
           <ul className="mt-3 flex flex-wrap gap-2" aria-label="Találattípusok a térképen">
             {kindCounts.map(([kind, count]) => (
               <li key={kind} className="rounded-full border border-[#e3d5bd] bg-[#f7f1e7] px-3 py-1.5 text-xs font-bold text-[#5f1620]">
@@ -145,7 +173,8 @@ export default function ContentMap({
         )}
       </div>
 
-      <div className={`grid items-start gap-0 ${clusters.length ? 'lg:grid-cols-[minmax(0,1.55fr)_minmax(300px,0.85fr)]' : 'lg:grid-cols-1'}`}>
+      {open && (
+      <div id={id ? `${id}-body` : undefined} className={`grid items-start gap-0 ${clusters.length ? 'lg:grid-cols-[minmax(0,1.55fr)_minmax(300px,0.85fr)]' : 'lg:grid-cols-1'}`}>
         <div className="relative min-w-0 px-3 pb-3 pt-3 sm:px-5 sm:pb-5">
           <RealMap
             points={clusters.map((cluster) => ({
@@ -261,6 +290,7 @@ export default function ContentMap({
           )}
         </aside>
       </div>
+      )}
     </section>
   );
 }

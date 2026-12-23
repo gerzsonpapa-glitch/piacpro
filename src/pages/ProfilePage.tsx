@@ -1562,27 +1562,6 @@ export default function ProfilePage() {
             teszi közzé újra (aukciónál a licitlépés, időtartam és minimálár megmarad), az eredeti előzmény megmarad.
           </p>
         )}
-        {isOwnProfile && listingTab === 'favorites' && (
-          <div className="mb-5">
-            <ContentMap
-              id="profil-kedvencterkep"
-              title="Kedvenceid térképen"
-              loading={loading}
-              error={favoritesError && favorites.length === 0}
-              onRetry={() => { setLoading(true); fetchAll(); }}
-              emptyText="A mentett hirdetéseid között még nincs térképre tehető, helyadattal rendelkező találat."
-              note="Ugyanaz a térkép, mint a Kedvencek oldalon, a profilodban betöltött kedvencekből."
-              items={favorites.map((listing) => ({
-                id: listing.id,
-                kind: listing.listing_type === 'auction' ? 'auction' as const : 'favorite' as const,
-                title: listing.title,
-                settlement: listing.settlement, location: listing.location,
-                lat: listing.lat, lng: listing.lng,
-                href: listing.listing_type === 'auction' ? `/auction/${listing.id}` : `/listing/${listing.id}`, imageUrl: listing.images?.[0] ?? null,
-              }))}
-            />
-          </div>
-        )}
         {displayedListings.length > 0 ? (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-4">
             {displayedListings.map((listing, i) => (
@@ -1615,6 +1594,27 @@ export default function ProfilePage() {
                 {listingTab === 'auctions' ? 'Aukció indítása' : listingTab === 'favorites' ? 'Hirdetések böngészése' : '+ Hirdetés feladása'}
               </button>
             )}
+          </div>
+        )}
+        {isOwnProfile && listingTab === 'favorites' && (
+          <div className="mt-5">
+            <ContentMap
+              id="profil-kedvencterkep"
+              title="Kedvenceid térképen"
+              loading={loading}
+              error={favoritesError && favorites.length === 0}
+              onRetry={() => { setLoading(true); fetchAll(); }}
+              emptyText="A mentett hirdetéseid között még nincs térképre tehető, helyadattal rendelkező találat."
+              note="Ugyanaz a térkép, mint a Kedvencek oldalon, a profilodban betöltött kedvencekből."
+              items={favorites.map((listing) => ({
+                id: listing.id,
+                kind: listing.listing_type === 'auction' ? 'auction' as const : 'favorite' as const,
+                title: listing.title,
+                settlement: listing.settlement, location: listing.location,
+                lat: listing.lat, lng: listing.lng,
+                href: listing.listing_type === 'auction' ? `/auction/${listing.id}` : `/listing/${listing.id}`, imageUrl: listing.images?.[0] ?? null,
+              }))}
+            />
           </div>
         )}
       </section>

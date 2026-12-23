@@ -26,12 +26,12 @@ ok(comp.includes('Pontos címet sosem mutatunk'), 'adatvédelmi felirat');
 ok(comp.includes('scrollIntoView'), 'jelölő kattintásra lista a szem elé görget');
 ok(comp.includes('emptyText'), 'őszinte üres állapot');
 
-// Főoldal: globális térkép minden típussal, a lap elején.
+// Főoldal: globális térkép minden típussal, a friss hirdetések listája után.
 for (const table of ["from('listings')", "from('jobs')", "from('job_seeker_ads')", "from('producers')", "from('local_businesses')"]) {
   ok(home.includes(table), `főoldali globális térkép lekérdezés: ${table}`);
 }
 ok(home.includes("kind: 'auction'") && home.includes("kind: 'seeker'"), 'aukció és munkát kereső a globális térképen');
-ok(home.indexOf('id="terkep"') < home.indexOf('Friss hirdetések'), 'főoldali térkép nem a lap alján van');
+ok(home.indexOf('id="terkep"') > home.indexOf('Friss hirdetések'), 'főoldali térkép a lista után van, csak kérésre nyílik');
 ok(home.includes('MapAccessButton targetId="terkep"'), 'hero egységes Térkép gomb');
 for (const [name, src] of [['jobs', jobs], ['auctions', auctions], ['favorites', favorites], ['producers', producers], ['businesses', businesses]]) {
   ok(src.includes('MapAccessButton'), `egységes Térkép gomb: ${name}`);
