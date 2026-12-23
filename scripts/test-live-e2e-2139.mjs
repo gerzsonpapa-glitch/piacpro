@@ -3,7 +3,7 @@ ok(r('src/lib/resilientQuery.ts').includes("MINIMAL_LISTING_COLUMNS = 'id,catego
 ok(r('src/pages/SearchPage.tsx').includes('categoryIds'),'category filter');
 ok(r('src/components/ListingCard.tsx').includes('object-cover'),'card cover');
 ok(r('src/components/PiacLogo.tsx').includes("padding: '7%'"),'icon inset');
-ok(r('src/components/Footer.tsx').includes('Verzió:'),'build marker');
+ok(!r('src/components/Footer.tsx').includes('Verzió:'),'footer build sor nelkul');
 ok(r('src/components/Footer.tsx').includes('piacpro:open-feedback'),'footer feedback');
 ok(r('src/pages/SearchPage.tsx').includes('Keresés mentése'),'saved confirm');
 ok(r('src/pages/ListingDetailPage.tsx').includes('404 – A hirdetés nem található'),'404');

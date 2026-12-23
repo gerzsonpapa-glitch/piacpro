@@ -1259,7 +1259,7 @@ export default function SearchPage() {
                 </button>
               )}
               <button type="button" onClick={() => navigate('/create?type=wanted')} className="min-h-[44px] rounded-full bg-[#7a1f2b] px-5 py-2.5 text-sm font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
-                Keresek hirdetést adok fel
+                „Keresem” hirdetést adok fel
               </button>
               <button type="button" onClick={() => navigate('/jobs')} className="min-h-[44px] rounded-full border border-[#7a1f2b]/30 px-5 py-2.5 text-sm font-bold text-[#7a1f2b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]">
                 Állások

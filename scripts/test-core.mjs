@@ -2128,7 +2128,7 @@ check('TikTok: @piacpro footerben és közösségi sarokban, biztonságos küls�
 
 check('Ötletfal meghívó: meleg közösségi szöveg, közvetlen ötletküldő gomb', () => {
   const wall = readFileSync(join(root, 'src/pages/IdeaWallPage.tsx'), 'utf8');
-  for (const text of ['Van egy ötleted? Szívesen fogadjuk!', 'mitől lenne könnyebb, szebb vagy hasznosabb a PiacPro', 'egy felhasználó egy ötletre egyszer szavazhat', 'Szívesen fogadom minden ötleteteket', '— Vörös', 'Elküldöm az ötletem', 'Te lehetsz az első']) assert.ok(wall.includes(text), text);
+  for (const text of ['Van egy ötleted? Szívesen fogadjuk!', 'mitől lenne könnyebb, szebb vagy hasznosabb a PiacPro', 'egy felhasználó egy ötletre egyszer szavazhat', 'Minden ötletet szívesen fogadok', '— Vörös', 'Elküldöm az ötletem', 'Te lehetsz az első']) assert.ok(wall.includes(text), text);
   assert.ok(wall.includes("new CustomEvent('piacpro:open-feedback', { detail: { type: 'idea' } })"), 'meghívó gomb ötlet típussal nyit');
   assert.ok(wall.includes('min-h-[48px]') && wall.includes('sm:flex-row'), 'mobil/PC érintési és elrendezési védelem');
   const feedback = readFileSync(join(root, 'src/components/FeedbackButton.tsx'), 'utf8');
@@ -2572,7 +2572,7 @@ check('oldalhiba napló: tisztítás, besorolás, eszköz', () => {
 });
 check('üres állapot következő lépéssel', () => {
   const search = readFileSync(join(root, 'src/pages/SearchPage.tsx'), 'utf8');
-  assert.ok(search.includes('Keresek hirdetést adok fel') && search.includes("navigate('/create?type=wanted')"), 'üres keresés következő lépés');
+  assert.ok(search.includes('„Keresem” hirdetést adok fel') && search.includes("navigate('/create?type=wanted')"), 'üres keresés következő lépés');
   const biz = readFileSync(join(root, 'src/pages/LocalBusinessesPage.tsx'), 'utf8');
   assert.ok(biz.includes('Vállalkozóként regisztrálok') && biz.includes("navigate('/producers')"), 'üres vállalkozás vendégnek is lépés');
   const prod = readFileSync(join(root, 'src/pages/ProducersPage.tsx'), 'utf8');

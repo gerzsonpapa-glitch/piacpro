@@ -1,0 +1,13 @@
+import { readFileSync } from 'node:fs';
+const read=(p)=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+let pass=0; const ok=(c,m)=>{ if(!c) throw new Error(m); pass++; console.log('PASS',m); };
+for(const f of ['src/pages/LoginPage.tsx','src/pages/RegisterPage.tsx']) ok(read(f).includes('PiacLogo variant="lockup"'),f+' látható logó');
+ok(read('src/lib/utils.ts').includes("return 'Utoljára látva: ismeretlen'"),'eladó aktivitás magyarázva');
+ok(read('src/pages/SearchPage.tsx').includes('„Keresem” hirdetést adok fel'),'keresem gomb magyaros');
+ok(read('src/pages/IdeaWallPage.tsx').includes('Minden ötletet szívesen fogadok.'),'ötletfal mondat magyaros');
+const rules=read('src/pages/RulesPage.tsx'); ok(!rules.includes('Bejelentés gomb') && (rules.match(/Jelentés gombbal/g)||[]).length===3,'szabályzat Jelentés egységes');
+const footer=read('src/components/Footer.tsx'); ok(!footer.includes('Verzió:') && !footer.includes('Build:'),'lábléc build sor nélkül');
+ok(read('src/pages/LoginPage.tsx').includes("navigate(safeNext ?? '/')"),'e-mail belépés főoldalra');
+ok(read('src/lib/authRedirect.ts').includes("return safeNextPath(nextPath) ?? '/';"),'Google kész profil főoldalra');
+ok(read('src/pages/OnboardingPage.tsx').includes("navigate(safeNext ?? '/', { replace: true })"),'onboarding után főoldalra');
+console.log(pass+' PASS');

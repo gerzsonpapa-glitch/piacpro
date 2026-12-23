@@ -418,9 +418,8 @@ export default function Footer() {
         </div>
 
         <div className="border-t border-[#e3d5bd] pt-6 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <p className="text-[#5c5145] text-xs">{`© ${new Date().getFullYear()} PiacPro. Minden jog fenntartva.`} <span className="block sm:inline">Verzió: {__PIAC_BUILD_ID__.split('@').pop()}</span></p>
-          <p className="text-[#5c5145] text-xs flex items-center gap-1" title={`Build: ${__PIAC_BUILD_ID__}`}>
-            <span className="sr-only">Build: {__PIAC_BUILD_ID__}</span>
+          <p className="text-[#5c5145] text-xs">{`© ${new Date().getFullYear()} PiacPro. Minden jog fenntartva.`}</p>
+          <p className="text-[#5c5145] text-xs flex items-center gap-1">
             Készült{' '}<Heart className="w-3 h-3 text-[#7a1f2b]" aria-hidden="true" />{' '}Magyarországon
           </p>
         </div>

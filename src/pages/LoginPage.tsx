@@ -200,7 +200,7 @@ export default function LoginPage() {
     <div className="min-h-[80vh] flex items-center justify-center px-4 py-10">
       <div className="w-full max-w-md">
         <div className="piac-dark-hero text-center mb-8">
-          <div className="mx-auto mb-4 flex justify-center"><PiacLogo variant="icon" className="h-14 w-14 rounded-2xl object-cover" /></div>
+          <div className="mx-auto mb-4 flex justify-center"><PiacLogo variant="lockup" className="h-16 w-auto max-w-[230px] object-contain" /></div>
           <h1 className="text-2xl font-bold">Üdv újra!</h1>
           <p className="text-[#6b5f52] mt-1">Jelentkezz be a fiókodba</p>
         </div>

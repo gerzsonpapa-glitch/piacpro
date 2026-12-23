@@ -137,7 +137,7 @@ export function getOnlineStatus(lastSeen: string | null | undefined): OnlineStat
 }
 
 export function getOnlineLabel(lastSeen: string | null | undefined): string {
-  if (!lastSeen) return 'Ismeretlen';
+  if (!lastSeen) return 'Utoljára látva: ismeretlen';
   const status = getOnlineStatus(lastSeen);
   if (status === 'online') return 'Aktív';
   if (status === 'recently') return `Aktív volt ${formatRelativeTime(lastSeen)}`;

@@ -162,7 +162,7 @@ export default function IdeaWallPage() {
             <button type="button" onClick={openIdeaForm} className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-[#7a1f2b] px-6 py-3 font-bold text-white shadow-md transition hover:bg-[#5f1620] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
               <Lightbulb aria-hidden="true" className="h-5 w-5" /> Elküldöm az ötletem
             </button>
-            <p className="flex items-center gap-1.5 text-sm text-[#6b5f52]"><Heart aria-hidden="true" className="h-4 w-4 shrink-0 text-[#7a1f2b]" /> Szívesen fogadom minden ötleteteket. <span className="font-semibold text-[#211d1a]">— Vörös</span></p>
+            <p className="flex items-center gap-1.5 text-sm text-[#6b5f52]"><Heart aria-hidden="true" className="h-4 w-4 shrink-0 text-[#7a1f2b]" /> Minden ötletet szívesen fogadok. <span className="font-semibold text-[#211d1a]">— Vörös</span></p>
           </div>
           <p className="mt-4 text-xs text-[#6b5f52]">Ötleted „Új” vagy „Vizsgáljuk” állapotban csak te látod. Nyilvánosan akkor jelenik meg az Ötletfalon, ha „Tervezve” állapotot kap, később „Megvalósult” lehet.</p>
         </div>
