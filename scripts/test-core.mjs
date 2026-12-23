@@ -1699,8 +1699,9 @@ check('deploy integritás: minden relatív import feloldható, build-jelölő é
     }
   }
   const vercel = JSON.parse(readFileSync(join(root, 'vercel.json'), 'utf8'));
-  const sitemap = vercel.redirects.find((r) => r.source === '/sitemap.xml');
-  assert.ok(sitemap.destination.includes('yvlaygufbdtvxvpqchon.supabase.co'), 'sitemap élő Supabase-ref');
+  const sitemap = vercel.rewrites.find((r) => r.source === '/sitemap.xml');
+  assert.ok(sitemap && sitemap.destination === '/api/sitemap', 'sitemap Vercel API (régi Supabase függvény hibás címeket adott)');
+  assert.ok(!vercel.redirects.some((r) => r.source === '/sitemap.xml'), 'sitemap nem irányít Supabase-re');
   for (const src of ['/', '/index.html']) {
     const h = vercel.headers.find((x) => x.source === src);
     assert.ok(h && h.headers.some((x) => x.key === 'Cache-Control' && x.value.includes('no-cache')), `${src} no-cache`);

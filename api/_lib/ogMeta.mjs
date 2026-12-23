@@ -108,7 +108,7 @@ function fullTitle(title) {
   return t.endsWith(`| ${SITE_NAME}`) ? t : `${t} | ${SITE_NAME}`;
 }
 
-function meta({ title, description, image, path, type = 'website' }) {
+function meta({ title, description, image, path, type = 'website', price = null }) {
   const pageTitle = fullTitle(title);
   return {
     title: pageTitle,
@@ -117,6 +117,7 @@ function meta({ title, description, image, path, type = 'website' }) {
     imageAlt: pageTitle,
     url: `${BASE_URL}${path}`,
     type,
+    price: Number.isFinite(Number(price)) && Number(price) > 0 ? Math.round(Number(price)) : null,
   };
 }
 
@@ -142,6 +143,7 @@ export function buildShareMeta(kind, row, path, extra = {}) {
         image: firstRealImage(firstImage(row.images)) || MARKETPLACE_DEFAULT_IMAGE,
         path,
         type: 'product',
+        price: row.price,
       });
     }
     case 'auction': {
@@ -162,6 +164,7 @@ export function buildShareMeta(kind, row, path, extra = {}) {
         image: firstRealImage(firstImage(row.images)) || AUCTION_DEFAULT_IMAGE,
         path,
         type: 'product',
+        price: auction.current_price ?? row.price,
       });
     }
     case 'job': {
@@ -249,17 +252,17 @@ export function isPublicJob(row, now = Date.now()) {
 const QUERIES = {
   listing: (id) => ({
     table: 'listings',
-    select: 'id,title,description,price,location,images,status,moderation_status,listing_type',
+    select: 'id,title,description,price,location,settlement,images,status,moderation_status,listing_type,expires_at,delivery_options',
     filter: `id=eq.${encodeURIComponent(id)}`,
   }),
   job: (id) => ({
     table: 'jobs',
-    select: 'id,title,company,description,location,salary_min,salary_max,logo_url,cover_url,status,moderation_status',
+    select: 'id,title,company,description,location,salary_min,salary_max,logo_url,cover_url,status,moderation_status,expires_at',
     filter: `id=eq.${encodeURIComponent(id)}`,
   }),
   seeker: (id) => ({
     table: 'job_seeker_ads',
-    select: 'id,title,description,location,photo_url,cover_url,status,moderation_status',
+    select: 'id,title,description,location,photo_url,cover_url,status,moderation_status,expires_at',
     filter: `id=eq.${encodeURIComponent(id)}`,
   }),
   producer: (id) => ({
@@ -379,5 +382,14 @@ export function injectShareMeta(html, meta) {
   out = setTag(out, /<meta name="twitter:description" content="[^"]*" \/>/, `<meta name="twitter:description" content="${desc}" />`);
   out = setTag(out, /<meta name="twitter:image" content="[^"]*" \/>/, `<meta name="twitter:image" content="${image}" />`);
   out = setTag(out, /<meta name="twitter:image:alt" content="[^"]*" \/>/, `<meta name="twitter:image:alt" content="${alt}" />`);
+  if (meta?.price) {
+    const priceTags = [
+      `<meta property="product:price:amount" content="${meta.price}" />`,
+      '<meta property="product:price:currency" content="HUF" />',
+      `<meta property="og:price:amount" content="${meta.price}" />`,
+      '<meta property="og:price:currency" content="HUF" />',
+    ].join('\n    ');
+    out = out.includes('</head>') ? out.replace('</head>', `    ${priceTags}\n  </head>`) : `${out}\n${priceTags}`;
+  }
   return out;
 }

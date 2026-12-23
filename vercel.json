@@ -1,9 +1,59 @@
 {
   "redirects": [
     {
-      "source": "/sitemap.xml",
-      "destination": "https://yvlaygufbdtvxvpqchon.supabase.co/functions/v1/sitemap",
-      "permanent": false
+      "source": "/sugo",
+      "destination": "/hogyan-mukodik",
+      "permanent": true
+    },
+    {
+      "source": "/cookie",
+      "destination": "/adatvedelem",
+      "permanent": true
+    },
+    {
+      "source": "/kapcsolat",
+      "destination": "/otletfal",
+      "permanent": true
+    },
+    {
+      "source": "/rolunk",
+      "destination": "/hogyan-mukodik",
+      "permanent": true
+    },
+    {
+      "source": "/szabalyzat",
+      "destination": "/rules",
+      "permanent": true
+    },
+    {
+      "source": "/aszf",
+      "destination": "/rules",
+      "permanent": true
+    },
+    {
+      "source": "/impresszum",
+      "destination": "/rules",
+      "permanent": true
+    },
+    {
+      "source": "/kategoria/:slug",
+      "destination": "/search?category=:slug",
+      "permanent": true
+    },
+    {
+      "source": "/kategoriak",
+      "destination": "/search",
+      "permanent": true
+    },
+    {
+      "source": "/hirdetesek",
+      "destination": "/search",
+      "permanent": true
+    },
+    {
+      "source": "/hirdetes/:id",
+      "destination": "/listing/:id",
+      "permanent": true
     },
     {
       "source": "/job/:id",
@@ -23,33 +73,73 @@
   ],
   "rewrites": [
     {
+      "source": "/sitemap.xml",
+      "destination": "/api/sitemap"
+    },
+    {
       "source": "/listing/:id",
-      "has": [{ "type": "header", "key": "user-agent", "value": ".*(facebookexternalhit|Facebot|Twitterbot|WhatsApp|TelegramBot|LinkedInBot|Discordbot|Slackbot|Googlebot|bingbot|Pinterest|Applebot).*" }],
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(facebookexternalhit|Facebot|Twitterbot|WhatsApp|TelegramBot|LinkedInBot|Discordbot|Slackbot|Googlebot|bingbot|Pinterest|Applebot).*"
+        }
+      ],
       "destination": "/api/og-preview?path=/listing/:id"
     },
     {
       "source": "/auction/:id",
-      "has": [{ "type": "header", "key": "user-agent", "value": ".*(facebookexternalhit|Facebot|Twitterbot|WhatsApp|TelegramBot|LinkedInBot|Discordbot|Slackbot|Googlebot|bingbot|Pinterest|Applebot).*" }],
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(facebookexternalhit|Facebot|Twitterbot|WhatsApp|TelegramBot|LinkedInBot|Discordbot|Slackbot|Googlebot|bingbot|Pinterest|Applebot).*"
+        }
+      ],
       "destination": "/api/og-preview?path=/auction/:id"
     },
     {
       "source": "/jobs/seeker/:id",
-      "has": [{ "type": "header", "key": "user-agent", "value": ".*(facebookexternalhit|Facebot|Twitterbot|WhatsApp|TelegramBot|LinkedInBot|Discordbot|Slackbot|Googlebot|bingbot|Pinterest|Applebot).*" }],
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(facebookexternalhit|Facebot|Twitterbot|WhatsApp|TelegramBot|LinkedInBot|Discordbot|Slackbot|Googlebot|bingbot|Pinterest|Applebot).*"
+        }
+      ],
       "destination": "/api/og-preview?path=/jobs/seeker/:id"
     },
     {
       "source": "/jobs/:id",
-      "has": [{ "type": "header", "key": "user-agent", "value": ".*(facebookexternalhit|Facebot|Twitterbot|WhatsApp|TelegramBot|LinkedInBot|Discordbot|Slackbot|Googlebot|bingbot|Pinterest|Applebot).*" }],
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(facebookexternalhit|Facebot|Twitterbot|WhatsApp|TelegramBot|LinkedInBot|Discordbot|Slackbot|Googlebot|bingbot|Pinterest|Applebot).*"
+        }
+      ],
       "destination": "/api/og-preview?path=/jobs/:id"
     },
     {
       "source": "/producers/:id",
-      "has": [{ "type": "header", "key": "user-agent", "value": ".*(facebookexternalhit|Facebot|Twitterbot|WhatsApp|TelegramBot|LinkedInBot|Discordbot|Slackbot|Googlebot|bingbot|Pinterest|Applebot).*" }],
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(facebookexternalhit|Facebot|Twitterbot|WhatsApp|TelegramBot|LinkedInBot|Discordbot|Slackbot|Googlebot|bingbot|Pinterest|Applebot).*"
+        }
+      ],
       "destination": "/api/og-preview?path=/producers/:id"
     },
     {
       "source": "/helyi-vallalkozasok/:id",
-      "has": [{ "type": "header", "key": "user-agent", "value": ".*(facebookexternalhit|Facebot|Twitterbot|WhatsApp|TelegramBot|LinkedInBot|Discordbot|Slackbot|Googlebot|bingbot|Pinterest|Applebot).*" }],
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(facebookexternalhit|Facebot|Twitterbot|WhatsApp|TelegramBot|LinkedInBot|Discordbot|Slackbot|Googlebot|bingbot|Pinterest|Applebot).*"
+        }
+      ],
       "destination": "/api/og-preview?path=/helyi-vallalkozasok/:id"
     },
     {
