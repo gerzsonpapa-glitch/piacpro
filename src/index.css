@@ -4558,3 +4558,10 @@ a[class*="bg-[#7a1f2b]"]:not([class*="bg-[#7a1f2b]/"]),a[class*="bg-[#7a1f2b]"]:
    gombnak nézte és fehérre festette a szöveget fehér háttéren. */
 .piac-real-map button.piac-real-map__offscreen{background:#fffdf8;color:#5f1620}
 .piac-real-map button.piac-real-map__offscreen:hover{background:#7a1f2b;color:#fff}
+
+/* Profil élő FAIL javítás 2026-12-23: aktív dock fehér ikon/felirat bordón,
+   hirdetéskép kitölti 4:3 keretet, nincs keskeny csík üres bézs mellett. */
+.world-dock-item-active{background:#7a1f2b!important;color:#fff!important}
+.world-dock-item-active *{color:#fff!important}
+.piac-listing-card .piac-card-image-box{aspect-ratio:4/3;width:100%}
+.piac-listing-card .piac-card-image-box img.piac-card-img-main{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:cover!important;object-position:center!important}

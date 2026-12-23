@@ -107,7 +107,7 @@ export default function ListingCard({ listing, priority = false, distanceKm }: {
         transition: 'border-color 0.15s ease, box-shadow 0.15s ease',
       }}
     >
-      <div ref={imageBoxRef} className="relative aspect-[16/10] overflow-hidden" style={{ background: '#f3e7cf' }}>
+      <div ref={imageBoxRef} className="piac-card-image-box relative aspect-[4/3] w-full overflow-hidden" style={{ background: '#f3e7cf', aspectRatio: '4 / 3', width: '100%' }}>
         {imageUrl && !imageFailed ? (
           <>
             <img key={`${imageStage}-${imageSrc}`} ref={imageRef} src={imageSrc} srcSet={imageStage === 0 ? getImageSrcSet(imageUrl,[480,720]) : undefined} alt="" aria-hidden="true" width={640} height={400}
@@ -117,7 +117,7 @@ export default function ListingCard({ listing, priority = false, distanceKm }: {
               sizes="(max-width: 640px) 100vw, (max-width: 1024px) 33vw, 25vw"
               onLoad={() => setImageLoaded(true)}
               onError={advanceImageStage}
-              className={`piac-card-img-main absolute inset-0 block h-full w-full object-cover transition-opacity duration-150 ${status ? 'opacity-55 grayscale-[50%]' : 'opacity-100'}`} />
+              className={`piac-card-img-main absolute inset-0 block h-full w-full object-cover object-center transition-opacity duration-150 ${status ? 'opacity-55 grayscale-[50%]' : 'opacity-100'}`} />
           </>
         ) : (
 <PageArtwork variant={isAuction ? 'auction' : isCommunity ? 'community' : 'marketplace'} label={listing.title} compact />

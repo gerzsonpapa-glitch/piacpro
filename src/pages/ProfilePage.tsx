@@ -1517,9 +1517,9 @@ export default function ProfilePage() {
                 { label: 'Aukciók', value: auctionCount, onClick: () => { setListingTab('auctions'); document.getElementById('profile-listings')?.scrollIntoView({ behavior: 'smooth' }); } },
               ]),
         ].map(({ label, value, onClick }) => (
-          <button key={label} type="button" onClick={onClick} className="min-w-0 px-1 text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#7a1f2b] rounded-2xl">
+          <button key={label} type="button" onClick={onClick} className="min-w-0 px-0.5 text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#7a1f2b] rounded-2xl">
             <span className="block text-2xl font-bold leading-none text-[#211d1a] sm:text-3xl" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>{value}</span>
-            <span className="mt-1 block truncate text-[11px] text-[#6b5f52] sm:text-xs">{label}</span>
+            <span className="mt-1 block break-words px-0.5 text-[10px] leading-[1.15] text-[#6b5f52] sm:text-xs">{label}</span>
           </button>
         ))}
       </div>
@@ -1583,7 +1583,7 @@ export default function ProfilePage() {
         {displayedListings.length > 0 ? (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-4">
             {displayedListings.map((listing, i) => (
-              <div key={listing.id} className="flex flex-col gap-2">
+              <div key={listing.id} className="flex min-w-0 flex-col gap-2">
                 <ListingCard listing={listing} priority={i < 2} />
                 {listingTab === 'drafts' && isOwnProfile && (
                   <button type="button" disabled={relistingId === listing.id}

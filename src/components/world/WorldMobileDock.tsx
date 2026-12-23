@@ -53,7 +53,6 @@ export default function WorldMobileDock(_props: {
             type="button"
             onClick={() => navigate(target)}
             className={`world-dock-item relative flex-1 flex flex-col items-center justify-center gap-0.5 min-w-0 px-0.5 min-h-[44px] ${active && !center ? 'world-dock-item-active' : ''}`}
-            style={active && !center ? { color: '#7a1f2b' } : undefined}
             aria-current={active ? 'page' : undefined}
             aria-label={label}
           >
@@ -63,14 +62,13 @@ export default function WorldMobileDock(_props: {
               </span>
             ) : (
               <Icon
-                className="w-[1.15rem] h-[1.15rem] flex-shrink-0"
-                style={active ? { color: '#7a1f2b' } : undefined}
+                className={`w-[1.15rem] h-[1.15rem] flex-shrink-0 ${active ? 'text-white' : ''}`}
                 aria-hidden="true"
               />
             )}
-            <span className={`text-[9px] sm:text-[10px] font-semibold truncate max-w-full leading-tight ${center ? '-translate-y-1.5' : ''} ${active ? 'text-[#7a1f2b]' : ''}`}>{label}</span>
+            <span className={`text-[9px] sm:text-[10px] font-semibold truncate max-w-full leading-tight ${center ? '-translate-y-1.5' : ''} ${active && !center ? 'text-white' : ''}`}>{label}</span>
             {active && !center && (
-              <span aria-hidden="true" className="absolute bottom-1 h-1 w-1 rounded-full bg-[#7a1f2b]" />
+              <span aria-hidden="true" className="absolute bottom-1 h-1 w-1 rounded-full bg-white" />
             )}
           </button>
         ))}
