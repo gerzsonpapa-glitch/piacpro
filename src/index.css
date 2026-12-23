@@ -4565,3 +4565,7 @@ a[class*="bg-[#7a1f2b]"]:not([class*="bg-[#7a1f2b]/"]),a[class*="bg-[#7a1f2b]"]:
 .world-dock-item-active *{color:#fff!important}
 .piac-listing-card .piac-card-image-box{aspect-ratio:4/3;width:100%}
 .piac-listing-card .piac-card-image-box img.piac-card-img-main{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:cover!important;object-position:center!important}
+
+/* Alsó navigáció 3. terv 2026-12-23: lebegő lekerekített sáv, minden fő rész elérhető. */
+.world-mobile-dock--floating{background:rgba(255,253,248,.98)!important;border:1px solid #e3d5bd!important;border-radius:26px!important;box-shadow:0 14px 36px rgba(90,60,30,.20)!important;padding-bottom:0!important}
+.world-mobile-dock--floating .world-dock-item-active{margin:0!important;border-radius:18px!important}
