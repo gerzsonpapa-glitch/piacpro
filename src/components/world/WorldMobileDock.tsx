@@ -4,7 +4,7 @@ import { useAuth } from '../../contexts/AuthContext';
 
 /**
  * Mobil alsó navigáció: képernyő aljához rögzített hagyományos sáv.
- * Hirdetések (főoldal) · Állások · Termelők · + Feladás középen kiemelve ·
+ * Főoldal · Állások · Termelők · + Feladás középen kiemelve ·
  * Vállalkozások · Üzenetek · Profil.
  * Vendégnél a Feladás/Üzenetek/Profil bejelentkezés után folytatódik.
  */
@@ -16,7 +16,7 @@ export default function WorldMobileDock(_props: {
 
   const items = [
     {
-      key: 'home', label: 'Hirdetések', Icon: Home,
+      key: 'home', label: 'Főoldal', Icon: Home,
       target: '/', active: path === '/' || path === '/search' || path.startsWith('/listing/') || path === '/discover', center: false,
     },
     {
@@ -55,7 +55,7 @@ export default function WorldMobileDock(_props: {
 
   return (
     <nav aria-label="Mobil navigáció" className="world-mobile-dock world-mobile-dock--fixed md:hidden fixed inset-x-0 bottom-0 z-40">
-      <div className="flex items-stretch min-h-[60px] px-1 py-1">
+      <div className="flex items-stretch min-h-[56px] px-1 pt-1 pb-0.5">
         {items.map(({ key, label, Icon, target, active, center }) => (
           <button
             key={key}
