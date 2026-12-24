@@ -4570,3 +4570,45 @@ a[class*="bg-[#7a1f2b]"]:not([class*="bg-[#7a1f2b]/"]),a[class*="bg-[#7a1f2b]"]:
 /* Üres sáv javítás 2026-12-23: safe-area legfeljebb 0.35rem, sáv aljához simul. */
 .world-mobile-dock--fixed{background:rgba(255,253,248,.98)!important;border:0!important;border-top:1px solid #e3d5bd!important;border-radius:0!important;box-shadow:0 -8px 24px rgba(90,60,30,.14)!important;padding-bottom:min(env(safe-area-inset-bottom,0px),0.35rem)!important;margin-bottom:0!important;bottom:0!important}
 .world-mobile-dock--fixed .world-dock-item-active{margin:0!important;border-radius:14px!important}
+
+/* Alsó navigáció teljes PiacPro stílus 2026-12-23: elefántcsont papír,
+   grafit, bordó, finom magyar rombuszminta. Elegáns szerkesztői sáv,
+   nem általános app-hatás: nincs nagy bordó tömb, aktív jelölés bordó
+   ikon/felirat, mézes mosás és kis rombusz. */
+.world-mobile-dock--piacpro{
+  background:linear-gradient(180deg,#fffdf8 0%,#f7f1e7 100%)!important;
+  border-top:1px solid #d9c49c!important;
+  box-shadow:0 -1px 0 rgba(255,253,248,.9) inset,0 -12px 28px rgba(90,60,30,.10)!important;
+}
+.world-dock-folk-strip{
+  height:7px;
+  background:
+    linear-gradient(45deg,transparent 47%,rgba(122,31,43,.42) 48%,rgba(122,31,43,.42) 52%,transparent 53%),
+    linear-gradient(-45deg,transparent 47%,rgba(122,31,43,.42) 48%,rgba(122,31,43,.42) 52%,transparent 53%);
+  background-size:14px 7px;background-repeat:repeat-x;background-position:center;
+  border-bottom:1px solid rgba(227,213,189,.75);
+}
+.world-mobile-dock--piacpro .world-dock-item{
+  color:#6b5f52!important;background:transparent!important;border-radius:0!important;
+  box-shadow:inset 1px 0 0 rgba(227,213,189,.55);
+  transition:color .18s ease,background .18s ease;
+}
+.world-mobile-dock--piacpro .world-dock-item:first-child{box-shadow:none}
+.world-mobile-dock--piacpro .world-dock-icon{color:#4a4239}
+.world-mobile-dock--piacpro .world-dock-label{
+  font-family:Georgia,'Times New Roman',serif;font-weight:600;letter-spacing:.01em;color:#6b5f52;
+}
+.world-mobile-dock--piacpro .world-dock-item-active{
+  background:linear-gradient(180deg,rgba(243,231,207,.85),rgba(243,231,207,.35))!important;
+  color:#7a1f2b!important;border-radius:0!important;margin:0!important;
+  box-shadow:inset 0 2px 0 #7a1f2b,inset 1px 0 0 rgba(227,213,189,.55)!important;
+}
+.world-mobile-dock--piacpro .world-dock-item-active:first-child{
+  box-shadow:inset 0 2px 0 #7a1f2b!important;
+}
+.world-mobile-dock--piacpro .world-dock-item-active .world-dock-icon,
+.world-mobile-dock--piacpro .world-dock-item-active .world-dock-label{color:#7a1f2b!important}
+.world-dock-diamond{
+  width:6px;height:6px;background:#7a1f2b;transform:rotate(45deg);
+  box-shadow:0 0 0 2px rgba(243,231,207,.9);
+}

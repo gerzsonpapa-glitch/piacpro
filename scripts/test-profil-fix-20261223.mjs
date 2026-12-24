@@ -7,10 +7,10 @@ const prof=read('src/pages/ProfilePage.tsx');
 const css=read('src/index.css');
 // Aktív dock: bordó háttéren fehér ikon/felirat/pötty, nincs bordó inline szín
 ok(!dock.includes("color: '#7a1f2b'"),'dock nincs bordó inline szín aktív elemen');
-ok(dock.includes("active ? 'text-white'"),'dock aktív ikon fehér');
-ok(dock.includes("active && !center ? 'text-white'"),'dock aktív felirat fehér');
-ok(dock.includes('rounded-full bg-white'),'dock aktív pötty fehér');
-ok(css.includes('.world-dock-item-active *{color:#fff!important}'),'css aktív dock minden fehér');
+ok(dock.includes('world-dock-icon'),'dock ikon osztaly');
+ok(dock.includes('world-dock-label'),'dock felirat osztaly');
+ok(dock.includes('world-dock-diamond'),'dock aktív rombusz');
+ok(css.includes('.world-mobile-dock--piacpro .world-dock-item-active .world-dock-icon'),'css aktív dock bordó');
 // Hirdetéskép: 4:3 keret inline aránnyal is, kép kitölti coverrel
 ok(card.includes('piac-card-image-box'),'kártya képdoboz osztály');
 ok(card.includes("aspectRatio: '4 / 3'"),'kártya képdoboz 4:3 inline');
