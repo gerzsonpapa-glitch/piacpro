@@ -346,7 +346,7 @@ export default function NotificationsPanel() {
                     <span className="block text-xs" style={{ color: MUTED }}>
                       {search.paused ? 'Szünetel' : NOTIFICATION_FREQUENCY_LABELS[search.frequency]}
                       {search.minPrice || search.maxPrice
-                        ? ` · ${search.minPrice ? `${Number(search.minPrice).toLocaleString('hu-HU')} Ft-tól` : ''}${search.minPrice && search.maxPrice ? ' ' : ''}${search.maxPrice ? `${Number(search.maxPrice).toLocaleString('hu-HU')} Ft alatt` : ''}`
+                        ? ` · ${search.minPrice ? `${formatPrice(search.minPrice)}-tól` : ''}${search.minPrice && search.maxPrice ? ' ' : ''}${search.maxPrice ? `${formatPrice(search.maxPrice)} alatt` : ''}`
                         : ''}
                     </span>
                   </button>

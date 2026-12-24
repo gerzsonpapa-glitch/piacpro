@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback, createContext, useContext } from 'react';
+import { TEST_DATA_TITLE_EXCLUDE, isTestDataText } from '../lib/testData';
 import { supabase } from '../lib/supabase';
 import { COMMUNITY_TYPES } from '../lib/community';
 import { applyPublicJobCriteria, countPublicAuctions, countPublicJobs } from '../lib/publicCounts';
@@ -68,13 +69,13 @@ export function useLiveWorldStatsPolling(pollMs = 5 * 60 * 1000, enabled = true)
         recentListings,
         recentJobs,
       ] = await Promise.all([
-        supabase.from('listings').select('id', { count: 'exact', head: true }).eq('status', 'active').eq('moderation_status', 'active').in('listing_type', ['regular', ...COMMUNITY_TYPES.map((t) => t.type)]),
+        supabase.from('listings').select('id', { count: 'exact', head: true }).eq('status', 'active').eq('moderation_status', 'active').in('listing_type', ['regular', ...COMMUNITY_TYPES.map((t) => t.type)]).not('title', 'ilike', TEST_DATA_TITLE_EXCLUDE),
         countPublicAuctions(),
         countPublicJobs(),
         supabase.from('donations').select('id', { count: 'exact', head: true }).eq('status', 'active').eq('moderation_status', 'active'),
         supabase.from('shops').select('id', { count: 'exact', head: true }).eq('is_active', true),
         supabase.from('producers').select('id', { count: 'exact', head: true }).eq('is_active', true),
-        supabase.from('listings').select('id', { count: 'exact', head: true }).eq('status', 'active').eq('moderation_status', 'active').gte('created_at', today),
+        supabase.from('listings').select('id', { count: 'exact', head: true }).eq('status', 'active').eq('moderation_status', 'active').not('title', 'ilike', TEST_DATA_TITLE_EXCLUDE).gte('created_at', today),
         applyPublicJobCriteria(supabase.from('jobs').select('id', { count: 'exact', head: true })).gte('created_at', today),
         supabase.from('listings').select('id, title, created_at, listing_type').eq('status', 'active').eq('moderation_status', 'active').order('created_at', { ascending: false }).limit(4),
         applyPublicJobCriteria(supabase.from('jobs').select('id, title, created_at')).order('created_at', { ascending: false }).limit(2),
@@ -111,7 +112,7 @@ export function useLiveWorldStatsPolling(pollMs = 5 * 60 * 1000, enabled = true)
       }));
 
       const feed: LiveActivityItem[] = [];
-      for (const l of recentListings.data ?? []) {
+      for (const l of (recentListings.data ?? []).filter((row) => !isTestDataText(row.title))) {
         feed.push({
           id: `l-${l.id}`,
           type: l.listing_type === 'auction' ? 'auction' : 'listing',
@@ -119,7 +120,7 @@ export function useLiveWorldStatsPolling(pollMs = 5 * 60 * 1000, enabled = true)
           at: l.created_at,
         });
       }
-      for (const j of recentJobs.data ?? []) {
+      for (const j of (recentJobs.data ?? []).filter((row) => !isTestDataText(row.title))) {
         feed.push({ id: `j-${j.id}`, type: 'job', title: j.title, at: j.created_at });
       }
       feed.sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());

@@ -7,7 +7,8 @@ import { useRouter } from '../lib/router';
 import { spaLinkClick } from '../lib/cardLink';
 import { useAuth } from '../contexts/AuthContext';
 import type { Listing } from '../lib/types';
-import { auctionFromListing, formatPrice, normalizeListingAuction } from '../lib/utils';
+import { auctionFromListing, formatPrice, normalizeGalleryImages, normalizeListingAuction } from '../lib/utils';
+import { hideTestData } from '../lib/testData';
 import {
   Clock, TrendingUp, Plus, MapPin, Timer, Flame,
   SlidersHorizontal, ChevronDown, Users, Zap, Truck
@@ -63,11 +64,13 @@ function AuctionCard({ listing, featured }: { listing: Listing; featured?: boole
     auction?.ends_at || new Date().toISOString(),
     auction?.timer_started ?? false
   );
-  const image = listing.images?.find((url) => !isLegacyZoneImage(url));
+  const image = normalizeGalleryImages(listing.images).find((url) => !isLegacyZoneImage(url));
   const isLastHour = !countdown.waiting && !countdown.done && countdown.total < 3600000;
   const isLastFiveMin = !countdown.waiting && !countdown.done && countdown.total < 300000;
   const bidCount = auction?.bid_count ?? 0;
-  const isClosed = auction ? isAuctionClosed(auction) : false;
+  const isClosed = auction ? isAuctionClosed(auction) || auction.status === 'cancelled' : false;
+  const closedLabel = auction?.status === 'cancelled' ? 'Visszavont'
+    : auction?.status === 'sold' ? 'Elkelt' : 'Lezárult';
   const closedAt = auction ? auctionClosedAt(auction) : null;
   const priceRise = auction && auction.starting_price > 0 && auction.current_price > auction.starting_price
     ? Math.round(((auction.current_price - auction.starting_price) / auction.starting_price) * 100)
@@ -87,6 +90,11 @@ function AuctionCard({ listing, featured }: { listing: Listing; featured?: boole
 <PageArtwork variant="auction" label={listing.title} />
           )}
           <div className="absolute inset-0 bg-gradient-to-t from-[#211d1a]/70 via-[#211d1a]/15 to-transparent" />
+          {isClosed && (
+            <div className="absolute inset-0 flex items-center justify-center bg-[#211d1a]/35">
+              <span className="font-semibold px-4 py-2 rounded-xl text-sm text-white" style={{ background: '#7a1f2b' }}>{closedLabel}</span>
+            </div>
+          )}
           {isLastFiveMin && (
             <div className="absolute top-3 left-3 flex items-center gap-1.5 bg-red-500/90 px-3 py-1.5 rounded-xl text-white text-xs font-bold animate-pulse">
               <Flame className="w-3.5 h-3.5" /> Utolsó percek!
@@ -165,7 +173,7 @@ function AuctionCard({ listing, featured }: { listing: Listing; featured?: boole
             <Flame className="w-3 h-3" /> Utolsó percek!
           </div>
         )}
-        {auction?.status === 'active' && (
+        {auction?.status === 'active' && !isClosed && (
           <div className="absolute bottom-2 left-2 right-2 flex items-center justify-center gap-1.5 piac-card rounded-xl px-2 py-1.5">
             <Timer className={`w-3 h-3 ${isLastHour ? 'text-[#b42318]' : 'text-[#8a5a00]'}`} />
             {countdown.waiting ? (
@@ -181,7 +189,7 @@ function AuctionCard({ listing, featured }: { listing: Listing; featured?: boole
         )}
         {isClosed && (
           <div className="absolute inset-0 bg-[#211d1a]/45 flex items-center justify-center">
-            <span className="font-semibold px-4 py-2 rounded-xl text-sm text-white" style={{ background: '#7a1f2b' }}>Lezárult</span>
+            <span className="font-semibold px-4 py-2 rounded-xl text-sm text-white" style={{ background: '#7a1f2b' }}>{closedLabel}</span>
           </div>
         )}
       </div>
@@ -223,7 +231,7 @@ function AuctionCard({ listing, featured }: { listing: Listing; featured?: boole
         </p>
         {isClosed && closedAt && (
           <p className="text-[10px] text-[#5c5145] mt-1 flex items-center gap-1">
-            <Clock className="w-3 h-3" /> {`Lezárult: ${new Date(closedAt).toLocaleDateString('hu-HU')}`}
+            <Clock className="w-3 h-3" /> {`${closedLabel}: ${new Date(closedAt).toLocaleDateString('hu-HU')}`}
           </p>
         )}
         {auction?.status === 'active' && auction?.timer_started && auction?.ends_at && !countdown.done && (
@@ -418,10 +426,12 @@ export default function AuctionsPage() {
             MINIMAL_LISTING_COLUMNS);
           if (seq !== requestSeq.current) return;
           if (!fallback.error && fallback.data) {
-            const rows = (fallback.data as unknown as Listing[]).map((l) => auctionFromListing(l))
+            const allRows = (fallback.data as unknown as Listing[]).map((l) => auctionFromListing(l))
               .filter((l) => forTab !== 'ended' || !l.auction || isRecentlyClosedAuction(l.auction));
+            // Tesztadat rejtve (nem törölve); számláló a megjelenítettel egyezik.
+            const rows = hideTestData(allRows, user?.id);
             setLoadError(false); setRefreshError(false);
-            setTotalCount(fallback.count ?? rows.length);
+            setTotalCount(Math.max(rows.length, (fallback.count ?? allRows.length) - (allRows.length - rows.length)));
             setFetchedCount(offset + rows.length);
             setAuctions(rows);
             setLoading(false); setLoadingMore(false);
@@ -463,7 +473,10 @@ export default function AuctionsPage() {
     // Státusz nélküli (minimal) sornál a szerveroldali fül-szűrő döntött.
     rows = rows.filter((l) => !l.auction?.status
       || (forTab === 'ended' ? isRecentlyClosedAuction(l.auction) : isActiveAuction(l.auction)));
-    const total = count;
+    const visibleRows = hideTestData(rows, user?.id);
+    const hiddenTestCount = rows.length - visibleRows.length;
+    rows = visibleRows;
+    const total = count === null || count === undefined ? count : Math.max(rows.length, count - hiddenTestCount);
     if (seq !== requestSeq.current) return;
     setLoadError(false); setRefreshError(false);
     setTotalCount(total ?? (append ? offset + rawCount : rawCount));
@@ -532,7 +545,7 @@ export default function AuctionsPage() {
     if (featuredRes && !featuredRes.error) {
       const rows = ((featuredRes.data || []) as unknown as (Record<string, unknown> & { listing?: Listing })[])
         .filter((r) => r.listing);
-      setFeatured((rows as (Record<string, unknown> & { listing: Listing })[]).map(toListing)
+      setFeatured(hideTestData((rows as (Record<string, unknown> & { listing: Listing })[]).map(toListing), user?.id)
         .filter((l) => (!l.auction?.status || isActiveAuction(l.auction)) && (l.auction?.bid_count ?? 0) > 0)
         .sort((a, b) => (b.auction?.bid_count ?? 0) - (a.auction?.bid_count ?? 0))
         .slice(0, 2));

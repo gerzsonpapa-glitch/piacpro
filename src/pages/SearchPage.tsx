@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, useRef } from 'react';
+import { hideTestData } from '../lib/testData';
 import { supabase } from '../lib/supabase';
 import { PUBLIC_AUCTION_COLUMNS, PUBLIC_LISTING_COLUMNS, PUBLIC_LISTING_COLUMNS_WITH_COMMUNITY } from '../lib/listingColumns';
 import { fetchCategoriesResilient } from '../lib/categories';
@@ -7,7 +8,7 @@ import { isPubliclyVisibleListing, publicListingOrFilter } from '../lib/closedVi
 import { runResilient, CORE_LISTING_COLUMNS, CORE_PROFILE_COLUMNS, CORE_AUCTION_COLUMNS, MINIMAL_LISTING_COLUMNS } from '../lib/resilientQuery';
 import type { Listing, Category } from '../lib/types';
 import ListingCard from '../components/ListingCard';
-import { HUNGARIAN_COUNTIES, normalizeListingAuction } from '../lib/utils';
+import { HUNGARIAN_COUNTIES, formatPrice, normalizeListingAuction } from '../lib/utils';
 import { useRouter } from '../lib/router';
 import { useAuth } from '../contexts/AuthContext';
 import {
@@ -616,7 +617,7 @@ export default function SearchPage() {
         .filter(({ km }) => km <= radiusKm);
       // A választott rendezés itt is érvényes (Legújabb = created_at);
       // a távolság szűrő, nem felülírja a rendezést.
-      const rows = sortListingsForSearch(rowsWithKm.map(({ listing }) => listing), sortBy);
+      const rows = hideTestData(sortListingsForSearch(rowsWithKm.map(({ listing }) => listing), sortBy), user?.id);
       setError('');
       setTotalCount(rows.length);
       setServerOffset(rawFetched);
@@ -640,13 +641,16 @@ export default function SearchPage() {
       return;
     }
     const rawCount = ((data || []) as unknown[]).length;
-    const rows = sortListingsForSearch(((data || []) as unknown as Listing[]).map(normalizeListingAuction)
+    const matchedRows = sortListingsForSearch(((data || []) as unknown as Listing[]).map(normalizeListingAuction)
       .filter((l) => isPubliclyVisibleListing(l)
         && matchesListingFilters(l, { typeFilter, statusFilter, minPrice, maxPrice, query: minimalMode ? query : '', categoryIds })), sortBy);
+    // Tesztadat rejtve (nem törölve); találatszám a megjelenítettel egyezik.
+    const rows = hideTestData(matchedRows, user?.id);
+    const hiddenTestCount = matchedRows.length - rows.length;
     setError('');
     setServerOffset(offset + rawCount);
     setServerHasMore(rawCount === PAGE_SIZE && (count == null || offset + rawCount < count));
-    setTotalCount(minimalMode ? (append ? listings.length + rows.length : rows.length) : (count ?? (append ? listings.length + rows.length : rows.length)));
+    setTotalCount(minimalMode ? (append ? listings.length + rows.length : rows.length) : Math.max(append ? listings.length + rows.length : rows.length, (count ?? (append ? listings.length + rows.length : rows.length)) - hiddenTestCount));
     setListings((prev) => {
       if (!append) return rows;
       const seen = new Set(prev.map((l) => l.id));
@@ -766,7 +770,7 @@ export default function SearchPage() {
     }
     try {
       const { synced, duplicate, persisted } = await addPriceAlert({
-        title: `„${query.trim()}” ${target.toLocaleString('hu-HU')} Ft alatt`,
+        title: `„${query.trim()}” ${formatPrice(target)} alatt`,
         query: query.trim(),
         targetPrice: target,
       }, user?.id);
@@ -908,7 +912,7 @@ export default function SearchPage() {
             type="button"
             aria-pressed={typeFilter === value}
             onClick={() => setTypeFilter(value)}
-            className={`min-h-[44px] rounded-full px-3.5 py-2 text-sm font-semibold transition-all ${
+            className={`min-h-[44px] shrink-0 whitespace-nowrap rounded-full px-3.5 py-2 text-sm font-semibold transition-all ${
               typeFilter === value ? 'bg-[#7a1f2b] text-white' : 'piac-pill text-[#6b5f52] hover:text-[#211d1a]'
             }`}
           >
@@ -919,7 +923,7 @@ export default function SearchPage() {
           type="button"
           onClick={openSaveSearch}
           aria-label="Aktuális keresés mentése jelzéssel"
-          className="flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold piac-pill text-[#7a1f2b]"
+          className="flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-2 text-sm font-semibold piac-pill text-[#7a1f2b]"
         >
           <BookmarkPlus className="w-4 h-4" aria-hidden="true" /> Keresés mentése
         </button>
@@ -927,7 +931,7 @@ export default function SearchPage() {
           type="button"
           onClick={handlePriceAlert}
           aria-label="Árfigyelés beállítása a keresőszóra a megadott maximumár alatt"
-          className="flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold piac-pill text-[#7a1f2b]"
+          className="flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-2 text-sm font-semibold piac-pill text-[#7a1f2b]"
         >
           <BellRing className="w-4 h-4" aria-hidden="true" /> Árfigyelés
         </button>
@@ -952,7 +956,7 @@ export default function SearchPage() {
       {triggeredAlerts.map(({ alert, listingId, listingTitle, price }) => (
         <div key={`${alert.id}:${listingId}`} role="status" className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl px-4 py-3 text-sm font-medium" style={{ background: '#7a1f2b', color: '#fff' }}>
           <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
-            Árfigyelés teljesült: „{listingTitle}” most {price.toLocaleString('hu-HU')} Ft (célár: {alert.targetPrice.toLocaleString('hu-HU')} Ft).
+            Árfigyelés teljesült: „{listingTitle}” most {formatPrice(price)} (célár: {formatPrice(alert.targetPrice)}).
           </span>
           <button type="button" onClick={() => navigate(`/listing/${listingId}`)} className="inline-flex min-h-[44px] items-center px-2 font-bold underline" style={{ background: 'transparent', color: '#fff' }}>
             Megnézem
@@ -1204,7 +1208,7 @@ export default function SearchPage() {
           {error || categoryWarning || (nearSettlement && !findSettlement(nearSettlement) ? `„${nearSettlement}” település nem található a listában, ezért a távolságszűrő nem aktív. Válassz települést a listából.` : loading ? 'Keresés…' : totalCount > shownCount && (serverHasMore || shownCount < listings.length) ? `Első ${shownCount} hirdetés (összesen ${totalCount} hirdetés${globalNonListingCount ? ` + ${globalNonListingCount} egyéb találat` : ''})` : `${shownCount} hirdetés${globalNonListingCount ? ` + ${globalNonListingCount} egyéb találat` : ''}`)}
         </p>
         {error && !loading ? (
-          <div className="text-center py-16 piac-card rounded-3xl px-4">
+          <div className="piac-empty-compact text-center piac-card rounded-3xl px-4">
             <div className="mx-auto mb-3 flex justify-center"><PiacLogo variant="icon" alt="" className="h-14 w-14 rounded-2xl object-cover" /></div>
             <p className="text-lg font-medium">A keresés most nem sikerült.</p>
             <p className="text-sm mt-1 text-[#6b5f52]">Ez betöltési hiba, nem azt jelenti, hogy nincs hirdetés.</p>

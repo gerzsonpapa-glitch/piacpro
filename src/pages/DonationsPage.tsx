@@ -9,7 +9,7 @@ import {
   Users, Lightbulb, Package, MapPin, Clock, Target, Activity, Zap, GraduationCap, Trophy, Church, Leaf,
   HandHeart, Wrench, MessageCircle, ExternalLink
 } from 'lucide-react';
-import { formatRelativeTime } from '../lib/utils';
+import { formatPrice, formatRelativeTime } from '../lib/utils';
 import { useSEO, SEO_PAGES } from '../lib/seo';
 import WorldZonePageHeader from '../components/world/WorldZonePageHeader';
 import { runResilient, CORE_DONATION_COLUMNS, MINIMAL_DONATION_COLUMNS, CORE_OFFER_COLUMNS, MINIMAL_OFFER_COLUMNS, CORE_PROFILE_COLUMNS } from '../lib/resilientQuery';
@@ -89,11 +89,11 @@ function DonationCard({ donation }: { donation: Donation }) {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-rose-400 font-bold text-sm">
-                {donation.current_amount.toLocaleString('hu-HU')} Ft
+                {formatPrice(donation.current_amount)}
               </p>
               {donation.goal_amount > 0 && (
                 <p className="text-zinc-600 text-[10px]">
-                  célból {donation.goal_amount.toLocaleString('hu-HU')} Ft — {pct}%
+                  célból {formatPrice(donation.goal_amount)} — {pct}%
                 </p>
               )}
             </div>
@@ -199,7 +199,7 @@ export default function DonationsPage() {
         title="Segíts, ahol tudsz"
         meta={[
           ...(totalRaised > 0
-            ? [{ label: 'összegyűlt', value: `${totalRaised.toLocaleString('hu-HU')} Ft` }]
+            ? [{ label: 'összegyűlt', value: formatPrice(totalRaised) }]
             : []),
           { label: 'aktív kampány', value: donations.length },
           ...(offersCount > 0 ? [{ label: 'felajánlás', value: offersCount }] : []),
@@ -269,7 +269,7 @@ export default function DonationsPage() {
       <div className="grid grid-cols-3 gap-3">
         {[
           { label: 'Aktív kampány', value: donations.length, icon: Target, color: 'text-rose-400' },
-          { label: 'Összegyűlt', value: `${totalRaised.toLocaleString('hu-HU')} Ft`, icon: Heart, color: 'text-red-400' },
+          { label: 'Összegyűlt', value: formatPrice(totalRaised), icon: Heart, color: 'text-red-400' },
           { label: 'Hitelesített', value: donations.filter((d) => d.is_verified).length, icon: CheckCircle2, color: 'text-[#35a37c]' },
         ].map(({ label, value, icon: Icon, color }) => (
           <div key={label} className="glass-bubble rounded-2xl p-4 text-center">

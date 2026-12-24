@@ -126,11 +126,11 @@ function PageLoader() {
   // Azonnali váz spinner helyett: lapozáskor rögtön látszik az oldal
   // szerkezete, nem üres képernyő pörög (dizájn színei változatlanok).
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-8" role="status" aria-live="polite" aria-label="Oldal betöltése">
-      <div className="rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] px-5 py-6 text-center shadow-[0_14px_36px_rgba(90,60,30,0.08)]">
+    <div className="mx-auto w-full max-w-xl px-4 py-4" role="status" aria-live="polite" aria-label="Oldal betöltése">
+      <div className="rounded-3xl border border-[#e3d5bd]/70 bg-[#fffdf8]/80 px-4 py-4 text-center">
         <p className="font-serif text-xl font-bold text-[#211d1a]">Oldal betöltése…</p>
         <p className="mt-1 text-sm text-[#6b5f52]">Egy pillanat, a tartalom érkezik.</p>
-        <div className="mx-auto mt-5 h-2 max-w-sm overflow-hidden rounded-full bg-[#f3e7cf]" aria-hidden="true">
+        <div className="mx-auto mt-3 h-2 max-w-xs overflow-hidden rounded-full bg-[#f3e7cf]" aria-hidden="true">
           <div className="h-full w-1/2 animate-pulse rounded-full bg-[#7a1f2b]" />
         </div>
       </div>
@@ -228,8 +228,8 @@ function AcceptanceGuard() {
   if (!gateClosed) return null;
   return (
     <div role="status" aria-live="polite" aria-label="Elfogadás ellenőrzése…"
-      className="fixed inset-0 z-[130] flex items-center justify-center bg-[#f7f1e7] px-4">
-      <div className="w-full max-w-md space-y-3" aria-hidden="true"><div className="h-10 rounded-2xl bg-[#e3d5bd]/70 animate-pulse"/><div className="h-24 rounded-3xl bg-[#fffdf8] animate-pulse"/><div className="h-24 rounded-3xl bg-[#fffdf8] animate-pulse"/></div><p className="sr-only">Elfogadás ellenőrzése…</p>
+      className="fixed inset-0 z-[130] flex items-center justify-center bg-[#f7f1e7]/85 px-4 backdrop-blur-[2px]">
+      <div className="w-full max-w-sm space-y-2" aria-hidden="true"><div className="piac-skeleton h-8 rounded-2xl"/><div className="piac-skeleton h-16 rounded-3xl"/><div className="piac-skeleton h-16 rounded-3xl"/></div><p className="sr-only">Elfogadás ellenőrzése…</p>
     </div>
   );
 }

@@ -5,7 +5,8 @@ import { Mail, Lock, User, Eye, EyeOff, CheckCircle } from 'lucide-react';
 import PiacLogo from '../components/PiacLogo';
 import { logAuthFailure, type AuthFailureReason } from '../lib/authFailureLog';
 import SafeGoogleSignInButton from '../components/SafeGoogleSignInButton';
-import { emailSuggestion, escapeLikePattern, passwordStrength, suggestUsername, usernameProblem } from '../lib/registration';
+import { emailSuggestion, escapeLikePattern, normalizeUsernameInput, passwordStrength, suggestUsername, usernameProblem } from '../lib/registration';
+import { withTimeout } from '../lib/resilientQuery';
 import { supabase } from '../lib/supabase';
 
 export default function RegisterPage() {
@@ -38,15 +39,20 @@ export default function RegisterPage() {
   const suggestedEmail = emailSuggestion(email);
   const strength = passwordStrength(password);
   const usernameIssue = username ? usernameProblem(username) : null;
-  const usernameSuggestion = usernameIssue?.suggestion || (usernameTaken ? suggestUsername(`${username.trim()}1`) : null);
+  const cleanUsername = normalizeUsernameInput(username);
+  const usernameSuggestion = usernameIssue?.suggestion || (usernameTaken ? suggestUsername(`${cleanUsername}1`) : null);
 
   async function checkUsernameTaken(value: string): Promise<boolean | null> {
-    const candidate = value.trim();
+    const candidate = normalizeUsernameInput(value);
     const seq = ++usernameCheckSeqRef.current;
     if (usernameProblem(candidate)) { setUsernameTaken(null); return null; }
     setUsernameChecking(true);
     try {
-      const { data, error } = await supabase.from('profiles').select('id').ilike('username', escapeLikePattern(candidate)).limit(1);
+      const { data, error } = await withTimeout(
+        supabase.from('profiles').select('id').ilike('username', escapeLikePattern(candidate)).limit(1),
+        8_000,
+        { data: null, error: { message: 'timeout', code: 'timeout', details: '', hint: '', name: 'PostgrestError' }, count: null, status: 0, statusText: 'timeout' },
+      );
       if (error) { if (seq === usernameCheckSeqRef.current) setUsernameTaken(null); return null; }
       const taken = Boolean(data?.length);
       // Elavult ellenőrzés (közben új név/kör indult) nem írhatja felül az állapotot.
@@ -55,6 +61,14 @@ export default function RegisterPage() {
     } catch { if (seq === usernameCheckSeqRef.current) setUsernameTaken(null); return null; }
     finally { if (seq === usernameCheckSeqRef.current) setUsernameChecking(false); }
   }
+  // Gépelés közben, kis késleltetéssel ellenőrzünk (nem csak mezőelhagyáskor),
+  // hogy a foglalt név ne a beküldésnél derüljön ki.
+  useEffect(() => {
+    if (!cleanUsername || usernameProblem(cleanUsername)) return;
+    const timer = window.setTimeout(() => { void checkUsernameTaken(cleanUsername); }, 600);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cleanUsername]);
   const cooldownActive = cooldown > 0;
   useEffect(() => { if (!cooldownActive) return; const t = setInterval(() => setCooldown((c) => Math.max(0, c - 1)), 1000); return () => clearInterval(t); }, [cooldownActive]);
   useEffect(() => { if (!authLoading && user) navigate(safeNext ?? '/'); }, [authLoading, user, safeNext]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -87,8 +101,8 @@ export default function RegisterPage() {
     if (issue) { failValidation('validation_username', issue.suggestion ? `${issue.message} Javaslat: @${issue.suggestion}` : issue.message); return; }
     const taken = await checkUsernameTaken(username);
     if (taken) {
-      const suggestion = suggestUsername(`${username.trim()}1`);
-      failValidation('validation_username_taken', `A @${username.trim()} felhasználónév már foglalt.${suggestion ? ` Próbáld ezt: @${suggestion}` : ''}`);
+      const suggestion = suggestUsername(`${cleanUsername}1`);
+      failValidation('validation_username_taken', `A @${cleanUsername} felhasználónév már foglalt.${suggestion ? ` Próbáld ezt: @${suggestion}` : ''}`);
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { failValidation('invalid_email', 'Adj meg érvényes e-mail-címet.'); return; }
@@ -99,7 +113,7 @@ export default function RegisterPage() {
     setLoading(true);
     let result: Awaited<ReturnType<typeof signUp>>;
     try {
-      result = await signUp(email.trim().toLowerCase(), password, username.trim(), fullName.trim());
+      result = await signUp(email.trim().toLowerCase(), password, cleanUsername, fullName.trim());
     } catch {
       void logAuthFailure({ action: 'register', email, reason: 'network', username, fullName, detail: 'Hálózati hiba regisztráció közben' });
       setError('A regisztráció most nem sikerült. Ellenőrizd a kapcsolatot, és próbáld újra.');
@@ -237,22 +251,25 @@ export default function RegisterPage() {
               <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[#6b5f52] text-sm">@</span>
               <input
                 id="register-username" autoComplete="username"
+                autoCapitalize="none" autoCorrect="off" spellCheck={false}
+                aria-invalid={Boolean(usernameIssue || usernameTaken)}
+                aria-describedby="register-username-hint"
                 type="text"
                 value={username}
                 onChange={(e) => { setUsername(e.target.value); setUsernameTaken(null); }}
-                onBlur={() => void checkUsernameTaken(username)}
+                onBlur={() => { setUsername(cleanUsername); void checkUsernameTaken(cleanUsername); }}
                 required
                 className="w-full pl-10 pr-4 py-3 rounded-xl border border-[#e3d5bd] bg-[#fffdf8] text-[#211d1a] placeholder-[#8a7a68] focus:outline-none transition-all"
                 placeholder="janos123"
               />
             </div>
-            <p className={`mt-2 text-xs ${usernameIssue || usernameTaken ? 'text-red-700' : 'text-[#6b5f52]'}`} aria-live="polite">
+            <p id="register-username-hint" className={`mt-2 text-xs ${usernameIssue || usernameTaken ? 'text-red-700' : 'text-[#6b5f52]'}`} aria-live="polite">
               {usernameIssue ? usernameIssue.message
                 : usernameChecking ? 'Felhasználónév ellenőrzése…'
-                : usernameTaken ? `A @${username.trim()} már foglalt.`
-                : username && usernameTaken === false ? `A @${username.trim()} szabadnak tűnik.`
+                : usernameTaken ? `A @${cleanUsername} már foglalt.`
+                : cleanUsername && usernameTaken === false ? `A @${cleanUsername} szabadnak tűnik.`
                 : '3–30 karakter: ékezet nélküli betű, szám, pont, kötőjel vagy aláhúzás; szóköz nélkül.'}
-              {usernameSuggestion && usernameSuggestion !== username.trim() && (
+              {usernameSuggestion && usernameSuggestion !== cleanUsername && (
                 <> Javaslat: <button type="button" onClick={() => { setUsername(usernameSuggestion); setUsernameTaken(null); void checkUsernameTaken(usernameSuggestion); }} className="inline-flex min-h-[44px] items-center px-1 font-semibold text-[#7a1f2b] hover:underline">@{usernameSuggestion}</button></>
               )}
             </p>

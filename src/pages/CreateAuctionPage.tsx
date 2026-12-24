@@ -6,7 +6,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useRouter } from '../lib/router';
 import { useNotification } from '../contexts/NotificationContext';
 import type { Category } from '../lib/types';
-import { HUNGARIAN_COUNTIES } from '../lib/utils';
+import { HUNGARIAN_COUNTIES, formatPrice } from '../lib/utils';
 import { hungarianCategoryLabel } from '../lib/categoryLabels';
 import { IMAGE_ACCEPT, validateImageFiles } from '../lib/uploadValidation';
 import { missingListingRequirements } from '../lib/listingRequirements';
@@ -152,7 +152,7 @@ export default function CreateAuctionPage() {
       errors.increment = 'Ehhez a kikiáltási árhoz kisebb licitlépést válassz, különben nem lehet túllicitálni.';
     }
     if (reserveValue !== null && (!Number.isInteger(reserveValue) || reserveValue < priceValue || reserveValue > maxBid)) {
-      errors.reserve = `A minimálár egész forintösszeg legyen ${priceValue.toLocaleString('hu-HU')} és ${maxBid.toLocaleString('hu-HU')} Ft között.`;
+      errors.reserve = `A minimálár egész forintösszeg legyen ${formatPrice(priceValue)} és ${formatPrice(maxBid)} között.`;
     }
     if (!categoryId) errors.category = categoriesError
       ? 'A kategórialista nem töltődött be — próbáld újra a kategória melletti gombbal.'
@@ -375,11 +375,11 @@ export default function CreateAuctionPage() {
             {BID_INCREMENTS.map((inc) => (
               <button key={inc} type="button" aria-pressed={minIncrement === inc} onClick={() => { setMinIncrement(inc); clearFieldError('increment'); }}
                 className={`min-h-[44px] py-2.5 rounded-xl text-sm font-medium transition-all ${minIncrement === inc ? 'piac-pill-active text-white' : 'piac-pill text-[#6b5f52] hover:text-[#211d1a]'}`}>
-                {inc.toLocaleString('hu-HU')} Ft
+                {formatPrice(inc)}
               </button>
             ))}
           </div>
-          <p className="text-xs text-[#5c5145] mt-1.5">Kiválasztott licitlépés: {minIncrement.toLocaleString('hu-HU')} Ft</p>
+          <p className="text-xs text-[#5c5145] mt-1.5">Kiválasztott licitlépés: {formatPrice(minIncrement)}</p>
           {fieldError('increment')}
         </div>
 

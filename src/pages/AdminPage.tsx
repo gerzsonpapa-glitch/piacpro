@@ -28,7 +28,7 @@ import { jobColumns, seekerColumns } from '../lib/publicColumns';
 import DeveloperStudioTab from './DeveloperStudioTab';
 import { assessListingRisk } from '../lib/listingRisk';
 import { AUTH_FAILURE_ACTION_LABELS, AUTH_FAILURE_REASON_LABELS, type AuthFailureAction, type AuthFailureReason } from '../lib/authFailureLog';
-import { SITE_ERROR_REASON_LABELS, SITE_ERROR_SOURCE_LABELS, type SiteErrorReason, type SiteErrorSource } from '../lib/siteErrorLog';
+import { groupSiteErrors, SITE_ERROR_REASON_LABELS, SITE_ERROR_SOURCE_LABELS, type SiteErrorReason, type SiteErrorSource } from '../lib/siteErrorLog';
 import { AUDIT_ACTION_LABELS, deltaLabel, growthSeries, todayYesterdayBounds, toggleSelection } from '../lib/adminOverview';
 import { describeProducerAdminError, producerDeleteSummary, producerImagePaths, type ProducerDeleteResult } from '../lib/producerAdmin';
 import { isBugFeedback, isPendingAdminFeedback, OPEN_ADMIN_FEEDBACK_STATUSES } from '../lib/adminFeedback';
@@ -1170,21 +1170,21 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
     });
   }
 
-  function resolveSiteError(id: string) {
+  function resolveSiteError(id: string, ids: string[] = [id]) {
     if (!requireModerator()) return;
     setPendingConfirm({
       title: 'Oldalhiba megoldva',
-      description: 'Ezt az oldalhibát megoldottnak jelölöd? A sor nem törlődik, megoldott állapotban megmarad, és a művelet moderátor naplóba kerül.',
+      description: ids.length > 1 ? `${ids.length} azonos oldalhibát jelölsz megoldottnak egyben. A sorok nem törlődnek, megoldott állapotban megmaradnak, és a művelet moderátor naplóba kerül.` : 'Ezt az oldalhibát megoldottnak jelölöd? A sor nem törlődik, megoldott állapotban megmarad, és a művelet moderátor naplóba kerül.',
       confirmLabel: 'Igen, megoldva',
       danger: false,
       onConfirm: async () => {
         setActionLoading(id);
         const { data, error } = await supabase.rpc('resolve_site_error_ids', {
-          p_ids: [id],
+          p_ids: ids,
           p_note: 'Admin felületen megoldva',
         });
         setActionLoading(null);
-        if (error || Number(data ?? 0) !== 1) {
+        if (error || Number(data ?? 0) < 1) {
           showToast('error', 'Oldalhiba lezárása sikertelen', describeAdminError(error, 'A hiba nem záródott le. Ellenőrizd, hogy az oldalhiba-státusz migráció élesítve van-e.'));
           return;
         }
@@ -1254,7 +1254,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
         setActionLoading(f.id);
         const { data, error } = await supabase.rpc('delete_idea', { p_feedback_id: f.id });
         setActionLoading(null);
-        if (error || Number(data ?? 0) !== 1) {
+        if (error || Number(data ?? 0) < 1) {
           showToast('error', 'Ötlet törlése sikertelen', describeAdminError(error, 'Az ötlet nem törlődött.'));
           return;
         }
@@ -1846,6 +1846,9 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
   const openSiteErrors = siteErrors.filter((f) => (f.status || 'open') === 'open');
   const resolvedSiteErrors = siteErrors.filter((f) => f.status === 'resolved');
   const visibleSiteErrors = siteErrorFilter === 'all' ? siteErrors : siteErrorFilter === 'resolved' ? resolvedSiteErrors : openSiteErrors;
+  // Duplikációk egy sorban: a lista és a csoport-számláló ugyanabból a
+  // csoportosításból jön, így a számok és a megjelenítés egyeznek.
+  const visibleSiteErrorGroups = groupSiteErrors(visibleSiteErrors);
   const siteErrorsToday = exactCounts.siteErrorsToday ?? openSiteErrors.filter((f) => new Date(f.created_at).toDateString() === new Date().toDateString()).length;
   const siteErrorsResolvedToday = exactCounts.siteErrorsResolvedToday ?? resolvedSiteErrors.filter((f) => new Date(f.created_at).toDateString() === new Date().toDateString()).length;
   const siteErrorsWeek = openSiteErrors.filter((f) => Date.now() - new Date(f.created_at).getTime() < 7 * 24 * 3600 * 1000).length;
@@ -2264,18 +2267,18 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                     <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                       <SectionTitle>Legutóbbi oldalhibák</SectionTitle>
                       <div className="flex flex-wrap gap-1.5" role="group" aria-label="Oldalhiba állapot szűrő">
-                        {([['open', `Nyitott (${openSiteErrors.length})`], ['resolved', `Megoldott (${resolvedSiteErrors.length})`], ['all', `Mind (${siteErrors.length})`]] as const).map(([value, label]) => (
+                        {([['open', `Nyitott (${openSiteErrors.length} sor, ${groupSiteErrors(openSiteErrors).length} csoport)`], ['resolved', `Megoldott (${resolvedSiteErrors.length})`], ['all', `Mind (${siteErrors.length})`]] as const).map(([value, label]) => (
                           <button key={value} type="button" aria-pressed={siteErrorFilter === value} onClick={() => setSiteErrorFilter(value)} className={siteErrorFilter === value ? 'min-h-[44px] rounded-full bg-[#7a1f2b] px-3 py-1.5 text-xs font-bold text-white' : 'piac-pill min-h-[44px] rounded-full px-3 py-1.5 text-xs text-[#6b5f52]'}>{label}</button>
                         ))}
                       </div>
                     </div>
                     {visibleSiteErrors.length === 0 ? <p className="text-sm text-[#6b5f52]">{siteErrorFilter === 'open' ? 'Nincs nyitott oldalhiba.' : siteErrorFilter === 'resolved' ? 'Még nincs megoldott oldalhiba.' : 'Még nincs naplózott oldalhiba.'}</p> : (
                       <ul className="divide-y divide-[#e3d5bd]">
-                        {visibleSiteErrors.map((f) => (
-                          <li key={f.id} className="py-2.5 text-sm">
+                        {visibleSiteErrorGroups.map((group) => { const f = group.latest; return (
+                          <li key={group.key} className="py-2.5 text-sm">
                             <details>
                               <summary className="flex min-h-[44px] cursor-pointer flex-wrap items-center justify-between gap-2">
-                                <span><span className={f.status === 'resolved' ? 'mr-1 rounded-full bg-[#e3d5bd] px-2 py-0.5 text-[10px] font-bold text-[#6b5f52]' : 'mr-1 rounded-full bg-[#7a1f2b] px-2 py-0.5 text-[10px] font-bold text-white'}>{f.status === 'resolved' ? 'Megoldva' : 'Nyitott'}</span><strong>{SITE_ERROR_SOURCE_LABELS[f.source] ?? f.source}</strong> · {SITE_ERROR_REASON_LABELS[f.reason] ?? f.reason}{f.error_code ? ` · ${f.error_code}` : ''}<span className="mt-0.5 block max-w-[62ch] truncate text-xs font-normal text-[#6b5f52]">{(f.detail || f.message || '').split('\n')[0]}</span></span>
+                                <span><span className={f.status === 'resolved' ? 'mr-1 rounded-full bg-[#e3d5bd] px-2 py-0.5 text-[10px] font-bold text-[#6b5f52]' : 'mr-1 rounded-full bg-[#7a1f2b] px-2 py-0.5 text-[10px] font-bold text-white'}>{f.status === 'resolved' ? 'Megoldva' : 'Nyitott'}</span><strong>{SITE_ERROR_SOURCE_LABELS[f.source] ?? f.source}</strong>{group.count > 1 ? ` · ${group.count}×` : ''} · {SITE_ERROR_REASON_LABELS[f.reason] ?? f.reason}{f.error_code ? ` · ${f.error_code}` : ''}<span className="mt-0.5 block max-w-[62ch] truncate text-xs font-normal text-[#6b5f52]">{(f.detail || f.message || '').split('\n')[0]}</span></span>
                                 <span className="text-xs text-[#6b5f52]">{f.path} · {f.user_display || (f.is_authenticated ? 'bejelentkezett felhasználó' : 'vendég')} · {new Date(f.created_at).toLocaleString('hu-HU')}</span>
                               </summary>
                               <dl className="mt-2 grid gap-2 rounded-xl bg-[#f7f1e7] p-3 text-xs sm:grid-cols-2">
@@ -2286,10 +2289,11 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
                                 <div className="sm:col-span-2"><dt className="font-bold">Teljes üzenet</dt><dd><pre className="mt-1 whitespace-pre-wrap break-words font-sans">{f.detail || f.message}</pre></dd></div>
                                 {f.status === 'resolved' && <div className="sm:col-span-2"><dt className="font-bold">Megoldva</dt><dd>{f.resolved_at ? new Date(f.resolved_at).toLocaleString('hu-HU') : 'időpont nincs rögzítve'}{f.resolved_by_display ? ` · ${f.resolved_by_display}` : ''}{f.resolution_note ? ` · ${f.resolution_note}` : ''}</dd></div>}
                               </dl>
-                              {f.status !== 'resolved' && <button type="button" disabled={actionLoading === f.id} onClick={() => resolveSiteError(f.id)} className="mt-2 min-h-[44px] rounded-xl bg-[#7a1f2b] px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50">Elintézve</button>}
+                              {group.count > 1 && <p className="mt-2 text-xs text-[#6b5f52]">{group.count} azonos előfordulás összevonva · először: {new Date(group.firstAt).toLocaleString('hu-HU')} · utoljára: {new Date(group.lastAt).toLocaleString('hu-HU')}{group.paths.length > 1 ? ` · útvonalak: ${group.paths.join(', ')}` : ''}</p>}
+                              {f.status !== 'resolved' && <button type="button" disabled={actionLoading === f.id} onClick={() => resolveSiteError(f.id, group.items.map((item) => item.id))} className="mt-2 min-h-[44px] rounded-xl bg-[#7a1f2b] px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50">Elintézve{group.count > 1 ? ` (${group.count} egyben)` : ''}</button>}
                             </details>
                           </li>
-                        ))}
+                        ); })}
                       </ul>
                     )}
                   </div>

@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { formatPrice } from './utils';
 import { userStorageKey } from './userStorage';
 import { distanceKm, findSettlement } from './settlements';
 import { hungarianCategoryLabel } from './categoryLabels';
@@ -298,10 +299,9 @@ export function describeSavedSearch(search: SavedSearchInput): string {
   }
   if (normalized.nearSettlement) parts.push(`${normalized.nearSettlement} +${normalized.radiusKm} km`);
   else if (normalized.location) parts.push(normalized.location);
-  const fmt = (value: string) => Number(value).toLocaleString('hu-HU');
-  if (normalized.minPrice && normalized.maxPrice) parts.push(`${fmt(normalized.minPrice)}–${fmt(normalized.maxPrice)} Ft`);
-  else if (normalized.minPrice) parts.push(`${fmt(normalized.minPrice)} Ft-tól`);
-  else if (normalized.maxPrice) parts.push(`${fmt(normalized.maxPrice)} Ft alatt`);
+  if (normalized.minPrice && normalized.maxPrice) parts.push(`${formatPrice(normalized.minPrice).replace(/ Ft$/, '')}–${formatPrice(normalized.maxPrice)}`);
+  else if (normalized.minPrice) parts.push(`${formatPrice(normalized.minPrice)}-tól`);
+  else if (normalized.maxPrice) parts.push(`${formatPrice(normalized.maxPrice)} alatt`);
   return parts.length ? parts.join(' · ') : 'Összes hirdetés';
 }
 

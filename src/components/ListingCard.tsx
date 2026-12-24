@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Heart, MapPin, Gavel, Eye } from 'lucide-react';
 import { useRouter } from '../lib/router';
 import { spaLinkClick } from '../lib/cardLink';
-import { formatPrice, formatRelativeTime, getImageSrcSet, getOptimizedImageUrl } from '../lib/utils';
+import { formatPrice, formatRelativeTime, getImageSrcSet, getOptimizedImageUrl, normalizeGalleryImages } from '../lib/utils';
+import { isTestDataRecord } from '../lib/testData';
 import { formatPersonName, formatPlaceName } from '../lib/displayText';
 import {
   communityPriceLabel, communityResolutionLabel, distanceLabel, eventDateLabel,
@@ -20,18 +21,15 @@ const statusLabel: Record<string, { text: string; cls: string }> = {
   ended: { text: 'Lezárult', cls: 'bg-[#f3e7cf] text-[#4a4239] border-[#e3d5bd]' },
 };
 
-export default function ListingCard({ listing, priority = false, distanceKm }: { listing: Listing; priority?: boolean; distanceKm?: number }) {
-  if (/TESZT-E2E/i.test(listing.title || '')) return null;
+export default function ListingCard({ listing, priority = false, distanceKm, showTestData = false }: { listing: Listing; priority?: boolean; distanceKm?: number; showTestData?: boolean }) {
   const { navigate } = useRouter();
+  // Tesztadat nyilvános kártyaként nem jelenik meg (adat nem törlődik);
+  // saját profilján a tulajdonos showTestData-val továbbra is látja.
+  // A return a hookok után van, különben propváltásnál hook-sorrend törne.
+  const hideAsTestData = !showTestData && isTestDataRecord(listing);
   // Képmező alakja eltérhet (tömb, JSON-szöveg, üres első elem):
   // az első használható URL-t vesszük, különben üres placeholder marad.
-  const rawImages: unknown = listing.images;
-  const imageList: string[] = Array.isArray(rawImages)
-    ? rawImages.filter((v): v is string => typeof v === 'string' && v.trim().length > 0)
-    : typeof rawImages === 'string' && rawImages.trim()
-      ? (() => { try { const parsed: unknown = JSON.parse(rawImages); return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === 'string' && v.trim().length > 0) : [rawImages.trim()]; } catch { return [rawImages.trim()]; } })()
-      : [];
-  const imageUrl = imageList.find((url) => !isLegacyZoneImage(url)) || '';
+  const imageUrl = normalizeGalleryImages(listing.images).find((url) => !isLegacyZoneImage(url)) || '';
   const cardDate = [listing.created_at, listing.updated_at, listing.bumped_at]
     .find((d) => d && !Number.isNaN(new Date(d).getTime())) || '';
   const optimizedUrl = getOptimizedImageUrl(imageUrl, 720);
@@ -94,6 +92,7 @@ export default function ListingCard({ listing, priority = false, distanceKm }: {
   }, [advanceImageStage]);
   const imageSrc = imageStage >= 2 ? imageUrl : imageStage === 1 ? getOptimizedImageUrl(imageUrl, 400) : optimizedUrl;
 
+  if (hideAsTestData) return null;
   return (
     <a
       href={href}

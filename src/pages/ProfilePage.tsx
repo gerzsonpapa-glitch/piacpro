@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from 'react';
+import { hideTestData, isTestDataRecord } from '../lib/testData';
 import { supabase } from '../lib/supabase';
 import { PUBLIC_AUCTION_COLUMNS, PUBLIC_LISTING_COLUMNS, PUBLIC_LISTING_COLUMNS_WITH_COMMUNITY, fetchMyListingContacts } from '../lib/listingColumns';
 import { useAuth } from '../contexts/AuthContext';
@@ -8,7 +9,7 @@ import type { Profile, Listing, SellerBadge, ListingRating } from '../lib/types'
 import ListingCard from '../components/ListingCard';
 import ContentMap, { MapAccessButton } from '../components/ContentMap';
 import { formatRelativeTime, HUNGARIAN_COUNTIES, getOnlineStatus, getOnlineLabel } from '../lib/utils';
-import { formatPersonName } from '../lib/displayText';
+import { formatPersonName, normalizeDisplayText } from '../lib/displayText';
 import { resolveRank, nextRankHint } from '../lib/rank';
 import { aiQuotaForProfile, aiQuotaTableText } from '../lib/aiQuota';
 import { isPubliclyVisibleListing } from '../lib/closedVisibility';
@@ -987,8 +988,11 @@ export default function ProfilePage() {
 
   if (!profile) return null;
 
-  const activeListings   = listings.filter((l) => l.status === 'active' && l.listing_type !== 'auction');
-  const auctionListings  = listings.filter((l) => l.listing_type === 'auction' && l.status === 'active');
+  // Tesztadat más profilján nem jelenik meg (nem törlődik); saját
+  // profilján a tulajdonos továbbra is látja, ne higgye töröltnek.
+  const visibleListings = isOwnProfile ? listings : hideTestData(listings);
+  const activeListings   = visibleListings.filter((l) => l.status === 'active' && l.listing_type !== 'auction');
+  const auctionListings  = visibleListings.filter((l) => l.listing_type === 'auction' && l.status === 'active');
   // Elkelt/lezárt 24 óráig nyilvános; utána csak a tulajdonosnak
   // marad meg piszkozatként a saját profilján.
   // Profilról üzenet: valódi beszélgetést nyitunk (korábban csak az üres
@@ -1009,9 +1013,9 @@ export default function ProfilePage() {
     }
   }
 
-  const soldListings     = listings.filter((l) => l.status === 'sold' && (isOwnProfile || isPubliclyVisibleListing(l)));
+  const soldListings     = visibleListings.filter((l) => l.status === 'sold' && (isOwnProfile || isPubliclyVisibleListing(l)));
   const draftListings    = isOwnProfile
-    ? listings.filter((l) => (l.status === 'sold' || l.status === 'ended') && !isPubliclyVisibleListing(l))
+    ? visibleListings.filter((l) => (l.status === 'sold' || l.status === 'ended') && !isPubliclyVisibleListing(l))
     : [];
   const allListings = [...activeListings, ...auctionListings, ...soldListings,
     ...(isOwnProfile ? draftListings.filter((l) => !soldListings.some((x) => x.id === l.id)) : [])];
@@ -1023,16 +1027,20 @@ export default function ProfilePage() {
     listingTab === 'favorites' ? favorites :
     allListings;
 
-  const activeCount = exactCounts.active ?? activeListings.length;
-  const auctionCount = exactCounts.auctions ?? auctionListings.length;
-  const favoriteCount = (exactCounts.favorites ?? favorites.length) + followedFavCount;
+  // Adategyezés: ha a lista teljesen betöltött (nem érte el a 200-as
+  // korlátot és nincs hiba), a számláló a megjelenített listából jön,
+  // nem külön lekérdezésből — így szám és lista sosem tér el.
+  const listingsComplete = !listingsError && listings.length < 200;
+  const activeCount = listingsComplete ? activeListings.length : (exactCounts.active ?? activeListings.length);
+  const auctionCount = listingsComplete ? auctionListings.length : (exactCounts.auctions ?? auctionListings.length);
+  const favoriteCount = (favoritesError ? (exactCounts.favorites ?? favorites.length) : favorites.length) + followedFavCount;
   const avgRating = Number(profile.avg_rating) > 0 ? Number(profile.avg_rating) : Number(badge?.avg_score) > 0 ? Number(badge?.avg_score) : ratings.length ? ratings.reduce((a, r) => a + Number(r.score || 0), 0) / ratings.length : 0;
   const ratingCount = exactCounts.ratings ?? ratings.length;
   const effectiveTotalSales = Math.max(profile.total_sales ?? 0, soldListings.length);
   const rank = resolveRank({ ...profile, total_sales: effectiveTotalSales });
   const rankHint = nextRankHint({ ...profile, total_sales: effectiveTotalSales, total_reviews: Math.max(profile.total_reviews ?? 0, ratingCount) });
   const onlineStatus = getOnlineStatus(profile.last_seen);
-  const displayName = formatPersonName(profile.full_name) || profile.username || 'Névtelen felhasználó';
+  const displayName = formatPersonName(profile.full_name) || normalizeDisplayText(profile.username) || 'Névtelen felhasználó';
   // Nyilvános helyszín: település csak látható beállításnál (az RPC is így adja).
   const locationLabel = publicLocationLabel(profile);
   const ownSettlement = normalizeSettlement(profile.settlement);
@@ -1174,8 +1182,8 @@ export default function ProfilePage() {
                   </>
                 ) : (
                   <button onClick={startEditing}
-                    className="flex min-h-[48px] w-full items-center justify-center gap-1.5 rounded-xl bg-piac-burgundy px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-piac-burgundy-dark lg:min-h-[44px] lg:w-auto lg:bg-transparent lg:font-medium lg:text-piac-graphite lg:hover:bg-white/10">
-                    <Pencil className="w-4 h-4 text-white lg:text-piac-burgundy" aria-hidden="true" /><span className="lg:hidden">Szerkesztés</span><span className="hidden lg:inline">Profil szerkesztése</span>
+                    className="flex min-h-[48px] w-full items-center justify-center gap-1.5 rounded-xl border border-piac-burgundy bg-piac-burgundy px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-piac-burgundy-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-piac-burgundy focus-visible:ring-offset-2 lg:min-h-[44px] lg:w-auto">
+                    <Pencil className="w-4 h-4 text-white" aria-hidden="true" /><span className="lg:hidden">Szerkesztés</span><span className="hidden lg:inline">Profil szerkesztése</span>
                   </button>
                 )
               ) : user && (
@@ -1405,7 +1413,7 @@ export default function ProfilePage() {
                         id="profile-bio-text"
                         className={`whitespace-pre-line text-center text-sm leading-relaxed lg:text-left text-piac-graphite [overflow-wrap:anywhere] ${bioIsLong && !bioExpanded ? 'line-clamp-4 lg:line-clamp-2' : ''}`}
                       >
-                        {bioIsLong && !bioExpanded ? profile.bio.replace(/\s+/g, ' ').trim() : profile.bio}
+                        {normalizeDisplayText(bioIsLong && !bioExpanded ? profile.bio.replace(/\s+/g, ' ') : profile.bio)}
                       </p>
                       {bioIsLong && (
                         <button
@@ -1591,7 +1599,7 @@ export default function ProfilePage() {
           <div className="profile-listings-grid grid grid-cols-3 gap-2 sm:gap-4 lg:grid-cols-4 lg:gap-4">
             {displayedListings.map((listing, i) => (
               <div key={listing.id} className="flex min-w-0 flex-col gap-2">
-                <ListingCard listing={listing} priority={i < 2} />
+                <ListingCard listing={listing} priority={i < 2} showTestData={isOwnProfile && isTestDataRecord(listing)} />
                 {listingTab === 'drafts' && isOwnProfile && (
                   <button type="button" disabled={relistingId === listing.id}
                     onClick={() => relistDraft(listing)}

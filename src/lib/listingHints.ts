@@ -1,4 +1,5 @@
 /** Ár- és címsegítség AI nélkül, egyszerű szabályokkal és valós adatokkal. */
+import { formatPrice } from './utils';
 
 export function titleTips(title: string): string[] {
   const t = title.trim();
@@ -14,7 +15,7 @@ export function titleTips(title: string): string[] {
 }
 
 export function formatHuf(value: number): string {
-  return `${new Intl.NumberFormat('hu-HU').format(Math.round(value))} Ft`;
+  return formatPrice(value);
 }
 
 export interface PriceBand { count: number; min: number; median: number; max: number }

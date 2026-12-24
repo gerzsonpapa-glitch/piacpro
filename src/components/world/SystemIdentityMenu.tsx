@@ -39,7 +39,7 @@ export default function SystemIdentityMenu() {
         type="button"
         onClick={() => { const next = !open; setOpen(next); if (next) window.dispatchEvent(new CustomEvent('piac:identity-menu-open')); }}
         className="world-identity-trigger flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 pl-1.5 pr-2 py-1.5 rounded-2xl transition-all hover:bg-white/[0.06]"
-        aria-label="Rendszer menü" aria-haspopup="menu" aria-expanded={open}
+        aria-label="Rendszer menü" aria-haspopup="menu" aria-expanded={open} aria-current={path === profilePath ? 'page' : undefined}
       >
         <div className="w-8 h-8 rounded-xl flex items-center justify-center bg-gradient-to-br from-[#7a1f2b]/15 to-[#e3d5bd]/60 border border-white/10">
           <User className="w-4 h-4 text-[#7a1f2b]" />

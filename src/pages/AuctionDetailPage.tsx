@@ -5,7 +5,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useNotification } from '../contexts/NotificationContext';
 import { useRouter } from '../lib/router';
 import type { Listing, AuctionBid, AuctionState } from '../lib/types';
-import { auctionFromListing, formatPrice, formatRelativeTime, getOnlineStatus, getOnlineLabel, normalizeListingAuction } from '../lib/utils';
+import { auctionFromListing, formatPrice, formatRelativeTime, getOnlineStatus, getOnlineLabel, normalizeListingAuction , normalizeGalleryImages } from '../lib/utils';
 import { deliveryLabel, deliverySummary, isPersonalOnly, DELIVERY_CLARIFICATION_SHORT } from '../lib/deliveryOptions';
 import { runResilient, CORE_AUCTION_COLUMNS, CORE_LISTING_DETAIL_COLUMNS, CORE_PROFILE_COLUMNS, MINIMAL_AUCTION_COLUMNS, MINIMAL_LISTING_DETAIL_COLUMNS } from '../lib/resilientQuery';
 import { PUBLIC_PROFILE_COLUMNS } from '../lib/profileColumns';
@@ -144,6 +144,7 @@ export default function AuctionDetailPage() {
   const [bidError, setBidError] = useState('');
   const [bidLoading, setBidLoading] = useState(false);
   const [currentImage, setCurrentImage] = useState(0);
+  const [brokenImages, setBrokenImages] = useState<Set<string>>(new Set());
   const [bidsError, setBidsError] = useState(false);
   const [showReport, setShowReport] = useState(false);
   const [undoBid, setUndoBid] = useState<{ auctionId: string; placedAt: number } | null>(null);
@@ -612,7 +613,9 @@ export default function AuctionDetailPage() {
   }
 
   const { auction } = listing;
-  const images = listing.images?.filter((url) => !isLegacyZoneImage(url)) ?? [];
+  // Üres/whitespace/duplikált kép nem kerül galériába: ilyenkor az
+  // üres-galéria fallback (PageArtwork) jelenik meg, nem törött kép.
+  const images = normalizeGalleryImages(listing.images).filter((url) => !isLegacyZoneImage(url));
   const isOwner = !!user && user.id === listing.seller_id;
   const timerExpired = isAuctionTimerExpired(auction);
   // Üres auction.id = áthidaló megjelenítés (auctions nem olvasható):
@@ -646,7 +649,10 @@ export default function AuctionDetailPage() {
   const canRelist = isOwner && (auction.status === 'ended' || auction.status === 'sold') && !auctionStateMissing
     && (!auctionState?.winner_id || fulfillmentStatus === 'not_collected');
 
-  const sc = statusConfig[auction.status] || statusConfig.active;
+  // Lejárt időzítő aktív státusszal is „Lezárult”-ként jelenik meg,
+  // nem „Aktív”-ként (a szerveroldali véglegesítés késhet).
+  const effectiveAuctionStatus = timerExpired && auction.status === 'active' ? 'ended' : auction.status;
+  const sc = statusConfig[effectiveAuctionStatus] || statusConfig.active;
   const StatusIcon = sc.icon;
   const userIsWinning = !!user && (auctionState?.is_leading === true || bids[0]?.is_me === true);
   const undoSecondsLeft = undoBid
@@ -710,8 +716,15 @@ export default function AuctionDetailPage() {
           <div className="relative aspect-[4/3] piac-bubble rounded-3xl overflow-hidden bg-[#fffaf0]">
             {images.length > 0 ? (
               <>
-                {images.map((src, i) => (
+                {images.map((src, i) => brokenImages.has(src) ? (
+                  <div key={src} aria-hidden={i !== currentImage}
+                    className={`absolute inset-0 flex h-full w-full flex-col items-center justify-center gap-3 bg-[#f7f1e7] transition-opacity duration-300 ${i === currentImage ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
+                    <PiacLogo variant="icon" alt="" className="h-16 w-16 rounded-2xl object-cover" />
+                    <span className="text-sm text-[#6b5f52]">Ez a kép nem tölthető be</span>
+                  </div>
+                ) : (
                   <img key={src} src={src} alt={listing.title}
+                    onError={() => setBrokenImages((prev) => new Set(prev).add(src))}
                     className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-300 ${i === currentImage ? 'opacity-100' : 'opacity-0'}`} />
                 ))}
                 {images.length > 1 && (
@@ -744,7 +757,9 @@ export default function AuctionDetailPage() {
               {images.map((url, i) => (
                 <button key={i} type="button" aria-label={`${i + 1}. kép kiválasztása`} aria-current={i === currentImage} onClick={() => setCurrentImage(i)}
                   className={`flex-shrink-0 w-16 h-16 rounded-xl overflow-hidden transition-all ${i === currentImage ? 'ring-2 ring-[#7a1f2b]' : 'opacity-60 hover:opacity-100'}`}>
-                  <img src={url} alt="" className="w-full h-full object-cover" />
+                  {brokenImages.has(url)
+                    ? <span className="flex h-full w-full items-center justify-center bg-[#f7f1e7]"><PiacLogo variant="icon" alt="" className="h-8 w-8 rounded-lg object-cover" /></span>
+                    : <img src={url} alt="" className="w-full h-full object-cover" onError={() => setBrokenImages((prev) => new Set(prev).add(url))} />}
                 </button>
               ))}
             </div>

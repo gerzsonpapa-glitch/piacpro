@@ -8,7 +8,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useNotification } from '../contexts/NotificationContext';
 import { useRouter } from '../lib/router';
 import type { Listing, SellerBadge } from '../lib/types';
-import { formatPrice, formatRelativeTime, getOnlineStatus, getImageSrcSet, getOnlineLabel, getOptimizedImageUrl } from '../lib/utils';
+import { formatPrice, formatRelativeTime, getOnlineStatus, getImageSrcSet, getOnlineLabel, getOptimizedImageUrl , normalizeGalleryImages } from '../lib/utils';
 import { resolveRank } from '../lib/rank';
 import RankBadge from '../components/RankBadge';
 import {
@@ -193,7 +193,7 @@ export default function ListingDetailPage() {
     title: listing && !listingMissing ? listing.title : listingMissing ? 'A hirdetés nem található' : 'Hirdetés',
     noindex: listingMissing,
     description: listing
-      ? `${listing.title} – ${listing.price ? new Intl.NumberFormat('hu-HU').format(listing.price) + ' Ft' : 'Ár egyeztetés'} | ${listing.settlement ?? ''} | PiacPro`
+      ? `${listing.title} – ${listing.price ? formatPrice(listing.price) : 'Ár egyeztetés'} | ${listing.settlement ?? ''} | PiacPro`
       : undefined,
     image: listing?.images?.find((url) => !isLegacyZoneImage(url)) || DEFAULT_ARTWORK.marketplace,
     path: `/listing/${params.id}`,
@@ -267,7 +267,7 @@ export default function ListingDetailPage() {
   }, [priceAlert?.id]);
 
   // Képnézegető: Escape zár, nyilak lapoznak, háttér nem görgethető.
-  const lightboxImageCount = listing?.images?.length ?? 0;
+  const lightboxImageCount = normalizeGalleryImages(listing?.images).filter((url) => !isLegacyZoneImage(url)).length;
   useEffect(() => {
     if (!lightboxOpen) return;
     const prevOverflow = document.body.style.overflow;
@@ -280,6 +280,12 @@ export default function ListingDetailPage() {
     window.addEventListener('keydown', onKey);
     return () => { document.body.style.overflow = prevOverflow; window.removeEventListener('keydown', onKey); };
   }, [lightboxOpen, lightboxImageCount]);
+
+  // Hirdetésváltásnál a galéria indexe nem mutathat a lista mögé.
+  useEffect(() => {
+    setCurrentImage((prev) => (lightboxImageCount === 0 ? 0 : Math.min(prev, lightboxImageCount - 1)));
+    setLightboxIndex((prev) => (lightboxImageCount === 0 ? 0 : Math.min(prev, lightboxImageCount - 1)));
+  }, [lightboxImageCount, listing?.id]);
 
   const id = params.id;
 
@@ -588,7 +594,9 @@ export default function ListingDetailPage() {
     );
   }
 
-  const images = listing.images?.filter((url) => !isLegacyZoneImage(url)) ?? [];
+  // Üres/whitespace/duplikált kép nem kerül galériába: ilyenkor az
+  // üres-galéria fallback (PageArtwork) jelenik meg, nem törött kép.
+  const images = normalizeGalleryImages(listing.images).filter((url) => !isLegacyZoneImage(url));
   const isOwner = !!user && user.id === listing.seller_id;
   const resolutionLabel = communityResolutionLabel(listing);
   const baseStatus = statusConfig[listing.status] || statusConfig.active;
@@ -1021,7 +1029,7 @@ export default function ListingDetailPage() {
                   <ShareButton target={{
                     path: `/listing/${listing.id}`,
                     title: listing.title,
-                    text: `${listing.title}${listing.price ? ` – ${new Intl.NumberFormat('hu-HU').format(listing.price)} Ft` : ''}${pickup ? ` (${pickup.settlement})` : ''}`,
+                    text: `${listing.title}${listing.price ? ` – ${formatPrice(listing.price)}` : ''}${pickup ? ` (${pickup.settlement})` : ''}`,
                   }} />
                   <button type="button" onClick={() => navigate(`/listing/${listing.id}`)}
                     className="min-h-[44px] px-4 rounded-xl piac-pill text-sm font-semibold">
@@ -1061,7 +1069,7 @@ export default function ListingDetailPage() {
               <ShareButton target={{
                 path: `/listing/${listing.id}`,
                 title: listing.title,
-                text: `${listing.title}${listing.price ? ` – ${new Intl.NumberFormat('hu-HU').format(listing.price)} Ft` : ''}${pickup ? ` (${pickup.settlement})` : ''}`,
+                text: `${listing.title}${listing.price ? ` – ${formatPrice(listing.price)}` : ''}${pickup ? ` (${pickup.settlement})` : ''}`,
               }} />
               {!isOwner && (
                 <button

@@ -1,4 +1,5 @@
 import { HERO_IMAGE } from '../../lib/heroImage';
+import { hideTestData } from '../../lib/testData';
 import { useEffect, useState } from 'react';
 import {
   ArrowRight, BadgeCheck, Briefcase, Gavel, Leaf, MapPin, Search, ShieldCheck, Store, Tag,
@@ -165,8 +166,11 @@ export default function HomePageClean() {
       .then((freshValue) => {
         if (!alive) return;
         const freshTypes = new Set(['regular', ...COMMUNITY_TYPES.map((t) => t.type)]);
-        const rows = ((freshValue?.data as unknown as Listing[] | null) || [])
+        const publicRows = ((freshValue?.data as unknown as Listing[] | null) || [])
           .filter((l) => isPubliclyVisibleListing(l) && (!l.listing_type || freshTypes.has(l.listing_type)));
+        // Tesztadat nem jelenik meg és a számlálóba sem számít bele.
+        const rows = hideTestData(publicRows);
+        const hiddenTestCount = publicRows.length - rows.length;
         const communityTypes = new Set<string>(COMMUNITY_TYPES.map((t) => t.type));
         const community = sortCommunityHome(rows.filter((l) =>
           communityTypes.has(l.listing_type)
@@ -175,7 +179,7 @@ export default function HomePageClean() {
           || ((freshValue?.data as unknown as Listing[] | null) || [])
             .some((l) => l.listing_type && !freshTypes.has(l.listing_type));
         const total = !freshValue || freshValue.error || !freshValue.data
-          ? null : degraded ? rows.length : (freshValue.count ?? rows.length);
+          ? null : degraded ? rows.length : Math.max(rows.length, (freshValue.count ?? rows.length) - hiddenTestCount);
         setListingsError(!freshValue || Boolean(freshValue.error) || !freshValue.data);
         setCommunityError(!freshValue || Boolean(freshValue.error));
         setListings(rows.slice(0, 4));
@@ -418,7 +422,7 @@ export default function HomePageClean() {
             )}
           </div>
           <button onClick={() => navigate(producer ? `/producers/${producer.id}` : '/producers')}
-            className="absolute -bottom-5 left-4 flex min-h-[44px] max-w-[92%] items-center gap-3 rounded-2xl px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2 sm:left-8"
+            className="piac-home-producer-card absolute -bottom-5 left-4 flex min-h-[44px] max-w-[92%] items-center gap-3 rounded-2xl px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2 sm:left-8"
             style={{ background: '#fffdf8', border: `1px solid ${LINE}`, boxShadow: '0 18px 44px rgba(90,60,30,.18)' }}>
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
               style={{ background: '#f3e7cf', color: BURGUNDY }}>

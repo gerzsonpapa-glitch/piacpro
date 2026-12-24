@@ -6,6 +6,7 @@ import {
   BadgeCheck, Megaphone, Lightbulb, Eye, Info
 } from 'lucide-react';
 import { useSEO, SEO_PAGES } from '../lib/seo';
+import { normalizeDisplayText } from '../lib/displayText';
 import { OPERATOR_FIELDS, LEGAL_CONFIRMATIONS, LEGAL_EFFECTIVE_FROM, LEGAL_CONTACT_TEXT, DATA_PROCESSORS, DATA_RETENTION, ACCOUNT_DELETION, VIEW_AND_LOCATION_NOTES } from '../lib/legalOperator';
 
 const sections = [
@@ -230,7 +231,9 @@ const privacySections = [
 // (egyetlen forrás; kitalált adat nem kerülhet bele).
 
 function renderItem(item: string) {
-  return item;
+  // Szóközhiba (dupla szóköz, írásjel előtti szóköz) megjelenítéskor
+  // javul; a jogi szöveg tárolt forrása nem változik.
+  return normalizeDisplayText(item);
 }
 
 export default function RulesPage() {
@@ -277,7 +280,7 @@ export default function RulesPage() {
             'Ismeretlennek ne utalj előre, kódot és jelszót senkinek ne adj meg.',
             'Kép chatben csak engedéllyel, önéletrajz csak állásos beszélgetésben küldhető.',
             'Gyanús tartalmat jelents a Jelentés gombbal; ember dönt, nem automatikus törlés.',
-          ]).map((line) => <li key={line} className="flex gap-2"><CheckCircle className="w-4 h-4 text-[#7a1f2b] shrink-0 mt-0.5" aria-hidden="true" /><span>{line}</span></li>)}
+          ]).map((line) => <li key={line} className="flex gap-2"><CheckCircle className="w-4 h-4 text-[#7a1f2b] shrink-0 mt-0.5" aria-hidden="true" /><span>{normalizeDisplayText(line)}</span></li>)}
         </ul>
         <div className="mt-4 flex flex-wrap gap-2">
           <Link to="/biztonsag" className="inline-flex min-h-[44px] items-center px-4 py-2 piac-pill text-sm font-medium rounded-xl">Biztonsági tippek</Link>
@@ -373,7 +376,7 @@ export default function RulesPage() {
           Üzemeltetői adatok
         </h2>
         <p className="mt-3 text-sm text-[#6b5f52] leading-relaxed">
-          A PiacPrót magánszemély üzemelteti. {LEGAL_CONTACT_TEXT}
+          A PiacPrót magánszemély üzemelteti. {normalizeDisplayText(LEGAL_CONTACT_TEXT)}
         </p>
         <dl className="mt-4 space-y-2.5">
           {OPERATOR_FIELDS.map((item) => (

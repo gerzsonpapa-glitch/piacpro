@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { TEST_DATA_TITLE_EXCLUDE } from './testData';
 
 /**
  * Kanonikus nyilvános számlálók: minden felület (admin kártya, fejlesztői
@@ -12,7 +13,8 @@ export async function countPublicAuctions(nowIso = new Date().toISOString()): Pr
     .eq('status', 'active')
     .or(`timer_started.eq.false,timer_started.is.null,ends_at.is.null,and(timer_started.eq.true,ends_at.gt.${nowIso})`)
     .eq('listing.status', 'active')
-    .eq('listing.moderation_status', 'active');
+    .eq('listing.moderation_status', 'active')
+    .not('listing.title', 'ilike', TEST_DATA_TITLE_EXCLUDE);
   return error ? null : count ?? 0;
 }
 
@@ -65,7 +67,7 @@ export function isPublicJobRow(row: PublicJobVisibilityRow, now = Date.now()): b
 
 export async function countPublicJobs(nowIso = new Date().toISOString()): Promise<number | null> {
   const { count, error } = await applyPublicJobCriteria(
-    supabase.from('jobs').select('id', { count: 'exact', head: true }), nowIso,
+    supabase.from('jobs').select('id', { count: 'exact', head: true }).not('title', 'ilike', TEST_DATA_TITLE_EXCLUDE), nowIso,
   );
   return error ? null : count ?? 0;
 }

@@ -9,7 +9,7 @@ import { useNotification } from '../contexts/NotificationContext';
 import { useRouter } from '../lib/router';
 import type { LocalBusiness, LocalBusinessItem, BusinessType, BusinessReview } from '../lib/types';
 import { BUSINESS_TYPE_LABELS } from '../lib/types';
-import { safeExternalUrl } from '../lib/utils';
+import { formatPrice as formatHuf, normalizeGalleryImages, safeExternalUrl } from '../lib/utils';
 import {
   ArrowLeft, MapPin, Star, CheckCircle, Zap, Heart, Globe,
   Phone, Mail, Sprout, Scissors, Store, Briefcase, Home, UserCheck,
@@ -47,10 +47,10 @@ const TYPE_COLORS: Record<BusinessType, string> = {
   specialist: 'text-[#7a1f2b] bg-[#7a1f2b]/10 border-[#7a1f2b]/20',
 };
 
-function formatPrice(price: number | null, compareAt: number | null, unit: string) {
+function formatBusinessPrice(price: number | null, compareAt: number | null, unit: string) {
   // 0 Ft valódi ár (ingyenes), nem „egyedi ár”: csak a null árazatlan.
   if (price == null) return null;
-  const fmt = (n: number) => new Intl.NumberFormat('hu-HU', { maximumFractionDigits: 0 }).format(n) + ' Ft';
+  const fmt = (n: number) => formatHuf(n);
   const unitLabel = unit && unit !== 'db' ? `/${unit}` : '';
   if (compareAt != null && compareAt > price) {
     return { current: fmt(price) + unitLabel, original: fmt(compareAt) + unitLabel, discount: Math.round((1 - price / compareAt) * 100) };
@@ -66,13 +66,13 @@ function ItemCard({ item, isOwner, onEdit, onDelete }: {
   onEdit: () => void;
   onDelete: () => void;
 }) {
-  const priceInfo = formatPrice(item.price, item.compare_at_price, item.unit);
+  const priceInfo = formatBusinessPrice(item.price, item.compare_at_price, item.unit);
 
   return (
     <div className="piac-card rounded-2xl overflow-hidden group hover:border-white/8 border border-transparent transition-all">
-      {(item.images?.length ?? 0) > 0 && (
+      {normalizeGalleryImages(item.images).length > 0 && (
         <div className="relative h-40 overflow-hidden bg-[#fffaf0]">
-          <img src={item.images[0]} alt={item.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+          <img src={normalizeGalleryImages(item.images)[0]} alt={item.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
           {item.is_featured && (
             <span className="absolute top-2 left-2 text-[10px] font-bold px-2 py-0.5 rounded-lg bg-amber-500/80 text-amber-100">Kiemelt</span>
           )}
@@ -870,7 +870,7 @@ export default function BusinessProfilePage({ id }: { id: string }) {
             {business.services!.map((s, i) => (
               <div key={i} className="py-3 flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
                 <div><p className="font-medium text-[#211d1a]">{s.name}</p>{s.description && <p className="text-sm text-[#6b5f52] mt-0.5">{s.description}</p>}</div>
-                {s.price != null && <p className="font-bold text-[#7a1f2b] break-words">{new Intl.NumberFormat('hu-HU').format(s.price)} Ft{s.price_note ? <span className="text-xs font-normal text-[#6b5f52]"> {s.price_note}</span> : null}</p>}
+                {s.price != null && <p className="font-bold text-[#7a1f2b] break-words">{formatHuf(s.price)}{s.price_note ? <span className="text-xs font-normal text-[#6b5f52]"> {s.price_note}</span> : null}</p>}
               </div>
             ))}
           </div>

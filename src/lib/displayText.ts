@@ -25,3 +25,21 @@ export function formatBusinessName(value?:string|null):string{
   // márkanevet (vegyes írásmód) nem alakítunk át.
   return repaired===repaired.toLocaleLowerCase('hu-HU')?formatPersonName(repaired):repaired;
 }
+
+/**
+ * Szóközhibák javítása csak megjelenítéskor (jogi szöveg, profil):
+ * dupla szóköz összevonása, írásjel előtti szóköz törlése, hiányzó
+ * szóköz pótlása mondatvégi írásjel után. URL-t, e-mailt és
+ * tizedesszámot nem bánt; tárolt adatot sosem ír át.
+ */
+export function normalizeDisplayText(value?: string | null): string {
+  if (!value) return '';
+  return repairHungarianAccents(value)
+    .replace(/[^\S\n]+/g, ' ')
+    .replace(/ +([.,;:!?%])/g, '$1')
+    .replace(/([.!?])([A-ZÁÉÍÓÖŐÚÜŰ])/g, '$1 $2')
+    .replace(/,(?=[A-Za-zÁÉÍÓÖŐÚÜŰáéíóöőúüű])/g, ', ')
+    .replace(/\( +/g, '(')
+    .replace(/ +\)/g, ')')
+    .trim();
+}

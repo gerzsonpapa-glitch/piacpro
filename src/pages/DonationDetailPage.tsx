@@ -14,7 +14,7 @@ import {
   Car, CalendarDays, Scissors, Plus, MessageCircle,
   Settings, Pencil, XCircle, CheckSquare, Trash2, AlertTriangle, RefreshCw
 } from 'lucide-react';
-import { formatRelativeTime } from '../lib/utils';
+import { formatPrice, formatRelativeTime } from '../lib/utils';
 import { useSEO } from '../lib/seo';
 import { runResilient, CORE_DONATION_COLUMNS, MINIMAL_DONATION_COLUMNS, CORE_OFFER_COLUMNS, MINIMAL_OFFER_COLUMNS, CORE_PROFILE_COLUMNS } from '../lib/resilientQuery';
 
@@ -51,9 +51,9 @@ function ProgressBar({ current, goal }: { current: number; goal: number }) {
         />
       </div>
       <div className="flex items-center justify-between text-sm">
-        <span className="text-rose-400 font-bold">{current.toLocaleString('hu-HU')} Ft összegyűlt</span>
+        <span className="text-rose-400 font-bold">{formatPrice(current)} összegyűlt</span>
         {goal > 0 && (
-          <span className="text-zinc-500">célösszeg: {goal.toLocaleString('hu-HU')} Ft ({Math.round(pct)}%)</span>
+          <span className="text-zinc-500">célösszeg: {formatPrice(goal)} ({Math.round(pct)}%)</span>
         )}
       </div>
     </div>
@@ -512,7 +512,7 @@ export default function DonationDetailPage() {
                         <p className="text-xs font-medium text-zinc-300">{donorName}</p>
                         {c.message && <p className="text-[11px] text-zinc-600 truncate">"{c.message}"</p>}
                       </div>
-                      <span className="text-rose-400 font-bold text-xs flex-shrink-0">{c.amount.toLocaleString('hu-HU')} Ft</span>
+                      <span className="text-rose-400 font-bold text-xs flex-shrink-0">{formatPrice(c.amount)}</span>
                       {!c.is_anonymous && donorId && (
                         <button
                           onClick={() => handleContactDonor(donorId)}
@@ -757,7 +757,7 @@ export default function DonationDetailPage() {
                       {c.message && <p className="text-xs text-zinc-500 truncate">"{c.message}"</p>}
                     </div>
                     <div className="text-right flex-shrink-0">
-                      <p className="text-rose-400 font-bold text-sm">{c.amount.toLocaleString('hu-HU')} Ft</p>
+                      <p className="text-rose-400 font-bold text-sm">{formatPrice(c.amount)}</p>
                       <p className="text-zinc-700 text-[10px]">{formatRelativeTime(c.created_at)}</p>
                     </div>
                   </div>

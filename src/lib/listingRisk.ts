@@ -232,3 +232,34 @@ export function assessListingRisk(input: ListingRiskInput): ListingRisk {
 export function riskLevelLabel(level: RiskLevel): string {
   return level === 'hold' ? 'Ellenőrzésre vár' : level === 'watch' ? 'Figyelendő' : 'Rendben';
 }
+
+/** Korábbi hirdetések lekérdezésének időkorlátja a figyelőhöz. */
+export const RISK_RECENT_TIMEOUT_MS = 8_000;
+
+export interface SafeListingRisk {
+  risk: ListingRisk;
+  /** true: a figyelő hibába futott, csak óvatos tartalék értékelés készült. */
+  degraded: boolean;
+}
+
+/**
+ * Hibabiztos értékelés: a figyelő hibája nem akaszthatja meg és nem
+ * engedheti át ellenőrzés nélkül a közzétételt. Hiba esetén
+ * „figyelendő” (watch) szintet adunk vissza moderálási visszatartás
+ * nélkül, a hívó pedig naplózza a hibát adminnak.
+ */
+export function assessListingRiskSafe(input: ListingRiskInput): SafeListingRisk {
+  try {
+    return { risk: assessListingRisk(input), degraded: false };
+  } catch {
+    return {
+      degraded: true,
+      risk: {
+        score: RISK_WATCH_THRESHOLD,
+        level: 'watch',
+        holdForReview: false,
+        reasons: [{ code: 'risk_check_failed', label: 'A figyelőrendszer ellenőrzése nem sikerült', points: RISK_WATCH_THRESHOLD }],
+      },
+    };
+  }
+}

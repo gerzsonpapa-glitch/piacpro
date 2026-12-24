@@ -338,14 +338,14 @@ export default function FavoritesPage() {
           )}
         </>
       ) : totalCount > 0 ? (
-        <div className="text-center py-16 sm:py-20 px-4 piac-card rounded-3xl">
+        <div className="piac-empty-compact text-center px-4 piac-card rounded-3xl">
           <div className="mx-auto mb-4 flex justify-center"><PiacLogo variant="icon" className="h-16 w-16 rounded-2xl object-cover" /></div>
           <p className="font-serif text-2xl text-[#211d1a]">A mentett hirdetések már nem elérhetők</p>
           <p className="text-[#6b5f52] text-sm mt-1">A kedvenceid között szereplő hirdetéseket törölték vagy lezárták.</p>
           <button type="button" onClick={() => navigate('/search')} className="mt-5 inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#7a1f2b] px-6 py-3 font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2"><Search aria-hidden="true" className="h-4 w-4" />Hirdetések böngészése</button>
         </div>
       ) : error ? null : (
-        <div className="text-center py-16 sm:py-20 px-4 piac-card rounded-3xl">
+        <div className="piac-empty-compact text-center px-4 piac-card rounded-3xl">
           <div className="mx-auto mb-4 flex justify-center"><PiacLogo variant="icon" className="h-16 w-16 rounded-2xl object-cover" /></div>
           <p className="font-serif text-2xl text-[#211d1a] [overflow-wrap:anywhere]">
             {folderFilter === 'all'

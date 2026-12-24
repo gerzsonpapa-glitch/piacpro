@@ -15,9 +15,10 @@ import { listingRequirements, missingListingRequirements } from '../lib/listingR
 import { IMAGE_ACCEPT, VIDEO_ACCEPT, validateImageFiles, validateVideoDuration, validateVideoFile, videoExtension } from '../lib/uploadValidation';
 import { Upload, X, MapPin, Tag, FileText, Phone, Mail, Save, Truck, Package, Handshake, Video, Play } from 'lucide-react';
 import PiacLogo from '../components/PiacLogo';
-import { assessListingRisk } from '../lib/listingRisk';
+import { assessListingRiskSafe, RISK_RECENT_TIMEOUT_MS } from '../lib/listingRisk';
 import { canModerate } from '../lib/roles';
-import { runResilient, CORE_LISTING_DETAIL_COLUMNS, MINIMAL_LISTING_DETAIL_COLUMNS } from '../lib/resilientQuery';
+import { runResilient, withTimeout, CORE_LISTING_DETAIL_COLUMNS, MINIMAL_LISTING_DETAIL_COLUMNS } from '../lib/resilientQuery';
+import { logFailedOperation } from '../lib/siteErrorLog';
 import { DELIVERY_CLARIFICATION } from '../lib/deliveryOptions';
 
 const DELIVERY_OPTIONS = [
@@ -236,17 +237,25 @@ export default function EditListingPage() {
     try {
 
     const settlement = findSettlement(locationCity.trim());
-    const { data: recent } = await supabase.from('listings')
-      .select('id,title,description,price,created_at,status')
-      .eq('seller_id', user.id).neq('status', 'deleted')
-      .order('created_at', { ascending: false }).limit(50);
-    const risk = assessListingRisk({
+    const recentRes = await withTimeout(
+      supabase.from('listings')
+        .select('id,title,description,price,created_at,status')
+        .eq('seller_id', user.id).neq('status', 'deleted')
+        .order('created_at', { ascending: false }).limit(50),
+      RISK_RECENT_TIMEOUT_MS,
+      { data: null, error: { message: 'timeout', code: 'timeout', details: '', hint: '', name: 'PostgrestError' }, count: null, status: 0, statusText: 'timeout' },
+    ).catch(() => ({ data: null, error: { message: 'network', code: 'network', details: '', hint: '', name: 'PostgrestError' }, count: null, status: 0, statusText: 'timeout' }));
+    if (recentRes.error) logFailedOperation('Csalásfigyelő korábbi hirdetések (szerkesztés)', recentRes.error);
+    const recent = recentRes.data;
+    const safeRisk = assessListingRiskSafe({
       title, description, price: priceValue, listingType: listing.listing_type,
       imageCount: imageUrls.length, accountCreatedAt: user.created_at,
       accountVerified: profile?.verified, accountTotalSales: profile?.total_sales,
       accountTotalReviews: profile?.total_reviews, trustedRole: canModerate(profile),
       recentListings: (recent || []) as never[], excludeListingId: listing.id,
     });
+    const risk = safeRisk.risk;
+    if (safeRisk.degraded) logFailedOperation('Csalásfigyelő értékelés (szerkesztés)', 'risk_check_failed');
     const payload: Record<string, unknown> = {
         ...(risk.holdForReview ? { moderation_status: 'pending' } : {}),
         title: title.trim(),

@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
+import { isTestDataText } from '../lib/testData';
 import { useEscapeClose } from '../hooks/useEscapeClose';
 import { needsEmailConfirmation } from '../lib/emailGate';
 import { supabase } from '../lib/supabase';
@@ -1096,7 +1097,8 @@ export default function MessagesPage() {
   const canReview = isSold && isBuyer && activeConversation?.listing_id && !myReview;
   // Meglévő üres szálak (üzenet nélkül létrejöttek) listában rejtve;
   // közvetlen URL-lel továbbra is megnyithatók.
-  const visibleConversations = conversations.filter((c) => (c.message_count ?? 1) > 0 && !/TESZT-E2E/i.test(`${c.listing?.title || ''} ${(c as unknown as {last_message_preview?:string}).last_message_preview || ''}`));
+  // Tesztbeszélgetés rejtve a listából, adat törlése nélkül.
+  const visibleConversations = conversations.filter((c) => (c.message_count ?? 1) > 0 && !isTestDataText(c.listing?.title));
 
   return (
     <div className="piac-page-content max-w-[1440px] mx-auto px-2 sm:px-4 py-2 sm:py-6 space-y-2 sm:space-y-4">

@@ -61,9 +61,47 @@ export function auctionFromListing(listing: Listing): Listing {
   };
 }
 
-export function formatPrice(price: number): string {
-  if (!Number.isFinite(price)) return '— Ft';
-  return new Intl.NumberFormat('hu-HU').format(price) + ' Ft';
+/**
+ * Egységes árformázás minden felületen: egész forint, magyar ezres
+ * tagolás, „Ft” utótag. Szövegként érkező (numeric oszlop) és
+ * tizedes értéket is elfogad; érvénytelen érték nem „NaN Ft” lesz.
+ */
+export function formatPrice(price: number | string | null | undefined): string {
+  const value = typeof price === 'string' ? Number(price.replace(/\s/g, '').replace(',', '.')) : price;
+  if (value === null || value === undefined || !Number.isFinite(value)) return '— Ft';
+  return `${new Intl.NumberFormat('hu-HU', { maximumFractionDigits: 0 }).format(Math.round(value))} Ft`;
+}
+
+/**
+ * Galériaképek normalizálása megjelenítéshez: tömb, JSON-szöveg vagy
+ * egyetlen URL is jöhet; üres/whitespace/null elem és duplikátum nem
+ * maradhat, különben üres képhely és hibás darabszám jelenik meg.
+ * Tárolt adatot nem módosít, csak a megjelenített listát tisztítja.
+ */
+export function normalizeGalleryImages(raw: unknown): string[] {
+  let values: unknown[] = [];
+  if (Array.isArray(raw)) values = raw;
+  else if (typeof raw === 'string' && raw.trim()) {
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      values = Array.isArray(parsed) ? parsed : [raw];
+    } catch { values = [raw]; }
+  }
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const value of values) {
+    if (typeof value !== 'string') continue;
+    const url = value.trim();
+    if (!url || seen.has(url)) continue;
+    seen.add(url);
+    out.push(url);
+  }
+  return out;
+}
+
+/** Első használható galériakép, vagy null (üres első elem átugorva). */
+export function firstGalleryImage(raw: unknown): string | null {
+  return normalizeGalleryImages(raw)[0] ?? null;
 }
 
 export function formatRelativeTime(date: string): string {

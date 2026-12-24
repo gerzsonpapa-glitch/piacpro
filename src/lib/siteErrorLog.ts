@@ -174,3 +174,81 @@ export function logFailedOperation(
     errorCode: code,
   });
 }
+
+export interface SiteErrorRowLike {
+  id: string;
+  created_at: string;
+  source: string;
+  reason: string;
+  error_code?: string | null;
+  message: string;
+  path: string;
+  operation?: string | null;
+  status?: string | null;
+}
+
+export interface SiteErrorGroup<T extends SiteErrorRowLike = SiteErrorRowLike> {
+  key: string;
+  /** Legfrissebb sor a csoportból (ez jelenik meg). */
+  latest: T;
+  items: T[];
+  count: number;
+  firstAt: string;
+  lastAt: string;
+  paths: string[];
+}
+
+/**
+ * Hibaüzenet normalizálása csoportosításhoz: azonosítók, számok és
+ * időpontok nem hoznak létre külön csoportot ugyanarra a hibára.
+ */
+export function normalizeSiteErrorMessage(message: string | null | undefined): string {
+  return (message || '')
+    .toLowerCase()
+    .replace(/[0-9a-f]{8}-[0-9a-f-]{27,}/g, ':id')
+    .replace(/\b\d{4}-\d{2}-\d{2}[t ]\d{2}:\d{2}(:\d{2})?/g, ':time')
+    .replace(/\b\d+\b/g, ':n')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 240);
+}
+
+export function siteErrorFingerprint(row: SiteErrorRowLike): string {
+  return [
+    row.status || 'open',
+    row.source,
+    row.reason,
+    row.error_code || '',
+    row.operation || '',
+    normalizeSiteErrorMessage(row.message),
+  ].join('|');
+}
+
+/**
+ * Oldalhibák duplikációinak összevonása megjelenítéshez: azonos hiba
+ * egy sorban, előfordulásszámmal és első/utolsó időponttal.
+ * Adatot nem töröl és nem módosít; a csoport minden eredeti sort őriz.
+ */
+export function groupSiteErrors<T extends SiteErrorRowLike>(rows: readonly T[]): SiteErrorGroup<T>[] {
+  const groups = new Map<string, T[]>();
+  for (const row of rows) {
+    const key = siteErrorFingerprint(row);
+    const existing = groups.get(key);
+    if (existing) existing.push(row);
+    else groups.set(key, [row]);
+  }
+  return [...groups.entries()]
+    .map(([key, items]) => {
+      const sorted = [...items].sort((a, b) => b.created_at.localeCompare(a.created_at));
+      return {
+        key,
+        latest: sorted[0],
+        items: sorted,
+        count: sorted.length,
+        firstAt: sorted[sorted.length - 1].created_at,
+        lastAt: sorted[0].created_at,
+        paths: [...new Set(sorted.map((r) => r.path))],
+      };
+    })
+    .sort((a, b) => b.lastAt.localeCompare(a.lastAt));
+}

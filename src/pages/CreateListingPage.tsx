@@ -24,7 +24,8 @@ import { hungarianCategoryLabel } from '../lib/categoryLabels';
 import { describeListingPublishError, newListingId, parseExplicitHufPrice, publishListing } from '../lib/listingPublish';
 import { IMAGE_ACCEPT, VIDEO_ACCEPT, validateImageFiles, validateVideoDuration, validateVideoFile, videoExtension } from '../lib/uploadValidation';
 import { listingRequirements, missingListingRequirements } from '../lib/listingRequirements';
-import { assessListingRisk, type ListingRisk } from '../lib/listingRisk';
+import { assessListingRiskSafe, RISK_RECENT_TIMEOUT_MS, type ListingRisk } from '../lib/listingRisk';
+import { withTimeout } from '../lib/resilientQuery';
 import { canModerate } from '../lib/roles';
 import { logFailedOperation } from '../lib/siteErrorLog';
 import { aiQuotaForProfile, aiQuotaTableText } from '../lib/aiQuota';
@@ -168,6 +169,10 @@ export default function CreateListingPage() {
   const [draftSavedAt, setDraftSavedAt] = useState<string | null>(null);
   const [similarPrices, setSimilarPrices] = useState<number[]>([]);
   const dragImageRef = useRef<number | null>(null);
+  const aiPanelRef = useRef<HTMLDivElement | null>(null);
+  const aiTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const titleInputRef = useRef<HTMLInputElement | null>(null);
+  const aiFocusPendingRef = useRef(false);
 
   useEffect(() => { void fetchCategories(); }, []);
   useEffect(() => {
@@ -177,6 +182,30 @@ export default function CreateListingPage() {
 
   // A gyanús tartalom megerősítése csak az ellenőrzött szövegre érvényes.
   useEffect(() => { if (listingType !== 'regular') setMode('manual'); }, [listingType]);
+  // AI mód megnyitásakor (gombbal vagy ?mode=ai linkkel) a panel
+  // látható helyre görget és a rövid leírás mező kap fókuszt, mobilon
+  // sem kell keresgélni. Bezáráskor nem mozdítjuk a nézetet.
+  useEffect(() => {
+    if (mode !== 'ai') return;
+    const timer = window.setTimeout(() => {
+      aiPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (aiTextareaRef.current) {
+        aiTextareaRef.current.focus({ preventScroll: true });
+      }
+    }, 80);
+    return () => window.clearTimeout(timer);
+  }, [mode, aiEligible]);
+  // AI kész: a kitöltött címhez görgetünk és oda tesszük a fókuszt,
+  // hogy az átnézés ott folytatódjon, ahol a szöveg megjelent.
+  useEffect(() => {
+    if (!aiDone || !aiFocusPendingRef.current) return;
+    aiFocusPendingRef.current = false;
+    const timer = window.setTimeout(() => {
+      titleInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      titleInputRef.current?.focus({ preventScroll: true });
+    }, 80);
+    return () => window.clearTimeout(timer);
+  }, [aiDone]);
   useEffect(() => { setScamConfirmed(false); setRisk(null); setScamWarning([]); }, [title, description, price, listingType, imageUrls.length]);
 
   // Automatikus piszkozat: helyben és bejelentkezve szerveren is.
@@ -365,6 +394,7 @@ export default function CreateListingPage() {
         : 'Tölts fel egy képet, vagy írj pár szót a termékről — ennyi elég a szöveg megírásához.');
       return;
     }
+    aiFocusPendingRef.current = true;
     setAiLoading(true);
     try {
       const { data: { session } } = await supabase.auth.getSession();
@@ -427,11 +457,19 @@ export default function CreateListingPage() {
     // vár (nem nyilvános), és moderátor/admin/tulajdonos dönt róla.
     let assessed = risk;
     if (!scamConfirmed || !assessed) {
-      const { data: recent } = await supabase.from('listings')
-        .select('id,title,description,price,created_at,status')
-        .eq('seller_id', user.id).neq('status', 'deleted')
-        .order('created_at', { ascending: false }).limit(50);
-      assessed = assessListingRisk({
+      // Időkorlát + hibakezelés: elakadt lekérdezés nem ragaszthatja be
+      // a közzétételt; hiba esetén szöveg alapján értékelünk és naplózunk.
+      const recentRes = await withTimeout(
+        supabase.from('listings')
+          .select('id,title,description,price,created_at,status')
+          .eq('seller_id', user.id).neq('status', 'deleted')
+          .order('created_at', { ascending: false }).limit(50),
+        RISK_RECENT_TIMEOUT_MS,
+        { data: null, error: { message: 'timeout', code: 'timeout', details: '', hint: '', name: 'PostgrestError' }, count: null, status: 0, statusText: 'timeout' },
+      ).catch(() => ({ data: null, error: { message: 'network', code: 'network', details: '', hint: '', name: 'PostgrestError' }, count: null, status: 0, statusText: 'timeout' }));
+      if (recentRes.error) logFailedOperation('Csalásfigyelő korábbi hirdetések', recentRes.error);
+      const recent = recentRes.data;
+      const safe = assessListingRiskSafe({
         title, description,
         price: listingType === 'free' ? 0 : price.trim() === '' ? null : Number(price),
         listingType, imageCount: imageUrls.length,
@@ -442,6 +480,8 @@ export default function CreateListingPage() {
         trustedRole: canModerate(profile),
         recentListings: (recent || []) as never[],
       });
+      assessed = safe.risk;
+      if (safe.degraded) logFailedOperation('Csalásfigyelő értékelés', 'risk_check_failed');
       setRisk(assessed);
       if (assessed.level !== 'ok' && !scamConfirmed) {
         setScamWarning(assessed.reasons.map((r) => r.label));
@@ -819,6 +859,7 @@ export default function CreateListingPage() {
                 <span className="text-xs text-[#6b5f52]">{title.length} / 100</span>
               </div>
               <input
+                ref={titleInputRef}
                 id="create-title"
                 type="text"
                 value={title}
@@ -1140,7 +1181,7 @@ export default function CreateListingPage() {
 
             {/* AI-segítő sáv: azért van, hogy senki ne szégyellje magát az írás miatt */}
             {listingType === 'regular' && (
-              <div className="rounded-2xl border border-[#e3d5bd] bg-[#fffaf0] p-4">
+              <div ref={aiPanelRef} className="scroll-mt-24 rounded-2xl border border-[#e3d5bd] bg-[#fffaf0] p-4">
                 <div className="flex flex-wrap items-center gap-3">
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#7a1f2b]/10 text-[#7a1f2b]">
                     <Sparkles className="h-5 w-5" />
@@ -1204,6 +1245,8 @@ export default function CreateListingPage() {
                       <span className="mt-1 block text-xs">{aiQuotaTableText()}</span>
                     </p>
                     <textarea
+                      ref={aiTextareaRef}
+                      aria-label="Rövid leírás az AI segítséghez"
                       value={aiShortText}
                       onChange={(e) => setAiShortText(e.target.value)}
                       rows={2}

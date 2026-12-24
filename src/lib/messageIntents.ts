@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { formatPrice } from './utils';
 import type { Conversation } from './types';
 
 /**
@@ -87,7 +88,7 @@ export interface IntentFields {
 
 export function formatFt(value: number | null | undefined): string {
   if (value == null || !Number.isFinite(value)) return '';
-  return `${Math.round(value).toLocaleString('hu-HU')} Ft`;
+  return formatPrice(value);
 }
 
 export function formatWhen(value: string | undefined): string {
@@ -137,7 +138,7 @@ export function buildIntentDraft(conv: Conversation, intent: IntentId, f: Intent
         lines.push('Mennyi a várható fizetés, és milyen műszakban lenne a munka?');
       } else {
         const amountNumber = amount ? Number(amount.replace(/[^0-9]/g,'')) : NaN;
-        const amountText = Number.isFinite(amountNumber) && amountNumber>0 ? `${amountNumber.toLocaleString('hu-HU')} Ft` : amount;
+        const amountText = Number.isFinite(amountNumber) && amountNumber>0 ? formatPrice(amountNumber) : amount;
         lines.push(`Szia! A ${subject}${priceText} árajánlatot tennék${amountText ? `: ${amountText}` : ''}.`);
         lines.push('Elfogadható neked ez az összeg? Ha igen, egyeztetünk az átvételről.');
       }

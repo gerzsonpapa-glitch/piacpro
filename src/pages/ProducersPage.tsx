@@ -504,7 +504,7 @@ export default function ProducersPage() {
         <div className="piac-card rounded-3xl overflow-hidden border border-white/5">
           {/* Idle / denied / unsupported states */}
           {(geoState === 'idle' || geoState === 'denied' || geoState === 'unsupported') && (
-            <div className="flex flex-col items-center justify-center gap-5 py-16 px-6 text-center">
+            <div className="piac-empty-compact flex flex-col items-center justify-center gap-4 px-6 text-center">
               <div className="relative">
                 <div className="w-20 h-20 rounded-full bg-[#7a1f2b]/10 border border-[#7a1f2b]/20 flex items-center justify-center">
                   <Navigation className="w-9 h-9 text-[#7a1f2b]" />
@@ -563,7 +563,7 @@ export default function ProducersPage() {
 
           {/* Loading */}
           {geoState === 'loading' && (
-            <div className="flex flex-col items-center justify-center gap-4 py-16">
+            <div className="piac-empty-compact flex flex-col items-center justify-center gap-3">
               <div className="w-16 h-16 rounded-full border-2 border-[#7a1f2b]/30 border-t-[#7a1f2b] animate-spin" />
               <p className="text-sm text-[#6b5f52]">Helymeghatározás folyamatban...</p>
             </div>
@@ -696,14 +696,14 @@ export default function ProducersPage() {
               ))}
             </div>
           ) : loadError ? (
-            <div role="alert" className="piac-card rounded-3xl p-8 sm:p-12 text-center space-y-3">
+            <div role="alert" className="piac-empty-compact piac-card rounded-3xl text-center space-y-3">
               <div className="mx-auto flex justify-center"><PiacLogo variant="icon" alt="" className="h-14 w-14 rounded-2xl object-cover" /></div>
               <p className="text-[#6b5f52] font-medium">Nem sikerült betölteni a termelőket</p>
               <p className="text-[#5c5145] text-sm">Ez betöltési hiba, nem azt jelenti, hogy nincs termelő.</p>
               <button onClick={() => fetchProducers(0)} className="piac-pill-active min-h-[44px] px-5 py-2.5 rounded-xl text-sm font-semibold">Újrapróbálom</button>
             </div>
           ) : filtered.length === 0 ? (
-            <div className="piac-card rounded-3xl p-8 sm:p-12 text-center space-y-3">
+            <div className="piac-empty-compact piac-card rounded-3xl text-center space-y-3">
               <div className="mx-auto flex justify-center"><PiacLogo variant="icon" alt="" className="h-14 w-14 rounded-2xl object-cover" /></div>
               <p className="text-[#6b5f52] font-medium">Nincs termelő ezzel a szűréssel</p>
               <p className="text-[#5c5145] text-sm">Próbáld lazítani a szűrőket: közelben vagy másik kategóriában lehet termelő. Vagy legyél te az első helyi termelő.</p>

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { formatPrice, normalizeGalleryImages } from '../lib/utils';
 import { useEscapeClose } from '../hooks/useEscapeClose';
 import { supabase } from '../lib/supabase';
 import { meaningfulTextError, isMeaningfulText } from '../lib/meaningfulText';
@@ -457,7 +458,7 @@ function ProductCard({ product, producerId, producerName, isOwner, onEdit, onDel
         </div>
         {product.price != null ? (
           <p className="text-[#7a1f2b] font-bold text-base">
-            {new Intl.NumberFormat('hu-HU').format(product.price)} Ft
+            {formatPrice(product.price)}
             <span className="text-[#6b5f52] font-normal text-sm"> / {product.unit}</span>
           </p>
         ) : (
@@ -501,7 +502,7 @@ function ProductCard({ product, producerId, producerName, isOwner, onEdit, onDel
             target={{
               path: `/producers/${producerId}#termek-${product.id}`,
               title: `${product.name} – ${producerName}`,
-              text: `${product.name}${product.price != null ? `, ${new Intl.NumberFormat('hu-HU').format(product.price)} Ft/${product.unit}` : ''} – ${producerName} termelőnél`,
+              text: `${product.name}${product.price != null ? `, ${formatPrice(product.price)}/${product.unit}` : ''} – ${producerName} termelőnél`,
             }}
           />
         </div>
@@ -608,12 +609,12 @@ function OrderModal({ cart, producer, onClose, onSent, onSetQty }: {
       // Tartalék út csak addig, amíg az atomi RPC SQL-je nem futott le.
       const lines = cart.map((item) => {
         const price = item.product.price != null
-          ? ` — ${new Intl.NumberFormat('hu-HU').format(item.product.price * item.quantity)} Ft`
+          ? ` — ${formatPrice(item.product.price * item.quantity)}`
           : ' — ár egyeztetés alapján';
         return `• ${item.product.name}: ${formatQty(item.quantity)} ${item.product.unit}${price}`;
       });
       const totalLine = total > 0
-        ? `\n\nBecsült összeg${hasUnpriced ? ' (csak az árazott tételek)' : ''}: ${new Intl.NumberFormat('hu-HU').format(total)} Ft`
+        ? `\n\nBecsült összeg${hasUnpriced ? ' (csak az árazott tételek)' : ''}: ${formatPrice(total)}`
         : '';
       const noteText = note.trim() ? `\n\nMegjegyzés: ${note.trim()}` : '';
       const { conversationId, error: convError } = await openConversationWithMessage({
@@ -675,7 +676,7 @@ function OrderModal({ cart, producer, onClose, onSent, onSetQty }: {
                   <div className="min-w-0">
                     <p className="text-sm text-[#211d1a] break-words [overflow-wrap:anywhere]">{product.name}</p>
                     {product.price != null ? (
-                      <p className="text-[10px] text-[#6b5f52]">{new Intl.NumberFormat('hu-HU').format(product.price)} Ft / {product.unit}</p>
+                      <p className="text-[10px] text-[#6b5f52]">{formatPrice(product.price)} / {product.unit}</p>
                     ) : (
                       <p className="text-[10px] font-medium text-[#7a1f2b]">Ár nincs megadva — egyeztetés alapján</p>
                     )}
@@ -684,7 +685,7 @@ function OrderModal({ cart, producer, onClose, onSent, onSetQty }: {
                 <div className="text-right flex-shrink-0">
                   <p className="text-sm font-semibold text-[#7a1f2b]">{formatQty(quantity)} {product.unit}</p>
                   {product.price != null && (
-                    <p className="text-xs text-[#6b5f52]">{new Intl.NumberFormat('hu-HU').format(product.price * quantity)} Ft</p>
+                    <p className="text-xs text-[#6b5f52]">{formatPrice(product.price * quantity)}</p>
                   )}
                 </div>
               </div>
@@ -726,7 +727,7 @@ function OrderModal({ cart, producer, onClose, onSent, onSetQty }: {
         {total > 0 && (
           <div className="flex items-center justify-between pt-1">
             <span className="text-sm text-[#6b5f52]">Becsült összeg{hasUnpriced ? ' (árazott tételek)' : ''}</span>
-            <span className="font-bold text-[#7a1f2b]">{new Intl.NumberFormat('hu-HU').format(total)} Ft</span>
+            <span className="font-bold text-[#7a1f2b]">{formatPrice(total)}</span>
           </div>
         )}
 

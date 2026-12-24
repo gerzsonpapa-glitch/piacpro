@@ -4669,3 +4669,88 @@ body{overflow-x:clip}.world-ambient-layer,.zone-screen-backdrop{overflow:hidden;
 .world-mobile-dock--piacpro .world-dock-item-active .world-dock-icon svg,
 .world-mobile-dock--piacpro .world-dock-item-active svg,
 .world-mobile-dock--piacpro .world-dock-item-active .world-dock-label{color:#7a1f2b!important;stroke:#7a1f2b!important}
+
+/* ═══ Teljes teszt vizuális javítás (2026-12-24) ═══
+   Csak CSS/layout: fekete téglalap chipsor, fejléc-profil állandó
+   kiemelés, oldalsó fekete sávok/háromszögek, admin ciánkék alakzat,
+   takaró betöltési váz, lebegő elemek, nagy üres állapotok.
+   Elefántcsont #f7f1e7 · papír #fffdf8 · grafit #211d1a · bordó #7a1f2b. */
+
+/* 1) Chipsor (Search/Producers): nincs fekete téglalap. A sor háttere
+   átlátszó, a maszk-fade (sötét él) kikerül, a chipek nem zsugorodnak
+   és nem törnek több sorba (ettől lettek magas, sötét tömbök). */
+.piac-chip-scroll{
+  background:transparent!important;
+  mask-image:none!important;-webkit-mask-image:none!important;
+  align-items:center;scrollbar-width:none;
+}
+.piac-chip-scroll::-webkit-scrollbar{display:none;width:0;height:0}
+.piac-chip-scroll>*{flex:0 0 auto!important;white-space:nowrap}
+.piac-chip-scroll .piac-pill,.piac-chip-scroll .piac-bubble{
+  background:#fffdf8!important;color:#5c5145!important;
+  border:1px solid #e3d5bd!important;box-shadow:none!important;
+}
+.piac-chip-scroll .piac-pill-active{
+  background:#7a1f2b!important;color:#fff!important;border:1px solid #7a1f2b!important;
+}
+
+/* 2) Fejléc profil: nem állandóan kiemelt. Alapállapotban ugyanolyan
+   elefántcsont pill, mint a többi fejlécgomb; bordó kiemelést csak
+   a profiloldalon (aria-current) kap. */
+.world-identity-trigger{
+  background:#fffaf0!important;border:1px solid #d8c49c!important;
+  border-radius:14px!important;box-shadow:none!important;
+}
+.world-identity-trigger>div{
+  background:#f3e7cf!important;border:1px solid #e3d5bd!important;
+}
+.world-identity-trigger[aria-current="page"]{
+  background:#7a1f2b!important;border-color:#7a1f2b!important;
+}
+.world-identity-trigger[aria-current="page"]>div{
+  background:rgba(255,253,248,.16)!important;border-color:rgba(255,253,248,.35)!important;
+}
+.world-identity-trigger[aria-current="page"] svg{color:#fff!important}
+
+/* 3) Oldalsó fekete sávok/háromszögek: sötét görgetősáv-sín, sötét
+   hero-fátyol és oldalra kilógó háttér-réteg ki; a magyar
+   rombuszminta halvány marad, nem fekete háromszög-sor. */
+::-webkit-scrollbar-track{background:#f1e8d8!important}
+::-webkit-scrollbar-thumb{background:#c9b48c!important;border:2px solid #f1e8d8!important}
+html,body{overflow-x:clip!important;background:#f7f1e7}
+.piac-page-content::before{inset:0 0 auto 0!important;width:100%}
+.page-hero::after{background:none!important}
+.page-hero-overlay{
+  background:linear-gradient(to bottom,rgba(247,241,231,.55) 0%,rgba(255,253,248,.92) 100%)!important;
+}
+.zone-screen-backdrop,.world-ambient-layer{overflow:hidden!important;max-width:100vw}
+.piac-folk-pattern,.piac-folk-divider,.world-dock-folk-strip{opacity:.4}
+
+/* 4) Admin ciánkék alakzat: cián/égkék kitöltés és vonal sehol nem
+   maradhat (utility-osztályokon túl SVG fill/stroke formában sem). */
+[class*="fill-cyan-"],[class*="fill-sky-"],[class*="fill-blue-"]{fill:#7a1f2b!important}
+[class*="stroke-cyan-"],[class*="stroke-sky-"],[class*="stroke-blue-"]{stroke:#7a1f2b!important}
+[fill="#06b6d4"],[fill="#22d3ee"],[fill="#38bdf8"],[fill="#0ea5e9"]{fill:#7a1f2b!important}
+[stroke="#06b6d4"],[stroke="#22d3ee"],[stroke="#38bdf8"],[stroke="#0ea5e9"]{stroke:#7a1f2b!important}
+
+/* 5) Betöltési váz kevésbé takaró: áttetsző mézes váz, nincs tömör
+   blokk és nincs erős árnyék; a tartalom helye így is megmarad. */
+.piac-skeleton,.skeleton{
+  background:rgba(243,231,207,.5)!important;
+  border:1px solid rgba(227,213,189,.65)!important;
+  box-shadow:none!important;
+}
+
+/* 6) Lebegő elemek ne takarjanak: kompakt méret, szélhez simuló
+   helyzet, horgonyugrásnál alsó tér a dock/lebegő gombok fölé. */
+html{scroll-padding-bottom:calc(7rem + env(safe-area-inset-bottom,0px))}
+.piac-floating-feedback,.piac-floating-bell{
+  width:44px!important;height:44px!important;
+  box-shadow:0 6px 18px rgba(90,60,30,.18)!important;
+}
+.piac-floating-pwa{max-width:min(320px,calc(100vw - 2rem))!important}
+
+/* 7) Üres állapotok kompaktak: egy képernyőnyi üres kártya helyett
+   szűk belső tér (a py-16/p-12 osztályokat is felülírja). */
+.piac-empty-compact{padding:1.25rem 1rem!important;min-height:0!important}
+@media(min-width:640px){.piac-empty-compact{padding:1.5rem!important}}

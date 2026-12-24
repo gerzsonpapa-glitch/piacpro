@@ -84,10 +84,20 @@ export const WELCOME_EMAIL = {
 } as const;
 
 
-export interface UsernameProblem { code: 'empty'|'too_short'|'too_long'|'space'|'accent'|'invalid_char'|'taken'; message: string; suggestion: string | null; }
+export interface UsernameProblem { code: 'empty'|'too_short'|'too_long'|'space'|'accent'|'invalid_char'|'taken'|'reserved'|'edge_punctuation'; message: string; suggestion: string | null; }
+
+/** Beírt felhasználónév normalizálása: vezető @ és szélső szóköz nem hiba. */
+export function normalizeUsernameInput(value: string): string {
+  return value.trim().replace(/^@+/, '').trim();
+}
+
+const RESERVED_USERNAMES = new Set([
+  'admin', 'administrator', 'moderator', 'piacpro', 'support', 'ugyfelszolgalat',
+  'rendszer', 'system', 'tulajdonos', 'owner', 'hivatalos', 'official',
+]);
 
 export function suggestUsername(value: string): string | null {
-  const cleaned = value.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  const cleaned = normalizeUsernameInput(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .replace(/\s+/g, '_').replace(/[^a-zA-Z0-9_.-]/g, '').replace(/^[._-]+|[._-]+$/g, '').slice(0, 30);
   if (cleaned.length >= 3) return cleaned;
   return cleaned ? `${cleaned}${'123'.slice(0, 3 - cleaned.length)}` : null;
@@ -95,7 +105,7 @@ export function suggestUsername(value: string): string | null {
 
 /** Pontos, magyar felhasználónév-hiba és javítási javaslat. */
 export function usernameProblem(value: string): UsernameProblem | null {
-  const username = value.trim();
+  const username = normalizeUsernameInput(value);
   const suggestion = suggestUsername(username);
   if (!username) return { code: 'empty', message: 'Adj meg felhasználónevet.', suggestion };
   if (username.length < 3) return { code: 'too_short', message: `Túl rövid: legalább 3 karakter kell, most ${username.length} van.`, suggestion };
@@ -104,5 +114,11 @@ export function usernameProblem(value: string): UsernameProblem | null {
   if (/[áéíóöőúüűÁÉÍÓÖŐÚÜŰ]/.test(username)) return { code: 'accent', message: 'Ékezetes betű nem lehet benne; ékezet nélkül írd.', suggestion };
   const invalid = [...new Set([...username].filter((c) => !/[a-zA-Z0-9_.-]/.test(c)))];
   if (invalid.length) return { code: 'invalid_char', message: `Tiltott karakter: ${invalid.join(' ')}. Csak betű, szám, pont, kötőjel és aláhúzás lehet.`, suggestion };
+  if (/^[._-]|[._-]$/.test(username) || /[._-]{2,}/.test(username)) {
+    return { code: 'edge_punctuation', message: 'Pont, kötőjel vagy aláhúzás nem lehet az elején, a végén, és egymás után sem.', suggestion };
+  }
+  if (RESERVED_USERNAMES.has(username.toLowerCase())) {
+    return { code: 'reserved', message: 'Ez a felhasználónév foglalt a PiacPro számára, válassz másikat.', suggestion: suggestUsername(`${username}1`) };
+  }
   return null;
 }
