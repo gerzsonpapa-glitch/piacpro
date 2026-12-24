@@ -130,9 +130,8 @@ export default function MapSearch({
       const top = aside.scrollTop
         + (panel.getBoundingClientRect().top - aside.getBoundingClientRect().top) - 12;
       aside.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
-    } else {
-      panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
+    // Mobilon szándékosan nem görgetünk el a térképről jelölőérintéskor.
   }
   useEffect(() => {
     if (selectedCluster) scrollToClusterPanel();

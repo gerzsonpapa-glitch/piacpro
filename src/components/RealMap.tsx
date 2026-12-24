@@ -84,6 +84,9 @@ export default function RealMap({
   // (méretváltozáskor is); kézi nagyítás/húzás után nem rántjuk vissza.
   const interactedRef = useRef(false);
   const lastWheelZoomRef = useRef(0);
+  const lastTapRef = useRef<{t:number,x:number,y:number}|null>(null);
+  const pointersRef = useRef(new Map<number,{x:number,y:number}>());
+  const pinchRef = useRef<number|null>(null);
 
   useEffect(() => {
     const el = boxRef.current;
@@ -155,6 +158,17 @@ export default function RealMap({
   const zoomBy = (d: number) => {
     interactedRef.current = true;
     setZoom((z) => Math.min(MAX_Z, Math.max(MIN_Z, z + d)));
+  };
+  const zoomAt = (clientX:number, clientY:number, d:number) => {
+    const el=boxRef.current; if(!el) return;
+    const rect=el.getBoundingClientRect();
+    const nz=Math.min(MAX_Z, Math.max(MIN_Z, zoom+d)); if(nz===zoom) return;
+    const dx=clientX-rect.left-size.w/2, dy=clientY-rect.top-size.h/2;
+    const factor=2**(nz-zoom);
+    const c=project(view.lat,view.lng,zoom);
+    interactedRef.current=true;
+    setView(unproject(c.x+dx-dx/factor, c.y+dy-dy/factor, zoom));
+    setZoom(nz);
   };
 
   // Vissza a körzethez: középpont ÉS a körzethez illő zoom (eddig csak a
@@ -252,25 +266,42 @@ export default function RealMap({
   return (
     <div
       ref={boxRef}
-      className="piac-real-map relative w-full overflow-hidden rounded-[1.75rem] border border-[#e3d5bd] bg-[#f3ead8] shadow-[0_24px_55px_-28px_rgba(90,60,30,0.45)] ring-1 ring-white/60 select-none touch-pan-y"
+      className="piac-real-map relative w-full overflow-hidden rounded-[1.75rem] border border-[#e3d5bd] bg-[#f3ead8] shadow-[0_24px_55px_-28px_rgba(90,60,30,0.45)] ring-1 ring-white/60 select-none touch-none cursor-grab active:cursor-grabbing"
       style={{ height }}
       role="application"
       aria-label="Térkép jelölőkkel"
+      onDoubleClick={(e)=>{e.preventDefault(); zoomAt(e.clientX,e.clientY,1);}}
       onPointerDown={(e) => {
+        pointersRef.current.set(e.pointerId,{x:e.clientX,y:e.clientY});
+        if(pointersRef.current.size===2){const a=[...pointersRef.current.values()]; pinchRef.current=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y); drag.current=null; return;}
         drag.current = { x: e.clientX, y: e.clientY, lat: view.lat, lng: view.lng, moved: false };
         dragMovedRef.current = false;
-        (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
+        try{(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);}catch{}
       }}
       onPointerMove={(e) => {
+        if(pointersRef.current.has(e.pointerId)) pointersRef.current.set(e.pointerId,{x:e.clientX,y:e.clientY});
+        if(pointersRef.current.size===2 && pinchRef.current){
+          const a=[...pointersRef.current.values()]; const dist=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);
+          if(Math.abs(dist-pinchRef.current)>24){zoomAt((a[0].x+a[1].x)/2,(a[0].y+a[1].y)/2,dist>pinchRef.current?1:-1); pinchRef.current=dist;}
+          return;
+        }
         if (!drag.current) return;
         const dx = e.clientX - drag.current.x;
         const dy = e.clientY - drag.current.y;
-        if (Math.abs(dx) + Math.abs(dy) > 4) { drag.current.moved = true; interactedRef.current = true; }
+        if (Math.abs(dx) + Math.abs(dy) > 3) { drag.current.moved = true; interactedRef.current = true; }
         const start = project(drag.current.lat, drag.current.lng, zoom);
         setView(unproject(start.x - dx, start.y - dy, zoom));
       }}
-      onPointerUp={() => { dragMovedRef.current = Boolean(drag.current?.moved); drag.current = null; }}
-      onPointerCancel={() => { drag.current = null; }}
+      onPointerUp={(e) => {
+        pointersRef.current.delete(e.pointerId); if(pointersRef.current.size<2) pinchRef.current=null;
+        const moved=Boolean(drag.current?.moved); dragMovedRef.current=moved; drag.current=null;
+        if(!moved && e.pointerType!=='mouse'){
+          const now=Date.now(), last=lastTapRef.current;
+          if(last && now-last.t<350 && Math.hypot(e.clientX-last.x,e.clientY-last.y)<48){zoomAt(e.clientX,e.clientY,1); lastTapRef.current=null;}
+          else lastTapRef.current={t:now,x:e.clientX,y:e.clientY};
+        }
+      }}
+      onPointerCancel={(e) => { pointersRef.current.delete(e.pointerId); pinchRef.current=null; drag.current = null; }}
     >
       {tiles.map((t) => (
         <img
@@ -315,7 +346,8 @@ export default function RealMap({
             key={p.id}
             type="button"
             aria-label={p.title}
-            onClick={() => { if (dragMovedRef.current) { dragMovedRef.current = false; return; } centeredSelectionRef.current = p.id; centerSelectedPoint(p); setSelected(p); }}
+            onPointerDown={(e)=>e.stopPropagation()}
+            onClick={(e) => { e.stopPropagation(); if (dragMovedRef.current) { dragMovedRef.current = false; return; } centeredSelectionRef.current = p.id; centerSelectedPoint(p); setSelected(p); }}
             className="absolute flex min-h-[44px] min-w-[44px] -translate-x-1/2 -translate-y-full flex-col items-center justify-end group"
             style={{ left: s.left, top: s.top, zIndex: active ? 35 : 20 }}
           >
@@ -382,7 +414,7 @@ export default function RealMap({
       </a>
       {points.length > 0 && (
         <span className="absolute left-2 bottom-14 z-30 max-w-[calc(100%-1rem)] rounded-full bg-[#fffdf8] px-2.5 py-1 text-[11px] font-semibold text-[#6b5f52] shadow-sm">
-          Húzd a térképet, jelölőre kattints
+          Húzd a térképet · dupla koppintás: nagyítás
         </span>
       )}
     </div>
