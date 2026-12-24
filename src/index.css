@@ -4657,3 +4657,15 @@ body{overflow-x:clip}.world-ambient-layer,.zone-screen-backdrop{overflow:hidden;
 .world-mobile-dock--piacpro .world-dock-item-active .world-dock-icon,.world-mobile-dock--piacpro .world-dock-item-active .world-dock-label{color:#7a1f2b!important}
 .world-mobile-dock--piacpro .world-dock-diamond{display:none!important}
 .world-mobile-dock--piacpro .world-dock-item:focus-visible{outline:2px solid #7a1f2b;outline-offset:-2px}
+
+/* Mobil főoldal átfedés javítás 2026-12-24: hero tartalma nem lóghat át
+   a Hirdetések/Állások kártyákra és a bizalmi sávra; aktív alsó ikon bordó. */
+.piac-home-hero{max-height:none!important}
+@media(max-width:1023px){
+  .piac-home-hero{overflow:visible}
+  .piac-home-producer-card{position:relative!important;left:auto!important;bottom:auto!important;width:100%;max-width:100%!important;margin-top:.75rem}
+}
+.world-mobile-dock--piacpro .world-dock-item-active .world-dock-icon,
+.world-mobile-dock--piacpro .world-dock-item-active .world-dock-icon svg,
+.world-mobile-dock--piacpro .world-dock-item-active svg,
+.world-mobile-dock--piacpro .world-dock-item-active .world-dock-label{color:#7a1f2b!important;stroke:#7a1f2b!important}
