@@ -107,7 +107,7 @@ export default function ProfileOverview(props: ProfileOverviewProps) {
       aria-controls={`profile-${key}-body`}
       aria-label={`${label} ${openSections[key] ? 'összecsukása' : 'megnyitása'}`}
       onClick={() => setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }))}
-      className={`inline-flex min-h-[44px] lg:min-h-[38px] items-center gap-1 rounded-full px-3 text-xs font-bold text-piac-burgundy hover:bg-piac-ivory ${FOCUS}`}
+      className={`inline-flex min-h-[44px] lg:min-h-[38px] items-center gap-1 rounded-full px-3 font-sans text-xs font-bold text-piac-burgundy hover:bg-piac-ivory ${FOCUS}`}
     >
       {openSections[key] ? 'Összecsukás' : 'Megnyitás'}
       <ChevronDown className={`h-4 w-4 transition-transform duration-300 ${openSections[key] ? 'rotate-180' : ''}`} aria-hidden="true" />
@@ -517,7 +517,7 @@ export default function ProfileOverview(props: ProfileOverviewProps) {
                 >
                   <Settings className="h-5 w-5 shrink-0 text-piac-burgundy" aria-hidden="true" />
                   <span className="flex-1">Beállítások és gyorslinkek</span>
-                  <span className={`text-xs font-semibold ${MUTED}`}>{settingsOpen ? 'Összecsukás' : 'Megnyitás'}</span>
+                  <span className={`font-sans text-xs font-semibold ${MUTED}`}>{settingsOpen ? 'Összecsukás' : 'Megnyitás'}</span>
                   <ChevronDown
                     className={`h-5 w-5 shrink-0 text-piac-burgundy transition-transform duration-300 ${settingsOpen ? 'rotate-180' : ''}`}
                     aria-hidden="true"
@@ -536,7 +536,6 @@ export default function ProfileOverview(props: ProfileOverviewProps) {
               )}
               <div className="mt-4 lg:mt-3 grid gap-2">
                 {[
-                  { label: 'Profil szerkesztése', detail: 'Név, bemutatkozás, település és láthatóság', Icon: Settings, action: onEditProfile },
                   { label: 'Üzeneteim', detail: 'Beszélgetések vevőkkel és eladókkal', Icon: MessageCircle, action: () => navigate('/messages') },
                   { label: 'Kedvenceim', detail: 'Mentett hirdetések külön oldalon', Icon: Heart, action: () => navigate('/favorites') },
                   { label: 'Új hirdetés', detail: 'Add fel, amit eladnál vagy keresel', Icon: PlusCircle, action: () => navigate('/create') },

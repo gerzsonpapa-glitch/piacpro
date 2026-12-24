@@ -1,0 +1,18 @@
+import { readFileSync } from 'node:fs';
+const read=(p)=>readFileSync(p,'utf8');
+let pass=0,fail=0; const ok=(n,c)=>{console.log(`${c?'PASS':'FAIL'} ${n}`);c?pass++:fail++};
+const badge=read('src/components/RankBadge.tsx'), imgs=read('src/lib/badgeImages.ts');
+const profile=read('src/pages/ProfilePage.tsx'), insights=read('src/components/profile/ProfileInsights.tsx');
+const overview=read('src/components/profile/ProfileOverview.tsx'), layout=read('src/components/Layout.tsx');
+ok('jelvény képként, nem újrarajzolva', badge.includes('STAFF_BADGE_IMAGES[rank.staffRole]') && !badge.includes('HungarianTulip'));
+ok('három eredeti kivágás', ['owner:','admin:','moderator:'].every(k=>imgs.includes(k)) && imgs.includes('data:image/webp;base64,'));
+ok('egységes méret', badge.includes("h-6 w-auto") && badge.includes('h-[34px] w-auto'));
+ok('megye térköz', profile.includes('ml-1 font-semibold text-piac-burgundy lg:ml-0'));
+ok('aktív/aukció térköz', profile.includes('${activeCount} aktív · ${auctionCount} aukció'));
+ok('megtekintés térköz', insights.includes('${totals.views} megtekintés'));
+ok('Sikereim térköz', insights.includes("Sikereim' : 'Sikerek'} (${successes.length})"));
+ok('szerkesztés nem duplázódik', !profile.includes('aria-label="Profil szerkesztése"\n                  className="absolute bottom-0 right-0') && !overview.includes("label: 'Profil szerkesztése'"));
+ok('saját profilon nincs követő-gomb duplikáció', profile.includes('{!isOwnProfile && (\n                <FollowButton'));
+ok('üzenet ikon egységes', !layout.includes('<Mail aria-hidden="true" className="w-5 h-5"') && layout.includes('<MessageCircle aria-hidden="true" className="w-5 h-5"'));
+ok('Megnyitás betűtípus egységes', insights.includes('font-sans text-xs font-semibold') && overview.includes('font-sans text-xs font-semibold'));
+console.log(`\n${pass} PASS, ${fail} FAIL`); process.exit(fail?1:0);

@@ -113,8 +113,8 @@ export default function ProfileInsights({
             className={`flex min-h-[44px] lg:min-h-[38px] w-full items-center gap-2 rounded-2xl text-left text-xl lg:text-[17px] font-bold text-piac-graphite ${FOCUS}`}
           >
             <Trophy className="h-5 w-5 shrink-0 text-piac-burgundy" aria-hidden="true" />
-            <span className="flex-1">{isOwnProfile ? 'Sikereim' : 'Sikerek'}{' '}<span className={`text-sm font-semibold ${MUTED}`}>({successes.length})</span></span>
-            <span className={`text-xs font-semibold ${MUTED}`}>{successOpen ? 'Összecsukás' : 'Megnyitás'}</span>
+            <span className="flex-1">{`${isOwnProfile ? 'Sikereim' : 'Sikerek'} (${successes.length})`}</span>
+            <span className={`font-sans text-xs font-semibold ${MUTED}`}>{successOpen ? 'Összecsukás' : 'Megnyitás'}</span>
             <ChevronDown className={`h-5 w-5 shrink-0 text-piac-burgundy transition-transform duration-300 ${successOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
           </button>
         </h2>
@@ -190,7 +190,7 @@ export default function ProfileInsights({
             >
               <BarChart3 className="h-5 w-5 shrink-0 text-piac-burgundy" aria-hidden="true" />
               <span className="flex-1">Hirdetéseim statisztikája</span>
-              <span className={`text-xs font-semibold ${MUTED}`}>{statsOpen ? 'Összecsukás' : 'Megnyitás'}</span>
+              <span className={`font-sans text-xs font-semibold ${MUTED}`}>{statsOpen ? 'Összecsukás' : 'Megnyitás'}</span>
               <ChevronDown
                 className={`h-5 w-5 shrink-0 text-piac-burgundy transition-transform duration-300 ${statsOpen ? 'rotate-180' : ''}`}
                 aria-hidden="true"
@@ -198,7 +198,7 @@ export default function ProfileInsights({
             </button>
           </h2>
           {!statsOpen && stats && stats.length > 0 && (
-            <p className={`mt-1 text-xs ${MUTED}`}>{totals.views} megtekintés · {totals.favorites} kedvenc · {totals.messages} üzenet összesen</p>
+            <p className={`mt-1 text-xs ${MUTED}`}>{`${totals.views} megtekintés · ${totals.favorites} kedvenc · ${totals.messages} üzenet összesen`}</p>
           )}
           <div id="profile-stats-body" hidden={!statsOpen}>
             {stats === null ? (

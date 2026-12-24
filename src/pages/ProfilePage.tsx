@@ -1130,12 +1130,6 @@ export default function ProfilePage() {
                   }
                 </button>
               )}
-              {isOwnProfile && !editing && (
-                <button type="button" onClick={startEditing} aria-label="Profil szerkesztése"
-                  className="absolute bottom-0 right-0 flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#fffdf8] bg-piac-burgundy text-white shadow-md lg:hidden">
-                  <Pencil className="h-4 w-4" aria-hidden="true" />
-                </button>
-              )}
               <input
                 ref={avatarInputRef}
                 type="file"
@@ -1158,12 +1152,14 @@ export default function ProfilePage() {
                   text: `${displayName} profilja a PiacPrón${locationLabel ? ` (${locationLabel})` : ''}`,
                 }}
               />
-              <FollowButton
-                targetType="profile"
-                targetId={profile.id}
-                targetUserId={profile.id}
-                targetName={displayName}
-              />
+              {!isOwnProfile && (
+                <FollowButton
+                  targetType="profile"
+                  targetId={profile.id}
+                  targetUserId={profile.id}
+                  targetName={displayName}
+                />
+              )}
               {isOwnProfile ? (
                 editing ? (
                   <>
@@ -1435,7 +1431,7 @@ export default function ProfilePage() {
                       <MapPin className="w-3 h-3 shrink-0 text-piac-burgundy" aria-hidden="true" />
                       <span className="min-w-0">
                         <span className="whitespace-nowrap">{ownSettlement}{profile.location ? ` · ${profile.location}` : ''}</span>
-                        <span className="font-semibold text-piac-burgundy lg:block lg:text-[11px]">
+                        <span className="ml-1 font-semibold text-piac-burgundy lg:ml-0 lg:block lg:text-[11px]">
                           {profile.settlement_visible ? 'Nyilvánosan látszik' : 'Csak te látod'}
                         </span>
                       </span>
@@ -1544,8 +1540,7 @@ export default function ProfilePage() {
               {listingTab === 'favorites' && isOwnProfile ? 'Kedvenceim' : isOwnProfile ? 'Hirdetéseim' : 'Hirdetések'}
             </h2>
             <p className="mt-0.5 text-sm lg:hidden text-piac-muted">
-              {activeCount} aktív · {auctionCount} aukció · {soldCount ?? soldListings.length} eladott/teljesített
-              {isOwnProfile ? ` · ${draftListings.length} piszkozat · ${favoriteCount} kedvenc` : ''}
+              {`${activeCount} aktív · ${auctionCount} aukció · ${soldCount ?? soldListings.length} eladott/teljesített${isOwnProfile ? ` · ${draftListings.length} piszkozat · ${favoriteCount} kedvenc` : ''}`}
             </p>
           </div>
           {isOwnProfile && listingTab === 'favorites' && (

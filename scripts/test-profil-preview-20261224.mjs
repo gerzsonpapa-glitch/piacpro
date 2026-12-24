@@ -14,7 +14,7 @@ ok(page.includes('font-serif pt-1 text-[32px]'),'name font-serif');
 ok(page.includes('bg-piac-paper')&&page.includes('border-piac-line')&&page.includes('text-piac-graphite')&&page.includes('text-piac-muted'),'profile piac color tokens');
 ok(ov.includes('rounded-piac-lg')&&ins.includes('rounded-piac-lg')&&ov.includes('shadow-piac'),'lower cards unified radius+shadow');
 ok(css.includes('button.bg-piac-burgundy'),'burgundy button white text unified');
-ok(badge.includes('HungarianTulip')&&badge.includes('m9 11.5 2.2 2.2')&&badge.includes('<Scale'),'badge set tulip shield scales');
+ok(badge.includes('STAFF_BADGE_IMAGES[rank.staffRole]'),'badge set exact image');
 ok(page.includes('order-1 flex justify-center')&&page.includes('min-h-[132px]')&&page.includes('grid-cols-3 gap-2'),'phone reference centered, 3 cards, 3 listings');
 ok(page.includes('lg:max-w-[1240px]')&&page.includes('lg:grid-cols-4'),'PC compact refined, 4 listings');
 ok(css.includes('.world-mobile-dock--piacpro'),'bottom dock piacpro style kept');

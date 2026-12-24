@@ -406,7 +406,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                   aria-label={unreadCount > 0 ? `Üzenetek, ${unreadCount} olvasatlan` : 'Üzenetek'}
                   className="relative hidden min-h-[44px] shrink-0 whitespace-nowrap md:inline-flex items-center gap-2 rounded-[14px] text-sm font-semibold px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]"
                   style={{ color: path.startsWith('/messages') || path.startsWith('/chat') ? '#ffffff' : '#211d1a', background: path.startsWith('/messages') || path.startsWith('/chat') ? '#7a1f2b' : '#fffaf0', border: '1px solid #d8c49c', boxShadow: 'none' }}>
-                  <Mail aria-hidden="true" className="w-5 h-5" style={{ color: path.startsWith('/messages') || path.startsWith('/chat') ? '#ffffff' : '#7a1f2b' }} /> Üzenetek
+                  <MessageCircle aria-hidden="true" className="w-5 h-5" style={{ color: path.startsWith('/messages') || path.startsWith('/chat') ? '#ffffff' : '#7a1f2b' }} /> Üzenetek
                   {unreadCount > 0 && (
                     <span aria-hidden="true" className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#7a1f2b] px-1 text-[10px] font-black text-white">
                       {unreadCount > 9 ? '9+' : unreadCount}
@@ -431,7 +431,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                   <button type="button" onClick={() => navigate('/messages')}
                     aria-label={unreadCount > 0 ? `Üzenetek, ${unreadCount} olvasatlan` : 'Üzenetek'}
                     className="relative inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-[14px] text-[#7a1f2b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] md:hidden">
-                    <Mail aria-hidden="true" className="h-5 w-5" />
+                    <MessageCircle aria-hidden="true" className="h-5 w-5" />
                     {unreadCount > 0 && <span aria-hidden="true" className="absolute right-0.5 top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#7a1f2b] px-1 text-[10px] font-black text-white">{unreadCount > 9 ? '9+' : unreadCount}</span>}
                   </button>
                 )}
