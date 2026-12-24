@@ -99,7 +99,7 @@ export default function FollowedFavoritesSection({
     return (
       <div role="status" aria-label="Kedvenc termelők és vállalkozók betöltése" className="grid gap-3 sm:grid-cols-2">
         {[0, 1].map((i) => (
-          <div key={i} className="h-24 animate-pulse rounded-3xl border border-[#e3d5bd] bg-[#f7f1e7]" />
+          <div key={i} className="h-24 animate-pulse rounded-piac-lg border border-piac-line bg-piac-ivory" />
         ))}
       </div>
     );
@@ -107,19 +107,19 @@ export default function FollowedFavoritesSection({
 
   return (
     <section aria-labelledby="followed-favorites-title" className="space-y-3">
-      <h3 id="followed-favorites-title" className="flex items-center gap-2 text-lg font-bold text-[#211d1a]" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>
-        <Heart className="h-5 w-5 text-[#7a1f2b]" aria-hidden="true" />
+      <h3 id="followed-favorites-title" className="flex items-center gap-2 font-serif text-lg font-bold text-piac-graphite">
+        <Heart className="h-5 w-5 text-piac-burgundy" aria-hidden="true" />
         Kedvenc termelők és vállalkozók
-        <span className="text-sm font-normal text-[#6b5f52]">({items.length})</span>
+        <span className="text-sm font-normal text-piac-muted">({items.length})</span>
       </h3>
       {items.length === 0 ? (
-        <div className="rounded-3xl border border-dashed border-[#e3d5bd] bg-[#fffdf8] p-5 text-sm text-[#6b5f52]">
+        <div className="rounded-piac-lg border border-dashed border-piac-line bg-piac-paper p-5 text-sm text-piac-muted">
           <p>Még nincs kedvenc termelőd vagy vállalkozód. A termelői és vállalkozói profilokon a „Kedvencekhez” gombbal tudsz kedvencnek jelölni.</p>
           <div className="mt-3 flex flex-wrap gap-2">
-            <button type="button" onClick={() => navigate('/producers')} className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[#7a1f2b] px-4 py-2 text-sm font-bold text-white hover:bg-[#5f1620] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
+            <button type="button" onClick={() => navigate('/producers')} className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-piac-burgundy px-4 py-2 text-sm font-bold text-white hover:bg-[#5f1620] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-piac-burgundy focus-visible:ring-offset-2">
               <Leaf className="h-4 w-4" aria-hidden="true" /> Termelők böngészése
             </button>
-            <button type="button" onClick={() => navigate('/helyi-vallalkozasok')} className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[#e3d5bd] bg-[#f7f1e7] px-4 py-2 text-sm font-bold text-[#7a1f2b] hover:bg-[#f3e7cf] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
+            <button type="button" onClick={() => navigate('/helyi-vallalkozasok')} className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-piac-line bg-piac-ivory px-4 py-2 text-sm font-bold text-piac-burgundy hover:bg-[#f3e7cf] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-piac-burgundy focus-visible:ring-offset-2">
               <Store className="h-4 w-4" aria-hidden="true" /> Vállalkozások böngészése
             </button>
           </div>
@@ -132,25 +132,25 @@ export default function FollowedFavoritesSection({
               : `/helyi-vallalkozasok/${item.slug || item.id}`;
             const Icon = item.kind === 'producer' ? Leaf : Store;
             return (
-              <li key={`${item.kind}:${item.id}`} className="rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-4 shadow-[0_10px_28px_rgba(90,60,30,0.07)]">
+              <li key={`${item.kind}:${item.id}`} className="rounded-piac-lg border border-piac-line bg-piac-paper p-4 shadow-[0_10px_28px_rgba(90,60,30,0.07)]">
                 <div className="flex items-start gap-3">
                   {item.imageUrl ? (
                     <img src={item.imageUrl} alt="" width={56} height={56} loading="lazy" decoding="async" className="h-14 w-14 shrink-0 rounded-2xl object-cover" />
                   ) : (
-                    <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#7a1f2b]/10 text-[#7a1f2b]">
+                    <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-piac-burgundy/10 text-piac-burgundy">
                       <Icon className="h-6 w-6" aria-hidden="true" />
                     </span>
                   )}
                   <div className="min-w-0 flex-1">
-                    <button type="button" onClick={() => navigate(href)} className="block max-w-full truncate text-left text-base font-bold text-[#211d1a] hover:text-[#7a1f2b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] rounded-lg">
+                    <button type="button" onClick={() => navigate(href)} className="block max-w-full truncate text-left text-base font-bold text-piac-graphite hover:text-piac-burgundy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-piac-burgundy rounded-lg">
                       {item.name}
                     </button>
-                    <p className="mt-0.5 text-xs font-semibold uppercase tracking-wide text-[#7a1f2b]">
+                    <p className="mt-0.5 text-xs font-semibold uppercase tracking-wide text-piac-burgundy">
                       {item.kind === 'producer' ? 'Termelő' : 'Vállalkozó'}
                     </p>
-                    <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#6b5f52]">
+                    <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-piac-muted">
                       {item.location && (
-                        <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5 text-[#7a1f2b]" aria-hidden="true" />{item.location}</span>
+                        <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5 text-piac-burgundy" aria-hidden="true" />{item.location}</span>
                       )}
                       {item.avgRating > 0 && (
                         <span className="inline-flex items-center gap-1">
@@ -162,7 +162,7 @@ export default function FollowedFavoritesSection({
                   </div>
                 </div>
                 <div className="mt-3 flex flex-wrap gap-2">
-                  <button type="button" onClick={() => navigate(href)} className="inline-flex min-h-[44px] items-center rounded-full bg-[#7a1f2b] px-4 py-2 text-sm font-bold text-white hover:bg-[#5f1620] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
+                  <button type="button" onClick={() => navigate(href)} className="inline-flex min-h-[44px] items-center rounded-full bg-piac-burgundy px-4 py-2 text-sm font-bold text-white hover:bg-[#5f1620] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-piac-burgundy focus-visible:ring-offset-2">
                     Profil megnyitása
                   </button>
                   <FollowButton

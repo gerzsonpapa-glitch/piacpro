@@ -15,9 +15,9 @@ ok(ov.includes('lg:px-6 lg:py-5') && ins.includes('lg:px-6 lg:py-5'),'settings c
 ok(ov.includes('lg:space-y-4'),'settings stack gap smaller PC');
 // mobile unchanged markers
 ok(page.includes('max-w-6xl space-y-6'),'mobile container unchanged');
-ok(page.includes('min-h-[104px]'),'mobile access card height unchanged');
-ok(page.includes('grid-cols-2 gap-3 sm:grid-cols-3'),'mobile listings grid unchanged');
-ok(page.includes('w-24 h-24'),'mobile avatar unchanged');
+ok(page.includes('min-h-[132px]'),'mobile access cards reference height');
+ok(page.includes('grid-cols-3 gap-2'),'mobile listings 3 in a row reference');
+ok(page.includes('h-[104px] w-[104px]'),'mobile avatar centered reference');
 console.log(`${pass} PASS`);
 // 2026-12-24 visual FAIL fix round 2
 const layout = readFileSync('src/components/Layout.tsx','utf8');
@@ -30,10 +30,10 @@ ok(page.includes('lg:w-16 lg:h-16'),'PC avatar 64px');
 ok(page.includes('lg:grid-cols-[minmax(0,1fr)_260px]'),'PC profile two columns refined');
 ok(page.includes("key === 'listings' || key === 'favorites' ? 'lg:hidden'"),'PC duplicate access cards hidden');
 ok(page.includes('roleCount === 0'),'PC stats full width without role cards');
-ok(!page.includes('divide-x divide-[#e3d5bd]'),'stats curved divide removed');
-ok(page.includes('border-l border-[#e3d5bd] px-0.5 text-center first:border-l-0'),'stats straight separators');
+ok(!page.includes('divide-x divide-piac-line'),'stats curved divide removed');
+ok(page.includes('border-l border-piac-line px-0.5 text-center first:border-l-0'),'stats straight separators');
 ok(page.includes('lg:line-clamp-2') && page.includes('lg:max-w-none'),'PC bio wider, 2 lines');
-ok(page.includes('min-h-[104px]'),'mobile access cards unchanged');
+ok(page.includes('min-h-[132px]'),'mobile access cards reference');
 console.log(`${pass} PASS total`);
 
 // round 3: refined proportions, lower sections, price above fold
@@ -47,7 +47,7 @@ ok(page.includes('lg:bottom-0 lg:right-0') && page.includes('lg:w-16 lg:h-16 rou
 ok(page.includes('lg:grid-cols-[minmax(0,1fr)_auto]'),'GDPR elegant two-column PC');
 ok(ov.includes('lg:min-h-[38px]') && ins.includes('lg:min-h-[38px]'),'lower section rows refined PC');
 ok(footer.includes('lg:min-h-[34px]') && footer.includes('h-14 w-auto'),'footer refined PC');
-ok(page.includes('w-24 h-24') && page.includes('min-h-[104px]'),'mobile markers still unchanged');
+ok(page.includes('h-[104px]') && page.includes('min-h-[132px]'),'mobile reference markers');
 console.log(`${pass} PASS total round3`);
 
 // round 4: visual FAIL 1920x855 + badge set 2026-12-24
@@ -67,5 +67,14 @@ ok(badge.includes('radial-gradient(circle at 35% 30%, #9c2b3c, #5f1620') && badg
 ok(badge.includes('#45454a, #1d1d20') && badge.includes('m9 11.5 2.2 2.2'),'admin badge graphite gold shield check');
 ok(badge.includes('#1f5c3d, #0e3524') && badge.includes('<Scale'),'moderator badge deep green gold scales');
 ok(badge.includes("h-[30px]") && badge.includes("h-[22px]"),'badge set refined size not too big');
-ok(page.includes('w-24 h-24') && page.includes('min-h-[104px]'),'mobile markers unchanged round4');
+ok(page.includes('h-[104px]') && page.includes('min-h-[132px]'),'mobile reference markers round4');
 console.log(`${pass} PASS total round4`);
+
+// round 5: mobile profile reference telibe
+ok(page.includes('order-1 flex justify-center') && page.includes('text-center lg:mt-1 lg:text-left'),'mobile centered avatar name bio');
+ok(page.includes('Szerkesztés') && page.includes('profile-actions order-3'),'mobile Megosztas + Szerkesztes row');
+ok(page.includes('Alapadatok és bemutatkozás') && page.includes('Cég és elérhetőségek') && page.includes('Aktív és lezárt hirdetések'),'mobile 3 access cards reference texts');
+ok(page.includes('profile.is_producer_approved && roleProfiles.producer') && page.includes('profile.is_business_owner && roleProfiles.business'),'role cards only with rights');
+ok(page.includes('Profil gyorsmenü') && page.includes('Értesítések, adatvédelem') && page.includes('Megtekintések és statisztikák'),'mobile ratings settings activity rows');
+ok(css.includes('@media (max-width:1023px)') && css.includes('height:38px!important'),'mobile badge bigger reference');
+console.log(`${pass} PASS total round5`);
