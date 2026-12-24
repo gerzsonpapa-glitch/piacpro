@@ -4612,3 +4612,10 @@ a[class*="bg-[#7a1f2b]"]:not([class*="bg-[#7a1f2b]/"]),a[class*="bg-[#7a1f2b]"]:
   width:6px;height:6px;background:#7a1f2b;transform:rotate(45deg);
   box-shadow:0 0 0 2px rgba(243,231,207,.9);
 }
+
+/* Profil PC: kifinomult hirdetéskártya-arányok, ár görgetés nélkül */
+@media (min-width:1024px){
+  .profile-listings-grid .piac-card-image-box{aspect-ratio:16/10!important}
+  .profile-listings-grid .piac-listing-card>div:nth-child(2){padding:14px 16px 16px}
+  .profile-listings-grid .piac-listing-card h3{font-size:15px;line-height:1.35;min-height:2.7em}
+}

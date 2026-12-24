@@ -1072,13 +1072,13 @@ export default function ProfilePage() {
   });
 
   return (
-    <div data-hide-chat-launcher="true" className="mx-auto w-full max-w-6xl space-y-6 pb-4 pt-2 lg:max-w-[1280px] lg:space-y-3 lg:pt-0">
+    <div data-hide-chat-launcher="true" className="mx-auto w-full max-w-6xl space-y-6 pb-4 pt-2 lg:max-w-[1240px] lg:space-y-4 lg:pt-1">
       {isOwnProfile && <OnboardingChecklist />}
 
       {/* ── PROFILE HEADER ─────────────────────────────────────────── */}
       <div className="world-identity-card piac-card !p-0 scroll-mt-[calc(var(--piac-sticky-header-h,120px)+16px)] rounded-3xl overflow-hidden">
         {/* Borító: elefántcsont alap, bordó kiemelés, vékony magyar minta */}
-        <div className="relative h-20 sm:h-24 lg:h-[44px]" style={{ background: 'linear-gradient(135deg,#f3e7cf 0%,#f7f1e7 55%,rgba(122,31,43,.16) 100%)' }}>
+        <div className="relative h-20 sm:h-24 lg:h-[40px]" style={{ background: 'linear-gradient(135deg,#f3e7cf 0%,#f7f1e7 55%,rgba(122,31,43,.16) 100%)' }}>
           <div
             aria-hidden="true"
             className="absolute inset-x-0 bottom-0 h-2 opacity-35"
@@ -1090,11 +1090,11 @@ export default function ProfilePage() {
           <div className="absolute right-6 top-3 hidden text-[11px] font-semibold uppercase tracking-[.22em] text-[#7a1f2b]/70 sm:block">PiacPro · magyar közösség</div>
         </div>
 
-        <div className="relative -mt-14 px-4 pb-6 sm:px-6 lg:-mt-8 lg:pb-3">
+        <div className="relative -mt-14 px-4 pb-6 sm:px-6 lg:-mt-7 lg:px-7 lg:pb-4">
           <div className="flex items-end justify-between gap-4 flex-wrap">
             {/* Avatar */}
             <div className="relative group">
-              <div className="w-24 h-24 lg:w-20 lg:h-20 rounded-full ring-4 ring-[#fffdf8] overflow-hidden">
+              <div className="w-24 h-24 lg:w-16 lg:h-16 rounded-full ring-4 ring-[#fffdf8] overflow-hidden">
                 <AvatarImage
                   src={avatarPreview || profile.avatar_url}
                   size="xl"
@@ -1103,7 +1103,7 @@ export default function ProfilePage() {
               </div>
 
               {/* Online dot */}
-              <span className={`absolute bottom-1 right-1 w-4 h-4 rounded-full border-2 border-[#fffdf8] ${
+              <span className={`absolute bottom-1 right-1 lg:bottom-0 lg:right-0 w-4 h-4 lg:w-3.5 lg:h-3.5 rounded-full border-2 border-[#fffdf8] ${
                 onlineStatus === 'online' ? 'bg-[#7a1f2b]' :
                 onlineStatus === 'recently' ? 'bg-amber-400' : 'bg-[#b7a582]'
               }`} />
@@ -1360,7 +1360,7 @@ export default function ProfilePage() {
               </div>
             ) : (
               /* ── VIEW MODE ─────────────────────────────────────── */
-              <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-8">
+              <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_260px] lg:gap-10">
                <div className="min-w-0">
                 <div className="flex items-start gap-3 flex-wrap">
                   <div className="flex-1 min-w-0">
@@ -1402,7 +1402,7 @@ export default function ProfilePage() {
                         id="profile-bio-text"
                         className={`whitespace-pre-line text-sm leading-relaxed text-[#211d1a] [overflow-wrap:anywhere] ${bioIsLong && !bioExpanded ? 'line-clamp-4 lg:line-clamp-2' : ''}`}
                       >
-                        {profile.bio}
+                        {bioIsLong && !bioExpanded ? profile.bio.replace(/\s+/g, ' ').trim() : profile.bio}
                       </p>
                       {bioIsLong && (
                         <button
@@ -1538,7 +1538,7 @@ export default function ProfilePage() {
             <h2 id="profile-listings-title" className="text-xl lg:text-lg font-bold text-[#211d1a]" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>
               {listingTab === 'favorites' && isOwnProfile ? 'Kedvenceim' : isOwnProfile ? 'Hirdetéseim' : 'Hirdetések'}
             </h2>
-            <p className="mt-0.5 text-sm lg:text-xs text-[#6b5f52]">
+            <p className="mt-0.5 text-sm lg:hidden text-[#6b5f52]">
               {activeCount} aktív · {auctionCount} aukció · {soldCount ?? soldListings.length} eladott/teljesített
               {isOwnProfile ? ` · ${draftListings.length} piszkozat · ${favoriteCount} kedvenc` : ''}
             </p>
@@ -1588,7 +1588,7 @@ export default function ProfilePage() {
           </div>
         )}
         {displayedListings.length > 0 ? (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 lg:gap-3">
+          <div className="profile-listings-grid grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 lg:gap-4">
             {displayedListings.map((listing, i) => (
               <div key={listing.id} className="flex min-w-0 flex-col gap-2">
                 <ListingCard listing={listing} priority={i < 2} />
@@ -1730,11 +1730,11 @@ export default function ProfilePage() {
               </p>
             </div>
           ) : (
-          <div className="grid gap-3 lg:grid-cols-2">
+          <div className="grid gap-3 lg:gap-4 lg:grid-cols-2">
             {ratings.map((rating) => {
               const recommended = (rating as ListingRating & { recommended?: boolean }).recommended;
               return (
-                <div key={rating.id} className="piac-card rounded-2xl p-4">
+                <div key={rating.id} className="piac-card rounded-2xl p-4 lg:p-5">
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3">
                       <AvatarImage
@@ -1771,12 +1771,12 @@ export default function ProfilePage() {
 
       {/* ── GDPR ───────────────────────────────────────────────────── */}
       {isOwnProfile && (
-        <section aria-labelledby="gdpr-title" className="rounded-3xl lg:rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-5 lg:p-4 space-y-4 lg:space-y-3 lg:max-w-[720px]">
+        <section aria-labelledby="gdpr-title" className="rounded-3xl lg:rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-5 lg:px-6 lg:py-5 space-y-4 lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-x-8 lg:space-y-0">
           <div>
             <h2 id="gdpr-title" className="font-serif text-xl lg:text-lg font-bold text-[#211d1a]">Adataid és fiókod</h2>
             <p className="mt-1 text-sm text-[#6b5f52]">Letöltheted a fiókodhoz tartozó adataidat, vagy végleg törölheted a fiókodat.</p>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 lg:justify-end">
             <button type="button" onClick={exportMyData} disabled={exporting}
               className="rounded-full bg-[#7a1f2b] min-h-[44px] px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50">
               {exporting ? 'Export készül…' : 'Adataim letöltése (JSON)'}
@@ -1787,7 +1787,7 @@ export default function ProfilePage() {
             </button>
           </div>
           {deleteOpen && (
-            <div className="rounded-2xl border border-red-200 bg-red-50 p-4 space-y-3">
+            <div className="rounded-2xl border border-red-200 bg-red-50 p-4 space-y-3 lg:col-span-2">
               <p className="text-sm text-red-900">
                 A törlés végleges: a profilod, hirdetéseid és kedvenceid törlődnek, és nem tudsz többé
                 bejelentkezni ezzel a fiókkal. A már létrejött üzenetváltások a másik félnél megmaradhatnak.
