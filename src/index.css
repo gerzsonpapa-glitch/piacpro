@@ -4619,3 +4619,24 @@ a[class*="bg-[#7a1f2b]"]:not([class*="bg-[#7a1f2b]/"]),a[class*="bg-[#7a1f2b]"]:
   .profile-listings-grid .piac-listing-card>div:nth-child(2){padding:10px 14px 12px}
   .profile-listings-grid .piac-listing-card h3{font-size:14.5px;line-height:1.3;min-height:2.6em}
 }
+
+/* Mobil profil referencia 2026-12-24: középre rendezett fejléc,
+   nagyobb jelvény, 3 hirdetéskártya egy sorban árral.
+   Alsó sáv változatlan: 7 gomb, Feladás nélkül. */
+@media (max-width:1023px){
+  .profile-actions>*{min-width:0}
+  .profile-actions>div{width:100%}
+  .profile-header-inner .rounded-full.border-\[\#c9a227\]{height:38px!important;padding-right:16px!important;font-size:15px!important}
+  .profile-listings-grid .piac-listing-card>div:nth-child(2){padding:8px 8px 10px}
+  .profile-listings-grid .piac-listing-card h3{font-size:12.5px;line-height:1.3;min-height:2.6em}
+  .profile-listings-grid .piac-listing-card p.font-black{font-size:14px}
+  .profile-listings-grid .piac-card-image-box{aspect-ratio:4/3}
+}
+
+/* Profil előnézet 2026-12-24: egységes PiacPro rendszer minden oldallal.
+   Betű: címsor Georgia (font-serif), szöveg Inter (font-sans).
+   Szín: piac tokenek (ivory/paper/honey/line/graphite/muted/burgundy).
+   Forma: rounded-piac-lg (24px) kártya, shadow-piac, bordó aktív fehér szöveg. */
+button.bg-piac-burgundy,button.bg-piac-burgundy *,a.bg-piac-burgundy,a.bg-piac-burgundy *{color:#fff!important}
+.profile-unified{font-family:Inter,system-ui,-apple-system,sans-serif;color:var(--piac-graphite)}
+.profile-unified h1,.profile-unified h2,.profile-unified h3{font-family:Georgia,'Times New Roman',serif;color:var(--piac-graphite)}

@@ -36,7 +36,7 @@ import {
   loadMyListingStats, loadSuccessTimeline,
   type ListingStat, type SuccessTimelineItem,
 } from '../lib/profileFollow';
-import { User, MapPin, Calendar, Save, X, Phone, Mail, Star, ShieldCheck, MessageCircle, Package, Camera, FileText, Settings, ThumbsUp, Heart, Eye, EyeOff, Leaf, Store } from 'lucide-react';
+import { User, MapPin, Calendar, Save, X, Phone, Mail, Star, ShieldCheck, MessageCircle, Package, Camera, FileText, Settings, ThumbsUp, Heart, Eye, EyeOff, Leaf, Store, Pencil, ChevronRight, Activity } from 'lucide-react';
 import OnboardingChecklist from '../components/onboarding/OnboardingChecklist';
 import PiacLogo from '../components/PiacLogo';
 import { IMAGE_ACCEPT, validateImageFile } from '../lib/uploadValidation';
@@ -50,7 +50,7 @@ function StarRating({ score }: { score: number }) {
   return (
     <div className="flex items-center gap-0.5">
       {[1, 2, 3, 4, 5].map((i) => (
-        <Star key={i} className={`w-3.5 h-3.5 ${i <= Math.round(score) ? 'text-[#7a1f2b] fill-[#7a1f2b]' : 'text-[#5c5145]'}`} />
+        <Star key={i} className={`w-3.5 h-3.5 ${i <= Math.round(score) ? 'text-piac-burgundy fill-[#7a1f2b]' : 'text-[#5c5145]'}`} />
       ))}
     </div>
   );
@@ -81,7 +81,7 @@ function AvatarImage({ src, size = 'lg', name }: { src?: string | null; size?: '
   }
   if (initials) {
     return (
-      <div className={`${dim} piac-bubble rounded-full flex items-center justify-center font-bold text-[#7a1f2b] select-none`}
+      <div className={`${dim} piac-bubble rounded-full flex items-center justify-center font-bold text-piac-burgundy select-none`}
         style={{ fontSize: size === 'lg' || size === 'xl' ? '1.25rem' : '0.7rem' }}>
         {initials}
       </div>
@@ -89,7 +89,7 @@ function AvatarImage({ src, size = 'lg', name }: { src?: string | null; size?: '
   }
   return (
     <div className={`${dim} piac-bubble rounded-full flex items-center justify-center`}>
-      <User className={`${iconDim} text-[#7a1f2b]`} />
+      <User className={`${iconDim} text-piac-burgundy`} />
     </div>
   );
 }
@@ -951,16 +951,16 @@ export default function ProfilePage() {
 
   if (loading || authLoading) {
     return (
-      <div role="status" aria-label="Profil betöltése" className="mx-auto w-full max-w-6xl space-y-4">
-        <div className="flex min-h-40 flex-col items-center justify-center rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] px-5 text-center">
-          <p className="font-serif text-xl font-bold text-[#211d1a]">Profil betöltése…</p>
-          <p className="mt-1 text-sm text-[#6b5f52]">Egy pillanat, a profil adatai érkeznek.</p>
+      <div role="status" aria-label="Profil betöltése" className="profile-unified mx-auto w-full max-w-6xl space-y-4">
+        <div className="flex min-h-40 flex-col items-center justify-center rounded-piac-lg border border-piac-line bg-piac-paper px-5 text-center">
+          <p className="font-serif text-xl font-bold text-piac-graphite">Profil betöltése…</p>
+          <p className="mt-1 text-sm text-piac-muted">Egy pillanat, a profil adatai érkeznek.</p>
         </div>
         <div aria-hidden="true" className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-4">
-              <div className="h-4 w-2/3 animate-pulse rounded bg-[#f3e7cf]" />
-              <div className="mt-3 h-3 w-1/3 animate-pulse rounded bg-[#f3e7cf]" />
+            <div key={i} className="rounded-2xl border border-piac-line bg-piac-paper p-4">
+              <div className="h-4 w-2/3 animate-pulse rounded bg-piac-honey" />
+              <div className="mt-3 h-3 w-1/3 animate-pulse rounded bg-piac-honey" />
             </div>
           ))}
         </div>
@@ -971,16 +971,16 @@ export default function ProfilePage() {
   if (notFound || loadError) {
     return (
       <div className="max-w-md mx-auto text-center py-24 px-4 space-y-5">
-        <div className="mx-auto flex justify-center"><PiacLogo variant="icon" alt="" className="h-20 w-20 rounded-3xl object-cover" /></div>
+        <div className="mx-auto flex justify-center"><PiacLogo variant="icon" alt="" className="h-20 w-20 rounded-piac-lg object-cover" /></div>
         <div>
           <h2 className="text-xl font-bold mb-2">{loadError ? 'A profil betöltése nem sikerült' : 'Felhasználó nem található'}</h2>
-          <p role={loadError ? 'alert' : undefined} className="text-[#6b5f52] text-sm leading-relaxed">
+          <p role={loadError ? 'alert' : undefined} className="text-piac-muted text-sm leading-relaxed">
             {loadError ? 'Ez betöltési hiba is lehet — próbáld újra.' : 'Ez a profil nem létezik, vagy törölték.'}
           </p>
         </div>
         {loadError
-          ? <button type="button" onClick={() => { setLoading(true); fetchAll(); }} className="rounded-full bg-[#7a1f2b] px-6 py-3 font-bold text-white">Újrapróbálom</button>
-          : <button type="button" onClick={() => navigate('/search')} className="rounded-full bg-[#7a1f2b] px-6 py-3 font-bold text-white">Hirdetések böngészése</button>}
+          ? <button type="button" onClick={() => { setLoading(true); fetchAll(); }} className="rounded-full bg-piac-burgundy px-6 py-3 font-bold text-white">Újrapróbálom</button>
+          : <button type="button" onClick={() => navigate('/search')} className="rounded-full bg-piac-burgundy px-6 py-3 font-bold text-white">Hirdetések böngészése</button>}
       </div>
     );
   }
@@ -1076,9 +1076,9 @@ export default function ProfilePage() {
       {isOwnProfile && <OnboardingChecklist />}
 
       {/* ── PROFILE HEADER ─────────────────────────────────────────── */}
-      <div className="world-identity-card piac-card !p-0 scroll-mt-[calc(var(--piac-sticky-header-h,120px)+16px)] rounded-3xl overflow-hidden">
+      <div className="world-identity-card piac-card !p-0 scroll-mt-[calc(var(--piac-sticky-header-h,120px)+16px)] rounded-piac-lg overflow-hidden">
         {/* Borító: elefántcsont alap, bordó kiemelés, vékony magyar minta */}
-        <div className="relative h-20 sm:h-24 lg:h-[32px]" style={{ background: 'linear-gradient(135deg,#f3e7cf 0%,#f7f1e7 55%,rgba(122,31,43,.16) 100%)' }}>
+        <div className="relative h-12 sm:h-16 lg:h-[32px]" style={{ background: 'linear-gradient(135deg,#f3e7cf 0%,#f7f1e7 55%,rgba(122,31,43,.16) 100%)' }}>
           <div
             aria-hidden="true"
             className="absolute inset-x-0 bottom-0 h-2 opacity-35"
@@ -1087,14 +1087,14 @@ export default function ProfilePage() {
                 'repeating-linear-gradient(45deg, rgba(122,31,43,.28) 0 1px, transparent 1px 12px), repeating-linear-gradient(-45deg, rgba(169,130,75,.28) 0 1px, transparent 1px 12px)',
             }}
           />
-          <div className="absolute right-6 top-3 hidden text-[11px] font-semibold uppercase tracking-[.22em] text-[#7a1f2b]/70 sm:block">PiacPro · magyar közösség</div>
+          <div className="absolute right-6 top-3 hidden text-[11px] font-semibold uppercase tracking-[.22em] text-piac-burgundy/70 sm:block">PiacPro · magyar közösség</div>
         </div>
 
-        <div className="relative -mt-14 px-4 pb-6 sm:px-6 lg:-mt-6 lg:px-7 lg:pb-3">
-          <div className="flex items-end justify-between gap-4 flex-wrap">
+        <div className="profile-header-inner relative -mt-6 flex flex-col px-4 pb-5 sm:px-6 lg:-mt-6 lg:block lg:px-7 lg:pb-3">
+          <div className="order-1 flex justify-center lg:justify-start">
             {/* Avatar */}
             <div className="relative group">
-              <div className="w-24 h-24 lg:w-16 lg:h-16 rounded-full ring-4 ring-[#fffdf8] overflow-hidden">
+              <div className="h-[104px] w-[104px] lg:w-16 lg:h-16 rounded-full ring-2 ring-[#c9a227] shadow-[0_0_0_4px_#fffdf8,0_10px_24px_rgba(90,60,30,0.16)] overflow-hidden">
                 <AvatarImage
                   src={avatarPreview || profile.avatar_url}
                   size="xl"
@@ -1103,14 +1103,14 @@ export default function ProfilePage() {
               </div>
 
               {/* Online dot */}
-              <span className={`absolute bottom-1 right-1 lg:bottom-0 lg:right-0 w-4 h-4 lg:w-3.5 lg:h-3.5 rounded-full border-2 border-[#fffdf8] ${
+              <span className={`absolute bottom-1 left-1 lg:left-auto lg:bottom-0 lg:right-0 w-4 h-4 lg:w-3.5 lg:h-3.5 rounded-full border-2 border-[#fffdf8] ${
                 onlineStatus === 'online' ? 'bg-emerald-500' :
                 onlineStatus === 'recently' ? 'bg-amber-400' : 'bg-[#b7a582]'
               }`} />
 
               {/* Verified badge */}
               {profile.verified && (
-                <div className="absolute -top-1.5 -right-1.5 w-6 h-6 bg-[#7a1f2b] rounded-full flex items-center justify-center border-2 border-[#fffdf8]">
+                <div className="absolute -top-1.5 -right-1.5 w-6 h-6 bg-piac-burgundy rounded-full flex items-center justify-center border-2 border-[#fffdf8]">
                   <ShieldCheck className="w-3.5 h-3.5 text-white" />
                 </div>
               )}
@@ -1130,6 +1130,12 @@ export default function ProfilePage() {
                   }
                 </button>
               )}
+              {isOwnProfile && !editing && (
+                <button type="button" onClick={startEditing} aria-label="Profil szerkesztése"
+                  className="absolute bottom-0 right-0 flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#fffdf8] bg-piac-burgundy text-white shadow-md lg:hidden">
+                  <Pencil className="h-4 w-4" aria-hidden="true" />
+                </button>
+              )}
               <input
                 ref={avatarInputRef}
                 type="file"
@@ -1138,10 +1144,12 @@ export default function ProfilePage() {
                 onChange={handleAvatarChange}
               />
             </div>
+          </div>
 
-            {/* Actions */}
-            <div className="flex flex-wrap gap-2 pb-1">
+            {/* Actions: mobilon név/bio alatt Megosztás + Szerkesztés, PC-n jobb felül */}
+            <div className="profile-actions order-3 mt-4 grid w-full grid-cols-2 gap-3 lg:absolute lg:right-7 lg:top-9 lg:mt-0 lg:flex lg:w-auto lg:gap-2">
               <ShareButton
+                className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-piac-burgundy/50 bg-piac-paper px-4 py-2.5 text-sm font-semibold text-piac-burgundy transition-colors hover:bg-piac-burgundy/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-piac-burgundy lg:min-h-[44px] lg:w-auto"
                 showQr
                 qrTitle={`${displayName} – PiacPro profil`}
                 target={{
@@ -1164,75 +1172,74 @@ export default function ProfilePage() {
                       <Save className="w-4 h-4" />{saving ? 'Mentés…' : 'Mentés'}
                     </button>
                     <button onClick={cancelEditing}
-                      className="flex items-center gap-1.5 min-h-[44px] px-4 py-2 piac-pill text-[#6b5f52] text-sm font-medium rounded-xl hover:text-[#211d1a] transition-colors">
+                      className="flex items-center gap-1.5 min-h-[44px] px-4 py-2 piac-pill text-piac-muted text-sm font-medium rounded-xl hover:text-piac-graphite transition-colors">
                       <X className="w-4 h-4" />Mégse
                     </button>
                   </>
                 ) : (
                   <button onClick={startEditing}
-                    className="flex items-center gap-1.5 min-h-[44px] px-4 py-2 piac-pill text-[#211d1a] text-sm font-medium rounded-xl hover:bg-white/10 transition-colors">
-                    <Settings className="w-4 h-4 text-[#7a1f2b]" />Profil szerkesztése
+                    className="flex min-h-[48px] w-full items-center justify-center gap-1.5 rounded-xl bg-piac-burgundy px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-piac-burgundy-dark lg:min-h-[44px] lg:w-auto lg:bg-transparent lg:font-medium lg:text-piac-graphite lg:hover:bg-white/10">
+                    <Pencil className="w-4 h-4 text-white lg:text-piac-burgundy" aria-hidden="true" /><span className="lg:hidden">Szerkesztés</span><span className="hidden lg:inline">Profil szerkesztése</span>
                   </button>
                 )
               ) : user && (
                 <button onClick={() => void openProfileChat()} disabled={openingChat}
-                  className="flex items-center gap-1.5 min-h-[44px] px-4 py-2 piac-pill text-[#211d1a] text-sm font-medium rounded-xl hover:bg-white/10 transition-colors disabled:opacity-60">
-                  <MessageCircle className="w-4 h-4 text-[#7a1f2b]" />{openingChat ? 'Megnyitás…' : 'Üzenetküldés'}
+                  className="flex items-center gap-1.5 min-h-[44px] px-4 py-2 piac-pill text-piac-graphite text-sm font-medium rounded-xl hover:bg-white/10 transition-colors disabled:opacity-60">
+                  <MessageCircle className="w-4 h-4 text-piac-burgundy" />{openingChat ? 'Megnyitás…' : 'Üzenetküldés'}
                 </button>
               )}
             </div>
-          </div>
 
           {/* Name + badges */}
-          <div className="mt-4 lg:mt-1">
+          <div className="order-2 mt-3 w-full text-center lg:mt-1 lg:text-left">
             {editing ? (
               /* ── EDIT FORM ─────────────────────────────────────── */
               <div ref={editFormRef} className="profile-edit-form scroll-mt-36 space-y-4 pb-24 sm:pb-4">
                 <div>
-                  <p className="text-xs text-[#6b5f52] mb-1 flex items-center gap-1.5">
+                  <p className="text-xs text-piac-muted mb-1 flex items-center gap-1.5">
                     <Camera className="w-3 h-3" />Profilkép módosításához kattints a képre
                   </p>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs text-[#6b5f52] mb-1">Teljes név</label>
+                    <label className="block text-xs text-piac-muted mb-1">Teljes név</label>
                     <input ref={editNameRef} type="text" value={editName} onChange={(e) => setEditName(e.target.value)}
                       placeholder="Pl. Kovács János" aria-label="Teljes név" maxLength={80}
-                      className="w-full px-3 min-h-[44px] py-2.5 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none text-base sm:text-sm" />
+                      className="w-full px-3 min-h-[44px] py-2.5 piac-input rounded-xl text-piac-graphite placeholder-[#8a7a68] focus:outline-none text-base sm:text-sm" />
                   </div>
                   <div>
-                    <label className="block text-xs text-[#6b5f52] mb-1">Felhasználónév</label>
+                    <label className="block text-xs text-piac-muted mb-1">Felhasználónév</label>
                     <div className="relative">
-                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[#6b5f52] text-sm">@</span>
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-piac-muted text-sm">@</span>
                       <input type="text" value={editUsername} onChange={(e) => { setEditUsername(e.target.value); setUsernameError(''); }}
                         placeholder="felhasznalonev" aria-label="Felhasználónév" maxLength={30}
-                        className={`w-full pl-7 pr-3 min-h-[44px] py-2.5 piac-input rounded-xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none text-base sm:text-sm ${usernameError ? 'ring-1 ring-red-500/50' : ''}`} />
+                        className={`w-full pl-7 pr-3 min-h-[44px] py-2.5 piac-input rounded-xl text-piac-graphite placeholder-[#8a7a68] focus:outline-none text-base sm:text-sm ${usernameError ? 'ring-1 ring-red-500/50' : ''}`} />
                     </div>
                     {usernameError && <p className="text-xs text-red-400 mt-1">{usernameError}</p>}
                   </div>
                 </div>
 
                 <div>
-                  <label htmlFor="profile-bio" className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-[#211d1a]">
-                    <FileText className="h-4 w-4 text-[#7a1f2b]" aria-hidden="true" />Bemutatkozás
+                  <label htmlFor="profile-bio" className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-piac-graphite">
+                    <FileText className="h-4 w-4 text-piac-burgundy" aria-hidden="true" />Bemutatkozás
                   </label>
                   <textarea ref={bioRef} id="profile-bio" value={editBio} onChange={(e) => setEditBio(e.target.value)}
                     onFocus={keepBioVisible}
                     rows={7} maxLength={1000} placeholder="Írj pár szót magadról, mit árulsz, hogyan kommunikálsz…" aria-label="Bemutatkozás"
-                    className="profile-bio-textarea w-full scroll-mb-40 scroll-mt-32 px-4 py-3 piac-input rounded-2xl text-[#211d1a] placeholder-[#8a7a68] focus:outline-none resize-y text-base leading-relaxed" />
+                    className="profile-bio-textarea w-full scroll-mb-40 scroll-mt-32 px-4 py-3 piac-input rounded-2xl text-piac-graphite placeholder-[#8a7a68] focus:outline-none resize-y text-base leading-relaxed" />
                   <p className="mt-1 text-right text-xs text-[#5c5145]">{editBio.length}/1000</p>
                 </div>
 
                 {/* Település + láthatóság — pontos cím sosem kérünk */}
-                <fieldset className="rounded-2xl border border-[#e3d5bd] bg-[#f7f1e7] p-4">
-                  <legend className="flex items-center gap-1.5 px-1 text-sm font-bold text-[#211d1a]">
-                    <MapPin className="h-4 w-4 text-[#7a1f2b]" aria-hidden="true" />
+                <fieldset className="rounded-2xl border border-piac-line bg-piac-ivory p-4">
+                  <legend className="flex items-center gap-1.5 px-1 text-sm font-bold text-piac-graphite">
+                    <MapPin className="h-4 w-4 text-piac-burgundy" aria-hidden="true" />
                     Település és láthatóság
                   </legend>
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
-                      <label htmlFor="profile-settlement" className="mb-1 block text-xs font-semibold text-[#6b5f52]">
+                      <label htmlFor="profile-settlement" className="mb-1 block text-xs font-semibold text-piac-muted">
                         Település (csak a neve)
                       </label>
                       <input
@@ -1253,7 +1260,7 @@ export default function ProfilePage() {
                           <option key={settlement.name} value={settlement.name} label={settlement.county} />
                         ))}
                       </datalist>
-                      <p id="profile-settlement-help" className="mt-1 text-xs leading-relaxed text-[#6b5f52]">
+                      <p id="profile-settlement-help" className="mt-1 text-xs leading-relaxed text-piac-muted">
                         Utcát, házszámot vagy irányítószámot ne írj be — pontos címet a PiacPro nem kér és nem tárol.
                       </p>
                       {settlementError && (
@@ -1261,7 +1268,7 @@ export default function ProfilePage() {
                       )}
                     </div>
                     <div>
-                      <label htmlFor="profile-county" className="mb-1 block text-xs font-semibold text-[#6b5f52]">
+                      <label htmlFor="profile-county" className="mb-1 block text-xs font-semibold text-piac-muted">
                         Megye (nyilvánosan látszik)
                       </label>
                       <select
@@ -1276,7 +1283,7 @@ export default function ProfilePage() {
                         )}
                         {HUNGARIAN_COUNTIES.map((c) => <option key={c} value={c}>{c}</option>)}
                       </select>
-                      <p className="mt-1 text-xs leading-relaxed text-[#6b5f52]">
+                      <p className="mt-1 text-xs leading-relaxed text-piac-muted">
                         Ismert településnél a megyét automatikusan kitöltjük.
                       </p>
                     </div>
@@ -1288,16 +1295,16 @@ export default function ProfilePage() {
                     aria-checked={editSettlementVisible}
                     aria-label={`Település láthatósága mások számára: ${editSettlementVisible ? 'bekapcsolva' : 'kikapcsolva'}`}
                     onClick={() => setEditSettlementVisible((v) => !v)}
-                    className="mt-3 flex min-h-[52px] w-full items-center gap-3 rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2"
+                    className="mt-3 flex min-h-[52px] w-full items-center gap-3 rounded-2xl border border-piac-line bg-piac-paper px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-piac-burgundy focus-visible:ring-offset-2"
                   >
                     {editSettlementVisible
-                      ? <Eye className="h-5 w-5 shrink-0 text-[#7a1f2b]" aria-hidden="true" />
-                      : <EyeOff className="h-5 w-5 shrink-0 text-[#7a1f2b]" aria-hidden="true" />}
+                      ? <Eye className="h-5 w-5 shrink-0 text-piac-burgundy" aria-hidden="true" />
+                      : <EyeOff className="h-5 w-5 shrink-0 text-piac-burgundy" aria-hidden="true" />}
                     <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-bold text-[#211d1a]">
+                      <span className="block text-sm font-bold text-piac-graphite">
                         {editSettlementVisible ? 'A településem látszik másoknak' : 'A településem rejtve van mások elől'}
                       </span>
-                      <span className="block text-xs text-[#6b5f52]">
+                      <span className="block text-xs text-piac-muted">
                         {editSettlementVisible
                           ? 'Csak a település neve jelenik meg, pontos cím soha.'
                           : 'Mások legfeljebb a megyét láthatják.'}
@@ -1315,8 +1322,8 @@ export default function ProfilePage() {
                     </span>
                   </button>
 
-                  <p className="mt-3 rounded-xl bg-[#fffdf8] px-3 py-2 text-sm text-[#4a4239]" aria-live="polite">
-                    <span className="font-bold text-[#211d1a]">Mások ezt látják:</span>{' '}
+                  <p className="mt-3 rounded-xl bg-piac-paper px-3 py-2 text-sm text-[#4a4239]" aria-live="polite">
+                    <span className="font-bold text-piac-graphite">Mások ezt látják:</span>{' '}
                     {locationVisibilityPreview(
                       editSettlement,
                       countyForSettlement(editSettlement) || editLocation,
@@ -1327,7 +1334,7 @@ export default function ProfilePage() {
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1 flex items-center gap-1.5 text-xs text-[#6b5f52]">
+                    <label className="mb-1 flex items-center gap-1.5 text-xs text-piac-muted">
                       <Phone className="h-3 w-3" aria-hidden="true" />Telefon
                     </label>
                     <input type="tel" value={editPhone} onChange={(e) => setEditPhone(e.target.value)}
@@ -1335,7 +1342,7 @@ export default function ProfilePage() {
                       className="min-h-[44px] w-full rounded-xl px-3 py-2.5 text-base sm:text-sm piac-input placeholder-[#8a7a68] focus:outline-none" />
                   </div>
                   <div>
-                    <label className="mb-1 flex items-center gap-1.5 text-xs text-[#6b5f52]">
+                    <label className="mb-1 flex items-center gap-1.5 text-xs text-piac-muted">
                       <Mail className="h-3 w-3" aria-hidden="true" />Kapcsolati email
                     </label>
                     <input type="email" value={editEmail} onChange={(e) => setEditEmail(e.target.value)}
@@ -1347,13 +1354,13 @@ export default function ProfilePage() {
                 <p className="text-xs leading-relaxed text-[#5c5145]">
                   Ez nem a belépési e-mail-címed. A kapcsolati e-mail opcionális: hirdetés feladásakor előtöltjük, és csak akkor látható másoknak, ha a hirdetésben is megadod. A telefonszámra ugyanez vonatkozik.
                 </p>
-                <div className="profile-edit-actions sticky bottom-3 z-30 flex gap-2 rounded-2xl border border-[#e3d5bd] bg-[#fffdf8]/95 p-2 shadow-xl backdrop-blur">
+                <div className="profile-edit-actions sticky bottom-3 z-30 flex gap-2 rounded-2xl border border-piac-line bg-piac-paper/95 p-2 shadow-xl backdrop-blur">
                   <button type="button" onClick={saveProfile} disabled={saving}
-                    className="flex min-h-[48px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#7a1f2b] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-60">
+                    className="flex min-h-[48px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-piac-burgundy px-4 py-2.5 text-sm font-bold text-white disabled:opacity-60">
                     <Save className="h-4 w-4" aria-hidden="true" />{saving ? 'Mentés…' : 'Mentés'}
                   </button>
                   <button type="button" onClick={cancelEditing}
-                    className="flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl border border-[#e3d5bd] bg-white px-4 py-2.5 text-sm font-semibold text-[#211d1a]">
+                    className="flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl border border-piac-line bg-white px-4 py-2.5 text-sm font-semibold text-piac-graphite">
                     <X className="h-4 w-4" aria-hidden="true" />Mégse
                   </button>
                 </div>
@@ -1364,26 +1371,26 @@ export default function ProfilePage() {
                <div className="min-w-0">
                 <div className="flex items-start gap-3 flex-wrap">
                   <div className="flex-1 min-w-0">
-                    <h1 className="pt-1 text-3xl lg:text-[25px] font-bold text-[#211d1a] leading-[1.2] [overflow-wrap:anywhere]" style={{fontFamily:"Georgia, 'Times New Roman', serif"}}>{displayName}</h1>
+                    <h1 className="font-serif pt-1 text-[32px] lg:text-[25px] font-bold text-piac-graphite leading-[1.2] [overflow-wrap:anywhere]">{displayName}</h1>
                     {profile.username && profile.full_name && (
-                      <p className="text-[#6b5f52] text-sm mt-0.5">@{profile.username}</p>
+                      <p className="text-piac-muted text-sm mt-0.5">@{profile.username}</p>
                     )}
                   </div>
                 </div>
 
                 {/* Badges row */}
-                <div className="flex flex-wrap items-center gap-2 mt-3 lg:mt-1.5">
+                <div className="flex flex-wrap items-center justify-center gap-2 mt-3 lg:mt-1.5 lg:justify-start">
                   <RankBadge rank={rank} />
                   {profile.verified && (
-                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold bg-[#7a1f2b]/10 border-[#7a1f2b]/20 text-[#7a1f2b]">
+                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold bg-piac-burgundy/10 border-piac-burgundy/20 text-piac-burgundy">
                       <ShieldCheck className="w-3.5 h-3.5" />Ellenőrzött
                     </div>
                   )}
                   {/* Online status */}
                   <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-medium ${
                     onlineStatus === 'online'   ? 'bg-emerald-500/10 border-emerald-600/25 text-emerald-800' :
-                    onlineStatus === 'recently' ? 'bg-amber-500/10 border-amber-500/20 text-[#7a1f2b]' :
-                                                  'piac-pill text-[#6b5f52]'
+                    onlineStatus === 'recently' ? 'bg-amber-500/10 border-amber-500/20 text-piac-burgundy' :
+                                                  'piac-pill text-piac-muted'
                   }`}>
                     <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${
                       onlineStatus === 'online' ? 'bg-emerald-500 animate-pulse' :
@@ -1397,10 +1404,10 @@ export default function ProfilePage() {
                 {profile.bio && (() => {
                   const bioIsLong = profile.bio.trim().length > 280 || profile.bio.split('\n').length > 4;
                   return (
-                    <div className="mt-3 max-w-xl lg:mt-1.5 lg:max-w-none">
+                    <div className="mx-auto mt-3 max-w-xl lg:mx-0 lg:mt-1.5 lg:max-w-none">
                       <p
                         id="profile-bio-text"
-                        className={`whitespace-pre-line text-sm leading-relaxed text-[#211d1a] [overflow-wrap:anywhere] ${bioIsLong && !bioExpanded ? 'line-clamp-4 lg:line-clamp-2' : ''}`}
+                        className={`whitespace-pre-line text-center text-sm leading-relaxed lg:text-left text-piac-graphite [overflow-wrap:anywhere] ${bioIsLong && !bioExpanded ? 'line-clamp-4 lg:line-clamp-2' : ''}`}
                       >
                         {bioIsLong && !bioExpanded ? profile.bio.replace(/\s+/g, ' ').trim() : profile.bio}
                       </p>
@@ -1410,7 +1417,7 @@ export default function ProfilePage() {
                           onClick={() => setBioExpanded((v) => !v)}
                           aria-expanded={bioExpanded}
                           aria-controls="profile-bio-text"
-                          className="mt-1 inline-flex min-h-[44px] lg:min-h-[28px] items-center rounded-lg px-1 text-sm font-semibold text-[#7a1f2b] underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]"
+                          className="mt-1 inline-flex min-h-[44px] lg:min-h-[28px] items-center rounded-lg px-1 text-sm font-semibold text-piac-burgundy underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-piac-burgundy"
                         >
                           {bioExpanded ? 'Kevesebb' : 'Tovább olvasom'}
                         </button>
@@ -1422,35 +1429,35 @@ export default function ProfilePage() {
                </div>
                <div className="min-w-0 lg:pt-2">
                 {/* Meta chips */}
-                <div className="flex flex-wrap gap-2 mt-3 lg:mt-0 lg:flex-col lg:items-start">
+                <div className="flex flex-wrap justify-center gap-2 mt-3 lg:mt-0 lg:flex-col lg:items-start lg:justify-start">
                   {isOwnProfile && ownSettlement ? (
                     <span className="flex items-center gap-1 piac-pill px-3 py-1 lg:py-1.5 rounded-lg text-xs leading-snug text-[#4a4239]">
-                      <MapPin className="w-3 h-3 shrink-0 text-[#7a1f2b]" aria-hidden="true" />
+                      <MapPin className="w-3 h-3 shrink-0 text-piac-burgundy" aria-hidden="true" />
                       <span className="min-w-0">
                         <span className="whitespace-nowrap">{ownSettlement}{profile.location ? ` · ${profile.location}` : ''}</span>
-                        <span className="font-semibold text-[#7a1f2b] lg:block lg:text-[11px]">
+                        <span className="font-semibold text-piac-burgundy lg:block lg:text-[11px]">
                           {profile.settlement_visible ? 'Nyilvánosan látszik' : 'Csak te látod'}
                         </span>
                       </span>
                     </span>
                   ) : locationLabel ? (
-                    <span className="flex items-center gap-1 piac-pill px-3 py-1 rounded-lg text-xs text-[#6b5f52]">
-                      <MapPin className="w-3 h-3 text-[#7a1f2b]" aria-hidden="true" />{locationLabel}
+                    <span className="flex items-center gap-1 piac-pill px-3 py-1 rounded-lg text-xs text-piac-muted">
+                      <MapPin className="w-3 h-3 text-piac-burgundy" aria-hidden="true" />{locationLabel}
                     </span>
                   ) : null}
-                  <span className="flex items-center gap-1 piac-pill px-3 py-1 rounded-lg text-xs text-[#6b5f52]">
-                    <Calendar className="w-3 h-3 text-[#7a1f2b]" />{formatRelativeTime(profile.created_at)} óta tag
+                  <span className="flex items-center gap-1 piac-pill px-3 py-1 rounded-lg text-xs text-piac-muted">
+                    <Calendar className="w-3 h-3 text-piac-burgundy" />{formatRelativeTime(profile.created_at)} óta tag
                   </span>
                 </div>
 
                 {/* Értékelés egy sorban; a jelvény csak egyszer, a név mellett látszik */}
                 {ratingCount > 0 && avgRating > 0 && (
-                  <div className="mt-3 lg:mt-2 flex flex-wrap items-center gap-2">
+                  <div className="mt-3 lg:mt-2 flex flex-wrap items-center justify-center gap-2 lg:justify-start">
                     <StarRating score={avgRating} />
-                    <span className="text-sm font-bold text-[#211d1a]">{avgRating.toFixed(1).replace('.', ',')}</span>
-                    <span className="text-sm text-[#6b5f52]">({ratingCount} értékelés)</span>
+                    <span className="text-sm font-bold text-piac-graphite">{avgRating.toFixed(1).replace('.', ',')}</span>
+                    <span className="text-sm text-piac-muted">({ratingCount} értékelés)</span>
                     {(profile.positive_ratio ?? 0) > 0 && (
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#7a1f2b]">
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-piac-burgundy">
                         <ThumbsUp className="h-3.5 w-3.5" aria-hidden="true" />{Math.round(profile.positive_ratio)}% pozitív
                       </span>
                     )}
@@ -1469,25 +1476,21 @@ export default function ProfilePage() {
       <div className={`space-y-6 lg:grid lg:items-stretch lg:gap-3 lg:space-y-0 ${(profile.is_producer_approved && roleProfiles.producer) || (profile.is_business_owner && roleProfiles.business) ? 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]' : 'lg:grid-cols-1'}`}>
       {(() => {
         const cards: Array<{ key: string; label: string; detail: string; Icon: typeof Package; tile: string; onClick: () => void }> = [
-          {
-            key: 'listings', label: isOwnProfile ? 'Hirdetéseim' : 'Hirdetések',
-            detail: `${activeCount} aktív`, Icon: FileText, tile: 'bg-[#7a1f2b] text-white',
-            onClick: () => { setListingTab('active'); document.getElementById('profile-listings')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
-          },
           ...(profile.is_producer_approved && roleProfiles.producer ? [{
-            key: 'producer', label: 'Termelői profil', detail: 'Aktív', Icon: Leaf, tile: 'bg-[#5c7350] text-white',
+            key: 'producer', label: 'Termelői profil', detail: 'Alapadatok és bemutatkozás', Icon: Leaf, tile: 'bg-[#f7e8e9] text-piac-burgundy',
             onClick: () => navigate(`/producers/${roleProfiles.producer!.slug || roleProfiles.producer!.id}`),
           }] : []),
           ...(profile.is_business_owner && roleProfiles.business ? [{
-            key: 'business', label: 'Vállalkozói profil', detail: 'Aktív', Icon: Store, tile: 'bg-[#211d1a] text-white',
+            key: 'business', label: 'Vállalkozói profil', detail: 'Cég és elérhetőségek', Icon: Store, tile: 'bg-[#f7e8e9] text-piac-burgundy',
             onClick: () => navigate(`/helyi-vallalkozasok/${roleProfiles.business!.slug || roleProfiles.business!.id}`),
           }] : []),
-          ...(isOwnProfile ? [{
-            key: 'favorites', label: 'Kedvencek', detail: 'Termelők és vállalkozók is', Icon: Heart, tile: 'bg-[#f3e2e4] text-[#7a1f2b]',
-            onClick: () => { setListingTab('favorites'); document.getElementById('profile-listings')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
-          }] : []),
+          {
+            key: 'listings', label: isOwnProfile ? 'Hirdetéseim' : 'Hirdetések',
+            detail: 'Aktív és lezárt hirdetések', Icon: FileText, tile: 'bg-[#f7e8e9] text-piac-burgundy',
+            onClick: () => { setListingTab('active'); document.getElementById('profile-listings')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
+          },
         ];
-        const cols = cards.length >= 4 ? 'grid-cols-4' : cards.length === 3 ? 'grid-cols-3' : 'grid-cols-2';
+        const cols = cards.length >= 3 ? 'grid-cols-3' : cards.length === 2 ? 'grid-cols-2' : 'grid-cols-1';
         const roleCount = cards.filter((c) => c.key === 'producer' || c.key === 'business').length;
         return (
           <nav aria-label="Profil elérései" className={`grid ${cols} gap-2 sm:gap-3 lg:h-full ${roleCount === 0 ? 'lg:hidden' : roleCount === 1 ? 'lg:grid-cols-1' : 'lg:grid-cols-2'}`}>
@@ -1496,13 +1499,14 @@ export default function ProfilePage() {
                 key={key}
                 type="button"
                 onClick={onClick}
-                className={`group flex min-h-[104px] lg:min-h-[64px] flex-col ${key === 'listings' || key === 'favorites' ? 'lg:hidden' : ''} items-center justify-center gap-1 rounded-3xl lg:rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] px-2 py-3 lg:py-2 text-center shadow-[0_10px_28px_rgba(90,60,30,0.07)] transition hover:border-[#7a1f2b]/40 hover:bg-[#f7f1e7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2`}
+                className={`group relative flex min-h-[132px] lg:min-h-[64px] flex-col ${key === 'listings' || key === 'favorites' ? 'lg:hidden' : ''} items-center justify-center gap-1 rounded-piac-lg lg:rounded-2xl border border-piac-line bg-piac-paper px-2 py-3 lg:py-2 text-center shadow-piac transition hover:border-piac-burgundy/40 hover:bg-piac-ivory focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-piac-burgundy focus-visible:ring-offset-2`}
               >
-                <span className={`flex h-11 w-11 lg:h-8 lg:w-8 items-center justify-center rounded-2xl lg:rounded-xl ${tile}`}>
+                <span className={`flex h-11 w-11 lg:h-8 lg:w-8 items-center justify-center rounded-full lg:rounded-xl ${tile}`}>
                   <Icon className="h-5 w-5" aria-hidden="true" />
                 </span>
-                <span className="text-xs font-bold leading-tight text-[#211d1a] sm:text-sm">{label}</span>
-                <span className="text-[11px] leading-tight text-[#6b5f52] sm:text-xs">{detail}</span>
+                <span className="font-serif text-[15px] font-bold leading-tight text-piac-graphite lg:font-sans lg:text-sm">{label}</span>
+                <span className="text-[11px] leading-tight text-piac-muted sm:text-xs">{detail}</span>
+                <ChevronRight className="absolute bottom-2 right-2 h-4 w-4 text-piac-burgundy lg:hidden" aria-hidden="true" />
               </button>
             ))}
           </nav>
@@ -1510,7 +1514,7 @@ export default function ProfilePage() {
       })()}
 
       {/* ── STATISZTIKA SÁV (2. terv): 4 szám ── */}
-      <div className="grid grid-cols-4 overflow-hidden rounded-3xl lg:rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] py-4 lg:h-full lg:items-center lg:py-1.5 shadow-[0_10px_28px_rgba(90,60,30,0.07)]" aria-label="Profil statisztika">
+      <div className="grid grid-cols-4 overflow-hidden rounded-piac-lg lg:rounded-2xl border border-piac-line bg-piac-paper py-4 lg:h-full lg:items-center lg:py-1.5 shadow-piac" aria-label="Profil statisztika">
         {[
           { label: 'Hirdetések', value: activeCount, onClick: () => { setListingTab('active'); document.getElementById('profile-listings')?.scrollIntoView({ behavior: 'smooth' }); } },
           { label: 'Eladott', value: soldCount ?? soldListings.length, onClick: () => { setListingTab('sold'); document.getElementById('profile-listings')?.scrollIntoView({ behavior: 'smooth' }); } },
@@ -1524,9 +1528,9 @@ export default function ProfilePage() {
                 { label: 'Aukciók', value: auctionCount, onClick: () => { setListingTab('auctions'); document.getElementById('profile-listings')?.scrollIntoView({ behavior: 'smooth' }); } },
               ]),
         ].map(({ label, value, onClick }) => (
-          <button key={label} type="button" onClick={onClick} className="min-w-0 border-l border-[#e3d5bd] px-0.5 text-center first:border-l-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#7a1f2b]">
-            <span className="block text-2xl font-bold leading-none text-[#211d1a] sm:text-3xl lg:text-[22px]" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>{value}</span>
-            <span className="mt-1 block break-words px-0.5 text-[10px] leading-[1.15] text-[#6b5f52] sm:text-xs">{label}</span>
+          <button key={label} type="button" onClick={onClick} className="min-w-0 border-l border-piac-line px-0.5 text-center first:border-l-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-piac-burgundy">
+            <span className="block font-serif text-2xl font-bold leading-none text-piac-graphite sm:text-3xl lg:text-[22px]">{value}</span>
+            <span className="mt-1 block break-words px-0.5 text-[10px] leading-[1.15] text-piac-muted sm:text-xs">{label}</span>
           </button>
         ))}
       </div>
@@ -1536,10 +1540,10 @@ export default function ProfilePage() {
       <section id="profile-listings" aria-labelledby="profile-listings-title" className="scroll-mt-24">
         <div className="flex items-center justify-between mb-4 lg:mb-1.5 flex-wrap gap-3 lg:gap-2">
           <div>
-            <h2 id="profile-listings-title" className="text-xl lg:text-lg font-bold text-[#211d1a]" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>
+            <h2 id="profile-listings-title" className="font-serif text-xl lg:text-lg font-bold text-piac-graphite">
               {listingTab === 'favorites' && isOwnProfile ? 'Kedvenceim' : isOwnProfile ? 'Hirdetéseim' : 'Hirdetések'}
             </h2>
-            <p className="mt-0.5 text-sm lg:hidden text-[#6b5f52]">
+            <p className="mt-0.5 text-sm lg:hidden text-piac-muted">
               {activeCount} aktív · {auctionCount} aukció · {soldCount ?? soldListings.length} eladott/teljesített
               {isOwnProfile ? ` · ${draftListings.length} piszkozat · ${favoriteCount} kedvenc` : ''}
             </p>
@@ -1556,8 +1560,8 @@ export default function ProfilePage() {
               ...(isOwnProfile ? [{ key: 'favorites' as const, label: 'Kedvencek', count: favoriteCount }] : []),
             ] as { key: ListingTab; label: string; count: number }[]).map(({ key, label, count }) => (
               <button key={key} type="button" aria-pressed={listingTab === key} onClick={() => setListingTab(key)}
-                className={`flex min-h-[44px] lg:min-h-[32px] shrink-0 items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2 ${
-                  listingTab === key ? 'piac-pill-active text-white' : 'piac-pill text-[#4a4239] hover:text-[#7a1f2b]'
+                className={`flex min-h-[44px] lg:min-h-[32px] shrink-0 items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-piac-burgundy focus-visible:ring-offset-2 ${
+                  listingTab === key ? 'piac-pill-active text-white' : 'piac-pill text-[#4a4239] hover:text-piac-burgundy'
                 }`}>
                 {key === 'favorites' && <Heart className="h-4 w-4 shrink-0" aria-hidden="true" />}
                 {label}
@@ -1568,16 +1572,16 @@ export default function ProfilePage() {
         </div>
 
         {listingsError && (
-          <div role="alert" className="mb-4 rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-4 text-sm text-[#7a1f2b]">
+          <div role="alert" className="mb-4 rounded-2xl border border-piac-line bg-piac-paper p-4 text-sm text-piac-burgundy">
             A hirdetések betöltése nem sikerült.{' '}
-            <button type="button" onClick={() => { setLoading(true); fetchAll(); }} className="inline-flex min-h-[44px] items-center px-2 font-bold underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">Újrapróbálom</button>
+            <button type="button" onClick={() => { setLoading(true); fetchAll(); }} className="inline-flex min-h-[44px] items-center px-2 font-bold underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-piac-burgundy focus-visible:ring-offset-2">Újrapróbálom</button>
           </div>
         )}
         {favoritesError && isOwnProfile && listingTab === 'favorites' && (
-          <div role="alert" className="mb-4 rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-4 text-sm text-[#7a1f2b]">A kedvencek betöltése nem sikerült. <button type="button" onClick={() => { setLoading(true); fetchAll(); }} className="inline-flex min-h-[44px] items-center px-2 font-bold underline">Újrapróbálom</button></div>
+          <div role="alert" className="mb-4 rounded-2xl border border-piac-line bg-piac-paper p-4 text-sm text-piac-burgundy">A kedvencek betöltése nem sikerült. <button type="button" onClick={() => { setLoading(true); fetchAll(); }} className="inline-flex min-h-[44px] items-center px-2 font-bold underline">Újrapróbálom</button></div>
         )}
         {listingTab === 'drafts' && (
-          <p className="mb-4 rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-4 text-sm text-[#6b5f52]">
+          <p className="mb-4 rounded-2xl border border-piac-line bg-piac-paper p-4 text-sm text-piac-muted">
             Az elkelt hirdetés és lezárt aukció 24 óra után eltűnik a nyilvános listákból,
             de itt piszkozatként megmarad neked. Az „Újra közzéteszem” gomb másolatként
             teszi közzé újra (aukciónál a licitlépés, időtartam és minimálár megmarad), az eredeti előzmény megmarad.
@@ -1589,14 +1593,14 @@ export default function ProfilePage() {
           </div>
         )}
         {displayedListings.length > 0 ? (
-          <div className="profile-listings-grid grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 lg:gap-4">
+          <div className="profile-listings-grid grid grid-cols-3 gap-2 sm:gap-4 lg:grid-cols-4 lg:gap-4">
             {displayedListings.map((listing, i) => (
               <div key={listing.id} className="flex min-w-0 flex-col gap-2">
                 <ListingCard listing={listing} priority={i < 2} />
                 {listingTab === 'drafts' && isOwnProfile && (
                   <button type="button" disabled={relistingId === listing.id}
                     onClick={() => relistDraft(listing)}
-                    className="min-h-[44px] rounded-full bg-[#7a1f2b] px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
+                    className="min-h-[44px] rounded-full bg-piac-burgundy px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
                     {relistingId === listing.id ? 'Közzététel…' : 'Újra közzéteszem'}
                   </button>
                 )}
@@ -1604,9 +1608,9 @@ export default function ProfilePage() {
             ))}
           </div>
         ) : listingTab === 'favorites' && followedFavCount > 0 ? null : (
-          <div className="text-center py-14 px-4 piac-card rounded-3xl">
+          <div className="text-center py-14 px-4 piac-card rounded-piac-lg">
             <div className="mx-auto mb-3 flex justify-center"><PiacLogo variant="icon" alt="" className="h-16 w-16 rounded-2xl object-cover" /></div>
-            <p className="text-[#6b5f52] text-sm">
+            <p className="text-piac-muted text-sm">
               {listingTab === 'active'    ? 'Nincs aktív hirdetés' :
                listingTab === 'sold'      ? ((soldCount ?? 0) > soldListings.length ? `${(soldCount ?? 0) - soldListings.length} teljesített termelői rendelés a Sikereim alatt látható, eladott hirdetés nincs.` : 'Nincs eladott hirdetés') :
                listingTab === 'auctions'  ? 'Nincs aukció' :
@@ -1616,7 +1620,7 @@ export default function ProfilePage() {
             </p>
             {isOwnProfile && (
               <button onClick={() => navigate(listingTab === 'auctions' ? '/create-auction' : listingTab === 'favorites' ? '/search' : '/create')}
-                className="mt-4 min-h-[44px] px-5 py-2.5 bg-[#7a1f2b] text-white text-sm font-semibold rounded-full transition-all hover:bg-[#5f1620]">
+                className="mt-4 min-h-[44px] px-5 py-2.5 bg-piac-burgundy text-white text-sm font-semibold rounded-full transition-all hover:bg-piac-burgundy-dark">
                 {listingTab === 'auctions' ? 'Aukció indítása' : listingTab === 'favorites' ? 'Hirdetések böngészése' : '+ Hirdetés feladása'}
               </button>
             )}
@@ -1644,6 +1648,26 @@ export default function ProfilePage() {
           </div>
         )}
       </section>
+
+      {/* ── Mobil gyors sorok a referencia szerint ── */}
+      <nav aria-label="Profil gyorsmenü" className="overflow-hidden rounded-piac-lg border border-piac-line bg-piac-paper shadow-piac lg:hidden">
+        {[
+          { label: 'Értékelések', detail: ratingCount > 0 ? `${avgRating.toFixed(1).replace('.', ',')} · ${ratingCount} értékelés` : 'Még nincs értékelés', Icon: Star, target: 'profile-ratings' },
+          ...(isOwnProfile ? [{ label: 'Beállítások', detail: 'Értesítések, adatvédelem', Icon: Settings, target: 'profile-settings' }] : []),
+          { label: 'Aktivitás', detail: 'Megtekintések és statisztikák', Icon: Activity, target: 'profile-activity' },
+        ].map(({ label, detail, Icon, target }, i) => (
+          <button key={label} type="button"
+            onClick={() => document.getElementById(target)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+            className={`flex min-h-[60px] w-full items-center gap-3 px-4 py-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-piac-burgundy ${i > 0 ? 'border-t border-[#f0e4cf]' : ''}`}>
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#f7e8e9] text-piac-burgundy"><Icon className="h-5 w-5" aria-hidden="true" /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-serif text-[16px] font-bold leading-tight text-piac-graphite">{label}</span>
+              <span className="block truncate text-xs text-piac-muted">{detail}</span>
+            </span>
+            <ChevronRight className="h-5 w-5 shrink-0 text-piac-burgundy" aria-hidden="true" />
+          </button>
+        ))}
+      </nav>
 
       {/* ── ÁTTEKINTÉS: mentések, rang, aktivitás, beállítások ─────── */}
       <ProfileOverview
@@ -1700,31 +1724,31 @@ export default function ProfilePage() {
       {/* ── RATINGS ────────────────────────────────────────────────── */}
       {!(isOwnProfile && ratingCount === 0) && (
       <section id="profile-ratings" aria-labelledby="profile-ratings-title" className="scroll-mt-24">
-          <h2 id="profile-ratings-title" className="mb-4 lg:mb-3 flex flex-wrap items-center gap-2 text-xl lg:text-lg font-bold text-[#211d1a]" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>
+          <h2 id="profile-ratings-title" className="mb-4 lg:mb-3 flex flex-wrap items-center gap-2 font-serif text-xl lg:text-lg font-bold text-piac-graphite">
             Értékelések
-            <span className="text-sm font-normal text-[#6b5f52]">({ratingCount})</span>
+            <span className="text-sm font-normal text-piac-muted">({ratingCount})</span>
             {(profile?.avg_rating ?? 0) > 0 && (
               <div className="ml-auto flex items-center gap-1.5">
                 <StarRating score={profile?.avg_rating ?? 0} />
-                <span className="text-sm font-semibold text-[#7a1f2b]">{Number(profile?.avg_rating ?? 0).toFixed(1).replace('.', ',')}</span>
+                <span className="text-sm font-semibold text-piac-burgundy">{Number(profile?.avg_rating ?? 0).toFixed(1).replace('.', ',')}</span>
               </div>
             )}
           </h2>
           {!isOwnProfile && (
-            <div className="mb-4 rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-5">
-              <h3 className="font-bold text-[#211d1a]">Értékelem ezt a felhasználót</h3>
-              <p className="mt-1 text-sm text-[#6b5f52]">Értékelés lezárt vásárlás után küldhető, tranzakciónként egyszer.</p>
+            <div className="mb-4 rounded-piac-lg border border-piac-line bg-piac-paper p-5">
+              <h3 className="font-bold text-piac-graphite">Értékelem ezt a felhasználót</h3>
+              <p className="mt-1 text-sm text-piac-muted">Értékelés lezárt vásárlás után küldhető, tranzakciónként egyszer.</p>
               <div className="mt-3 flex gap-1" role="radiogroup" aria-label="Értékelés csillagokkal">
                 {[1,2,3,4,5].map((star)=>(<button key={star} type="button" role="radio" aria-checked={reviewScore===star} aria-label={`${star} csillag`} onClick={()=>setReviewScore(star)} className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg"><Star className={`h-7 w-7 ${star<=reviewScore?'fill-amber-400 text-amber-400':'text-[#c9b48c]'}`} /></button>))}
               </div>
-              <textarea value={reviewComment} onChange={(e)=>setReviewComment(e.target.value)} rows={3} maxLength={1000} placeholder="Milyen volt a vásárlás és a kommunikáció?" aria-label="Értékelés szövege" className="mt-2 w-full rounded-xl border border-[#e3d5bd] bg-white p-3 text-base" />
-              <button type="button" disabled={reviewBusy || reviewScore<1} onClick={()=>void submitProfileReview()} className="mt-3 min-h-[44px] rounded-full bg-[#7a1f2b] px-5 py-2 text-sm font-bold text-white disabled:opacity-50">{reviewBusy?'Küldés…':user?'Értékelés elküldése':'Belépek és értékelek'}</button>
+              <textarea value={reviewComment} onChange={(e)=>setReviewComment(e.target.value)} rows={3} maxLength={1000} placeholder="Milyen volt a vásárlás és a kommunikáció?" aria-label="Értékelés szövege" className="mt-2 w-full rounded-xl border border-piac-line bg-white p-3 text-base" />
+              <button type="button" disabled={reviewBusy || reviewScore<1} onClick={()=>void submitProfileReview()} className="mt-3 min-h-[44px] rounded-full bg-piac-burgundy px-5 py-2 text-sm font-bold text-white disabled:opacity-50">{reviewBusy?'Küldés…':user?'Értékelés elküldése':'Belépek és értékelek'}</button>
             </div>
           )}
           {ratings.length === 0 ? (
-            <div className="rounded-3xl lg:rounded-2xl border border-dashed border-[#e3d5bd] bg-[#fffdf8] p-6 lg:p-4 text-center">
-              <Star className="mx-auto h-6 w-6 text-[#7a1f2b]" aria-hidden="true" />
-              <p className="mt-2 text-sm text-[#6b5f52]">
+            <div className="rounded-piac-lg lg:rounded-2xl border border-dashed border-piac-line bg-piac-paper p-6 lg:p-4 text-center">
+              <Star className="mx-auto h-6 w-6 text-piac-burgundy" aria-hidden="true" />
+              <p className="mt-2 text-sm text-piac-muted">
                 {isOwnProfile
                   ? 'Még nem kaptál értékelést. Az első sikeres eladások és a pontos kommunikáció alapozzák meg a rangodat.'
                   : 'Ez a felhasználó még nem kapott értékelést.'}
@@ -1744,20 +1768,20 @@ export default function ProfilePage() {
                         name={rating.rater?.full_name || rating.rater?.username}
                       />
                       <div>
-                        <p className="font-medium text-sm text-[#211d1a] truncate">
+                        <p className="font-medium text-sm text-piac-graphite truncate">
                           {rating.rater?.full_name || rating.rater?.username || 'Névtelen'}
                         </p>
                         <div className="flex items-center gap-2">
                           <StarRating score={rating.score} />
                           {recommended === true && (
-                            <span className="flex items-center gap-0.5 text-[10px] text-[#7a1f2b] font-medium">
+                            <span className="flex items-center gap-0.5 text-[10px] text-piac-burgundy font-medium">
                               <ThumbsUp className="w-2.5 h-2.5" />Ajánlott
                             </span>
                           )}
                         </div>
                       </div>
                     </div>
-                    <span className="text-xs text-[#6b5f52] flex-shrink-0">{formatRelativeTime(rating.created_at)}</span>
+                    <span className="text-xs text-piac-muted flex-shrink-0">{formatRelativeTime(rating.created_at)}</span>
                   </div>
                   {rating.comment && (
                     <p className="text-[#4a4239] text-sm mt-2.5 leading-relaxed pl-11 [overflow-wrap:anywhere]">{rating.comment}</p>
@@ -1772,15 +1796,15 @@ export default function ProfilePage() {
 
       {/* ── GDPR ───────────────────────────────────────────────────── */}
       {isOwnProfile && (
-        <section aria-labelledby="gdpr-title" className="rounded-3xl lg:rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] p-5 lg:px-6 lg:py-5 space-y-4 lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-x-8 lg:space-y-0">
+        <section aria-labelledby="gdpr-title" className="rounded-piac-lg lg:rounded-2xl border border-piac-line bg-piac-paper p-5 lg:px-6 lg:py-5 space-y-4 lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-x-8 lg:space-y-0">
           <div>
-            <h2 id="gdpr-title" className="font-serif text-xl lg:text-lg font-bold text-[#211d1a]">Adataid és fiókod</h2>
-            <p className="mt-1 text-sm text-[#6b5f52]">Letöltheted a fiókodhoz tartozó adataidat, vagy végleg törölheted a fiókodat.</p>
-            <p className="mt-2 hidden flex-wrap gap-1.5 text-[11px] font-semibold text-[#6b5f52] lg:flex"><span className="rounded-md bg-[#f7f1e7] px-2 py-1">Export: profil · hirdetések · kedvencek</span><span className="rounded-md bg-[#f7f1e7] px-2 py-1">Törlés: végleges, megerősítéssel</span></p>
+            <h2 id="gdpr-title" className="font-serif text-xl lg:text-lg font-bold text-piac-graphite">Adataid és fiókod</h2>
+            <p className="mt-1 text-sm text-piac-muted">Letöltheted a fiókodhoz tartozó adataidat, vagy végleg törölheted a fiókodat.</p>
+            <p className="mt-2 hidden flex-wrap gap-1.5 text-[11px] font-semibold text-piac-muted lg:flex"><span className="rounded-md bg-piac-ivory px-2 py-1">Export: profil · hirdetések · kedvencek</span><span className="rounded-md bg-piac-ivory px-2 py-1">Törlés: végleges, megerősítéssel</span></p>
           </div>
           <div className="flex flex-wrap gap-2 lg:justify-end">
             <button type="button" onClick={exportMyData} disabled={exporting}
-              className="rounded-full bg-[#7a1f2b] min-h-[44px] px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50">
+              className="rounded-full bg-piac-burgundy min-h-[44px] px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50">
               {exporting ? 'Export készül…' : 'Adataim letöltése (JSON)'}
             </button>
             <button type="button" onClick={() => setDeleteOpen((v) => !v)} aria-expanded={deleteOpen}
@@ -1799,7 +1823,7 @@ export default function ProfilePage() {
               <input id="delete-confirm" type="text" value={deleteConfirmText}
                 onChange={(e) => setDeleteConfirmText(e.target.value)} autoComplete="off"
                 placeholder="TÖRLÉS"
-                className="w-full min-h-[44px] rounded-xl border border-red-200 bg-white px-4 py-2.5 text-sm text-[#211d1a] focus:outline-none" />
+                className="w-full min-h-[44px] rounded-xl border border-red-200 bg-white px-4 py-2.5 text-sm text-piac-graphite focus:outline-none" />
               <div className="flex flex-wrap gap-2">
                 <button type="button" onClick={deleteMyAccount}
                   disabled={deletingAccount || deleteConfirmText.trim().toUpperCase() !== 'TÖRLÉS'}
@@ -1807,7 +1831,7 @@ export default function ProfilePage() {
                   {deletingAccount ? 'Törlés…' : 'Végleg törlöm a fiókom'}
                 </button>
                 <button type="button" onClick={() => { setDeleteOpen(false); setDeleteConfirmText(''); }}
-                  className="rounded-full border border-[#e3d5bd] bg-white min-h-[44px] px-5 py-2.5 text-sm font-bold text-[#6b5f52]">
+                  className="rounded-full border border-piac-line bg-white min-h-[44px] px-5 py-2.5 text-sm font-bold text-piac-muted">
                   Mégse
                 </button>
               </div>

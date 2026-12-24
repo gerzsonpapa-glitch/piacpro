@@ -50,7 +50,7 @@ export default function RankBadge({ rank, size = 'sm', className = '' }: { rank:
           )}
         </span>
         <span aria-hidden="true" className={`w-px shrink-0 bg-[#c9a227]/60 ${size === 'xs' ? 'h-3' : 'h-4'}`} />
-        <span className="truncate tracking-[0.01em]" style={{ fontFamily: "Georgia, 'Times New Roman', serif", color: labelColor }}>{rank.badgeLabel}</span>
+        <span className="truncate font-serif tracking-[0.01em]" style={{ color: labelColor }}>{rank.badgeLabel}</span>
         <span aria-hidden="true" className="h-1 w-1 shrink-0 rotate-45 bg-[#c9a227]/80" />
       </span>
     );

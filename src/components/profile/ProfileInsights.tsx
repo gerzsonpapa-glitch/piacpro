@@ -7,10 +7,9 @@ import type { ProfileCompleteness } from '../../lib/profileCompleteness';
 import type { ListingStat, SuccessTimelineItem } from '../../lib/profileFollow';
 import { formatRelativeTime } from '../../lib/utils';
 
-const CARD = 'rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-5 lg:px-6 lg:py-5 lg:rounded-2xl shadow-[0_14px_36px_rgba(90,60,30,0.08)]';
-const MUTED = 'text-[#6b5f52]';
-const SERIF = { fontFamily: "Georgia, 'Times New Roman', serif" } as const;
-const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2';
+const CARD = 'rounded-piac-lg border border-piac-line bg-piac-paper p-5 lg:px-6 lg:py-5 lg:rounded-2xl shadow-piac';
+const MUTED = 'text-piac-muted';
+const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-piac-burgundy focus-visible:ring-offset-2';
 
 const SUCCESS_ICONS: Record<SuccessTimelineItem['kind'], typeof Package> = {
   sold: CheckCircle2,
@@ -58,8 +57,8 @@ export default function ProfileInsights({
       {/* ── Profil teljessége: csak a tulajdonos látja részletesen ── */}
       {showCompleteness && completeness && (
         <section aria-labelledby="profile-completeness-title" className={CARD}>
-          <h2 id="profile-completeness-title" className="flex items-center gap-2 text-xl lg:text-[17px] font-bold text-[#211d1a]" style={SERIF}>
-            <Trophy className="h-5 w-5 text-[#7a1f2b]" aria-hidden="true" />
+          <h2 id="profile-completeness-title" className="flex items-center gap-2 font-serif text-xl lg:text-[17px] font-bold text-piac-graphite">
+            <Trophy className="h-5 w-5 text-piac-burgundy" aria-hidden="true" />
             Profilod teljessége: {completeness.percent}%
           </h2>
           <div
@@ -70,7 +69,7 @@ export default function ProfileInsights({
             aria-valuemax={100}
             aria-label={`Profil teljessége ${completeness.percent} százalék`}
           >
-            <div className="h-full rounded-full bg-[#7a1f2b] transition-all" style={{ width: `${completeness.percent}%` }} />
+            <div className="h-full rounded-full bg-piac-burgundy transition-all" style={{ width: `${completeness.percent}%` }} />
           </div>
           {completeness.missing.length ? (
             <>
@@ -79,9 +78,9 @@ export default function ProfileInsights({
               </p>
               <ul className="mt-2 space-y-2">
                 {completeness.missing.map((item) => (
-                  <li key={item.key} className="rounded-2xl border border-[#e3d5bd] bg-[#f7f1e7] px-3 py-2">
-                    <span className="block text-sm font-bold text-[#211d1a]">
-                      {item.label} <span className="font-semibold text-[#7a1f2b]">+{item.weight}%</span>
+                  <li key={item.key} className="rounded-2xl border border-piac-line bg-piac-ivory px-3 py-2">
+                    <span className="block text-sm font-bold text-piac-graphite">
+                      {item.label} <span className="font-semibold text-piac-burgundy">+{item.weight}%</span>
                     </span>
                     <span className={`block text-xs ${MUTED}`}>{item.hint}</span>
                   </li>
@@ -90,13 +89,13 @@ export default function ProfileInsights({
               <button
                 type="button"
                 onClick={onEditProfile}
-                className={`mt-3 inline-flex min-h-[44px] lg:min-h-[38px] items-center rounded-full bg-[#7a1f2b] px-4 py-2 text-sm font-bold text-white hover:bg-[#5f1620] ${FOCUS}`}
+                className={`mt-3 inline-flex min-h-[44px] lg:min-h-[38px] items-center rounded-full bg-piac-burgundy px-4 py-2 text-sm font-bold text-white hover:bg-piac-burgundy-dark ${FOCUS}`}
               >
                 Kiegészítem a profilom
               </button>
             </>
           ) : (
-            <p className="mt-3 text-sm font-semibold text-[#211d1a]">
+            <p className="mt-3 text-sm font-semibold text-piac-graphite">
               Teljes a profilod. Így könnyű megbízni benned.
             </p>
           )}
@@ -105,18 +104,18 @@ export default function ProfileInsights({
 
       {/* ── Sikerek idővonala: nyilvános, személyes adat nélkül ── */}
       <section aria-labelledby="profile-success-title" className={CARD}>
-        <h2 id="profile-success-title" style={SERIF}>
+        <h2 id="profile-success-title" className="font-serif">
           <button
             type="button"
             aria-expanded={successOpen}
             aria-controls="profile-success-body"
             onClick={() => setSuccessOpen((v) => !v)}
-            className={`flex min-h-[44px] lg:min-h-[38px] w-full items-center gap-2 rounded-2xl text-left text-xl lg:text-[17px] font-bold text-[#211d1a] ${FOCUS}`}
+            className={`flex min-h-[44px] lg:min-h-[38px] w-full items-center gap-2 rounded-2xl text-left text-xl lg:text-[17px] font-bold text-piac-graphite ${FOCUS}`}
           >
-            <Trophy className="h-5 w-5 shrink-0 text-[#7a1f2b]" aria-hidden="true" />
+            <Trophy className="h-5 w-5 shrink-0 text-piac-burgundy" aria-hidden="true" />
             <span className="flex-1">{isOwnProfile ? 'Sikereim' : 'Sikerek'}{' '}<span className={`text-sm font-semibold ${MUTED}`}>({successes.length})</span></span>
             <span className={`text-xs font-semibold ${MUTED}`}>{successOpen ? 'Összecsukás' : 'Megnyitás'}</span>
-            <ChevronDown className={`h-5 w-5 shrink-0 text-[#7a1f2b] transition-transform duration-300 ${successOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+            <ChevronDown className={`h-5 w-5 shrink-0 text-piac-burgundy transition-transform duration-300 ${successOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
           </button>
         </h2>
         {!successOpen && successes[0] && (
@@ -130,11 +129,11 @@ export default function ProfileInsights({
                 const Icon = SUCCESS_ICONS[item.kind];
                 const content = (
                   <>
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#7a1f2b]/10 text-[#7a1f2b]">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-piac-burgundy/10 text-piac-burgundy">
                       <Icon className="h-4 w-4" aria-hidden="true" />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-semibold text-[#211d1a]">{item.title}</span>
+                      <span className="block text-sm font-semibold text-piac-graphite">{item.title}</span>
                       {item.detail && <span className={`block truncate text-xs ${MUTED}`}>{item.detail}</span>}
                     </span>
                     <span className={`shrink-0 text-xs ${MUTED}`}>{formatRelativeTime(item.at)}</span>
@@ -146,7 +145,7 @@ export default function ProfileInsights({
                       <button
                         type="button"
                         onClick={() => navigate(item.path!)}
-                        className={`flex min-h-[52px] w-full items-center gap-3 rounded-2xl px-2 py-2 text-left hover:bg-[#f7f1e7] ${FOCUS}`}
+                        className={`flex min-h-[52px] w-full items-center gap-3 rounded-2xl px-2 py-2 text-left hover:bg-piac-ivory ${FOCUS}`}
                       >
                         {content}
                       </button>
@@ -162,7 +161,7 @@ export default function ProfileInsights({
                 type="button"
                 aria-expanded={showAllSuccess}
                 onClick={() => setShowAllSuccess((v) => !v)}
-                className={`mt-2 min-h-[44px] lg:min-h-[38px] rounded-full px-3 text-sm font-bold text-[#7a1f2b] underline ${FOCUS}`}
+                className={`mt-2 min-h-[44px] lg:min-h-[38px] rounded-full px-3 text-sm font-bold text-piac-burgundy underline ${FOCUS}`}
               >
                 {showAllSuccess ? 'Kevesebb mutatása' : `Mind a ${successes.length} siker mutatása`}
               </button>
@@ -181,19 +180,19 @@ export default function ProfileInsights({
       {/* ── Saját statisztika: csak tulajdonos, összecsukható ── */}
       {isOwnProfile && (
         <section aria-labelledby="profile-stats-title" className={`${CARD}${showCompleteness ? ' lg:col-span-2' : ''}`}>
-          <h2 id="profile-stats-title" style={SERIF}>
+          <h2 id="profile-stats-title" className="font-serif">
             <button
               type="button"
               aria-expanded={statsOpen}
               aria-controls="profile-stats-body"
               onClick={() => setStatsOpen((v) => !v)}
-              className={`flex min-h-[44px] lg:min-h-[38px] w-full items-center gap-2 rounded-2xl text-left text-xl lg:text-[17px] font-bold text-[#211d1a] ${FOCUS}`}
+              className={`flex min-h-[44px] lg:min-h-[38px] w-full items-center gap-2 rounded-2xl text-left text-xl lg:text-[17px] font-bold text-piac-graphite ${FOCUS}`}
             >
-              <BarChart3 className="h-5 w-5 shrink-0 text-[#7a1f2b]" aria-hidden="true" />
+              <BarChart3 className="h-5 w-5 shrink-0 text-piac-burgundy" aria-hidden="true" />
               <span className="flex-1">Hirdetéseim statisztikája</span>
               <span className={`text-xs font-semibold ${MUTED}`}>{statsOpen ? 'Összecsukás' : 'Megnyitás'}</span>
               <ChevronDown
-                className={`h-5 w-5 shrink-0 text-[#7a1f2b] transition-transform duration-300 ${statsOpen ? 'rotate-180' : ''}`}
+                className={`h-5 w-5 shrink-0 text-piac-burgundy transition-transform duration-300 ${statsOpen ? 'rotate-180' : ''}`}
                 aria-hidden="true"
               />
             </button>
@@ -216,9 +215,9 @@ export default function ProfileInsights({
                     { label: 'Kedvenc', value: totals.favorites, Icon: Heart },
                     { label: 'Üzenet', value: totals.messages, Icon: MessageCircle },
                   ].map(({ label, value, Icon }) => (
-                    <div key={label} className="rounded-2xl border border-[#e3d5bd] bg-[#f7f1e7] p-3 text-center">
-                      <Icon className="mx-auto h-4 w-4 text-[#7a1f2b]" aria-hidden="true" />
-                      <span className="mt-1 block text-xl lg:text-[17px] font-bold text-[#211d1a]" style={SERIF}>{value}</span>
+                    <div key={label} className="rounded-2xl border border-piac-line bg-piac-ivory p-3 text-center">
+                      <Icon className="mx-auto h-4 w-4 text-piac-burgundy" aria-hidden="true" />
+                      <span className="mt-1 block font-serif text-xl lg:text-[17px] font-bold text-piac-graphite">{value}</span>
                       <span className={`block text-xs ${MUTED}`}>{label} összesen</span>
                     </div>
                   ))}
@@ -229,9 +228,9 @@ export default function ProfileInsights({
                       <button
                         type="button"
                         onClick={() => navigate(`/listing/${row.listing_id}`)}
-                        className={`flex min-h-[52px] w-full flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl border border-[#e3d5bd] bg-[#f7f1e7] px-3 py-2 text-left hover:border-[#7a1f2b]/40 ${FOCUS}`}
+                        className={`flex min-h-[52px] w-full flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl border border-piac-line bg-piac-ivory px-3 py-2 text-left hover:border-piac-burgundy/40 ${FOCUS}`}
                       >
-                        <span className="min-w-0 flex-1 truncate text-sm font-semibold text-[#211d1a]">{row.title}</span>
+                        <span className="min-w-0 flex-1 truncate text-sm font-semibold text-piac-graphite">{row.title}</span>
                         <span className={`inline-flex items-center gap-1 text-xs ${MUTED}`}>
                           <Eye className="h-3.5 w-3.5" aria-hidden="true" /> {row.views}
                         </span>
