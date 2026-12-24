@@ -17,7 +17,7 @@ export default function LiveActivityStrip() {
 
   return (
     <div className="world-live-strip relative z-20 overflow-hidden">
-      <div className="w-full px-3 sm:px-4 lg:px-10 xl:px-14 2xl:px-20 py-2 flex items-center gap-3">
+      <div className="w-full px-3 sm:px-4 lg:px-10 xl:px-14 2xl:px-20 py-2 lg:py-1 flex items-center gap-3">
         <div className="flex items-center gap-2 flex-shrink-0">
           <span className="world-live-dot w-2 h-2 rounded-full bg-[#7a1f2b]" />
           <span className="text-[10px] font-black uppercase tracking-wider text-[#7a1f2b]">Élő</span>
