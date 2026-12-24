@@ -4640,3 +4640,12 @@ a[class*="bg-[#7a1f2b]"]:not([class*="bg-[#7a1f2b]/"]),a[class*="bg-[#7a1f2b]"]:
 button.bg-piac-burgundy,button.bg-piac-burgundy *,a.bg-piac-burgundy,a.bg-piac-burgundy *{color:#fff!important}
 .profile-unified{font-family:Inter,system-ui,-apple-system,sans-serif;color:var(--piac-graphite)}
 .profile-unified h1,.profile-unified h2,.profile-unified h3{font-family:Georgia,'Times New Roman',serif;color:var(--piac-graphite)}
+/* 2026-12-24 audit csomag javítva: célzott szabályok, nem globális vágás */
+.world-mobile-dock{overflow:hidden}.world-dock-item-active{background:#7a1f2b!important;color:#fff!important;border-radius:14px}.world-dock-item-active .world-dock-icon,.world-dock-item-active .world-dock-label{color:#fff!important}.world-dock-label{font-size:10px!important;letter-spacing:-.02em}
+.piac-listing-card .piac-card-image-box{aspect-ratio:16/10}.piac-listing-card .piac-card-img-main{object-fit:cover;width:100%;height:100%}
+body{overflow-x:clip}.world-ambient-layer,.zone-screen-backdrop{overflow:hidden;max-width:100vw}
+.piac-floating-bell{display:none!important}
+.piac-empty-compact{padding:1.25rem!important;min-height:0!important}
+.piac-chip-scroll{mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);scrollbar-width:none}
+.piac-home-hero{max-height:min(78dvh,640px)}
+.how-hero h1,.how-hero p{color:#f7f1e7!important}.how-hero .how-eyebrow{color:#e8cfa0!important}

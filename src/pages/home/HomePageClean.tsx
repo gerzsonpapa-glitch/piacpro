@@ -345,14 +345,14 @@ export default function HomePageClean() {
 
   return (
     <div style={{ background: CREAM, color: INK }}>
-      <section className="piac-premium-hero grid w-full items-center gap-10 px-4 pb-16 pt-8 xl:gap-14 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:px-10 lg:pb-20 lg:pt-12 xl:px-14 2xl:px-20"
+      <section className="piac-home-hero piac-premium-hero grid w-full items-center gap-6 px-4 pb-8 pt-6 xl:gap-10 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:px-10 lg:pb-10 lg:pt-8 xl:px-14 2xl:px-20"
        >
         <div>
           <p className="flex items-center gap-3 text-[11px] font-bold uppercase sm:text-[13px]" style={{ color: BURGUNDY, letterSpacing: '0.18em' }}>
             <span className="shrink-0" style={{ height: 1, width: 34, background: BURGUNDY, display: 'inline-block' }} />
             PiacPro — Magyarország piactere
           </p>
-          <h1 style={{ fontFamily: SERIF, fontSize: 'clamp(2.65rem,5.8vw,6.4rem)', lineHeight: 1.04, fontWeight: 600, marginTop: 18 }}>
+          <h1 style={{ fontFamily: SERIF, fontSize: 'clamp(2.3rem,4.6vw,4.8rem)', lineHeight: 1.04, fontWeight: 600, marginTop: 18 }}>
             A magyarok{' '}
             <em style={{ color: BURGUNDY, fontStyle: 'italic' }}>piactere</em>
           </h1>
@@ -556,7 +556,7 @@ export default function HomePageClean() {
               </span>
             </button>
           ) : (
-            <div className="py-6 text-center">
+            <div className="piac-empty-compact text-center">
               <div className="mb-3 flex justify-center"><PiacLogo variant="icon" alt="" className="h-12 w-12 rounded-2xl object-cover" /></div>
               <p role={auctionError && !auctionLoading ? 'alert' : 'status'} className="font-bold" style={{ fontFamily: SERIF, fontSize: '1.15rem' }}>{auctionLoading ? 'Aukciók betöltése…' : auctionError ? 'Az aukciók most nem tölthetők be.' : 'Még nincs élő aukció.'}</p>
               {!auctionLoading && auctionError && <p className="mt-1 text-sm" style={{ color: '#6b5f52' }}>Ez betöltési hiba, nem azt jelenti, hogy nincs aukció.</p>}
@@ -608,7 +608,7 @@ export default function HomePageClean() {
               ))}
             </ul>
           ) : (
-            <div className="py-6 text-center">
+            <div className="piac-empty-compact text-center">
               <div className="mb-3 flex justify-center"><PiacLogo variant="icon" alt="" className="h-12 w-12 rounded-2xl object-cover" /></div>
               <p role={jobsError && !jobsLoading ? 'alert' : 'status'} className="font-bold" style={{ fontFamily: SERIF, fontSize: '1.15rem' }}>{jobsLoading ? 'Állások betöltése…' : jobsError ? 'Az állások most nem tölthetők be.' : 'Még nincs friss állás.'}</p>
               {!jobsLoading && jobsError && <p className="mt-1 text-sm" style={{ color: '#6b5f52' }}>Ez betöltési hiba, nem azt jelenti, hogy nincs állás.</p>}
@@ -668,7 +668,7 @@ export default function HomePageClean() {
             {communityListings.map((listing) => <ListingCard key={listing.id} listing={listing} />)}
           </div>
         ) : (
-          <div className="mb-5 rounded-3xl px-6 py-8 text-center" style={{ background: '#fffdf8', border: `1px dashed ${LINE}` }}>
+          <div className="piac-empty-compact mb-5 rounded-3xl px-6 text-center" style={{ background: '#fffdf8', border: `1px dashed ${LINE}` }}>
             <p className="text-lg font-bold" style={{ fontFamily: SERIF }}>
               {communityError ? 'A közösségi hirdetések most nem tölthetők be.' : 'Még nincs közösségi hirdetés a környéken.'}
             </p>

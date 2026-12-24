@@ -1,7 +1,7 @@
 import { useAuth } from '../contexts/AuthContext';
 import { useRouter } from '../lib/router';
 import { formatPersonName } from '../lib/displayText';
-import { Search, Menu, X, Mail, Plus, Tag, Gavel, Briefcase, Store, Leaf, MessageCircle, User, Heart, Shield, HelpCircle, LogOut, ChevronRight } from 'lucide-react';
+import { Search, Menu, X, Mail, Plus, Tag, Gavel, Briefcase, Store, Leaf, MessageCircle, Bell, User, Heart, Shield, HelpCircle, LogOut, ChevronRight } from 'lucide-react';
 import PiacLogo from './PiacLogo';
 import { useState, useEffect, useRef, Suspense } from 'react';
 import { lazyWithRetry } from '../lib/lazyWithRetry';
@@ -437,6 +437,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 )}
               </>
             )}
+            {user && <button type="button" onClick={() => navigate('/notifications')} aria-label="Értesítések" className="relative inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[14px] text-[#7a1f2b] border border-[#e3d5bd] bg-[#fffaf0]"><Bell className="h-5 w-5"/></button>}
             {user ? (
               <SystemIdentityMenu />
             ) : (

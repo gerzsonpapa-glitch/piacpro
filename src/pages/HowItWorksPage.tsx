@@ -123,7 +123,7 @@ export default function HowItWorksPage() {
       <Breadcrumb items={[{ label: 'Főoldal', path: '/' }, { label: 'Hogyan működik?' }]} />
 
       {/* Fejléc: fotó + sötét bordó fátyol, elefántcsont cím — kontraszt garantált */}
-      <section className="relative overflow-hidden rounded-[2rem] shadow-xl" style={{ background: '#3d1119' }}>
+      <section className="how-hero relative overflow-hidden rounded-[2rem] shadow-xl" style={{ background: '#3d1119' }}>
         <img
           src={HERO_IMAGE}
           alt=""
@@ -139,7 +139,7 @@ export default function HowItWorksPage() {
           style={{ background: 'linear-gradient(100deg, rgba(61,17,25,.94) 0%, rgba(95,22,32,.88) 55%, rgba(122,31,43,.55) 100%)' }}
         />
         <div className="relative space-y-3 px-6 py-10 sm:px-10 sm:py-14">
-          <p className="text-xs font-black uppercase tracking-[.22em]" style={{ color: '#e8cfa0' }}>
+          <p className="how-eyebrow text-xs font-black uppercase tracking-[.22em]" style={{ color: '#e8cfa0' }}>
             Képes útmutató
           </p>
           <h1

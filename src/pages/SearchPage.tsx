@@ -901,7 +901,7 @@ export default function SearchPage() {
       </div>
 
       {/* Community type filter */}
-      <div className="flex flex-nowrap gap-2 overflow-x-auto pb-2 pr-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Hirdetéstípus">
+      <div className="piac-chip-scroll flex flex-nowrap gap-2 overflow-x-auto pb-2 pr-8 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Hirdetéstípus">
         {TYPE_FILTERS.map(({ value, label }) => (
           <button
             key={value || 'all'}
@@ -1249,7 +1249,7 @@ export default function SearchPage() {
           </div>
         )}
         {!loading && !error && listings.length === 0 && !hasMore && (
-          <div className="text-center py-20 piac-card rounded-3xl">
+          <div className="piac-empty-compact text-center piac-card rounded-3xl">
             <div className="mx-auto mb-3 flex justify-center"><PiacLogo variant="icon" className="h-14 w-14 rounded-2xl object-cover" /></div>
             <p className="text-[#6b5f52] text-lg">Nincs találat</p>
             <p className="text-[#5c5145] text-sm mt-1">{priceRangeError || categoryWarning || 'Próbálj másik keresőszót vagy szűrőbeállítást. Mentheted is a keresést, és jelezzük itt, ha találat érkezik.'}</p>

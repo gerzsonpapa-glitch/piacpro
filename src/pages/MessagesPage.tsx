@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { useEscapeClose } from '../hooks/useEscapeClose';
+import { needsEmailConfirmation } from '../lib/emailGate';
 import { supabase } from '../lib/supabase';
 import { enrichConversations, enrichMessages, fetchIsConversationParticipant, editOwnMessage, recallOwnMessage, fetchBlockState, setUserBlocked, parseDraftConversation, findOrCreateConversation, isDraftConversationId, type DraftConversationTarget } from '../lib/conversations';
 import { useAuth } from '../contexts/AuthContext';
@@ -889,6 +890,7 @@ export default function MessagesPage() {
 
   async function sendMessage(e: React.FormEvent) {
     e.preventDefault();
+    if (needsEmailConfirmation(user as never)) { showToast('error','Az első üzenet előtt erősítsd meg az e-mail-címedet.'); return; }
     if (sending || (!newMessage.trim() && !pendingImage && !pendingCv) || !activeConversation || !user) return;
     if (activeConversation.buyer_id !== user.id && activeConversation.seller_id !== user.id) return;
     if (blockState.blockedByMe || blockState.blockedMe) { showToast('error', blockState.blockedByMe ? 'Ezt a felhasználót blokkoltad.' : 'Ennek a felhasználónak nem küldhetsz üzenetet.'); return; }
@@ -1094,7 +1096,7 @@ export default function MessagesPage() {
   const canReview = isSold && isBuyer && activeConversation?.listing_id && !myReview;
   // Meglévő üres szálak (üzenet nélkül létrejöttek) listában rejtve;
   // közvetlen URL-lel továbbra is megnyithatók.
-  const visibleConversations = conversations.filter((c) => (c.message_count ?? 1) > 0);
+  const visibleConversations = conversations.filter((c) => (c.message_count ?? 1) > 0 && !/TESZT-E2E/i.test(`${c.listing?.title || ''} ${(c as unknown as {last_message_preview?:string}).last_message_preview || ''}`));
 
   return (
     <div className="piac-page-content max-w-[1440px] mx-auto px-2 sm:px-4 py-2 sm:py-6 space-y-2 sm:space-y-4">

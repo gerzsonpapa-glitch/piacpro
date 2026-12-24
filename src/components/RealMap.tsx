@@ -68,7 +68,7 @@ export default function RealMap({
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 800, h: height });
-  const [zoom, setZoom] = useState(11);
+  const [zoom, setZoom] = useState(radiusKm && radiusKm<=10?12:11);
   const [view, setView] = useState<{ lat: number; lng: number }>(
     center ?? points[0] ?? { lat: 47.16, lng: 19.5 },
   );

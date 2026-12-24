@@ -37,6 +37,8 @@ const loadFavoritesPage = () => import('./pages/FavoritesPage');
 const FavoritesPage = lazyWithRetry(loadFavoritesPage);
 const loadMessagesPage = () => import('./pages/MessagesPage');
 const MessagesPage = lazyWithRetry(loadMessagesPage);
+const NotificationsPage = lazyWithRetry(() => import('./pages/NotificationsPage'));
+const SettingsPage = lazyWithRetry(() => import('./pages/SettingsPage'));
 const loadAuctionsPage = () => import('./pages/AuctionsPage');
 const AuctionsPage = lazyWithRetry(loadAuctionsPage);
 const loadAuctionDetailPage = () => import('./pages/AuctionDetailPage');
@@ -227,7 +229,7 @@ function AcceptanceGuard() {
   return (
     <div role="status" aria-live="polite" aria-label="Elfogadás ellenőrzése…"
       className="fixed inset-0 z-[130] flex items-center justify-center bg-[#f7f1e7] px-4">
-      <p className="text-sm font-semibold text-[#6b5f52]">Elfogadás ellenőrzése…</p>
+      <div className="w-full max-w-md space-y-3" aria-hidden="true"><div className="h-10 rounded-2xl bg-[#e3d5bd]/70 animate-pulse"/><div className="h-24 rounded-3xl bg-[#fffdf8] animate-pulse"/><div className="h-24 rounded-3xl bg-[#fffdf8] animate-pulse"/></div><p className="sr-only">Elfogadás ellenőrzése…</p>
     </div>
   );
 }
@@ -296,6 +298,8 @@ function App() {
     else if (path === '/discover') page = <RedirectTo to={`/search${router.search}`} />;
     else if (path === '/favorites') page = <FavoritesPage />;
     else if (path === '/messages') page = <MessagesPage />;
+    else if (path === '/notifications') page = <NotificationsPage />;
+    else if (path === '/settings') page = <SettingsPage />;
     else if (path.startsWith('/listing/')) page = <ListingDetailPage key={router.params.id ?? path} />;
     else if (path.startsWith('/auction/')) page = <AuctionDetailPage />;
     else if (path.startsWith('/edit-listing/')) page = <EditListingPage />;

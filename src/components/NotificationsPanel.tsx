@@ -220,7 +220,7 @@ export default function NotificationsPanel() {
     <>
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => navigate('/notifications')}
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-label="Értesítések és mentett keresések"
@@ -239,7 +239,7 @@ export default function NotificationsPanel() {
           style={{ background: '#fffdf8', border: `1px solid ${LINE}`, color: INK }}
         >
           <div className="flex items-start justify-between gap-3">
-            <h2 className="text-xl" style={{ fontFamily: SERIF }}>Értesítések</h2>
+            <h2 className="text-xl" style={{ fontFamily: SERIF }}>Értesítési beállítások</h2>
             <button
               ref={closeRef}
               type="button"

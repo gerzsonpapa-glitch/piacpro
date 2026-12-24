@@ -1,0 +1,1 @@
+export function needsEmailConfirmation(user:{email_confirmed_at?:string|null;confirmed_at?:string|null;app_metadata?:{provider?:string}}|null|undefined){return Boolean(user && user.app_metadata?.provider==='email' && !user.email_confirmed_at && !user.confirmed_at)}

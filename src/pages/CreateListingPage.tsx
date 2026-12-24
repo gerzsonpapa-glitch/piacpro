@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
+import { needsEmailConfirmation } from '../lib/emailGate';
+import EmailConfirmGate from '../components/EmailConfirmGate';
 import { supabase } from '../lib/supabase';
 import { compressListingImage } from '../lib/imageUpload';
 import { fetchCategoriesResilient } from '../lib/categories';
@@ -417,6 +419,7 @@ export default function CreateListingPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!user || loading || uploading || uploadingVideo) return;
+    if (needsEmailConfirmation(user as never)) { setSubmitError('Az első hirdetés előtt erősítsd meg az e-mail-címedet.'); return; }
 
     // Automatikus figyelő: gyanús szavak, link/telefon a szövegben,
     // túl alacsony ár, ismétlés, ütem és új fiók korlát. Közepes

@@ -1,0 +1,12 @@
+import fs from 'node:fs';
+const read=p=>fs.readFileSync(p,'utf8'); const assert=(c,m)=>{if(!c)throw new Error(m)};
+assert(read('src/pages/HowItWorksPage.tsx').includes('how-hero'),'contrast class');
+assert(read('src/index.css').includes('.how-hero h1'),'contrast css');
+assert(read('src/pages/NotificationsPage.tsx').includes("from('messages')"),'real notifications');
+assert(read('src/pages/SettingsPage.tsx').includes('role="switch"'),'settings switches');
+assert(!read('src/index.css').includes('[class*="empty"]'),'no global empty cut');
+assert(read('src/pages/home/HomePageClean.tsx').includes('piac-home-hero'),'hero');
+assert(read('src/pages/SearchPage.tsx').includes('piac-chip-scroll'),'chip scroll');
+assert(read('src/components/MapSearch.tsx').includes('a listában'),'map grammar');
+assert(!read('src/components/MapSearch.tsx').includes('az listában'),'map grammar bad');
+console.log('audit20 PASS');

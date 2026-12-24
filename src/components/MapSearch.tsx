@@ -335,7 +335,7 @@ export default function MapSearch({
             </span>
             <span className="inline-flex items-center gap-1.5">
               <MapPin className="h-4 w-4" aria-hidden="true" style={{ color: BURGUNDY }} />
-              települést az oldalsávban választhatsz
+              települést a listában választhatsz
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span aria-hidden="true" className="h-0 w-6 border-t-2 border-dashed" style={{ borderColor: BURGUNDY }} />

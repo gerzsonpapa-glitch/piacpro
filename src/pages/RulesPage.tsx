@@ -343,7 +343,8 @@ export default function RulesPage() {
       </>)}
       {/* Sections */}
       <div className="space-y-4">
-        {(isPrivacy ? privacySections : sections).map((section, sectionIndex) => (
+        <nav aria-label="Tartalomjegyzék" className="piac-card rounded-3xl p-5"><h2 className="font-serif text-xl font-bold mb-3">Tartalomjegyzék</h2><ol className="grid gap-2 sm:grid-cols-2 text-sm">{(isPrivacy ? privacySections : sections).map((section, i)=><li key={section.title}><a className="underline decoration-[#c9a86a] underline-offset-4" href={`#legal-section-${i}`}>{i+1}. {section.title}</a></li>)}</ol></nav>
+      {(isPrivacy ? privacySections : sections).map((section, sectionIndex) => (
           <section
             key={section.title}
             aria-labelledby={`legal-section-${sectionIndex}`}

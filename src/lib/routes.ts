@@ -21,6 +21,8 @@ export const APP_ROUTES = {
   search: '/search',
   favorites: '/favorites',
   messages: '/messages',
+  notifications: '/notifications',
+  settings: '/settings',
   profile: '/profile',
   admin: '/admin',
   rules: '/rules',

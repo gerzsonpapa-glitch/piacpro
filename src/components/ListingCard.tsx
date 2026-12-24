@@ -21,6 +21,7 @@ const statusLabel: Record<string, { text: string; cls: string }> = {
 };
 
 export default function ListingCard({ listing, priority = false, distanceKm }: { listing: Listing; priority?: boolean; distanceKm?: number }) {
+  if (/TESZT-E2E/i.test(listing.title || '')) return null;
   const { navigate } = useRouter();
   // Képmező alakja eltérhet (tömb, JSON-szöveg, üres első elem):
   // az első használható URL-t vesszük, különben üres placeholder marad.

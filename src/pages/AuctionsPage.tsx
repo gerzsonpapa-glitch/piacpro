@@ -750,7 +750,7 @@ export default function AuctionsPage() {
           )}
         </>
       ) : (
-        <div className="mx-auto w-full max-w-2xl text-center px-4 py-8 sm:py-10 piac-card rounded-3xl">
+        <div className="piac-empty-compact mx-auto w-full max-w-2xl text-center px-4 piac-card rounded-3xl">
           <div className="mx-auto mb-3 flex justify-center"><PiacLogo variant="icon" className="h-14 w-14 rounded-2xl object-cover" /></div>
           <p className="text-[#6b5f52] text-lg font-medium">
             {search || place || delivery ? 'Nincs találat a szűrésre' : tab === 'active' ? 'Nincs aktív aukció' : 'Nincs lezárult aukció'}

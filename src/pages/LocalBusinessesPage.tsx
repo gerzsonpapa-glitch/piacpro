@@ -509,7 +509,7 @@ export default function LocalBusinessesPage() {
           ))}
         </div>
       ) : filtered.length === 0 ? (
-        <div className="text-center py-20 piac-card rounded-3xl space-y-4">
+        <div className="piac-empty-compact text-center piac-card rounded-3xl space-y-4">
           <div className="mx-auto flex justify-center"><PiacLogo variant="icon" alt="" className="h-16 w-16 rounded-2xl object-cover" /></div>
           <div>
             <p className="text-[#6b5f52] font-medium">Nincs vállalkozás ezzel a szűréssel</p>
