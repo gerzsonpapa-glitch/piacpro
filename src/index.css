@@ -4649,3 +4649,11 @@ body{overflow-x:clip}.world-ambient-layer,.zone-screen-backdrop{overflow:hidden;
 .piac-chip-scroll{mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);scrollbar-width:none}
 .piac-home-hero{max-height:min(78dvh,640px)}
 .how-hero h1,.how-hero p{color:#f7f1e7!important}.how-hero .how-eyebrow{color:#e8cfa0!important}
+
+/* Élő ellenőrzés javítás 2026-12-24: dev pill balra, ne takarja jobb oldali gombot */
+@media(max-width:767px){.piac-dev-top-bar--collapsed{left:.35rem!important;right:auto!important;justify-content:flex-start!important}}
+/* Egyetlen aktív jelölés alsó sávban: mézes mosás + bordó szöveg, nincs bordó tömb és rombusz együtt */
+.world-mobile-dock--piacpro .world-dock-item-active{background:linear-gradient(180deg,rgba(243,231,207,.9),rgba(243,231,207,.4))!important;color:#7a1f2b!important;border-radius:0!important;box-shadow:inset 0 2px 0 #7a1f2b!important}
+.world-mobile-dock--piacpro .world-dock-item-active .world-dock-icon,.world-mobile-dock--piacpro .world-dock-item-active .world-dock-label{color:#7a1f2b!important}
+.world-mobile-dock--piacpro .world-dock-diamond{display:none!important}
+.world-mobile-dock--piacpro .world-dock-item:focus-visible{outline:2px solid #7a1f2b;outline-offset:-2px}

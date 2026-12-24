@@ -477,7 +477,7 @@ export default function ProducersPage() {
       </div>
 
       {/* Category filters */}
-      <div className="flex gap-2 overflow-x-auto pb-2 pr-2 scrollbar-hide">
+      <div className="piac-chip-scroll flex gap-2 overflow-x-auto pb-2 pr-10 scrollbar-hide" aria-label="Termelői kategóriák, vízszintesen görgethető">
         <button
           type="button" aria-pressed={activeCategory === null}
           onClick={() => setActiveCategory(null)}

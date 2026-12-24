@@ -177,6 +177,8 @@ export const SEO_PAGES = {
     path: '/favorites',
     noindex: true,
   },
+  notifications: { title: 'Értesítések', description: undefined, path: '/notifications', noindex: true },
+  settings: { title: 'Beállítások', description: undefined, path: '/settings', noindex: true },
   messages: {
     title: 'Üzenetek',
     description: 'Üzenetváltás vásárlókkal és eladókkal a PiacPro piactéren.',
@@ -277,6 +279,8 @@ export function seoForRouteWithoutOwnMeta(path: string): SEOOptions | null {
     case '/producers/apply': return { ...SEO_PAGES.producerApply, path };
     // Rejtett modulok: átirányítanak, de ha bármelyik mégis renderelődne,
     // akkor is noindex maradjon (ne ígérjünk fórumot/adományt/webshopot/védelmet).
+    case '/notifications': return SEO_PAGES.notifications;
+    case '/settings': return SEO_PAGES.settings;
     case '/shops': return SEO_PAGES.shops;
     case '/donations': return SEO_PAGES.donations;
     case '/forum': return SEO_PAGES.forum;

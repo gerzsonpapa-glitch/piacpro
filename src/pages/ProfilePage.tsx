@@ -1430,8 +1430,8 @@ export default function ProfilePage() {
                     <span className="flex items-center gap-1 piac-pill px-3 py-1 lg:py-1.5 rounded-lg text-xs leading-snug text-[#4a4239]">
                       <MapPin className="w-3 h-3 shrink-0 text-piac-burgundy" aria-hidden="true" />
                       <span className="min-w-0">
-                        <span className="whitespace-nowrap">{ownSettlement}{profile.location ? ` · ${profile.location}` : ''}</span>
-                        <span className="ml-1 font-semibold text-piac-burgundy lg:ml-0 lg:block lg:text-[11px]">
+                        <span className="block break-words">{ownSettlement}{profile.location ? ` · ${profile.location}` : ''}</span>
+                        <span className="mt-0.5 block font-semibold text-piac-burgundy lg:text-[11px]">
                           {profile.settlement_visible ? 'Nyilvánosan látszik' : 'Csak te látod'}
                         </span>
                       </span>
