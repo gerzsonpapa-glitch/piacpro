@@ -19,6 +19,7 @@ import {
   type UserIntent,
 } from '../lib/userOnboarding';
 import { hasRegistrationAcceptance, needsProfileOnboarding } from '../lib/authRedirect';
+import { normalizeUsernameInput, usernameFromEmailInput, usernameProblem } from '../lib/registration';
 
 const OPTIONS: { id: UserIntent; label: string; desc: string; icon: typeof ShoppingCart }[] = [
   { id: 'buy', label: 'Vásárolni szeretnék', desc: 'Böngészek hirdetéseket és termékeket', icon: ShoppingCart },
@@ -166,8 +167,11 @@ export default function OnboardingPage() {
   async function saveProfileWizard(skip = false) {
     if (skip || !user) { completeOnboarding(); navigate(safeNext ?? '/', { replace: true }); return; }
     setError('');
-    if (username.trim() && !/^[a-zA-Z0-9_.-]{3,30}$/.test(username.trim())) {
-      setError('A felhasználónév 3–30 karakter lehet: betű, szám, pont, kötőjel vagy aláhúzás.');
+    const cleanUsername = normalizeUsernameInput(username);
+    if (cleanUsername && cleanUsername !== username) setUsername(cleanUsername);
+    const issue = cleanUsername ? usernameProblem(cleanUsername) : null;
+    if (issue) {
+      setError(issue.suggestion ? `${issue.message} Javaslat: @${issue.suggestion}` : issue.message);
       return;
     }
     setSaving(true);
@@ -176,7 +180,7 @@ export default function OnboardingPage() {
     try {
     ({ error: updateError } = await supabase.from('profiles').update({
       full_name: fullName.trim() || null,
-      username: username.trim() || null,
+      username: cleanUsername || null,
       settlement: settlement.trim() || null,
       settlement_visible: false,
       location: found?.county || profile?.location || null,
@@ -293,8 +297,15 @@ export default function OnboardingPage() {
           </label>
           <label className="block text-sm font-medium text-[#4a4239]">
             Felhasználónév
-            <input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username"
+            <input value={username} onChange={(e) => setUsername(e.target.value)}
+              onBlur={() => setUsername(normalizeUsernameInput(username))}
+              autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false}
               className="mt-1.5 w-full rounded-xl border border-[#e3d5bd] bg-white px-4 py-3 text-[#211d1a]" placeholder="janos123" />
+            <span className="mt-1 block text-xs font-normal text-[#8a7a68]">
+              {usernameFromEmailInput(username)
+                ? `E-mail-címet írtál ide, ebből automatikusan @${usernameFromEmailInput(username)} felhasználónév lesz.`
+                : 'Ez lesz a nyilvános neved, ide ne az e-mail-címedet írd.'}
+            </span>
           </label>
         </div>
 

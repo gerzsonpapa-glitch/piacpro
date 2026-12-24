@@ -5,7 +5,7 @@ import { Mail, Lock, User, Eye, EyeOff, CheckCircle } from 'lucide-react';
 import PiacLogo from '../components/PiacLogo';
 import { logAuthFailure, type AuthFailureReason } from '../lib/authFailureLog';
 import SafeGoogleSignInButton from '../components/SafeGoogleSignInButton';
-import { emailSuggestion, escapeLikePattern, normalizeUsernameInput, passwordStrength, suggestUsername, usernameProblem } from '../lib/registration';
+import { emailSuggestion, escapeLikePattern, normalizeUsernameInput, passwordStrength, suggestAlternativeUsername, usernameFromEmailInput, usernameProblem } from '../lib/registration';
 import { withTimeout } from '../lib/resilientQuery';
 import { supabase } from '../lib/supabase';
 
@@ -40,7 +40,10 @@ export default function RegisterPage() {
   const strength = passwordStrength(password);
   const usernameIssue = username ? usernameProblem(username) : null;
   const cleanUsername = normalizeUsernameInput(username);
-  const usernameSuggestion = usernameIssue?.suggestion || (usernameTaken ? suggestUsername(`${cleanUsername}1`) : null);
+  // E-mail került a felhasználónév mezőbe: ebből automatikusan név lesz,
+  // mezőelhagyáskor/beküldéskor láthatóan át is írjuk a mezőben.
+  const usernameFromEmail = usernameFromEmailInput(username);
+  const usernameSuggestion = usernameIssue?.suggestion || (usernameTaken ? suggestAlternativeUsername(cleanUsername) : null);
 
   async function checkUsernameTaken(value: string): Promise<boolean | null> {
     const candidate = normalizeUsernameInput(value);
@@ -90,8 +93,11 @@ export default function RegisterPage() {
 
   async function submitRegistration() {
     setError('');
+    // E-mail alakú felhasználónév látható átalakítása beküldéskor is:
+    // a mezőben a képzett név jelenik meg, azzal folytatódik a regisztráció.
+    if (cleanUsername && cleanUsername !== username) setUsername(cleanUsername);
     const failValidation = (reason: AuthFailureReason, message: string) => {
-      void logAuthFailure({ action: 'register', email, reason, username, fullName, detail: message });
+      void logAuthFailure({ action: 'register', email, reason, username: cleanUsername, fullName, detail: message });
       setError(message);
     };
     if (!acceptedTerms) { failValidation('validation_terms', 'A regisztrációhoz el kell fogadnod a Felhasználási szabályzatot, és tudomásul kell venned az Adatvédelmi tájékoztatót.'); return; }
@@ -99,9 +105,9 @@ export default function RegisterPage() {
     if (fullName.trim().length < 2) { failValidation('validation_name', 'Add meg a teljes neved.'); return; }
     const issue = usernameProblem(username);
     if (issue) { failValidation('validation_username', issue.suggestion ? `${issue.message} Javaslat: @${issue.suggestion}` : issue.message); return; }
-    const taken = await checkUsernameTaken(username);
+    const taken = await checkUsernameTaken(cleanUsername);
     if (taken) {
-      const suggestion = suggestUsername(`${cleanUsername}1`);
+      const suggestion = suggestAlternativeUsername(cleanUsername);
       failValidation('validation_username_taken', `A @${cleanUsername} felhasználónév már foglalt.${suggestion ? ` Próbáld ezt: @${suggestion}` : ''}`);
       return;
     }
@@ -115,7 +121,7 @@ export default function RegisterPage() {
     try {
       result = await signUp(email.trim().toLowerCase(), password, cleanUsername, fullName.trim());
     } catch {
-      void logAuthFailure({ action: 'register', email, reason: 'network', username, fullName, detail: 'Hálózati hiba regisztráció közben' });
+      void logAuthFailure({ action: 'register', email, reason: 'network', username: cleanUsername, fullName, detail: 'Hálózati hiba regisztráció közben' });
       setError('A regisztráció most nem sikerült. Ellenőrizd a kapcsolatot, és próbáld újra.');
       setLoading(false);
       return;
@@ -264,11 +270,15 @@ export default function RegisterPage() {
               />
             </div>
             <p id="register-username-hint" className={`mt-2 text-xs ${usernameIssue || usernameTaken ? 'text-red-700' : 'text-[#6b5f52]'}`} aria-live="polite">
+              {usernameFromEmail && (
+                <>E-mail-címet írtál ide. Ebből automatikusan <strong>@{usernameFromEmail}</strong> felhasználónév lesz, és ez látszik majd nyilvánosan. Át is írhatod.{' '}</>
+              )}
               {usernameIssue ? usernameIssue.message
                 : usernameChecking ? 'Felhasználónév ellenőrzése…'
                 : usernameTaken ? `A @${cleanUsername} már foglalt.`
                 : cleanUsername && usernameTaken === false ? `A @${cleanUsername} szabadnak tűnik.`
-                : '3–30 karakter: ékezet nélküli betű, szám, pont, kötőjel vagy aláhúzás; szóköz nélkül.'}
+                : usernameFromEmail ? ''
+                : 'Ez lesz a nyilvános neved, ide ne az e-mail-címedet írd. 3–30 karakter: ékezet nélküli betű, szám, pont, kötőjel vagy aláhúzás; szóköz nélkül. Ha mégis e-mailt írsz ide, automatikusan a @ előtti részből készítünk felhasználónevet.'}
               {usernameSuggestion && usernameSuggestion !== cleanUsername && (
                 <> Javaslat: <button type="button" onClick={() => { setUsername(usernameSuggestion); setUsernameTaken(null); void checkUsernameTaken(usernameSuggestion); }} className="inline-flex min-h-[44px] items-center px-1 font-semibold text-[#7a1f2b] hover:underline">@{usernameSuggestion}</button></>
               )}

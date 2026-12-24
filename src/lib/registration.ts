@@ -86,21 +86,67 @@ export const WELCOME_EMAIL = {
 
 export interface UsernameProblem { code: 'empty'|'too_short'|'too_long'|'space'|'accent'|'invalid_char'|'taken'|'reserved'|'edge_punctuation'; message: string; suggestion: string | null; }
 
-/** Beírt felhasználónév normalizálása: vezető @ és szélső szóköz nem hiba. */
-export function normalizeUsernameInput(value: string): string {
-  return value.trim().replace(/^@+/, '').trim();
-}
-
 const RESERVED_USERNAMES = new Set([
   'admin', 'administrator', 'moderator', 'piacpro', 'support', 'ugyfelszolgalat',
   'rendszer', 'system', 'tulajdonos', 'owner', 'hivatalos', 'official',
 ]);
 
+/** E-mail helyi részéből érvényes felhasználónév: ékezet és tiltott jel nélkül. */
+function usernameFromEmailLocal(local: string): string {
+  const cleaned = local.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/\+/g, '.')
+    .replace(/\s+/g, '_')
+    .replace(/[^a-zA-Z0-9_.-]/g, '_')
+    .replace(/([._-])[._-]+/g, '$1')
+    .replace(/^[._-]+|[._-]+$/g, '')
+    .slice(0, 30)
+    .replace(/[._-]+$/g, '');
+  if (cleaned.length >= 3) return cleaned;
+  return cleaned ? `${cleaned}${'123'.slice(0, 3 - cleaned.length)}` : '';
+}
+
+/**
+ * Ha a felhasználónév mezőbe e-mail-cím került, az abból képzett
+ * felhasználónév; egyébként null. Vezető @ megengedett:
+ * "pelda.nev78@gmail.com" és "@pelda.nev78@gmail.com" -> "pelda.nev78".
+ */
+export function usernameFromEmailInput(value: string): string | null {
+  const trimmed = value.trim().replace(/^@+/, '').trim();
+  const at = trimmed.indexOf('@');
+  if (at < 1) return null;
+  const local = trimmed.slice(0, at).trim();
+  const domain = trimmed.slice(at + 1).trim();
+  if (!local || !domain) return null;
+  return usernameFromEmailLocal(local) || null;
+}
+
+/**
+ * Beírt felhasználónév normalizálása: vezető @ és szélső szóköz nem hiba,
+ * e-mail alakú beírásból pedig automatikusan a @ előtti részből lesz név.
+ */
+export function normalizeUsernameInput(value: string): string {
+  return usernameFromEmailInput(value) ?? value.trim().replace(/^@+/, '').trim();
+}
+
 export function suggestUsername(value: string): string | null {
   const cleaned = normalizeUsernameInput(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-    .replace(/\s+/g, '_').replace(/[^a-zA-Z0-9_.-]/g, '').replace(/^[._-]+|[._-]+$/g, '').slice(0, 30);
+    .replace(/\s+/g, '_').replace(/[^a-zA-Z0-9_.-]/g, '').replace(/^[._-]+|[._-]+$/g, '').slice(0, 30)
+    .replace(/[._-]+$/g, '');
   if (cleaned.length >= 3) return cleaned;
   return cleaned ? `${cleaned}${'123'.slice(0, 3 - cleaned.length)}` : null;
+}
+
+/** Foglalt/fenntartott név helyett javaslat, 30 karakteren belül maradva. */
+export function suggestAlternativeUsername(value: string): string | null {
+  const base = suggestUsername(value);
+  if (!base) return null;
+  for (let n = 1; n < 100; n += 1) {
+    const suffix = String(n);
+    const stem: string = base.slice(0, 30 - suffix.length).replace(/[._-]+$/g, '');
+    const candidate: string = `${stem}${suffix}`;
+    if (candidate !== base && !RESERVED_USERNAMES.has(candidate.toLowerCase())) return candidate;
+  }
+  return null;
 }
 
 /** Pontos, magyar felhasználónév-hiba és javítási javaslat. */
@@ -118,7 +164,7 @@ export function usernameProblem(value: string): UsernameProblem | null {
     return { code: 'edge_punctuation', message: 'Pont, kötőjel vagy aláhúzás nem lehet az elején, a végén, és egymás után sem.', suggestion };
   }
   if (RESERVED_USERNAMES.has(username.toLowerCase())) {
-    return { code: 'reserved', message: 'Ez a felhasználónév foglalt a PiacPro számára, válassz másikat.', suggestion: suggestUsername(`${username}1`) };
+    return { code: 'reserved', message: 'Ez a felhasználónév foglalt a PiacPro számára, válassz másikat.', suggestion: suggestAlternativeUsername(username) };
   }
   return null;
 }
