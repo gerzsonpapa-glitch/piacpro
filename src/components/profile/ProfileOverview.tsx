@@ -58,7 +58,7 @@ interface ProfileOverviewProps {
   privateContact?: { phone?: string | null; email?: string | null };
 }
 
-const CARD = 'rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-5 shadow-[0_14px_36px_rgba(90,60,30,0.08)]';
+const CARD = 'rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-5 lg:p-4 lg:rounded-2xl shadow-[0_14px_36px_rgba(90,60,30,0.08)]';
 const MUTED = 'text-[#6b5f52]';
 const SERIF = { fontFamily: "Georgia, 'Times New Roman', serif" } as const;
 const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2';
@@ -167,16 +167,16 @@ export default function ProfileOverview(props: ProfileOverviewProps) {
   const visibleAlerts = showAllAlerts ? priceAlerts : priceAlerts.slice(0, 5);
 
   return (
-    <div className="space-y-6">
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.55fr)_minmax(320px,1fr)]">
-        <div className="min-w-0 space-y-6">
+    <div className="space-y-6 lg:space-y-4">
+      <div className="grid items-start gap-6 lg:gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(320px,1fr)]">
+        <div className="min-w-0 space-y-6 lg:space-y-4">
           {isOwnProfile && (
             <>
               {/* ── Mentett keresések ─────────────────────────────── */}
               <section id="profile-saved-searches" aria-labelledby="profile-saved-title" className={`${CARD} scroll-mt-24`}>
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <h2 id="profile-saved-title" className="flex items-center gap-2 text-xl font-bold text-[#211d1a]" style={SERIF}>
+                    <h2 id="profile-saved-title" className="flex items-center gap-2 text-xl lg:text-lg font-bold text-[#211d1a]" style={SERIF}>
                       <Bookmark className="h-5 w-5 text-[#7a1f2b]" aria-hidden="true" />
                       Mentett kereséseim ({savedSearches.length})
                     </h2>
@@ -284,7 +284,7 @@ export default function ProfileOverview(props: ProfileOverviewProps) {
               <section id="profile-price-alerts" aria-labelledby="profile-alerts-title" className={`${CARD} scroll-mt-24`}>
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <h2 id="profile-alerts-title" className="flex items-center gap-2 text-xl font-bold text-[#211d1a]" style={SERIF}>
+                    <h2 id="profile-alerts-title" className="flex items-center gap-2 text-xl lg:text-lg font-bold text-[#211d1a]" style={SERIF}>
                       <Bell className="h-5 w-5 text-[#7a1f2b]" aria-hidden="true" />
                       Árfigyeléseim ({priceAlerts.length})
                     </h2>
@@ -371,7 +371,7 @@ export default function ProfileOverview(props: ProfileOverviewProps) {
 
           {/* ── Aktivitás ─────────────────────────────────────────── */}
           <section id="profile-activity" aria-labelledby="profile-activity-title" className={`${CARD} scroll-mt-24`}>
-            <h2 id="profile-activity-title" className="flex items-center gap-2 text-xl font-bold text-[#211d1a]" style={SERIF}>
+            <h2 id="profile-activity-title" className="flex items-center gap-2 text-xl lg:text-lg font-bold text-[#211d1a]" style={SERIF}>
               <Activity className="h-5 w-5 text-[#7a1f2b]" aria-hidden="true" />
               {isOwnProfile ? 'Legutóbbi aktivitásom' : 'Legutóbbi aktivitás'}
               <span className="ml-auto">{sectionToggle('activity', 'Aktivitás')}</span>
@@ -417,10 +417,10 @@ export default function ProfileOverview(props: ProfileOverviewProps) {
           </section>
         </div>
 
-        <aside className="min-w-0 space-y-6">
+        <aside className="min-w-0 space-y-6 lg:space-y-4">
           {/* ── Helyszín ──────────────────────────────────────────── */}
           <section aria-labelledby="profile-location-title" className={CARD}>
-            <h2 id="profile-location-title" className="flex items-center gap-2 text-xl font-bold text-[#211d1a]" style={SERIF}>
+            <h2 id="profile-location-title" className="flex items-center gap-2 text-xl lg:text-lg font-bold text-[#211d1a]" style={SERIF}>
               <MapPin className="h-5 w-5 text-[#7a1f2b]" aria-hidden="true" />
               Helyszín
               <span className="ml-auto">{sectionToggle('location', 'Helyszín')}</span>
@@ -456,7 +456,7 @@ export default function ProfileOverview(props: ProfileOverviewProps) {
 
           {/* ── Rang ──────────────────────────────────────────────── */}
           <section id="profile-rank" aria-labelledby="profile-rank-title" className={`${CARD} scroll-mt-24`}>
-            <h2 id="profile-rank-title" className="flex items-center gap-2 text-xl font-bold text-[#211d1a]" style={SERIF}>
+            <h2 id="profile-rank-title" className="flex items-center gap-2 text-xl lg:text-lg font-bold text-[#211d1a]" style={SERIF}>
               <Award className="h-5 w-5 text-[#7a1f2b]" aria-hidden="true" />
               {rank.isOwner ? 'Tulajdonosi jelvény' : 'Rang és megbízhatóság'}
               <span className="ml-auto">{sectionToggle('rank', 'Rang és jelvény')}</span>
@@ -514,7 +514,7 @@ export default function ProfileOverview(props: ProfileOverviewProps) {
                   aria-expanded={settingsOpen}
                   aria-controls="profile-settings-body"
                   onClick={() => setSettingsOpen((v) => !v)}
-                  className={`flex min-h-[44px] w-full items-center gap-2 rounded-2xl text-left text-xl font-bold text-[#211d1a] ${FOCUS}`}
+                  className={`flex min-h-[44px] w-full items-center gap-2 rounded-2xl text-left text-xl lg:text-lg font-bold text-[#211d1a] ${FOCUS}`}
                 >
                   <Settings className="h-5 w-5 shrink-0 text-[#7a1f2b]" aria-hidden="true" />
                   <span className="flex-1">Beállítások és gyorslinkek</span>

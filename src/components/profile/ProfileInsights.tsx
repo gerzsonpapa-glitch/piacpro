@@ -7,7 +7,7 @@ import type { ProfileCompleteness } from '../../lib/profileCompleteness';
 import type { ListingStat, SuccessTimelineItem } from '../../lib/profileFollow';
 import { formatRelativeTime } from '../../lib/utils';
 
-const CARD = 'rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-5 shadow-[0_14px_36px_rgba(90,60,30,0.08)]';
+const CARD = 'rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-5 lg:p-4 lg:rounded-2xl shadow-[0_14px_36px_rgba(90,60,30,0.08)]';
 const MUTED = 'text-[#6b5f52]';
 const SERIF = { fontFamily: "Georgia, 'Times New Roman', serif" } as const;
 const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2';
@@ -53,11 +53,11 @@ export default function ProfileInsights({
   );
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-2">
+    <div className="grid items-start gap-6 lg:gap-4 lg:grid-cols-2">
       {/* ── Profil teljessége: csak a tulajdonos látja részletesen ── */}
       {isOwnProfile && completeness && completeness.missing.length > 0 && (
         <section aria-labelledby="profile-completeness-title" className={CARD}>
-          <h2 id="profile-completeness-title" className="flex items-center gap-2 text-xl font-bold text-[#211d1a]" style={SERIF}>
+          <h2 id="profile-completeness-title" className="flex items-center gap-2 text-xl lg:text-lg font-bold text-[#211d1a]" style={SERIF}>
             <Trophy className="h-5 w-5 text-[#7a1f2b]" aria-hidden="true" />
             Profilod teljessége: {completeness.percent}%
           </h2>
@@ -110,7 +110,7 @@ export default function ProfileInsights({
             aria-expanded={successOpen}
             aria-controls="profile-success-body"
             onClick={() => setSuccessOpen((v) => !v)}
-            className={`flex min-h-[44px] w-full items-center gap-2 rounded-2xl text-left text-xl font-bold text-[#211d1a] ${FOCUS}`}
+            className={`flex min-h-[44px] w-full items-center gap-2 rounded-2xl text-left text-xl lg:text-lg font-bold text-[#211d1a] ${FOCUS}`}
           >
             <Trophy className="h-5 w-5 shrink-0 text-[#7a1f2b]" aria-hidden="true" />
             <span className="flex-1">{isOwnProfile ? 'Sikereim' : 'Sikerek'} ({successes.length})</span>
@@ -183,7 +183,7 @@ export default function ProfileInsights({
               aria-expanded={statsOpen}
               aria-controls="profile-stats-body"
               onClick={() => setStatsOpen((v) => !v)}
-              className={`flex min-h-[44px] w-full items-center gap-2 rounded-2xl text-left text-xl font-bold text-[#211d1a] ${FOCUS}`}
+              className={`flex min-h-[44px] w-full items-center gap-2 rounded-2xl text-left text-xl lg:text-lg font-bold text-[#211d1a] ${FOCUS}`}
             >
               <BarChart3 className="h-5 w-5 shrink-0 text-[#7a1f2b]" aria-hidden="true" />
               <span className="flex-1">Hirdetéseim statisztikája</span>
@@ -211,7 +211,7 @@ export default function ProfileInsights({
                   ].map(({ label, value, Icon }) => (
                     <div key={label} className="rounded-2xl border border-[#e3d5bd] bg-[#f7f1e7] p-3 text-center">
                       <Icon className="mx-auto h-4 w-4 text-[#7a1f2b]" aria-hidden="true" />
-                      <span className="mt-1 block text-xl font-bold text-[#211d1a]" style={SERIF}>{value}</span>
+                      <span className="mt-1 block text-xl lg:text-lg font-bold text-[#211d1a]" style={SERIF}>{value}</span>
                       <span className={`block text-xs ${MUTED}`}>{label} összesen</span>
                     </div>
                   ))}
