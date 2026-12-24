@@ -168,7 +168,7 @@ export default function ProfileOverview(props: ProfileOverviewProps) {
 
   return (
     <div className="space-y-6 lg:space-y-4">
-      <div className="grid items-start gap-6 lg:gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(320px,1fr)]">
+      <div className="grid items-start gap-6 lg:gap-4 lg:grid-cols-2">
         <div className="min-w-0 space-y-6 lg:space-y-4">
           {isOwnProfile && (
             <>

@@ -276,8 +276,8 @@ export default function Footer() {
       )}
 
       {/* Main footer */}
-      <div className="w-full px-3 sm:px-4 lg:px-10 xl:px-14 2xl:px-20 py-8 sm:py-10 lg:py-9">
-        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8 lg:gap-10 mb-8 lg:mb-7">
+      <div className="w-full px-3 sm:px-4 lg:px-10 xl:px-14 2xl:px-20 py-8 sm:py-10 lg:py-7">
+        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8 lg:gap-8 mb-8 lg:mb-5">
           {/* Brand */}
           <div className="col-span-2 sm:col-span-1">
             <Link to="/" onClick={closeGuide} aria-label="PiacPro főoldal" className="mb-3 inline-block rounded-xl hover:opacity-80 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
@@ -417,7 +417,7 @@ export default function Footer() {
           </div>
         </div>
 
-        <div className="border-t border-[#e3d5bd] pt-6 lg:pt-5 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div className="border-t border-[#e3d5bd] pt-6 lg:pt-4 flex flex-col sm:flex-row items-center justify-between gap-3">
           <p className="text-[#5c5145] text-xs">{`© ${new Date().getFullYear()} PiacPro. Minden jog fenntartva.`}</p>
           <p className="text-[#5c5145] text-xs flex items-center gap-1">
             Készült{' '}<Heart className="w-3 h-3 text-[#7a1f2b]" aria-hidden="true" />{' '}Magyarországon

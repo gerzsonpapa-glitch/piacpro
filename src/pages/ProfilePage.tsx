@@ -1072,13 +1072,13 @@ export default function ProfilePage() {
   });
 
   return (
-    <div data-hide-chat-launcher="true" className="mx-auto w-full max-w-6xl space-y-6 pb-4 pt-2 lg:max-w-[1240px] lg:space-y-4 lg:pt-1">
+    <div data-hide-chat-launcher="true" className="mx-auto w-full max-w-6xl space-y-6 pb-4 pt-2 lg:max-w-[1240px] lg:space-y-3 lg:pt-0">
       {isOwnProfile && <OnboardingChecklist />}
 
       {/* ── PROFILE HEADER ─────────────────────────────────────────── */}
       <div className="world-identity-card piac-card !p-0 scroll-mt-[calc(var(--piac-sticky-header-h,120px)+16px)] rounded-3xl overflow-hidden">
         {/* Borító: elefántcsont alap, bordó kiemelés, vékony magyar minta */}
-        <div className="relative h-20 sm:h-24 lg:h-[40px]" style={{ background: 'linear-gradient(135deg,#f3e7cf 0%,#f7f1e7 55%,rgba(122,31,43,.16) 100%)' }}>
+        <div className="relative h-20 sm:h-24 lg:h-[32px]" style={{ background: 'linear-gradient(135deg,#f3e7cf 0%,#f7f1e7 55%,rgba(122,31,43,.16) 100%)' }}>
           <div
             aria-hidden="true"
             className="absolute inset-x-0 bottom-0 h-2 opacity-35"
@@ -1090,7 +1090,7 @@ export default function ProfilePage() {
           <div className="absolute right-6 top-3 hidden text-[11px] font-semibold uppercase tracking-[.22em] text-[#7a1f2b]/70 sm:block">PiacPro · magyar közösség</div>
         </div>
 
-        <div className="relative -mt-14 px-4 pb-6 sm:px-6 lg:-mt-7 lg:px-7 lg:pb-4">
+        <div className="relative -mt-14 px-4 pb-6 sm:px-6 lg:-mt-6 lg:px-7 lg:pb-3">
           <div className="flex items-end justify-between gap-4 flex-wrap">
             {/* Avatar */}
             <div className="relative group">
@@ -1104,7 +1104,7 @@ export default function ProfilePage() {
 
               {/* Online dot */}
               <span className={`absolute bottom-1 right-1 lg:bottom-0 lg:right-0 w-4 h-4 lg:w-3.5 lg:h-3.5 rounded-full border-2 border-[#fffdf8] ${
-                onlineStatus === 'online' ? 'bg-[#7a1f2b]' :
+                onlineStatus === 'online' ? 'bg-emerald-500' :
                 onlineStatus === 'recently' ? 'bg-amber-400' : 'bg-[#b7a582]'
               }`} />
 
@@ -1364,7 +1364,7 @@ export default function ProfilePage() {
                <div className="min-w-0">
                 <div className="flex items-start gap-3 flex-wrap">
                   <div className="flex-1 min-w-0">
-                    <h1 className="pt-1 text-3xl lg:text-[26px] font-bold text-[#211d1a] leading-[1.2] [overflow-wrap:anywhere]" style={{fontFamily:"Georgia, 'Times New Roman', serif"}}>{displayName}</h1>
+                    <h1 className="pt-1 text-3xl lg:text-[25px] font-bold text-[#211d1a] leading-[1.2] [overflow-wrap:anywhere]" style={{fontFamily:"Georgia, 'Times New Roman', serif"}}>{displayName}</h1>
                     {profile.username && profile.full_name && (
                       <p className="text-[#6b5f52] text-sm mt-0.5">@{profile.username}</p>
                     )}
@@ -1372,7 +1372,7 @@ export default function ProfilePage() {
                 </div>
 
                 {/* Badges row */}
-                <div className="flex flex-wrap gap-2 mt-3 lg:mt-2">
+                <div className="flex flex-wrap items-center gap-2 mt-3 lg:mt-1.5">
                   <RankBadge rank={rank} />
                   {profile.verified && (
                     <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold bg-[#7a1f2b]/10 border-[#7a1f2b]/20 text-[#7a1f2b]">
@@ -1381,12 +1381,12 @@ export default function ProfilePage() {
                   )}
                   {/* Online status */}
                   <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-medium ${
-                    onlineStatus === 'online'   ? 'bg-[#7a1f2b]/10 border-[#7a1f2b]/20 text-[#7a1f2b]' :
+                    onlineStatus === 'online'   ? 'bg-emerald-500/10 border-emerald-600/25 text-emerald-800' :
                     onlineStatus === 'recently' ? 'bg-amber-500/10 border-amber-500/20 text-[#7a1f2b]' :
                                                   'piac-pill text-[#6b5f52]'
                   }`}>
                     <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${
-                      onlineStatus === 'online' ? 'bg-[#7a1f2b] animate-pulse' :
+                      onlineStatus === 'online' ? 'bg-emerald-500 animate-pulse' :
                       onlineStatus === 'recently' ? 'bg-amber-400' : 'bg-[#b7a582]'
                     }`} />
                     {getOnlineLabel(profile.last_seen)}
@@ -1397,7 +1397,7 @@ export default function ProfilePage() {
                 {profile.bio && (() => {
                   const bioIsLong = profile.bio.trim().length > 280 || profile.bio.split('\n').length > 4;
                   return (
-                    <div className="mt-3 max-w-xl lg:mt-2 lg:max-w-none">
+                    <div className="mt-3 max-w-xl lg:mt-1.5 lg:max-w-none">
                       <p
                         id="profile-bio-text"
                         className={`whitespace-pre-line text-sm leading-relaxed text-[#211d1a] [overflow-wrap:anywhere] ${bioIsLong && !bioExpanded ? 'line-clamp-4 lg:line-clamp-2' : ''}`}
@@ -1410,7 +1410,7 @@ export default function ProfilePage() {
                           onClick={() => setBioExpanded((v) => !v)}
                           aria-expanded={bioExpanded}
                           aria-controls="profile-bio-text"
-                          className="mt-1 inline-flex min-h-[44px] lg:min-h-[32px] items-center rounded-lg px-1 text-sm font-semibold text-[#7a1f2b] underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]"
+                          className="mt-1 inline-flex min-h-[44px] lg:min-h-[28px] items-center rounded-lg px-1 text-sm font-semibold text-[#7a1f2b] underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]"
                         >
                           {bioExpanded ? 'Kevesebb' : 'Tovább olvasom'}
                         </button>
@@ -1424,12 +1424,13 @@ export default function ProfilePage() {
                 {/* Meta chips */}
                 <div className="flex flex-wrap gap-2 mt-3 lg:mt-0 lg:flex-col lg:items-start">
                   {isOwnProfile && ownSettlement ? (
-                    <span className="flex items-center gap-1 piac-pill px-3 py-1 rounded-lg text-xs text-[#4a4239]">
-                      <MapPin className="w-3 h-3 text-[#7a1f2b]" aria-hidden="true" />
-                      {ownSettlement}
-                      {profile.location ? ` · ${profile.location}` : ''}
-                      <span className="font-semibold text-[#7a1f2b]">
-                        {profile.settlement_visible ? '· nyilvánosan látszik' : '· csak te látod'}
+                    <span className="flex items-center gap-1 piac-pill px-3 py-1 lg:py-1.5 rounded-lg text-xs leading-snug text-[#4a4239]">
+                      <MapPin className="w-3 h-3 shrink-0 text-[#7a1f2b]" aria-hidden="true" />
+                      <span className="min-w-0">
+                        <span className="whitespace-nowrap">{ownSettlement}{profile.location ? ` · ${profile.location}` : ''}</span>
+                        <span className="font-semibold text-[#7a1f2b] lg:block lg:text-[11px]">
+                          {profile.settlement_visible ? 'Nyilvánosan látszik' : 'Csak te látod'}
+                        </span>
                       </span>
                     </span>
                   ) : locationLabel ? (
@@ -1509,7 +1510,7 @@ export default function ProfilePage() {
       })()}
 
       {/* ── STATISZTIKA SÁV (2. terv): 4 szám ── */}
-      <div className="grid grid-cols-4 overflow-hidden rounded-3xl lg:rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] py-4 lg:h-full lg:items-center lg:py-2 shadow-[0_10px_28px_rgba(90,60,30,0.07)]" aria-label="Profil statisztika">
+      <div className="grid grid-cols-4 overflow-hidden rounded-3xl lg:rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] py-4 lg:h-full lg:items-center lg:py-1.5 shadow-[0_10px_28px_rgba(90,60,30,0.07)]" aria-label="Profil statisztika">
         {[
           { label: 'Hirdetések', value: activeCount, onClick: () => { setListingTab('active'); document.getElementById('profile-listings')?.scrollIntoView({ behavior: 'smooth' }); } },
           { label: 'Eladott', value: soldCount ?? soldListings.length, onClick: () => { setListingTab('sold'); document.getElementById('profile-listings')?.scrollIntoView({ behavior: 'smooth' }); } },
@@ -1533,7 +1534,7 @@ export default function ProfilePage() {
 
       {/* ── LISTINGS ───────────────────────────────────────────────── */}
       <section id="profile-listings" aria-labelledby="profile-listings-title" className="scroll-mt-24">
-        <div className="flex items-center justify-between mb-4 lg:mb-2 flex-wrap gap-3 lg:gap-2">
+        <div className="flex items-center justify-between mb-4 lg:mb-1.5 flex-wrap gap-3 lg:gap-2">
           <div>
             <h2 id="profile-listings-title" className="text-xl lg:text-lg font-bold text-[#211d1a]" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>
               {listingTab === 'favorites' && isOwnProfile ? 'Kedvenceim' : isOwnProfile ? 'Hirdetéseim' : 'Hirdetések'}
@@ -1555,7 +1556,7 @@ export default function ProfilePage() {
               ...(isOwnProfile ? [{ key: 'favorites' as const, label: 'Kedvencek', count: favoriteCount }] : []),
             ] as { key: ListingTab; label: string; count: number }[]).map(({ key, label, count }) => (
               <button key={key} type="button" aria-pressed={listingTab === key} onClick={() => setListingTab(key)}
-                className={`flex min-h-[44px] lg:min-h-[36px] shrink-0 items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2 ${
+                className={`flex min-h-[44px] lg:min-h-[32px] shrink-0 items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2 ${
                   listingTab === key ? 'piac-pill-active text-white' : 'piac-pill text-[#4a4239] hover:text-[#7a1f2b]'
                 }`}>
                 {key === 'favorites' && <Heart className="h-4 w-4 shrink-0" aria-hidden="true" />}
@@ -1775,6 +1776,7 @@ export default function ProfilePage() {
           <div>
             <h2 id="gdpr-title" className="font-serif text-xl lg:text-lg font-bold text-[#211d1a]">Adataid és fiókod</h2>
             <p className="mt-1 text-sm text-[#6b5f52]">Letöltheted a fiókodhoz tartozó adataidat, vagy végleg törölheted a fiókodat.</p>
+            <p className="mt-2 hidden flex-wrap gap-1.5 text-[11px] font-semibold text-[#6b5f52] lg:flex"><span className="rounded-md bg-[#f7f1e7] px-2 py-1">Export: profil · hirdetések · kedvencek</span><span className="rounded-md bg-[#f7f1e7] px-2 py-1">Törlés: végleges, megerősítéssel</span></p>
           </div>
           <div className="flex flex-wrap gap-2 lg:justify-end">
             <button type="button" onClick={exportMyData} disabled={exporting}

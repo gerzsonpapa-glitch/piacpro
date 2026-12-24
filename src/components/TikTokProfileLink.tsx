@@ -16,9 +16,9 @@ export default function TikTokProfileLink({ variant = 'card' }: { variant?: 'car
         target="_blank"
         rel="noopener noreferrer"
         aria-label="PiacPro TikTok-oldala, @piacpro (új lapon nyílik)"
-        className="group flex min-h-[56px] items-center gap-3 rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] px-3.5 py-2.5 shadow-[0_10px_30px_rgba(33,29,26,0.06)] transition hover:-translate-y-0.5 hover:border-[#7a1f2b]/40 hover:shadow-[0_14px_34px_rgba(122,31,43,0.13)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2"
+        className="group flex min-h-[56px] lg:min-h-[48px] w-full lg:max-w-[300px] items-center gap-3 lg:gap-2.5 rounded-2xl lg:rounded-xl border border-[#e3d5bd] bg-[#fffdf8] px-3.5 py-2.5 shadow-[0_10px_30px_rgba(33,29,26,0.06)] transition hover:-translate-y-0.5 hover:border-[#7a1f2b]/40 hover:shadow-[0_14px_34px_rgba(122,31,43,0.13)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2"
       >
-        <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#211d1a] text-white">
+        <span className="relative flex h-10 w-10 lg:h-9 lg:w-9 shrink-0 items-center justify-center rounded-xl lg:rounded-lg bg-[#211d1a] text-white">
           <Music2 className="h-5 w-5" aria-hidden="true" />
           <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rotate-45 border border-[#fffdf8] bg-[#7a1f2b]" aria-hidden="true" />
         </span>

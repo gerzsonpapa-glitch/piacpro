@@ -612,7 +612,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       <main
         id="piac-main"
         tabIndex={-1}
-        className={`relative z-10 focus:outline-none ${isHome ? 'world-home-main pb-0' : 'py-0 pb-[calc(10rem+env(safe-area-inset-bottom,0px))] md:pb-24'} ${!isHome ? 'piac-page-shell world-page-shell' : ''} ${isImmersiveHome ? 'immersive-home-main' : ''}`}
+        className={`relative z-10 focus:outline-none ${isHome ? 'world-home-main pb-0' : 'py-0 pb-[calc(10rem+env(safe-area-inset-bottom,0px))] md:pb-24 lg:pb-10'} ${!isHome ? 'piac-page-shell world-page-shell' : ''} ${isImmersiveHome ? 'immersive-home-main' : ''}`}
         data-zone={activeZone?.id}
       >
         <div className={!isHome ? 'piac-page-content' : ''}>
@@ -621,7 +621,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       </main>
 
       {!(isHome && isImmersiveHome) && (
-        <div className={`${isHome ? 'home-footer-wrap ' : ''}pb-[calc(7rem+env(safe-area-inset-bottom,0px))] sm:pb-24`}>
+        <div className={`${isHome ? 'home-footer-wrap ' : ''}pb-[calc(7rem+env(safe-area-inset-bottom,0px))] sm:pb-24 lg:pb-0`}>
           <Footer />
         </div>
       )}

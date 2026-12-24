@@ -4,14 +4,14 @@ let pass=0,fail=0; const ok=(c,m)=>{c?pass++:fail++; console.log(`${c?'PASS':'FA
 const rank=read('src/lib/rank.ts'), badge=read('src/components/RankBadge.tsx');
 ok(rank.includes("title: 'PiacPro Tulajdonos'")&&rank.includes('is_piacpro_owner'),'owner replaces rank title');
 ok(rank.includes("badgeLabel: '1. rang · Újonc'"),'normal user keeps Újonc');
-ok(badge.includes('HungarianTulip')&&badge.includes('magyar mintával'),'Hungarian tulip badge');
+ok(badge.includes('HungarianTulip')&&badge.includes('magyar tulipánnal'),'Hungarian tulip badge');
 for(const f of ['src/pages/ProfilePage.tsx','src/components/profile/ProfileOverview.tsx','src/pages/MessagesPage.tsx','src/pages/ListingDetailPage.tsx','src/pages/AdminPage.tsx']) ok(read(f).includes('<RankBadge'),`${f} uses RankBadge`);
 ok(read('src/lib/profileColumns.ts').includes('is_piacpro_owner'),'public columns include owner flag');
 ok(read('src/lib/conversations.ts').includes('is_piacpro_owner'),'messages include owner flag');
 const mig=read('supabase/migrations/20261222220000_owner_badge_public.sql');
 ok(mig.includes("generated always as (role = 'owner')")&&mig.includes('owner_badge_count'),'migration owner flag');
 ok(rank.includes("'PiacPro Admin'")&&rank.includes("'PiacPro Moderátor'")&&rank.includes('public_badge_role'),'admin/moderator replaces rank');
-ok(badge.includes('Shield')&&badge.includes('Scale'),'admin shield moderator scale');
+ok(badge.includes('M12 3l7 2.5')&&badge.includes('Scale'),'admin shield moderator scale');
 for(const f of ['src/components/ListingCard.tsx','src/pages/AuctionDetailPage.tsx']) ok(read(f).includes('<RankBadge'),`${f} uses RankBadge`);
 const mig2=read('supabase/migrations/20261222221000_admin_moderator_badges_public.sql');
 ok(mig2.includes('public_badge_role')&&mig2.includes("role in ('owner','admin','moderator')"),'migration badge role');

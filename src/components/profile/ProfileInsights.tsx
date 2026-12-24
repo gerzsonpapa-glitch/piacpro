@@ -43,6 +43,7 @@ export default function ProfileInsights({
   const [successOpen, setSuccessOpen] = useState(false);
   const [showAllSuccess, setShowAllSuccess] = useState(false);
   const visibleSuccess = showAllSuccess ? successes : successes.slice(0, 5);
+  const showCompleteness = Boolean(isOwnProfile && completeness && completeness.missing.length > 0);
   const totals = (stats ?? []).reduce(
     (acc, row) => ({
       views: acc.views + row.views,
@@ -53,9 +54,9 @@ export default function ProfileInsights({
   );
 
   return (
-    <div className="grid items-start gap-6 lg:gap-5 lg:grid-cols-2">
+    <div className="grid items-start gap-6 lg:gap-4 lg:grid-cols-2">
       {/* ── Profil teljessége: csak a tulajdonos látja részletesen ── */}
-      {isOwnProfile && completeness && completeness.missing.length > 0 && (
+      {showCompleteness && completeness && (
         <section aria-labelledby="profile-completeness-title" className={CARD}>
           <h2 id="profile-completeness-title" className="flex items-center gap-2 text-xl lg:text-[17px] font-bold text-[#211d1a]" style={SERIF}>
             <Trophy className="h-5 w-5 text-[#7a1f2b]" aria-hidden="true" />
@@ -113,11 +114,14 @@ export default function ProfileInsights({
             className={`flex min-h-[44px] lg:min-h-[38px] w-full items-center gap-2 rounded-2xl text-left text-xl lg:text-[17px] font-bold text-[#211d1a] ${FOCUS}`}
           >
             <Trophy className="h-5 w-5 shrink-0 text-[#7a1f2b]" aria-hidden="true" />
-            <span className="flex-1">{isOwnProfile ? 'Sikereim' : 'Sikerek'} ({successes.length})</span>
+            <span className="flex-1">{isOwnProfile ? 'Sikereim' : 'Sikerek'}{' '}<span className={`text-sm font-semibold ${MUTED}`}>({successes.length})</span></span>
             <span className={`text-xs font-semibold ${MUTED}`}>{successOpen ? 'Összecsukás' : 'Megnyitás'}</span>
             <ChevronDown className={`h-5 w-5 shrink-0 text-[#7a1f2b] transition-transform duration-300 ${successOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
           </button>
         </h2>
+        {!successOpen && successes[0] && (
+          <p className={`mt-1 truncate text-xs ${MUTED}`}>Legutóbbi: {successes[0].title} · {formatRelativeTime(successes[0].at)}</p>
+        )}
         <div id="profile-success-body" hidden={!successOpen}>
         {visibleSuccess.length ? (
           <>
@@ -176,7 +180,7 @@ export default function ProfileInsights({
 
       {/* ── Saját statisztika: csak tulajdonos, összecsukható ── */}
       {isOwnProfile && (
-        <section aria-labelledby="profile-stats-title" className={`${CARD} lg:col-span-2`}>
+        <section aria-labelledby="profile-stats-title" className={`${CARD}${showCompleteness ? ' lg:col-span-2' : ''}`}>
           <h2 id="profile-stats-title" style={SERIF}>
             <button
               type="button"
@@ -194,6 +198,9 @@ export default function ProfileInsights({
               />
             </button>
           </h2>
+          {!statsOpen && stats && stats.length > 0 && (
+            <p className={`mt-1 text-xs ${MUTED}`}>{totals.views} megtekintés · {totals.favorites} kedvenc · {totals.messages} üzenet összesen</p>
+          )}
           <div id="profile-stats-body" hidden={!statsOpen}>
             {stats === null ? (
               <p className={`mt-3 text-sm ${MUTED}`}>
