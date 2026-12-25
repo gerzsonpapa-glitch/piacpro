@@ -1,9 +1,9 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { isTestDataText } from '../lib/testData';
 import { useEscapeClose } from '../hooks/useEscapeClose';
-import { needsEmailConfirmation } from '../lib/emailGate';
+import { emailGateMessage, isEmailGateError, needsEmailConfirmation } from '../lib/emailGate';
 import { supabase } from '../lib/supabase';
-import { enrichConversations, enrichMessages, fetchIsConversationParticipant, editOwnMessage, recallOwnMessage, fetchBlockState, setUserBlocked, parseDraftConversation, findOrCreateConversation, isDraftConversationId, type DraftConversationTarget } from '../lib/conversations';
+import { enrichConversations, enrichMessages, fetchIsConversationParticipant, editOwnMessage, recallOwnMessage, fetchBlockState, setUserBlocked, parseDraftConversation, findOrCreateConversation, fetchServerEmailGateBlocked, isDraftConversationId, type DraftConversationTarget } from '../lib/conversations';
 import { useAuth } from '../contexts/AuthContext';
 import { useNotification } from '../contexts/NotificationContext';
 import { useRouter } from '../lib/router';
@@ -908,6 +908,12 @@ export default function MessagesPage() {
     // Első üzenetnél jön létre a valódi szál (draft materializálás).
     let effectiveConversation = activeConversation;
     if (isDraftConversationId(activeConversation.id)) {
+      // Szerveroldali e-mail kapu: ha a trigger úgyis megfogná az első
+      // üzenetet, ne hozzunk létre üres beszélgetést.
+      if (await fetchServerEmailGateBlocked()) {
+        showToast('error', 'Erősítsd meg az e-mail-címedet', emailGateMessage('EMAIL_NOT_CONFIRMED') ?? undefined);
+        return;
+      }
       const target = draftTargetRef.current;
       if (!target) { showToast('error', 'A beszélgetés megnyitása sikertelen. Próbáld újra.'); return; }
       const { id: realId, error: createError } = await findOrCreateConversation(target);
@@ -934,7 +940,11 @@ export default function MessagesPage() {
       logFailedOperation('Üzenet küldése', error);
       if (uploadedImageUrl) await removeMessageImage(uploadedImageUrl);
       if (uploadedCv) await removeCv(uploadedCv.path);
-      showToast('error', 'Üzenet küldése sikertelen', uploadedImageUrl ? (error.message || 'A képüzenet nem mentődött el.') : uploadedCv ? 'Az önéletrajz nem mentődött el. Csak álláschatben csatolható.' : 'Az üzenet nem mentődött el, a szöveg megmaradt. Próbáld újra.');
+      if (isEmailGateError(error)) {
+        showToast('error', 'Erősítsd meg az e-mail-címedet', emailGateMessage(error) ?? undefined);
+      } else {
+        showToast('error', 'Üzenet küldése sikertelen', uploadedImageUrl ? (error.message || 'A képüzenet nem mentődött el.') : uploadedCv ? 'Az önéletrajz nem mentődött el. Csak álláschatben csatolható.' : 'Az üzenet nem mentődött el, a szöveg megmaradt. Próbáld újra.');
+      }
     }
     if (data) {
       setMessages((prev) => prev.some((m) => m.id === data.id) ? prev : [...prev, data]);
@@ -947,7 +957,9 @@ export default function MessagesPage() {
     } catch (err) {
       if (uploadedImageUrl) await removeMessageImage(uploadedImageUrl);
       if (uploadedCv) await removeCv(uploadedCv.path);
-      showToast('error', 'Üzenet küldése sikertelen', err instanceof Error ? err.message : 'Az üzenet nem mentődött el, a szöveg és a kép megmaradt. Próbáld újra.');
+      const gateText = emailGateMessage(err instanceof Error ? err.message : null);
+      if (gateText) showToast('error', 'Erősítsd meg az e-mail-címedet', gateText);
+      else showToast('error', 'Üzenet küldése sikertelen', err instanceof Error ? err.message : 'Az üzenet nem mentődött el, a szöveg és a kép megmaradt. Próbáld újra.');
     } finally {
       setSending(false);
     }

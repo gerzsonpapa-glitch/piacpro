@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { EMAIL_GATE_MESSAGE, isEmailGateError } from './emailGate';
 import { badColumnFromError, withTimeout, QUERY_TIMEOUT_MS } from './resilientQuery';
 
 export type ConversationContext =
@@ -66,6 +67,9 @@ interface DbErrorLike { message?: string; code?: string }
  */
 export function isRpcFallbackError(error: DbErrorLike | string | null | undefined): boolean {
   if (!error) return false;
+  // Szerveroldali e-mail kapu: üzleti hiba, a direkt út is elhasalna
+  // (és üres beszélgetést hozna létre), ezért sosem fallback.
+  if (isEmailGateError(error)) return false;
   const code = typeof error === 'string' ? '' : error.code || '';
   const message = typeof error === 'string' ? error : error.message || '';
   if (['42703', '42P01', '42883', '42501', 'PGRST202', 'PGRST204', 'PGRST205'].includes(code)) return true;
@@ -78,6 +82,27 @@ function isSchemaError(error: DbErrorLike | null | undefined): boolean {
   const code = error.code || '';
   if (['42703', '42P01', 'PGRST204', 'PGRST205'].includes(code)) return true;
   return /column|schema cache|does not exist/i.test(error.message || '');
+}
+
+/**
+ * Szerveroldali e-mail kapu állapota a piacpro_my_email_gate RPC-ből.
+ * Csak akkor true, ha az RPC kifejezetten megerősítetlennek mondja a
+ * saját fiókot. Ha a migráció még nem futott élesen (nincs RPC), hiba
+ * vagy timeout van: false (fail-open) — a valódi őr a trigger, ez csak
+ * arra való, hogy a kapu hibáját magyarul mutassuk, és ne hozzunk
+ * létre üres beszélgetést egy biztosan elhasaló első üzenet előtt.
+ */
+export async function fetchServerEmailGateBlocked(): Promise<boolean> {
+  try {
+    const { data, error } = await withTimeout<{ data: { confirmed?: boolean } | null; error: DbErrorLike | null }>(
+      supabase.rpc('piacpro_my_email_gate'),
+      QUERY_TIMEOUT_MS,
+      { data: null, error: { message: 'timeout', code: 'timeout' } },
+    );
+    return !error && data?.confirmed === false;
+  } catch {
+    return false;
+  }
 }
 
 function newConversationId(): string {
@@ -393,7 +418,9 @@ export async function sendConversationMessage(options: {
     if (!msgError) break;
     if (!isSchemaError(msgError)) break;
   }
-  if (msgError) return { error: 'Az üzenet küldése sikertelen. Próbáld újra.' };
+  if (msgError) {
+    return { error: isEmailGateError(msgError) ? EMAIL_GATE_MESSAGE : 'Az üzenet küldése sikertelen. Próbáld újra.' };
+  }
 
   // Best-effort: hiányzó last_message_at oszlop nem teheti sikertelenné
   // a már elküldött üzenetet.
@@ -417,6 +444,10 @@ async function openConversationDirect(options: {
   context: ConversationContext;
   message: string;
 }): Promise<{ conversationId: string | null; error: string | null }> {
+  // Kapuzott első üzenetnél ne jöjjön létre üres beszélgetés.
+  if (await fetchServerEmailGateBlocked()) {
+    return { conversationId: null, error: EMAIL_GATE_MESSAGE };
+  }
   const { id, error: convError } = await findOrCreateConversation({
     buyerId: options.buyerId, sellerId: options.sellerId, context: options.context,
   });
@@ -468,8 +499,16 @@ export async function openConversationWithMessage(options: {
   }
 
   if (error) {
+    if (isEmailGateError(error)) {
+      return { conversationId: null, error: EMAIL_GATE_MESSAGE };
+    }
     if (isRpcFallbackError(error)) {
       return openConversationDirect({ ...options, message: trimmedMessage });
+    }
+    // Az RPC a trigger hibáját is generikus üzenetbe csomagolhatja;
+    // a saját kapuállapot dönti el, kapuhiba volt-e.
+    if (await fetchServerEmailGateBlocked()) {
+      return { conversationId: null, error: EMAIL_GATE_MESSAGE };
     }
     return { conversationId: null, error: 'A beszélgetés megnyitása sikertelen. Próbáld újra.' };
   }
@@ -479,10 +518,20 @@ export async function openConversationWithMessage(options: {
   }
 
   const rpcError = data?.error ?? 'Beszélgetés létrehozása sikertelen.';
+  if (isEmailGateError(rpcError)) {
+    return { conversationId: null, error: EMAIL_GATE_MESSAGE };
+  }
   // Az RPC exception-ága SQLERRM-et ad vissza: hiányzó oszlop/tábla esetén
   // a tranzakció visszatekerődött, a direkt út biztonságosan próbálható.
   if (isRpcFallbackError(rpcError)) {
     return openConversationDirect({ ...options, message: trimmedMessage });
+  }
+  // open_conversation_with_message exception-ága generikus magyar
+  // üzenetet ad vissza (SQLERRM nem szivárog ki), így a trigger
+  // EMAIL_NOT_CONFIRMED jelölése sem érkezik meg: a saját
+  // kapuállapotból derül ki, hogy e-mail kapu fogta meg az üzenetet.
+  if (await fetchServerEmailGateBlocked()) {
+    return { conversationId: null, error: EMAIL_GATE_MESSAGE };
   }
   return { conversationId: null, error: /[áéíóöőüű]/i.test(rpcError) ? rpcError : 'A beszélgetés megnyitása sikertelen. Próbáld újra.' };
 }

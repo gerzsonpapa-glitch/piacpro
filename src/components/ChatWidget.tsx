@@ -2,6 +2,7 @@ import { useEffect, useState, useRef, useCallback, useMemo, useLayoutEffect, typ
 import { createPortal } from 'react-dom';
 import { supabase } from '../lib/supabase';
 import { enrichConversations, enrichMessages, fetchBlockState, fetchIsConversationParticipant, isConversationParticipant } from '../lib/conversations';
+import { emailGateMessage, isEmailGateError, needsEmailConfirmation } from '../lib/emailGate';
 import { useAuth } from '../contexts/AuthContext';
 import { useSiteCustomization } from '../contexts/SiteCustomizationContext';
 import { useNotification } from '../contexts/NotificationContext';
@@ -304,6 +305,7 @@ export default function ChatWidget() {
     e.preventDefault();
     if (sending || (!newMsg.trim() && !pendingImage && !pendingCv) || !activeConv || !user) return;
     if (activeConv.buyer_id !== user.id && activeConv.seller_id !== user.id) return;
+    if (needsEmailConfirmation(user as never)) { showToast('error', 'Az első üzenet előtt erősítsd meg az e-mail-címedet.'); return; }
     if (newMsg.trim().length > 2000) { showToast('error', 'Az üzenet legfeljebb 2000 karakter lehet.'); return; }
     if (/https?:\/\/|www\./i.test(newMsg)) { showToast('error', 'Biztonsági okból http://, https:// vagy www. kezdetű link nem küldhető.'); return; }
     setSending(true);
@@ -325,7 +327,11 @@ export default function ChatWidget() {
     if (error) {
       if (uploadedImageUrl) await removeMessageImage(uploadedImageUrl);
       if (uploadedCv) await removeCv(uploadedCv.path);
-      showToast('error', 'Üzenet küldése sikertelen', uploadedImageUrl ? (error.message || 'A képüzenet nem mentődött el.') : uploadedCv ? 'Az önéletrajz nem mentődött el. Csak álláschatben csatolható.' : 'Az üzenet nem mentődött el. Kérjük, próbáld újra.');
+      if (isEmailGateError(error)) {
+        showToast('error', 'Erősítsd meg az e-mail-címedet', emailGateMessage(error) ?? undefined);
+      } else {
+        showToast('error', 'Üzenet küldése sikertelen', uploadedImageUrl ? (error.message || 'A képüzenet nem mentődött el.') : uploadedCv ? 'Az önéletrajz nem mentődött el. Csak álláschatben csatolható.' : 'Az üzenet nem mentődött el. Kérjük, próbáld újra.');
+      }
     }
     if (data) {
       setMessages((prev) => prev.some((m) => m.id === data.id) ? prev : [...prev, data]);
@@ -336,7 +342,9 @@ export default function ChatWidget() {
     } catch (err) {
       if (uploadedImageUrl) await removeMessageImage(uploadedImageUrl);
       if (uploadedCv) await removeCv(uploadedCv.path);
-      showToast('error', 'Üzenet küldése sikertelen', err instanceof Error ? err.message : 'Az üzenet nem mentődött el. Kérjük, próbáld újra.');
+      const gateText = emailGateMessage(err instanceof Error ? err.message : null);
+      if (gateText) showToast('error', 'Erősítsd meg az e-mail-címedet', gateText);
+      else showToast('error', 'Üzenet küldése sikertelen', err instanceof Error ? err.message : 'Az üzenet nem mentődött el. Kérjük, próbáld újra.');
     } finally {
       setSending(false);
     }

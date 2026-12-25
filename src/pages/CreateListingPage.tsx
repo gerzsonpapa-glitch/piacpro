@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { needsEmailConfirmation } from '../lib/emailGate';
+import { emailGateMessage, needsEmailConfirmation } from '../lib/emailGate';
 import EmailConfirmGate from '../components/EmailConfirmGate';
 import { supabase } from '../lib/supabase';
 import { compressListingImage } from '../lib/imageUpload';
@@ -578,7 +578,9 @@ export default function CreateListingPage() {
       });
       if (error) {
         logFailedOperation('Hirdetés közzététele', error);
-        const text = describeListingPublishError(error);
+        // Szerveroldali e-mail kapu (trigger): magyar kapuüzenet a
+        // generikus adatbázis-hiba helyett.
+        const text = emailGateMessage(error) ?? describeListingPublishError(error);
         setSubmitError(text);
         showToast('error', 'Nem sikerült közzétenni', text);
       } else {
@@ -600,9 +602,10 @@ export default function CreateListingPage() {
       }
     } catch (thrown) {
       logFailedOperation('Hirdetés közzététele', thrown instanceof Error ? thrown : 'network error');
-      const text = describeListingPublishError({
-        message: thrown instanceof Error ? thrown.message : 'network error',
-      });
+      const text = emailGateMessage(thrown instanceof Error ? thrown.message : null)
+        ?? describeListingPublishError({
+          message: thrown instanceof Error ? thrown.message : 'network error',
+        });
       setSubmitError(text);
       showToast('error', 'Nem sikerült közzétenni', text);
     }

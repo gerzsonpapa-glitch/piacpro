@@ -62,7 +62,7 @@ export function escapeHtml(value) {
     .replace(/"/g, '&quot;');
 }
 
-function cleanText(value, max = 200) {
+export function cleanText(value, max = 200) {
   const clean = String(value ?? '').replace(/\s+/g, ' ').trim();
   if (clean.length <= max) return clean;
   const cut = clean.slice(0, max - 1);
@@ -70,7 +70,7 @@ function cleanText(value, max = 200) {
   return `${(lastSpace > max * 0.6 ? cut.slice(0, lastSpace) : cut).trimEnd()}…`;
 }
 
-function formatFt(value) {
+export function formatFt(value) {
   const n = Number(value);
   if (!Number.isFinite(n) || n <= 0) return null;
   return `${new Intl.NumberFormat('hu-HU').format(Math.round(n))} Ft`;
@@ -310,27 +310,27 @@ export function isPublicJob(row, now = Date.now()) {
 const QUERIES = {
   listing: (id) => ({
     table: 'listings',
-    select: 'id,title,description,price,location,settlement,images,status,moderation_status,listing_type,delivery_options',
+    select: 'id,title,description,price,location,settlement,images,status,moderation_status,listing_type,delivery_options,condition,created_at',
     filter: `id=eq.${encodeURIComponent(id)}`,
   }),
   job: (id) => ({
     table: 'jobs',
-    select: 'id,title,company,description,location,salary_min,salary_max,salary_currency,logo_url,cover_url,status,moderation_status,type,remote,created_at,expires_at',
+    select: 'id,title,company,description,location,salary_min,salary_max,salary_currency,logo_url,cover_url,status,moderation_status,type,remote,category,created_at,expires_at',
     filter: `id=eq.${encodeURIComponent(id)}`,
   }),
   seeker: (id) => ({
     table: 'job_seeker_ads',
-    select: 'id,title,description,location,photo_url,cover_url,status,moderation_status',
+    select: 'id,title,description,location,photo_url,cover_url,status,moderation_status,category,type,remote,expected_salary_min,expected_salary_max,expires_at,created_at',
     filter: `id=eq.${encodeURIComponent(id)}`,
   }),
   producer: (id) => ({
     table: 'producers',
-    select: 'id,name,bio,cover_url,avatar_url,location,is_active',
+    select: 'id,name,slug,bio,cover_url,avatar_url,location,categories,is_active,created_at',
     filter: `id=eq.${encodeURIComponent(id)}`,
   }),
   business: (id) => ({
     table: 'local_businesses',
-    select: 'id,name,slug,tagline,description,logo_url,cover_url,location,is_active,is_approved',
+    select: 'id,name,slug,tagline,description,logo_url,cover_url,location,categories,services,website,is_active,is_approved,created_at',
     // A részletező oldal UUID-t és slugot is elfogad; az előnézet is.
     filter: UUID_RE.test(id) ? `id=eq.${encodeURIComponent(id)}` : `slug=eq.${encodeURIComponent(id)}`,
   }),
@@ -348,11 +348,13 @@ async function fetchRow(fetchImpl, supabaseUrl, anonKey, { table, select, filter
 }
 
 /**
- * Útvonal -> előnézet-meta Supabase REST-ből, vagy null.
+ * Útvonal -> részletező sor + előnézet-meta Supabase REST-ből, vagy null.
+ * A prerender (api/_lib/prerender.mjs) a sort is használja a bodyhoz;
+ * a fetchShareMeta vékony wrapper a régi hívóknak.
  * Aukciónál az URL hirdetés- és aukció-azonosítót is hordozhat
  * (mint az AuctionDetailPage), mindkettőt kezeljük.
  */
-export async function fetchShareMeta(pathname, { fetchImpl = fetch, supabaseUrl, anonKey } = {}) {
+export async function fetchShareDetail(pathname, { fetchImpl = fetch, supabaseUrl, anonKey } = {}) {
   const parsed = parseSharePath(pathname);
   if (!parsed || !supabaseUrl || !anonKey) return null;
   try {
@@ -362,26 +364,31 @@ export async function fetchShareMeta(pathname, { fetchImpl = fetch, supabaseUrl,
       if (listing) {
         auction = await fetchRow(fetchImpl, supabaseUrl, anonKey, {
           table: 'auctions',
-          select: 'id,listing_id,current_price,ends_at,status,bid_count',
+          select: 'id,listing_id,current_price,ends_at,status,bid_count,timer_started',
           filter: `listing_id=eq.${encodeURIComponent(listing.id)}`,
         });
       } else {
         auction = await fetchRow(fetchImpl, supabaseUrl, anonKey, {
           table: 'auctions',
-          select: 'id,listing_id,current_price,ends_at,status,bid_count',
+          select: 'id,listing_id,current_price,ends_at,status,bid_count,timer_started',
           filter: `id=eq.${encodeURIComponent(parsed.id)}`,
         });
         if (auction?.listing_id) {
           listing = await fetchRow(fetchImpl, supabaseUrl, anonKey, QUERIES.listing(auction.listing_id));
         }
       }
-      return buildShareMeta('auction', listing, parsed.path, { auction });
+      return { parsed, row: listing, auction, meta: buildShareMeta('auction', listing, parsed.path, { auction }) };
     }
     const row = await fetchRow(fetchImpl, supabaseUrl, anonKey, QUERIES[parsed.kind](parsed.id));
-    return buildShareMeta(parsed.kind, row, parsed.path);
+    return { parsed, row, auction: null, meta: buildShareMeta(parsed.kind, row, parsed.path) };
   } catch {
     return null;
   }
+}
+
+export async function fetchShareMeta(pathname, options = {}) {
+  const detail = await fetchShareDetail(pathname, options);
+  return detail ? detail.meta : null;
 }
 
 function setTag(html, regex, replacement) {
