@@ -12,7 +12,7 @@ kitalált adat nem kerülhet a helyükre.
 | Vercel | Frontend tárhely, deploy, `vercel.json` átirányítások/fejlécek | Projekt: [KITÖLTENDŐ: Vercel projekt neve / csapat]. Env: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` — Production **és** Preview környezetre is engedélyezve kell lenniük, különben a Preview üresen tölt. |
 | Supabase | Postgres, Auth, Storage, Edge Functions (AI, sitemap) | Projekt-ref a `vercel.json` sitemap-átirányításában látható. Csomag: [KITÖLTENDŐ: free/pro]. |
 | GitHub | Kód: `gerzsonpapa-glitch/piacpro` | A `main` ágra push = Vercel production deploy. Csak jóváhagyott csomag menjen fel. |
-| Support postafiók | Nincs | A `support@piacpro.hu` cím **nem valós postafiók** (2026-12-17-i döntés: átugorva), ezért a Szabályzat/Adatvédelem nem írja ki kapcsolatként; helyette Bejelentés gomb, „Hiba vagy ötlet?” gomb, Ötletfal és postai cím szerepel. Ha később lesz postafiók, tesztelni kell, ki olvassa és milyen gyakran. |
+| Kapcsolati e-mail | `info@piacpro.hu` | 2026-12-25-től Forward Email ingyenes továbbítással az üzemeltető Gmail-címére érkezik (Rackhost DNS MX/TXT beállítva, fizetős csomag nincs). Szabályzat/Adatvédelem/lábléc ezt írja ki. A `support@piacpro.hu` továbbra sem valós postafiók. Válasz a Gmailből megy, feladóként a Gmail-cím látszik. |
 | E-mail / push értesítés | Éles 2026-12-21 óta | Outbox + küldő működik, Resend + VAPID + 5 perces cron beállítva, tulajdonosi próba PASS. Hiányzó/helykitöltő/hibás env esetén a küldő sorfoglalás nélkül no-op. Részletek és élesítési lépések: `docs/notifications.md`. A küldő feladó címe nem azonos a (nem létező) support postafiókkal; azt a kód el is utasítja. |
 
 ## 2. Rendszeres ellenőrzések
@@ -79,7 +79,7 @@ kitalált adat nem kerülhet a helyükre.
 - Ismételt szabálysértés: korlátozás/tiltás a Szabályzat szerint; súlyos esetben
   (csalás) az adatok hatóságnak adhatók át.
 - A moderációs döntés ellen a felhasználó a „Hiba vagy ötlet?” gombbal vagy
-  postai úton tehet panaszt (ügyfélszolgálati e-mail jelenleg nincs).
+  az info@piacpro.hu címen vagy postai úton tehet panaszt.
 - Az automatikus klienshibák (`[automatikus hibajelentés]`) nem moderációs ügyek:
   fejlesztési hibaként kezelendők, javítás után `done` státuszra állíthatók.
 
@@ -149,13 +149,11 @@ Ezeket csak Vörös tudja megadni/megerősíteni; kitalált adat nem kerülhet b
       nyilvános telefonszám.
       Helyük: `src/pages/RulesPage.tsx`, `OPERATOR_PLACEHOLDERS` — csak a
       `[KITÖLTENDŐ]` értékeket kell lecserélni, a címkék maradhatnak.
-- [ ] Support postafiók létrehozása (jelenleg nincs; a `support@piacpro.hu`
-      nem valós cím): létrehozás után külső címről tesztelni, rögzíteni, ki
-      olvassa és milyen gyakran (1. pont táblázata), és csak ezután beírni a
-      Szabályzatba/Adatvédelembe és az `index.html` strukturált adataiba
-      (Organization `contactPoint`), és ugyanebben a körben feloldani a
-      `notification-sender` címvédelmét. Addig e-mail-címet kapcsolatként
-      kiírni tilos, és a küldő is elutasítja ezt a címet.
+- [x] Kapcsolati e-mail: `info@piacpro.hu` 2026-12-25-től Forward Email
+      ingyenes továbbítással az üzemeltető Gmail-címére; kiírva a
+      Szabályzatba/Adatvédelembe, láblécbe és az `index.html` strukturált
+      adataiba. A `support@piacpro.hu` továbbra sem valós cím, kapcsolatként
+      kiírni tilos. Külső címről érkező tesztlevél ellenőrzése hátravan.
 - [ ] Hatálybalépés dátuma: az a nap, amikor a kitöltött adatok és a
       megerősített postafiók élesbe kerülnek. Visszadátumozni nem szabad;
       ugyanekkor frissül a Szabályzat/Adatvédelem tetején az „Utolsó

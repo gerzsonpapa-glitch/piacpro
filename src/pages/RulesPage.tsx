@@ -159,7 +159,7 @@ const sections = [
       'Ismételt szabálysértés esetén a fiók korlátozásra, illetve tiltásra kerül.',
       'Súlyos esetben (pl. csalás) jogszabályi kötelezettség vagy hatósági megkeresés esetén adatot adhatunk át a hatóságnak.',
       'Jogellenes vagy szabálysértő tartalmat a tartalomnál lévő Jelentés gombbal jelezhetsz — add meg a kifogás okát.',
-      'A moderációs döntés ellen a „Hiba vagy ötlet?” gombbal, illetve postai úton az üzemeltető címére küldött levélben tehetsz panaszt. Működő ügyfélszolgálati e-mail-címünk jelenleg nincs, ezért e-mailes panaszt nem tudunk fogadni.',
+      'A moderációs döntés ellen az info@piacpro.hu címen, a „Hiba vagy ötlet?” gombbal, illetve postai úton az üzemeltető címére küldött levélben tehetsz panaszt.',
       'Súlyos vagy ismételt szabálysértés esetén a fiók korlátozható vagy megszüntethető.',
     ],
   },
@@ -170,7 +170,7 @@ const sections = [
     items: [
       'Adataidat bizalmasan kezeljük, harmadik félnek nem adjuk el.',
       'Adataid letöltését és fiókod törlését a Profil oldal „Adataid és fiókod” részében kezdeményezheted.',
-      'Kérdést vagy panaszt a „Hiba vagy ötlet?” gombbal, az Ötletfalon vagy postai úton az üzemeltető címén jelezhetsz. Működő ügyfélszolgálati e-mail-címünk jelenleg nincs.',
+      'Kérdést vagy panaszt az info@piacpro.hu címen, a „Hiba vagy ötlet?” gombbal, az Ötletfalon vagy postai úton az üzemeltető címén jelezhetsz.',
       'A szabályzat változását ezen az oldalon tesszük közzé.',
     ],
   },
@@ -221,7 +221,7 @@ const privacySections = [
   ]},
   { icon: Mail, title: 'Jogaid és kapcsolat', color: 'text-[#7a1f2b]', items: [
     'Kérheted adataidhoz való hozzáférést, azok helyesbítését, törlését vagy kezelésének korlátozását, tiltakozhatsz bizonyos adatkezelések ellen, és kérheted adataid hordozhatóságát.',
-    'Kérelmedet a Profil oldal „Adataid és fiókod” részében (letöltés, törlés), a „Hiba vagy ötlet?” gombbal, vagy postai úton az üzemeltető címére küldött levélben jelezheted. Működő ügyfélszolgálati e-mail-címünk jelenleg nincs, ezért e-mailben kérelmet nem tudunk fogadni.',
+    'Kérelmedet a Profil oldal „Adataid és fiókod” részében (letöltés, törlés), az info@piacpro.hu címen, a „Hiba vagy ötlet?” gombbal, vagy postai úton az üzemeltető címére küldött levélben jelezheted.',
     'Ha úgy érzed, adataid kezelése jogsértő, panaszt tehetsz a Nemzeti Adatvédelmi és Információszabadság Hatóságnál (NAIH), illetve bírósághoz fordulhatsz.',
     'A tájékoztató változását ezen az oldalon tesszük közzé.',
   ]},
@@ -387,8 +387,7 @@ export default function RulesPage() {
           ))}
         </dl>
         <p className="mt-4 text-xs text-[#6b5f52] leading-relaxed">
-          Ez a szabályzat és az adatvédelmi tájékoztató {LEGAL_EFFECTIVE_FROM} hatályos. Ha később ügyfélszolgálati e-mail-cím vagy más
-          kapcsolati lehetőség indul, azt ezen az oldalon tüntetjük fel.
+          Ez a szabályzat és az adatvédelmi tájékoztató {LEGAL_EFFECTIVE_FROM} hatályos. Kapcsolati e-mail-címünk: info@piacpro.hu.
         </p>
       </section>
 
@@ -396,8 +395,8 @@ export default function RulesPage() {
       <div className="piac-card rounded-3xl p-6 text-center">
         <p className="text-[#6b5f52] text-sm leading-relaxed mb-4">
           {isPrivacy
-            ? 'Ha adatvédelmi kérdésed van, jelezd a „Hiba vagy ötlet?” gombbal vagy postai úton az üzemeltető címén.'
-            : 'A PiacPro használatával elfogadod a fenti szabályzatot. Kérdést az Ötletfalon vagy a „Hiba vagy ötlet?” gombbal jelezhetsz.'}
+            ? 'Ha adatvédelmi kérdésed van, írj az info@piacpro.hu címre, jelezd a „Hiba vagy ötlet?” gombbal vagy postai úton az üzemeltető címén.'
+            : 'A PiacPro használatával elfogadod a fenti szabályzatot. Kérdést az info@piacpro.hu címen, az Ötletfalon vagy a „Hiba vagy ötlet?” gombbal jelezhetsz.'}
         </p>
         <div className="flex flex-wrap items-center justify-center gap-3">
           <Link to="/"

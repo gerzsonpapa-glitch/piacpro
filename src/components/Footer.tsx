@@ -387,7 +387,7 @@ export default function Footer() {
             <ul className="space-y-2.5">
               <li>
                 <p className="text-sm text-[#5c5145] leading-relaxed">
-                  <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('piacpro:open-feedback'))} className="mb-2 flex min-h-[44px] lg:min-h-[34px] items-center gap-2 rounded-xl bg-[#7a1f2b] px-4 py-2 font-bold text-white">Hiba vagy ötlet?</button> Kérdés, panasz vagy bejelentés esetén használd ezt a gombot vagy az Ötletfalat. Írd le röviden, miről van szó, hirdetésnél add meg a címét vagy linkjét is.
+                  <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('piacpro:open-feedback'))} className="mb-2 flex min-h-[44px] lg:min-h-[34px] items-center gap-2 rounded-xl bg-[#7a1f2b] px-4 py-2 font-bold text-white">Hiba vagy ötlet?</button> Kérdés, panasz vagy bejelentés esetén írj az <a href="mailto:info@piacpro.hu" className="font-semibold text-[#7a1f2b] underline underline-offset-2">info@piacpro.hu</a> címre, vagy használd ezt a gombot, illetve az Ötletfalat. Írd le röviden, miről van szó, hirdetésnél add meg a címét vagy linkjét is.
                 </p>
               </li>
               <li className="pt-1">
