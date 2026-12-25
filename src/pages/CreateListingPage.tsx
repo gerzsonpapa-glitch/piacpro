@@ -705,6 +705,10 @@ export default function CreateListingPage() {
         <div className="mt-5 max-w-md lg:hidden">{stepsIndicator}</div>
       </header>
 
+      {/* E-mail kapu: megerősítetlen címnél itt látszik az újraküldés gomb,
+          az űrlapon kívül, hogy a kattintás ne küldje be a hirdetést. */}
+      <EmailConfirmGate />
+
       {draftOffer && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4" style={{ background: '#f7f1e7', border: '1px solid #e3d5bd' }}>
           <p className="text-sm text-[#211d1a]">

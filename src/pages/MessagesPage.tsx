@@ -2,6 +2,7 @@ import { useEffect, useState, useRef, useCallback } from 'react';
 import { isTestDataText } from '../lib/testData';
 import { useEscapeClose } from '../hooks/useEscapeClose';
 import { emailGateMessage, isEmailGateError, needsEmailConfirmation } from '../lib/emailGate';
+import EmailConfirmGate from '../components/EmailConfirmGate';
 import { supabase } from '../lib/supabase';
 import { enrichConversations, enrichMessages, fetchIsConversationParticipant, editOwnMessage, recallOwnMessage, fetchBlockState, setUserBlocked, parseDraftConversation, findOrCreateConversation, fetchServerEmailGateBlocked, isDraftConversationId, type DraftConversationTarget } from '../lib/conversations';
 import { useAuth } from '../contexts/AuthContext';
@@ -1125,6 +1126,9 @@ export default function MessagesPage() {
         compact
       />
       </div>
+      {/* E-mail kapu: megerősítetlen címnél az első üzenet előtt itt
+          látszik az újraküldés gomb, nem csak a küldési hibaüzenet. */}
+      <EmailConfirmGate />
     <div className="piac-chat-page flex gap-4 h-[calc(var(--piac-visual-height,100dvh)-var(--piac-sticky-header-h,6rem)-1rem)] md:h-[calc(100dvh-var(--piac-sticky-header-h,7rem)-6rem)] min-h-0 md:min-h-[420px]">
       {/* Conversation list */}
       <div className={`${activeConversation ? 'hidden md:flex' : 'flex'} flex-col w-full md:w-80 lg:w-96 piac-chat-page__sidebar overflow-hidden flex-shrink-0`}>
