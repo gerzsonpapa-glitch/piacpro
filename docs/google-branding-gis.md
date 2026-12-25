@@ -23,3 +23,18 @@
 
 ## Költség
 0 Ft havidíj. Fizetős custom domain nem része ennek a csomagnak.
+
+## Facebook/Messenger/Instagram webview (2026-12-25)
+- A Google beágyazott webview-ban `disallowed_useragent` hibával blokkolja az OAuth belépést, ezért ott sem a GIS gomb, sem az OAuth tartalék nem indul el.
+- Felismerés: `src/lib/embeddedBrowser.ts` (FBAN/FBAV/FB_IAB, Messenger, Instagram user-agent).
+- Felület: a Google gomb felett magyar figyelmeztetés jelenik meg, külső böngésző (Chrome/Safari) használatát kérve, belépési link másolásával. E-mailes belépés webview-ban is működik.
+- GYIK: a Fiók kategóriában külön kérdés magyarázza ugyanezt (`src/lib/guideContent.ts`).
+
+## Hivatalos Google gomb aktiválása VITE_GOOGLE_CLIENT_ID nélkül
+- Amíg a `VITE_GOOGLE_CLIENT_ID` nincs beállítva a Vercelben, a hivatalos GIS gomb nem jelenik meg, helyette a Supabase OAuth tartalék gomb működik (élőben igazolva 2026-12-25-én, normál böngészőben PASS). Ez nem hiba, hanem tervezett tartalék; a felhasználó ilyenkor a Supabase domaint is láthatja a Google képernyőn.
+- Aktiválás lépései (értékeket nem chatbe):
+  1. Google Cloud PiacPro projekt, OAuth Web client: Authorized JavaScript origins `https://piacpro.hu` és `https://www.piacpro.hu`.
+  2. Vercel projekt env: `VITE_GOOGLE_CLIENT_ID` = nyilvános Web Client ID (ugyanaz, mint a Supabase Google providerben). Client secret csak Supabase-ben marad.
+  3. Új deploy, mert a Vite env buildkor épül be.
+  4. Ellenőrzés: éles bundle-ben megjelenik a GIS script és a Client ID; belépés oldalon hivatalos Google gomb látszik; új és visszatérő Google-felhasználó, onboarding kapu, Facebook webview figyelmeztetés külön tesztelendő.
+- Minta: `.env.example` a repó gyökerében (valódi érték nélkül).

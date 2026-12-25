@@ -65,6 +65,7 @@ export const FAQ_ITEMS: FaqItem[] = [
   { category: 'Üzenet és biztonság', q: 'Mit tegyek gyanús hirdetésnél?', a: 'Ne utalj előre, ne kattints külső linkre, és használd a Jelentés gombot. Részletek a Biztonsági tippek oldalon.' },
   { category: 'Üzenet és biztonság', q: 'Hol találom az üzeneteimet?', a: 'A fejléc Üzenetek pontjában és a lebegő üzenetpanelben ugyanazok a beszélgetések látszanak.' },
   { category: 'Fiók', q: 'Be tudok lépni Google fiókkal?', a: 'Igen, ha választod. Jelszavadat sosem látjuk, első belépéskor a szabályzatot és a 18 éves korhatárt nálunk is el kell fogadnod.' },
+  { category: 'Fiók', q: 'Facebook alkalmazásban miért nem működik a Google-belépés?', a: 'A Google a Facebook, Messenger és Instagram alkalmazáson belüli böngészőben nem engedi a belépést. Nyisd meg a PiacPrót külső böngészőben (Chrome vagy Safari): koppints a jobb felső sarokban a három pontra, és válaszd a Megnyitás böngészőben lehetőséget, vagy másold ki a piacpro.hu/login linket. E-mail címmel az alkalmazáson belül is be tudsz lépni.' },
   { category: 'Fiók', q: 'Nem érkezett meg a regisztrációs e-mail, mit tegyek?', a: 'Nézd meg a spam és Promóciók mappát. A levelet ertesites@piacpro.hu feladóval küldjük.' },
   { category: 'Fiók', q: 'Hogyan törlöm a fiókomat?', a: 'A Profil oldal Adataid és fiókod részében kezdeményezheted az adatletöltést és a fióktörlést.' },
 ];

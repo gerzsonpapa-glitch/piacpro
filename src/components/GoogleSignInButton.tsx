@@ -6,6 +6,7 @@ import { useRouter } from '../lib/router';
 import { onboardingPath, postLoginPath, safeNextPath } from '../lib/authRedirect';
 import { isOnboardingDoneForUser } from '../lib/userOnboarding';
 import { clearExplicitSignOut, markExplicitSignOut } from '../lib/authSessionGuard';
+import { EMBEDDED_BROWSER_GOOGLE_MESSAGE, currentEmbeddedBrowser } from '../lib/embeddedBrowser';
 
 /**
  * Google belépés elsődlegesen Google Identity Services + Supabase
@@ -31,6 +32,8 @@ export default function GoogleSignInButton({
   const [loading, setLoading] = useState(false);
   const [gisReady, setGisReady] = useState(false);
   const [error, setError] = useState('');
+  const embeddedApp = currentEmbeddedBrowser();
+  const [linkCopied, setLinkCopied] = useState(false);
 
   function fail(message: string) {
     setError(message);
@@ -40,6 +43,7 @@ export default function GoogleSignInButton({
 
   async function startOAuthFallback() {
     if (loading) return;
+    if (embeddedApp) { fail(EMBEDDED_BROWSER_GOOGLE_MESSAGE); return; }
     setLoading(true);
     setError('');
     clearExplicitSignOut();
@@ -77,7 +81,7 @@ export default function GoogleSignInButton({
   }
 
   useEffect(() => {
-    if (!GOOGLE_CLIENT_ID || !buttonRef.current) return;
+    if (!GOOGLE_CLIENT_ID || embeddedApp || !buttonRef.current) return;
     let cancelled = false;
     (async () => {
       try {
@@ -140,8 +144,23 @@ export default function GoogleSignInButton({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  async function copyLoginLink() {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/login`);
+      setLinkCopied(true);
+    } catch { setLinkCopied(false); }
+  }
+
   return (
     <div className="space-y-2">
+      {embeddedApp && (
+        <div role="note" className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <p>{EMBEDDED_BROWSER_GOOGLE_MESSAGE}</p>
+          <button type="button" onClick={copyLoginLink} className="mt-2 font-semibold underline">
+            {linkCopied ? 'Link másolva' : 'Belépési link másolása'}
+          </button>
+        </div>
+      )}
       <div ref={buttonRef} className={gisReady ? 'flex min-h-11 w-full justify-center [&>div]:w-full' : 'hidden'} aria-busy={loading} />
       {!gisReady && (
         <button

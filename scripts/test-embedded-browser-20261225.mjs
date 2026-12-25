@@ -1,0 +1,13 @@
+import assert from 'node:assert';
+import { readFileSync } from 'node:fs';
+const lib = readFileSync('src/lib/embeddedBrowser.ts','utf8');
+const btn = readFileSync('src/components/GoogleSignInButton.tsx','utf8');
+const gyik = readFileSync('src/lib/guideContent.ts','utf8');
+let pass=0; const ok=(c,m)=>{assert.ok(c,m);pass++;};
+for (const ua of ['FBAN/FBIOS','FBAV/1','FB_IAB']) ok(lib.includes(ua.split('/')[0]), ua);
+ok(lib.includes('Messenger') && lib.includes('Instagram'), 'messenger+instagram');
+ok(lib.includes('külső böngészőben'), 'magyar üzenet');
+ok(btn.includes('embeddedApp') && btn.includes('EMBEDDED_BROWSER_GOOGLE_MESSAGE'), 'gomb figyelmeztet');
+ok(btn.includes('copyLoginLink'), 'link másolás');
+ok(gyik.includes('Facebook alkalmazásban miért nem működik a Google-belépés?'), 'GYIK');
+console.log(`embedded-browser PASS ${pass}`);
