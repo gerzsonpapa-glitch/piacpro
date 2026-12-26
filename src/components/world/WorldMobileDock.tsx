@@ -1,4 +1,4 @@
-import { Briefcase, Building2, Home, Sprout, Tag } from 'lucide-react';
+import { Briefcase, Home, Sprout, Store, Tag } from 'lucide-react';
 import { useRouter } from '../../lib/router';
 
 /**
@@ -30,7 +30,7 @@ export default function WorldMobileDock(_props: {
       target: '/producers', active: path === '/producers' || path.startsWith('/producers/'),
     },
     {
-      key: 'businesses', label: 'Vállalkozások', display: 'Cégek', Icon: Building2,
+      key: 'businesses', label: 'Vállalkozások', display: 'Cégek', Icon: Store,
       target: '/helyi-vallalkozasok',
       active: path === '/helyi-vallalkozasok' || path.startsWith('/helyi-vallalkozasok/'),
     },

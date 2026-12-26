@@ -10,7 +10,7 @@ ok(dock.includes('h-[29px] w-[29px]')&&dock.includes('text-[11px]')&&dock.includ
 ok(css.includes('padding-bottom:min(env(safe-area-inset-bottom,0px),0.35rem)!important'),'safe-area korlatozva');
 ok(dock.includes('pb-1.5')&&dock.includes('min-h-[76px]'),'sav meret');
 ok(dock.includes('world-mobile-dock--modern-capsule'),'modern kapszula osztaly');
-for(const icon of ['Home','Tag','Briefcase','Sprout','Building2']) ok(dock.includes(icon),'modern ikon '+icon);
+for(const icon of ['Home','Tag','Briefcase','Sprout','Store']) ok(dock.includes(icon),'modern ikon '+icon);
 ok(css.includes('.world-mobile-dock--modern-capsule .world-dock-item-active')&&css.includes('background:#7a1f2b!important'),'bordo aktiv kapszula');
 ok(css.includes('.world-mobile-dock--modern-capsule .world-dock-item-active .world-dock-label')&&css.includes('color:#fff!important'),'aktiv feher ikon felirat');
 ok(!dock.includes("key: 'messages'")&&!dock.includes("key: 'profile'"),'lent nincs Uzenetek es Profil');
