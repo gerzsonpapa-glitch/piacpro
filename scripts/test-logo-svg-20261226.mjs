@@ -1,0 +1,13 @@
+import { readFileSync } from 'node:fs';
+const logo=readFileSync('src/components/PiacLogo.tsx','utf8');
+const layout=readFileSync('src/components/Layout.tsx','utf8');
+const css=readFileSync('src/index.css','utf8');
+let n=0; const ok=(c,m)=>{if(!c) throw new Error('FAIL '+m); n++; console.log('PASS '+m)};
+ok(logo.includes('<svg')&&logo.includes('viewBox="0 0 190 68"'),'vektoros SVG lockup');
+ok(logo.includes('>Piac</tspan>')&&logo.includes('>Pro</tspan>'),'PiacPro felirat megmaradt');
+ok(logo.includes('#211d1a')&&logo.includes('#7a1f2b'),'grafit es bordo szinek');
+ok(logo.includes('M95 2.5 106 13.5 95 24.5 84 13.5Z'),'rombusz disz');
+ok(layout.includes('showSubtitle={false}'),'fejlecben nincs apro alcim');
+ok(css.includes('@media(max-width:639px){.piac-logo-subtitle{display:none}}'),'mobilon alcim rejtve');
+ok(!logo.includes('PIACPRO_LOGO_LOCKUP'),'lockup mar nem WebP kep');
+console.log(n+' PASS');
