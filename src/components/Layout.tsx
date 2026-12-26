@@ -339,11 +339,11 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             style={{ background: 'linear-gradient(90deg, transparent 0%, rgba(122,31,43,0.45) 30%, rgba(122,31,43,0.8) 50%, rgba(122,31,43,0.45) 70%, transparent 100%)' }} />
         )}
         <div className="piac-header-inner w-full px-3 sm:px-4 lg:px-10 xl:px-14 2xl:px-20">
-        <div className="flex items-center gap-2 sm:gap-3 lg:gap-4 min-h-[48px] lg:h-[56px] h-auto py-1 lg:py-0 min-w-0 w-full">
+        <div className="piac-header-row flex flex-nowrap items-center gap-1.5 sm:gap-3 lg:gap-4 min-h-[48px] h-auto py-1 lg:py-1 min-w-0 w-full">
 
           {/* Logo */}
-          <button type="button" onClick={() => navigate('/')} aria-label="PiacPro főoldal" className="flex min-h-[44px] items-center rounded-xl hover:opacity-90 transition-opacity flex-shrink-0 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
-            <PiacLogo className="h-10 w-auto max-w-[118px] sm:h-12 sm:max-w-[148px] lg:h-10 lg:max-w-[150px] object-contain" />
+          <button type="button" onClick={() => navigate('/')} aria-label="PiacPro főoldal" className="piac-header-logo-button flex min-h-[44px] items-center rounded-xl hover:opacity-90 transition-opacity flex-shrink-0 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
+            <PiacLogo className="h-auto w-[116px] max-w-[32vw] sm:w-[150px] lg:w-[164px] lg:max-w-[164px]" />
           </button>
 
           {/* Kereső + gyors linkek — egy sor, mint a főoldalon */}
@@ -382,7 +382,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           </div>
 
           {/* Rendszer menü */}
-          <div className="flex items-center gap-1 sm:gap-2 ml-auto flex-shrink-0">
+          <div className="piac-header-actions flex items-center gap-1 sm:gap-2 ml-auto flex-shrink-0">
             {!hideChrome && layoutCanModerate && (
               <button type="button" onClick={() => navigate('/admin')}
                 aria-current={path === '/admin' || path.startsWith('/admin/') ? 'page' : undefined}
@@ -424,7 +424,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <>
                 <button type="button" onClick={() => hasOwnSearch ? navigate('/search') : setMobileSearchOpen((open) => !open)}
                   aria-label={mobileSearchOpen ? 'Kereső bezárása' : 'Kereső megnyitása'} aria-expanded={!hasOwnSearch ? mobileSearchOpen : undefined}
-                  className="relative inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl text-[#7a1f2b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] lg:hidden">
+                  className="piac-header-icon-button relative inline-flex min-h-[40px] min-w-[36px] shrink-0 items-center justify-center rounded-xl text-[#7a1f2b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] lg:hidden">
                   <Search aria-hidden="true" className="h-5 w-5" />
                 </button>
                 {user && (
@@ -455,17 +455,17 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 <PiacButton variant="primary" size="sm" className="hidden min-h-[44px] sm:inline-flex" onClick={() => navigate('/login')}>
                   Bejelentkezés
                 </PiacButton>
-                <PiacButton variant="outline" size="sm" className="sm:hidden px-2.5 min-h-[44px]" onClick={() => navigate('/register')} aria-label="Regisztráció">
+                <PiacButton variant="outline" size="sm" className="piac-header-auth-button sm:hidden px-2 min-h-[40px]" onClick={() => navigate('/register')} aria-label="Regisztráció">
                   Reg.
                 </PiacButton>
-                <PiacButton variant="primary" size="sm" className="sm:hidden px-2.5 min-h-[44px]" onClick={() => navigate('/login')} aria-label="Bejelentkezés">
+                <PiacButton variant="primary" size="sm" className="piac-header-auth-button sm:hidden px-2 min-h-[40px]" onClick={() => navigate('/login')} aria-label="Bejelentkezés">
                   Belépés
                 </PiacButton>
               </>
             )}
 
             {!hideChrome && (
-              <button type="button" onClick={() => { const next = !mobileOpen; setMobileOpen(next); if (next) window.dispatchEvent(new CustomEvent('piac:hamburger-open')); }} className="min-h-[44px] min-w-[44px] p-2.5 rounded-xl hover:bg-[#f3e7cf] transition-all flex-shrink-0 md:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]" aria-label={mobileOpen ? 'Menü bezárása' : 'Menü megnyitása'} aria-expanded={mobileOpen} aria-controls="piac-mobile-menu">
+              <button type="button" onClick={() => { const next = !mobileOpen; setMobileOpen(next); if (next) window.dispatchEvent(new CustomEvent('piac:hamburger-open')); }} className="piac-header-icon-button min-h-[40px] min-w-[36px] p-2 rounded-xl hover:bg-[#f3e7cf] transition-all flex-shrink-0 md:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b]" aria-label={mobileOpen ? 'Menü bezárása' : 'Menü megnyitása'} aria-expanded={mobileOpen} aria-controls="piac-mobile-menu">
                 {mobileOpen ? <X aria-hidden="true" className="w-5 h-5 text-[#211d1a]" /> : <Menu aria-hidden="true" className="w-5 h-5 text-[#211d1a]" />}
               </button>
             )}

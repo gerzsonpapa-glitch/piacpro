@@ -1,0 +1,12 @@
+import { readFileSync } from 'node:fs';
+const logo=readFileSync('src/components/PiacLogo.tsx','utf8');
+const layout=readFileSync('src/components/Layout.tsx','utf8');
+const css=readFileSync('src/index.css','utf8');
+let n=0; const ok=(c,m)=>{if(!c) throw new Error('FAIL '+m); n++; console.log('PASS '+m)};
+ok(logo.includes('PIACPRO_LOGO_LOCKUP'),'eredeti teljes lockup megmaradt');
+ok(!logo.includes('<svg')&&!logo.includes('<text')&&!logo.includes('fontFamily'),'nincs ujrarajzolt SVG vagy betutipus-helyettesites');
+ok(layout.includes('w-[116px]')&&layout.includes('max-w-[32vw]')&&layout.includes('lg:w-[164px]'),'egy savos mobil fejlec eredeti lockup olvashato alcimmel');
+ok(!layout.includes('showSubtitle={false}'),'alcim nem tunik el a fejlecbol');
+ok(logo.includes('width={variant === \'icon\' ? 256 : 760}'),'eredeti 760x515 arany');
+ok(css.includes('.piac-header-actions{flex-wrap:nowrap!important')&&css.includes('.piac-header-row{align-items:center!important;flex-wrap:nowrap!important'),'mobil fejlec egyetlen sav, gombok egy sorban');
+console.log(n+' PASS');
