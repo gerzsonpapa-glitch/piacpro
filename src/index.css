@@ -4800,6 +4800,10 @@ html{scroll-padding-bottom:calc(7rem + env(safe-area-inset-bottom,0px))}
 
 
 /* Éles SVG PiacPro logó előnézet 2026-12-26. */
-.piac-logo-lockup{display:block;overflow:visible;background:transparent!important;border:none!important;box-shadow:none!important;outline:none!important}
-.piac-logo-lockup text{text-rendering:geometricPrecision}
-@media(max-width:639px){.piac-logo-subtitle{display:none}}
+
+/* Eredeti PiacPro lockup: változatlan forma/betűtípus, mobilon olvasható alcímmel. */
+@media(max-width:767px){
+  .piac-header-row{align-items:flex-start!important}
+  .piac-header-logo-button{padding-top:2px}
+  .piac-header-actions{flex-wrap:wrap;justify-content:flex-end;max-width:132px;padding-top:8px}
+}

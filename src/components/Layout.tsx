@@ -339,11 +339,11 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             style={{ background: 'linear-gradient(90deg, transparent 0%, rgba(122,31,43,0.45) 30%, rgba(122,31,43,0.8) 50%, rgba(122,31,43,0.45) 70%, transparent 100%)' }} />
         )}
         <div className="piac-header-inner w-full px-3 sm:px-4 lg:px-10 xl:px-14 2xl:px-20">
-        <div className="flex items-center gap-2 sm:gap-3 lg:gap-4 min-h-[48px] lg:h-[56px] h-auto py-1 lg:py-0 min-w-0 w-full">
+        <div className="piac-header-row flex items-center gap-2 sm:gap-3 lg:gap-4 min-h-[48px] h-auto py-1 lg:py-2 min-w-0 w-full">
 
           {/* Logo */}
-          <button type="button" onClick={() => navigate('/')} aria-label="PiacPro főoldal" className="flex min-h-[44px] items-center rounded-xl hover:opacity-90 transition-opacity flex-shrink-0 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
-            <PiacLogo showSubtitle={false} className="h-10 w-auto max-w-[118px] sm:h-12 sm:max-w-[148px] lg:h-10 lg:max-w-[150px]" />
+          <button type="button" onClick={() => navigate('/')} aria-label="PiacPro főoldal" className="piac-header-logo-button flex min-h-[44px] items-center rounded-xl hover:opacity-90 transition-opacity flex-shrink-0 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
+            <PiacLogo className="h-auto w-[205px] max-w-[56vw] sm:w-[220px] lg:w-[210px] lg:max-w-[210px]" />
           </button>
 
           {/* Kereső + gyors linkek — egy sor, mint a főoldalon */}
@@ -382,7 +382,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           </div>
 
           {/* Rendszer menü */}
-          <div className="flex items-center gap-1 sm:gap-2 ml-auto flex-shrink-0">
+          <div className="piac-header-actions flex items-center gap-1 sm:gap-2 ml-auto flex-shrink-0">
             {!hideChrome && layoutCanModerate && (
               <button type="button" onClick={() => navigate('/admin')}
                 aria-current={path === '/admin' || path.startsWith('/admin/') ? 'page' : undefined}
