@@ -4771,7 +4771,7 @@ html{scroll-padding-bottom:calc(7rem + env(safe-area-inset-bottom,0px))}
   background:transparent!important;
   border-radius:13px!important;
   box-shadow:none!important;
-  margin:.35rem .12rem!important;
+  margin:.3rem .12rem!important;
   font-family:Inter,system-ui,-apple-system,sans-serif!important;
   transition:background .18s ease,color .18s ease,transform .18s ease;
 }
@@ -4817,12 +4817,15 @@ html{scroll-padding-bottom:calc(7rem + env(safe-area-inset-bottom,0px))}
    mély bordó aktív kapszula arany virágjellel és finom arany kerettel. */
 .world-mobile-dock--bordo-arany-viragos{
   background:
-    radial-gradient(circle at 7% 18%,rgba(122,31,43,.13) 0 3px,transparent 4px),
-    radial-gradient(circle at 17% 82%,rgba(196,154,60,.20) 0 3px,transparent 4px),
-    radial-gradient(circle at 50% 10%,rgba(196,154,60,.14) 0 2px,transparent 3px),
-    radial-gradient(circle at 83% 80%,rgba(122,31,43,.12) 0 3px,transparent 4px),
-    radial-gradient(circle at 93% 20%,rgba(196,154,60,.18) 0 3px,transparent 4px),
-    linear-gradient(180deg,#fff7e8 0%,#f7e8cf 100%)!important;
+    radial-gradient(circle at 7% 22%,rgba(122,31,43,.34) 0 3px,transparent 4px),
+    radial-gradient(circle at 16% 78%,rgba(196,154,60,.42) 0 3px,transparent 4px),
+    radial-gradient(circle at 28% 18%,rgba(90,112,64,.30) 0 2.5px,transparent 3.5px),
+    radial-gradient(circle at 43% 82%,rgba(122,31,43,.28) 0 3px,transparent 4px),
+    radial-gradient(circle at 58% 16%,rgba(196,154,60,.38) 0 3px,transparent 4px),
+    radial-gradient(circle at 71% 76%,rgba(90,112,64,.28) 0 2.5px,transparent 3.5px),
+    radial-gradient(circle at 86% 20%,rgba(122,31,43,.32) 0 3px,transparent 4px),
+    radial-gradient(circle at 94% 80%,rgba(196,154,60,.40) 0 3px,transparent 4px),
+    linear-gradient(180deg,#fff3dc 0%,#f3dfbd 100%)!important;
   border-top:1px solid #d9bd83!important;
   box-shadow:0 -8px 26px rgba(90,55,20,.16),inset 0 1px 0 rgba(255,255,255,.75)!important;
 }

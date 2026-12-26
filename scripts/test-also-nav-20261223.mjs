@@ -6,14 +6,14 @@ for(const [label,target] of [['Főoldal',"target: '/'"],['Hirdetések',"target: 
 ok(dock.includes('world-mobile-dock--fixed')&&dock.includes('inset-x-0 bottom-0')&&!dock.includes('--floating'),'rogzitett sav');
 ok(css.includes('.world-mobile-dock--fixed')&&css.includes('border-radius:0!important'),'rogzitett sav css');
 ok(!dock.includes("label: 'Feladás'")&&!dock.includes('center: true'),'nincs Feladas gomb');
-ok(dock.includes('h-[29px] w-[29px]')&&dock.includes('text-[11px]')&&dock.includes('min-h-[64px]'),'nagyobb ikon felirat nyomofelulet');
+ok(dock.includes('h-[27px] w-[27px]')&&dock.includes('text-[11px]')&&dock.includes('min-h-[60px]'),'ikon felirat nyomofelulet alacsonyabb savban');
 ok(css.includes('padding-bottom:min(env(safe-area-inset-bottom,0px),0.35rem)!important'),'safe-area korlatozva');
-ok(dock.includes('pb-1.5')&&dock.includes('min-h-[76px]'),'sav meret');
+ok(dock.includes('pt-1.5')&&dock.includes('pb-1.5')&&dock.includes('min-h-[68px]'),'par mm-rel alacsonyabb sav meret');
 ok(dock.includes('world-mobile-dock--modern-capsule'),'modern kapszula osztaly');
 for(const icon of ['Home','Tag','Briefcase','Sprout','Store']) ok(dock.includes(icon),'modern ikon '+icon);
 ok(css.includes('.world-mobile-dock--modern-capsule .world-dock-item-active')&&css.includes('background:#7a1f2b!important'),'bordo aktiv kapszula');
 ok(dock.includes('world-mobile-dock--bordo-arany-viragos')&&dock.includes('world-dock-flower'),'bordo arany viragos osztaly es viragjel');
-ok(css.includes('.world-mobile-dock--bordo-arany-viragos')&&css.includes('radial-gradient')&&css.includes('rgba(196,154,60'),'aranyos viragmotivos hatter');
+ok(css.includes('.world-mobile-dock--bordo-arany-viragos')&&css.includes('radial-gradient')&&css.includes('rgba(122,31,43,.34)')&&css.includes('rgba(196,154,60,.42)')&&css.includes('rgba(90,112,64,.30)'),'jobban lathato apro bordo arany zold pottyok');
 ok(css.includes('.world-mobile-dock--modern-capsule .world-dock-item-active .world-dock-label')&&css.includes('color:#fff!important'),'aktiv feher ikon felirat');
 ok(!dock.includes("key: 'messages'")&&!dock.includes("key: 'profile'"),'lent nincs Uzenetek es Profil');
 ok((dock.match(/key: '/g)||[]).length===5,'pontosan ot gomb');
