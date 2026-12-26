@@ -12,6 +12,8 @@ ok(dock.includes('pb-1.5')&&dock.includes('min-h-[76px]'),'sav meret');
 ok(dock.includes('world-mobile-dock--modern-capsule'),'modern kapszula osztaly');
 for(const icon of ['Home','Tag','Briefcase','Sprout','Store']) ok(dock.includes(icon),'modern ikon '+icon);
 ok(css.includes('.world-mobile-dock--modern-capsule .world-dock-item-active')&&css.includes('background:#7a1f2b!important'),'bordo aktiv kapszula');
+ok(dock.includes('world-mobile-dock--bordo-arany-viragos')&&dock.includes('world-dock-flower'),'bordo arany viragos osztaly es viragjel');
+ok(css.includes('.world-mobile-dock--bordo-arany-viragos')&&css.includes('radial-gradient')&&css.includes('rgba(196,154,60'),'aranyos viragmotivos hatter');
 ok(css.includes('.world-mobile-dock--modern-capsule .world-dock-item-active .world-dock-label')&&css.includes('color:#fff!important'),'aktiv feher ikon felirat');
 ok(!dock.includes("key: 'messages'")&&!dock.includes("key: 'profile'"),'lent nincs Uzenetek es Profil');
 ok((dock.match(/key: '/g)||[]).length===5,'pontosan ot gomb');

@@ -37,7 +37,7 @@ export default function WorldMobileDock(_props: {
   ];
 
   return (
-    <nav aria-label="Mobil navigáció" className="world-mobile-dock world-mobile-dock--fixed world-mobile-dock--piacpro world-mobile-dock--modern-capsule md:hidden fixed inset-x-0 bottom-0 z-40">
+    <nav aria-label="Mobil navigáció" className="world-mobile-dock world-mobile-dock--fixed world-mobile-dock--piacpro world-mobile-dock--modern-capsule world-mobile-dock--bordo-arany-viragos md:hidden fixed inset-x-0 bottom-0 z-40">
       <div aria-hidden="true" className="world-dock-folk-strip" />
       <div className="flex items-stretch min-h-[76px] px-1 pt-2 pb-1.5">
         {items.map(({ key, label, display, Icon, target, active }) => (
@@ -56,7 +56,10 @@ export default function WorldMobileDock(_props: {
             />
             <span className="world-dock-label text-[11px] min-[400px]:text-[12px] max-w-full leading-tight whitespace-nowrap">{display}</span>
             {active && (
-              <span aria-hidden="true" className="world-dock-diamond absolute bottom-1" />
+              <>
+                <span aria-hidden="true" className="world-dock-flower">✿</span>
+                <span aria-hidden="true" className="world-dock-diamond absolute bottom-1" />
+              </>
             )}
           </button>
         ))}

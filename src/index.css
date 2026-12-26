@@ -4810,3 +4810,49 @@ html{scroll-padding-bottom:calc(7rem + env(safe-area-inset-bottom,0px))}
   .piac-header-icon-button{min-width:36px!important;min-height:40px!important;padding:.45rem!important}
   .piac-header-auth-button{min-height:40px!important;padding:.45rem .55rem!important;font-size:.82rem!important;line-height:1!important;white-space:nowrap!important}
 }
+
+
+/* Mobil alsó sáv 2026-12-26: bordó-arany virágos prémium.
+   Finom magyar virágmotívumok, meleg aranyos elefántcsont háttér,
+   mély bordó aktív kapszula arany virágjellel és finom arany kerettel. */
+.world-mobile-dock--bordo-arany-viragos{
+  background:
+    radial-gradient(circle at 7% 18%,rgba(122,31,43,.13) 0 3px,transparent 4px),
+    radial-gradient(circle at 17% 82%,rgba(196,154,60,.20) 0 3px,transparent 4px),
+    radial-gradient(circle at 50% 10%,rgba(196,154,60,.14) 0 2px,transparent 3px),
+    radial-gradient(circle at 83% 80%,rgba(122,31,43,.12) 0 3px,transparent 4px),
+    radial-gradient(circle at 93% 20%,rgba(196,154,60,.18) 0 3px,transparent 4px),
+    linear-gradient(180deg,#fff7e8 0%,#f7e8cf 100%)!important;
+  border-top:1px solid #d9bd83!important;
+  box-shadow:0 -8px 26px rgba(90,55,20,.16),inset 0 1px 0 rgba(255,255,255,.75)!important;
+}
+.world-mobile-dock--bordo-arany-viragos .world-dock-item{
+  color:#4a3b2c!important;
+}
+.world-mobile-dock--bordo-arany-viragos .world-dock-icon,
+.world-mobile-dock--bordo-arany-viragos .world-dock-label{
+  color:#4a3b2c!important;
+}
+.world-mobile-dock--bordo-arany-viragos .world-dock-item-active{
+  background:linear-gradient(145deg,#7a1f2b 0%,#4e101b 100%)!important;
+  color:#fff!important;
+  border:1px solid rgba(196,154,60,.72)!important;
+  box-shadow:0 7px 18px rgba(78,16,27,.30),inset 0 1px 0 rgba(255,255,255,.18)!important;
+}
+.world-mobile-dock--bordo-arany-viragos .world-dock-item-active .world-dock-icon,
+.world-mobile-dock--bordo-arany-viragos .world-dock-item-active .world-dock-icon svg,
+.world-mobile-dock--bordo-arany-viragos .world-dock-item-active svg,
+.world-mobile-dock--bordo-arany-viragos .world-dock-item-active .world-dock-label{
+  color:#fff!important;
+  stroke:#fff!important;
+}
+.world-mobile-dock--bordo-arany-viragos .world-dock-flower{
+  position:absolute;
+  top:4px;
+  right:7px;
+  color:#d9ad55!important;
+  font-size:10px;
+  line-height:1;
+  pointer-events:none;
+  text-shadow:0 1px 2px rgba(0,0,0,.18);
+}
