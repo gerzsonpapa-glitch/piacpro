@@ -4803,7 +4803,10 @@ html{scroll-padding-bottom:calc(7rem + env(safe-area-inset-bottom,0px))}
 
 /* Eredeti PiacPro lockup: változatlan forma/betűtípus, mobilon olvasható alcímmel. */
 @media(max-width:767px){
-  .piac-header-row{align-items:center!important}
-  .piac-header-logo-button{padding-top:0}
-  .piac-header-actions{flex-wrap:wrap;justify-content:flex-end;max-width:150px;padding-top:0;row-gap:2px}
+  .piac-header-inner{padding-left:.5rem!important;padding-right:.5rem!important}
+  .piac-header-row{align-items:center!important;flex-wrap:nowrap!important;gap:.35rem!important;padding-top:.25rem!important;padding-bottom:.25rem!important}
+  .piac-header-logo-button{padding:0!important;min-height:0!important}
+  .piac-header-actions{flex-wrap:nowrap!important;justify-content:flex-end;max-width:none;padding-top:0;gap:.25rem!important;margin-left:auto!important}
+  .piac-header-icon-button{min-width:36px!important;min-height:40px!important;padding:.45rem!important}
+  .piac-header-auth-button{min-height:40px!important;padding:.45rem .55rem!important;font-size:.82rem!important;line-height:1!important;white-space:nowrap!important}
 }
