@@ -5,7 +5,7 @@ const css=readFileSync('src/index.css','utf8');
 let n=0; const ok=(c,m)=>{if(!c) throw new Error('FAIL '+m); n++; console.log('PASS '+m)};
 ok(logo.includes('PIACPRO_LOGO_LOCKUP'),'eredeti teljes lockup megmaradt');
 ok(!logo.includes('<svg')&&!logo.includes('<text')&&!logo.includes('fontFamily'),'nincs ujrarajzolt SVG vagy betutipus-helyettesites');
-ok(layout.includes('w-[205px]')&&layout.includes('max-w-[56vw]'),'mobilon eredeti lockup olvashato alcimmel');
+ok(layout.includes('w-[172px]')&&layout.includes('max-w-[46vw]')&&layout.includes('lg:w-[178px]'),'kisebb mobil fejlec eredeti lockup olvashato alcimmel');
 ok(!layout.includes('showSubtitle={false}'),'alcim nem tunik el a fejlecbol');
 ok(logo.includes('width={variant === \'icon\' ? 256 : 760}'),'eredeti 760x515 arany');
 ok(css.includes('.piac-header-actions{flex-wrap:wrap'),'mobil fejléc nem zsufolt');
