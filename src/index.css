@@ -4754,3 +4754,46 @@ html{scroll-padding-bottom:calc(7rem + env(safe-area-inset-bottom,0px))}
    szűk belső tér (a py-16/p-12 osztályokat is felülírja). */
 .piac-empty-compact{padding:1.25rem 1rem!important;min-height:0!important}
 @media(min-width:640px){.piac-empty-compact{padding:1.5rem!important}}
+
+
+/* Mobil alsó sáv előnézet 2026-12-26: modern vonalas ikonok,
+   elefántcsont háttér, grafit inaktív állapot, bordó aktív kapszula. */
+.world-mobile-dock--modern-capsule{
+  background:#fffdf8!important;
+  border-top:1px solid #eadfce!important;
+  border-radius:18px 18px 0 0!important;
+  box-shadow:0 -4px 18px rgba(80,55,20,.10)!important;
+  padding-bottom:min(env(safe-area-inset-bottom,0px),0.35rem)!important;
+}
+.world-mobile-dock--modern-capsule .world-dock-folk-strip{display:none!important}
+.world-mobile-dock--modern-capsule .world-dock-item{
+  color:#4a4239!important;
+  background:transparent!important;
+  border-radius:13px!important;
+  box-shadow:none!important;
+  margin:.35rem .12rem!important;
+  font-family:Inter,system-ui,-apple-system,sans-serif!important;
+  transition:background .18s ease,color .18s ease,transform .18s ease;
+}
+.world-mobile-dock--modern-capsule .world-dock-item:active{transform:scale(.97)}
+.world-mobile-dock--modern-capsule .world-dock-icon{color:#4a4239!important;stroke:currentColor!important}
+.world-mobile-dock--modern-capsule .world-dock-label{
+  color:#4a4239!important;
+  font-family:Inter,system-ui,-apple-system,sans-serif!important;
+  font-weight:600!important;
+  letter-spacing:-.02em!important;
+}
+.world-mobile-dock--modern-capsule .world-dock-item-active{
+  background:#7a1f2b!important;
+  color:#fff!important;
+  border-radius:13px!important;
+  box-shadow:0 5px 14px rgba(122,31,43,.24)!important;
+}
+.world-mobile-dock--modern-capsule .world-dock-item-active .world-dock-icon,
+.world-mobile-dock--modern-capsule .world-dock-item-active .world-dock-icon svg,
+.world-mobile-dock--modern-capsule .world-dock-item-active svg,
+.world-mobile-dock--modern-capsule .world-dock-item-active .world-dock-label{
+  color:#fff!important;
+  stroke:#fff!important;
+}
+.world-mobile-dock--modern-capsule .world-dock-diamond{display:none!important}
