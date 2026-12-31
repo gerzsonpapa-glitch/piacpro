@@ -176,6 +176,39 @@
       "destination": "/api/og-preview?path=/adatvedelem"
     },
     {
+      "source": "/uzleti",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(facebookexternalhit|Facebot|Twitterbot|WhatsApp|TelegramBot|LinkedInBot|Discordbot|Slackbot|Googlebot|bingbot|Pinterest|Applebot).*"
+        }
+      ],
+      "destination": "/api/og-preview?path=/uzleti"
+    },
+    {
+      "source": "/otletfal",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(facebookexternalhit|Facebot|Twitterbot|WhatsApp|TelegramBot|LinkedInBot|Discordbot|Slackbot|Googlebot|bingbot|Pinterest|Applebot).*"
+        }
+      ],
+      "destination": "/api/og-preview?path=/otletfal"
+    },
+    {
+      "source": "/biztonsag",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(facebookexternalhit|Facebot|Twitterbot|WhatsApp|TelegramBot|LinkedInBot|Discordbot|Slackbot|Googlebot|bingbot|Pinterest|Applebot).*"
+        }
+      ],
+      "destination": "/api/og-preview?path=/biztonsag"
+    },
+    {
       "source": "/listing/:id",
       "has": [
         {

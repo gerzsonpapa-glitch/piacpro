@@ -28,9 +28,12 @@ import { injectShareMeta } from './_lib/ogMeta.mjs';
 import { buildPrerenderPage, injectPrerenderBody, parsePrerenderPath } from './_lib/prerender.mjs';
 
 export default async function handler(req, res) {
-  const host = req.headers['x-forwarded-host'] || req.headers.host || 'piacpro.hu';
-  const proto = req.headers['x-forwarded-proto'] || 'https';
-  const origin = `${proto}://${host}`;
+  // Fix origin, nem a Host / X-Forwarded-Host fejléc: hamisított
+  // hosttal a függvény idegen szerver index.html-jét töltené le és
+  // adná ki a piacpro.hu alatt (SSRF / tartalom-injektálás, CDN-
+  // gyorsítótár mérgezés). Mellékhatás: preview deploymenten is az
+  // éles index.html a prerender alapja.
+  const origin = 'https://piacpro.hu';
 
   let indexHtml = null;
   try {

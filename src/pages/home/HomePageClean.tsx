@@ -620,7 +620,7 @@ export default function HomePageClean() {
               <button type="button" onClick={() => setReloadKey((k) => k + 1)} className="mt-4 min-h-[44px] rounded-full px-5 py-2.5 font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2" style={{ background: BURGUNDY }}>
                 Újrapróbálom
               </button>)}
-              {!jobsLoading && !jobsError && <p className="mt-1 text-sm" style={{ color: '#6b5f52' }}>Munkaadóként ingyen feladhatod az elsőt.</p>}
+              {!jobsLoading && !jobsError && <p className="mt-1 text-sm" style={{ color: '#6b5f52' }}>Munkaadóként ingyen feladhatod.</p>}
               {!jobsLoading && !jobsError && (
               <button type="button" onClick={() => navigate('/create-job')} className="mt-4 min-h-[44px] rounded-full px-5 py-2.5 font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2" style={{ background: BURGUNDY }}>
                 Állás feladása

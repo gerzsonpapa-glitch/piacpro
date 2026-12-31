@@ -22,6 +22,8 @@ const DEDUPE_WINDOW_MS = 10 * 60 * 1000;
 
 export interface ClientErrorEntry {
   at: string;
+  /** Futó build azonosítója (__PIAC_BUILD_ID__), ha elérhető. */
+  buildId?: string;
   message: string;
   stack?: string;
   code?: string | null;
@@ -33,6 +35,14 @@ export interface ClientErrorEntry {
 let sendsThisSession = 0;
 const lastSentAt = new Map<string, number>();
 let installed = false;
+
+function currentBuildId(): string | undefined {
+  try {
+    return typeof __PIAC_BUILD_ID__ === 'string' && __PIAC_BUILD_ID__ ? __PIAC_BUILD_ID__ : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 function truncate(value: string, max: number): string {
   return value.length > max ? `${value.slice(0, max - 1)}…` : value;
@@ -82,7 +92,7 @@ async function sendToFeedback(entry: ClientErrorEntry): Promise<void> {
     source: entry.source === 'manual' ? 'operation' : entry.source,
     message: entry.message,
     errorCode: entry.code ?? null,
-    detail: entry.detail || (entry.stack ? `${entry.message}\n${entry.stack}` : entry.message),
+    detail: (entry.buildId ? `Build: ${entry.buildId}\n` : '') + (entry.detail || (entry.stack ? `${entry.message}\n${entry.stack}` : entry.message)),
     operation: entry.source === 'manual' ? 'Kézi hibajelentés' : null,
     path: entry.path,
   });
@@ -91,6 +101,7 @@ async function sendToFeedback(entry: ClientErrorEntry): Promise<void> {
   // Tartalék (SQL még nincs élesítve): feedback bug, mint eddig.
   const message = truncate(
     `[automatikus hibajelentés] ${entry.message}\nÚtvonal: ${entry.path}\nForrás: ${entry.source}` +
+      (entry.buildId ? `\nBuild: ${entry.buildId}` : '') +
       (entry.stack ? `\n${entry.stack}` : ''),
     2000,
   );
@@ -115,6 +126,7 @@ export function reportClientError(
     if (isChunkLoadError(err) && !options?.logChunkError) { reloadOnceForChunkError(); return; }
     const entry: ClientErrorEntry = {
       at: new Date().toISOString(),
+      buildId: currentBuildId(),
       message: truncate(`${details.name}: ${details.message}`, 500),
       stack: details.stack ? truncate(details.stack, 1000) : undefined,
       code: details.code,
@@ -142,6 +154,10 @@ export function installClientErrorReporting(): void {
   window.addEventListener('error', (event) => {
     // Kép-/erőforrás-betöltési hibák (nincs error objektum) nem JS-hibák.
     if (!event.error && !event.message) return;
+    // Cross-origin „Script error.” error objektum és filename nélkül
+    // átláthatatlan (böngésző-/bővítményeredetű is lehet), nem
+    // diagnosztizálható: nem küldjük nyitott oldalhibaként adminba.
+    if (!event.error && !event.filename && /^script error\.?$/i.test(event.message.trim())) return;
     reportClientError(event.error ?? event.message, 'window');
   });
   window.addEventListener('unhandledrejection', (event) => {

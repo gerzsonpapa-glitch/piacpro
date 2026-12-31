@@ -15,6 +15,8 @@ export default function RankBadge({ rank, size = 'sm', className = '' }: { rank:
         alt={rank.badgeLabel}
         title={owner ? 'Egyedi tulajdonosi jelvény magyar tulipánnal' : 'Hivatalos szerepkör — csak a tulajdonos adhatja, rangponttal nem szerezhető'}
         draggable={false}
+        loading="lazy"
+        decoding="async"
         className={`inline-block max-w-full shrink-0 select-none object-contain ${size === 'xs' ? 'h-6 w-auto' : 'h-[34px] w-auto'} ${className}`}
       />
     );

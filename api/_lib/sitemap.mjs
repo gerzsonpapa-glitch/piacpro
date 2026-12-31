@@ -49,8 +49,11 @@ export function buildSitemapXml({ listings = [], auctions = [], jobs = [], seeke
 const QUERIES = [
   ['listings', 'listings?select=id,updated_at&status=eq.active&moderation_status=eq.active&listing_type=neq.auction&limit=5000', 'listings?select=id&status=eq.active&moderation_status=eq.active&listing_type=neq.auction&limit=5000'],
   ['auctions', 'listings?select=id,updated_at&status=eq.active&moderation_status=eq.active&listing_type=eq.auction&limit=2000', 'listings?select=id&status=eq.active&moderation_status=eq.active&listing_type=eq.auction&limit=2000'],
-  ['jobs', 'jobs?select=id,updated_at&status=eq.active&moderation_status=eq.active&limit=2000', 'jobs?select=id&status=eq.active&moderation_status=eq.active&limit=2000'],
-  ['seekers', 'job_seeker_ads?select=id,updated_at&status=eq.active&moderation_status=eq.active&limit=2000', 'job_seeker_ads?select=id&status=eq.active&moderation_status=eq.active&limit=2000'],
+  // expires_at kötelező a selectben, különben a notExpired() szűrés
+  // sosem lát lejáratot, és lejárt állás/álláskereső is sitemapbe kerül.
+  // (A listings táblán nincs expires_at oszlop, ott a status szűr.)
+  ['jobs', 'jobs?select=id,updated_at,expires_at&status=eq.active&moderation_status=eq.active&limit=2000', 'jobs?select=id,expires_at&status=eq.active&moderation_status=eq.active&limit=2000'],
+  ['seekers', 'job_seeker_ads?select=id,updated_at,expires_at&status=eq.active&moderation_status=eq.active&limit=2000', 'job_seeker_ads?select=id,expires_at&status=eq.active&moderation_status=eq.active&limit=2000'],
   ['producers', 'producers?select=id,created_at&is_active=eq.true&limit=2000', 'producers?select=id&is_active=eq.true&limit=2000'],
   ['businesses', 'local_businesses?select=id,slug,updated_at&is_active=eq.true&is_approved=eq.true&limit=2000', 'local_businesses?select=id,slug&is_active=eq.true&is_approved=eq.true&limit=2000'],
 ];

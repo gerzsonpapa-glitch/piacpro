@@ -745,7 +745,7 @@ function JobApplicationsPanel({ job, onStatsChange }: { job: Job; onStatsChange?
               {app.status !== 'withdrawn' && (
                 <div className="flex gap-2">
                   <button type="button" disabled={busy || !canEmployerTransition(app.status, 'accepted')} onClick={() => decide(app, 'accepted')}
-                    className="min-h-[44px] px-4 rounded-xl bg-emerald-600 text-white text-sm font-semibold disabled:opacity-50">
+                    className="min-h-[44px] px-4 rounded-xl bg-[#7a1f2b] hover:bg-[#5f1620] text-white text-sm font-semibold disabled:opacity-50">
                     {app.status === 'accepted' ? 'Elfogadva' : 'Elfogadom'}
                   </button>
                   <button type="button" disabled={busy || !canEmployerTransition(app.status, 'rejected')} onClick={() => decide(app, 'rejected')}
@@ -2589,7 +2589,7 @@ export default function JobsPage() {
           </button>
           {isOwn && (
             <div className="flex flex-wrap gap-2 max-w-full">
-              <button onClick={() => handleJobRefresh(selectedJob.id)} className="flex items-center gap-2 piac-pill min-h-[44px] px-3 sm:px-4 py-2 rounded-xl text-[#6b5f52] hover:text-emerald-700 transition-colors text-sm">
+              <button onClick={() => handleJobRefresh(selectedJob.id)} className="flex items-center gap-2 piac-pill min-h-[44px] px-3 sm:px-4 py-2 rounded-xl text-[#6b5f52] hover:text-[#7a1f2b] transition-colors text-sm">
                 <RefreshCw className="w-3.5 h-3.5" />Frissítem (+30 nap)
               </button>
               <button onClick={() => handleJobClose(selectedJob.id)} className="flex items-center gap-2 piac-pill min-h-[44px] px-3 sm:px-4 py-2 rounded-xl text-[#6b5f52] hover:text-[#8a5a00] transition-colors text-sm">
@@ -2837,11 +2837,11 @@ export default function JobsPage() {
           {isOwn && (
             <div className="flex flex-wrap gap-2">
               {selectedSeekerAd.status !== 'found_job' && (
-                <button onClick={() => handleSeekerFoundJob(selectedSeekerAd.id)} className="flex items-center gap-2 piac-pill min-h-[44px] px-3 sm:px-4 py-2 rounded-xl text-emerald-700 transition-colors text-sm font-semibold">
+                <button onClick={() => handleSeekerFoundJob(selectedSeekerAd.id)} className="flex items-center gap-2 piac-pill min-h-[44px] px-3 sm:px-4 py-2 rounded-xl text-[#7a1f2b] transition-colors text-sm font-semibold">
                   <CheckCircle className="w-3.5 h-3.5" />Munkát találtam
                 </button>
               )}
-              <button onClick={() => handleSeekerRefresh(selectedSeekerAd.id)} className="flex items-center gap-2 piac-pill min-h-[44px] px-3 sm:px-4 py-2 rounded-xl text-[#6b5f52] hover:text-emerald-700 transition-colors text-sm">
+              <button onClick={() => handleSeekerRefresh(selectedSeekerAd.id)} className="flex items-center gap-2 piac-pill min-h-[44px] px-3 sm:px-4 py-2 rounded-xl text-[#6b5f52] hover:text-[#7a1f2b] transition-colors text-sm">
                 <RefreshCw className="w-3.5 h-3.5" />Frissítem (+30 nap)
               </button>
               <button onClick={() => { setEditingSeekerAd(selectedSeekerAd); setView('seeker-edit'); }} className="flex items-center gap-2 piac-pill min-h-[44px] px-3 sm:px-4 py-2 rounded-xl text-[#6b5f52] hover:text-[#7a1f2b] transition-colors text-sm">
@@ -3154,7 +3154,7 @@ export default function JobsPage() {
                       <p className="text-xs text-[#5c5145]">{job.company} · {job.status === 'closed' ? 'Lezárva' : jobExpiryLabel(job.expires_at)}</p>
                     </div>
                     <div className="flex basis-full flex-wrap gap-1 sm:basis-auto sm:flex-shrink-0">
-                      <button aria-label="Frissítés 30 nappal" onClick={() => handleJobRefresh(job.id)} className="flex h-11 w-11 items-center justify-center piac-pill rounded-lg text-[#6b5f52] hover:text-emerald-700 transition-colors">
+                      <button aria-label="Frissítés 30 nappal" onClick={() => handleJobRefresh(job.id)} className="flex h-11 w-11 items-center justify-center piac-pill rounded-lg text-[#6b5f52] hover:text-[#7a1f2b] transition-colors">
                         <RefreshCw className="w-3.5 h-3.5" />
                       </button>
                       <button aria-label="Szerkesztés" onClick={() => { setEditingJob(job); setView('edit'); }} className="flex h-11 w-11 items-center justify-center piac-pill rounded-lg text-[#6b5f52] hover:text-[#7a1f2b] transition-colors">
@@ -3462,11 +3462,11 @@ export default function JobsPage() {
                     </div>
                     <div className="flex basis-full flex-wrap gap-1 sm:basis-auto sm:flex-shrink-0">
                       {ad.status !== 'found_job' && (
-                        <button aria-label="Munkát találtam" title="Munkát találtam" onClick={() => handleSeekerFoundJob(ad.id)} className="min-h-[44px] px-2 piac-pill rounded-lg text-emerald-700 text-xs font-semibold">
+                        <button aria-label="Munkát találtam" title="Munkát találtam" onClick={() => handleSeekerFoundJob(ad.id)} className="min-h-[44px] px-2 piac-pill rounded-lg text-[#7a1f2b] text-xs font-semibold">
                           Munkát találtam
                         </button>
                       )}
-                      <button aria-label="Frissítés 30 nappal" onClick={() => handleSeekerRefresh(ad.id)} className="flex h-11 w-11 items-center justify-center piac-pill rounded-lg text-[#6b5f52] hover:text-emerald-700 transition-colors">
+                      <button aria-label="Frissítés 30 nappal" onClick={() => handleSeekerRefresh(ad.id)} className="flex h-11 w-11 items-center justify-center piac-pill rounded-lg text-[#6b5f52] hover:text-[#7a1f2b] transition-colors">
                         <RefreshCw className="w-3.5 h-3.5" />
                       </button>
                       <button aria-label="Szerkesztés" onClick={() => { setEditingSeekerAd(ad); setView('seeker-edit'); }} className="flex h-11 w-11 items-center justify-center piac-pill rounded-lg text-[#6b5f52] hover:text-[#7a1f2b] transition-colors"><Pencil className="w-3.5 h-3.5" /></button>

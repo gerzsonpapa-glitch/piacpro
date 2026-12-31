@@ -276,7 +276,7 @@ export default function RealMap({
         if(pointersRef.current.size===2){const a=[...pointersRef.current.values()]; pinchRef.current=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y); drag.current=null; return;}
         drag.current = { x: e.clientX, y: e.clientY, lat: view.lat, lng: view.lng, moved: false };
         dragMovedRef.current = false;
-        try{(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);}catch{}
+        try{(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);}catch{/* pointer capture nem kötelező */}
       }}
       onPointerMove={(e) => {
         if(pointersRef.current.has(e.pointerId)) pointersRef.current.set(e.pointerId,{x:e.clientX,y:e.clientY});

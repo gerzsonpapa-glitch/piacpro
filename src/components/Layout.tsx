@@ -1,7 +1,7 @@
 import { useAuth } from '../contexts/AuthContext';
 import { useRouter } from '../lib/router';
 import { formatPersonName } from '../lib/displayText';
-import { Search, Menu, X, Mail, Plus, Tag, Gavel, Briefcase, Store, Leaf, MessageCircle, Bell, User, Heart, Shield, HelpCircle, LogOut, ChevronRight } from 'lucide-react';
+import { Search, Menu, X, Plus, Tag, Gavel, Briefcase, Store, Leaf, MessageCircle, Bell, User, Heart, Shield, HelpCircle, LogOut, ChevronRight } from 'lucide-react';
 import PiacLogo from './PiacLogo';
 import { useState, useEffect, useRef, Suspense } from 'react';
 import { lazyWithRetry } from '../lib/lazyWithRetry';

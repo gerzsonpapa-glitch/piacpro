@@ -184,7 +184,7 @@ export default function RegisterPage() {
               <p className="text-amber-800 text-xs">Ha nem látod a levelet, nézd meg a levélszemét-mappát is.</p>
             </div>
             {resent && (
-              <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+              <p role="status" className="rounded-xl border border-[#7a1f2b]/30 bg-[#faf3e6] px-4 py-3 text-sm text-[#5f1620]">
                 Újra elküldtük a megerősítő levelet.
               </p>
             )}

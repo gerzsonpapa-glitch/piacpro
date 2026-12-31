@@ -60,6 +60,8 @@ export const DEV_FUNCTIONS: DevFunctionItem[] = [
 
   // ── Közösség és fiók ────────────────────────────────────────────────────
   { id: 'messages', group: 'Közösség és fiók', label: 'Üzenetek', desc: 'Beszélgetések eladókkal és munkáltatókkal', path: '/messages', status: 'live-auth', check: 'Üzenetek bejelentkezve tesztelve' },
+  { id: 'notifications', group: 'Közösség és fiók', label: 'Értesítések', desc: 'Üzenet-, aukció- és figyelési értesítések egy helyen', path: '/notifications', status: 'live-auth', check: 'Értesítések oldal hibaállapota és vendég CTA tesztelve' },
+  { id: 'settings', group: 'Közösség és fiók', label: 'Beállítások', desc: 'Eszköz- és értesítési beállítások', path: '/settings', status: 'live-auth', check: 'Beállítások mentése tesztelve' },
   { id: 'idea-wall', group: 'Közösség és fiók', label: 'Ötletfal', desc: 'Ötletek, hibajelentések, visszajelzések', path: '/otletfal', status: 'live-public', check: 'Ötletfal navigáció és beküldés tesztelve' },
   { id: 'how-it-works', group: 'Közösség és fiók', label: 'Hogyan működik', desc: 'Útmutató új felhasználóknak', path: '/hogyan-mukodik', status: 'live-public', check: 'Útmutató csak valós funkciót ígér' },
   { id: 'safety', group: 'Közösség és fiók', label: 'Biztonsági tippek', desc: 'Csalásmegelőzés és biztonságos átvétel', path: '/biztonsag', status: 'live-public', check: 'Biztonsági tippek és jelentés útja tesztelve' },

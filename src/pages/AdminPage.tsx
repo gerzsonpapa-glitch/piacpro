@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useEscapeClose } from '../hooks/useEscapeClose';
+import OwnerAlertCard from '../components/OwnerAlertCard';
 import { profileRole, ROLE_LABELS, isOwner, canAdmin, canModerate, type PiacRole } from '../lib/roles';
 import { suspiciousJobReasons } from '../lib/jobApplications';
 import { RANK_LEVELS, resolveRank } from '../lib/rank';
@@ -2223,6 +2224,7 @@ A hozzá tartozó termékek és szolgáltatások is törlődhetnek.`, confirmLab
             <div className="space-y-5">
               <div>
                 <SectionTitle>Oldalhibák és sikertelen műveletek</SectionTitle>
+                <OwnerAlertCard />
                 <p className="text-xs text-[#6b5f52]">Sorra kattintva nyílik a teljes üzenet, felhasználó vagy vendég, művelet, útvonal, eszköz és idő. A megoldott jelölés nem töröl: a sor megmarad, csak nem számít nyitott teendőnek. Jelszó, token, e-mail és telefon nem kerül naplóba.</p>
               </div>
               {siteLogMissing ? (

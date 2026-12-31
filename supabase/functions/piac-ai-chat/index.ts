@@ -9,6 +9,14 @@ interface RequestBody {
   messages: ChatMessage[];
 }
 
+// Modellnév Supabase Secretből állítható, kódmódosítás nélkül
+// váltható (pl. a 2027-01-14-i modellmegszűnéskor):
+//   supabase secrets set OPENAI_MODEL_FAST=<modell>
+// Üres/hiányzó érték esetén a jelenlegi alapmodell marad. Ugyanaz a
+// secret az ai-listing-assistant szöveges modelljét is állítja.
+const OPENAI_MODEL_FAST =
+  (typeof Deno !== "undefined" ? Deno.env.get("OPENAI_MODEL_FAST")?.trim() : undefined) || "gpt-4o-mini";
+
 const ALLOWED_ORIGINS = new Set(["https://piacpro.hu", "https://www.piacpro.hu", "http://localhost:5173"]);
 function corsFor(req: Request) {
   const origin = req.headers.get("Origin") ?? "";
@@ -133,7 +141,7 @@ Viselkedési szabályok:
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "gpt-4o-mini",
+        model: OPENAI_MODEL_FAST,
         messages: [
           { role: "system", content: systemPrompt },
           ...messages,

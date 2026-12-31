@@ -77,6 +77,20 @@ const PAGES = {
     path: '/adatvedelem', h1: 'Adatvédelem', title: 'Adatvédelem',
     description: 'A PiacPro adatkezelési tájékoztatója: milyen adatokat kezelünk, miért, és milyen jogaid vannak.',
   },
+  // A leírás a BusinessHubPage saját useSEO-értéke (a látogató ezt
+  // kapja), nem a seo.ts hosszabb businessHub változata.
+  businessHub: {
+    path: '/uzleti', h1: 'Üzleti központ', title: 'Vállalkozások',
+    description: 'Termelői profil vagy helyi vállalkozás — válaszd ki, melyik illik hozzád.',
+  },
+  ideaWall: {
+    path: '/otletfal', h1: 'Ötletfal', title: 'Ötletfal',
+    description: 'Mondd el, mit fejlesszünk a PiacPrón – közösségi ötletek és visszajelzések egy helyen.',
+  },
+  safety: {
+    path: '/biztonsag', h1: 'Biztonsági tippek csalás ellen', title: 'Biztonsági tippek',
+    description: 'Csalás elleni tippek a PiacPrón: előreutalás, külső link, kód, személyes átvétel, jelentés, képengedély és önéletrajz.',
+  },
 };
 
 const STATIC_KINDS = {
@@ -89,6 +103,9 @@ const STATIC_KINDS = {
   '/hogyan-mukodik': 'how',
   '/rules': 'rules',
   '/adatvedelem': 'privacy',
+  '/uzleti': 'businessHub',
+  '/otletfal': 'ideaWall',
+  '/biztonsag': 'safety',
 };
 
 const NAV_LINKS = [
@@ -98,7 +115,9 @@ const NAV_LINKS = [
   ['/jobs', 'Állások'],
   ['/producers', 'Termelők'],
   ['/helyi-vallalkozasok', 'Vállalkozások'],
+  ['/otletfal', 'Ötletfal'],
   ['/hogyan-mukodik', 'Hogyan működik?'],
+  ['/biztonsag', 'Biztonsági tippek'],
 ];
 
 /** Prerenderelhető útvonal felismerése; másra null (régi viselkedés). */
@@ -218,6 +237,55 @@ async function fetchBusinesses(ctx, limit = 50) {
   const rows = await fetchRows(ctx.fetchImpl, ctx.supabaseUrl, ctx.anonKey,
     `local_businesses?select=id,name,slug,tagline,description,location,categories,is_active,is_approved,created_at&is_active=eq.true&is_approved=eq.true&order=created_at.desc,id.asc&limit=${limit}`);
   return rows.filter((row) => row?.is_active !== false && row?.is_approved !== false && !isTestDataRecord(row));
+}
+
+/** Mint fetchRows, de hiba esetén null, hogy tartalék lekérdezés jöhessen. */
+async function fetchRowsOrNull(fetchImpl, supabaseUrl, anonKey, query) {
+  if (!supabaseUrl || !anonKey) return [];
+  try {
+    const res = await fetchImpl(`${supabaseUrl.replace(/\/+$/, '')}/rest/v1/${query}`, {
+      headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}` },
+      signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(3000) : undefined,
+    });
+    if (!res.ok) return null;
+    const rows = await res.json();
+    return Array.isArray(rows) ? rows : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Nyilvános ötletek az Ötletfalra. Csak „Tervezve”/„Megvalósult”
+ * állapot nyilvános (src/lib/ideaWall.ts PUBLIC_IDEA_STATUSES); az
+ * „Új”/„Vizsgáljuk”/elutasított ötletet csak a beküldője látja, ezért
+ * crawlernek sem mehet ki. A lekérdezési fokozatok a kliens
+ * loadIdeas() tartalékait követik, kliensoldali újraszűréssel.
+ */
+const PUBLIC_IDEA_STATUSES = ['planned', 'done'];
+const IDEA_STATUS_LABEL = { planned: 'Tervezve', done: 'Megvalósult' };
+
+async function fetchIdeas(ctx, limit = 50) {
+  const statusFilter = `status=in.(${PUBLIC_IDEA_STATUSES.join(',')})`;
+  const tiers = [
+    `feedback?select=id,message,status,votes,created_at,merged_into_id,category,type&category=eq.idea&type=eq.idea&${statusFilter}&merged_into_id=is.null&order=votes.desc,created_at.desc&limit=${limit}`,
+    `feedback?select=id,message,status,votes,created_at&category=eq.idea&${statusFilter}&order=votes.desc,created_at.desc&limit=${limit}`,
+    `feedback?select=id,message,status,created_at&type=eq.idea&${statusFilter}&order=created_at.desc&limit=${limit}`,
+  ];
+  for (const query of tiers) {
+    const rows = await fetchRowsOrNull(ctx.fetchImpl, ctx.supabaseUrl, ctx.anonKey, query);
+    if (rows === null) continue;
+    return rows
+      .filter((row) => row?.id && row.message
+        && PUBLIC_IDEA_STATUSES.includes(row.status)
+        && !row.merged_into_id
+        && (row.category == null || row.category === 'idea')
+        && (row.type == null || row.type === 'idea')
+        && !isTestDataText(row.message))
+      .sort((a, b) => (Number(b.votes ?? 0) - Number(a.votes ?? 0))
+        || (Date.parse(b.created_at || 0) - Date.parse(a.created_at || 0)));
+  }
+  return [];
 }
 
 /* ---------- HTML-építés (minden dinamikus szöveg escape-elve) ---------- */
@@ -426,6 +494,69 @@ function legalSections(titles) {
   return [`<nav aria-label="Tartalomjegyzék"><h2>Tartalomjegyzék</h2><ol>`
     + titles.map((title, i) => `<li>${i + 1}. ${escapeHtml(title)}</li>`).join('')
     + `</ol></nav>`];
+}
+
+/* Üzleti központ látható tartalma. Forrás: src/pages/BusinessHubPage.tsx
+   (alcím, bevezető és BUSINESS_OPTIONS). Ha ott változik, itt is. */
+const BUSINESS_HUB_OPTIONS = [
+  ['/helyi-vallalkozasok', 'Helyi vállalkozások böngészése',
+    'Keresd meg a környékbeli szolgáltatókat és kézműveseket, és írj nekik üzenetet.', 'Vállalkozások megtekintése'],
+  ['/producers/apply', 'Termelő vagyok',
+    'Friss termék, kosár, rendelés üzenetben — helyi vásárlóknak.', 'Termelői regisztráció'],
+  ['/vallalkozas-regisztracio', 'Helyi szolgáltató vagyok',
+    'Vállalkozás profil, elérhetőség, üzenetek — a környékeden.', 'Vállalkozás regisztráció'],
+];
+
+function businessHubSections() {
+  const options = BUSINESS_HUB_OPTIONS.map(([href, title, desc, cta]) =>
+    `<li><a href="${href}"><strong>${escapeHtml(title)}</strong></a><p>${escapeHtml(desc)}</p>`
+    + `<p><a href="${href}">${escapeHtml(cta)}</a></p></li>`).join('');
+  return [
+    `<p>Válaszd ki, melyik modell illik hozzád</p>`,
+    `<p>Böngéssz helyi vállalkozásokat, vagy regisztrálj termelőként, illetve helyi szolgáltatóként. A kapcsolatfelvétel üzenetben történik, online fizetés nincs a platformon.</p>`,
+    `<section><h2>Lehetőségek</h2><ul>${options}</ul></section>`,
+  ];
+}
+
+/* Biztonsági tippek látható tartalma. Forrás: src/pages/SafetyPage.tsx
+   (bevezető és TIPS). Ha ott változik, itt is frissíteni kell. */
+const SAFETY_TIPS = [
+  ['Ne utalj előre ismeretlennek', 'Ha valaki előreutalást, foglalót, regisztrációs díjat, kriptót vagy ajándékkártyát kér, állj meg. Ez csalás jele lehet.'],
+  ['Ne kattints külső linkre', 'Fizetési vagy futár-/szállítási linket a PiacPro nem küld üzenetben, és futárt sem rendel senki helyett. Aki ilyet küld, az nem a PiacPro — a beszélgetés maradjon az oldalon.'],
+  ['Kódot soha ne adj meg', 'SMS, e-mail vagy banki kódot, jelszót senkinek ne küldj. A PiacPro ilyet nem kér.'],
+  ['Személyes átvétel nyilvános helyen', 'Találkozzatok forgalmas, nyilvános helyen, nézd meg a terméket, és csak utána fizess.'],
+  ['Használd a Jelentés gombot', 'Gyanús hirdetést, állást vagy üzenetet jelents. A csalásfigyelő is jelöl, de ember dönt.'],
+  ['Kép csak engedéllyel', 'Chatben fotót csak a partnered engedélyével küldhetsz, egy engedély egy képre szól. Ez cserefelajánlásnál is véd.'],
+  ['Önéletrajz csak álláschatben', 'Önéletrajzot csak álláshirdetésnél vagy álláskeresésnél indított beszélgetésben csatolj. Nem nyilvános, csak a résztvevők látják.'],
+  ['Nézd meg a profilt', 'Értékelés, rang, sikerek és ellenőrzött jelvény segít, de egyik sem garancia. Új fióknál és túl olcsó árnál légy óvatos.'],
+];
+
+function safetySections() {
+  return [
+    `<p>A PiacPrón nincs online fizetés, pénzt nem kezelünk és futárt sem rendelünk: szállításnál az eladó adja fel maga a csomagot. A legbiztonságosabb a személyes átvétel és a beszélgetés az oldalon belül.</p>`,
+    `<section><h2>Biztonsági tippek</h2>`
+    + SAFETY_TIPS.map(([title, text]) => `<article><h3>${escapeHtml(title)}</h3><p>${escapeHtml(text)}</p></article>`).join('')
+    + `</section>`,
+    `<p><a href="/hogyan-mukodik">Képes útmutató</a> · <a href="/rules">Szabályzat</a> · <a href="/adatvedelem">Adatvédelem</a></p>`,
+  ];
+}
+
+/* Ötletfal bevezetője. Forrás: src/pages/IdeaWallPage.tsx fejléc. */
+function ideaWallIntroSections() {
+  return [
+    `<p>Van egy ötleted? Szívesen fogadjuk!</p>`,
+    `<p>Írd le, mitől lenne könnyebb, szebb vagy hasznosabb a PiacPro. Szavazz mások ötleteire is: egy felhasználó egy ötletre egyszer szavazhat, a szavazat visszavonható. Saját ötletedre nem szavazhatsz.</p>`,
+    `<p>Ötleted „Új” vagy „Vizsgáljuk” állapotban csak te látod. Nyilvánosan akkor jelenik meg az Ötletfalon, ha „Tervezve” állapotot kap, később „Megvalósult” lehet.</p>`,
+  ];
+}
+
+function ideaItems(rows) {
+  return rows.map((row) => itemHtml(
+    '/otletfal',
+    row.message,
+    [IDEA_STATUS_LABEL[row.status], `${Number(row.votes ?? 0)} szavazat`],
+    '',
+  )).join('');
 }
 
 /* ---------- Részletező body ---------- */
@@ -668,6 +799,22 @@ export async function buildPrerenderPage(pathname, {
       sections = legalSections(PRIVACY_SECTIONS);
       cacheControl = 'public, s-maxage=3600, stale-while-revalidate=86400';
       break;
+    case 'businessHub':
+      sections = businessHubSections();
+      cacheControl = 'public, s-maxage=3600, stale-while-revalidate=86400';
+      break;
+    case 'safety':
+      sections = safetySections();
+      cacheControl = 'public, s-maxage=3600, stale-while-revalidate=86400';
+      break;
+    case 'ideaWall': {
+      const ideas = await fetchIdeas(ctx, 50);
+      sections = [
+        ...ideaWallIntroSections(),
+        listSection('Nyilvános ötletek', ideaItems(ideas)),
+      ];
+      break;
+    }
     default:
       break;
   }

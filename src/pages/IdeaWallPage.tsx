@@ -231,7 +231,7 @@ export default function IdeaWallPage() {
                 <p className="break-words text-[#211d1a]">{idea.message}</p>
                 <p className="mt-2 text-xs text-[#6b5f52]">{new Date(idea.created_at).toLocaleDateString('hu-HU')} · {`${idea.votes} szavazat`}{own ? ' · saját ötleted' : ''}</p>
               </div>
-              <span className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-1 text-xs font-bold ${idea.status === 'done' ? 'border-green-700/40 text-green-800' : 'border-[#7a1f2b]/40 text-[#7a1f2b]'}`}>
+              <span className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-1 text-xs font-bold ${idea.status === 'done' ? 'border-[#7a1f2b] bg-[#7a1f2b] text-white' : 'border-[#7a1f2b]/40 text-[#7a1f2b]'}`}>
                 {idea.status === 'done' && <CheckCircle2 aria-hidden="true" className="h-3.5 w-3.5" />}
                 {IDEA_STATUS_LABEL[idea.status] || 'Ismeretlen státusz'}
               </span>

@@ -58,7 +58,10 @@ export function safeInternalPath(value: unknown): string | null {
   if (typeof value !== "string") return null;
   if (!value.startsWith("/") || value.startsWith("//") || value.length > 500) return null;
   // Fordított perjel és vezérlőkarakter böngészőben külső címre fordulhat.
-  if (/[\\\u0000-\u001f\u007f]/.test(value)) return null;
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i);
+    if (value[i] === "\\" || code <= 0x1f || code === 0x7f) return null;
+  }
   return value;
 }
 

@@ -685,17 +685,23 @@ check('robots/sitemap/jogi oldal konzisztencia (fájlszinten)', () => {
   assert.ok(legal.includes('2026. december 20.'));
   assert.ok(legal.includes('Vörös Gergely'));
   assert.ok(legal.includes('2517 Kesztölc, Széchenyi István 30'));
-  // Vörös döntése: magánszemély, nincs support email és nyilvános telefon,
-  // hatály 2026-12-20; kitalált adószám/telefon/support cím nem kerülhet be.
+  // Vörös döntése: magánszemély, nyilvános telefon nincs, hatály
+  // 2026-12-20; kapcsolati e-mail 2026-12-25-től az info@piacpro.hu
+  // (továbbítással az üzemeltető Gmail-címére). Kitalált
+  // adószám/telefon/support cím nem kerülhet be.
   for (const label of ['Üzemeltető típusa', 'Kapcsolat', 'Telefon', 'Hatálybalépés']) {
     assert.ok(legal.includes(`label: '${label}'`), `jogi sor hiányzik: ${label}`);
   }
-  assert.ok(legal.includes('Ügyfélszolgálati e-mail-címünk jelenleg nincs'));
+  assert.ok(legal.includes("LEGAL_CONTACT_EMAIL = 'info@piacpro.hu'"), 'kapcsolati e-mail egyetlen forrása');
+  assert.ok(legal.includes('Kapcsolati e-mail-címünk: info@piacpro.hu'));
+  assert.ok(!legal.includes('Ügyfélszolgálati e-mail-címünk jelenleg nincs'), 'elavult „nincs e-mail” szöveg nem maradhat');
+  assert.ok(rules.includes('info@piacpro.hu'), 'szabályzat a valós kapcsolati címet mutatja');
   assert.ok(legal.includes('Nyilvános telefonszám nincs'));
   assert.ok(!legal.includes('[KITÖLTENDŐ:'), 'üzemeltetői kitöltendő helyőrző nem maradt');
   assert.ok(legal.includes("label: 'Levelezési cím'"), 'cím csak levelezési címként szerepeljen');
   const indexHtml = readFileSync(join(root, 'index.html'), 'utf8');
   assert.ok(!indexHtml.includes('"email": "support@piacpro.hu"'), 'strukturált adatban sincs nem valós support cím');
+  assert.ok(indexHtml.includes('"email": "info@piacpro.hu"'), 'strukturált adatban a valós kapcsolati cím szerepel');
 });
 
 check('értesítés-küldő: env nélkül/helykitöltővel no-op, support cím elutasítva', () => {
@@ -1409,7 +1415,7 @@ check('fejléc: PC-n nincs szélességkorlát, dupla Üzenetek/Hirdetés nincs',
   const css = readFileSync(join(root, 'src/index.css'), 'utf8');
   assert.ok(layout.includes('piac-header-inner w-full'));
   assert.ok(!layout.includes('max-w-[1760px] mx-auto px-3 sm:px-4 lg:px-10'));
-  assert.ok(layout.includes('lg:h-[76px]'));
+  assert.ok(layout.includes('piac-header-row') && layout.includes('min-h-[48px]')); // egy sávos fejléc 2026-12-26 óta
   assert.ok(layout.includes('lg:max-w-none lg:min-w-[220px]'));
   assert.ok(quick.includes("item.path !== '/messages' && item.path !== '/create'"));
   assert.ok(css.includes('.piac-header-inner{width:100%;max-width:none}'));
@@ -3242,7 +3248,7 @@ check('nyugodt betöltés: nincs pulzálás, oldalváltó fade és hover-nagyít
   const pageTransition = readFileSync(join(root, 'src/components/world/WorldPageTransition.tsx'), 'utf8');
   assert.ok(!pageTransition.includes('framer-motion') && !pageTransition.includes('opacity: 0'));
   const card = readFileSync(join(root, 'src/components/ListingCard.tsx'), 'utf8');
-  assert.ok(card.includes('imageLoaded') && card.includes('aspect-[16/10]'));
+  assert.ok(card.includes('imageLoaded') && card.includes('aspect-[4/3]'));
   assert.ok(!card.includes('group-hover:scale') && !card.includes('translateY(-5px)'));
   const home = readFileSync(join(root, 'src/pages/home/HomePageClean.tsx'), 'utf8');
   assert.ok(home.includes('ListingSkeleton') && home.includes('priority={i < 4}'));
@@ -3390,7 +3396,7 @@ check('mobil fejléc kompakt és profil bemutatkozás billentyűzetbiztos', () =
   const layout = readFileSync(join(root, 'src/components/Layout.tsx'), 'utf8');
   assert.ok(!layout.includes('<HomeHeaderQuickNav compact'), 'mobilon nincs külön Főoldal/Profilom/Üzenetek sor');
   assert.ok(layout.includes('mobileSearchOpen') && layout.includes('Kereső megnyitása'), 'kereső ikonra nyílik mobilon');
-  assert.ok(layout.includes('piac-section-nav') && layout.includes('min-h-[44px] shrink-0 items-center gap-1'), 'egysoros szekciónavigáció 44px érintési céllal');
+  assert.ok(layout.includes('piac-section-nav') && layout.includes('min-h-[44px] lg:min-h-[36px] shrink-0 items-center gap-1'), 'egysoros szekciónavigáció 44px érintési céllal');
   assert.ok(layout.includes('<div className="hidden lg:block"><LiveActivityStrip /></div>'), 'ÉLŐ sáv mobilon nem foglal sort');
   assert.ok(layout.includes('visualViewport') && layout.includes('data-keyboard-open') === false, 'visualViewport figyelés');
   assert.ok(layout.includes("root.dataset.keyboardOpen"), 'billentyűzet állapot CSS-nek');

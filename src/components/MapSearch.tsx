@@ -304,7 +304,7 @@ export default function MapSearch({
                 <p className="mt-1 text-sm leading-relaxed" style={{ color: MUTED }}>
                   {listings.length > 0
                     ? 'Van betöltött hirdetés, csak nem ebben a körben vagy helyadat nélkül. Tágíts a sugáron, válassz másik települést, vagy nézd az összeset.'
-                    : 'Ehhez a kereséshez nincs hirdetés. Válassz másik települést, vagy böngéssz az összes között — és te is feladhatod az elsőt.'}
+                    : 'Ehhez a kereséshez nincs hirdetés. Válassz másik települést, vagy böngéssz az összes között — és te is feladhatod a sajátodat.'}
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   {onRadiusChange && widerRadius && (

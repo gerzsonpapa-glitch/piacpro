@@ -110,6 +110,20 @@ function scrubInventedBrandTags(tags: string[], userText: string, hasImages: boo
     .filter((t) => t.length >= 2);
 }
 
+// Modellnevek Supabase Secretből állíthatók, kódmódosítás nélkül
+// válthatók (pl. a 2027-01-14-i modellmegszűnéskor):
+//   supabase secrets set OPENAI_MODEL_FAST=<modell> OPENAI_MODEL_STRONG=<modell>
+// FAST = szöveges kérés, STRONG = képes (vision) kérés. Üres/hiányzó
+// érték esetén a jelenlegi alapmodell marad.
+function openAiModel(envName: string, fallback: string): string {
+  // typeof-őr: a fájl felső részét Node-os regressziós tesztek is
+  // kiértékelik Deno nélkül, ott az alapmodellnek kell maradnia.
+  const value = typeof Deno !== "undefined" ? Deno.env.get(envName)?.trim() : undefined;
+  return value ? value : fallback;
+}
+const OPENAI_MODEL_FAST = openAiModel("OPENAI_MODEL_FAST", "gpt-4o-mini");
+const OPENAI_MODEL_STRONG = openAiModel("OPENAI_MODEL_STRONG", "gpt-4o");
+
 const ALLOWED_ORIGINS = new Set(["https://piacpro.hu", "https://www.piacpro.hu", "http://localhost:5173"]);
 function corsFor(req: Request) {
   const origin = req.headers.get("Origin") ?? "";
@@ -352,7 +366,7 @@ Válaszolj KIZÁRÓLAG valid JSON-ban, így:
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: imageBase64List.length > 0 ? "gpt-4o" : "gpt-4o-mini",
+        model: imageBase64List.length > 0 ? OPENAI_MODEL_STRONG : OPENAI_MODEL_FAST,
         messages: [
           { role: "system", content: systemPrompt },
           { role: "user", content: userContent },

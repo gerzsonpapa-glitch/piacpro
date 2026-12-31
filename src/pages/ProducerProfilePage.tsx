@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { formatPrice, normalizeGalleryImages } from '../lib/utils';
+import { formatPrice } from '../lib/utils';
 import { useEscapeClose } from '../hooks/useEscapeClose';
 import { supabase } from '../lib/supabase';
 import { meaningfulTextError, isMeaningfulText } from '../lib/meaningfulText';
@@ -474,7 +474,7 @@ function ProductCard({ product, producerId, producerName, isOwner, onEdit, onDel
             </span>
           )}
           {product.is_fresh_harvest && (
-            <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-green-500/15 text-green-400 border border-green-500/20">Frissen szüretelt</span>
+            <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-[#7a1f2b]/10 text-[#7a1f2b] border border-[#7a1f2b]/25">Frissen szüretelt</span>
           )}
           {product.is_seasonal && (
             <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-amber-500/15 text-[#8a5a00] border border-amber-500/20">Szezonális</span>
@@ -1585,7 +1585,7 @@ export default function ProducerProfilePage() {
               <div className="flex items-center gap-2 flex-wrap">
                 <h1 className="text-xl font-bold text-[#211d1a] break-words [overflow-wrap:anywhere]">{producer.name}</h1>
                 {producer.is_available_today && (
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-green-500/20 text-green-400 border border-green-500/30 flex items-center gap-1">
+                  <span className="text-xs px-2 py-0.5 rounded-full bg-[#7a1f2b]/10 text-[#7a1f2b] border border-[#7a1f2b]/30 flex items-center gap-1">
                     <Clock className="w-3 h-3" /> Elérhetőnek jelölve
                   </span>
                 )}
