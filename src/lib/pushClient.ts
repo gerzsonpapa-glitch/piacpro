@@ -145,9 +145,15 @@ export async function enablePush(userId: string): Promise<{ ok: boolean; message
       await subscription.unsubscribe().catch(() => undefined);
       return { ok: false, message: 'A feliratkozást nem sikerült elmenteni. Próbáld újra később.' };
     }
+    // A hozzájárulás időbélyegét is írjuk, nem csak a DB-triggerre
+    // hagyatkozunk: élő sémában a consent-trigger hiányzott, ezért
+    // push_enabled=true mellett push_consent_at üres maradt, és a
+    // backend (enqueue + sender) no_push_consent okkal eldobta a
+    // jelzést, miközben a felület bekapcsoltat mutatott.
+    const nowIso = new Date().toISOString();
     const { error: prefError } = await supabase
       .from('notification_preferences')
-      .upsert({ user_id: userId, push_enabled: true, updated_at: new Date().toISOString() });
+      .upsert({ user_id: userId, push_enabled: true, push_consent_at: nowIso, updated_at: nowIso });
     if (prefError) {
       return { ok: false, message: 'A feliratkozás kész, de a bekapcsolást nem sikerült rögzíteni. Próbáld újra.' };
     }
@@ -162,7 +168,7 @@ export async function disablePush(userId: string): Promise<{ ok: boolean; messag
   try {
     const { error } = await supabase
       .from('notification_preferences')
-      .upsert({ user_id: userId, push_enabled: false, updated_at: new Date().toISOString() });
+      .upsert({ user_id: userId, push_enabled: false, push_consent_at: null, updated_at: new Date().toISOString() });
     if (error) return { ok: false, message: 'A kikapcsolást nem sikerült rögzíteni. Próbáld újra.' };
     if (isPushSupported()) {
       const registration = await navigator.serviceWorker.getRegistration('/');

@@ -26,14 +26,16 @@ export default function MessageAlertCard() {
     Promise.all([
       supabase
         .from('notification_preferences')
-        .select('push_enabled,messages')
+        .select('push_enabled,push_consent_at,messages')
         .eq('user_id', user.id)
         .maybeSingle(),
       hasDevicePushSubscription(),
     ]).then(([{ data }, subscribed]) => {
       if (!live) return;
       if (data?.messages === false) setState('category-off');
-      else setState(Boolean(data?.push_enabled) && subscribed ? 'on' : 'off');
+      // A backend push_consent_at-ot is megkövetel: anélkül nem
+      // mutatunk bekapcsoltat, hanem újra bekapcsolást kérünk.
+      else setState(Boolean(data?.push_enabled) && Boolean(data?.push_consent_at) && subscribed ? 'on' : 'off');
     }, () => { if (live) setState('off'); });
     return () => { live = false; };
   }, [user]);
@@ -77,6 +79,9 @@ export default function MessageAlertCard() {
     } else if (reason?.reason === 'category_off') {
       setState('category-off');
       setMessage('Az „Új üzenet” jelzés ki van kapcsolva a beállításaidban.');
+    } else if (reason?.reason === 'no_push_consent') {
+      setState('off');
+      setMessage('A jelzés hozzájárulása hiányzik a szerveren. Kapcsold be újra a jelzést ezen az eszközön, utána küldj tesztet.');
     } else if (reason?.reason === 'no_push_subscription') {
       setState('off');
       setMessage('Ezen az eszközön nincs élő feliratkozás. Kapcsold be újra a jelzést.');
