@@ -33,16 +33,26 @@ export default function NotificationsPage() {
       setLoading(true);
       setLoadError(null);
       const out: Item[] = [];
-      let failed = false;
-      try {
-        if (user) {
-          const { data, error } = await supabase
+      // Forrásenként külön hiba: egy hiányzó/hibázó RPC (pl.
+      // get_my_auction_outcomes) nem viheti el az egész oldalt.
+      // Betöltési hibát csak akkor mutatunk, ha minden szerverforrás
+      // elbukott; részleges hiba mellett a betöltött rész megjelenik.
+      let serverSources = 0;
+      let serverFailures = 0;
+      const withTimeout = <T,>(p: PromiseLike<T>): Promise<T> => Promise.race([
+        Promise.resolve(p),
+        new Promise<T>((_, reject) => setTimeout(() => reject(new Error('timeout')), 10_000)),
+      ]);
+      if (user) {
+        serverSources += 1;
+        try {
+          const { data, error } = await withTimeout(supabase
             .from('messages')
             .select('id,conversation_id,content,created_at')
             .neq('sender_id', user.id)
             .eq('is_read', false)
             .order('created_at', { ascending: false })
-            .limit(20);
+            .limit(20));
           if (error) throw error;
           for (const m of (data ?? []) as MessageRow[]) {
             out.push({
@@ -52,7 +62,13 @@ export default function NotificationsPage() {
               at: m.created_at,
             });
           }
-          const { data: auctions, error: auctionError } = await supabase.rpc('get_my_auction_outcomes');
+        } catch {
+          serverFailures += 1;
+        }
+        serverSources += 1;
+        try {
+          const { data: auctions, error: auctionError } = await withTimeout(
+            supabase.rpc('get_my_auction_outcomes'));
           if (auctionError) throw auctionError;
           if (Array.isArray(auctions)) {
             for (const a of auctions as AuctionOutcome[]) {
@@ -65,12 +81,11 @@ export default function NotificationsPage() {
               });
             }
           }
+        } catch {
+          serverFailures += 1;
         }
-      } catch {
-        // Betöltési hiba: nem üres állapot. A helyi figyelések alább
-        // ettől még megjelennek, de a hibát külön jelezzük.
-        failed = true;
       }
+      let failed = serverSources > 0 && serverFailures === serverSources;
       try {
         for (const s of listSavedSearches(user?.id)) out.push({ id: `s-${s.id}`, kind: 'watch', title: 'Mentett keresés figyelése', text: s.name, href: '/search' });
         for (const a of listPriceAlerts(user?.id)) out.push({ id: `p-${a.id}`, kind: 'watch', title: 'Árfigyelés', text: a.title, href: '/search' });

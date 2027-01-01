@@ -69,7 +69,7 @@ export default function MessageAlertCard() {
     const { data, error } = await supabase.rpc('send_my_message_test_alert');
     const reason = (data as { push?: { enqueued?: boolean; reason?: string } } | null)?.push;
     if (error) {
-      setMessage('A tesztjelzést nem sikerült elküldeni. Próbáld újra később.');
+      setMessage(`A tesztjelzést nem sikerült elküldeni. Próbáld újra később. (Hibakód: ${error.code ?? 'ismeretlen'}${error.message ? ` – ${error.message}` : ''})`);
     } else if (reason?.enqueued) {
       setMessage('Tesztjelzés úton van: legfeljebb 5 percen belül csipog az eszközöd, zárolt képernyőn is.');
     } else if (reason?.reason === 'duplicate') {

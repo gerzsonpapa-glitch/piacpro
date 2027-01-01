@@ -64,7 +64,7 @@ export default function OwnerAlertCard() {
       if (error) {
         setMsg(isMissingMigration(error)
           ? 'A teszt nem indult el: a jelzőrendszer migrációját még élesíteni kell.'
-          : 'A tesztjelzés most nem küldhető el. Próbáld újra kicsit később.');
+          : `A tesztjelzés most nem küldhető el. Próbáld újra kicsit később. (Hibakód: ${error.code ?? 'ismeretlen'}${error.message ? ` – ${error.message}` : ''})`);
       } else {
         const push = (data as { push?: { enqueued?: boolean; reason?: string } })?.push;
         setMsg(push?.enqueued
@@ -84,7 +84,7 @@ export default function OwnerAlertCard() {
     <div className="piac-card rounded-2xl p-5">
       <h3 className="font-serif text-lg font-bold text-[#211d1a]">Telefonjelzés tulajdonosnak</h3>
       <p className="mt-1 text-sm text-[#6b5f52]">
-        Csipog, ha oldalhiba történik, felhasználók írnak egymásnak, új regisztráció, hirdetés, állás, bejelentés, hibajelentés vagy visszajelzés érkezik. Üzenettartalmat nem küldünk, azonos eseményt óránként összevonunk.
+        Csipog, ha oldalhiba történik, új regisztráció, hirdetés, állás, bejelentés, hibajelentés vagy visszajelzés érkezik. Mások beszélgetéséről nem kapsz jelzést: üzenetről mindig az kap jelet, akinek írtak. Üzenettartalmat nem küldünk, azonos eseményt óránként összevonunk.
       </p>
       <p className="mt-3 text-sm font-semibold" role="status">
         {refreshError
