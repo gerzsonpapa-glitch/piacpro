@@ -4,6 +4,7 @@ import { useRouter } from '../lib/router';
 import { useAuth } from '../contexts/AuthContext';
 import { loadNotificationPrefs, saveNotificationPrefs, type NotificationPrefs } from '../lib/community';
 import { supabase } from '../lib/supabase';
+import MessageAlertCard from '../components/MessageAlertCard';
 const ROWS:{key:keyof Omit<NotificationPrefs,'emailDigest'>;label:string}[]=[
  {key:'savedSearch',label:'Mentett keresés találata'},{key:'priceDrop',label:'Árcsökkenés'},
  {key:'messages',label:'Új üzenet'},{key:'community',label:'Közösségi hirdetések'}];
@@ -19,5 +20,6 @@ export default function SettingsPage(){
  <label className="flex min-h-[44px] items-center justify-between rounded-2xl bg-[#f7f1e7] px-4 py-3 font-bold">E-mail összefoglaló
  <select aria-label="E-mail összefoglaló" value={prefs.emailDigest} onChange={e=>void update({...prefs,emailDigest:e.target.value as NotificationPrefs['emailDigest']})} className="rounded-xl border border-[#e3d5bd] bg-white px-3 py-2"><option value="off">Ki</option><option value="daily">Naponta</option><option value="weekly">Hetente</option></select></label></div>
  {msg&&<p role="status" className="mt-3 text-sm">{msg}</p>}</section>
+ {user&&<MessageAlertCard/>}
  <button onClick={()=>navigate('/biztonsag')} className="flex w-full gap-3 rounded-3xl border border-[#e3d5bd] bg-[#fffdf8] p-5 text-left"><Shield className="text-[#7a1f2b]"/><span><b>Adatvédelem és biztonság</b><span className="block text-sm text-[#6b5f52]">Szabályok és biztonsági tanácsok</span></span></button>
  </main>}

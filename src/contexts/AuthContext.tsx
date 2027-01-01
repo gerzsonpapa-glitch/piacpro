@@ -29,7 +29,10 @@ interface AuthContextType {
   /** Tiltott fiók: a felület jelezze, az írásokat az RLS is blokkolja. */
   isBanned: boolean;
   unreadCount: number;
+  /** Harangszámláló: olvasatlan sorok a notifications táblában. */
+  notificationUnreadCount: number;
   refreshUnread: () => Promise<void>;
+  refreshNotificationUnread: () => Promise<void>;
   /** Minden bejövő üzenet olvasottnak jelölése (chat-jelzés törlése). */
   markAllMessagesRead: () => Promise<boolean>;
   refreshProfile: () => Promise<void>;
@@ -52,6 +55,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [profileError, setProfileError] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [notificationUnreadCount, setNotificationUnreadCount] = useState(0);
   const [sessionExpired, setSessionExpired] = useState(false);
   const manualSignOutRef = useRef(false);
   const hadUserRef = useRef(false);
@@ -101,6 +105,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch { /* hálózati hiba: a jelvény a következő körben frissül */ }
   }, [fetchOwnConversationIds]);
 
+  const refreshNotificationUnread = useCallback(async () => {
+    try {
+      const { data: { user: currentUser } } = await supabase.auth.getUser();
+      if (!currentUser) { setNotificationUnreadCount(0); return; }
+      const { count, error } = await supabase
+        .from('notifications')
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', currentUser.id)
+        .eq('is_read', false);
+      if (!error) setNotificationUnreadCount(count || 0);
+    } catch { /* következő körben frissül */ }
+  }, []);
+
   const markAllMessagesRead = useCallback(async () => {
     try {
       const { data: { user: currentUser } } = await supabase.auth.getUser();
@@ -144,15 +161,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Realtime subscription for new messages → instantly update unread badge
   useEffect(() => {
-    if (!user) { setUnreadCount(0); return; }
+    if (!user) { setUnreadCount(0); setNotificationUnreadCount(0); return; }
 
     refreshUnread();
+    void refreshNotificationUnread();
     updateLastSeen();
 
     let unreadTimer: ReturnType<typeof setTimeout> | null = null;
     const scheduleUnread = () => {
       if (unreadTimer) return;
-      unreadTimer = setTimeout(() => { unreadTimer = null; void refreshUnread(); }, 800);
+      unreadTimer = setTimeout(() => { unreadTimer = null; void refreshUnread(); void refreshNotificationUnread(); }, 800);
     };
     const channel = supabase
       .channel(`unread-messages-${user.id}`)
@@ -168,20 +186,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         table: 'messages',
         filter: `sender_id=neq.${user.id}`,
       }, scheduleUnread)
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'notifications',
+        filter: `user_id=eq.${user.id}`,
+      }, scheduleUnread)
       .subscribe();
 
-    // Fallback poll every 30s for last_seen + count sync
+    const onFocus = () => { void refreshUnread(); void refreshNotificationUnread(); };
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onFocus);
+
+    // Fallback poll every 60s for last_seen + count sync
     const iv = setInterval(() => {
       refreshUnread();
+      void refreshNotificationUnread();
       updateLastSeen();
     }, 60000);
 
     return () => {
       if (unreadTimer) clearTimeout(unreadTimer);
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onFocus);
       supabase.removeChannel(channel);
       clearInterval(iv);
     };
-  }, [user, refreshUnread, updateLastSeen]);
+  }, [user, refreshUnread, refreshNotificationUnread, updateLastSeen]);
 
   // Update last_seen on user activity
   useEffect(() => {
@@ -523,7 +554,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, profile, session, loading, sessionExpired, profileError, isBanned: profile?.is_banned === true, unreadCount, refreshUnread, markAllMessagesRead, refreshProfile, signUp, signIn, signOut }}>
+    <AuthContext.Provider value={{ user, profile, session, loading, sessionExpired, profileError, isBanned: profile?.is_banned === true, unreadCount, notificationUnreadCount, refreshUnread, refreshNotificationUnread, markAllMessagesRead, refreshProfile, signUp, signIn, signOut }}>
       {sessionExpired && !user && typeof window !== 'undefined' && !window.location.pathname.startsWith('/login') && (
         <div role="alert" className="fixed inset-x-3 bottom-3 z-[120] mx-auto flex max-w-xl flex-wrap items-center justify-center gap-3 rounded-2xl border border-[#e3d5bd] bg-[#fffdf8] px-4 py-3 text-center shadow-lg sm:inset-x-0">
           <p className="text-sm font-semibold text-[#211d1a]">A munkameneted lejárt, ezért kijelentkeztettünk.</p>

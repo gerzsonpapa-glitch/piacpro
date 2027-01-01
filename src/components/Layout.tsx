@@ -36,7 +36,7 @@ import { OPEN_ADMIN_FEEDBACK_STATUSES } from '../lib/adminFeedback';
 import { ADMIN_SEEN_EVENT, readAdminSeen, unseenCount } from '../lib/adminSeen';
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  const { user, profile, unreadCount, signOut } = useAuth();
+  const { user, profile, unreadCount, notificationUnreadCount, signOut } = useAuth();
   const { navigate, path } = useRouter();
   const { config } = useSiteCustomization();
   const homeVariant = normalizeHomeVariant(config.home?.variant);
@@ -437,7 +437,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 )}
               </>
             )}
-            {user && <button type="button" onClick={() => navigate('/notifications')} aria-label="Értesítések" className="relative inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[14px] text-[#7a1f2b] border border-[#e3d5bd] bg-[#fffaf0]"><Bell className="h-5 w-5"/></button>}
+            {user && <button type="button" onClick={() => navigate('/notifications')} aria-label={notificationUnreadCount > 0 ? `Értesítések, ${notificationUnreadCount} olvasatlan` : 'Értesítések'} className="relative inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[14px] text-[#7a1f2b] border border-[#e3d5bd] bg-[#fffaf0]"><Bell className="h-5 w-5"/>{notificationUnreadCount > 0 && <span aria-hidden="true" className="absolute right-0.5 top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#7a1f2b] px-1 text-[10px] font-black text-white">{notificationUnreadCount > 9 ? '9+' : notificationUnreadCount}</span>}</button>}
             {user ? (
               <SystemIdentityMenu />
             ) : (

@@ -107,22 +107,43 @@ export default function MessageAlertCard() {
         </p>
       )}
 
-      {state === 'on' ? (
-        <div className="mt-4 flex flex-wrap items-center gap-3">
+      <p role="status" className="mt-3 text-sm font-bold text-[#5f1620]">
+        Push állapota ezen az eszközön:{' '}
+        {state === 'loading' ? 'ellenőrzés…'
+          : state === 'on' ? 'bekapcsolva'
+          : state === 'category-off' ? 'az „Új üzenet” kategória ki van kapcsolva'
+          : readiness === 'unsupported' ? 'nem támogatott (iPhone-on kezdőképernyőre tett PiacPro kell)'
+          : readiness === 'denied' ? 'letiltva a böngészőben'
+          : readiness === 'not-configured' ? 'most nem kapcsolható be'
+          : 'kikapcsolva'}
+      </p>
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        {state === 'on' && (
           <span className="inline-flex items-center gap-1.5 text-sm font-bold text-[#5f1620]">
             <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
             Bekapcsolva ezen az eszközön
           </span>
+        )}
+        <button
+          type="button"
+          onClick={() => void handleTest()}
+          disabled={busy}
+          className="min-h-[44px] rounded-full border border-[#e3d5bd] bg-[#f7f1e7] px-5 py-2.5 font-bold text-[#5f1620] disabled:opacity-50"
+        >
+          {busy ? 'Folyamatban…' : 'Teszt értesítés küldése'}
+        </button>
+        {state !== 'on' && readiness === 'ready' && (
           <button
             type="button"
-            onClick={() => void handleTest()}
-            disabled={busy}
-            className="min-h-[44px] rounded-full border border-[#e3d5bd] bg-[#f7f1e7] px-5 py-2.5 font-bold text-[#5f1620] disabled:opacity-50"
+            onClick={() => void handleEnable()}
+            disabled={busy || state === 'loading'}
+            className="min-h-[44px] rounded-full bg-[#7a1f2b] px-5 py-2.5 font-bold text-white disabled:opacity-50"
           >
-            {busy ? 'Folyamatban…' : 'Tesztjelzés küldése'}
+            {busy ? 'Folyamatban…' : 'Jelzés bekapcsolása ezen az eszközön'}
           </button>
-        </div>
-      ) : readiness === 'unsupported' ? (
+        )}
+      </div>
+      {state === 'on' ? null : readiness === 'unsupported' ? (
         <p className="mt-3 text-sm text-[#6b5f52]">
           Ez a böngésző nem tud jelzést küldeni. iPhone-on előbb add hozzá a
           PiacPrót a kezdőképernyőhöz (Megosztás → Főképernyőhöz adás), nyisd
@@ -137,16 +158,7 @@ export default function MessageAlertCard() {
         <p className="mt-3 text-sm text-[#6b5f52]">
           A jelzés ezen az eszközön most nem kapcsolható be. Próbáld újra később.
         </p>
-      ) : (
-        <button
-          type="button"
-          onClick={() => void handleEnable()}
-          disabled={busy || state === 'loading'}
-          className="mt-4 min-h-[44px] rounded-full bg-[#7a1f2b] px-5 py-2.5 font-bold text-white disabled:opacity-50"
-        >
-          {busy ? 'Folyamatban…' : 'Jelzés bekapcsolása ezen az eszközön'}
-        </button>
-      )}
+      ) : null}
     </section>
   );
 }

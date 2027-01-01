@@ -54,7 +54,7 @@ function Switch({ on }: { on: boolean }) {
  */
 export default function NotificationsPanel() {
   const { navigate } = useRouter();
-  const { user } = useAuth();
+  const { user, notificationUnreadCount } = useAuth();
   const [open, setOpen] = useState(false);
   const [prefs, setPrefs] = useState<NotificationPrefs>(() => loadNotificationPrefs());
   const [searches, setSearches] = useState<SavedSearch[]>([]);
@@ -209,11 +209,8 @@ export default function NotificationsPanel() {
     setPushBusy(false);
   }
 
-  // A harangon nincs számjelvény: korábban az aktív mentett keresések és
-  // árfigyelések számát mutatta, ami olvasatlan értesítésnek látszott,
-  // pedig nem az volt. Szám csak valódi olvasatlanra jár (az üzenetek
-  // jelvénye a fejlécben ilyen); az aktív keresések/figyelések száma
-  // bent, a panelben látszik.
+  // Harangszámláló: csak valódi olvasatlan notifications sorok száma
+  // (AuthContext realtime + poll), nem mentett keresés/árfigyelés.
   useEffect(() => { const openPanel = () => setOpen(true); window.addEventListener('piacpro:open-notifications', openPanel); return () => window.removeEventListener('piacpro:open-notifications', openPanel); }, []);
 
   return (
@@ -223,12 +220,17 @@ export default function NotificationsPanel() {
         onClick={() => navigate('/notifications')}
         aria-expanded={open}
         aria-haspopup="dialog"
-        aria-label="Értesítések és mentett keresések"
+        aria-label={notificationUnreadCount > 0 ? `Értesítések, ${notificationUnreadCount} olvasatlan` : 'Értesítések és mentett keresések'}
         title="Értesítések és mentett keresések"
         className="piac-floating-bell fixed bottom-[calc(8.5rem+env(safe-area-inset-bottom,0px))] right-[max(0.5rem,env(safe-area-inset-right,0px))] z-40 flex h-11 w-11 items-center justify-center rounded-full shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2 md:bottom-[calc(8.5rem+env(safe-area-inset-bottom,0px))] md:right-[max(1rem,env(safe-area-inset-right,0px))]"
         style={{ background: '#fffdf8', border: `1px solid ${LINE}`, color: BURGUNDY }}
       >
         <Bell className="h-5 w-5" aria-hidden="true" />
+        {notificationUnreadCount > 0 && (
+          <span aria-hidden="true" className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#7a1f2b] px-1 text-[10px] font-black text-white">
+            {notificationUnreadCount > 9 ? '9+' : notificationUnreadCount}
+          </span>
+        )}
       </button>
 
       {open && (
