@@ -343,7 +343,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
           {/* Logo */}
           <button type="button" onClick={() => navigate('/')} aria-label="PiacPro főoldal" className="piac-header-logo-button flex min-h-[44px] items-center rounded-xl hover:opacity-90 transition-opacity flex-shrink-0 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] focus-visible:ring-offset-2">
-            <PiacLogo className="h-auto w-[116px] max-w-[32vw] sm:w-[150px] lg:w-[164px] lg:max-w-[164px]" />
+            <PiacLogo className="h-auto w-[82px] max-w-[24vw] sm:w-[96px] sm:max-w-[96px] lg:w-[104px] lg:max-w-[104px]" />
           </button>
 
           {/* Kereső + gyors linkek — egy sor, mint a főoldalon */}
