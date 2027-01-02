@@ -69,7 +69,13 @@ export default function MessageAlertCard() {
     setBusy(true);
     setMessage('');
     const { data, error } = await supabase.rpc('send_my_message_test_alert');
-    const reason = (data as { push?: { enqueued?: boolean; reason?: string } } | null)?.push;
+    // Élő RPC-alak eltérhet (objektum / tömb / közvetlen enqueue-válasz):
+    // minden alakot értelmezünk, ismeretlen okot sosem mutatunk
+    // „push nincs bekapcsolva” üzenetként, hanem a valódi kóddal.
+    const raw = (Array.isArray(data) ? data[0] : data) as
+      | { push?: { enqueued?: boolean; reason?: string }; enqueued?: boolean; reason?: string }
+      | null;
+    const reason = raw?.push ?? (raw && ('enqueued' in raw || 'reason' in raw) ? raw : undefined);
     if (error) {
       setMessage(`A tesztjelzést nem sikerült elküldeni. Próbáld újra később. (Hibakód: ${error.code ?? 'ismeretlen'}${error.message ? ` – ${error.message}` : ''})`);
     } else if (reason?.enqueued) {
@@ -85,8 +91,12 @@ export default function MessageAlertCard() {
     } else if (reason?.reason === 'no_push_subscription') {
       setState('off');
       setMessage('Ezen az eszközön nincs élő feliratkozás. Kapcsold be újra a jelzést.');
+    } else if (reason?.reason) {
+      setMessage(`A tesztjelzés nem ment ki. (Ok: ${reason.reason}) Kapcsold be újra a jelzést ezen az eszközön, utána küldj tesztet.`);
+      setState('off');
     } else {
-      setMessage('A tesztjelzés nem ment ki, mert a push nincs bekapcsolva.');
+      setMessage('A tesztjelzés válasza nem értelmezhető a szerverről. Kapcsold be újra a jelzést ezen az eszközön, utána küldj tesztet.');
+      setState('off');
     }
     setBusy(false);
   }

@@ -284,7 +284,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       { label: 'Kedvenceim', path: '/favorites', Icon: Heart, badge: 0 },
     ] : []),
     { label: 'Hirdetés feladása', path: '/create', Icon: Plus, badge: 0 },
-    // Admin vezérlő csak egy van: a fejléc jelvényes Admin gombja felül.
+    ...(layoutCanModerate ? [{ label: 'Admin vezérlő', path: '/admin', Icon: Shield, badge: pendingApps }] : []),
     { label: 'Aukciók', path: '/auctions', Icon: Gavel, badge: 0 },
     { label: 'Ötletfal', path: '/otletfal', Icon: MessageCircle, badge: 0 },
     { label: 'Hogyan működik?', path: '/hogyan-mukodik', Icon: HelpCircle, badge: 0 },
@@ -347,7 +347,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           </button>
 
           {/* Kereső + gyors linkek — egy sor, mint a főoldalon */}
-          <div className={`flex-1 min-w-0 mx-1 sm:mx-2 lg:mx-0 items-center gap-2 lg:gap-4 ${isHome ? 'hidden lg:flex' : wideNavCenter ? 'flex' : 'max-w-md lg:max-w-none hidden sm:flex'}`}>
+          <div className={`flex-1 min-w-0 mx-1 sm:mx-2 lg:mx-0 items-center gap-2 lg:gap-4 ${isHome ? 'hidden lg:flex' : wideNavCenter ? 'hidden md:flex' : 'max-w-md lg:max-w-none hidden md:flex'}`}>
             {!hasOwnSearch && (
             <form role="search" onSubmit={handleSearch} className={`min-w-0 hidden md:block ${wideNavCenter ? 'flex-1 max-w-sm lg:max-w-none lg:min-w-[220px]' : 'w-full'}`}>
               <div className={`relative flex items-center rounded-2xl overflow-hidden transition-colors duration-200 piac-nav-search ${isHome ? 'piac-nav-search-hero flex' : 'piac-nav-search-compact'}`}
@@ -388,7 +388,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 aria-current={path === '/admin' || path.startsWith('/admin/') ? 'page' : undefined}
                 aria-label={adminBadgeError ? `Admin vezérlő, a jelvény frissítése nem sikerült${pendingApps > 0 ? `, legutóbb összesen ${pendingApps}` : ''}` : pendingApps > 0 ? `Admin vezérlő, összesen ${pendingApps}: ${adminBadgeBreakdown(adminBadge).join(', ')}` : 'Admin vezérlő, nincs új teendő'}
                 title={adminBadgeError ? 'A jelvény frissítése nem sikerült' : pendingApps > 0 ? adminBadgeBreakdown(adminBadge).join(' · ') : 'Admin vezérlő'}
-                className="relative inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[14px] px-2.5 py-2 text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] sm:px-3"
+                className="relative hidden md:inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[14px] px-2.5 py-2 text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] sm:px-3"
                 style={{ color: path === '/admin' || path.startsWith('/admin/') ? '#ffffff' : '#7a1f2b', background: path === '/admin' || path.startsWith('/admin/') ? '#7a1f2b' : '#fffaf0', border: '1px solid #e3d5bd' }}>
                 <Shield aria-hidden="true" className="h-5 w-5" />
                 <span className="hidden lg:inline">Admin</span>
@@ -424,7 +424,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <>
                 <button type="button" onClick={() => hasOwnSearch ? navigate('/search') : setMobileSearchOpen((open) => !open)}
                   aria-label={mobileSearchOpen ? 'Kereső bezárása' : 'Kereső megnyitása'} aria-expanded={!hasOwnSearch ? mobileSearchOpen : undefined}
-                  className="piac-header-icon-button relative inline-flex min-h-[40px] min-w-[36px] shrink-0 items-center justify-center rounded-xl text-[#7a1f2b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] lg:hidden">
+                  className="piac-header-icon-button relative inline-flex max-[359px]:hidden min-h-[40px] min-w-[36px] shrink-0 items-center justify-center rounded-xl text-[#7a1f2b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7a1f2b] lg:hidden">
                   <Search aria-hidden="true" className="h-5 w-5" />
                 </button>
                 {user && (
@@ -437,7 +437,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 )}
               </>
             )}
-            {user && <button type="button" onClick={() => navigate('/notifications')} aria-label={notificationUnreadCount > 0 ? `Értesítések, ${notificationUnreadCount} olvasatlan` : 'Értesítések'} className="relative inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[14px] text-[#7a1f2b] border border-[#e3d5bd] bg-[#fffaf0]"><Bell className="h-5 w-5"/>{notificationUnreadCount > 0 && <span aria-hidden="true" className="absolute right-0.5 top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#7a1f2b] px-1 text-[10px] font-black text-white">{notificationUnreadCount > 9 ? '9+' : notificationUnreadCount}</span>}</button>}
+            {user && <button type="button" onClick={() => navigate('/notifications')} aria-label={notificationUnreadCount > 0 ? `Értesítések, ${notificationUnreadCount} olvasatlan` : 'Értesítések'} className="relative inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-[14px] text-[#7a1f2b] border border-[#e3d5bd] bg-[#fffaf0]"><Bell className="h-5 w-5"/>{notificationUnreadCount > 0 && <span aria-hidden="true" className="absolute right-0.5 top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#7a1f2b] px-1 text-[10px] font-black text-white">{notificationUnreadCount > 9 ? '9+' : notificationUnreadCount}</span>}</button>}
             {user ? (
               <SystemIdentityMenu />
             ) : (
