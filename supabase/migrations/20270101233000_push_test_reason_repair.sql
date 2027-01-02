@@ -101,7 +101,13 @@ end $$;
 revoke all on function public.enqueue_notification(uuid,text,text,text,text,text,text,jsonb,timestamptz) from public, anon, authenticated;
 grant execute on function public.enqueue_notification(uuid,text,text,text,text,text,text,jsonb,timestamptz) to service_role;
 
-create or replace function public.send_my_message_test_alert()
+-- Élő diagnosztika (2027-01-02): 42P13 cannot change return type --
+-- az élő send_my_message_test_alert más visszatérési típussal létezik,
+-- create or replace nem elég, előbb el kell dobni. Adatot nem érint,
+-- a függvényt azonnal újra létrehozzuk jsonb visszatéréssel.
+drop function if exists public.send_my_message_test_alert();
+
+create function public.send_my_message_test_alert()
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare v_uid uuid := (select auth.uid()); v_push jsonb; v_prefs jsonb; v_subs int;
 begin
